@@ -32,19 +32,37 @@ const server = createServer((req, res) => {
 });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const gpuMode = process.argv.includes('--gpu');
+const forceSprites=process.argv.includes('--sprites=force');
 // Headless shell forces SwiftShader unless GPU autodetection is requested.
 // --enable-gpu permits normal driver selection; it does not force hardware or
 // bypass the browser's driver blocklist. The software control stays unchanged.
 const launch = { headless: true, args: gpuMode ? ['--enable-gpu'] : ['--disable-gpu'] };
 if (process.env.ARENA_BROWSER_EXECUTABLE) launch.executablePath = process.env.ARENA_BROWSER_EXECUTABLE;
 if (process.env.ARENA_BROWSER_LIBRARY_PATH) launch.env = { ...process.env, LD_LIBRARY_PATH: process.env.ARENA_BROWSER_LIBRARY_PATH };
-let browser;
-const checks = [], errors = [], measurements = [], burstMeasurements = [], qualityMeasurements=[],sceneryMeasurements=[];
+let browser,graphics=null,browserVersion=null,activeCheck=null;
+const checks = [], errors = [], measurements = [], burstMeasurements = [], qualityMeasurements=[],sceneryMeasurements=[],textureCacheMeasurements=[];
 const referenceStates = new Map();
-const check = async (name, fn) => { await fn(); checks.push(name); console.log('PASS', name); };
+const check = async (name, fn) => { activeCheck=name;await fn();checks.push(name);activeCheck=null;console.log('PASS',name); };
+function createReport(failure=null){
+  const sourceHashes=sources.map(([source,content])=>{
+    const bytes=Buffer.from(content),assets=source==='baseline'?baselineAssets:engineAssets;
+    return{source,version:content.match(/version: '([\d.]+)'/)?.[1]||assets.get('/engine/arena-game.js')?.toString().match(/version: '([\d.]+)'/)?.[1],
+      gitBlob:createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex'),
+      modules:Object.fromEntries([...assets].map(([path,data])=>[path,createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex')]))};
+  });
+  return{status:failure?'failed':'passed',passed:checks.length,errors:failure?Math.max(1,errors.length):errors.length,checks,
+    failure,measurements,burstMeasurements,qualityMeasurements,sceneryMeasurements,textureCacheMeasurements,sourceHashes,
+    environment:{node:process.version,browser:browserVersion,
+      gpu:gpuMode?'GPU autodetection requested with --enable-gpu; consult graphics featureStatus for actual acceleration':'disabled by test; software raster and readback included',
+      launch:{headless:launch.headless,gpuAutodetectionRequested:gpuMode,gpuDisabledByTest:!gpuMode,args:launch.args},
+      spritePathMode:forceSprites?'forced-for-functional-coverage':'automatic',
+      drawTiming:gpuMode?'CPU command submission only; excludes GPU completion and presentation':'command submission and software raster readback',
+      graphics,viewport:'1720x720',simulationHz:60,
+      workload:'Constant-population timings disable knockback and suppress automatic specials; paired 128-player bursts restore normal HP, full knockback and all automatic specials for 180 ticks, rendering every sixth tick. Clock/RNG initialization is identical. Quality timings alternate on the same frozen peak-particle scene. Static scenery compares alternating direct/cached quiet frames of the same 128-fighter snapshot; it is bypassed during shake/flash. Forced sprites exercise the texture code on software and are functional coverage, not hardware certification. No FPS guarantee.'}};
+}
 try {
   browser = await chromium.launch(launch);
-  let graphics;
+  browserVersion=await browser.version();
   const diagnostics = await browser.newBrowserCDPSession();
   try {
     const {gpu} = await diagnostics.send('SystemInfo.getInfo');
@@ -70,7 +88,7 @@ try {
       await page.route(/https:\/\/cdn\.tailwindcss\.com/, route => route.fulfill({ contentType: 'text/javascript', body: 'const style=document.createElement("style");style.textContent=' + JSON.stringify(css) + ';document.head.appendChild(style);' }));
       await page.route(/https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)/, route => route.abort());
     }
-    await page.goto(`http://127.0.0.1:${server.address().port}/?source=${source}`, { waitUntil: 'load' });
+    await page.goto(`http://127.0.0.1:${server.address().port}/?source=${source}${forceSprites?'&arenaSprites=force':''}`, { waitUntil: 'load' });
     for (const count of [32, 64, 128]) {
       const setup = await page.evaluate(count => {
         soundEnabled = false; autoChatEnabled = false; countdownsEnabled = false;
@@ -403,7 +421,7 @@ try {
         assert.ok(result.renamed >= 2); assert.ok(result.lifeChanged > result.renamed);
         assert.ok(result.fontsChanged > result.lifeChanged);
       });
-      await check('128 fighters reuse name and body textures on successive Full HD draws', async () => {
+      await check('128 fighters reuse label/body textures while live status and combat text remain visible', async () => {
         const result = await page.evaluate(() => {
           gameState = 'LOBBY';
           applyPlayerCountPreset(128);
@@ -411,27 +429,60 @@ try {
           setMonitorFocus('dual');
           renderBothScreensSimultaneously();
           const original = CanvasRenderingContext2D.prototype.fillText;
-          let calls = 0;
+          const originalDraw=CanvasRenderingContext2D.prototype.drawImage,originalCreate=document.createElement;
+          const cachedLabels=fighters.map(f=>[f,...(arenaFighterLabelCache.get(f)||[])]);
+          const cachedBodies=new Map(arenaFighterBodySprites);
+          const labelSprites=new Set(cachedLabels.flatMap(([, ...entries])=>entries.map(e=>e?.sprite)).filter(Boolean));
+          const bodySprites=new Set([...cachedBodies.values()].map(e=>e.sprite));
+          const liveTexts=new Set(Array.from({length:20},(_,i)=>'cache_live_'+i));
+          const previousPowerText=showPowerText;showPowerText=true;
+          for(const text of liveTexts)spawnFloatingText(480,300,text,'#ffffff',12,'power');
+          fighters[0].immunityTimer=60;fighters[0].shieldTimer=60;fighters[0].shieldHP=20;
+          fighters[0].hp-=17;fighters[0].energy-=5;
+          let calls=0,offscreenTextCalls=0,dynamicTextCalls=0,statusCalls=0,createdCanvases=0;
+          const labelDraws=[0,0],bodyDraws=[0,0];
           CanvasRenderingContext2D.prototype.fillText = function(...args) {
-            calls++; return original.apply(this,args);
+            calls++;
+            if(this!==ctx16&&this!==ctx9)offscreenTextCalls++;
+            else{if(liveTexts.has(args[0]))dynamicTextCalls++;if(ARENA_STATUS_ICONS.includes(args[0]))statusCalls++;}
+            return original.apply(this,args);
           };
+          CanvasRenderingContext2D.prototype.drawImage=function(...args){
+            const slot=this===ctx16?0:this===ctx9?1:-1;
+            if(slot>=0){if(labelSprites.has(args[0]))labelDraws[slot]++;if(bodySprites.has(args[0]))bodyDraws[slot]++;}
+            return originalDraw.apply(this,args);
+          };
+          document.createElement=function(...args){if(String(args[0]).toLowerCase()==='canvas')createdCanvases++;return originalCreate.apply(this,args);};
           try {
             renderBothScreensSimultaneously();
-            return { calls, players:fighters.length,accelerated:arenaGpuSpritesEnabled,
+            return{calls,offscreenTextCalls,dynamicTextCalls,statusCalls,createdCanvases,labelDraws,bodyDraws,
+              labelsReused:cachedLabels.every(([f,...entries])=>entries.every((entry,i)=>arenaFighterLabelCache.get(f)?.[i]===entry)),
+              bodiesReused:cachedBodies.size===arenaFighterBodySprites.size&&[...cachedBodies].every(([key,entry])=>arenaFighterBodySprites.get(key)===entry),
+              players:fighters.length,usingSprites:arenaGpuSpritesEnabled,
               bodyAtlas:arenaFighterBodySprites.size,
               cached16:fighters.filter(f=>Boolean(arenaFighterLabelCache.get(f)?.[0]?.sprite)).length,
               cached9:fighters.filter(f=>Boolean(arenaFighterLabelCache.get(f)?.[1]?.sprite)).length,
               dimensions:[[canvas16.width,canvas16.height],[canvas9.width,canvas9.height]] };
           } finally {
             CanvasRenderingContext2D.prototype.fillText = original;
+            CanvasRenderingContext2D.prototype.drawImage=originalDraw;document.createElement=originalCreate;
+            showPowerText=previousPowerText;
           }
         });
+        textureCacheMeasurements.push(result);
+        console.log('TEXTURE_CACHE',JSON.stringify(result));
         assert.equal(result.players,128);
-        if(result.accelerated){
+        assert.equal(result.createdCanvases,0);assert.equal(result.labelsReused,true);assert.equal(result.bodiesReused,true);
+        assert.equal(result.dynamicTextCalls,40,'live floating texts must still draw on both captures');
+        assert.ok(result.statusCalls>=2,'active shield and immunity symbols must remain visible');
+        if(forceSprites)assert.equal(result.usingSprites,true,'forced coverage must exercise the sprite path');
+        if(result.usingSprites){
           assert.equal(result.cached16,128);
           assert.ok(result.cached9>0&&result.cached9<=128);
           assert.ok(result.bodyAtlas>0&&result.bodyAtlas<=72);
-          assert.ok(result.calls<30,'GPU path avoids repeated glyph rasterization');
+          assert.equal(result.offscreenTextCalls,0,'cached labels must not rasterize glyphs again');
+          assert.deepEqual(result.labelDraws,[128,result.cached9],'both captures draw the cached name/class textures');
+          assert.deepEqual(result.bodyDraws,[128,result.cached9],'both captures draw the cached body textures');
         } else {
           assert.equal(result.bodyAtlas,0);
           assert.equal(result.cached16,0);
@@ -544,22 +595,15 @@ try {
     await page.close();
   }
   assert.deepEqual(errors, []);
-  const sourceHashes = sources.map(([source, content]) => {
-    const bytes = Buffer.from(content);
-    const assets=source==='baseline'?baselineAssets:engineAssets;
-    return { source, version: content.match(/version: '([\d.]+)'/)?.[1]||assets.get('/engine/arena-game.js')?.toString().match(/version: '([\d.]+)'/)?.[1],
-      gitBlob: createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex'),
-      modules:Object.fromEntries([...assets].map(([path,data])=>[path,createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex')])) };
-  });
-  const report = { passed: checks.length, errors: errors.length, checks, measurements, burstMeasurements,qualityMeasurements,sceneryMeasurements, sourceHashes,
-    environment: { node: process.version, browser: await browser.version(),
-      gpu: gpuMode ? 'GPU autodetection requested with --enable-gpu; consult graphics featureStatus for actual acceleration' : 'disabled by test; software raster and readback included',
-      launch:{headless:launch.headless,gpuAutodetectionRequested:gpuMode,gpuDisabledByTest:!gpuMode,args:launch.args},
-      drawTiming:gpuMode ? 'CPU command submission only; excludes GPU completion and presentation' : 'command submission and software raster readback',
-      graphics, viewport: '1720x720', simulationHz: 60,
-      workload: 'Constant-population timings disable knockback and suppress automatic specials; paired 128-player bursts restore normal HP, full knockback and all automatic specials for 180 ticks, rendering every sixth tick. Clock/RNG initialization is identical. Quality timings alternate on the same frozen peak-particle scene. Static scenery compares alternating direct/cached quiet frames of the same 128-fighter snapshot; it is bypassed during shake/flash. No FPS guarantee.' } };
+  const report=createReport();
   if (process.env.ARENA_PERF_REPORT) await writeFile(process.env.ARENA_PERF_REPORT, JSON.stringify(report, null, 2) + '\n');
   console.log(JSON.stringify(report));
+} catch(error) {
+  if(process.env.ARENA_PERF_REPORT)try{
+    const failure={check:activeCheck,name:error.name||'Error',message:String(error.message).slice(0,1200)};
+    await writeFile(process.env.ARENA_PERF_REPORT,JSON.stringify(createReport(failure),null,2)+'\n');
+  }catch{/* Preserve the original test failure if the report cannot be written. */}
+  throw error;
 } finally {
   await browser?.close();
   await new Promise(resolve => server.close(resolve));

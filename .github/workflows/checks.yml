@@ -28,6 +28,8 @@ jobs:
       - run: npm run test:browser
       - run: npm run test:mobile
       - run: npm run test:performance
+      - name: Exercise sprite rendering with software rasterization
+        run: node test/performance-browser.mjs --sprites=force
 
   package-mobile:
     name: Build offline mobile HTML

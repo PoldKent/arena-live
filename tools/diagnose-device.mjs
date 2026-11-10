@@ -45,21 +45,26 @@ export async function readDeviceBridgeStatus(port,fetcher=fetch){
     }catch{return{status:'unavailable'};}
 }
 
-export function summarizeDeviceGpu(report,version){
-    const current=report?.sourceHashes?.find(row=>row.source==='current');
-    if(!Number.isInteger(report?.passed)||report.passed<24||!Array.isArray(report.checks)||report.checks.length!==report.passed||report.errors!==0||current?.version!==version)return null;
-    const workload128=report.measurements?.find(row=>row.source==='current'&&row.count===128);
-    if(!workload128||workload128.finite!==true||workload128.alive!==128)return null;
-    const graphics=report.environment?.graphics;
+export function describeDeviceGraphics(report){
+    const graphics=report?.environment?.graphics;
     const renderer=typeof graphics?.renderer==='string'?graphics.renderer:null;
-    return{status:'passed',checks:report.passed,version:current.version,browser:report.environment?.browser,
+    return{browser:report?.environment?.browser??null,
         renderer,rendererType:!renderer?'unreported':/swiftshader|llvmpipe|softpipe|lavapipe|software|microsoft basic render/i.test(renderer)?'software':'reported-adapter',
         canvas2d:graphics?.featureStatus?.['2d_canvas']??null,
         compositing:graphics?.featureStatus?.gpu_compositing??null,
         rasterization:graphics?.featureStatus?.rasterization??null,
-        timing:report.environment?.drawTiming,launch:report.environment?.launch??null,
-        workload128,
+        timing:report?.environment?.drawTiming??null,launch:report?.environment?.launch??null,
+        spritePathMode:report?.environment?.spritePathMode??null,
         note:'Adaptador del navegador de prueba. Sin launch.gpuAutodetectionRequested, un informe antiguo puede reflejar el SwiftShader predeterminado de headless. No certifica la aceleración del navegador de la emisión, OBS ni un teléfono.'};
+}
+
+export function summarizeDeviceGpu(report,version){
+    const current=report?.sourceHashes?.find(row=>row.source==='current');
+    if(report?.status&&report.status!=='passed')return null;
+    if(!Number.isInteger(report?.passed)||report.passed<24||!Array.isArray(report.checks)||report.checks.length!==report.passed||report.errors!==0||current?.version!==version)return null;
+    const workload128=report.measurements?.find(row=>row.source==='current'&&row.count===128);
+    if(!workload128||workload128.finite!==true||workload128.alive!==128)return null;
+    return{status:'passed',checks:report.passed,version:current.version,...describeDeviceGraphics(report),workload128,textureCache:report.textureCacheMeasurements??null};
 }
 
 export function runDeviceNodeTask(args,{cwd=ROOT,env=process.env,logFile,timeout=180000}={}){
@@ -120,14 +125,17 @@ export async function diagnoseDevice(options,{root=ROOT,readStatus=readDeviceBri
             delete env.ARENA_PERF_BASELINE;delete env.ARENA_TEST_SCREENSHOTS;
             console.log('Comprobando 128 peleadores y ambas capturas; detalles en carga-gpu.log.');
             const task=runTask([join(root,'test/performance-browser.mjs'),'--gpu'],{cwd:root,env,logFile:join(folder,'carga-gpu.log')});
-            let summary=null;
-            if(task.exitCode===0)try{
-                const raw=JSON.parse(await readFile(env.ARENA_PERF_REPORT,'utf8'));
+            let summary=null,raw=null,matches=false;
+            try{
+                raw=JSON.parse(await readFile(env.ARENA_PERF_REPORT,'utf8'));
                 const current=raw.sourceHashes?.find(row=>row.source==='current');
-                const matches=current?.gitBlob===sources['index.html'].gitBlob&&Object.entries(sources).filter(([file])=>file.startsWith('engine/')).every(([file,value])=>current?.modules?.['/'+file]===value.gitBlob);
-                if(matches)summary=summarizeDeviceGpu(raw,pkg.version);
+                matches=current?.version===pkg.version&&current?.gitBlob===sources['index.html'].gitBlob&&Object.entries(sources).filter(([file])=>file.startsWith('engine/')).every(([file,value])=>current?.modules?.['/'+file]===value.gitBlob);
+                if(task.exitCode===0&&matches)summary=summarizeDeviceGpu(raw,pkg.version);
             }catch{/* A missing, partial or stale report is a failed check. */}
-            report.load=summary?{...summary,reportFile:'carga-gpu.json',logFile:'carga-gpu.log'}:{status:'failed',...task,logFile:'carga-gpu.log'};
+            const observed=matches?{...describeDeviceGraphics(raw),checksPassed:raw.passed??0,failure:raw.failure??null,textureCache:raw.textureCacheMeasurements??null,
+                workload128:raw.measurements?.find(row=>row.source==='current'&&row.count===128)??null}:{};
+            report.load=summary?{...summary,reportFile:'carga-gpu.json',logFile:'carga-gpu.log'}:{status:'failed',...task,...observed,
+                evidence:matches?'source-matched':raw?'source-mismatch':'missing-or-invalid',reportFile:raw?'carga-gpu.json':null,logFile:'carga-gpu.log'};
         }
     }
     const reportPath=join(folder,'diagnostico.json');

@@ -25,9 +25,11 @@ El resultado se guarda en una subcarpeta nueva de `reports/device/` y muestra la
 | Archivo | Contenido |
 | --- | --- |
 | `diagnostico.json` | Versión, huellas de los archivos, integridad del HTML móvil, entorno, estado local y resumen de la carga |
-| `carga-gpu.json` | Mediciones y adaptador reportado por el navegador de prueba, cuando la carga termina |
+| `carga-gpu.json` | Mediciones y adaptador reportado por el navegador de prueba, con resultados parciales si una comprobación falla |
 | `carga-gpu.log` | Salida de la carga, incluyendo el motivo si falla |
 | `browser-install.log` | Instalación del navegador, solo cuando fue necesaria |
+
+Si una comprobación falla después de detectar el adaptador, `carga-gpu.json` conserva los resultados previos y el motivo en `failure`. El resumen identifica `load.status: failed` y `checksPassed`; la detección de GPU y las mediciones que ya terminaron no se pierden ni convierten el conjunto en aprobado.
 
 Para empezar a revisar tu equipo, comparte `diagnostico.json`. El estado del puente excluye cuenta, mensajes, identificadores de sala y errores crudos.
 
@@ -48,6 +50,8 @@ npm.cmd run test:device -- --output "P:\Informes Arena" --port 4173
 La prueba de GPU solicita la autodetección del navegador con `--enable-gpu`, conservando la selección normal de controlador. El informe lo registra en `load.launch.gpuAutodetectionRequested`. En informes anteriores sin ese campo, headless podía seleccionar SwiftShader por defecto; esos resultados no permiten concluir que la GPU del navegador habitual estuviera desactivada. Para repetir esa comprobación, actualiza `main` y vuelve a ejecutar `npm.cmd run test:device`. No requiere cambiar flags ni controladores de tu navegador habitual.
 
 La métrica `drawing` de esta prueba mide envío de comandos desde CPU, sin esperar la presentación. Una mediana baja o sus picos no equivalen directamente a los FPS de juego. Para comprobar la fluidez real, exporta también el diagnóstico desde la partida en tu navegador habitual y anota cuántos peleadores siguen activos.
+
+La comprobación de caché mide la reutilización de las texturas de nombres/clases y cuerpos; los textos flotantes y símbolos de estado siguen dibujándose en vivo. CI ejecuta además `node test/performance-browser.mjs --sprites=force` para cubrir esa ruta incluso con rasterización de software. El informe marca `spritePathMode: forced-for-functional-coverage`: esa ejecución comprueba funcionalidad y no certifica una GPU física ni sus FPS.
 
 Referencias del método: [GPU en Headless Chrome](https://chromium.googlesource.com/chromium/src.git/+/main/docs/gpu/using-gpu-hardware-in-headless-chrome.md) y [Chromium headless shell de Playwright](https://playwright.dev/docs/browsers#chromium-headless-shell).
 

@@ -1,5 +1,6 @@
 ## v0.42.0 — Render y poderes verticales (2026-11-02)
 
+- Corregida la comprobación de caché que contaba textos flotantes como rasterizaciones repetidas. Ahora verifica reutilización real, ausencia de nuevos lienzos y dibujo de textos/estados en vivo. La ruta de texturas se comprueba también con software en CI, y los informes conservan evidencia parcial cuando falla una prueba.
 - Corregida la prueba de GPU: solicita autodetección con `--enable-gpu` y registra el modo de arranque para distinguirlo del SwiftShader predeterminado de headless. El juego y su descarga permanecen iguales.
 - Añadido `test:device` para recoger evidencia del equipo con el mismo ensayo de carga, verificar la descarga móvil y guiar las comprobaciones físicas pendientes. Corregida la indicación obsoleta de CI bloqueado en el README.
 - Corregido el Kame vertical que cruza la cámara desde fuera de pantalla.

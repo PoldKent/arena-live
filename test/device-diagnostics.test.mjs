@@ -47,7 +47,7 @@ test('GPU summaries distinguish software from a reported adapter and reject fail
  raw.environment.graphics.renderer='ANGLE NVIDIA';assert.equal(summarizeDeviceGpu(raw,'0.42.0').rendererType,'reported-adapter');
  delete raw.environment.graphics.renderer;assert.equal(summarizeDeviceGpu(raw,'0.42.0').rendererType,'unreported');
  assert.equal(summarizeDeviceGpu(raw,'0.43.0'),null);
- for(const changes of [{errors:1},{passed:1},{checks:[]},{measurements:[]},{measurements:[{source:'current',count:128,alive:127,finite:true}]}])assert.equal(summarizeDeviceGpu({...raw,...changes},'0.42.0'),null);
+ for(const changes of [{status:'failed'},{status:'running'},{errors:1},{passed:1},{checks:[]},{measurements:[]},{measurements:[{source:'current',count:128,alive:127,finite:true}]}])assert.equal(summarizeDeviceGpu({...raw,...changes},'0.42.0'),null);
 });
 
 test('Node tasks preserve literal arguments and log paths with spaces without invoking a shell',async()=>{
@@ -94,15 +94,25 @@ test('failed, malformed and stale GPU evidence cannot pass, while the exact curr
   const hashes=Object.fromEntries(await Promise.all(MOBILE_ASSETS.map(async file=>{const data=await readFile(new URL(file,projectRoot));return[file,createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex')];})));
   const valid={passed:24,errors:0,checks:Array(24).fill('check'),sourceHashes:[{source:'current',version:pkg.version,gitBlob:hashes['index.html'],modules:Object.fromEntries(Object.entries(hashes).filter(([file])=>file.startsWith('engine/')).map(([file,sha])=>['/'+file,sha]))}],measurements:[{source:'current',count:128,alive:128,finite:true}],environment:{graphics:{renderer:'SwiftShader'}}};
   const options={...parseDeviceOptions([]),outputRoot:dir};
-  for(const mode of ['failed','malformed','stale','valid']){
+  for(const mode of ['failed','partial','malformed','stale','valid']){
    const result=await diagnoseDevice(options,{readStatus:async()=>({status:'unavailable'}),runTask(args,{env,logFile}){
     assert.equal(args.at(-1),'--gpu');assert.equal(env.ARENA_PERF_BASELINE,undefined);assert.equal(env.ARENA_TEST_SCREENSHOTS,undefined);
     writeFileSync(logFile,'fixture');
     const raw=structuredClone(valid);if(mode==='stale')raw.sourceHashes[0].modules['/engine/arena-game.js']='wrong';
+    if(mode==='partial'){
+     raw.status='failed';raw.passed=17;raw.errors=1;raw.checks=raw.checks.slice(0,17);
+     raw.failure={check:'texture cache',name:'AssertionError',message:'fixture failure'};
+     raw.environment.graphics={renderer:'ANGLE AMD fixture',featureStatus:{'2d_canvas':'enabled'}};
+    }
     writeFileSync(env.ARENA_PERF_REPORT,mode==='malformed'?'broken':JSON.stringify(raw));
-    return{exitCode:mode==='failed'?1:0,errorCode:null,signal:null};
+    return{exitCode:mode==='failed'||mode==='partial'?1:0,errorCode:null,signal:null};
    }});
    assert.equal(result.report.load.status,mode==='valid'?'passed':'failed');assert.equal(result.exitCode,mode==='valid'?0:2);
+   if(mode==='partial'){
+    assert.equal(result.report.load.rendererType,'reported-adapter');assert.equal(result.report.load.canvas2d,'enabled');
+    assert.equal(result.report.load.checksPassed,17);assert.equal(result.report.load.failure.check,'texture cache');assert.equal(result.report.load.workload128.count,128);
+   }
+   if(mode==='stale'){assert.equal(result.report.load.evidence,'source-mismatch');assert.equal(result.report.load.renderer,undefined);}
    assert.ok(Object.values(result.report.manual).every(value=>value==='pending'));
   }
  }finally{for(const key of keys)if(previous[key]===undefined)delete process.env[key];else process.env[key]=previous[key];await rm(dir,{recursive:true,force:true});}
