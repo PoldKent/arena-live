@@ -2531,7 +2531,7 @@
         function startCombatFromLobby() {
             arenaRoundRevision++;
             arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;
-            pendingMeleeAttacks.length=0;
+            pendingMeleeAttacks.length=0;specialCastHits.clear();
             trimArenaRosterToLimit();
             currentWinner=pendingArenaResult=arenaRoundResult=arenaVictoryActor=null;
             if (fighters.length < 2) {
@@ -2886,6 +2886,10 @@
         // Resolve basic attack intents together, after physics, to detect
         // reciprocal strikes on the same simulation step before applying damage.
         const pendingMeleeAttacks=[];
+        // Fighter powers that reached a target this tick: target id -> caster ids.
+        // A basic aimed back at that caster loses the clash (the special wins).
+        const specialCastHits=new Map();
+        let arenaSpecialCaster=null;
         function arenaChooseMeleeAim(attacker,target,reach){
             const dx=target.x-attacker.x,dy=target.y-attacker.y;
             return Math.abs(dx)<reach*.85&&Math.abs(dy)>attacker.radius*.6&&Math.abs(dy)<reach*1.65
@@ -2951,6 +2955,7 @@
         }
         function resolveMeleeAttacks(){
             const attacks=pendingMeleeAttacks.splice(0);
+            const specialHits=new Map(specialCastHits);specialCastHits.clear();
             if(!attacks.length||gameState!=='COMBAT'||koSequenceActive)return;
             const byAttacker=new Map(attacks.map(attack=>[attack.attacker.id,attack]));
             const cancelled=new Set(),clashes=new Set();
@@ -2977,6 +2982,16 @@
                     spawnFloatingText((a.x+b.x)/2,Math.min(a.y,b.y)-22,'⚔️ ¡CHOQUE!','#facc15',15);
                     playSound('hit');
                 }
+            }
+            // Basic against special in the same tick: the power keeps its full
+            // impact and the basic thrown at its caster is cancelled whole.
+            for(const attack of attacks){
+                if(cancelled.has(attack))continue;
+                const casters=specialHits.get(attack.attacker.id);
+                if(!casters||!attack.hits.some(hit=>casters.has(hit.target.id)))continue;
+                cancelled.add(attack);
+                const b=attack.attacker;
+                spawnFloatingText(b.x,b.y-22,'✨ ¡ESPECIAL GANA!','#22d3ee',15);
             }
             for(const attack of attacks){
                 if(cancelled.has(attack)||attack.attacker.eliminated)continue;
@@ -3444,6 +3459,10 @@
             if(target.eliminated||gameState!=='COMBAT'||koSequenceActive)return;
             if(attackType==='special'&&arenaCombatRules.powerMode==='melee')return;
             if (attacker && !canFighterAttack(attacker, target)) return;
+            if (attackType === 'special' && attacker && attacker === arenaSpecialCaster) {
+                const casters = specialCastHits.get(target.id) || new Set();
+                casters.add(attacker.id); specialCastHits.set(target.id, casters);
+            }
             // Defensive priority: damage reduction -> absorb limited shield pool -> HP.
             if(attacker){target.lastAttacker=attacker;target.lastHitTick=arenaSimulationTick;target.lastHitLife=target.lifeSerial;}
             const damageBeforeHit = Math.max(0, Number(target.damageTaken) || 0);
@@ -3768,8 +3787,8 @@
                         const powerFactor=f.castingSkill.powerFactor??1;
                         const attackAim=f.castingSkill.aim||'forward';
                         f.castingSkill=null;f.activeSpecialFactor=powerFactor;f.activeSpecialAim=attackAim;
-                        try{executeFighterSkill(f,skillToFire);}
-                        finally{f.activeSpecialFactor=1;f.activeSpecialAim='forward';}
+                        try{arenaSpecialCaster=f;executeFighterSkill(f,skillToFire);}
+                        finally{arenaSpecialCaster=null;f.activeSpecialFactor=1;f.activeSpecialAim='forward';}
                     }
                     if (activeMode !== 'iso') continue;
                 }
@@ -6574,7 +6593,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.42';
+        const ARENA_RELEASE_VERSION = '0.43';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -7637,7 +7656,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.42.0',
+            version: '0.43.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

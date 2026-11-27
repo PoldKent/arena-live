@@ -8,7 +8,7 @@ const constant=name=>{const m=html.match(new RegExp(`        const ${name} = Obj
 const keys=['kame','ninja','titan','trueno','esmeralda'];
 const matrix=[[1,.9,1.1,1,1],[1.1,1,1,1,.9],[.9,1,1,1.1,1],[1,1,.9,1,1.1],[1,1.1,1,.9,1]];
 function engine(){
- const e=vm.createContext({gameState:'COMBAT',activeMode:'iso',koSequenceActive:false,arenaSimulationTick:0,arenaCombatRules:{damage:1,knockback:0,powerMode:'full'},
+ const e=vm.createContext({gameState:'COMBAT',activeMode:'iso',koSequenceActive:false,arenaSimulationTick:0,arenaSpecialCaster:null,specialCastHits:new Map(),arenaCombatRules:{damage:1,knockback:0,powerMode:'full'},
   ARENA_GROUND_JUMP_IMPULSE:9.4,ARENA_SPECIAL_LAUNCH_MULTIPLIER:2,screenShake:0,
   spawnFloatingText(){},spawnParticle(){},playSound(){},handleFighterKO(f){f.hp=0;f.eliminated=true;}});
  vm.runInContext([constant('ARENA_CLASS_RIVALRIES'),...['getArenaClassDamageMultiplier','canFighterAttack','getFighterAttackDamageMultiplier','applyDamage'].map(source)].join('\n'),e);

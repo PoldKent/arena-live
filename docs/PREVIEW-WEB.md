@@ -34,10 +34,6 @@ npm.cmd run test:preview
 
 El resultado está en `dist/arena-preview/`. Si la exportación móvil excede el límite o alguna prueba falla, corrige la causa antes de publicar; no incrementes arbitrariamente el límite.
 
-## Publicación manual de respaldo
-
-También existe `npm.cmd run publish:preview -- --confirm-public`, que envía archivos generados a `gh-pages`. **Esta es una alternativa**, no la estrategia activa: requiere configurar **Settings → Pages → Deploy from a branch → gh-pages / (root)** y desactivar la fuente GitHub Actions, por lo que no se deben mezclar ambos métodos.
-
 ## Restricciones y retirada
 
 - La vista web para PC no aloja un servidor de TikTok ni transmite directamente a OBS; para el flujo LIVE completo usa `npm.cmd start` en un PC.

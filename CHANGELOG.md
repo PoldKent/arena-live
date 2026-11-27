@@ -1,3 +1,11 @@
+## v0.43.0 — El especial gana el choque (2026-11-27)
+
+- Básico contra especial en el mismo tick: el especial aplica su impacto completo y el básico lanzado contra su autor queda anulado (sin daño, energía ni rebote), con el aviso `✨ ¡ESPECIAL GANA!`. Se mantienen el choque entre básicos y la interrupción de la carga por daño. Cierra la decisión de diseño abierta desde 0.40.7.
+- Equilibrio con las mismas 4.800 partidas en 0.42 y 0.43: duelos idénticos y arenas con variaciones de hasta 3 puntos.
+- Retirado el publicador alternativo a `gh-pages` (`publish:preview`); la web se publica solo con GitHub Actions. Eliminadas tres funciones táctiles sin uso y cuatro selectores CSS móviles huérfanos.
+- La prueba de rendimiento ya no falla al cerrar la página por un WebSocket simulado incompleto.
+- Descarga móvil 0.43.0 regenerada. Véase [la entrega](docs/RELEASE-0.43-CHOQUES.md).
+
 ## v0.42.0 — Render y poderes verticales (2026-11-02)
 
 - Corregida la comprobación de caché que contaba textos flotantes como rasterizaciones repetidas. Ahora verifica reutilización real, ausencia de nuevos lienzos y dibujo de textos/estados en vivo. La ruta de texturas se comprueba también con software en CI, y los informes conservan evidencia parcial cuando falla una prueba.

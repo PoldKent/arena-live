@@ -170,28 +170,6 @@ function arenaMobileCanControl(){
 function arenaMobileClearDirections(){
     keys.a=false;keys.d=false;keys.w=false;keys.s=false;
 }
-function arenaMobileTouchTarget(view,event){
-    const actor=arenaMobileActor(),rect=view.getBoundingClientRect();
-    if(!actor||rect.width<=0||rect.height<=0)return {x:rect.width/2,y:rect.height/2};
-    const portrait=view.id==='viewport9x16';
-    const width=portrait?540:960,height=portrait?960:540;
-    const camX=portrait?camera9x16.x:WORLD_W*.5;
-    const camY=portrait?camera9x16.y:WORLD_H*.54;
-    const zoom=portrait?camera9x16.zoom:(activeMode==='iso'?1.12:1);
-    return {x:rect.width*(.5+(actor.x-camX)*zoom/width),
-            y:rect.height*(.56+(actor.y-(actor.z||0)-camY)*zoom/height)};
-}
-function arenaMobileApplyDirection(view,x,y){
-    if(!arenaMobileCanControl()){arenaMobileClearDirections();return;}
-    const rect=view.getBoundingClientRect(),actor=arenaMobileTouchTarget(view);
-    const dx=x-rect.left-actor.x,dy=y-rect.top-actor.y;
-    const dead=Math.max(18,Math.min(35,rect.width*.065));
-    keys.a=dx < -dead;keys.d=dx>dead;
-    keys.w=activeMode==='iso'&&dy < -dead;
-    keys.s=activeMode==='iso'&&dy>dead;
-    const fighter=arenaMobileActor();
-    if(fighter && Math.abs(dx)>dead)fighter.facing=dx>0?1:-1;
-}
 function arenaMobileClearHold(){const a=arenaMobileActionState;if(a.hold!==null){clearTimeout(a.hold);a.hold=null;}}
 function arenaMobileClearRetry(){if(arenaMobileTouchState.jumpRetry!==null){clearTimeout(arenaMobileTouchState.jumpRetry);arenaMobileTouchState.jumpRetry=null;}}
 function arenaMobileResetAction(){arenaMobileClearHold();const a=arenaMobileActionState;if(a.pointerId!==null)arenaMobileReleaseTouchContact({pointerId:a.pointerId});a.pointerId=null;a.moved=false;a.special=false;a.aim='forward';}
@@ -311,9 +289,6 @@ function arenaMobileTouchCancel(event){
     if(arenaMobileTouchState.pointerId!==event.pointerId)return;
     event.stopImmediatePropagation();arenaMobileReleaseTouchContact(event);arenaMobileTouchState.pointerId=null;arenaMobileClearDirections();
     document.querySelectorAll('.arena-mobile-contact').forEach(n=>n.hidden=true);
-}
-function arenaMobileTestPanel(){
-    return document.getElementById(arenaMobileTestState.active);
 }
 function arenaMobileKeepStreamerSkillsVisible(){
     const skills=document.getElementById('arenaStreamerSkillsDock');

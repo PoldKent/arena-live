@@ -562,6 +562,8 @@ try {
         await page.evaluate(() => {
           window.WebSocket = class extends EventTarget {
             constructor() { super(); window.arenaPerformanceSocket = this; queueMicrotask(() => this.dispatchEvent(new Event('open'))); }
+            // The bridge closes its socket on pagehide, which fires when the test page closes.
+            close() {}
           };
         });
         await page.addScriptTag({ content: await readFile(new URL('../bridge/bridge-client.js', import.meta.url), 'utf8') });

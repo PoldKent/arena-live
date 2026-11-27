@@ -6,8 +6,7 @@ body,.font-display {font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 /* Small built-in text icons replace the external icon font. */
 .fa-solid,.fa-brands {display:inline-block;min-width:1em;font-style:normal;font-family:system-ui,sans-serif;text-align:center}
 .fa-solid::before,.fa-brands::before {content:'•'}
-.fa-bolt-lightning::before {content:'ϟ'}.fa-chevron-down::before {content:'⌄'}
-.fa-user-plus::before {content:'＋'}.fa-users::before {content:'♟'}
+.fa-bolt-lightning::before {content:'ϟ'}.fa-chevron-down::before {content:'⌄'}.fa-users::before {content:'♟'}
 .fa-desktop::before,.fa-tv::before {content:'▣'}.fa-mobile-screen::before {content:'▯'}
 .fa-table-columns::before {content:'▥'}.fa-sliders::before {content:'⚙'}
 .fa-gamepad::before {content:'✥'}.fa-comments::before {content:'☏'}
@@ -97,8 +96,7 @@ html.arena-mobile-offline #arenaOperatorPopover button{
  border-radius:12px!important;background:#172b43!important;border-color:#344f69!important;
  color:#dfecf9!important;font:650 12px/1.25 system-ui,sans-serif!important;
 }
-html.arena-mobile-offline #arenaOperatorPopover #arenaPortableQuick,
-html.arena-mobile-offline #arenaOperatorPopover #arenaPortableJoinMenu{background:#173f4d!important;color:#8cf1e8!important}
+html.arena-mobile-offline #arenaOperatorPopover #arenaPortableQuick{background:#173f4d!important;color:#8cf1e8!important}
 html.arena-mobile-offline #arenaOperatorPopover #arenaProtaClassToolbar,html.arena-mobile-offline #arenaMobileQuickPanel #arenaProtaClassToolbar{
  display:flex!important;flex-direction:column!important;grid-column:1/-1;gap:5px;padding:7px 8px;
  border:1px solid #34516a;border-radius:12px;color:#e5f4ff;background:#122337;
@@ -593,7 +591,7 @@ html.arena-mobile-offline #arenaPortableTestHead button{width:36px!important;hei
 html.arena-mobile-offline #arenaPortableTestDrawer .arena-portable-test-picker{display:flex!important;align-items:center!important;gap:6px!important;min-height:38px!important;padding:3px 8px!important;flex:none!important;background:rgba(8,35,55,var(--arena-tests-background-alpha))!important;color:#efffff!important}
 html.arena-mobile-offline #arenaPortableTestDrawer .arena-portable-test-picker select{flex:1!important;min-width:0!important;padding:5px 7px!important}
 html.arena-mobile-offline #arenaPortableTestBody{display:block!important;flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;padding:4px 6px!important;background:rgba(8,31,49,var(--arena-tests-background-alpha))!important;color:#e9fcff!important}
-html.arena-mobile-offline #arenaPortableTestDrawer .arena-work-panel,html.arena-mobile-offline #arenaPortableTestDrawer .arena-panel-body,html.arena-mobile-offline #arenaPortableTestDrawer .arena-target-command-row,html.arena-mobile-offline #arenaPortableTestDrawer .arena-work-card,html.arena-mobile-offline #arenaPortableTestDrawer .arena-test-section{background-color:rgba(9,33,54,var(--arena-tests-background-alpha))!important;backdrop-filter:none!important}
+html.arena-mobile-offline #arenaPortableTestDrawer .arena-work-panel,html.arena-mobile-offline #arenaPortableTestDrawer .arena-panel-body,html.arena-mobile-offline #arenaPortableTestDrawer .arena-target-command-row{background-color:rgba(9,33,54,var(--arena-tests-background-alpha))!important;backdrop-filter:none!important}
 html.arena-mobile-offline #arenaPortableTestDrawer input:not([type=range]),html.arena-mobile-offline #arenaPortableTestDrawer select,html.arena-mobile-offline #arenaPortableTestDrawer textarea{background-color:rgba(15,48,68,var(--arena-tests-background-alpha))!important;color:#f0fcff!important}
 html.arena-mobile-offline #arenaPortableTestDrawer .arena-panel-body{max-height:none!important;overflow-y:visible!important}
 html.arena-mobile-offline #arenaMobileProtaStatus[hidden]{display:none!important}

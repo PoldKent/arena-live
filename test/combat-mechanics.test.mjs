@@ -53,7 +53,7 @@ test('simultaneous mutual basics clash with no mutual damage and both recoil',()
       {attacker:a,hits:[{target:b,aim:'forward'}],damage:12,isCrit:false},
       {attacker:b,hits:[{target:a,aim:'forward'}],damage:12,isCrit:false},
       {attacker:c,hits:[{target:a,aim:'forward'}],damage:12,isCrit:false}
-    ],gameState:'COMBAT',koSequenceActive:false,arenaCombatRules:{knockback:1},
+    ],specialCastHits:new Map(),gameState:'COMBAT',koSequenceActive:false,arenaCombatRules:{knockback:1},
       ARENA_GROUND_JUMP_IMPULSE:9.4,activeMode:'smash',canFighterAttack:(a,b)=>a!==b,
       applyDamage:(target,amount,attacker)=>damage.push([attacker.id,target.id,amount]),
       spawnFloatingText:()=>{},playSound:()=>{}});
@@ -62,6 +62,32 @@ test('simultaneous mutual basics clash with no mutual damage and both recoil',()
     assert.deepEqual(damage,[['c','a',12]]);
     assert.ok(a.vx<0&&b.vx>0);
     assert.equal(ctx.pendingMeleeAttacks.length,0);
+});
+test('a special beats a basic thrown at its caster in the same tick',()=>{
+    const caster={id:'k',x:400,y:400},victim={id:'v',x:440,y:400},bystander={id:'z',x:480,y:400};
+    const other={id:'o',x:300,y:400},damage=[],texts=[];
+    const specialCastHits=new Map([['v',new Set(['k'])]]);
+    const ctx=vm.createContext({pendingMeleeAttacks:[
+      // The victim swings back at the caster and also bounces onto a bystander: cancelled whole.
+      {attacker:victim,hits:[{target:caster,aim:'forward'},{target:bystander,aim:'groundBounce'}],damage:12,isCrit:false},
+      // A basic from someone the special did not reach still lands on the caster.
+      {attacker:other,hits:[{target:caster,aim:'forward'}],damage:9,isCrit:false},
+      // A basic from the victim's neighbour against a third fighter is unaffected.
+      {attacker:bystander,hits:[{target:other,aim:'forward'}],damage:7,isCrit:false}
+    ],specialCastHits,gameState:'COMBAT',koSequenceActive:false,arenaCombatRules:{knockback:1},
+      ARENA_GROUND_JUMP_IMPULSE:9.4,activeMode:'smash',canFighterAttack:(a,b)=>a!==b,
+      applyDamage:(target,amount,attacker)=>damage.push([attacker.id,target.id,amount]),
+      spawnFloatingText:(x,y,text)=>texts.push(text),playSound:()=>{}});
+    vm.runInContext(sourceFunction('resolveMeleeAttacks'),ctx);
+    ctx.resolveMeleeAttacks();
+    assert.deepEqual(damage,[['o','k',9],['z','o',7]]);
+    assert.deepEqual(texts,['✨ ¡ESPECIAL GANA!']);
+    assert.equal(specialCastHits.size,0,'special hits are consumed every tick');
+});
+test('special clash bookkeeping only records fired fighter powers',()=>{
+    assert.match(source,/try\{arenaSpecialCaster=f;executeFighterSkill\(f,skillToFire\);\}\s*finally\{arenaSpecialCaster=null;/);
+    assert.match(source,/attackType === 'special' && attacker && attacker === arenaSpecialCaster/);
+    assert.match(source,/pendingMeleeAttacks\.length=0;specialCastHits\.clear\(\);/);
 });
 test('life reset cooldown and canonical tick integration stay synchronized',()=>{
     const f={maxHp:180,maxJumps:2};
