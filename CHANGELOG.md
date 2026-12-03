@@ -1,3 +1,11 @@
+## v0.44.0 — Auditoría completa de la interfaz (2026-12-03)
+
+- Traducciones: frases completas en 8 idiomas para 292 textos que salían mezclados con español (capturas, victoria, K.O., Centro de pruebas, TikTok LIVE, ajustes, paneles y móvil). Las frases ya no coinciden dentro de otras palabras y conservan las mayúsculas.
+- El Centro de pruebas y varios textos escritos por el código ahora cambian de idioma; corregido el tooltip «undefined» de «Origen de ataques especiales».
+- Pestañas de Ajustes que se adaptan al ancho, textos de las capturas que se achican en vistas previas pequeñas y miniatura 9:16 sin HUD amontonado.
+- En el teléfono, la palanca y los botones se ocultan mientras los Ajustes están abiertos.
+- Pruebas: 4 nuevas de idiomas y diseño; pruebas móviles de pantalla completa más estables. Véase [la entrega](docs/RELEASE-0.44-INTERFAZ.md).
+
 ## v0.43.0 — El especial gana el choque (2026-11-27)
 
 - Básico contra especial en el mismo tick: el especial aplica su impacto completo y el básico lanzado contra su autor queda anulado (sin daño, energía ni rebote), con el aviso `✨ ¡ESPECIAL GANA!`. Se mantienen el choque entre básicos y la interrupción de la carga por daño. Cierra la decisión de diseño abierta desde 0.40.7.

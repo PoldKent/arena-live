@@ -633,6 +633,8 @@ try{
         }
         await page.locator('#arenaPortableFullscreen').tap();
         await page.waitForFunction(()=>document.fullscreenElement?.id==='card-9x16');
+        // Floating controls are remounted into the fullscreen card on the next animation frame.
+        await page.locator('#arenaMobileFloating').waitFor({state:'visible',timeout:5000});
         assert.equal(await page.locator('#btnExitFullscreen9').isVisible(),false,'no second exit icon over mobile combat');
         assert.equal(await page.locator('#arenaPortableFullscreen').isVisible(),true);
         assert.equal(await page.locator('#arenaMobileFloating').isVisible(),true);
@@ -701,7 +703,8 @@ try{
         await page.locator('#arenaMobileMoreBtn').tap();
         await page.locator('#arenaPortableFullscreen').tap();
         await page.waitForFunction(()=>!document.fullscreenElement);
-        assert.equal(await page.locator('#arenaPortableTestDrawer').evaluate(n=>n.parentElement===document.body),true);
+        // The drawer is remounted on the next animation frame after fullscreenchange.
+        await page.waitForFunction(()=>document.getElementById('arenaPortableTestDrawer')?.parentElement===document.body,null,{timeout:5000});
     });
     await check('16:9-only view hides 9:16 on the wide mobile HTML, and switching restores both',async()=>{
         await page.setViewportSize({width:1856,height:824});
@@ -753,7 +756,8 @@ try{
     await check('profile settings survive reopening the downloaded file',async()=>{
         await page.waitForFunction(()=>!arenaMobileHistoryBackPending);
         const stored=await page.evaluate(()=>{ArenaPortable.setResolution(540);setArenaRuntimeOption('renderFps',60);return JSON.parse(localStorage.getItem(ARENA_PORTABLE_KEY));});assert.equal(stored.resolution,540);
-        await page.reload({waitUntil:'load'});
+        // A history step started by the menu can abort the first reload in headless Chrome; the file is then reloaded once more.
+        await page.reload({waitUntil:'load'}).catch(async error=>{if(!/ERR_ABORTED|frame was detached/.test(String(error)))throw error;await page.reload({waitUntil:'load'});});
         await page.waitForFunction(()=>window.ArenaMobileTouch&&window.ArenaPortable&&document.getElementById('arenaPortableSetup')&&!document.getElementById('arenaPortableSetup').hidden);
         assert.equal(await page.locator('#arenaPortableResolution').inputValue(),'540',JSON.stringify(await page.evaluate(()=>({profile:ArenaPortable.getProfile(),stored:JSON.parse(localStorage.getItem(ARENA_PORTABLE_KEY)),ready:document.readyState,origin:location.origin}))));assert.equal(await page.locator('#arenaPortableFps').inputValue(),'60');
         assert.equal(await page.locator('#arenaPortableNotice').isVisible(),false);

@@ -680,12 +680,354 @@
         I18N_PHRASES.push(...SOCIAL_UNIQUE_POWER_LABELS.map(row => row.slice(0, 6)));
         I18N_EXTRA_PHRASES.push(...SOCIAL_UNIQUE_POWER_LABELS.map(row => [row[0], row[6], row[7]]));
 
+        // UI audit 0.44: whole-phrase translations for every remaining mixed-language text (es,en,fr,de,zh,ja,pt,it).
+        const UI_AUDIT_PHRASES = [
+            ["Paneles izquierdos", "Left panels", "Panneaux de gauche", "Linke Panels", "左侧面板", "左パネル", "Painéis à esquerda", "Pannelli a sinistra"],
+            ["Paneles derechos", "Right panels", "Panneaux de droite", "Rechte Panels", "右侧面板", "右パネル", "Painéis à direita", "Pannelli a destra"],
+            ["Paneles inferiores", "Bottom panels", "Panneaux du bas", "Untere Panels", "底部面板", "下パネル", "Painéis inferiores", "Pannelli in basso"],
+            ["Paneles flotantes", "Floating panels", "Panneaux flottants", "Schwebende Panels", "浮动面板", "フローティングパネル", "Painéis flutuantes", "Pannelli fluttuanti"],
+            ["Izquierda", "Left", "Gauche", "Links", "左侧", "左", "Esquerda", "Sinistra"],
+            ["Derecha", "Right", "Droite", "Rechts", "右侧", "右", "Direita", "Destra"],
+            ["Abajo", "Bottom", "Bas", "Unten", "底部", "下", "Embaixo", "In basso"],
+            ["Flotante", "Floating", "Flottant", "Schwebend", "浮动", "フローティング", "Flutuante", "Fluttuante"],
+            ["Ancho de columna izquierda", "Left column width", "Largeur de la colonne de gauche", "Breite der linken Spalte", "左栏宽度", "左列の幅", "Largura da coluna esquerda", "Larghezza colonna sinistra"],
+            ["Ancho de columna derecha", "Right column width", "Largeur de la colonne de droite", "Breite der rechten Spalte", "右栏宽度", "右列の幅", "Largura da coluna direita", "Larghezza colonna destra"],
+            ["Ancho de herramientas de Stream", "Stream tools width", "Largeur des outils de stream", "Breite der Stream-Werkzeuge", "直播工具宽度", "配信ツールの幅", "Largura das ferramentas de stream", "Larghezza strumenti stream"],
+            ["Herramientas de Stream", "Stream tools", "Outils de stream", "Stream-Werkzeuge", "直播工具", "配信ツール", "Ferramentas de stream", "Strumenti stream"],
+            ["Ocultar herramientas", "Hide tools", "Masquer les outils", "Werkzeuge ausblenden", "隐藏工具", "ツールを隠す", "Ocultar ferramentas", "Nascondi strumenti"],
+            ["Acoplar panel", "Dock panel", "Ancrer le panneau", "Panel andocken", "停靠面板", "パネルをドッキング", "Encaixar painel", "Aggancia pannello"],
+            ["Arrastrar panel", "Drag panel", "Déplacer le panneau", "Panel ziehen", "拖动面板", "パネルをドラッグ", "Arrastar painel", "Trascina pannello"],
+            ["Arrastra para mover el panel", "Drag to move the panel", "Faites glisser pour déplacer le panneau", "Ziehen, um das Panel zu verschieben", "拖动以移动面板", "ドラッグしてパネルを移動", "Arraste para mover o painel", "Trascina per spostare il pannello"],
+            ["Mover panel", "Move panel", "Déplacer le panneau", "Panel verschieben", "移动面板", "パネルを移動", "Mover painel", "Sposta pannello"],
+            ["Minimizar panel", "Minimize panel", "Réduire le panneau", "Panel minimieren", "最小化面板", "パネルを最小化", "Minimizar painel", "Riduci pannello"],
+            ["Transparencia del panel de pruebas", "Test panel transparency", "Transparence du panneau de test", "Transparenz des Testpanels", "测试面板透明度", "テストパネルの透明度", "Transparência do painel de testes", "Trasparenza del pannello di prova"],
+            ["Transparencia del panel", "Panel transparency", "Transparence du panneau", "Panel-Transparenz", "面板透明度", "パネルの透明度", "Transparência do painel", "Trasparenza del pannello"],
+            ["Arrastra un panel aquí", "Drag a panel here", "Faites glisser un panneau ici", "Panel hierher ziehen", "将面板拖到这里", "ここにパネルをドラッグ", "Arraste um painel aqui", "Trascina qui un pannello"],
+            ["🧩 Paneles", "🧩 Panels", "🧩 Panneaux", "🧩 Panels", "🧩 面板", "🧩 パネル", "🧩 Painéis", "🧩 Pannelli"],
+            ["La distribución de este modo se guarda automáticamente.", "This mode's layout is saved automatically.", "La disposition de ce mode est enregistrée automatiquement.", "Das Layout dieses Modus wird automatisch gespeichert.", "此模式的布局会自动保存。", "このモードのレイアウトは自動保存されます。", "A distribuição deste modo é salva automaticamente.", "La disposizione di questa modalità viene salvata automaticamente."],
+            ["Restablecer distribución", "Reset layout", "Réinitialiser la disposition", "Layout zurücksetzen", "重置布局", "レイアウトをリセット", "Redefinir distribuição", "Ripristina disposizione"],
+            ["Restablece solo la distribución de este modo; conserva la partida y la calibración OBS", "Resets only this mode's layout; keeps the match and OBS calibration", "Réinitialise seulement la disposition de ce mode ; conserve la partie et le calibrage OBS", "Setzt nur das Layout dieses Modus zurück; Spiel und OBS-Kalibrierung bleiben erhalten", "仅重置此模式的布局；保留比赛和 OBS 校准", "このモードのレイアウトだけをリセットし、試合とOBS調整は保持します", "Redefine só a distribuição deste modo; mantém a partida e a calibração OBS", "Ripristina solo la disposizione di questa modalità; conserva la partita e la calibrazione OBS"],
+            ["Restablece solo la distribución del modo actual; conserva la partida y calibración OBS", "Resets only the current mode's layout; keeps the match and OBS calibration", "Réinitialise seulement la disposition du mode actuel ; conserve la partie et le calibrage OBS", "Setzt nur das Layout des aktuellen Modus zurück; Spiel und OBS-Kalibrierung bleiben erhalten", "仅重置当前模式的布局；保留比赛和 OBS 校准", "現在のモードのレイアウトだけをリセットし、試合とOBS調整は保持します", "Redefine só a distribuição do modo atual; mantém a partida e a calibração OBS", "Ripristina solo la disposizione della modalità attuale; conserva la partita e la calibrazione OBS"],
+            ["Controles de Arena Live", "Arena Live controls", "Commandes d’Arena Live", "Arena-Live-Steuerung", "Arena Live 控制", "Arena Live の操作", "Controles do Arena Live", "Controlli di Arena Live"],
+            ["Control del directo", "Live control", "Contrôle du direct", "Live-Steuerung", "直播控制", "配信コントロール", "Controle da live", "Controllo della diretta"],
+            ["Opciones del operador", "Operator options", "Options de l’opérateur", "Operator-Optionen", "操作员选项", "オペレーターのオプション", "Opções do operador", "Opzioni dell’operatore"],
+            ["Controles del operador", "Operator controls", "Commandes de l’opérateur", "Operator-Steuerung", "操作员控制", "オペレーター操作", "Controles do operador", "Controlli dell’operatore"],
+            ["Operador", "Operator", "Opérateur", "Operator", "操作员", "オペレーター", "Operador", "Operatore"],
+            ["Versión del juego", "Game version", "Version du jeu", "Spielversion", "游戏版本", "ゲームのバージョン", "Versão do jogo", "Versione del gioco"],
+            ["Accesos rápidos de Partida y Prota", "Match and MC shortcuts", "Raccourcis Partie et MC", "Schnellzugriff für Spiel und MC", "比赛与主角快捷入口", "試合と主人公のショートカット", "Atalhos de Partida e Prota", "Scorciatoie Partita e Prota"],
+            ["Accesos de Partida y Prota", "Match and MC shortcuts", "Raccourcis Partie et MC", "Schnellzugriff für Spiel und MC", "比赛与主角快捷入口", "試合と主人公のショートカット", "Atalhos de Partida e Prota", "Scorciatoie Partita e Prota"],
+            ["Iniciar una partida nueva sin conservar al campeón anterior", "Start a new match without keeping the previous champion", "Lancer une nouvelle partie sans garder le champion précédent", "Neues Spiel ohne den bisherigen Champion starten", "开始新比赛，不保留上届冠军", "前回の王者を残さず新しい試合を開始", "Iniciar uma nova partida sem manter o campeão anterior", "Avvia una nuova partita senza mantenere il campione precedente"],
+            ["＋ Nueva partida", "＋ New match", "＋ Nouvelle partie", "＋ Neues Spiel", "＋ 新比赛", "＋ 新しい試合", "＋ Nova partida", "＋ Nuova partita"],
+            ["Nueva partida en", "New match in", "Nouvelle partie dans", "Neues Spiel in", "新比赛倒计时", "次の試合まで", "Nova partida em", "Nuova partita tra"],
+            ["¿Crear un nuevo lobby y reiniciar la ronda actual?", "Create a new lobby and restart the current round?", "Créer un nouveau lobby et relancer la manche en cours ?", "Neue Lobby erstellen und die aktuelle Runde neu starten?", "创建新大厅并重新开始本轮？", "新しいロビーを作成し、現在のラウンドをやり直しますか？", "Criar um novo lobby e reiniciar a rodada atual?", "Creare una nuova lobby e riavviare il round attuale?"],
+            ["Vista · 16:9", "View · 16:9", "Vue · 16:9", "Ansicht · 16:9", "画面 · 16:9", "表示 · 16:9", "Visualização · 16:9", "Vista · 16:9"],
+            ["Vista · 9:16", "View · 9:16", "Vue · 9:16", "Ansicht · 9:16", "画面 · 9:16", "表示 · 9:16", "Visualização · 9:16", "Vista · 9:16"],
+            ["Vista 16:9", "16:9 view", "Vue 16:9", "16:9-Ansicht", "16:9 画面", "16:9表示", "Visualização 16:9", "Vista 16:9"],
+            ["Vista 9:16", "9:16 view", "Vue 9:16", "9:16-Ansicht", "9:16 画面", "9:16表示", "Visualização 9:16", "Vista 9:16"],
+            ["▥ Vista dual", "▥ Dual view", "▥ Vue double", "▥ Doppelansicht", "▥ 双画面", "▥ デュアル表示", "▥ Vista dupla", "▥ Vista doppia"],
+            ["Salir de pantalla completa", "Exit fullscreen", "Quitter le plein écran", "Vollbild beenden", "退出全屏", "全画面を終了", "Sair da tela cheia", "Esci da schermo intero"],
+            ["Pantalla completa", "Fullscreen", "Plein écran", "Vollbild", "全屏", "全画面", "Tela cheia", "Schermo intero"],
+            ["Barra de Arena Live en pantalla completa", "Arena Live fullscreen bar", "Barre Arena Live en plein écran", "Arena-Live-Leiste im Vollbild", "Arena Live 全屏工具栏", "Arena Live 全画面バー", "Barra do Arena Live em tela cheia", "Barra di Arena Live a schermo intero"],
+            ["Conectar TikTok · LIVE desconectado", "Connect TikTok · LIVE disconnected", "Connecter TikTok · LIVE déconnecté", "TikTok verbinden · LIVE getrennt", "连接 TikTok · LIVE 未连接", "TikTokに接続 · LIVE未接続", "Conectar TikTok · LIVE desconectada", "Connetti TikTok · LIVE disconnessa"],
+            ["Conectar TikTok · Puente local no disponible", "Connect TikTok · Local bridge unavailable", "Connecter TikTok · Pont local indisponible", "TikTok verbinden · Lokale Brücke nicht verfügbar", "连接 TikTok · 本地桥接不可用", "TikTokに接続 · ローカルブリッジ利用不可", "Conectar TikTok · Ponte local indisponível", "Connetti TikTok · Ponte locale non disponibile"],
+            ["Chat de pruebas y comandos", "Test chat and commands", "Chat de test et commandes", "Testchat und Befehle", "测试聊天与命令", "テストチャットとコマンド", "Chat de testes e comandos", "Chat di prova e comandi"],
+            ["Chat TikTok · recibido", "TikTok chat · received", "Chat TikTok · reçu", "TikTok-Chat · empfangen", "TikTok 聊天 · 已接收", "TikTokチャット · 受信", "Chat do TikTok · recebido", "Chat TikTok · ricevuta"],
+            ["Desconectado", "Disconnected", "Déconnecté", "Getrennt", "未连接", "未接続", "Desconectado", "Disconnesso"],
+            ["Sin conexión LIVE", "No LIVE connection", "Pas de connexion LIVE", "Keine LIVE-Verbindung", "无直播连接", "LIVE未接続", "Sem conexão LIVE", "Nessuna connessione LIVE"],
+            ["Sin datos LIVE", "No LIVE data", "Pas de données LIVE", "Keine LIVE-Daten", "无直播数据", "LIVEデータなし", "Sem dados LIVE", "Nessun dato LIVE"],
+            ["Los mensajes recibidos aparecerán aquí.", "Received messages will appear here.", "Les messages reçus apparaîtront ici.", "Empfangene Nachrichten erscheinen hier.", "收到的消息会显示在这里。", "受信したメッセージがここに表示されます。", "As mensagens recebidas aparecerão aqui.", "I messaggi ricevuti appariranno qui."],
+            ["recibidos · ", "received · ", "reçus · ", "empfangen · ", "条已接收 · ", "件受信 · ", "recebidas · ", "ricevuti · "],
+            ["visibles", "visible", "visibles", "sichtbar", "条可见", "件表示", "visíveis", "visibili"],
+            ["◀ Anteriores", "◀ Earlier", "◀ Précédents", "◀ Ältere", "◀ 更早", "◀ 以前", "◀ Anteriores", "◀ Precedenti"],
+            ["↓ Directo", "↓ Latest", "↓ Direct", "↓ Live", "↓ 最新", "↓ 最新", "↓ Ao vivo", "↓ In diretta"],
+            ["Mensajes y comandos", "Messages and commands", "Messages et commandes", "Nachrichten und Befehle", "消息与命令", "メッセージとコマンド", "Mensagens e comandos", "Messaggi e comandi"],
+            ["Mensajes recibidos de TikTok", "Messages received from TikTok", "Messages reçus de TikTok", "Von TikTok empfangene Nachrichten", "来自 TikTok 的消息", "TikTokから受信したメッセージ", "Mensagens recebidas do TikTok", "Messaggi ricevuti da TikTok"],
+            ["Mensajes recibidos", "Messages received", "Messages reçus", "Empfangene Nachrichten", "已接收消息", "受信メッセージ", "Mensagens recebidas", "Messaggi ricevuti"],
+            ["Limpiar historial del chat", "Clear chat history", "Effacer l’historique du chat", "Chatverlauf löschen", "清除聊天记录", "チャット履歴を消去", "Limpar histórico do chat", "Cancella la cronologia della chat"],
+            ["Mensajes visibles en historial", "Messages kept in history", "Messages visibles dans l’historique", "Sichtbare Nachrichten im Verlauf", "历史中显示的消息", "履歴に表示するメッセージ", "Mensagens visíveis no histórico", "Messaggi visibili nella cronologia"],
+            ["Abrir", "Open", "Ouvrir", "Öffnen", "打开", "開く", "Abrir", "Apri"],
+            ["🧪 Centro de pruebas · un panel a la vez", "🧪 Test center · one panel at a time", "🧪 Centre de test · un panneau à la fois", "🧪 Testzentrum · ein Panel nach dem anderen", "🧪 测试中心 · 一次一个面板", "🧪 テストセンター · 一度に1パネル", "🧪 Central de testes · um painel por vez", "🧪 Centro prove · un pannello alla volta"],
+            ["Centro de pruebas", "Test center", "Centre de test", "Testzentrum", "测试中心", "テストセンター", "Central de testes", "Centro prove"],
+            ["Las pruebas quedan fuera de la captura; puedes acoplar o mover cada panel como antes.", "Tests stay out of the capture; you can dock or move each panel as before.", "Les tests restent hors de la capture ; tu peux ancrer ou déplacer chaque panneau comme avant.", "Tests bleiben außerhalb der Aufnahme; du kannst jedes Panel wie gewohnt andocken oder verschieben.", "测试不会出现在采集画面中；仍可像以前一样停靠或移动各面板。", "テストはキャプチャに映りません。各パネルはこれまで通りドッキング・移動できます。", "Os testes ficam fora da captura; você pode encaixar ou mover cada painel como antes.", "Le prove restano fuori dalla cattura; puoi agganciare o spostare ogni pannello come prima."],
+            ["⚡ Jugador y poderes", "⚡ Player and powers", "⚡ Joueur et pouvoirs", "⚡ Spieler und Kräfte", "⚡ 玩家与能力", "⚡ プレイヤーと能力", "⚡ Jogador e poderes", "⚡ Giocatore e poteri"],
+            ["⚡ Jugador, poderes y comandos", "⚡ Player, powers and commands", "⚡ Joueur, pouvoirs et commandes", "⚡ Spieler, Kräfte und Befehle", "⚡ 玩家、能力与命令", "⚡ プレイヤー・能力・コマンド", "⚡ Jogador, poderes e comandos", "⚡ Giocatore, poteri e comandi"],
+            ["Jugador y comandos", "Player and commands", "Joueur et commandes", "Spieler und Befehle", "玩家与命令", "プレイヤーとコマンド", "Jogador e comandos", "Giocatore e comandi"],
+            ["❤️ Interacciones sociales", "❤️ Social interactions", "❤️ Interactions sociales", "❤️ Soziale Interaktionen", "❤️ 社交互动", "❤️ ソーシャル操作", "❤️ Interações sociais", "❤️ Interazioni social"],
+            ["❤️ Interacciones", "❤️ Interactions", "❤️ Interactions", "❤️ Interaktionen", "❤️ 互动", "❤️ インタラクション", "❤️ Interações", "❤️ Interazioni"],
+            ["Interacciones", "Interactions", "Interactions", "Interaktionen", "互动", "インタラクション", "Interações", "Interazioni"],
+            ["Interacción", "Interaction", "Interaction", "Interaktion", "互动", "インタラクション", "Interação", "Interazione"],
+            ["Fidelidad", "Loyalty", "Fidélité", "Treue", "粉丝关系", "ロイヤルティ", "Fidelidade", "Fedeltà"],
+            ["APOYOS", "SUPPORT", "SOUTIENS", "UNTERSTÜTZUNG", "支援", "応援", "APOIOS", "SUPPORTI"],
+            ["Apoyos", "Support", "Soutiens", "Unterstützung", "支援", "応援", "Apoios", "Supporti"],
+            ["👥 Entradas y K.O.", "👥 Entries and K.O.", "👥 Entrées et K.O.", "👥 Beitritte und K.O.", "👥 加入与击倒", "👥 参加とK.O.", "👥 Entradas e K.O.", "👥 Ingressi e K.O."],
+            ["Participantes y K.O.", "Participants and K.O.", "Participants et K.O.", "Teilnehmer und K.O.", "参与者与击倒", "参加者とK.O.", "Participantes e K.O.", "Partecipanti e K.O."],
+            ["🏟 Escenarios", "🏟 Scenarios", "🏟 Scénarios", "🏟 Szenarien", "🏟 场景", "🏟 シナリオ", "🏟 Cenários", "🏟 Scenari"],
+            ["🤖 Simulación", "🤖 Simulation", "🤖 Simulation", "🤖 Simulation", "🤖 模拟", "🤖 シミュレーション", "🤖 Simulação", "🤖 Simulazione"],
+            ["🧪 Escenario de prueba", "🧪 Test scenario", "🧪 Scénario de test", "🧪 Testszenario", "🧪 测试场景", "🧪 テストシナリオ", "🧪 Cenário de teste", "🧪 Scenario di prova"],
+            ["Escenario de prueba", "Test scenario", "Scénario de test", "Testszenario", "测试场景", "テストシナリオ", "Cenário de teste", "Scenario di prova"],
+            ["El escenario se ajusta al cupo.", "The scenario fits the capacity.", "Le scénario s’adapte à la capacité.", "Das Szenario passt sich der Kapazität an.", "场景会按容量调整。", "シナリオは定員に合わせて調整されます。", "O cenário se ajusta à capacidade.", "Lo scenario si adatta alla capienza."],
+            ["Selecciona el escenario y pulsa Cargar para sustituir los jugadores de prueba", "Choose a scenario and press Load to replace the test players", "Choisis un scénario et appuie sur Charger pour remplacer les joueurs de test", "Wähle ein Szenario und drücke Laden, um die Testspieler zu ersetzen", "选择场景并点击“加载”以替换测试玩家", "シナリオを選び「読み込み」でテストプレイヤーを置き換えます", "Escolha o cenário e toque em Carregar para substituir os jogadores de teste", "Scegli lo scenario e premi Carica per sostituire i giocatori di prova"],
+            ["Cargar los jugadores del escenario elegido", "Load the chosen scenario's players", "Charger les joueurs du scénario choisi", "Spieler des gewählten Szenarios laden", "加载所选场景的玩家", "選んだシナリオのプレイヤーを読み込む", "Carregar os jogadores do cenário escolhido", "Carica i giocatori dello scenario scelto"],
+            ["Cargar", "Load", "Charger", "Laden", "加载", "読み込み", "Carregar", "Carica"],
+            ["Cupo de jugadores", "Player capacity", "Capacité de joueurs", "Spielerkapazität", "玩家容量", "プレイヤー定員", "Capacidade de jogadores", "Capienza giocatori"],
+            ["Cupo", "Capacity", "Capacité", "Kapazität", "容量", "定員", "Capacidade", "Capienza"],
+            ["Incluye Prota y los jugadores caídos inscritos en esta ronda. Durante el combate, bajar el cupo bloquea nuevas entradas; el recorte se aplica al preparar el próximo lobby.", "Includes the MC and fallen players registered this round. During combat, lowering the capacity blocks new entries; the roster is trimmed when the next lobby is prepared.", "Inclut le MC et les joueurs tombés inscrits à cette manche. Pendant le combat, réduire la capacité bloque les nouvelles entrées ; la réduction s’applique à la préparation du prochain lobby.", "Umfasst den MC und gefallene Spieler dieser Runde. Im Kampf blockiert eine geringere Kapazität neue Beitritte; gekürzt wird beim Vorbereiten der nächsten Lobby.", "包含主角和本轮已登记的倒下玩家。战斗中降低容量会阻止新加入；裁减会在准备下一个大厅时执行。", "主人公と今ラウンドに登録済みの脱落プレイヤーを含みます。戦闘中に定員を下げると新規参加を止め、人数の削減は次のロビー準備時に行われます。", "Inclui o Prota e os jogadores caídos inscritos nesta rodada. Durante o combate, reduzir a capacidade bloqueia novas entradas; o corte é aplicado ao preparar o próximo lobby.", "Include Prota e i giocatori caduti iscritti a questo round. Durante il combattimento, ridurre la capienza blocca nuovi ingressi; il taglio si applica alla preparazione della prossima lobby."],
+            ["♥ Me gusta", "♥ Like", "♥ J’aime", "♥ Like", "♥ 点赞", "♥ いいね", "♥ Curtir", "♥ Mi piace"],
+            ["⭐ Suscripción", "⭐ Subscription", "⭐ Abonnement", "⭐ Abo", "⭐ 订阅", "⭐ サブスク", "⭐ Inscrição", "⭐ Abbonamento"],
+            ["💎 Regalo", "💎 Gift", "💎 Cadeau", "💎 Geschenk", "💎 礼物", "💎 ギフト", "💎 Presente", "💎 Regalo"],
+            ["🌟 Estrella", "🌟 Star", "🌟 Étoile", "🌟 Stern", "🌟 星星", "🌟 スター", "🌟 Estrela", "🌟 Stella"],
+            ["🌠 Estrellas", "🌠 Stars", "🌠 Étoiles", "🌠 Sterne", "🌠 星星雨", "🌠 スター多数", "🌠 Estrelas", "🌠 Stelle"],
+            ["💬 Comando", "💬 Command", "💬 Commande", "💬 Befehl", "💬 命令", "💬 コマンド", "💬 Comando", "💬 Comando"],
+            ["⚡ Potencia de interacciones", "⚡ Interaction strength", "⚡ Puissance des interactions", "⚡ Stärke der Interaktionen", "⚡ 互动强度", "⚡ インタラクションの強さ", "⚡ Potência das interações", "⚡ Potenza delle interazioni"],
+            ["🤖 Ritmo de autoaudiencia", "🤖 Auto-audience pace", "🤖 Rythme du public auto", "🤖 Tempo des Auto-Publikums", "🤖 自动观众节奏", "🤖 自動視聴者のペース", "🤖 Ritmo da autoaudiência", "🤖 Ritmo del pubblico automatico"],
+            ["🤝 Frecuencia de la audiencia automática", "🤝 Auto-audience frequency", "🤝 Fréquence du public automatique", "🤝 Häufigkeit des Auto-Publikums", "🤝 自动观众频率", "🤝 自動視聴者の頻度", "🤝 Frequência da audiência automática", "🤝 Frequenza del pubblico automatico"],
+            ["Auto-Audiencia", "Auto-audience", "Public auto", "Auto-Publikum", "自动观众", "自動視聴者", "Autoaudiência", "Pubblico automatico"],
+            ["Los espectadores luchan solos. Solo saltan para salvarse.", "Audience fighters battle on their own and only jump to save themselves.", "Les spectateurs combattent seuls et ne sautent que pour se sauver.", "Zuschauer kämpfen selbstständig und springen nur, um sich zu retten.", "观众角色自动战斗，只在自救时跳跃。", "視聴者キャラは自動で戦い、助かるときだけジャンプします。", "Os espectadores lutam sozinhos e só pulam para se salvar.", "Gli spettatori combattono da soli e saltano solo per salvarsi."],
+            ["Ráfaga de 10 taps: aumenta el empuje", "Burst of 10 taps: more knockback", "Rafale de 10 taps : plus de recul", "10er-Tap-Serie: mehr Rückstoß", "10 次连点：增强击退", "10連タップ：ノックバック強化", "Rajada de 10 toques: mais empurrão", "Raffica di 10 tap: più spinta"],
+            ["Aumenta daño y velocidad", "Boosts damage and speed", "Augmente dégâts et vitesse", "Erhöht Schaden und Tempo", "提升伤害与速度", "ダメージと速度アップ", "Aumenta dano e velocidade", "Aumenta danni e velocità"],
+            ["Activa un escudo", "Activates a shield", "Active un bouclier", "Aktiviert einen Schild", "启动护盾", "シールドを発動", "Ativa um escudo", "Attiva uno scudo"],
+            ["Activa Berserk", "Activates Berserk", "Active Berserk", "Aktiviert Berserk", "启动狂暴", "バーサーク発動", "Ativa Berserk", "Attiva Berserk"],
+            ["Recupera vida y concede inmunidad durante 10 segundos", "Restores health and grants immunity for 10 seconds", "Rend de la vie et donne l’immunité pendant 10 secondes", "Heilt und gewährt 10 Sekunden Immunität", "恢复生命并获得 10 秒免疫", "体力を回復し10秒間無敵になる", "Recupera vida e dá imunidade por 10 segundos", "Recupera vita e concede immunità per 10 secondi"],
+            ["Recupera energía", "Restores energy", "Rend de l’énergie", "Stellt Energie wieder her", "恢复能量", "エネルギー回復", "Recupera energia", "Recupera energia"],
+            ["Lanza un especial", "Fires a special", "Lance une attaque spéciale", "Löst eine Spezialattacke aus", "释放必杀技", "必殺技を放つ", "Lança um especial", "Lancia uno speciale"],
+            ["Onda de impacto", "Shockwave", "Onde de choc", "Schockwelle", "冲击波", "衝撃波", "Onda de impacto", "Onda d’urto"],
+            ["Regeneración", "Regeneration", "Régénération", "Regeneration", "恢复", "回復", "Regeneração", "Rigenerazione"],
+            ["Impacto", "Impact", "Impact", "Einschlag", "冲击", "インパクト", "Impacto", "Impatto"],
+            ["Golpe crítico", "Critical hit", "Coup critique", "Kritischer Treffer", "暴击", "会心の一撃", "Golpe crítico", "Colpo critico"],
+            ["Simular !jugar de un espectador", "Simulate !jugar from a viewer", "Simuler !jugar d’un spectateur", "!jugar eines Zuschauers simulieren", "模拟观众发送 !jugar", "視聴者の !jugar をシミュレート", "Simular !jugar de um espectador", "Simula !jugar di uno spettatore"],
+            ["Simular !jugar de un jugador caído", "Simulate !jugar from a fallen player", "Simuler !jugar d’un joueur tombé", "!jugar eines gefallenen Spielers simulieren", "模拟倒下玩家发送 !jugar", "脱落プレイヤーの !jugar をシミュレート", "Simular !jugar de um jogador caído", "Simula !jugar di un giocatore caduto"],
+            ["Eliminar un rival de prueba", "Eliminate a test rival", "Éliminer un rival de test", "Einen Testgegner ausschalten", "淘汰一名测试对手", "テスト相手を1人脱落させる", "Eliminar um rival de teste", "Elimina un rivale di prova"],
+            ["Mensaje de prueba", "Test message", "Message de test", "Testnachricht", "测试消息", "テストメッセージ", "Mensagem de teste", "Messaggio di prova"],
+            ["Listo para probar", "Ready to test", "Prêt à tester", "Bereit zum Testen", "可以测试", "テスト可能", "Pronto para testar", "Pronto per provare"],
+            ["Partida pausada: reanuda para probar", "Match paused: resume to test", "Partie en pause : reprends pour tester", "Spiel pausiert: zum Testen fortsetzen", "比赛已暂停：继续后才能测试", "試合一時停止中：再開してテスト", "Partida pausada: retome para testar", "Partita in pausa: riprendi per provare"],
+            ["Ronda terminada: usa Revancha", "Round over: use Rematch", "Manche terminée : utilise Revanche", "Runde beendet: Revanche verwenden", "本轮已结束：请使用再战", "ラウンド終了：再戦を使用", "Rodada encerrada: use Revanche", "Round finito: usa Rivincita"],
+            ["Se aplica al espectador seleccionado de clase", "Applies to the selected viewer of class", "S’applique au spectateur sélectionné de classe", "Gilt für den gewählten Zuschauer der Klasse", "作用于所选的该职业观众：", "選択中のこのクラスの視聴者に適用：", "Aplica-se ao espectador selecionado da classe", "Si applica allo spettatore selezionato di classe"],
+            ["Se aplica al espectador seleccionado compatible", "Applies to the selected compatible viewer", "S’applique au spectateur sélectionné compatible", "Gilt für den gewählten passenden Zuschauer", "作用于所选的兼容观众", "選択中の対応する視聴者に適用", "Aplica-se ao espectador selecionado compatível", "Si applica allo spettatore selezionato compatibile"],
+            ["Habilidad especial · Poder no disponible", "Special ability · Power unavailable", "Capacité spéciale · Pouvoir indisponible", "Spezialfähigkeit · Kraft nicht verfügbar", "特殊技能 · 能力不可用", "特殊能力 · 能力は使用不可", "Habilidade especial · Poder indisponível", "Abilità speciale · Potere non disponibile"],
+            ["Ataque especial", "Special attack", "Attaque spéciale", "Spezialangriff", "必杀技", "必殺技", "Ataque especial", "Attacco speciale"],
+            ["Golpe básico", "Basic attack", "Coup de base", "Grundangriff", "普通攻击", "通常攻撃", "Golpe básico", "Colpo base"],
+            ["Habilidades del modo streamer", "Streamer mode abilities", "Capacités du mode streamer", "Fähigkeiten im Streamer-Modus", "主播模式技能", "ストリーマーモードの能力", "Habilidades do modo streamer", "Abilità della modalità streamer"],
+            ["TikTok LIVE — conexión local", "TikTok LIVE — local connection", "TikTok LIVE — connexion locale", "TikTok LIVE — lokale Verbindung", "TikTok LIVE — 本地连接", "TikTok LIVE — ローカル接続", "TikTok LIVE — conexão local", "TikTok LIVE — connessione locale"],
+            ["LIVE desconectado", "LIVE disconnected", "LIVE déconnecté", "LIVE getrennt", "LIVE 未连接", "LIVE未接続", "LIVE desconectada", "LIVE disconnessa"],
+            ["Conectar LIVE", "Connect LIVE", "Connecter le LIVE", "LIVE verbinden", "连接 LIVE", "LIVEに接続", "Conectar LIVE", "Connetti LIVE"],
+            ["Desconectar", "Disconnect", "Déconnecter", "Trennen", "断开连接", "切断", "Desconectar", "Disconnetti"],
+            ["Usar esta partida", "Use this match", "Utiliser cette partie", "Dieses Spiel verwenden", "使用此比赛", "この試合を使う", "Usar esta partida", "Usa questa partita"],
+            ["LIVE: 💬 chat · ❤️ taps · 🔄 compartir · ➕ seguir · 💎 regalos · ⭐ suscripciones · 👥 audiencia", "LIVE: 💬 chat · ❤️ taps · 🔄 shares · ➕ follows · 💎 gifts · ⭐ subscriptions · 👥 audience", "LIVE : 💬 chat · ❤️ taps · 🔄 partages · ➕ abonnés · 💎 cadeaux · ⭐ abonnements · 👥 public", "LIVE: 💬 Chat · ❤️ Taps · 🔄 Teilen · ➕ Folgen · 💎 Geschenke · ⭐ Abos · 👥 Publikum", "LIVE：💬 聊天 · ❤️ 点赞 · 🔄 分享 · ➕ 关注 · 💎 礼物 · ⭐ 订阅 · 👥 观众", "LIVE：💬 チャット · ❤️ タップ · 🔄 シェア · ➕ フォロー · 💎 ギフト · ⭐ サブスク · 👥 視聴者", "LIVE: 💬 chat · ❤️ toques · 🔄 compartilhar · ➕ seguir · 💎 presentes · ⭐ inscrições · 👥 público", "LIVE: 💬 chat · ❤️ tap · 🔄 condivisioni · ➕ follow · 💎 regali · ⭐ abbonamenti · 👥 pubblico"],
+            ["Probar comando", "Test command", "Tester la commande", "Befehl testen", "测试命令", "コマンドをテスト", "Testar comando", "Prova comando"],
+            ["Probar 10 taps", "Test 10 taps", "Tester 10 taps", "10 Taps testen", "测试 10 次点赞", "10タップをテスト", "Testar 10 toques", "Prova 10 tap"],
+            ["Probar compartir", "Test share", "Tester un partage", "Teilen testen", "测试分享", "シェアをテスト", "Testar compartilhamento", "Prova condivisione"],
+            ["Probar seguir", "Test follow", "Tester un abonnement", "Folgen testen", "测试关注", "フォローをテスト", "Testar seguir", "Prova follow"],
+            ["Probar regalo", "Test gift", "Tester un cadeau", "Geschenk testen", "测试礼物", "ギフトをテスト", "Testar presente", "Prova regalo"],
+            ["Probar suscripción", "Test subscription", "Tester un abonnement payant", "Abo testen", "测试订阅", "サブスクをテスト", "Testar inscrição", "Prova abbonamento"],
+            ["entradas/reingresos", "entries/rejoins", "entrées/retours", "Beitritte/Wiedereinstiege", "加入/重新加入", "参加/再参加", "entradas/reentradas", "ingressi/rientri"],
+            ["mejoras", "boosts", "bonus", "Boosts", "强化", "強化", "melhorias", "potenziamenti"],
+            ["Compartidos recibidos", "Shares received", "Partages reçus", "Empfangene Teilungen", "收到的分享", "受信したシェア", "Compartilhamentos recebidos", "Condivisioni ricevute"],
+            ["Suscripciones", "Subscriptions", "Abonnements", "Abos", "订阅", "サブスク", "Inscrições", "Abbonamenti"],
+            ["Regalos", "Gifts", "Cadeaux", "Geschenke", "礼物", "ギフト", "Presentes", "Regali"],
+            ["Espectadores LIVE", "LIVE viewers", "Spectateurs LIVE", "LIVE-Zuschauer", "LIVE 观众", "LIVE視聴者", "Espectadores LIVE", "Spettatori LIVE"],
+            ["entradas a sala", "room joins", "entrées dans la salle", "Raumbeitritte", "进入直播间", "入室", "entradas na sala", "ingressi in sala"],
+            ["Archivo autónomo sin conexión a redes: los comandos y apoyos son pruebas locales.", "Standalone file with no network connection: commands and support are local tests.", "Fichier autonome sans connexion réseau : les commandes et soutiens sont des tests locaux.", "Eigenständige Datei ohne Netzverbindung: Befehle und Unterstützung sind lokale Tests.", "离线独立文件：命令和支援均为本地测试。", "ネット接続のない単体ファイル：コマンドと応援はローカルテストです。", "Arquivo autônomo sem conexão com redes: comandos e apoios são testes locais.", "File autonomo senza connessione: comandi e supporti sono prove locali."],
+            ["¡DALE", "👉", "👉", "👉", "👉", "👉", "👉", "👉"],
+            ["¡Dale", "👉", "👉", "👉", "👉", "👉", "👉", "👉"],
+            ["PARA UNIRTE!", "TO JOIN!", "POUR REJOINDRE !", "ZUM MITMACHEN!", "即可加入！", "で参加！", "PARA ENTRAR!", "PER UNIRTI!"],
+            ["Elige tu clase y usa su poder escribiendo:", "Pick your class and use its power by typing:", "Choisis ta classe et utilise son pouvoir en écrivant :", "Wähle deine Klasse und nutze ihre Kraft mit:", "选择职业，输入以下命令使用能力：", "クラスを選び、次のコマンドで能力を使おう：", "Escolha sua classe e use o poder escrevendo:", "Scegli la tua classe e usa il suo potere scrivendo:"],
+            ["¡ESTÁS A UN MENSAJE DE PELEAR!", "YOU'RE ONE MESSAGE AWAY FROM FIGHTING!", "TU ES À UN MESSAGE DU COMBAT !", "NUR EINE NACHRICHT BIS ZUM KAMPF!", "只差一条消息就能参战！", "メッセージ1つでバトル参加！", "VOCÊ ESTÁ A UMA MENSAGEM DA LUTA!", "SEI A UN MESSAGGIO DALLA LOTTA!"],
+            ["en el LIVE de TikTok para unirte a la arena, incluso si ya empezó la pelea!", "in the TikTok LIVE to join the arena, even if the fight has already started!", "dans le LIVE TikTok pour rejoindre l’arène, même si le combat a déjà commencé !", "im TikTok-LIVE, um der Arena beizutreten – auch wenn der Kampf schon läuft!", "在 TikTok 直播中加入竞技场，即使战斗已经开始！", "でTikTok LIVEからアリーナに参加！バトル中でもOK！", "no LIVE do TikTok para entrar na arena, mesmo se a luta já começou!", "nel LIVE di TikTok per unirti all’arena, anche se la lotta è già iniziata!"],
+            ["en TikTok para unirte o reingresar durante la pelea!", "on TikTok to join or rejoin during the fight!", "sur TikTok pour rejoindre ou revenir pendant le combat !", "auf TikTok, um während des Kampfs beizutreten oder zurückzukehren!", "在 TikTok 上加入，战斗中也能重新加入！", "でTikTokから参加・戦闘中の再参加！", "no TikTok para entrar ou voltar durante a luta!", "su TikTok per unirti o rientrare durante la lotta!"],
+            ["Después elige tu clase y activa sus poderes con los comandos de arriba.", "Then pick your class and trigger its powers with the commands above.", "Choisis ensuite ta classe et active ses pouvoirs avec les commandes ci-dessus.", "Wähle dann deine Klasse und aktiviere ihre Kräfte mit den Befehlen oben.", "然后用上方命令选择职业并发动能力。", "その後、上のコマンドでクラスを選んで能力を発動しよう。", "Depois escolha sua classe e ative os poderes com os comandos acima.", "Poi scegli la classe e attiva i poteri con i comandi sopra."],
+            ["Elige clase y poder con los comandos de arriba.", "Pick a class and power with the commands above.", "Choisis classe et pouvoir avec les commandes ci-dessus.", "Wähle Klasse und Kraft mit den Befehlen oben.", "用上方命令选择职业和能力。", "上のコマンドでクラスと能力を選ぼう。", "Escolha classe e poder com os comandos acima.", "Scegli classe e potere con i comandi sopra."],
+            ["¡TÚ PUEDES PELEAR!", "YOU CAN FIGHT TOO!", "TOI AUSSI, COMBATS !", "DU KANNST MITKÄMPFEN!", "你也能参战！", "あなたも戦える！", "VOCÊ PODE LUTAR!", "ANCHE TU PUOI COMBATTERE!"],
+            ["⚔ Empezar", "⚔ Start", "⚔ Commencer", "⚔ Starten", "⚔ 开始", "⚔ スタート", "⚔ Começar", "⚔ Inizia"],
+            ["⚔ Iniciar pelea", "⚔ Start fight", "⚔ Lancer le combat", "⚔ Kampf starten", "⚔ 开始战斗", "⚔ バトル開始", "⚔ Começar luta", "⚔ Inizia la lotta"],
+            ["⏱ Inicio", "⏱ Start", "⏱ Départ", "⏱ Start", "⏱ 开始", "⏱ 開始", "⏱ Início", "⏱ Inizio"],
+            ["EN DIRECTO", "LIVE NOW", "EN DIRECT", "LIVE", "直播中", "配信中", "AO VIVO", "IN DIRETTA"],
+            ["RESULTADO FINAL", "FINAL RESULT", "RÉSULTAT FINAL", "ENDERGEBNIS", "最终结果", "最終結果", "RESULTADO FINAL", "RISULTATO FINALE"],
+            ["¡CAMPEÓN DE LA ARENA!", "ARENA CHAMPION!", "CHAMPION DE L’ARÈNE !", "ARENA-CHAMPION!", "竞技场冠军！", "アリーナ王者！", "CAMPEÃO DA ARENA!", "CAMPIONE DELL’ARENA!"],
+            ["¡REVANCHA!", "REMATCH!", "REVANCHE !", "REVANCHE!", "再战！", "再戦！", "REVANCHE!", "RIVINCITA!"],
+            ["Vivos", "Alive", "En vie", "Aktiv", "存活", "生存", "Vivos", "Vivi"],
+            ["Cómo jugar en directo", "How to play live", "Comment jouer en direct", "So spielst du live mit", "如何在直播中参与", "ライブでの遊び方", "Como jogar ao vivo", "Come giocare in diretta"],
+            ["Instrucciones del lobby", "Lobby instructions", "Instructions du lobby", "Lobby-Anleitung", "大厅说明", "ロビーの説明", "Instruções do lobby", "Istruzioni della lobby"],
+            ["Resultado de la partida", "Match result", "Résultat de la partie", "Spielergebnis", "比赛结果", "試合結果", "Resultado da partida", "Risultato della partita"],
+            ["Estadísticas del campeón", "Champion stats", "Statistiques du champion", "Statistiken des Champions", "冠军数据", "王者の成績", "Estatísticas do campeão", "Statistiche del campione"],
+            ["Estadísticas de audiencia", "Audience stats", "Statistiques du public", "Publikumsstatistik", "观众数据", "視聴者の統計", "Estatísticas da audiência", "Statistiche del pubblico"],
+            ["Otros finalistas", "Other finalists", "Autres finalistes", "Weitere Finalisten", "其他决赛选手", "その他のファイナリスト", "Outros finalistas", "Altri finalisti"],
+            ["derribó a", "knocked out", "a éliminé", "hat besiegt", "击倒了", "が倒した相手：", "derrubou", "ha messo KO"],
+            ["(Reingreso ♾️)", "(Rejoin ♾️)", "(Retour ♾️)", "(Wiedereinstieg ♾️)", "(重新加入 ♾️)", "(再参加 ♾️)", "(Reentrada ♾️)", "(Rientro ♾️)"],
+            ["cayó al abismo.", "fell into the abyss.", "est tombé dans le vide.", "ist in den Abgrund gestürzt.", "坠入了深渊。", "は奈落に落ちた。", "caiu no abismo.", "è caduto nel vuoto."],
+            ["¡Arena Live lista! Vistas 16:9 y 9:16 sincronizadas.", "Arena Live ready! 16:9 and 9:16 views are synced.", "Arena Live prête ! Vues 16:9 et 9:16 synchronisées.", "Arena Live bereit! 16:9- und 9:16-Ansicht sind synchron.", "Arena Live 已就绪！16:9 与 9:16 画面已同步。", "Arena Live準備完了！16:9と9:16の画面を同期しました。", "Arena Live pronta! Vistas 16:9 e 9:16 sincronizadas.", "Arena Live pronta! Viste 16:9 e 9:16 sincronizzate."],
+            ["Sin límite", "No limit", "Sans limite", "Ohne Limit", "无限制", "制限なし", "Sem limite", "Senza limite"],
+            ["Los ajustes se aplican mientras continúa la pelea.", "Settings apply while the fight continues.", "Les réglages s’appliquent pendant que le combat continue.", "Einstellungen gelten, während der Kampf weiterläuft.", "设置会在战斗继续时生效。", "設定はバトル中でも反映されます。", "Os ajustes se aplicam enquanto a luta continua.", "Le impostazioni si applicano mentre la lotta continua."],
+            ["Los cambios se aplican sin pausar la partida.", "Changes apply without pausing the match.", "Les modifications s’appliquent sans mettre la partie en pause.", "Änderungen gelten, ohne das Spiel zu pausieren.", "更改无需暂停比赛即可生效。", "変更は試合を止めずに反映されます。", "As alterações se aplicam sem pausar a partida.", "Le modifiche si applicano senza mettere in pausa la partita."],
+            ["Pausa manual activa: los ajustes conservan esta pausa.", "Manual pause on: settings keep this pause.", "Pause manuelle active : les réglages conservent cette pause.", "Manuelle Pause aktiv: Einstellungen behalten diese Pause bei.", "手动暂停中：设置会保持此暂停。", "手動一時停止中：設定はこの一時停止を維持します。", "Pausa manual ativa: os ajustes mantêm esta pausa.", "Pausa manuale attiva: le impostazioni mantengono questa pausa."],
+            ["Navegación rápida de ajustes", "Quick settings navigation", "Navigation rapide des réglages", "Schnellnavigation der Einstellungen", "设置快速导航", "設定のクイック移動", "Navegação rápida de ajustes", "Navigazione rapida impostazioni"],
+            ["Categorías de ajustes", "Settings categories", "Catégories de réglages", "Einstellungskategorien", "设置分类", "設定カテゴリー", "Categorias de ajustes", "Categorie di impostazioni"],
+            ["Buscar cualquier ajuste", "Search any setting", "Rechercher un réglage", "Beliebige Einstellung suchen", "搜索任意设置", "設定を検索", "Buscar qualquer ajuste", "Cerca un’impostazione"],
+            ["🔎 Buscar: vida, nombres, daño, poderes, OBS…", "🔎 Search: health, names, damage, powers, OBS…", "🔎 Rechercher : vie, noms, dégâts, pouvoirs, OBS…", "🔎 Suchen: Leben, Namen, Schaden, Kräfte, OBS…", "🔎 搜索：生命、名字、伤害、能力、OBS…", "🔎 検索：体力、名前、ダメージ、能力、OBS…", "🔎 Buscar: vida, nomes, dano, poderes, OBS…", "🔎 Cerca: vita, nomi, danni, poteri, OBS…"],
+            ["⏱️ Inicio y nuevo lobby con contador", "⏱️ Start and new lobby with countdown", "⏱️ Départ et nouveau lobby avec compte à rebours", "⏱️ Start und neue Lobby mit Countdown", "⏱️ 倒计时开始与新大厅", "⏱️ カウントダウン付きの開始と新ロビー", "⏱️ Início e novo lobby com contagem", "⏱️ Avvio e nuova lobby con conto alla rovescia"],
+            ["Sin contador: inicia manualmente y usa Nueva ronda tras la victoria.", "No countdown: start manually and use New round after the victory.", "Sans compte à rebours : lance manuellement et utilise Nouvelle manche après la victoire.", "Ohne Countdown: manuell starten und nach dem Sieg Neue Runde verwenden.", "无倒计时：手动开始，胜利后使用“新一轮”。", "カウントダウンなし：手動で開始し、勝利後に「新ラウンド」を使います。", "Sem contagem: comece manualmente e use Nova rodada após a vitória.", "Senza conto alla rovescia: avvia manualmente e usa Nuovo round dopo la vittoria."],
+            ["Velocidad de pelea (independiente de Prota):", "Fight speed (independent of the MC):", "Vitesse du combat (indépendante du MC) :", "Kampftempo (unabhängig vom MC):", "战斗速度（与主角无关）：", "バトル速度（主人公とは独立）：", "Velocidade da luta (independente do Prota):", "Velocità della lotta (indipendente da Prota):"],
+            ["Muy lento", "Very slow", "Très lent", "Sehr langsam", "很慢", "とても遅い", "Muito lento", "Molto lento"],
+            ["Clase de la ronda", "Round class", "Classe de la manche", "Klasse der Runde", "本轮职业", "ラウンドのクラス", "Classe da rodada", "Classe del round"],
+            ["Clase del jugador", "Player class", "Classe du joueur", "Spielerklasse", "玩家职业", "プレイヤーのクラス", "Classe do jogador", "Classe del giocatore"],
+            ["Todas las clases", "All classes", "Toutes les classes", "Alle Klassen", "全部职业", "全クラス", "Todas as classes", "Tutte le classi"],
+            ["Solo Guerrero", "Warrior only", "Guerrier uniquement", "Nur Krieger", "仅战士", "戦士のみ", "Só Guerreiro", "Solo Guerriero"],
+            ["Solo Shinobi", "Shinobi only", "Shinobi uniquement", "Nur Shinobi", "仅忍者", "忍者のみ", "Só Shinobi", "Solo Shinobi"],
+            ["Solo Titán", "Titan only", "Titan uniquement", "Nur Titan", "仅巨人", "巨人のみ", "Só Titã", "Solo Titano"],
+            ["Solo Rayo", "Lightning only", "Foudre uniquement", "Nur Blitz", "仅闪电", "稲妻のみ", "Só Raio", "Solo Fulmine"],
+            ["Solo Espíritu", "Spirit only", "Esprit uniquement", "Nur Geist", "仅精灵", "精霊のみ", "Só Espírito", "Solo Spirito"],
+            ["Clase de Prota", "MC class", "Classe du MC", "MC-Klasse", "主角职业", "主人公のクラス", "Classe do Prota", "Classe di Prota"],
+            ["Elige la clase con la que entra Prota", "Choose the class the MC joins with", "Choisis la classe d’entrée du MC", "Wähle die Klasse, mit der der MC beitritt", "选择主角加入时的职业", "主人公が参加するクラスを選択", "Escolha a classe com que o Prota entra", "Scegli la classe con cui entra Prota"],
+            ["🎮 Control de Prota", "🎮 MC control", "🎮 Contrôle du MC", "🎮 MC-Steuerung", "🎮 主角控制", "🎮 主人公の操作", "🎮 Controle do Prota", "🎮 Controllo di Prota"],
+            ["Control del protagonista", "Main character control", "Contrôle du personnage principal", "Steuerung der Hauptfigur", "主角控制", "主人公の操作", "Controle do protagonista", "Controllo del protagonista"],
+            ["Información de combate", "Combat info", "Infos de combat", "Kampfinfos", "战斗信息", "戦闘情報", "Informações de combate", "Informazioni di combattimento"],
+            ["Solo cambia la presentación; no afecta al daño ni a las reglas.", "Changes the display only; it does not affect damage or rules.", "Change seulement l’affichage ; n’affecte ni les dégâts ni les règles.", "Ändert nur die Darstellung; Schaden und Regeln bleiben gleich.", "只改变显示，不影响伤害或规则。", "表示だけが変わり、ダメージやルールには影響しません。", "Muda só a apresentação; não afeta dano nem regras.", "Cambia solo la presentazione; non influisce su danni o regole."],
+            ["Nombres y clases", "Names and classes", "Noms et classes", "Namen und Klassen", "名字与职业", "名前とクラス", "Nomes e classes", "Nomi e classi"],
+            ["Incluir nombres de bots", "Include bot names", "Inclure les noms des bots", "Bot-Namen einbeziehen", "包括机器人名字", "ボットの名前を含める", "Incluir nomes de bots", "Includi i nomi dei bot"],
+            ["Barras de vida sobre jugadores", "Health bars above players", "Barres de vie au-dessus des joueurs", "Lebensbalken über Spielern", "玩家头顶血条", "プレイヤー上の体力バー", "Barras de vida sobre os jogadores", "Barre della vita sui giocatori"],
+            ["Incluir vida de bots", "Include bot health", "Inclure la vie des bots", "Bot-Leben einbeziehen", "包括机器人血量", "ボットの体力を含める", "Incluir vida de bots", "Includi la vita dei bot"],
+            ["Barras de energía sobre jugadores", "Energy bars above players", "Barres d’énergie au-dessus des joueurs", "Energiebalken über Spielern", "玩家头顶能量条", "プレイヤー上のエネルギーバー", "Barras de energia sobre os jogadores", "Barre dell’energia sui giocatori"],
+            ["Incluir energía de bots", "Include bot energy", "Inclure l’énergie des bots", "Bot-Energie einbeziehen", "包括机器人能量", "ボットのエネルギーを含める", "Incluir energia de bots", "Includi l’energia dei bot"],
+            ["Los controles de bots solo afectan los indicadores sobre los personajes. Las barras del duelo 1v1 siempre aparecen para ambos.", "Bot toggles only affect indicators above characters. 1v1 duel bars always show for both fighters.", "Les options des bots n’affectent que les indicateurs au-dessus des personnages. Les barres du duel 1v1 s’affichent toujours pour les deux.", "Bot-Optionen betreffen nur Anzeigen über den Figuren. Die 1v1-Duellbalken erscheinen immer für beide.", "机器人开关只影响角色头顶的指示。1v1 对决血条始终为双方显示。", "ボット設定はキャラ上の表示だけに影響します。1v1のバーは常に両者に表示されます。", "Os controles de bots só afetam os indicadores sobre os personagens. As barras do duelo 1v1 sempre aparecem para ambos.", "I controlli dei bot influiscono solo sugli indicatori sopra i personaggi. Le barre del duello 1v1 compaiono sempre per entrambi."],
+            ["Mostrar números de daño y curación", "Show damage and healing numbers", "Afficher les dégâts et soins", "Schadens- und Heilungszahlen anzeigen", "显示伤害与治疗数值", "ダメージと回復の数値を表示", "Mostrar números de dano e cura", "Mostra i numeri di danni e cure"],
+            ["Opacidad de textos y barras del juego en ambas vistas; 100 % es totalmente visible", "Opacity of in-game text and bars in both views; 100 % is fully visible", "Opacité des textes et barres du jeu dans les deux vues ; 100 % est entièrement visible", "Deckkraft von Spieltexten und Balken in beiden Ansichten; 100 % ist voll sichtbar", "两个画面中游戏文字与血条的不透明度；100 % 为完全可见", "両方の画面のゲーム文字とバーの不透明度。100 %で完全に表示", "Opacidade dos textos e barras do jogo nas duas vistas; 100 % é totalmente visível", "Opacità di testi e barre del gioco in entrambe le viste; 100 % è completamente visibile"],
+            ["Opacidad de la información del juego", "Game info opacity", "Opacité des infos du jeu", "Deckkraft der Spielinfos", "游戏信息不透明度", "ゲーム情報の不透明度", "Opacidade das informações do jogo", "Opacità delle informazioni di gioco"],
+            ["La transparencia de menús y HUD está en Pantalla y HUD.", "Menu and HUD transparency is under Display & HUD.", "La transparence des menus et du HUD se trouve dans Écran et HUD.", "Die Transparenz von Menüs und HUD findest du unter Bildschirm & HUD.", "菜单和 HUD 透明度位于“画面与 HUD”。", "メニューとHUDの透明度は「画面とHUD」にあります。", "A transparência de menus e HUD está em Tela e HUD.", "La trasparenza di menu e HUD è in Schermo e HUD."],
+            ["Volumen", "Volume", "Volume", "Lautstärke", "音量", "音量", "Volume", "Volume"],
+            ["Durante la pausa", "During the pause", "Pendant la pause", "Während der Pause", "暂停期间", "一時停止中", "Durante a pausa", "Durante la pausa"],
+            ["Guardar acciones recientes", "Keep recent actions", "Conserver les actions récentes", "Letzte Aktionen speichern", "保留最近操作", "最近の操作を保持", "Guardar ações recentes", "Conserva le azioni recenti"],
+            ["Mostrar sin ejecutar", "Show without running", "Afficher sans exécuter", "Anzeigen ohne Ausführen", "只显示不执行", "実行せず表示", "Mostrar sem executar", "Mostra senza eseguire"],
+            ["Los ajustes de audiencia, interacciones y chat se aplican al instante; no reinician la partida.", "Audience, interaction and chat settings apply instantly; they do not restart the match.", "Les réglages du public, des interactions et du chat s’appliquent immédiatement ; ils ne relancent pas la partie.", "Publikums-, Interaktions- und Chat-Einstellungen gelten sofort und starten das Spiel nicht neu.", "观众、互动与聊天设置立即生效，不会重启比赛。", "視聴者・インタラクション・チャットの設定は即時反映され、試合はリセットされません。", "Os ajustes de audiência, interações e chat se aplicam na hora; não reiniciam a partida.", "Le impostazioni di pubblico, interazioni e chat si applicano subito; non riavviano la partita."],
+            ["Ayuda: ajustes en vivo", "Help: live settings", "Aide : réglages en direct", "Hilfe: Live-Einstellungen", "帮助：实时设置", "ヘルプ：ライブ設定", "Ajuda: ajustes ao vivo", "Aiuto: impostazioni dal vivo"],
+            ["Reglas y parámetros", "Rules and parameters", "Règles et paramètres", "Regeln und Parameter", "规则与参数", "ルールとパラメーター", "Regras e parâmetros", "Regole e parametri"],
+            ["Poderes y apoyos", "Powers and support", "Pouvoirs et soutiens", "Kräfte und Unterstützung", "能力与支援", "能力と応援", "Poderes e apoios", "Poteri e supporti"],
+            ["Sin poderes de clase · con apoyos sociales", "No class powers · with social support", "Sans pouvoirs de classe · avec soutiens sociaux", "Ohne Klassenkräfte · mit sozialer Unterstützung", "无职业能力 · 保留社交支援", "クラス能力なし · ソーシャル応援あり", "Sem poderes de classe · com apoios sociais", "Senza poteri di classe · con supporti social"],
+            ["Solo golpes · sin poderes ni apoyos", "Hits only · no powers or support", "Coups uniquement · sans pouvoirs ni soutiens", "Nur Schläge · ohne Kräfte oder Unterstützung", "仅普通攻击 · 无能力与支援", "通常攻撃のみ · 能力・応援なし", "Só golpes · sem poderes nem apoios", "Solo colpi · senza poteri né supporti"],
+            ["Vida máxima", "Max health", "Vie maximale", "Maximales Leben", "最大生命", "最大体力", "Vida máxima", "Vita massima"],
+            ["Daño de los ataques", "Attack damage", "Dégâts des attaques", "Angriffsschaden", "攻击伤害", "攻撃ダメージ", "Dano dos ataques", "Danno degli attacchi"],
+            ["Empuje recibido", "Knockback taken", "Recul subi", "Erlittener Rückstoß", "受到的击退", "受けるノックバック", "Empurrão recebido", "Spinta subita"],
+            ["Velocidad de movimiento", "Movement speed", "Vitesse de déplacement", "Bewegungstempo", "移动速度", "移動速度", "Velocidade de movimento", "Velocità di movimento"],
+            ["Recarga pasiva de energía", "Passive energy regen", "Recharge passive d’énergie", "Passive Energieregeneration", "被动能量恢复", "エネルギーの自然回復", "Recarga passiva de energia", "Ricarica passiva di energia"],
+            ["Los parámetros se aplican al instante. Cambiar la vida máxima conserva su porcentaje actual. La clase única también afecta a Prota y a las pruebas, y conserva las preferencias para cuando vuelvas a Todas.", "Parameters apply instantly. Changing max health keeps each fighter's current percentage. A single class also applies to the MC and tests, and your preferences return when you switch back to All.", "Les paramètres s’appliquent immédiatement. Modifier la vie maximale conserve le pourcentage actuel. La classe unique s’applique aussi au MC et aux tests, et tes préférences reviennent quand tu repasses à Toutes.", "Parameter gelten sofort. Eine neue maximale Lebensenergie behält den aktuellen Prozentsatz. Die Einzelklasse gilt auch für den MC und Tests; deine Vorlieben kehren mit Alle zurück.", "参数立即生效。修改最大生命会保留当前百分比。单一职业同样作用于主角和测试，切回“全部”时会恢复偏好。", "パラメーターは即時に反映されます。最大体力を変えても現在の割合は維持されます。単一クラスは主人公とテストにも適用され、「すべて」に戻すと好みの設定が戻ります。", "Os parâmetros se aplicam na hora. Mudar a vida máxima mantém a porcentagem atual. A classe única também afeta o Prota e os testes, e guarda as preferências para quando voltar a Todas.", "I parametri si applicano subito. Cambiare la vita massima mantiene la percentuale attuale. La classe unica vale anche per Prota e per le prove e conserva le preferenze per quando torni a Tutte."],
+            ["Reglas guardadas en este navegador.", "Rules saved in this browser.", "Règles enregistrées dans ce navigateur.", "Regeln in diesem Browser gespeichert.", "规则已保存在此浏览器中。", "ルールはこのブラウザに保存されています。", "Regras salvas neste navegador.", "Regole salvate in questo browser."],
+            ["Restablecer reglas", "Reset rules", "Réinitialiser les règles", "Regeln zurücksetzen", "重置规则", "ルールをリセット", "Redefinir regras", "Ripristina regole"],
+            ["Origen de ataques especiales", "Special attack source", "Origine des attaques spéciales", "Quelle der Spezialangriffe", "必杀技来源", "必殺技の発動元", "Origem dos ataques especiais", "Origine degli attacchi speciali"],
+            ["IA y comandos", "AI and commands", "IA et commandes", "KI und Befehle", "AI 与命令", "AIとコマンド", "IA e comandos", "IA e comandi"],
+            ["Solo comandos y controles", "Commands and controls only", "Commandes et contrôles uniquement", "Nur Befehle und Steuerung", "仅命令与操控", "コマンドと操作のみ", "Só comandos e controles", "Solo comandi e controlli"],
+            ["Mismas reglas para todos", "Same rules for everyone", "Mêmes règles pour tous", "Gleiche Regeln für alle", "所有人规则相同", "全員同じルール", "Mesmas regras para todos", "Stesse regole per tutti"],
+            ["Participación libre del público", "Open audience participation", "Participation libre du public", "Freie Publikumsteilnahme", "观众自由参与", "視聴者の自由参加", "Participação livre do público", "Partecipazione libera del pubblico"],
+            ["Resolución de dibujo", "Render resolution", "Résolution de rendu", "Render-Auflösung", "渲染分辨率", "描画解像度", "Resolução de desenho", "Risoluzione di rendering"],
+            ["Fluidez de dibujo", "Render smoothness", "Fluidité du rendu", "Render-Flüssigkeit", "渲染流畅度", "描画の滑らかさ", "Fluidez do desenho", "Fluidità del rendering"],
+            ["9:16 (sin márgenes)", "9:16 (no margins)", "9:16 (sans marges)", "9:16 (ohne Ränder)", "9:16（无边距）", "9:16（余白なし）", "9:16 (sem margens)", "9:16 (senza margini)"],
+            ["Ajustar el marco vertical hacia la izquierda o derecha", "Move the vertical frame left or right", "Déplacer le cadre vertical vers la gauche ou la droite", "Hochformat-Rahmen nach links oder rechts verschieben", "向左或向右移动竖屏画框", "縦フレームを左右に移動", "Mover o quadro vertical para a esquerda ou a direita", "Sposta la cornice verticale a sinistra o a destra"],
+            ["Desplazamiento horizontal exacto en píxeles", "Exact horizontal offset in pixels", "Décalage horizontal exact en pixels", "Genauer horizontaler Versatz in Pixeln", "精确水平偏移（像素）", "水平方向の正確なずれ（ピクセル）", "Deslocamento horizontal exato em pixels", "Spostamento orizzontale esatto in pixel"],
+            ["Proporción del marco vertical en Modo Stream", "Vertical frame ratio in Stream Mode", "Proportion du cadre vertical en mode Stream", "Seitenverhältnis des Hochformat-Rahmens im Stream-Modus", "直播模式竖屏画框比例", "配信モードの縦フレーム比率", "Proporção do quadro vertical no Modo Stream", "Proporzione della cornice verticale in modalità Stream"],
+            ["Calibración OBS", "OBS calibration", "Calibrage OBS", "OBS-Kalibrierung", "OBS 校准", "OBS調整", "Calibração OBS", "Calibrazione OBS"],
+            ["Controles de teclado", "Keyboard controls", "Commandes clavier", "Tastatursteuerung", "键盘控制", "キーボード操作", "Controles do teclado", "Controlli da tastiera"],
+            ["Elige los luchadores y comienza a jugar.", "Pick the fighters and start playing.", "Choisis les combattants et commence à jouer.", "Wähle die Kämpfer und leg los.", "选择角色，开始游戏。", "ファイターを選んでプレイ開始。", "Escolha os lutadores e comece a jogar.", "Scegli i combattenti e inizia a giocare."],
+            ["Arena Live está diseñado para directos: quienes te ven pueden unirse a la arena escribiendo en el chat, elegir su clase y activar poderes con comandos. Esta versión móvil es una prueba sin conexión; simula el chat y sus interacciones.", "Arena Live is built for live streams: your viewers join the arena by typing in chat, pick their class and trigger powers with commands. This mobile version is an offline test that simulates the chat and its interactions.", "Arena Live est conçu pour le direct : tes spectateurs rejoignent l’arène en écrivant dans le chat, choisissent leur classe et activent des pouvoirs avec des commandes. Cette version mobile est un test hors ligne qui simule le chat et ses interactions.", "Arena Live ist für Livestreams gemacht: Zuschauer treten per Chat der Arena bei, wählen ihre Klasse und lösen Kräfte mit Befehlen aus. Diese Mobilversion ist ein Offline-Test, der Chat und Interaktionen simuliert.", "Arena Live 专为直播设计：观众在聊天中输入即可加入竞技场、选择职业并用命令发动能力。此移动版为离线测试，会模拟聊天与互动。", "Arena Liveはライブ配信向けです。視聴者はチャットに書き込んでアリーナに参加し、クラスを選び、コマンドで能力を発動します。このモバイル版はチャットとインタラクションを再現するオフラインテストです。", "O Arena Live foi feito para lives: quem assiste entra na arena escrevendo no chat, escolhe a classe e ativa poderes com comandos. Esta versão móvel é um teste offline que simula o chat e suas interações.", "Arena Live è pensato per le dirette: chi guarda entra nell’arena scrivendo in chat, sceglie la classe e attiva i poteri con i comandi. Questa versione mobile è una prova offline che simula la chat e le interazioni."],
+            ["Dirige la partida con jugadores, poderes y comandos de prueba. No requiere conexión a redes.", "Run the match with test players, powers and commands. No network connection needed.", "Dirige la partie avec des joueurs, pouvoirs et commandes de test. Aucune connexion requise.", "Leite das Spiel mit Testspielern, Kräften und Befehlen. Keine Netzverbindung nötig.", "使用测试玩家、能力和命令主持比赛，无需联网。", "テスト用のプレイヤー・能力・コマンドで試合を進行。ネット接続は不要です。", "Conduza a partida com jogadores, poderes e comandos de teste. Não precisa de conexão.", "Gestisci la partita con giocatori, poteri e comandi di prova. Nessuna connessione richiesta."],
+            ["En Modo jugador elige Controles táctiles o Joystick y botones. También puedes cambiarlos en Ajustes → Controles.", "In Player mode choose Touch controls or Joystick and buttons. You can also change them in Settings → Controls.", "En mode joueur, choisis Commandes tactiles ou Joystick et boutons. Tu peux aussi les changer dans Réglages → Commandes.", "Im Spielermodus wähle Touch-Steuerung oder Joystick und Tasten. Du kannst sie auch unter Einstellungen → Steuerung ändern.", "在玩家模式中选择触控操作或摇杆加按钮，也可在“设置 → 控制”中更改。", "プレイヤーモードでタッチ操作またはジョイスティック＋ボタンを選択。設定→操作でも変更できます。", "No Modo jogador escolha Controles de toque ou Joystick e botões. Também pode mudá-los em Ajustes → Controles.", "In modalità giocatore scegli Comandi touch o Joystick e pulsanti. Puoi cambiarli anche in Impostazioni → Controlli."],
+            ["Elige controles táctiles o joystick. La arena ocupa la pantalla y las pruebas permanecen ocultas.", "Choose touch controls or joystick. The arena fills the screen and tests stay hidden.", "Choisis les commandes tactiles ou le joystick. L’arène occupe l’écran et les tests restent masqués.", "Wähle Touch-Steuerung oder Joystick. Die Arena füllt den Bildschirm, Tests bleiben ausgeblendet.", "选择触控或摇杆。竞技场占满屏幕，测试工具保持隐藏。", "タッチ操作かジョイスティックを選択。アリーナが画面全体に表示され、テストは隠れたままです。", "Escolha controles de toque ou joystick. A arena ocupa a tela e os testes ficam ocultos.", "Scegli i comandi touch o il joystick. L’arena occupa lo schermo e le prove restano nascoste."],
+            ["Multitáctil: hasta 5 dedos. Apunta ↑ o ↓ con el joystick y pulsa ⚔ (golpe) o ⚡ (especial). ↑ salta; 2 toques hacen doble salto.", "Multi-touch: up to 5 fingers. Aim ↑ or ↓ with the joystick and press ⚔ (attack) or ⚡ (special). ↑ jumps; 2 taps make a double jump.", "Multitouch : jusqu’à 5 doigts. Vise ↑ ou ↓ avec le joystick et appuie sur ⚔ (coup) ou ⚡ (spécial). ↑ saute ; 2 touches font un double saut.", "Multitouch: bis zu 5 Finger. Ziele mit dem Joystick ↑ oder ↓ und drücke ⚔ (Schlag) oder ⚡ (Spezial). ↑ springt; 2 Tipps ergeben einen Doppelsprung.", "多点触控：最多 5 指。用摇杆瞄准 ↑ 或 ↓ 并按 ⚔（攻击）或 ⚡（必杀）。↑ 跳跃；连点 2 次二段跳。", "マルチタッチ：最大5本指。ジョイスティックで↑か↓を狙い、⚔（攻撃）か⚡（必殺）を押します。↑でジャンプ、2回タップで二段ジャンプ。", "Multitoque: até 5 dedos. Mire ↑ ou ↓ com o joystick e toque ⚔ (golpe) ou ⚡ (especial). ↑ pula; 2 toques fazem pulo duplo.", "Multitouch: fino a 5 dita. Mira ↑ o ↓ con il joystick e premi ⚔ (colpo) o ⚡ (speciale). ↑ salta; 2 tocchi fanno il doppio salto."],
+            ["Joystick: hasta 5 dedos simultáneos. Mueve y apunta con el analógico; pulsa ⚔ o ⚡ mientras apuntas arriba/abajo. Tres botones ajustables sin reducir el escenario.", "Joystick: up to 5 fingers at once. Move and aim with the stick; press ⚔ or ⚡ while aiming up/down. Three adjustable buttons without shrinking the stage.", "Joystick : jusqu’à 5 doigts. Déplace-toi et vise avec le stick ; appuie sur ⚔ ou ⚡ en visant haut/bas. Trois boutons ajustables sans réduire la scène.", "Joystick: bis zu 5 Finger gleichzeitig. Mit dem Stick bewegen und zielen; ⚔ oder ⚡ drücken, während du nach oben/unten zielst. Drei verstellbare Tasten, ohne die Bühne zu verkleinern.", "摇杆：最多同时 5 指。用摇杆移动和瞄准；向上/下瞄准时按 ⚔ 或 ⚡。三个可调按钮，不缩小场景。", "ジョイスティック：最大5本指同時。スティックで移動・照準し、上下を狙いながら⚔か⚡を押します。ステージを縮めずに調整できる3つのボタン。", "Joystick: até 5 dedos ao mesmo tempo. Mova e mire com o analógico; toque ⚔ ou ⚡ enquanto mira para cima/baixo. Três botões ajustáveis sem reduzir o cenário.", "Joystick: fino a 5 dita insieme. Muoviti e mira con lo stick; premi ⚔ o ⚡ mentre miri su/giù. Tre pulsanti regolabili senza ridurre la scena."],
+            ["Analógico y tres botones acomodables.", "Stick and three movable buttons.", "Stick et trois boutons déplaçables.", "Stick und drei verschiebbare Tasten.", "摇杆和三个可移动按钮。", "スティックと3つの配置可能なボタン。", "Analógico e três botões ajustáveis.", "Stick e tre pulsanti spostabili."],
+            ["Gestos sobre la arena, sin botones.", "Gestures on the arena, no buttons.", "Gestes sur l’arène, sans boutons.", "Gesten in der Arena, ohne Tasten.", "在竞技场上手势操作，无按钮。", "アリーナ上のジェスチャー、ボタンなし。", "Gestos sobre a arena, sem botões.", "Gesti sull’arena, senza pulsanti."],
+            ["Táctil total — sin botones sobre el juego", "Full touch — no buttons over the game", "Tactile intégral — sans boutons sur le jeu", "Voll-Touch — keine Tasten über dem Spiel", "全触控 — 游戏画面上无按钮", "フルタッチ — ゲーム上にボタンなし", "Toque total — sem botões sobre o jogo", "Touch totale — nessun pulsante sul gioco"],
+            ["Joystick — analógico izquierdo y botones acomodables", "Joystick — left stick and movable buttons", "Joystick — stick gauche et boutons déplaçables", "Joystick — linker Stick und verschiebbare Tasten", "摇杆 — 左侧摇杆与可移动按钮", "ジョイスティック — 左スティックと配置可能なボタン", "Joystick — analógico esquerdo e botões ajustáveis", "Joystick — stick sinistro e pulsanti spostabili"],
+            ["Mueve el analógico y los botones a posiciones cómodas. Guarda cada cambio para próximas partidas.", "Move the stick and buttons to comfortable spots. Each change is kept for future matches.", "Place le stick et les boutons où ils sont confortables. Chaque changement est conservé pour les prochaines parties.", "Verschiebe Stick und Tasten an bequeme Stellen. Jede Änderung bleibt für künftige Spiele erhalten.", "把摇杆和按钮移到顺手的位置，每次更改都会保存到之后的比赛。", "スティックとボタンを使いやすい位置へ。変更は次の試合以降も保存されます。", "Mova o analógico e os botões para posições confortáveis. Cada mudança fica salva para as próximas partidas.", "Sposta lo stick e i pulsanti in posizioni comode. Ogni modifica viene salvata per le prossime partite."],
+            ["Tamaño de botones", "Button size", "Taille des boutons", "Tastengröße", "按钮大小", "ボタンの大きさ", "Tamanho dos botões", "Dimensione dei pulsanti"],
+            ["↺ Restablecer posiciones", "↺ Reset positions", "↺ Réinitialiser les positions", "↺ Positionen zurücksetzen", "↺ 重置位置", "↺ 位置をリセット", "↺ Redefinir posições", "↺ Ripristina posizioni"],
+            ["✥ Acomodar analógico y botones", "✥ Arrange stick and buttons", "✥ Placer le stick et les boutons", "✥ Stick und Tasten anordnen", "✥ 调整摇杆与按钮", "✥ スティックとボタンを配置", "✥ Ajustar analógico e botões", "✥ Sistema stick e pulsanti"],
+            ["Acomodar botones", "Arrange buttons", "Placer les boutons", "Tasten anordnen", "调整按钮", "ボタンを配置", "Ajustar botões", "Sistema i pulsanti"],
+            ["Guardar posiciones", "Save positions", "Enregistrer les positions", "Positionen speichern", "保存位置", "位置を保存", "Salvar posições", "Salva posizioni"],
+            ["Copiar a Streamer…", "Copy to Streamer…", "Copier vers Streamer…", "Zu Streamer kopieren…", "复制到主播模式…", "ストリーマーへコピー…", "Copiar para Streamer…", "Copia su Streamer…"],
+            ["📱 Controles y distribución por modo", "📱 Controls and layout by mode", "📱 Commandes et disposition par mode", "📱 Steuerung und Layout je Modus", "📱 各模式的控制与布局", "📱 モード別の操作とレイアウト", "📱 Controles e distribuição por modo", "📱 Controlli e disposizione per modalità"],
+            ["Elige cómo controlar al protagonista", "Choose how to control the main character", "Choisis comment contrôler le personnage principal", "Wähle, wie du die Hauptfigur steuerst", "选择主角的操作方式", "主人公の操作方法を選択", "Escolha como controlar o protagonista", "Scegli come controllare il protagonista"],
+            ["Cómo controlar el protagonista", "How to control the main character", "Comment contrôler le personnage principal", "So steuerst du die Hauptfigur", "如何操作主角", "主人公の操作方法", "Como controlar o protagonista", "Come controllare il protagonista"],
+            ["Acciones táctiles del protagonista", "Main character touch actions", "Actions tactiles du personnage principal", "Touch-Aktionen der Hauptfigur", "主角触控动作", "主人公のタッチ操作", "Ações de toque do protagonista", "Azioni touch del protagonista"],
+            ["Controles del juego y herramientas", "Game controls and tools", "Commandes du jeu et outils", "Spielsteuerung und Werkzeuge", "游戏控制与工具", "ゲーム操作とツール", "Controles do jogo e ferramentas", "Controlli di gioco e strumenti"],
+            ["Controles del jugador", "Player controls", "Commandes du joueur", "Spielersteuerung", "玩家控制", "プレイヤー操作", "Controles do jogador", "Controlli del giocatore"],
+            ["Accesos flotantes del juego", "Floating game shortcuts", "Raccourcis flottants du jeu", "Schwebende Spiel-Shortcuts", "游戏浮动快捷入口", "ゲームのフローティングショートカット", "Atalhos flutuantes do jogo", "Scorciatoie mobili del gioco"],
+            ["Abrir opciones del Modo Streamer", "Open Streamer Mode options", "Ouvrir les options du mode Streamer", "Optionen des Streamer-Modus öffnen", "打开主播模式选项", "ストリーマーモードのオプションを開く", "Abrir opções do Modo Streamer", "Apri le opzioni della modalità Streamer"],
+            ["Opciones del Modo Streamer", "Streamer Mode options", "Options du mode Streamer", "Optionen des Streamer-Modus", "主播模式选项", "ストリーマーモードのオプション", "Opções do Modo Streamer", "Opzioni della modalità Streamer"],
+            ["Cambiar a Modo Streamer", "Switch to Streamer Mode", "Passer en mode Streamer", "Zum Streamer-Modus wechseln", "切换到主播模式", "ストリーマーモードに切り替え", "Mudar para Modo Streamer", "Passa alla modalità Streamer"],
+            ["🎛 Modo Streamer", "🎛 Streamer Mode", "🎛 Mode Streamer", "🎛 Streamer-Modus", "🎛 主播模式", "🎛 ストリーマーモード", "🎛 Modo Streamer", "🎛 Modalità Streamer"],
+            ["👆 CONTROLES TÁCTILES", "👆 TOUCH CONTROLS", "👆 COMMANDES TACTILES", "👆 TOUCH-STEUERUNG", "👆 触控操作", "👆 タッチ操作", "👆 CONTROLES DE TOQUE", "👆 COMANDI TOUCH"],
+            ["👆 Controles táctiles", "👆 Touch controls", "👆 Commandes tactiles", "👆 Touch-Steuerung", "👆 触控操作", "👆 タッチ操作", "👆 Controles de toque", "👆 Comandi touch"],
+            ["🕹 Joystick y botones", "🕹 Joystick and buttons", "🕹 Joystick et boutons", "🕹 Joystick und Tasten", "🕹 摇杆与按钮", "🕹 ジョイスティックとボタン", "🕹 Joystick e botões", "🕹 Joystick e pulsanti"],
+            ["Toca · saltar", "Tap · jump", "Touche · sauter", "Tippen · springen", "点按 · 跳跃", "タップ · ジャンプ", "Toque · pular", "Tocca · salta"],
+            ["Desliza · mover", "Swipe · move", "Glisse · bouger", "Wischen · bewegen", "滑动 · 移动", "スワイプ · 移動", "Deslize · mover", "Scorri · muovi"],
+            ["Desliza ↑↓←→ · golpear", "Swipe ↑↓←→ · attack", "Glisse ↑↓←→ · frapper", "Wischen ↑↓←→ · schlagen", "滑动 ↑↓←→ · 攻击", "スワイプ ↑↓←→ · 攻撃", "Deslize ↑↓←→ · atacar", "Scorri ↑↓←→ · colpisci"],
+            ["Habilidad especial", "Special ability", "Capacité spéciale", "Spezialfähigkeit", "特殊技能", "特殊能力", "Habilidade especial", "Abilità speciale"],
+            ["Ocultar instrucciones", "Hide instructions", "Masquer les instructions", "Anleitung ausblenden", "隐藏说明", "説明を隠す", "Ocultar instruções", "Nascondi istruzioni"],
+            ["🙈 Ocultar instrucciones", "🙈 Hide instructions", "🙈 Masquer les instructions", "🙈 Anleitung ausblenden", "🙈 隐藏说明", "🙈 説明を隠す", "🙈 Ocultar instruções", "🙈 Nascondi istruzioni"],
+            ["Poder especial", "Special power", "Pouvoir spécial", "Spezialkraft", "特殊能力", "必殺技", "Poder especial", "Potere speciale"],
+            ["Saltar", "Jump", "Sauter", "Springen", "跳跃", "ジャンプ", "Pular", "Salta"],
+            ["Mantén + ↑↓ · especial", "Hold + ↑↓ · special", "Maintiens + ↑↓ · spécial", "Halten + ↑↓ · Spezial", "按住 + ↑↓ · 必杀", "長押し + ↑↓ · 必殺", "Segure + ↑↓ · especial", "Tieni premuto + ↑↓ · speciale"],
+            ["🎮 Prueba rápida para celular", "🎮 Quick phone test", "🎮 Test rapide sur téléphone", "🎮 Schnelltest fürs Handy", "🎮 手机快速测试", "🎮 スマホでクイックテスト", "🎮 Teste rápido no celular", "🎮 Prova rapida sul telefono"],
+            ["❔ Mostrar instrucciones", "❔ Show instructions", "❔ Afficher les instructions", "❔ Anleitung anzeigen", "❔ 显示说明", "❔ 説明を表示", "❔ Mostrar instruções", "❔ Mostra istruzioni"],
+            ["Mostrar instrucciones", "Show instructions", "Afficher les instructions", "Anleitung anzeigen", "显示说明", "説明を表示", "Mostrar instruções", "Mostra istruzioni"],
+            ["Abrir menú", "Open menu", "Ouvrir le menu", "Menü öffnen", "打开菜单", "メニューを開く", "Abrir menu", "Apri menu"],
+            ["☰ Menú", "☰ Menu", "☰ Menu", "☰ Menü", "☰ 菜单", "☰ メニュー", "☰ Menu", "☰ Menu"],
+            ["Menú · Modo jugador", "Menu · Player mode", "Menu · Mode joueur", "Menü · Spielermodus", "菜单 · 玩家模式", "メニュー · プレイヤーモード", "Menu · Modo jogador", "Menu · Modalità giocatore"],
+            ["🎮 Modo jugador", "🎮 Player mode", "🎮 Mode joueur", "🎮 Spielermodus", "🎮 玩家模式", "🎮 プレイヤーモード", "🎮 Modo jogador", "🎮 Modalità giocatore"],
+            ["Controles táctiles flotantes", "Floating touch controls", "Commandes tactiles flottantes", "Schwebende Touch-Steuerung", "浮动触控按钮", "フローティングのタッチ操作", "Controles de toque flutuantes", "Comandi touch mobili"],
+            ["Joystick virtual de movimiento", "Virtual movement joystick", "Joystick virtuel de déplacement", "Virtueller Bewegungs-Joystick", "虚拟移动摇杆", "移動用バーチャルジョイスティック", "Joystick virtual de movimento", "Joystick virtuale di movimento"],
+            ["🎭 Protagonista", "🎭 Main character", "🎭 Personnage principal", "🎭 Hauptfigur", "🎭 主角", "🎭 主人公", "🎭 Protagonista", "🎭 Protagonista"],
+        ];
+        I18N_PHRASES.push(...UI_AUDIT_PHRASES.map(row => row.slice(0, 6)));
+        I18N_EXTRA_PHRASES.push(...UI_AUDIT_PHRASES.map(row => [row[0], row[6], row[7]]));
+        I18N_EXTRA_PHRASES.push(
+            ["Modalidad de Eliminación y Comando", "Modalidade de eliminação e comando", "Modalità di eliminazione e comando"],
+            ["Duración máxima", "Duração máxima", "Durata massima"],
+            ["⚡ Toques/s", "⚡ Toques/s", "⚡ Tap/s"],
+            ["+4 pruebas", "+4 testes", "+4 prove"],
+            ["+1 prueba", "+1 teste", "+1 prova"],
+            ["pruebas", "testes", "prove"],
+            ["Solo 16:9", "Só 16:9", "Solo 16:9"],
+            ["Solo 9:16", "Só 9:16", "Solo 9:16"],
+            ["▶ JUEGO ACTIVO", "▶ JOGO ATIVO", "▶ GIOCO ATTIVO"],
+            ["⏸ JUEGO EN PAUSA", "⏸ JOGO PAUSADO", "⏸ GIOCO IN PAUSA"],
+            ["⚖️ Clases", "⚖️ Classes", "⚖️ Classi"],
+            ["🖥 Pantalla y HUD", "🖥 Tela e HUD", "🖥 Schermo e HUD"],
+            ["🖥 Vista", "🖥 Visualização", "🖥 Vista"],
+            ["🔄 Revancha", "🔄 Revanche", "🔄 Rivincita"],
+            ["🚪 Abrir lobby", "🚪 Abrir lobby", "🚪 Apri lobby"],
+            ["⚔️ Ataque automático", "⚔️ Ataque automático", "⚔️ Attacco automatico"],
+            ["Auto-Audiencia: OFF", "Autoaudiência: OFF", "Pubblico automatico: OFF"],
+            ["golpear", "atacar", "colpire"],
+        );
+        for (const [word, t] of Object.entries({"coloso": ["Colossus", "Colosse", "Koloss", "重击", "巨撃", "Colosso", "Colosso"], "trueno": ["Thunder", "Tonnerre", "Donner", "雷电", "雷", "Trovão", "Tuono"], "enredadera": ["Vine", "Liane", "Ranke", "藤蔓", "つる", "Cipó", "Liana"], "duelo": ["Duel", "Duel", "Duell", "对决", "決闘", "Duelo", "Duello"], "básico": ["basic", "base", "Basis", "普通", "通常", "básico", "base"]})) {
+            if (!I18N_WORDS[word]) I18N_WORDS[word] = t.slice(0, 5);
+            if (!I18N_EXTRA_WORDS[word]) I18N_EXTRA_WORDS[word] = t.slice(5);
+        }
+
+        // A phrase never matches inside a longer word ("golpe" must not rewrite "golpear").
+        function i18nPhrasePattern(source) {
+            const start = /^[\p{L}\p{N}]/u.test(source) ? '(?<![\\p{L}\\p{N}_])' : '';
+            const end = /[\p{L}\p{N}]$/u.test(source) ? '(?![\\p{L}\\p{N}_])' : '';
+            return new RegExp(start + escapeRegExp(source) + end, 'giu');
+        }
+        // Keep the capitalisation the text had: "Pruebas" -> "Tests", "PRUEBAS" -> "TESTS".
+        function matchI18nCase(matched, source, translated, language) {
+            if (!translated || language === 'zh' || language === 'ja') return translated;
+            const letters = String(matched).replace(/[^\p{L}]/gu, '');
+            const sourceLetters = String(source).replace(/[^\p{L}]/gu, '');
+            const upper = value => value === value.toLocaleUpperCase() && value !== value.toLocaleLowerCase();
+            if (letters.length > 1 && upper(letters) && !upper(sourceLetters)) return translated.toLocaleUpperCase(language);
+            const first = letters.charAt(0), sourceFirst = sourceLetters.charAt(0);
+            const index = translated.search(/\p{L}/u);
+            if (index < 0 || !first || !upper(first) || upper(sourceFirst) && sourceFirst === first) return translated;
+            const target = translated.charAt(index);
+            if (target !== target.toLocaleLowerCase() || target === target.toLocaleUpperCase()) return translated;
+            return translated.slice(0, index) + target.toLocaleUpperCase(language) + translated.slice(index + 1);
+        }
         const COMPILED_I18N_PHRASES = {
             standard: [...I18N_PHRASES].sort((a,b) => b[0].length - a[0].length).map(([source, ...targets]) => ({
-                source, targets, pattern: new RegExp(escapeRegExp(source), 'giu')
+                source, targets, pattern: i18nPhrasePattern(source)
             })),
             extra: [...I18N_EXTRA_PHRASES].sort((a,b) => b[0].length - a[0].length).map(([source, ...targets]) => ({
-                source, targets, pattern: new RegExp(escapeRegExp(source), 'giu')
+                source, targets, pattern: i18nPhrasePattern(source)
             }))
         };
         const COMPILED_I18N_WORDS = {
@@ -709,14 +1051,9 @@
             for (const phrase of phraseRules) {
                 const translated = isExtraLanguage ? phrase.targets[language === 'pt' ? 0 : 1] : phrase.targets[idx];
                 if (!phrase.source || !translated) continue;
-                const placeholder = `\uE000${protectedValues.length}\uE001`;
                 phrase.pattern.lastIndex = 0;
-                if (phrase.pattern.test(text)) {
-                    protectedValues.push(translated);
-                    phrase.pattern.lastIndex = 0;
-                    text = text.replace(phrase.pattern, () => placeholder);
-                    phrase.pattern.lastIndex = 0;
-                }
+                text = text.replace(phrase.pattern, matched => `\uE000${protectedValues.push(matchI18nCase(matched, phrase.source, translated, language)) - 1}\uE001`);
+                phrase.pattern.lastIndex = 0;
             }
             text = text.replace(/K\.O\./gi, token => `\uE000${protectedValues.push(token)-1}\uE001`);
             text = text.replace(/@[\p{L}\p{N}_.-]+|![\p{L}\p{N}_-]+/gu, token => `\uE000${protectedValues.push(token)-1}\uE001`);
@@ -725,7 +1062,7 @@
                 const translated = isExtraLanguage ? rule.translations[language === 'pt' ? 0 : 1] : rule.translations[idx];
                 if (!translated) continue;
                 rule.pattern.lastIndex = 0;
-                text = text.replace(rule.pattern, (_match, prefix) => prefix + translated);
+                text = text.replace(rule.pattern, (match, prefix) => prefix + matchI18nCase(match.slice(prefix.length), rule.word, translated, language));
                 rule.pattern.lastIndex = 0;
             }
             text = text.replace(/\uE000(\d+)\uE001/g, (_m, n) => protectedValues[Number(n)] ?? _m);
@@ -757,9 +1094,9 @@
             writeLocalizedText(node, localizeText(localizedTextSources.get(node), currentLanguage));
         }
 
-        const I18N_ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'aria-description'];
+        const I18N_ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'aria-description', 'data-empty-label'];
         function localizeAttributes(element, rebaseAttr = null) {
-            if (!element || element.nodeType !== Node.ELEMENT_NODE || element.closest('#languageSelect,[data-no-translate]')) return;
+            if (!element || element.nodeType !== Node.ELEMENT_NODE || element.closest('#languageSelect') || element.parentElement?.closest('[data-no-translate]')) return;
             let sources = localizedAttributeSources.get(element);
             if (!sources) { sources = new Map(); localizedAttributeSources.set(element, sources); }
             let expected = translatedAttributeWrites.get(element);
@@ -967,6 +1304,8 @@
             isSettingsOpen = open;
             // Opening or closing settings must not change a manual pause.
             syncSettingsModalState();
+            document.documentElement.classList.toggle('arena-settings-open', open);
+            updateTouchControlsVisibility();
             if(open&&arenaWorkspace.mode==='stream')document.getElementById('arenaStreamLeftTitle').textContent=`⚙ ${arenaOperatorText('settings')}`;
             if (open) {
                 requestAnimationFrame(() => {
@@ -6207,15 +6546,15 @@
             if (autoChatEnabled) {
                 btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-all';
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
-                label.textContent = 'Auto-Audiencia: ON';
+                label.textContent = localizeText('Auto-Audiencia: ON', currentLanguage);
             } else {
                 btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-slate-800 text-slate-400 border border-slate-700 transition-all';
                 dot.className = 'w-2 h-2 rounded-full bg-slate-500';
-                label.textContent = 'Auto-Audiencia: OFF';
+                label.textContent = localizeText('Auto-Audiencia: OFF', currentLanguage);
             }
             const settingsBtn = document.getElementById('btnAutoChatSettings');
             if (settingsBtn) {
-                settingsBtn.textContent = autoChatEnabled ? '🤖 Auto-Audiencia: ON' : '🤖 Auto-Audiencia: OFF';
+                settingsBtn.textContent = localizeText(autoChatEnabled ? '🤖 Auto-Audiencia: ON' : '🤖 Auto-Audiencia: OFF', currentLanguage);
                 settingsBtn.setAttribute('aria-pressed',String(autoChatEnabled));
                 settingsBtn.className = autoChatEnabled
                     ? 'rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-2 text-[11px] font-bold text-emerald-300'
@@ -6593,7 +6932,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.43';
+        const ARENA_RELEASE_VERSION = '0.44';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -6702,6 +7041,14 @@
             ['arenaObsOffsetLeft','← '+control[2]],['arenaObsOffsetRight',control[3]+' →'],
             ['arenaObsOffsetPrecision',control[4]]
           ]){const el=document.getElementById(id);if(el)el.textContent=value;}
+          // Accessible names and the edge-to-edge option inside this untranslated panel.
+          for(const [id,attr,source] of [
+            ['arenaObsVerticalOffset','aria-label','Ajustar el marco vertical hacia la izquierda o derecha'],
+            ['arenaObsVerticalOffsetExact','aria-label','Desplazamiento horizontal exacto en píxeles'],
+            ['arenaObsVerticalFormat','title','Proporción del marco vertical en Modo Stream']
+          ]){document.getElementById(id)?.setAttribute(attr,localizeText(source,currentLanguage));}
+          const edgeOption=document.querySelector('#arenaObsVerticalFormat option[value="16"]');
+          if(edgeOption)edgeOption.textContent=localizeText('9:16 (sin márgenes)',currentLanguage);
           updateArenaObsGeometrySummary();
         }
         function refreshArenaDualOperatorLabels() {
@@ -7012,7 +7359,7 @@
             const exitScreen=document.getElementById('arenaExitFullscreenBtn');
             if(exitScreen)exitScreen.disabled=!document.fullscreenElement;
             for (const button of document.querySelectorAll('#arenaHeaderActions button')) {
-                if (button.id !== 'btnStreamerJoin' && button.id !== 'arenaDualTikTokConnectBtn' && !button.classList.contains('arena-desktop-quick')) button.title = button.textContent.trim();
+                if (button.id !== 'btnStreamerJoin' && button.id !== 'arenaDualTikTokConnectBtn' && !button.classList.contains('arena-desktop-quick')) button.title = localizeText(button.textContent.trim(), currentLanguage);
             }
             const hints={
                 btnFullscreenDual:`${arenaOperatorText(dual ? 'exitStream' : 'stream')} · 16:9 + 9:16 · OBS`,
@@ -7035,9 +7382,22 @@
                 tiktok.disabled = disconnect ? !state.canDisconnect : !state.canConnect;
                 tiktok.textContent = state.phase === 'connecting' ? '⏳ TikTok' : '📡 TikTok';
                 tiktok.setAttribute('aria-pressed',String(state.phase === 'connected'));
-                tiktok.title = `${arenaOperatorText(disconnect ? 'disconnect' : 'connect')} · ${state.message || arenaOperatorText('unavailable')}`;
+                tiktok.title = `${arenaOperatorText(disconnect ? 'disconnect' : 'connect')} · ${state.message ? localizeText(state.message, currentLanguage) : arenaOperatorText('unavailable')}`;
                 tiktok.setAttribute('aria-label',tiktok.title);
             }
+            // Accessible names inside untranslated toolbars and popovers keep a Spanish source.
+            for (const [selector, source, attributes] of [
+                ['#arenaStreamMenuRail', 'Opciones del operador', ['aria-label']],
+                ['#arenaOperatorPopover button[onclick="resetArenaWorkspaceLayout()"]', 'Restablece solo la distribución del modo actual; conserva la partida y calibración OBS', ['title']]
+            ]) {
+                const element = document.querySelector(selector);
+                if (element) for (const attribute of attributes) if (element.hasAttribute(attribute)) element.setAttribute(attribute, localizeText(source, currentLanguage));
+            }
+            window.arenaRelocalizeDesktopQuick?.();
+            const moreButton = document.getElementById('arenaMobileMoreBtn');
+            if (moreButton && moreButton.textContent.trim() !== '☰') moreButton.textContent = localizeText('☰ Menú', currentLanguage);
+            const popoverReset = document.querySelector('#arenaOperatorPopover button[onclick="resetArenaWorkspaceLayout()"]');
+            if (popoverReset) popoverReset.textContent = localizeText('↺ Restablecer distribución', currentLanguage);
             document.querySelectorAll('[data-forward-control]').forEach(button=>{const source=document.getElementById(button.dataset.forwardControl);if(source){button.textContent=source.textContent.trim();button.disabled=source.disabled;button.title=source.title;}});
         }
         window.addEventListener('arena-bridge-status', event => {
@@ -7073,7 +7433,7 @@
             closeArenaOperatorPopover(false);arenaOperatorReturnFocus=trigger;arenaOperatorOpenMenu=name;
             popover.querySelectorAll('[data-operator-panel]').forEach(panel=>panel.hidden=panel.dataset.operatorPanel!==name);
             popover.hidden=false;trigger?.setAttribute('aria-expanded','true');positionArenaOperatorPopover();
-            if(arenaWorkspace.mode==='stream')document.getElementById('arenaStreamLeftTitle').textContent=trigger?.textContent||'Operador';
+            if(arenaWorkspace.mode==='stream')document.getElementById('arenaStreamLeftTitle').textContent=trigger?.textContent||localizeText('Operador',currentLanguage);
             popover.querySelector(`[data-operator-panel="${name}"] button:not(:disabled),[data-operator-panel="${name}"] select:not(:disabled)`)?.focus({preventScroll:true});
         }
 
@@ -7548,6 +7908,10 @@
                 };
                 const matchShortcut=createShortcut('arenaDesktopMatchBtn','🎲','Partida');
                 const protaShortcut=createShortcut('arenaDesktopProtaBtn','🎭','Prota');
+                window.arenaRelocalizeDesktopQuick=()=>{
+                    for(const [button,label] of [[matchShortcut,'Partida'],[protaShortcut,'Prota']]){const text=localizeText(label,currentLanguage);button.title=text;button.setAttribute('aria-label',text);}
+                };
+                window.arenaRelocalizeDesktopQuick();
                 const matchActions=panel.querySelector('#arenaDesktopMatchActions');
                 const protaActions=panel.querySelector('#arenaDesktopProtaActions');
                 const newMatch=document.createElement('button');
@@ -7656,7 +8020,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.43.0',
+            version: '0.44.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

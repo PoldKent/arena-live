@@ -38,9 +38,9 @@ function refreshArenaRuntimeControls(){
     const sourceSelect=document.getElementById('arenaRuntime_specialSource');
     if(sourceSelect)for(const [index,option]of [...sourceSelect.options].entries())option.textContent=labels[index+1];
     for(const node of document.querySelectorAll('[data-runtime-copy]'))writeArenaHudText(node,words[Number(node.dataset.runtimeCopy)]);
-    const help={specialPolicy:arenaRuntime.specialPolicy==='fair'?words[16]:(ARENA_PARTICIPATION_HELP[currentLanguage]||ARENA_PARTICIPATION_HELP.es),pausePolicy:words[17],quality:words[18],renderFps:words[18],masterVolume:words[15]+' · 0–100 %'};
+    const help={specialPolicy:arenaRuntime.specialPolicy==='fair'?words[16]:(ARENA_PARTICIPATION_HELP[currentLanguage]||ARENA_PARTICIPATION_HELP.es),pausePolicy:words[17],quality:words[18],renderFps:words[18],masterVolume:words[15]+' · 0–100 %',specialSource:labels[0]};
     for(const [classKey,key]of Object.entries(ArenaCore.targetingKeys))help[key]=arenaClassPolicyText(classKey);
-    for(const node of document.querySelectorAll('[data-runtime-option]')){node.value=String(arenaRuntime[node.dataset.runtimeOption]);node.title=help[node.dataset.runtimeOption];}
+    for(const node of document.querySelectorAll('[data-runtime-option]')){node.value=String(arenaRuntime[node.dataset.runtimeOption]);const tip=help[node.dataset.runtimeOption];if(tip)node.title=tip;else node.removeAttribute('title');}
     writeArenaHudText(document.getElementById('arenaSpecialPolicyHelp'),help.specialPolicy);
     writeArenaHudText(document.getElementById('arenaRuntimeVolumeValue'),arenaRuntime.masterVolume+' %');
     document.documentElement.style.setProperty('--arena-hud-opacity',String(arenaRuntime.hudOpacity/100));

@@ -63,7 +63,7 @@ test('victory has newly designed, legible cards in both capture formats',()=>{
     assert.ok(markup.includes('rematchSamePlayers()'));
     assert.ok(markup.includes('openLobby(true)'));
   }
-  assert.match(html,/#viewport9x16 \.arena-victory-name\{font-size:clamp\(26px,7\.3cqw,44px\)/);
+  assert.match(html,/#viewport9x16 \.arena-victory-name\{font-size:clamp\(min\(26px,8\.67cqw\),7\.3cqw,44px\)/);
   assert.match(html,/for\(const sfx of \['16','9'\]\) document\.getElementById\('victoryCountdownText'\+sfx\)/);
 });
 

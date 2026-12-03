@@ -651,3 +651,6 @@ html.arena-mobile-offline #arenaMobilePower[data-skill-remaining]::after{
  content:attr(data-skill-remaining);position:absolute;right:-2px;bottom:-2px;
  border-radius:12px;padding:2px 5px;background:#102237;color:#f6d58b;font:700 12px/1.3 system-ui;
 }
+
+/* Settings cover the arena: hide the floating stick and action buttons so they never sit on top of settings. */
+html.arena-mobile-offline.arena-settings-open #arenaMobileActionLayer,html.arena-mobile-offline.arena-settings-open #arenaMobileControlShelf #touchControlDock,html.arena-mobile-offline.arena-settings-open #touchControlDock{display:none!important;visibility:hidden!important}

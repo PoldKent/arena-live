@@ -47,7 +47,7 @@ function arenaPortableSyncModeControls(){
     }
     const title=document.getElementById('arenaPortableModeCurrent');
     if(title)title.textContent=mode===ARENA_MOBILE_MODES.PLAYER?'Modo jugador':'Modo Streamer';
-    document.getElementById('arenaMobileMoreBtn')?.setAttribute('aria-label','Menú · '+(mode==='player'?'Modo jugador':'Modo Streamer'));
+    document.getElementById('arenaMobileMoreBtn')?.setAttribute('aria-label',arenaMobileText('Menú · '+(mode==='player'?'Modo jugador':'Modo Streamer')));
     refreshArenaPortableFloatingUI();
 }
 function arenaPortableSetMode(mode,{remember=true,updateGame=true}={}){
@@ -181,9 +181,9 @@ function refreshArenaPortableFloatingUI(){
     if(pause){pause.textContent=isGamePaused?'▶':'⏸';pause.title=isGamePaused?'Continuar combate':'Pausar combate';pause.setAttribute('aria-label',pause.title);pause.setAttribute('aria-pressed',String(isGamePaused));}
     const guide=document.getElementById('arenaPortableToggleGuide');
     const menuGuide=document.getElementById('arenaPortableGuideMenu');
-    if(fs){fs.textContent=fullscreen?'▣':'⛶';fs.title=fullscreen?'Salir de pantalla completa':'Pantalla completa';fs.setAttribute('aria-label',fs.title);fs.setAttribute('aria-pressed',String(fullscreen));}
-    if(guide){guide.textContent=arenaPortableGuideVisible?'◉':'?';guide.title=arenaPortableGuideVisible?'Ocultar instrucciones':'Mostrar instrucciones';guide.setAttribute('aria-label',guide.title);}
-    if(menuGuide){menuGuide.textContent=arenaPortableGuideVisible?'🙈 Ocultar instrucciones':'❔ Mostrar instrucciones';menuGuide.setAttribute('aria-pressed',String(arenaPortableGuideVisible));}
+    if(fs){fs.textContent=fullscreen?'▣':'⛶';fs.title=arenaMobileText(fullscreen?'Salir de pantalla completa':'Pantalla completa');fs.setAttribute('aria-label',fs.title);fs.setAttribute('aria-pressed',String(fullscreen));}
+    if(guide){guide.textContent=arenaPortableGuideVisible?'◉':'?';guide.title=arenaMobileText(arenaPortableGuideVisible?'Ocultar instrucciones':'Mostrar instrucciones');guide.setAttribute('aria-label',guide.title);}
+    if(menuGuide){menuGuide.textContent=arenaMobileText(arenaPortableGuideVisible?'🙈 Ocultar instrucciones':'❔ Mostrar instrucciones');menuGuide.setAttribute('aria-pressed',String(arenaPortableGuideVisible));}
 
 }
 let arenaPortableReportTimer=null;
@@ -457,7 +457,7 @@ function installArenaPortableFloatingUI(){
         const prota=document.getElementById('arenaProtaClassToolbar');
         if(prota){document.getElementById('arenaMobileProtaPanel')?.appendChild(prota);prota.querySelector('select')?.addEventListener('change',()=>{arenaMobileHideQuickPanel();refreshArenaPortableFloatingUI();});}
     }
-    const label=document.getElementById('arenaProtaClassLabel');if(label)label.textContent='🎭 Protagonista';
+    const label=document.getElementById('arenaProtaClassLabel');if(label)label.textContent=arenaMobileText('🎭 Protagonista');
     const bottom=document.getElementById('arenaMobileMoreBtn');
     if(bottom)bottom.textContent='☰';
     arenaPortableSyncModeControls();
@@ -502,7 +502,7 @@ function arenaPortableReady() {
     });
     const quick=document.createElement('button');quick.type='button';quick.id='arenaPortableQuick';quick.textContent='🎮 Nueva partida';quick.onclick=arenaPortableOpen;quick.setAttribute('aria-controls',host.id);
     document.querySelector('[data-operator-panel="mobile"]')?.prepend(quick);
-    const launch=document.createElement('button');launch.type='button';launch.textContent='🎮 Prueba rápida para celular';launch.onclick=arenaPortableOpen;document.querySelector('#arenaPanelScenarios .arena-panel-body')?.appendChild(launch);
+    const launch=document.createElement('button');launch.id='arenaPortableLaunch';launch.type='button';launch.textContent=arenaMobileText('🎮 Prueba rápida para celular');launch.onclick=arenaPortableOpen;document.querySelector('#arenaPanelScenarios .arena-panel-body')?.appendChild(launch);
     document.documentElement.classList.add('arena-mobile-offline');
     for(const id of ['lobbyOverlay9','lobbyOverlay16']){
         const lobby=document.getElementById(id);
@@ -539,7 +539,7 @@ function arenaPortableReady() {
     const gestureGuide=document.createElement('aside');gestureGuide.id='arenaMobileGestureGuide';gestureGuide.setAttribute('aria-label','Cómo controlar el protagonista');
     gestureGuide.innerHTML='<strong class="arena-mobile-gesture-title">👆 CONTROLES TÁCTILES</strong><span class="arena-mobile-gesture-side"><strong>IZQUIERDA</strong> Desliza · mover</span><span class="arena-mobile-gesture-side"><strong>DERECHA</strong> Toca · saltar <i>·</i> Desliza ↑↓←→ · golpear <i>·</i> Mantén + ↑↓ · especial</span>';
     document.getElementById('viewport9x16')?.appendChild(gestureGuide);
-    const unavailable=document.getElementById('arenaTikTokChatStatus');if(unavailable)unavailable.textContent='Sin conexión LIVE';
+    const unavailable=document.getElementById('arenaTikTokChatStatus');if(unavailable)unavailable.textContent=arenaMobileText('Sin conexión LIVE');
     selectArenaChatTab('local',false);
     // Offline labels only: keep the platform identity keys and all LIVE integrations unchanged.
     for(const platform of Object.values(PLATFORMS))platform.name='Simulación';
@@ -635,7 +635,7 @@ function arenaMobileText(span,lang=currentLanguage){
 }
 function arenaMobileLocalizeAll(){
     if(typeof document==='undefined')return;
-    const roots=document.querySelectorAll('#arenaPortableSetup,#arenaMobileFloating,#arenaMobileFullscreenBar,#arenaPortableTestDrawer,#arenaMobileControlSettings,#arenaMobileDisplaySettings,#arenaMobileGestureGuide,#arenaMobileControlShelf,#arenaOperatorPopover [data-operator-panel="mobile"],#arenaProtaClassLabel,#arenaTikTokChatStatus');
+    const roots=document.querySelectorAll('#arenaPortableSetup,#arenaMobileFloating,#arenaMobileFullscreenBar,#arenaPortableTestDrawer,#arenaMobileControlSettings,#arenaMobileDisplaySettings,#arenaMobileGestureGuide,#arenaMobileControlShelf,#arenaOperatorPopover [data-operator-panel="mobile"],#arenaProtaClassLabel,#arenaTikTokChatStatus,#arenaMobileTestFab,#arenaMobileMoreBtn,#arenaPortableGuideMenu,#arenaMobileMatchShortcut,#arenaPortableLaunch,#arenaMobileTestsShortcut,#arenaMobileModeShortcut');
     for(const root of roots){
         const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
         while((node=walker.nextNode())){

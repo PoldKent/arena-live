@@ -465,7 +465,7 @@ function arenaMobileRefreshSkillIcon(){
         button.dataset.skillIcon=icon;
     }
     const actor=arenaMobileActor(),command=CLASS_COMMANDS[actor?.archetypeKey]?.powers?.[0];
-    const name=command?arenaPowerName(command):fallbackName;
+    const name=command?arenaPowerName(command):arenaMobileText(fallbackName);
     const validation=validateArenaSpecialAction(actor,command,'operator');
     const reason=actor?.castingSkill?'charging':validation.reason||'unavailable';
     const ready=arenaMobileCanControl()&&validation.allowed;
@@ -741,12 +741,12 @@ function installArenaMobileTouch(){
     }
     // Reuse the original analog, including its existing pointer handling and dead zone.
     // The same joystick moves between the 9:16 and 16:9 previews.
-    document.getElementById('arenaPortableSetup')?.querySelector('.arena-portable-help')?.replaceChildren(document.createTextNode('En Modo jugador elige Controles táctiles o Joystick y botones. También puedes cambiarlos en Ajustes → Controles.'));
+    document.getElementById('arenaPortableSetup')?.querySelector('.arena-portable-help')?.replaceChildren(document.createTextNode(arenaMobileText('En Modo jugador elige Controles táctiles o Joystick y botones. También puedes cambiarlos en Ajustes → Controles.')));
     const labels={arenaMobileJump:'↑',arenaMobileAttack:'⚔',arenaMobilePower:'✦',arenaMobileMoreBtn:'☰'};
     for(const [id,label]of Object.entries(labels)){
         const node=document.getElementById(id);if(!node)continue;
         node.textContent=label;node.removeAttribute('data-workspace-copy');node.classList.add('arena-portable-round-control');
-        node.title=({arenaMobileJump:'Saltar',arenaMobileAttack:'Golpe básico',arenaMobilePower:'Poder especial',arenaMobileMoreBtn:'Abrir menú'}[id]);
+        node.title=arenaMobileText({arenaMobileJump:'Saltar',arenaMobileAttack:'Golpe básico',arenaMobilePower:'Poder especial',arenaMobileMoreBtn:'Abrir menú'}[id]);
         node.setAttribute('aria-label',node.title);
     }
     arenaMobileLoadModeLayout();
