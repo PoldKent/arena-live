@@ -741,6 +741,7 @@ function installArenaMobileTouch(){
     }
     // Reuse the original analog, including its existing pointer handling and dead zone.
     // The same joystick moves between the 9:16 and 16:9 previews.
+    document.getElementById('arenaPortableSetup')?.querySelector('.arena-portable-help')?.replaceChildren(document.createTextNode(arenaMobileText('En Modo jugador elige Controles táctiles o Joystick y botones. También puedes cambiarlos en Ajustes → Controles.')));
     const labels={arenaMobileJump:'↑',arenaMobileAttack:'⚔',arenaMobilePower:'✦',arenaMobileMoreBtn:'☰'};
     for(const [id,label]of Object.entries(labels)){
         const node=document.getElementById(id);if(!node)continue;

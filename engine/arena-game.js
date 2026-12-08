@@ -702,8 +702,6 @@
             ["Minimizar panel", "Minimize panel", "Réduire le panneau", "Panel minimieren", "最小化面板", "パネルを最小化", "Minimizar painel", "Riduci pannello"],
             ["Transparencia del panel de pruebas", "Test panel transparency", "Transparence du panneau de test", "Transparenz des Testpanels", "测试面板透明度", "テストパネルの透明度", "Transparência do painel de testes", "Trasparenza del pannello di prova"],
             ["Transparencia del panel", "Panel transparency", "Transparence du panneau", "Panel-Transparenz", "面板透明度", "パネルの透明度", "Transparência do painel", "Trasparenza del pannello"],
-            ["❔ Ayuda", "❔ Help", "❔ Aide", "❔ Hilfe", "❔ 帮助", "❔ ヘルプ", "❔ Ajuda", "❔ Aiuto"],
-            ["Ayuda", "Help", "Aide", "Hilfe", "帮助", "ヘルプ", "Ajuda", "Aiuto"],
             ["Arrastra un panel aquí", "Drag a panel here", "Faites glisser un panneau ici", "Panel hierher ziehen", "将面板拖到这里", "ここにパネルをドラッグ", "Arraste um painel aqui", "Trascina qui un pannello"],
             ["🧩 Paneles", "🧩 Panels", "🧩 Panneaux", "🧩 Panels", "🧩 面板", "🧩 パネル", "🧩 Painéis", "🧩 Pannelli"],
             ["La distribución de este modo se guarda automáticamente.", "This mode's layout is saved automatically.", "La disposition de ce mode est enregistrée automatiquement.", "Das Layout dieses Modus wird automatisch gespeichert.", "此模式的布局会自动保存。", "このモードのレイアウトは自動保存されます。", "A distribuição deste modo é salva automaticamente.", "La disposizione di questa modalità viene salvata automaticamente."],
@@ -1300,34 +1298,12 @@
             refreshArenaOperatorToolbar();
             updateTouchControlsVisibility();
         }
-        // Explanations on demand: long hints are tagged once and shown only when the operator asks for help.
-        const ARENA_HELP_STORAGE_KEY = 'arenaLiveShowHelp';
-        function markArenaHelpTexts() {
-            const selector = '#settingsPauseModal :is(p,small),.arena-work-panel :is(p,small),#arenaOperatorPopover :is(p,small),#arenaTestCenter :is(p,small),.arena-option-hint,.arena-balance-hint';
-            for (const element of document.querySelectorAll(selector)) {
-                if (element.classList.contains('arena-help-text') || element.hasAttribute('data-help-keep')) continue;
-                if (element.id && !/hint|help|note|explain|info/i.test(element.id)) continue;
-                if (element.closest('[aria-live],[role=status],[role=alert]')) continue;
-                if (element.querySelector('button,input,select,textarea,a,label,output')) continue;
-                if ((element.textContent || '').trim().length >= 48) element.classList.add('arena-help-text');
-            }
-        }
-        function setArenaHelpVisible(visible) {
-            markArenaHelpTexts();
-            document.documentElement.classList.toggle('arena-help-visible', !!visible);
-            document.querySelectorAll('.arena-help-toggle').forEach(button => button.setAttribute('aria-pressed', String(!!visible)));
-            try { localStorage.setItem(ARENA_HELP_STORAGE_KEY, visible ? '1' : '0'); } catch {}
-        }
-        function toggleArenaHelp() { setArenaHelpVisible(!document.documentElement.classList.contains('arena-help-visible')); }
-        requestAnimationFrame(() => { let saved = null; try { saved = localStorage.getItem(ARENA_HELP_STORAGE_KEY); } catch {} setArenaHelpVisible(saved === '1'); });
-
         function toggleSettingsModal(forceState = null) {
             const open = typeof forceState === 'boolean' ? forceState : !isSettingsOpen;
             closeArenaOperatorPopover(false);
             isSettingsOpen = open;
             // Opening or closing settings must not change a manual pause.
             syncSettingsModalState();
-            if (open) markArenaHelpTexts();
             document.documentElement.classList.toggle('arena-settings-open', open);
             updateTouchControlsVisibility();
             if(open&&arenaWorkspace.mode==='stream')document.getElementById('arenaStreamLeftTitle').textContent=`⚙ ${arenaOperatorText('settings')}`;
@@ -4954,17 +4930,36 @@
         const ARENA_BODY_SPRITE_SCALE = 3;
         function getArenaFighterBodySprite(f) {
             const hurt = f.hurtTimer > 0;
-            const key = `${f.radius}|${f.archetypeKey}|${f.color}|${f.headband}|${f.isStreamer}|${f.facing}|${hurt}`;
+            const key = `${f.radius}|${f.color}|${f.headband}|${f.isStreamer}|${f.facing}|${hurt}`;
             let entry = arenaFighterBodySprites.get(key);
             if (entry) return entry;
-            const r = f.radius, extent = Math.ceil(r * ArenaRender.FIGHTER_ART_EXTENT + 4), size = extent * 2;
+            const r = f.radius, extent = r + 5, size = extent * 2;
             const sprite = document.createElement('canvas');
             sprite.width = Math.ceil(size * ARENA_BODY_SPRITE_SCALE);
             sprite.height = Math.ceil(size * ARENA_BODY_SPRITE_SCALE);
             const brush = sprite.getContext('2d', {alpha:true, willReadFrequently:false});
             brush.setTransform(sprite.width / size, 0, 0, sprite.height / size, 0, 0);
             brush.translate(extent, extent);
-            ArenaRender.drawFighterArt(brush, {r, archetype:f.archetypeKey, color:f.color, secondary:f.secondary, headband:f.headband, facing:f.facing, hurt, streamer:f.isStreamer});
+            brush.lineCap = 'round';
+            brush.fillStyle = hurt ? '#ffffff' : f.color;
+            brush.beginPath();
+            brush.arc(0, 0, r, 0, Math.PI * 2);
+            brush.fill();
+            brush.lineWidth = 2.5;
+            brush.strokeStyle = f.isStreamer ? '#ffffff' : '#0f172a';
+            brush.stroke();
+            brush.strokeStyle = f.headband;
+            brush.lineWidth = 4.5;
+            brush.beginPath();
+            brush.moveTo(-r * 0.92, -r * 0.32);
+            brush.lineTo(r * 0.92, -r * 0.32);
+            brush.stroke();
+            const eyeOffsetX = f.facing * (r * 0.35);
+            brush.fillStyle = '#090d16';
+            brush.beginPath();
+            brush.arc(eyeOffsetX - 3, -1, 2.7, 0, Math.PI * 2);
+            brush.arc(eyeOffsetX + 4, -1, 2.7, 0, Math.PI * 2);
+            brush.fill();
             entry = {sprite, extent, size};
             arenaFighterBodySprites.set(key, entry);
             // Bound memory if a long broadcast switches many classes/colors.
@@ -5045,11 +5040,27 @@
                 targetCtx.drawImage(bodySprite.sprite, drawX - bodySprite.extent,
                     drawY + bob - bodySprite.extent, bodySprite.size, bodySprite.size);
             } else {
-                // Software rendering draws the same class art directly, without the gradient shading.
-                targetCtx.save();
-                targetCtx.translate(drawX, drawY + bob);
-                ArenaRender.drawFighterArt(targetCtx, {r, archetype:f.archetypeKey, color:f.color, secondary:f.secondary, headband:f.headband, facing:f.facing, hurt:f.hurtTimer > 0, streamer:f.isStreamer, lite:fighters.length > 64 ? 'min' : fighters.length > 24 ? 'crowd' : true});
-                targetCtx.restore();
+                targetCtx.fillStyle = f.hurtTimer > 0 ? '#ffffff' : f.color;
+                targetCtx.beginPath();
+                targetCtx.arc(drawX, drawY + bob, r, 0, Math.PI * 2);
+                targetCtx.fill();
+                targetCtx.lineWidth = 2.5;
+                targetCtx.strokeStyle = f.isStreamer ? '#ffffff' : '#0f172a';
+                targetCtx.stroke();
+    
+                targetCtx.strokeStyle = f.headband;
+                targetCtx.lineWidth = 4.5;
+                targetCtx.beginPath();
+                targetCtx.moveTo(drawX - r * 0.92, drawY - r * 0.32 + bob);
+                targetCtx.lineTo(drawX + r * 0.92, drawY - r * 0.32 + bob);
+                targetCtx.stroke();
+    
+                const eyeOffsetX = f.facing * (r * 0.35);
+                targetCtx.fillStyle = '#090d16';
+                targetCtx.beginPath();
+                targetCtx.arc(drawX + eyeOffsetX - 3, drawY - 1 + bob, 2.7, 0, Math.PI * 2);
+                targetCtx.arc(drawX + eyeOffsetX + 4, drawY - 1 + bob, 2.7, 0, Math.PI * 2);
+                targetCtx.fill();
             }
 
             if (f.attackAnimTimer > 0) {
@@ -5094,7 +5105,7 @@
                     targetCtx.textBaseline = 'middle';
                     const width = statusIcons.length * 14;
                     statusIcons.forEach((icon, i) => targetCtx.fillText(icon,
-                        drawX + (i + 0.5) * 14 - width / 2, drawY - r - 54));
+                        drawX + (i + 0.5) * 14 - width / 2, drawY - r - 47));
                 }
             }
             const portraitLabel = targetCtx === ctx9;
@@ -5105,7 +5116,7 @@
             const classFont = portraitLabel
                 ? (packedFighterCount <= 8 ? 9 : packedFighterCount <= 32 ? 8 : 7)
                 : (packedFighterCount <= 8 ? 8 : 7);
-            const plateY = drawY - r - (portraitLabel ? 31 : 29); // clears hair, horns and crowns
+            const plateY = drawY - r - (portraitLabel ? 24 : 22);
             if(shouldShowFighterLabel(f))drawFighterLabel(targetCtx, f, drawX, plateY, nameFont, classFont, packedFighterCount);
 
             if (gameState !== 'LOBBY' && (shouldShowFighterHpBar(f) || shouldShowFighterEnergyBar(f))) {
@@ -6895,8 +6906,6 @@
                 }
             });
             document.addEventListener('fullscreenchange', () => {
-                // A class instead of a :has() selector keeps style recalculation cheap while frames update the HUD.
-                document.documentElement.classList.toggle('arena-stream-fullscreen', document.fullscreenElement?.id === 'broadcastStageSection');
                 syncArenaSingleFullscreenSettings();
                 syncArenaSingleFullscreenPanels();
                 requestAnimationFrame(fitDualMonitorsSideBySide);
@@ -6923,7 +6932,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.45';
+        const ARENA_RELEASE_VERSION = '0.44';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -7312,8 +7321,6 @@
                 arenaDualTestsToggle:`🧰 ${arenaOperatorText('tools')}`,
                 arenaDualChatToggleBtn:`💬 ${arenaOperatorText('chat')}`,
                 arenaDualSettingsBtn:`⚙ ${arenaOperatorText('settings')}`,
-                arenaHelpToggle:`❔ ${localizeText('Ayuda', currentLanguage)}`,
-                arenaSettingsHelpToggle:`❔ ${localizeText('Ayuda', currentLanguage)}`,
                 resumeGameLabel:`✕ ${runtimeCopy('finish')}`,
                 arenaExitFullscreenBtn:`⤡ ${(ARENA_FULLSCREEN_COPY[currentLanguage] || ARENA_FULLSCREEN_COPY.es).exit}`
             };
@@ -8013,7 +8020,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.45.0',
+            version: '0.44.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

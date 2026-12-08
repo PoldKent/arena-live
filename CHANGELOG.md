@@ -1,12 +1,3 @@
-## v0.45.0 — Nueva cara visual (2026-12-08)
-
-- Escritorio: tema más limpio (tarjetas, colores y tipografía unificados) y barra superior con etiquetas legibles. El nuevo botón **❔ Ayuda** (barra y cabecera de Ajustes) muestra u oculta las explicaciones largas; por defecto se ven solo los controles. Las reglas de la ronda y los estados siguen siempre visibles.
-- OBS: la captura de pantalla no se mueve. Los rectángulos 16:9 y 9:16 a 1920×1080 son idénticos a 0.44 y el Modo Stream conserva su diseño.
-- Móvil: pantalla de inicio de juego con tarjetas de luchador dibujadas, selector de peleadores (2–128), modos y controles como fichas, gráficos plegados en «⚙ Gráficos y rendimiento» y un aviso corto «ⓘ ¿Qué es Arena Live?».
-- Personajes: cada clase tiene diseño propio (pelo de Guerrero, máscara de Shinobi, cuernos de Titán, cresta de Rayo, brote de Espíritu, corona del streamer) con ojos que miran al frente.
-- Poderes: rayo de energía con brillo, esfera giratoria con chispas, relámpago con ramas y destello, onda sísmica con grietas, y las enredaderas de Espíritu, que antes no se dibujaban.
-- Rendimiento: con más de 24 o 64 luchadores el dibujo usa menos detalle, y con muchos poderes a la vez se omiten brillos. Véase [la entrega](docs/RELEASE-0.45-VISUAL.md).
-
 ## v0.44.0 — Auditoría completa de la interfaz (2026-12-03)
 
 - Traducciones: frases completas en 8 idiomas para 292 textos que salían mezclados con español (capturas, victoria, K.O., Centro de pruebas, TikTok LIVE, ajustes, paneles y móvil). Las frases ya no coinciden dentro de otras palabras y conservan las mayúsculas.

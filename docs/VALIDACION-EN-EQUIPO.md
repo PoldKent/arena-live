@@ -1,6 +1,6 @@
 # Completar las pruebas en tu equipo
 
-La versión del juego es **0.45.0**. Windows y Linux en CI validan el código; el teléfono, la GPU del equipo y una sesión real de TikTok/OBS necesitan evidencia de esos entornos.
+La versión del juego es **0.44.0**. Windows y Linux en CI validan el código; el teléfono, la GPU del equipo y una sesión real de TikTok/OBS necesitan evidencia de esos entornos.
 
 ## 1. Informe del PC
 
