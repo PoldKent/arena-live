@@ -21,7 +21,8 @@ const recorder=()=>{
   const paths=[],rects=[];
   return {paths,rects,save(){},restore(){},beginPath(){},stroke(){},
     moveTo(x,y){paths.push(['move',x,y]);},lineTo(x,y){paths.push(['line',x,y]);},
-    fillRect(...args){rects.push(args);},createLinearGradient(){return {addColorStop(){}};}};
+    fillRect(...args){rects.push(args);},createLinearGradient(){return {addColorStop(){}};},
+    createRadialGradient(){return {addColorStop(){}};},arc(){},fill(){},ellipse(){},bezierCurveTo(){},translate(){},scale(){}};
 };
 test('both capture backing stores are Full HD, with logical simulation dimensions retained',()=>{
   assert.match(html, /id="canvas16x9" width="1920" height="1080"/);
@@ -42,7 +43,7 @@ test('lightning reaches the portrait top and its hit point without consuming com
   const b=e.getArenaViewportBounds(540,960,480,302.4,.64);
   e.activeEffects=[{type:'lightning',x:480,y:300,timer:28,maxTimer:28}];e.drawSpecialEffectsOnCtx(ctx,b);
   assert.ok(ctx.paths[0][2]<b.top);assert.deepEqual(ctx.paths.at(-1),['line',480,300]);
-  assert.ok(ctx.paths.length<80,'visible segments stay bounded');assert.equal(e.randomCalls,0);
+  assert.ok(ctx.paths.length<240,'visible segments stay bounded (three layered strokes of one culled bolt)');assert.equal(e.randomCalls,0);
 });
 test('beam endpoints and KO pillars reach viewport edges at different zooms and camera positions',()=>{
   const e=engine();
