@@ -1,7 +1,7 @@
 {
   "name": "arena-live",
   "private": true,
-  "version": "0.44.0",
+  "version": "0.45.0",
   "description": "Shared Arena Live game engine, OBS broadcast views, offline mobile export and local TikTok LIVE bridge",
   "type": "module",
   "engines": {
@@ -13,7 +13,7 @@
     "predev": "node tools/build-mobile.mjs",
     "dev": "node bridge/server.mjs",
     "test": "node --test test/*.test.mjs",
-    "test:browser": "node test/operator-browser.mjs && node test/integrity-browser.mjs && node test/training-browser.mjs",
+    "test:browser": "node test/obs-geometry-browser.mjs && node test/operator-browser.mjs && node test/integrity-browser.mjs && node test/training-browser.mjs",
     "test:performance": "node test/performance-browser.mjs",
     "test:gpu": "node test/performance-browser.mjs --gpu",
     "test:device": "node tools/diagnose-device.mjs",

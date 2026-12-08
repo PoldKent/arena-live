@@ -21,7 +21,8 @@ const recorder=()=>{
   const paths=[],rects=[];
   return {paths,rects,save(){},restore(){},beginPath(){},stroke(){},
     moveTo(x,y){paths.push(['move',x,y]);},lineTo(x,y){paths.push(['line',x,y]);},
-    fillRect(...args){rects.push(args);},createLinearGradient(){return {addColorStop(){}};}};
+    fillRect(...args){rects.push(args);},createLinearGradient(){return {addColorStop(){}};},
+    closePath(){},fill(){},arc(){},ellipse(){},bezierCurveTo(){},quadraticCurveTo(){}};
 };
 test('both capture backing stores are Full HD, with logical simulation dimensions retained',()=>{
   assert.match(html, /id="canvas16x9" width="1920" height="1080"/);
@@ -42,7 +43,8 @@ test('lightning reaches the portrait top and its hit point without consuming com
   const b=e.getArenaViewportBounds(540,960,480,302.4,.64);
   e.activeEffects=[{type:'lightning',x:480,y:300,timer:28,maxTimer:28}];e.drawSpecialEffectsOnCtx(ctx,b);
   assert.ok(ctx.paths[0][2]<b.top);assert.deepEqual(ctx.paths.at(-1),['line',480,300]);
-  assert.ok(ctx.paths.length<80,'visible segments stay bounded');assert.equal(e.randomCalls,0);
+  // Ink outline, body and core retrace one culled bolt, plus the impact star.
+  assert.ok(ctx.paths.length<240,'visible segments stay bounded');assert.equal(e.randomCalls,0);
 });
 test('beam endpoints and KO pillars reach viewport edges at different zooms and camera positions',()=>{
   const e=engine();
@@ -50,7 +52,8 @@ test('beam endpoints and KO pillars reach viewport edges at different zooms and 
     const b=e.getArenaViewportBounds(540,960,600,320,zoom);
     for(const dir of [-1,1]){
       const ctx=recorder();e.activeEffects=[{type:'kamehameha',x:480,y:300,dir,timer:36,maxTimer:36}];e.drawSpecialEffectsOnCtx(ctx,b);
-      const end=ctx.paths.at(-1)[1];assert.ok(dir===1?end>b.right:end<b.left);
+      // The beam's farthest drawn point (any layer) must leave the viewport.
+      const xs=ctx.paths.filter(p=>p[0]==='line').map(p=>p[1]);assert.ok(dir===1?Math.max(...xs)>b.right:Math.min(...xs)<b.left);
     }
     const ctx=recorder();e.activeEffects=[{type:'ringOutPillar',x:480,y:300,color:'#f43f5e',timer:32,maxTimer:32}];e.drawSpecialEffectsOnCtx(ctx,b);
     assert.ok(ctx.rects[0][1]<b.top);assert.equal(ctx.rects[0][1]+ctx.rects[0][3],300);
@@ -65,9 +68,9 @@ test('vertical beams cast from offscreen reach the opposite portrait edge withou
   e.activeEffects=[effect];const ctx=recorder();
   e.drawSpecialEffectsOnCtx(ctx,bounds,123);
   assert.ok(ctx.paths.length>0);
-  const end=ctx.paths.at(-1);
-  assert.equal(end[1],600);
-  assert.ok(dirY<0?end[2]<bounds.top:end[2]>bounds.bottom);
+  const ends=ctx.paths.filter(p=>p[0]==='line'&&p[1]===600).map(p=>p[2]);
+  assert.ok(ends.length>0);
+  assert.ok(dirY<0?Math.min(...ends)<bounds.top:Math.max(...ends)>bounds.bottom);
   assert.deepEqual(effect,{type:'kamehameha',x:600,y,dirY,timer:36,maxTimer:36});
  }
 });

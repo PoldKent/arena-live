@@ -1,3 +1,13 @@
+## v0.45.0 — Estilo arcade de pelea (2026-12-08)
+
+- Luchadores: contorno de tinta, sombreado plano y caras de videojuego de pelea. Guerrero con pelo en punta, Shinobi con máscara, Titán con cuernos y dientes apretados, Rayo con cresta y chispas, Espíritu con brote; corona para el streamer.
+- Poderes: rayo de energía con estrella de impacto y estelas, esfera giratoria con anillo de viento, relámpago grueso con estallido, terremoto con ondas y rocas, y las enredaderas de Espíritu, que antes no se veían.
+- Escenarios: cielo al atardecer con sol a rayas y ciudad, plataforma con franjas de peligro, repisas entintadas y ring de dos colores.
+- HUD dentro de las capturas: letra arcade (Bangers, incluida en el archivo), barras de vida amarillas inclinadas, «VS», GO!, K.O., lobby y campeón con marcos de videojuego.
+- Escritorio: barra y paneles en morado y oro sin cambiar ningún tamaño.
+- Móvil: pantalla de selección de luchador, fichas de peleadores, modos y controles, y botones arcade rojo, azul y oro.
+- OBS: nueva prueba `test/obs-geometry-browser.mjs` que compara con 0.44, en seis resoluciones, la posición de las dos capturas, el Modo Stream y que nada tape las capturas. Véase [la entrega](docs/RELEASE-0.45-ARCADE.md).
+
 ## v0.44.0 — Auditoría completa de la interfaz (2026-12-03)
 
 - Traducciones: frases completas en 8 idiomas para 292 textos que salían mezclados con español (capturas, victoria, K.O., Centro de pruebas, TikTok LIVE, ajustes, paneles y móvil). Las frases ya no coinciden dentro de otras palabras y conservan las mayúsculas.

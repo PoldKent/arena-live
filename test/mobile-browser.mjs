@@ -31,7 +31,7 @@ try{
         assert.equal(await page.locator('#arenaPortableResolution').inputValue(),'720');
         assert.equal(await page.locator('#arenaPortableFps').inputValue(),'30');
         assert.equal(await page.evaluate(()=>ArenaLive.getState().paused),true);
-        assert.equal(await page.locator('#arenaPortableTitle').innerText(),'Nueva partida');
+        assert.equal(await page.locator('#arenaPortableTitle').textContent(),'Nueva partida');
         assert.equal(await page.locator('#arenaPortableNotice').isVisible(),true);
         assert.match(await page.locator('#arenaPortableNotice').innerText(),/streaming.*chat.*comandos/s);
         assert.equal(await page.locator('#arenaPortableDontShow').isChecked(),false);
@@ -41,7 +41,11 @@ try{
         if(output)await page.screenshot({path:join(output,'mobile-start.png')});
     });
     await page.locator('#arenaPortableDontShow').check();
-    await page.locator('#arenaPortableClass').selectOption('ninja');await page.locator('#arenaPortableStart').tap();
+    await page.locator('[data-portable-class="ninja"]').tap();
+    assert.equal(await page.locator('#arenaPortableClass').inputValue(),'ninja','the class card drives the native select');
+    assert.equal(await page.locator('[data-portable-class="ninja"]').getAttribute('aria-checked'),'true');
+    assert.equal(await page.locator('[data-portable-count="32"]').getAttribute('aria-checked'),'true');
+    await page.locator('#arenaPortableStart').tap();
     await check('quick start includes Prota in the selected count and preserves class selection',async()=>{
         const state=await page.evaluate(()=>({state:ArenaLive.getState(),profile:ArenaPortable.getProfile(),fighters:ArenaLive.getFighters()}));
         assert.equal(state.state.activeFighters,32);assert.equal(state.state.mode,'iso');assert.equal(state.state.paused,false);

@@ -4554,8 +4554,21 @@
                 targetCtx.restore();
                 targetCtx.beginPath();
                 targetCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-                targetCtx.fillStyle = '#0f172a';
+                targetCtx.fillStyle = '#1b2350';
                 targetCtx.fill();
+                // Arcade ring: ink rim, a two-colour band and a bright centre mat.
+                targetCtx.lineWidth = 10;
+                targetCtx.strokeStyle = '#0b0a14';
+                targetCtx.stroke();
+                targetCtx.lineWidth = 6;
+                targetCtx.strokeStyle = '#ff4f93';
+                targetCtx.beginPath(); targetCtx.ellipse(cx, cy, rx - 6, ry - 6, 0, Math.PI, Math.PI * 2); targetCtx.stroke();
+                targetCtx.strokeStyle = '#38bdf8';
+                targetCtx.beginPath(); targetCtx.ellipse(cx, cy, rx - 6, ry - 6, 0, 0, Math.PI); targetCtx.stroke();
+                targetCtx.beginPath(); targetCtx.ellipse(cx, cy, rx * 0.2, ry * 0.2, 0, 0, Math.PI * 2);
+                targetCtx.fillStyle = '#26306a'; targetCtx.fill();
+                targetCtx.beginPath();
+                targetCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
                 targetCtx.lineWidth = 4;
                 targetCtx.strokeStyle = '#00f3ff88';
                 targetCtx.stroke();
@@ -4608,8 +4621,22 @@
                     targetCtx.stroke();
                 }
 
-                // Glowing Top Stage Lip
-                targetCtx.strokeStyle = gameState === 'VICTORY' ? '#ffbe0b' : (activeMode === '1v1' ? '#ffbe0b' : '#00f3ff');
+                // Arcade deck top: inked slab with a bright fighting surface and hazard-striped edges.
+                const lip = gameState === 'VICTORY' ? '#ffbe0b' : (activeMode === '1v1' ? '#ffbe0b' : '#00f3ff');
+                targetCtx.fillStyle = '#0b0a14';
+                targetCtx.fillRect(stageL - 3, groundY - 3, stageW + 6, 17);
+                targetCtx.fillStyle = activeMode === '1v1' ? '#c2410c' : '#1d4ed8';
+                targetCtx.fillRect(stageL, groundY, stageW, 11);
+                targetCtx.fillStyle = 'rgba(255,255,255,0.18)';
+                for (let x = stageL + stageW / 8; x < stageR - 4; x += stageW / 8) targetCtx.fillRect(x, groundY, 2, 11);
+                for (const edgeX of [stageL, stageR - 26]) {
+                    targetCtx.save(); targetCtx.beginPath(); targetCtx.rect(edgeX, groundY, 26, 11); targetCtx.clip();
+                    targetCtx.fillStyle = '#facc15'; targetCtx.fillRect(edgeX, groundY, 26, 11);
+                    targetCtx.fillStyle = '#0b0a14';
+                    for (let k = -2; k < 6; k++) { targetCtx.beginPath(); targetCtx.moveTo(edgeX + k * 8, groundY + 11); targetCtx.lineTo(edgeX + k * 8 + 4, groundY + 11); targetCtx.lineTo(edgeX + k * 8 + 15, groundY); targetCtx.lineTo(edgeX + k * 8 + 11, groundY); targetCtx.fill(); }
+                    targetCtx.restore();
+                }
+                targetCtx.strokeStyle = lip;
                 targetCtx.lineWidth = 4;
                 targetCtx.beginPath();
                 targetCtx.moveTo(stageL, groundY);
@@ -4638,14 +4665,16 @@
                         const py = plat.yPct * H;
                         const pw = plat.wPct * W;
 
-                        targetCtx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+                        // Inked arcade ledge: dark body, bright top strip.
+                        targetCtx.fillStyle = '#1e3a8a';
                         targetCtx.beginPath();
-                        targetCtx.roundRect(px, py, pw, 12, 6);
+                        targetCtx.roundRect(px, py, pw, 12, 4);
                         targetCtx.fill();
-
-                        targetCtx.strokeStyle = '#38bdf8';
-                        targetCtx.lineWidth = 2;
+                        targetCtx.lineWidth = 3;
+                        targetCtx.strokeStyle = '#0b0a14';
                         targetCtx.stroke();
+                        targetCtx.fillStyle = '#38bdf8';
+                        targetCtx.fillRect(px + 3, py + 2, pw - 6, 3);
                     });
                 }
             }
@@ -4671,27 +4700,47 @@
             }
             targetCtx.drawImage(entry.layer, 0, 0, viewW, viewH);
         }
+        // Arcade backdrop: banded sky, a big sun or moon and a city skyline. Screen space,
+        // painted once per canvas and theme, so both captures keep their own framing.
+        const ARENA_ARCADE_SKIES = {
+            LOBBY: ['#1d1147', '#3b1d6e', '#0c0a24', '#ff4f93', '#2a1450'],
+            VICTORY: ['#3b1a05', '#8a4210', '#1a0c04', '#ffd23f', '#4a2408'],
+            duel: ['#2a0f3d', '#7a1d4f', '#120818', '#ff7a45', '#3a1238'],
+            arena: ['#0b1a3d', '#1d3b7a', '#06102a', '#7dd3fc', '#14285a']
+        };
         function paintArenaSkyGradient(targetCtx, viewW, viewH) {
+            const theme = gameState === 'LOBBY' || gameState === 'VICTORY' ? gameState : (activeMode === '1v1' ? 'duel' : 'arena');
+            const [top, mid, bottom, sun, city] = ARENA_ARCADE_SKIES[theme];
             const bgGrad = targetCtx.createLinearGradient(0, 0, 0, viewH);
-            if (gameState === 'LOBBY') {
-                bgGrad.addColorStop(0, '#061224');
-                bgGrad.addColorStop(0.55, '#0f172a');
-                bgGrad.addColorStop(1, '#050811');
-            } else if (gameState === 'VICTORY') {
-                bgGrad.addColorStop(0, '#1a1207');
-                bgGrad.addColorStop(0.5, '#0f172a');
-                bgGrad.addColorStop(1, '#05070e');
-            } else if (activeMode === '1v1') {
-                bgGrad.addColorStop(0, '#090d1f');
-                bgGrad.addColorStop(0.55, '#17153b');
-                bgGrad.addColorStop(1, '#090a14');
-            } else {
-                bgGrad.addColorStop(0, '#071126');
-                bgGrad.addColorStop(0.6, '#0f172a');
-                bgGrad.addColorStop(1, '#050811');
-            }
+            bgGrad.addColorStop(0, top); bgGrad.addColorStop(0.55, mid); bgGrad.addColorStop(0.56, bottom); bgGrad.addColorStop(1, bottom);
             targetCtx.fillStyle = bgGrad;
             targetCtx.fillRect(0, 0, viewW, viewH);
+            const horizon = viewH * 0.56, unit = Math.min(viewW, viewH);
+            // Striped arcade sun, cut by the horizon.
+            const sunR = unit * 0.2, sunX = viewW * 0.5, sunY = horizon - sunR * 0.15;
+            targetCtx.save();
+            targetCtx.beginPath(); targetCtx.rect(0, 0, viewW, horizon); targetCtx.clip();
+            targetCtx.globalAlpha = 0.55;
+            targetCtx.fillStyle = sun;
+            targetCtx.beginPath(); targetCtx.arc(sunX, sunY, sunR, 0, Math.PI * 2); targetCtx.fill();
+            targetCtx.fillStyle = mid;
+            for (let k = 0; k < 5; k++) targetCtx.fillRect(sunX - sunR, sunY + sunR * (0.05 + k * 0.17), sunR * 2, sunR * 0.05 + k * 1.2);
+            targetCtx.restore();
+            // Skyline silhouette with lit windows; deterministic widths.
+            targetCtx.fillStyle = city;
+            const step = Math.max(18, viewW / 26);
+            for (let i = 0, x = 0; x < viewW; i++, x += step) {
+                const h = unit * (0.06 + ((i * 37) % 11) / 90);
+                targetCtx.fillRect(x, horizon - h, step - 3, h);
+                if (i % 3 === 0) { targetCtx.fillRect(x + step * 0.35, horizon - h - unit * 0.02, step * 0.12, unit * 0.02); }
+            }
+            targetCtx.fillStyle = 'rgba(255, 214, 102, 0.35)';
+            for (let i = 0, x = 0; x < viewW; i++, x += step) {
+                const h = unit * (0.06 + ((i * 37) % 11) / 90);
+                for (let wy = horizon - h + 6; wy < horizon - 6; wy += 9) if ((i + Math.round(wy)) % 4 === 0) targetCtx.fillRect(x + 4, wy, 3, 3);
+            }
+            targetCtx.fillStyle = '#0b0a14';
+            targetCtx.fillRect(0, horizon, viewW, 3);
         }
         function paintArenaCachedStage(targetCtx) {
             if (activeMode !== 'iso' || (gameState !== 'COMBAT' && !(gameState === 'LOBBY' && fighters.length >= 9))) {
@@ -4930,36 +4979,17 @@
         const ARENA_BODY_SPRITE_SCALE = 3;
         function getArenaFighterBodySprite(f) {
             const hurt = f.hurtTimer > 0;
-            const key = `${f.radius}|${f.color}|${f.headband}|${f.isStreamer}|${f.facing}|${hurt}`;
+            const key = `${f.radius}|${f.archetypeKey}|${f.color}|${f.headband}|${f.isStreamer}|${f.facing}|${hurt}`;
             let entry = arenaFighterBodySprites.get(key);
             if (entry) return entry;
-            const r = f.radius, extent = r + 5, size = extent * 2;
+            const r = f.radius, extent = Math.ceil(r * ArenaRender.FIGHTER_ART_EXTENT + 4), size = extent * 2;
             const sprite = document.createElement('canvas');
             sprite.width = Math.ceil(size * ARENA_BODY_SPRITE_SCALE);
             sprite.height = Math.ceil(size * ARENA_BODY_SPRITE_SCALE);
             const brush = sprite.getContext('2d', {alpha:true, willReadFrequently:false});
             brush.setTransform(sprite.width / size, 0, 0, sprite.height / size, 0, 0);
             brush.translate(extent, extent);
-            brush.lineCap = 'round';
-            brush.fillStyle = hurt ? '#ffffff' : f.color;
-            brush.beginPath();
-            brush.arc(0, 0, r, 0, Math.PI * 2);
-            brush.fill();
-            brush.lineWidth = 2.5;
-            brush.strokeStyle = f.isStreamer ? '#ffffff' : '#0f172a';
-            brush.stroke();
-            brush.strokeStyle = f.headband;
-            brush.lineWidth = 4.5;
-            brush.beginPath();
-            brush.moveTo(-r * 0.92, -r * 0.32);
-            brush.lineTo(r * 0.92, -r * 0.32);
-            brush.stroke();
-            const eyeOffsetX = f.facing * (r * 0.35);
-            brush.fillStyle = '#090d16';
-            brush.beginPath();
-            brush.arc(eyeOffsetX - 3, -1, 2.7, 0, Math.PI * 2);
-            brush.arc(eyeOffsetX + 4, -1, 2.7, 0, Math.PI * 2);
-            brush.fill();
+            ArenaRender.drawFighterArt(brush, {r, archetype:f.archetypeKey, color:f.color, headband:f.headband, facing:f.facing, hurt, streamer:f.isStreamer});
             entry = {sprite, extent, size};
             arenaFighterBodySprites.set(key, entry);
             // Bound memory if a long broadcast switches many classes/colors.
@@ -5040,27 +5070,11 @@
                 targetCtx.drawImage(bodySprite.sprite, drawX - bodySprite.extent,
                     drawY + bob - bodySprite.extent, bodySprite.size, bodySprite.size);
             } else {
-                targetCtx.fillStyle = f.hurtTimer > 0 ? '#ffffff' : f.color;
-                targetCtx.beginPath();
-                targetCtx.arc(drawX, drawY + bob, r, 0, Math.PI * 2);
-                targetCtx.fill();
-                targetCtx.lineWidth = 2.5;
-                targetCtx.strokeStyle = f.isStreamer ? '#ffffff' : '#0f172a';
-                targetCtx.stroke();
-    
-                targetCtx.strokeStyle = f.headband;
-                targetCtx.lineWidth = 4.5;
-                targetCtx.beginPath();
-                targetCtx.moveTo(drawX - r * 0.92, drawY - r * 0.32 + bob);
-                targetCtx.lineTo(drawX + r * 0.92, drawY - r * 0.32 + bob);
-                targetCtx.stroke();
-    
-                const eyeOffsetX = f.facing * (r * 0.35);
-                targetCtx.fillStyle = '#090d16';
-                targetCtx.beginPath();
-                targetCtx.arc(drawX + eyeOffsetX - 3, drawY - 1 + bob, 2.7, 0, Math.PI * 2);
-                targetCtx.arc(drawX + eyeOffsetX + 4, drawY - 1 + bob, 2.7, 0, Math.PI * 2);
-                targetCtx.fill();
+                // Software rendering draws the same arcade art, with less detail in big crowds.
+                targetCtx.save();
+                targetCtx.translate(drawX, drawY + bob);
+                ArenaRender.drawFighterArt(targetCtx, {r, archetype:f.archetypeKey, color:f.color, headband:f.headband, facing:f.facing, hurt:f.hurtTimer > 0, streamer:f.isStreamer, lite:fighters.length > 64 ? 'min' : fighters.length > 24 ? 'crowd' : true});
+                targetCtx.restore();
             }
 
             if (f.attackAnimTimer > 0) {
@@ -6932,7 +6946,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.44';
+        const ARENA_RELEASE_VERSION = '0.45';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -8020,7 +8034,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.44.0',
+            version: '0.45.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

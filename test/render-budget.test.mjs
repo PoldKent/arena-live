@@ -27,8 +27,9 @@ test('extracted effect painter follows the indexed moving actor without mutating
  const actor={id:'ninja',x:400,y:300,z:30,fallDrop:4,facing:-1};
  const effect={type:'rasengan',fighterId:'ninja',x:0,y:0,timer:15,maxTimer:30};
  const before=JSON.stringify({actor,effect}),arcs=[];
- const ctx={save(){},restore(){},beginPath(){},stroke(){},arc(x,y){arcs.push([x,y]);}};
+ const ctx={save(){},restore(){},beginPath(){},stroke(){},fill(){},arc(x,y){arcs.push([x,y]);}};
  r.drawSpecialEffects(ctx,[effect],{left:200,right:600,top:100,bottom:500},123,new Map([[actor.id,actor]]),[]);
- assert.deepEqual(arcs,[[380,274],[380,274],[380,274]]);
+ // Sphere, core, wind ring and swirl blades are all centred on the moving actor.
+ assert.ok(arcs.length>=5&&arcs.every(([x,y])=>x===380&&y===274),JSON.stringify(arcs));
  assert.equal(JSON.stringify({actor,effect}),before);
 });
