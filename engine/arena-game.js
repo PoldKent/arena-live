@@ -7383,6 +7383,7 @@
             for (const [id,text] of Object.entries(labels)) {
                 const node = document.getElementById(id);
                 if (cabin && node?.dataset.cabinHtml) continue; // Cabina draws icon + text itself.
+                if (!cabin && node) delete node.dataset.cabinHtml;
                 if (node && node.textContent !== text) node.textContent = text;
             }
             document.querySelectorAll('[data-operator-label]').forEach(node => {
@@ -7992,7 +7993,7 @@
         });
         const arenaCabin = {installed:false,active:false,rail:'chat',test:'arenaPanelSocial',collapsed:false,view:'dual'};
         function arenaCabinText(key){return (ARENA_CABIN_COPY[currentLanguage]||ARENA_CABIN_COPY.es)[key]||ARENA_CABIN_COPY.es[key]||key;}
-        function arenaCabinIcon(name){return `<svg class="ai" aria-hidden="true"><use href="#ai-${name}"/></svg>`;}
+        function arenaCabinIcon(name){return `<svg class="ai" aria-hidden="true"><use href="#ai-${name}"></use></svg>`;}
         function arenaCabinEligible(){
             return !document.querySelector('meta[name="arena-portable-version"]')&&window.matchMedia('(min-width:768px)').matches&&document.fullscreenElement!==document.getElementById('broadcastStageSection');
         }
@@ -8002,13 +8003,15 @@
             if(!node)return;
             const clean=String(text).replace(/^[^\p{L}\p{N}¡¿]+/u,'').trim()||String(text);
             const html=`${arenaCabinIcon(icon)}<span class="al">${escapeHTML(clean)}</span>`;
-            if(node.dataset.cabinHtml!==html){node.innerHTML=html;node.dataset.cabinHtml=html;}
+            // Compare with the DOM, not only the cache: Modo OBS and other refreshers rewrite these buttons.
+            if(node.dataset.cabinHtml!==html||node.innerHTML!==html){node.innerHTML=html;node.dataset.cabinHtml=html;}
             if(node.tagName==='BUTTON'&&node.id!=='arenaDualTikTokConnectBtn'&&node.title!==clean&&!node.closest('#arenaSettingsTabs,#arenaTestCenterNav')){node.title=clean;}
         }
         function relabelArenaCabin(){
             document.querySelectorAll('[data-cabin-label]').forEach(node=>{const text=arenaCabinText(node.dataset.cabinLabel);if(node.textContent!==text)node.textContent=text;});
             if(!arenaCabin.active)return;
             setArenaCabinButton(document.getElementById('arenaCabinTopFight'),'fight',arenaCabinText('fight'));
+            setArenaCabinButton(document.getElementById('arenaDualFullscreenEntryLabel'),'obs',arenaOperatorText('stream'));
             setArenaCabinButton(document.getElementById('arenaDualRematchBtn'),'rematch',arenaCabinText('rematch'));
             setArenaCabinButton(document.getElementById('arenaDualLobbyBtn'),'lobby',arenaCabinText('lobby'));
             setArenaCabinButton(document.getElementById('arenaDualPauseBtn'),isGamePaused?'play':'pause',arenaCabinText(isGamePaused?'resume':'pause'));
@@ -8018,12 +8021,13 @@
             const join=document.getElementById('btnStreamerJoin');
             if(join){const label=document.getElementById('streamerJoinLabel')?.textContent||arenaCabinText('prota');
                 const html=`${arenaCabinIcon('crown')}<span id="streamerJoinLabel">${escapeHTML(label)}</span>`;
-                if(join.dataset.cabinHtml!==html){join.innerHTML=html;join.dataset.cabinHtml=html;}}
+                if(join.dataset.cabinHtml!==html||join.innerHTML!==html){join.innerHTML=html;join.dataset.cabinHtml=html;}}
             const classBtn=document.getElementById('arenaDesktopProtaBtn'),classSelect=document.getElementById('protagonistClassSelect');
             if(classBtn&&classSelect){const name=(classSelect.selectedOptions[0]?.textContent||'').replace(/^[^\p{L}\p{N}]+/u,'').trim();setArenaCabinButton(classBtn,'gamepad',name||arenaCabinText('class'));}
         }
         function refreshArenaCabinRound(){
             if(!arenaCabin.active)return;
+            relabelArenaCabin();
             const lobby=gameState==='LOBBY';
             const top=document.getElementById('arenaCabinTopFight');if(top)top.hidden=!lobby;
             for(const id of ['arenaDualRematchBtn','arenaDualLobbyBtn']){const b=document.getElementById(id);if(b)b.hidden=lobby;}
@@ -8250,7 +8254,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.47.0',
+            version: '0.47.1',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

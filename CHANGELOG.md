@@ -1,3 +1,9 @@
+## v0.47.1 — Barra corregida (2026-12-09)
+
+- Al volver del Modo OBS, la barra recuperaba emojis y textos antiguos («🚪 Lobby», «⚔»); ahora los botones comprueban lo que se ve y vuelven a su icono y texto.
+- Textos e iconos centrados en todos los botones de la barra; todos con el mismo color y solo los estados reales (pausa, ajustes abiertos, sin sonido, TikTok conectado) cambian de color.
+- Los nombres se muestran desde 1400 px de ancho; el botón MODO OBS usa también el icono de línea.
+
 ## v0.47.0 — Cabina (2026-12-09)
 
 - Escritorio reconstruido: barra corta (¡A pelear! / Revancha / Al lobby según la ronda, Prota y su clase, Pausa, Ajustes, Sonido, TikTok, MODO OBS), columna de iconos Partida · Chat · Pruebas · TikTok con un panel a la vez, y las dos vistas juntas con selector «Ambas / 16:9 / 9:16» y pantalla completa de una vista.
