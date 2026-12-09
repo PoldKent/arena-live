@@ -792,7 +792,7 @@ const assertBalanceRadar=async()=>{
  assert.notEqual(data.series[0].dash,'none');assert.equal(data.series[1].dash,'none');
 };
 await check('Balance inspection compares actual damage in all modes on a common scale without changing the match',async()=>{
- await openBalance();
+ await openBalance();await page.waitForTimeout(400); // let the settings drawer finish resizing the stage
  const before=await state(),beforeRects=await rects();
  const expected={'1v1':[43,38,38,37,37],smash:[44,50,38,28,44],iso:[38,60,38,32,32]};
  for(const [mode,values] of Object.entries(expected)){

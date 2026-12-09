@@ -1365,26 +1365,26 @@ html.arena-cabin .arena-cabin-card{flex-direction:column;gap:8px;padding:12px;bo
 html.arena-cabin #arenaHeaderActions :is(#arenaViewMenuBtn,#arenaFullscreenMenuBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn,.arena-desktop-quick:not(#arenaDesktopProtaBtn)),
 html.arena-cabin #arenaHeaderActions .arena-toolbar-separator,
 html.arena-cabin header .hidden.md\:flex{display:none!important}
-html.arena-cabin #arenaHeaderActions :is(#arenaCabinTopFight,#arenaDualRematchBtn,#arenaDualLobbyBtn,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn):not([hidden]){
+html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaCabinTopFight,#arenaDualRematchBtn,#arenaDualLobbyBtn,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn):not([hidden]){
  display:inline-flex!important;max-width:none!important;flex:0 0 auto!important;place-items:initial!important;align-items:center!important;justify-content:center!important;gap:6px;line-height:1!important;width:auto!important;min-width:0!important;height:35px!important;padding:0 12px!important;border-radius:10px!important;font:700 12.5px/1 Inter,system-ui,sans-serif!important;white-space:nowrap}
-html.arena-cabin #arenaHeaderActions :is(#arenaCabinTopFight,#arenaDualRematchBtn,#arenaDualLobbyBtn,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn)::before{content:none!important}
-html.arena-cabin #arenaHeaderActions #arenaCabinTopFight{order:-6;border:2px solid #0b0a14!important;background:linear-gradient(90deg,#ff4f93,#ffd23f)!important;color:#1a0718!important;font:400 17px/1 Bangers,Impact,sans-serif!important;letter-spacing:.06em}
-html.arena-cabin #arenaHeaderActions #arenaDesktopProtaBtn{padding:0 9px!important}
-html.arena-cabin #arenaHeaderActions .ai{width:16px;height:16px}
-html.arena-cabin #arenaHeaderActions :is(.al,#streamerJoinLabel){display:inline-block;line-height:1;padding-top:1px}
-html.arena-cabin #arenaHeaderActions #arenaDualFullscreenEntryLabel{display:inline-flex!important;align-items:center;gap:7px}
-html.arena-cabin #arenaHeaderActions #arenaDualFullscreenEntryLabel .ai{width:18px;height:18px}
-html.arena-cabin #arenaHeaderActions [hidden]{display:none!important}
-html.arena-cabin #arenaHeaderActions #arenaDualRematchBtn{order:-5}
-html.arena-cabin #arenaHeaderActions #arenaDualLobbyBtn{order:-4}
-html.arena-cabin #arenaHeaderActions #btnStreamerJoin{order:-3;margin-left:10px}
-html.arena-cabin #arenaHeaderActions #arenaDesktopProtaBtn{order:-2;margin-right:10px}
-html.arena-cabin #arenaHeaderActions #arenaDualPauseBtn{order:1}
-html.arena-cabin #arenaHeaderActions #arenaDualSettingsBtn{order:2}
-html.arena-cabin #arenaHeaderActions #btnQuickSound{order:3}
-html.arena-cabin #arenaHeaderActions #arenaDualTikTokConnectBtn{order:4}
-html.arena-cabin #arenaHeaderActions #btnFullscreenDual{order:5;margin-left:10px}
-html.arena-cabin #arenaHeaderActions{gap:6px!important}
+html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaCabinTopFight,#arenaDualRematchBtn,#arenaDualLobbyBtn,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn)::before{content:none!important}
+html.arena-toolbar-v2 #arenaHeaderActions #arenaCabinTopFight{order:-6;border:2px solid #0b0a14!important;background:linear-gradient(90deg,#ff4f93,#ffd23f)!important;color:#1a0718!important;font:400 17px/1 Bangers,Impact,sans-serif!important;letter-spacing:.06em}
+html.arena-toolbar-v2 #arenaHeaderActions #arenaDesktopProtaBtn{padding:0 9px!important}
+html.arena-toolbar-v2 #arenaHeaderActions .ai{width:16px;height:16px}
+html.arena-toolbar-v2 #arenaHeaderActions :is(.al,#streamerJoinLabel){display:inline-block;line-height:1;padding-top:1px}
+html.arena-toolbar-v2 #arenaHeaderActions #arenaDualFullscreenEntryLabel{display:inline-flex!important;align-items:center;gap:7px}
+html.arena-toolbar-v2 #arenaHeaderActions #arenaDualFullscreenEntryLabel .ai{width:18px;height:18px}
+html.arena-toolbar-v2 #arenaHeaderActions [hidden]{display:none!important}
+html.arena-toolbar-v2 #arenaHeaderActions #arenaDualRematchBtn{order:-5}
+html.arena-toolbar-v2 #arenaHeaderActions #arenaDualLobbyBtn{order:-4}
+html.arena-toolbar-v2 #arenaHeaderActions #btnStreamerJoin{order:-3;margin-left:10px}
+html.arena-toolbar-v2 #arenaHeaderActions #arenaDesktopProtaBtn{order:-2;margin-right:10px}
+html.arena-toolbar-v2 #arenaHeaderActions #arenaDualPauseBtn{order:1}
+html.arena-toolbar-v2 #arenaHeaderActions #arenaDualSettingsBtn{order:2}
+html.arena-toolbar-v2 #arenaHeaderActions #btnQuickSound{order:3}
+html.arena-toolbar-v2 #arenaHeaderActions #arenaDualTikTokConnectBtn{order:4}
+html.arena-toolbar-v2 #arenaHeaderActions #btnFullscreenDual{order:5;margin-left:10px}
+html.arena-toolbar-v2 #arenaHeaderActions{gap:6px!important}
 
 /* Cabina settings: one scrolling page with a sticky index on the left. */
 html.arena-cabin body:not(:has(#broadcastStageSection:fullscreen)) #settingsPauseModal{width:min(760px,48vw)!important}
@@ -1416,21 +1416,49 @@ html.arena-cabin #settingsGeneralPanel>.arena-settings-section>summary h3{font:4
 /* Narrower screens: secondary toolbar buttons keep their icon (name in the tooltip);
    Modo OBS and ¡A pelear! always keep their words. */
 @media (max-width:1399px){
- html.arena-cabin #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualRematchBtn,#arenaDualLobbyBtn) .al{display:none}
- html.arena-cabin #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualRematchBtn,#arenaDualLobbyBtn){padding:0 10px!important}
+ html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualRematchBtn,#arenaDualLobbyBtn) .al{display:none}
+ html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualRematchBtn,#arenaDualLobbyBtn){padding:0 10px!important}
 }
 @media (max-width:1279px){
  html.arena-cabin #arenaTopStats{display:none!important}
- html.arena-cabin #arenaHeaderActions #arenaDesktopProtaBtn .al{max-width:72px;overflow:hidden;text-overflow:ellipsis}
+ html.arena-toolbar-v2 #arenaHeaderActions #arenaDesktopProtaBtn .al{max-width:72px;overflow:hidden;text-overflow:ellipsis}
 }
 
 /* One look for every toolbar button; only real states get colour. */
-html.arena-cabin #arenaHeaderActions :is(#arenaDualRematchBtn,#arenaDualLobbyBtn,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn){border:1px solid #4b3d8a!important;border-radius:10px!important;background:#231c47!important;color:#f1ecff!important}
-html.arena-cabin #arenaHeaderActions :is(#arenaDualRematchBtn,#arenaDualLobbyBtn,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn):hover:not(:disabled){border-color:#ffd23f!important;background:#352a6a!important}
-html.arena-cabin #arenaHeaderActions #arenaDualPauseBtn[aria-pressed="true"],html.arena-cabin #arenaHeaderActions #arenaDualSettingsBtn[aria-expanded="true"],html.arena-cabin #arenaHeaderActions #arenaDesktopProtaBtn[aria-expanded="true"]{border-color:#ffd23f!important;background:#4a3512!important;color:#ffe9a8!important}
-html.arena-cabin #arenaHeaderActions #btnQuickSound[aria-pressed="false"]{border-color:#f43f5e!important;color:#fecdd3!important}
-html.arena-cabin #arenaHeaderActions #arenaDualTikTokConnectBtn[aria-pressed="true"]{border-color:#22c55e!important;color:#bbf7d0!important}
-html.arena-cabin #arenaHeaderActions :disabled{opacity:.45}
+html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaDualRematchBtn,#arenaDualLobbyBtn,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn){border:1px solid #4b3d8a!important;border-radius:10px!important;background:#231c47!important;color:#f1ecff!important}
+html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaDualRematchBtn,#arenaDualLobbyBtn,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn):hover:not(:disabled){border-color:#ffd23f!important;background:#352a6a!important}
+html.arena-toolbar-v2 #arenaHeaderActions #arenaDualPauseBtn[aria-pressed="true"],html.arena-toolbar-v2 #arenaHeaderActions #arenaDualSettingsBtn[aria-expanded="true"],html.arena-toolbar-v2 #arenaHeaderActions #arenaDesktopProtaBtn[aria-expanded="true"]{border-color:#ffd23f!important;background:#4a3512!important;color:#ffe9a8!important}
+html.arena-toolbar-v2 #arenaHeaderActions #btnQuickSound[aria-pressed="false"]{border-color:#f43f5e!important;color:#fecdd3!important}
+html.arena-toolbar-v2 #arenaHeaderActions #arenaDualTikTokConnectBtn[aria-pressed="true"]{border-color:#22c55e!important;color:#bbf7d0!important}
+html.arena-toolbar-v2 #arenaHeaderActions :disabled{opacity:.45}
+
+/* Same toolbar in Modo OBS: the bar stays 34px tall in its own strip above the 16:9 capture,
+   so neither capture moves; only operator controls that work there are shown. */
+html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaViewMenuBtn,#arenaFullscreenMenuBtn,.arena-desktop-quick:not(#arenaDesktopProtaBtn)){display:none!important}
+html.arena-toolbar-v2 #arenaStreamToolbarMount{container-type:inline-size}
+html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:5px!important;height:34px;padding:0 4px!important;overflow:hidden}
+html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions .arena-toolbar-separator{display:none!important}
+html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions>:is(button,#arenaCabinTopFight):not([hidden]){height:28px!important;min-height:28px!important;padding:0 9px!important;font-size:12px!important;border-radius:8px!important}
+html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions #btnFullscreenDual{order:-10;margin:0 4px 0 0!important;padding:0 11px!important}
+html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions #arenaDualFullscreenEntryLabel{font-size:15px!important}
+html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions #arenaDualTestsToggle{order:3}
+html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions #arenaDualChatToggleBtn{order:3}
+html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions :is(#btnStreamerJoin,#arenaDesktopProtaBtn,#btnFullscreenDual){margin-left:0!important;margin-right:0!important}
+html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions :is(#arenaDualTestsToggle,#arenaDualChatToggleBtn)[aria-pressed="true"],
+html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions :is(#arenaDualTestsToggle,#arenaDualChatToggleBtn)[aria-expanded="true"]{border-color:#ffd23f!important;background:#4a3512!important;color:#ffe9a8!important}
+@container (max-width:1060px){
+ #arenaStreamToolbarMount #arenaHeaderActions :is(#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualRematchBtn,#arenaDualLobbyBtn,#btnStreamerJoin) :is(.al,#streamerJoinLabel){display:none}
+}
+@container (max-width:820px){
+ #arenaStreamToolbarMount #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn) .al{display:none}
+}
+@container (max-width:700px){
+ #arenaStreamToolbarMount #arenaHeaderActions #arenaDesktopProtaBtn .al{display:none}
+ #arenaStreamToolbarMount #arenaHeaderActions #arenaDualFullscreenEntryLabel .al{display:none}
+}
+
+/* In the Cabina the rail replaces these two toggles (they stay in Modo OBS). */
+html.arena-cabin.arena-toolbar-v2 body #arenaHeaderActions :is(#arenaDualTestsToggle,#arenaDualChatToggleBtn){display:none!important}
 </style>
 
 

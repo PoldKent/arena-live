@@ -1,3 +1,10 @@
+## v0.47.2 — Barra del Modo OBS (2026-12-09)
+
+- La barra del operador dentro del Modo OBS usa el mismo diseño de iconos de línea: Salir de OBS, ronda, Prota y clase, Pausa, Ajustes, Pruebas, Chat, Sonido y TikTok, todos del mismo alto y alineados.
+- Se quitan de esa barra los botones que no sirven dentro del Modo OBS (Vista, Una vista y el atajo de Partida), que la desbordaban.
+- Según el ancho de la franja, los botones secundarios quedan solo con icono (nombre al pasar el ratón).
+- Las capturas 16:9 y 9:16, su posición, el formato y el ajuste fino no cambian (prueba de geometría en seis resoluciones).
+
 ## v0.47.1 — Barra corregida (2026-12-09)
 
 - Al volver del Modo OBS, la barra recuperaba emojis y textos antiguos («🚪 Lobby», «⚔»); ahora los botones comprueban lo que se ve y vuelven a su icono y texto.

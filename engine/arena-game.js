@@ -7117,6 +7117,7 @@
             };
             Object.entries(names).forEach(([id,value]) => {
                 const element = document.getElementById(id);
+                if (element && typeof arenaCabin !== 'undefined' && arenaCabin.toolbar && element.dataset.cabinHtml) return; // icon toolbar owns it
                 if (element) element.textContent = value;
             });
             const extra = {
@@ -7127,7 +7128,7 @@
                 arenaDualDrawerSummary: `☷ ${arenaOperatorText('tools')} · ${arenaOperatorText('chat')} · ${presentationText('expand')}`,
                 arenaDualChatSummary: `💬 ${c[9]}`
             };
-            Object.entries(extra).forEach(([id,value])=>{const n=document.getElementById(id);if(n&&!(typeof arenaCabin!=='undefined'&&arenaCabin.active&&n.dataset.cabinHtml))n.textContent=value;});
+            Object.entries(extra).forEach(([id,value])=>{const n=document.getElementById(id);if(n&&!(typeof arenaCabin!=='undefined'&&arenaCabin.toolbar&&n.dataset.cabinHtml))n.textContent=value;});
             const btn = document.getElementById('btnFullscreenDual');
             if (btn) {
                 btn.title = c[0];
@@ -7379,7 +7380,7 @@
                 resumeGameLabel:`✕ ${runtimeCopy('finish')}`,
                 arenaExitFullscreenBtn:`⤡ ${(ARENA_FULLSCREEN_COPY[currentLanguage] || ARENA_FULLSCREEN_COPY.es).exit}`
             };
-            const cabin = typeof arenaCabin !== 'undefined' && arenaCabin.active;
+            const cabin = typeof arenaCabin !== 'undefined' && arenaCabin.toolbar;
             for (const [id,text] of Object.entries(labels)) {
                 const node = document.getElementById(id);
                 if (cabin && node?.dataset.cabinHtml) continue; // Cabina draws icon + text itself.
@@ -7439,7 +7440,7 @@
                 const state = arenaOperatorBridgeState;
                 const disconnect = ['connected','connecting'].includes(state.phase);
                 tiktok.disabled = disconnect ? !state.canDisconnect : !state.canConnect;
-                if (typeof arenaCabin !== 'undefined' && arenaCabin.active) setArenaCabinButton(tiktok, state.phase === 'connecting' ? 'rematch' : 'live', 'TikTok');
+                if (typeof arenaCabin !== 'undefined' && arenaCabin.toolbar) setArenaCabinButton(tiktok, state.phase === 'connecting' ? 'rematch' : 'live', 'TikTok');
                 else {delete tiktok.dataset.cabinHtml; tiktok.textContent = state.phase === 'connecting' ? '⏳ TikTok' : '📡 TikTok';}
                 tiktok.setAttribute('aria-pressed',String(state.phase === 'connected'));
                 tiktok.title = `${arenaOperatorText(disconnect ? 'disconnect' : 'connect')} · ${state.message ? localizeText(state.message, currentLanguage) : arenaOperatorText('unavailable')}`;
@@ -7991,12 +7992,14 @@
             pt:{match:'Partida',chat:'Chat',tests:'Testes',tiktok:'TikTok',both:'Ambas',full:'Tela cheia',round:'Rodada',fight:'LUTAR!',rematch:'Revanche',lobby:'Ao lobby',newMatch:'Nova partida',newMatchNote:'Nova partida apaga o último campeão.',rules:'Regras',editRules:'Mudar regras',scale:'Modo por jogadores',lives:'Vidas',timed:'Tempo',free:'Livre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Som',muted:'Sem som',prota:'Prota',protaOut:'Entrar',class:'Classe'},
             it:{match:'Partita',chat:'Chat',tests:'Test',tiktok:'TikTok',both:'Entrambe',full:'Schermo intero',round:'Round',fight:'COMBATTI!',rematch:'Rivincita',lobby:'Alla lobby',newMatch:'Nuova partita',newMatchNote:'Nuova partita cancella l’ultimo campione.',rules:'Regole',editRules:'Cambia regole',scale:'Modalità per giocatori',lives:'Vite',timed:'Tempo',free:'Libero',pause:'Pausa',resume:'Riprendi',settings:'Opzioni',sound:'Audio',muted:'Muto',prota:'Eroe',protaOut:'Entra',class:'Classe'}
         });
-        const arenaCabin = {installed:false,active:false,rail:'chat',test:'arenaPanelSocial',collapsed:false,view:'dual'};
+        const arenaCabin = {installed:false,active:false,toolbar:false,rail:'chat',test:'arenaPanelSocial',collapsed:false,view:'dual'};
         function arenaCabinText(key){return (ARENA_CABIN_COPY[currentLanguage]||ARENA_CABIN_COPY.es)[key]||ARENA_CABIN_COPY.es[key]||key;}
         function arenaCabinIcon(name){return `<svg class="ai" aria-hidden="true"><use href="#ai-${name}"></use></svg>`;}
         function arenaCabinEligible(){
             return !document.querySelector('meta[name="arena-portable-version"]')&&window.matchMedia('(min-width:768px)').matches&&document.fullscreenElement!==document.getElementById('broadcastStageSection');
         }
+        // The icon toolbar also serves Modo OBS; only the rail layout needs the window outside fullscreen.
+        function arenaToolbarEligible(){return !document.querySelector('meta[name="arena-portable-version"]')&&window.matchMedia('(min-width:768px)').matches;}
         function saveArenaCabin(){try{localStorage.setItem(ARENA_CABIN_KEY,JSON.stringify({rail:arenaCabin.rail,test:arenaCabin.test,collapsed:arenaCabin.collapsed,view:arenaCabin.view}));}catch(_){}}
         // Icon + text for a toolbar button; the text keeps its translated wording, without its old emoji.
         function setArenaCabinButton(node,icon,text){
@@ -8009,9 +8012,12 @@
         }
         function relabelArenaCabin(){
             document.querySelectorAll('[data-cabin-label]').forEach(node=>{const text=arenaCabinText(node.dataset.cabinLabel);if(node.textContent!==text)node.textContent=text;});
-            if(!arenaCabin.active)return;
+            if(!arenaCabin.toolbar)return;
+            const inObs=document.fullscreenElement?.id==='broadcastStageSection';
+            setArenaCabinButton(document.getElementById('arenaDualTestsToggle'),'tests',arenaCabinText('tests'));
+            setArenaCabinButton(document.getElementById('arenaDualChatToggleBtn'),'chat',arenaCabinText('chat'));
             setArenaCabinButton(document.getElementById('arenaCabinTopFight'),'fight',arenaCabinText('fight'));
-            setArenaCabinButton(document.getElementById('arenaDualFullscreenEntryLabel'),'obs',arenaOperatorText('stream'));
+            setArenaCabinButton(document.getElementById('arenaDualFullscreenEntryLabel'),'obs',arenaOperatorText(inObs?'exitStream':'stream'));
             setArenaCabinButton(document.getElementById('arenaDualRematchBtn'),'rematch',arenaCabinText('rematch'));
             setArenaCabinButton(document.getElementById('arenaDualLobbyBtn'),'lobby',arenaCabinText('lobby'));
             setArenaCabinButton(document.getElementById('arenaDualPauseBtn'),isGamePaused?'play':'pause',arenaCabinText(isGamePaused?'resume':'pause'));
@@ -8026,12 +8032,13 @@
             if(classBtn&&classSelect){const name=(classSelect.selectedOptions[0]?.textContent||'').replace(/^[^\p{L}\p{N}]+/u,'').trim();setArenaCabinButton(classBtn,'gamepad',name||arenaCabinText('class'));}
         }
         function refreshArenaCabinRound(){
-            if(!arenaCabin.active)return;
+            if(!arenaCabin.toolbar)return;
             relabelArenaCabin();
             const lobby=gameState==='LOBBY';
             const top=document.getElementById('arenaCabinTopFight');if(top)top.hidden=!lobby;
             for(const id of ['arenaDualRematchBtn','arenaDualLobbyBtn']){const b=document.getElementById(id);if(b)b.hidden=lobby;}
             document.getElementById('arenaCabinRematch').disabled=lobby;document.getElementById('arenaCabinLobby').disabled=lobby;
+            if(!arenaCabin.active){relabelArenaCabin();return;}
             document.getElementById('arenaCabinFight').disabled=!lobby;
             for(const [mode,key] of [['3_lives','lives'],['timed','timed'],['free','free']]){
                 const b=document.querySelector(`#arenaCabinRules [data-rule="${mode}"]`);if(b)b.setAttribute('aria-pressed',String(rejoinRuleMode===mode));
@@ -8045,12 +8052,16 @@
         function applyArenaCabin(){
             const active=arenaCabinEligible();
             arenaCabin.active=active;
+            arenaCabin.toolbar=arenaToolbarEligible();
+            document.documentElement.classList.toggle('arena-toolbar-v2',arenaCabin.toolbar);
             document.documentElement.classList.toggle('arena-cabin',active);
             document.documentElement.classList.toggle('arena-cabin-collapsed',active&&arenaCabin.collapsed);
-            if(!active){ // Modo OBS and narrow windows get the original controls back untouched.
+            if(!active){ // Modo OBS keeps the icon toolbar; narrow windows get the original controls back.
                 if(arenaCabin.lastActive===true){arenaCabin.lastActive=false;refreshArenaWorkspaceLabels();refreshArenaSettingsNavigation();}
+                if(arenaCabin.toolbar){refreshArenaOperatorToolbar();refreshArenaCabinRound();return;}
                 for(const id of ['arenaDualRematchBtn','arenaDualLobbyBtn'])document.getElementById(id)?.removeAttribute('hidden');
                 const top=document.getElementById('arenaCabinTopFight');if(top)top.hidden=true;
+                refreshArenaOperatorToolbar();
                 return;
             }
             if(arenaWorkspace.mode!=='preparation')return;
@@ -8254,7 +8265,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.47.1',
+            version: '0.47.2',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
