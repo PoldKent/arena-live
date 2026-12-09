@@ -6767,6 +6767,7 @@
             loadArenaObsCalibration();
             installArenaPreparationSwitch();
             installArenaOperatorToolbar();
+            installArenaCabin();
             refreshStreamerControlLabels();
             updateRuleSpecificSettings();
             loadViewerProfiles();
@@ -6800,7 +6801,8 @@
 
         // MODULE BLOCK: PREPARATION VIEW DEFAULT (desktop 16:9 / mobile 9:16).
         function arenaPreparationDefaultFocus() {
-          return window.matchMedia && window.matchMedia('(max-width:767px)').matches ? '9:16' : '16:9';
+          if (window.matchMedia && window.matchMedia('(max-width:767px)').matches) return '9:16';
+          return typeof arenaCabin !== 'undefined' && arenaCabin.installed && arenaCabinEligible() ? arenaCabin.view : '16:9';
         }
         function updateArenaPreparationSwitchLabel() {
           for(const [id,view] of [['arenaPrepSwitchBtn','16:9'],['arenaPrepPortraitBtn','9:16']]) {
@@ -6984,7 +6986,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.46';
+        const ARENA_RELEASE_VERSION = '0.47';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -7125,7 +7127,7 @@
                 arenaDualDrawerSummary: `☷ ${arenaOperatorText('tools')} · ${arenaOperatorText('chat')} · ${presentationText('expand')}`,
                 arenaDualChatSummary: `💬 ${c[9]}`
             };
-            Object.entries(extra).forEach(([id,value])=>{const n=document.getElementById(id);if(n)n.textContent=value;});
+            Object.entries(extra).forEach(([id,value])=>{const n=document.getElementById(id);if(n&&!(typeof arenaCabin!=='undefined'&&arenaCabin.active&&n.dataset.cabinHtml))n.textContent=value;});
             const btn = document.getElementById('btnFullscreenDual');
             if (btn) {
                 btn.title = c[0];
@@ -7377,8 +7379,10 @@
                 resumeGameLabel:`✕ ${runtimeCopy('finish')}`,
                 arenaExitFullscreenBtn:`⤡ ${(ARENA_FULLSCREEN_COPY[currentLanguage] || ARENA_FULLSCREEN_COPY.es).exit}`
             };
+            const cabin = typeof arenaCabin !== 'undefined' && arenaCabin.active;
             for (const [id,text] of Object.entries(labels)) {
                 const node = document.getElementById(id);
+                if (cabin && node?.dataset.cabinHtml) continue; // Cabina draws icon + text itself.
                 if (node && node.textContent !== text) node.textContent = text;
             }
             document.querySelectorAll('[data-operator-label]').forEach(node => {
@@ -7392,7 +7396,7 @@
             const desktopClass=document.getElementById('protagonistClassSelect');
             if(desktopProta&&desktopClass){
                 const emoji=({kame:'⚔️',ninja:'🥷',trueno:'⚡',esmeralda:'🌿',titan:'🗿'})[desktopClass.value]||'🎭';
-                if(desktopProta.textContent!==emoji)desktopProta.textContent=emoji;
+                if(!cabin&&desktopProta.textContent!==emoji)desktopProta.textContent=emoji;
                 desktopProta.setAttribute('aria-label','Prota · '+(desktopClass.selectedOptions[0]?.textContent||'Clase'));
             }
             const audio = document.getElementById('btnQuickSound');
@@ -7401,6 +7405,7 @@
             if (icon) icon.textContent = soundEnabled ? '🔊' : '🔇';
             document.getElementById('arenaDualPauseBtn')?.setAttribute('aria-pressed',String(isGamePaused));
             document.getElementById('btnFullscreenDual')?.setAttribute('aria-pressed',String(dual));
+            if(typeof relabelArenaCabin==='function'&&arenaCabin.installed)relabelArenaCabin();
             document.getElementById('btnFullscreenDual')?.setAttribute('aria-label',arenaOperatorText(dual?'exitStream':'stream'));
             document.getElementById('arenaDualSettingsBtn')?.setAttribute('aria-expanded',String(isSettingsOpen));
             const streamSetting = document.querySelector('#btnViewDual [data-operator-label]');
@@ -7433,7 +7438,8 @@
                 const state = arenaOperatorBridgeState;
                 const disconnect = ['connected','connecting'].includes(state.phase);
                 tiktok.disabled = disconnect ? !state.canDisconnect : !state.canConnect;
-                tiktok.textContent = state.phase === 'connecting' ? '⏳ TikTok' : '📡 TikTok';
+                if (typeof arenaCabin !== 'undefined' && arenaCabin.active) setArenaCabinButton(tiktok, state.phase === 'connecting' ? 'rematch' : 'live', 'TikTok');
+                else {delete tiktok.dataset.cabinHtml; tiktok.textContent = state.phase === 'connecting' ? '⏳ TikTok' : '📡 TikTok';}
                 tiktok.setAttribute('aria-pressed',String(state.phase === 'connected'));
                 tiktok.title = `${arenaOperatorText(disconnect ? 'disconnect' : 'connect')} · ${state.message ? localizeText(state.message, currentLanguage) : arenaOperatorText('unavailable')}`;
                 tiktok.setAttribute('aria-label',tiktok.title);
@@ -7568,6 +7574,7 @@
             selectArenaChatTab(layout.chatTab,false);
             document.querySelectorAll('.arena-settings-section').forEach((section,index)=>section.open=typeof layout.settings[index]==='boolean'?layout.settings[index]:index===0);
             if(mode==='stream')filterArenaStreamPanels();
+            else if(arenaCabin.installed)applyArenaCabin();
             requestAnimationFrame(()=>{arenaWorkspace.restoring=false;refitArenaWorkspace();});
         }
         function resetArenaWorkspaceLayout() {
@@ -7613,6 +7620,7 @@
         }
         function revealArenaWorkspacePanel(id) {
             const panel=document.getElementById(id);if(!panel)return;
+            if(arenaWorkspace.mode==='preparation'&&!arenaWorkspace.mobile&&arenaCabinReveal(id)){panel.querySelector('summary')?.focus({preventScroll:true});refreshArenaTargetPanel();return;}
             // Navigating the test center keeps one relevant test panel open;
             // chat is independent and retains its own scroll/state.
             if(id!=='arenaPanelChat') for(const other of arenaWorkspace.panels)
@@ -7702,7 +7710,13 @@
         const ARENA_WORKSPACE_WORD_KEYS=['tests','localChat','scenario','load','target','social','players','powers','simulation','move','dock','left','right','bottom','float','reset','menu','jump','hit','power','random','empty','panels','layoutHint','chats','randomHint'];
         function arenaWorkspaceText(key){return (ARENA_WORKSPACE_WORDS[currentLanguage]||ARENA_WORKSPACE_WORDS.es)[ARENA_WORKSPACE_WORD_KEYS.indexOf(key)]||key;}
         function refreshArenaWorkspaceLabels(){
-            document.querySelectorAll('[data-workspace-copy]').forEach(node=>{node.textContent=(node.dataset.emoji?node.dataset.emoji+' ':'')+arenaWorkspaceText(node.dataset.workspaceCopy);});
+            const cabinIcons={chat:'chat',chats:'chat',scenario:'arena',scenarios:'arena',social:'heart',players:'players',powers:'power',simulation:'bot',bridge:'live'};
+            document.querySelectorAll('[data-workspace-copy]').forEach(node=>{
+                const text=arenaWorkspaceText(node.dataset.workspaceCopy);
+                if(typeof arenaCabin!=='undefined'&&arenaCabin.active&&node.classList.contains('arena-panel-title')){setArenaCabinButton(node,cabinIcons[node.dataset.workspaceCopy]||'tests',text);return;}
+                delete node.dataset.cabinHtml;
+                node.textContent=(node.dataset.emoji?node.dataset.emoji+' ':'')+text;
+            });
             document.querySelectorAll('.arena-panel-drag').forEach(node=>{node.title=arenaWorkspaceText('move');node.setAttribute('aria-label',node.title);});
             document.querySelectorAll('.arena-panel-dock').forEach(node=>{node.title=arenaWorkspaceText('dock');node.setAttribute('aria-label',node.title);for(const option of node.options)option.textContent=arenaWorkspaceText(option.value);});
             const target=document.getElementById('arenaDualTestsToggle');if(target)target.textContent=`🧪 ${arenaWorkspaceText('tests')}`;
@@ -7755,7 +7769,10 @@
         let arenaSettingsActiveTab = 'match';
         function refreshArenaSettingsNavigation() {
             const labels=ARENA_SETTINGS_LABELS[currentLanguage]||ARENA_SETTINGS_LABELS.es;
+            const cabinIcons=['match','fight','players','heart','obs','sound','gamepad','settings'];
             document.querySelectorAll('[data-settings-tab]').forEach((button,index)=>{
+                if(typeof arenaCabin!=='undefined'&&arenaCabin.active){setArenaCabinButton(button,cabinIcons[index]||'settings',labels[index]);return;}
+                if(button.dataset.cabinHtml){delete button.dataset.cabinHtml;}
                 if(button.textContent!==labels[index])button.textContent=labels[index];
             });
             const search=document.getElementById('arenaSettingsSearch');
@@ -7776,9 +7793,10 @@
                 const visible=searching ? section.textContent.toLocaleLowerCase().includes(query)
                     || [...section.querySelectorAll('input,select,button')].some(el=>
                         (el.title+' '+el.placeholder+' '+el.id).toLocaleLowerCase().includes(query))
-                    : section.dataset.settingsCategory===key;
+                    : (arenaCabin.active || section.dataset.settingsCategory===key);
                 section.hidden=(visible === false);
                 if(searching&&visible)section.open=true;
+                if(arenaCabin.active&&!searching)section.open=true; // Cabina: one page, everything open.
             });
             document.querySelectorAll('[data-settings-tab]').forEach(button=>{
                 const active=button.dataset.settingsTab===key;
@@ -7787,7 +7805,26 @@
             });
             if(remember)try{localStorage.setItem(ARENA_SETTINGS_NAV_KEY,key);}catch(_){}
             const scroll=document.getElementById('settingsPanelsScroll');
+            if(arenaCabin.active&&!searching){
+                // The tabs become an index: jump to the section instead of filtering.
+                const target=[...document.querySelectorAll(`#settingsGeneralPanel>.arena-settings-section[data-settings-category="${key}"]`)].sort((a,b)=>a.offsetTop-b.offsetTop)[0];
+                if(scroll&&target&&remember){arenaSettingsSpyLock=Date.now();scroll.scrollTo({top:target.offsetTop-8,behavior:'auto'});}
+                else if(scroll&&!remember)scroll.scrollTop=0;
+                return;
+            }
             if(scroll)scroll.scrollTop=0;
+        }
+        let arenaSettingsSpyLock=0;
+        // Scrolling the one-page settings highlights the section in view.
+        function syncArenaSettingsIndex(){
+            if(!arenaCabin.active||Date.now()-arenaSettingsSpyLock<300)return;
+            const scroll=document.getElementById('settingsPanelsScroll');if(!scroll)return;
+            let current='match',best=-Infinity;
+            for(const section of document.querySelectorAll('#settingsGeneralPanel>.arena-settings-section:not([hidden])'))
+                if(section.offsetTop-scroll.scrollTop<=40&&section.offsetTop>best){best=section.offsetTop;current=section.dataset.settingsCategory;}
+            if(current===arenaSettingsActiveTab)return;
+            arenaSettingsActiveTab=current;
+            document.querySelectorAll('[data-settings-tab]').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.settingsTab===current)));
         }
         function installArenaSettingsNavigator() {
             const sections=[...document.querySelectorAll('#settingsGeneralPanel>.arena-settings-section')];
@@ -7889,6 +7926,7 @@
             });
             document.getElementById('arenaSettingsSearch')?.addEventListener('input',
                 ()=>selectArenaSettingsTab(arenaSettingsActiveTab,false));
+            document.getElementById('settingsPanelsScroll')?.addEventListener('scroll',syncArenaSettingsIndex,{passive:true});
             selectArenaSettingsTab(ARENA_SETTINGS_GROUPS.includes(stored)?stored:'match',false);
             refreshArenaSettingsNavigation();
         }
@@ -7937,6 +7975,145 @@
             stage.addEventListener('pointermove',event=>top.classList.toggle('arena-toolbar-awake',event.clientY<50));
             stage.addEventListener('pointerleave',()=>top.classList.remove('arena-toolbar-awake'));
             arenaWorkspace.ready=true;applyArenaWorkspaceLayout();refreshArenaWorkspaceLabels();
+        }
+        // MODULE BLOCK: v0.47 Cabina — desktop preparation layout (rail + one panel + both previews).
+        // Modo OBS (fullscreen stage) and the phone keep their own layouts; this only rearranges
+        // existing controls and calls the same game functions, so no feature is lost.
+        const ARENA_CABIN_KEY = 'arenaLiveCabinV1';
+        const ARENA_CABIN_COPY = Object.freeze({
+            es:{match:'Partida',chat:'Chat',tests:'Pruebas',tiktok:'TikTok',both:'Ambas',full:'Pantalla completa',round:'Ronda',fight:'¡A pelear!',rematch:'Revancha',lobby:'Al lobby',newMatch:'Partida nueva',newMatchNote:'Partida nueva borra al campeón anterior.',rules:'Reglas',editRules:'Cambiar reglas',scale:'Modo según jugadores',lives:'Vidas',timed:'Tiempo',free:'Libre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Sonido',muted:'Sin sonido',prota:'Prota',protaOut:'Entrar',class:'Clase'},
+            en:{match:'Match',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Both',full:'Fullscreen',round:'Round',fight:'FIGHT!',rematch:'Rematch',lobby:'To lobby',newMatch:'New match',newMatchNote:'New match clears the last champion.',rules:'Rules',editRules:'Change rules',scale:'Mode by players',lives:'Lives',timed:'Timed',free:'Free',pause:'Pause',resume:'Resume',settings:'Settings',sound:'Sound',muted:'Muted',prota:'MC',protaOut:'Join',class:'Class'},
+            fr:{match:'Partie',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Les deux',full:'Plein écran',round:'Manche',fight:'COMBAT !',rematch:'Revanche',lobby:'Au lobby',newMatch:'Nouvelle partie',newMatchNote:'Nouvelle partie efface le dernier champion.',rules:'Règles',editRules:'Changer les règles',scale:'Mode selon joueurs',lives:'Vies',timed:'Temps',free:'Libre',pause:'Pause',resume:'Reprendre',settings:'Réglages',sound:'Son',muted:'Muet',prota:'Héros',protaOut:'Entrer',class:'Classe'},
+            de:{match:'Match',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Beide',full:'Vollbild',round:'Runde',fight:'KAMPF!',rematch:'Revanche',lobby:'Zur Lobby',newMatch:'Neues Match',newMatchNote:'Neues Match löscht den letzten Champion.',rules:'Regeln',editRules:'Regeln ändern',scale:'Modus nach Spielern',lives:'Leben',timed:'Zeit',free:'Frei',pause:'Pause',resume:'Weiter',settings:'Optionen',sound:'Ton',muted:'Stumm',prota:'Held',protaOut:'Beitreten',class:'Klasse'},
+            zh:{match:'比赛',chat:'聊天',tests:'测试',tiktok:'TikTok',both:'双画面',full:'全屏',round:'回合',fight:'开战！',rematch:'再战',lobby:'回大厅',newMatch:'新比赛',newMatchNote:'新比赛会清除上届冠军。',rules:'规则',editRules:'修改规则',scale:'按人数切换模式',lives:'生命',timed:'计时',free:'自由',pause:'暂停',resume:'继续',settings:'设置',sound:'声音',muted:'静音',prota:'主角',protaOut:'加入',class:'职业'},
+            ja:{match:'試合',chat:'チャット',tests:'テスト',tiktok:'TikTok',both:'両方',full:'全画面',round:'ラウンド',fight:'ファイト！',rematch:'再戦',lobby:'ロビーへ',newMatch:'新しい試合',newMatchNote:'新しい試合で前回の王者を消去。',rules:'ルール',editRules:'ルール変更',scale:'人数でモード切替',lives:'ライフ',timed:'時間',free:'自由',pause:'一時停止',resume:'再開',settings:'設定',sound:'サウンド',muted:'ミュート',prota:'主人公',protaOut:'参加',class:'クラス'},
+            pt:{match:'Partida',chat:'Chat',tests:'Testes',tiktok:'TikTok',both:'Ambas',full:'Tela cheia',round:'Rodada',fight:'LUTAR!',rematch:'Revanche',lobby:'Ao lobby',newMatch:'Nova partida',newMatchNote:'Nova partida apaga o último campeão.',rules:'Regras',editRules:'Mudar regras',scale:'Modo por jogadores',lives:'Vidas',timed:'Tempo',free:'Livre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Som',muted:'Sem som',prota:'Prota',protaOut:'Entrar',class:'Classe'},
+            it:{match:'Partita',chat:'Chat',tests:'Test',tiktok:'TikTok',both:'Entrambe',full:'Schermo intero',round:'Round',fight:'COMBATTI!',rematch:'Rivincita',lobby:'Alla lobby',newMatch:'Nuova partita',newMatchNote:'Nuova partita cancella l’ultimo campione.',rules:'Regole',editRules:'Cambia regole',scale:'Modalità per giocatori',lives:'Vite',timed:'Tempo',free:'Libero',pause:'Pausa',resume:'Riprendi',settings:'Opzioni',sound:'Audio',muted:'Muto',prota:'Eroe',protaOut:'Entra',class:'Classe'}
+        });
+        const arenaCabin = {installed:false,active:false,rail:'chat',test:'arenaPanelSocial',collapsed:false,view:'dual'};
+        function arenaCabinText(key){return (ARENA_CABIN_COPY[currentLanguage]||ARENA_CABIN_COPY.es)[key]||ARENA_CABIN_COPY.es[key]||key;}
+        function arenaCabinIcon(name){return `<svg class="ai" aria-hidden="true"><use href="#ai-${name}"/></svg>`;}
+        function arenaCabinEligible(){
+            return !document.querySelector('meta[name="arena-portable-version"]')&&window.matchMedia('(min-width:768px)').matches&&document.fullscreenElement!==document.getElementById('broadcastStageSection');
+        }
+        function saveArenaCabin(){try{localStorage.setItem(ARENA_CABIN_KEY,JSON.stringify({rail:arenaCabin.rail,test:arenaCabin.test,collapsed:arenaCabin.collapsed,view:arenaCabin.view}));}catch(_){}}
+        // Icon + text for a toolbar button; the text keeps its translated wording, without its old emoji.
+        function setArenaCabinButton(node,icon,text){
+            if(!node)return;
+            const clean=String(text).replace(/^[^\p{L}\p{N}¡¿]+/u,'').trim()||String(text);
+            const html=`${arenaCabinIcon(icon)}<span class="al">${escapeHTML(clean)}</span>`;
+            if(node.dataset.cabinHtml!==html){node.innerHTML=html;node.dataset.cabinHtml=html;}
+            if(node.tagName==='BUTTON'&&node.id!=='arenaDualTikTokConnectBtn'&&node.title!==clean&&!node.closest('#arenaSettingsTabs,#arenaTestCenterNav')){node.title=clean;}
+        }
+        function relabelArenaCabin(){
+            document.querySelectorAll('[data-cabin-label]').forEach(node=>{const text=arenaCabinText(node.dataset.cabinLabel);if(node.textContent!==text)node.textContent=text;});
+            if(!arenaCabin.active)return;
+            setArenaCabinButton(document.getElementById('arenaCabinTopFight'),'fight',arenaCabinText('fight'));
+            setArenaCabinButton(document.getElementById('arenaDualRematchBtn'),'rematch',arenaCabinText('rematch'));
+            setArenaCabinButton(document.getElementById('arenaDualLobbyBtn'),'lobby',arenaCabinText('lobby'));
+            setArenaCabinButton(document.getElementById('arenaDualPauseBtn'),isGamePaused?'play':'pause',arenaCabinText(isGamePaused?'resume':'pause'));
+            setArenaCabinButton(document.getElementById('arenaDualSettingsBtn'),'settings',arenaCabinText('settings'));
+            setArenaCabinButton(document.getElementById('btnQuickSound'),soundEnabled?'sound':'mute',arenaCabinText(soundEnabled?'sound':'muted'));
+            const tiktok=document.getElementById('arenaDualTikTokConnectBtn');if(tiktok)setArenaCabinButton(tiktok,'live',tiktok.dataset.cabinText||'TikTok');
+            const join=document.getElementById('btnStreamerJoin');
+            if(join){const label=document.getElementById('streamerJoinLabel')?.textContent||arenaCabinText('prota');
+                const html=`${arenaCabinIcon('crown')}<span id="streamerJoinLabel">${escapeHTML(label)}</span>`;
+                if(join.dataset.cabinHtml!==html){join.innerHTML=html;join.dataset.cabinHtml=html;}}
+            const classBtn=document.getElementById('arenaDesktopProtaBtn'),classSelect=document.getElementById('protagonistClassSelect');
+            if(classBtn&&classSelect){const name=(classSelect.selectedOptions[0]?.textContent||'').replace(/^[^\p{L}\p{N}]+/u,'').trim();setArenaCabinButton(classBtn,'gamepad',name||arenaCabinText('class'));}
+        }
+        function refreshArenaCabinRound(){
+            if(!arenaCabin.active)return;
+            const lobby=gameState==='LOBBY';
+            const top=document.getElementById('arenaCabinTopFight');if(top)top.hidden=!lobby;
+            for(const id of ['arenaDualRematchBtn','arenaDualLobbyBtn']){const b=document.getElementById(id);if(b)b.hidden=lobby;}
+            document.getElementById('arenaCabinRematch').disabled=lobby;document.getElementById('arenaCabinLobby').disabled=lobby;
+            document.getElementById('arenaCabinFight').disabled=!lobby;
+            for(const [mode,key] of [['3_lives','lives'],['timed','timed'],['free','free']]){
+                const b=document.querySelector(`#arenaCabinRules [data-rule="${mode}"]`);if(b)b.setAttribute('aria-pressed',String(rejoinRuleMode===mode));
+            }
+            const scale=document.getElementById('arenaCabinScale');
+            if(scale){
+                const items=[['iso','autoBadge-iso'],['smash','autoBadge-smash'],['1v1','autoBadge-1v1']].map(([mode,id])=>`<span data-active="${activeMode===mode}">${escapeHTML((document.getElementById(id)?.textContent||'').replace(/^[^\p{L}\p{N}]+/u,'').trim())}</span>`).join('');
+                if(scale.dataset.html!==items){scale.innerHTML=items;scale.dataset.html=items;}
+            }
+        }
+        function applyArenaCabin(){
+            const active=arenaCabinEligible();
+            arenaCabin.active=active;
+            document.documentElement.classList.toggle('arena-cabin',active);
+            document.documentElement.classList.toggle('arena-cabin-collapsed',active&&arenaCabin.collapsed);
+            if(!active){ // Modo OBS and narrow windows get the original controls back untouched.
+                if(arenaCabin.lastActive===true){arenaCabin.lastActive=false;refreshArenaWorkspaceLabels();refreshArenaSettingsNavigation();}
+                for(const id of ['arenaDualRematchBtn','arenaDualLobbyBtn'])document.getElementById(id)?.removeAttribute('hidden');
+                const top=document.getElementById('arenaCabinTopFight');if(top)top.hidden=true;
+                return;
+            }
+            if(arenaWorkspace.mode!=='preparation')return;
+            const host=document.getElementById('arenaDockLeft'),toolbar=document.getElementById('arenaHeaderActions');
+            const center=document.getElementById('arenaTestCenter');if(center&&center.parentElement!==host)host.prepend(center);
+            const match=document.getElementById('arenaCabinMatch');if(match.parentElement!==host)host.prepend(match);
+            for(const id of ['arenaDualRematchBtn','arenaDualLobbyBtn']){const b=document.getElementById(id);if(b&&b.parentElement!==toolbar)toolbar.appendChild(b);}
+            const testPanels=['arenaPanelPowers','arenaPanelSocial','arenaPanelPlayers','arenaPanelScenarios','arenaPanelSimulation'];
+            if(!testPanels.includes(arenaCabin.test))arenaCabin.test='arenaPanelSocial';
+            for(const panel of arenaWorkspace.panels){
+                if(panel.parentElement!==host)host.appendChild(panel);
+                const show=arenaCabin.rail==='chat'?panel.id==='arenaPanelChat':arenaCabin.rail==='tiktok'?panel.id==='arenaPanelBridge':arenaCabin.rail==='tests'?panel.id===arenaCabin.test:false;
+                panel.hidden=!show;if(show)panel.open=true;
+            }
+            match.hidden=arenaCabin.rail!=='match';
+            if(center)center.hidden=arenaCabin.rail!=='tests';
+            document.querySelectorAll('#arenaRail [data-cabin]').forEach(b=>b.setAttribute('aria-pressed',String(!arenaCabin.collapsed&&b.dataset.cabin===arenaCabin.rail)));
+            document.querySelectorAll('#arenaTestCenterNav [data-workspace-reveal]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.workspaceReveal===arenaCabin.test)));
+            document.querySelectorAll('#arenaViewBar [data-cabin-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cabinView===monitorFocus)));
+            if(arenaCabin.lastActive!==true){arenaCabin.lastActive=true;refreshArenaWorkspaceLabels();}
+            relabelArenaCabin();refreshArenaCabinRound();refreshArenaSettingsNavigation();refitArenaWorkspace();
+        }
+        function selectArenaCabinRail(name){
+            if(arenaCabin.rail===name&&!arenaCabin.collapsed)arenaCabin.collapsed=true;
+            else {arenaCabin.rail=name;arenaCabin.collapsed=false;}
+            if(isSettingsOpen)toggleSettingsModal(false);
+            saveArenaCabin();applyArenaCabin();
+        }
+        function arenaCabinReveal(id){
+            if(!arenaCabin.active)return false;
+            if(id==='arenaPanelChat')arenaCabin.rail='chat';
+            else if(id==='arenaPanelBridge')arenaCabin.rail='tiktok';
+            else {arenaCabin.rail='tests';arenaCabin.test=id;}
+            arenaCabin.collapsed=false;saveArenaCabin();applyArenaCabin();return true;
+        }
+        function installArenaCabin(){
+            if(arenaCabin.installed||document.querySelector('meta[name="arena-portable-version"]'))return;
+            arenaCabin.installed=true;
+            try{const saved=JSON.parse(localStorage.getItem(ARENA_CABIN_KEY)||'null');if(saved){
+                if(['match','chat','tests','tiktok'].includes(saved.rail))arenaCabin.rail=saved.rail;
+                if(typeof saved.test==='string')arenaCabin.test=saved.test;
+                arenaCabin.collapsed=saved.collapsed===true;
+                if(['dual','16:9','9:16'].includes(saved.view))arenaCabin.view=saved.view;}}catch(_){}
+            const toolbar=document.getElementById('arenaHeaderActions');
+            const fight=document.createElement('button');fight.type='button';fight.id='arenaCabinTopFight';fight.className='arena-cabin-top';
+            fight.addEventListener('click',()=>{if(gameState==='LOBBY')startCombatFromLobby();});toolbar.prepend(fight);
+            document.querySelectorAll('#arenaRail [data-cabin]').forEach(b=>b.addEventListener('click',()=>selectArenaCabinRail(b.dataset.cabin)));
+            document.querySelectorAll('#arenaViewBar [data-cabin-view]').forEach(b=>b.addEventListener('click',()=>{arenaCabin.view=b.dataset.cabinView;saveArenaCabin();setMonitorFocus(arenaCabin.view);applyArenaCabin();}));
+            document.querySelectorAll('#arenaViewBar [data-cabin-full]').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.cabinFull==='16'?'btnFullscreen16':'btnFullscreen9')?.click()));
+            document.getElementById('arenaCabinFight').addEventListener('click',()=>{if(gameState==='LOBBY')startCombatFromLobby();});
+            document.getElementById('arenaCabinRematch').addEventListener('click',()=>document.getElementById('arenaDualRematchBtn')?.click());
+            document.getElementById('arenaCabinLobby').addEventListener('click',()=>document.getElementById('arenaDualLobbyBtn')?.click());
+            document.getElementById('arenaCabinNew').addEventListener('click',()=>document.getElementById('arenaDesktopNewMatch')?.click());
+            document.getElementById('arenaCabinEditRules').addEventListener('click',()=>{toggleSettingsModal(true);document.querySelector('[data-settings-tab="match"]')?.click();});
+            const rules=document.getElementById('arenaCabinRules');
+            rules.innerHTML=[['3_lives','heart','lives'],['timed','match','timed'],['free','players','free']].map(([mode,icon,key])=>`<button type="button" data-rule="${mode}" aria-pressed="false">${arenaCabinIcon(icon)}<span data-cabin-label="${key}">${arenaCabinText(key)}</span></button>`).join('');
+            rules.querySelectorAll('[data-rule]').forEach(b=>b.addEventListener('click',()=>{setRejoinRuleMode(b.dataset.rule);refreshArenaCabinRound();}));
+            // Test-center shortcuts get line icons instead of emoji.
+            const testIcons={arenaPanelPowers:'power',arenaPanelSocial:'heart',arenaPanelPlayers:'players',arenaPanelScenarios:'arena',arenaPanelSimulation:'bot',arenaPanelBridge:'live'};
+            document.querySelectorAll('#arenaTestCenterNav [data-workspace-reveal]').forEach(b=>{const text=b.textContent.replace(/^[^\p{L}\p{N}]+/u,'').trim();b.innerHTML=`${arenaCabinIcon(testIcons[b.dataset.workspaceReveal]||'tests')}<span>${escapeHTML(text)}</span>`;});
+            const centerTitle=document.querySelector('#arenaTestCenter>strong');
+            if(centerTitle){centerTitle.dataset.cabinLabel='tests';centerTitle.textContent=arenaCabinText('tests');}
+            window.matchMedia('(min-width:768px)').addEventListener('change',applyArenaCabin);
+            document.addEventListener('fullscreenchange',()=>requestAnimationFrame(applyArenaCabin));
+            setInterval(refreshArenaCabinRound,500);
+            if(arenaCabinEligible()&&document.fullscreenElement==null)setMonitorFocus(arenaCabin.view);
+            applyArenaCabin();
         }
         function installArenaOperatorToolbar() {
             installArenaWorkspace();
@@ -8073,7 +8250,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.46.0',
+            version: '0.47.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

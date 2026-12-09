@@ -16,7 +16,7 @@ try{
    gameState='LOBBY';document.getElementById('targetFighterSelect').value='random';applyPlayerCountPreset(count);startCombatFromLobby();
    soundEnabled=false;autoAttackEnabled=false;countdownsEnabled=false;chatRetention=400;
    fighters.forEach((f,i)=>{f.hp=f.maxHp=100000;f.x=400+(i%8)*12;f.y=300+Math.floor(i/8);f.z=0;f.vx=f.vy=f.vz=0;f.fallDrop=0;f.attackCooldown=f.aiSpecialCooldown=100000;});
-   updateTargetSelectDropdown();refreshArenaRuntimeControls();document.getElementById('arenaPanelPowers').open=true;
+   updateTargetSelectDropdown();refreshArenaRuntimeControls();revealArenaWorkspacePanel('arenaPanelPowers');
   };
   window.finishTrainingPower=()=>{for(let step=0;step<75;step++)updatePhysicsAndAI();refreshArenaTargetPanel();};
   trainingFixture();

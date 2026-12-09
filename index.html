@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v0.46 — TikTok LIVE</title>
+    <title>Arena Live v0.47 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=0.46">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=0.47">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Google Fonts: Inter & Orbitron for Arcade/Esports HUD -->
@@ -1303,6 +1303,124 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
  html:not(.arena-mobile-offline) #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#arenaDualTestsToggle,#arenaFullscreenMenuBtn,#arenaViewMenuBtn,#arenaDualChatToggleBtn)::before{content:none!important}
 }
 #arenaOperatorPopover .arena-obs-cta{background:linear-gradient(90deg,#ff4f93,#ffd23f)!important;color:#1a0718!important;border:2px solid #0b0a14!important;font-weight:800}
+
+/* ===== v0.47 Cabina: rail + one panel + both previews. Desktop preparation only;
+   Modo OBS (fullscreen #broadcastStageSection) and the phone keep their own layouts. ===== */
+.ai{width:17px;height:17px;flex:0 0 auto;display:inline-block;vertical-align:-3px}
+.arena-cabin-only{display:none!important}
+html.arena-cabin .arena-cabin-only:not([hidden]){display:flex!important}
+html.arena-cabin body>main#arenaWorkspace{grid-template-columns:64px var(--arena-cabin-width,340px) minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;gap:8px 10px!important}
+html.arena-cabin.arena-cabin-collapsed body>main#arenaWorkspace{grid-template-columns:64px 0 minmax(0,1fr)!important;column-gap:0!important}
+html.arena-cabin.arena-cabin-collapsed #arenaDockLeft{visibility:hidden}
+html.arena-cabin #arenaRail{grid-column:1;grid-row:1/3;flex-direction:column;gap:6px;padding:4px 0}
+html.arena-cabin #arenaRail button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:64px;min-height:58px;padding:6px 2px;border:1px solid transparent;border-radius:12px;background:transparent;color:#b9b2d8;font:700 10.5px/1.1 Inter,system-ui,sans-serif;cursor:pointer}
+html.arena-cabin #arenaRail button .ai{width:22px;height:22px}
+html.arena-cabin #arenaRail button:hover{background:#1d1838;color:#fff}
+html.arena-cabin #arenaRail button[aria-pressed="true"]{background:#2a2050;border-color:#ffd23f;color:#ffe9a8;box-shadow:inset 3px 0 0 #ffd23f}
+html.arena-cabin #arenaDockLeft{grid-column:2!important;grid-row:1/3!important;gap:8px;padding:0 2px 8px}
+html.arena-cabin #arenaDockRight,html.arena-cabin #arenaDockBottom,html.arena-cabin #arenaLeftResizer,html.arena-cabin #arenaRightResizer{display:none!important}
+html.arena-cabin #arenaViewBar{grid-column:3;grid-row:1;align-items:center;gap:8px;min-height:36px}
+html.arena-cabin #arenaWorkspace>#broadcastStageSection:not(:fullscreen){grid-column:3!important;grid-row:2!important}
+html.arena-cabin .arena-seg{display:inline-flex;padding:3px;gap:2px;border:1px solid #3b2f6b;border-radius:10px;background:#120e26}
+html.arena-cabin #arenaViewBar button{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 11px;border:1px solid transparent;border-radius:8px;background:transparent;color:#cfc8ee;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
+html.arena-cabin #arenaViewBar>button{border-color:#3b2f6b;background:#16122c}
+html.arena-cabin #arenaViewBar button:hover{color:#fff;border-color:#6c5bb0}
+html.arena-cabin #arenaViewBar button[aria-pressed="true"]{background:#ffd23f;color:#1a0f00}
+html.arena-cabin .arena-viewbar-gap{flex:1}
+html.arena-cabin .arena-viewbar-label{font:700 11px Inter,system-ui,sans-serif;color:#8f87b8;text-transform:uppercase;letter-spacing:.08em}
+/* Panels: no docking chrome, one open panel filling the column. */
+html.arena-cabin #arenaDockLeft .arena-work-panel{margin:0;border-radius:12px}
+html.arena-cabin #arenaDockLeft .arena-work-panel>summary{pointer-events:none;cursor:default}
+html.arena-cabin #arenaDockLeft .arena-panel-title{display:inline-flex;align-items:center;gap:8px;font:400 19px/1 Bangers,Impact,sans-serif!important;letter-spacing:.05em;color:#ffd23f!important}
+html.arena-cabin #arenaDockLeft .arena-panel-title .ai{width:18px;height:18px}
+html.arena-cabin #arenaDockLeft .arena-work-panel>summary::before,html.arena-cabin #arenaDockLeft .arena-panel-drag,html.arena-cabin #arenaDockLeft .arena-panel-dock{display:none!important}
+html.arena-cabin #arenaDockLeft .arena-work-panel[open]{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+html.arena-cabin #arenaDockLeft .arena-work-panel[open]>.arena-panel-body{flex:1 1 auto;min-height:0;overflow:auto;height:auto!important}
+html.arena-cabin #arenaDockLeft #arenaTestCenter{order:-1;flex-direction:column;gap:8px;padding:10px;border:1px solid #3b2f6b;border-radius:12px;background:#16122c}
+html.arena-cabin #arenaTestCenter>strong{font:400 18px/1 Bangers,Impact,sans-serif;letter-spacing:.05em;color:#ffd23f}
+html.arena-cabin #arenaTestCenterNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+html.arena-cabin #arenaTestCenterNav button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;padding:6px 2px;border:1px solid #3b2f6b;border-radius:10px;background:#1d1838;color:#d9d2f5;font:700 11px Inter,system-ui,sans-serif}
+html.arena-cabin #arenaTestCenterNav button[aria-pressed="true"]{border-color:#ffd23f;background:#3a2a0c;color:#ffe9a8}
+html.arena-cabin #arenaTestCenterNav button[data-workspace-reveal="arenaPanelBridge"]{display:none}
+html.arena-cabin #arenaTestCenter>small{color:#8f87b8;font-size:11px}
+/* Ronda card */
+html.arena-cabin .arena-cabin-card{flex-direction:column;gap:8px;padding:12px;border:1px solid #3b2f6b;border-radius:12px;background:#16122c}
+.arena-cabin-card h2{display:flex;align-items:center;gap:8px;margin:0;font:400 22px/1 Bangers,Impact,sans-serif;letter-spacing:.05em;color:#ffd23f}
+.arena-cabin-card h3{margin:8px 0 0;font:800 11px Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:#8f87b8}
+.arena-cabin-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.arena-cabin-actions button,.arena-cabin-link{display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 10px;border:1px solid #4b3d8a;border-radius:10px;background:#231c47;color:#f1ecff;font:700 13px Inter,system-ui,sans-serif;cursor:pointer}
+.arena-cabin-actions button:hover,.arena-cabin-link:hover{border-color:#ffd23f}
+.arena-cabin-actions button:disabled{opacity:.4;cursor:not-allowed}
+.arena-cabin-actions #arenaCabinNew{grid-column:1/-1}
+.arena-cabin-actions .arena-cabin-primary{grid-column:1/-1;min-height:48px;border:2px solid #0b0a14;background:linear-gradient(90deg,#ff4f93,#ffd23f);color:#1a0718;font:400 22px/1 Bangers,Impact,sans-serif;letter-spacing:.06em}
+.arena-cabin-note{margin:0;color:#8f87b8;font-size:11.5px}
+.arena-cabin-rules{display:flex;flex-wrap:wrap;gap:6px}
+.arena-cabin-rules span,.arena-cabin-scale span{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid #3b2f6b;border-radius:999px;background:#120e26;color:#e3ddfb;font:700 12px Inter,system-ui,sans-serif}
+.arena-cabin-scale{display:flex;flex-wrap:wrap;gap:6px}
+.arena-cabin-rules button{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid #3b2f6b;border-radius:999px;background:#120e26;color:#e3ddfb;font:700 12.5px Inter,system-ui,sans-serif;cursor:pointer}
+.arena-cabin-rules button:hover{border-color:#6c5bb0}
+.arena-cabin-rules button[aria-pressed="true"]{border-color:#ffd23f;background:#3a2a0c;color:#ffe9a8}
+.arena-cabin-scale span[data-active="true"]{border-color:#ffd23f;color:#ffe9a8;background:#3a2a0c}
+/* Top bar: fewer, labelled controls. Duplicates move to the rail and the view bar. */
+html.arena-cabin #arenaHeaderActions :is(#arenaViewMenuBtn,#arenaFullscreenMenuBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn,.arena-desktop-quick:not(#arenaDesktopProtaBtn)),
+html.arena-cabin #arenaHeaderActions .arena-toolbar-separator,
+html.arena-cabin header .hidden.md\:flex{display:none!important}
+html.arena-cabin #arenaHeaderActions :is(#arenaCabinTopFight,#arenaDualRematchBtn,#arenaDualLobbyBtn,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn):not([hidden]){
+ display:inline-flex!important;max-width:none!important;flex:0 0 auto!important;place-items:initial!important;align-items:center;gap:6px;width:auto!important;min-width:0!important;height:35px!important;padding:0 12px!important;border-radius:10px!important;font:700 12.5px/1 Inter,system-ui,sans-serif!important;white-space:nowrap}
+html.arena-cabin #arenaHeaderActions :is(#arenaCabinTopFight,#arenaDualRematchBtn,#arenaDualLobbyBtn,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn)::before{content:none!important}
+html.arena-cabin #arenaHeaderActions #arenaCabinTopFight{order:-6;border:2px solid #0b0a14!important;background:linear-gradient(90deg,#ff4f93,#ffd23f)!important;color:#1a0718!important;font:400 17px/1 Bangers,Impact,sans-serif!important;letter-spacing:.06em}
+html.arena-cabin #arenaHeaderActions #arenaDesktopProtaBtn{padding:0 9px!important}
+html.arena-cabin #arenaHeaderActions .ai{width:16px;height:16px}
+html.arena-cabin #arenaHeaderActions .al{display:inline-block;line-height:1;padding-top:1px}
+html.arena-cabin #arenaHeaderActions [hidden]{display:none!important}
+html.arena-cabin #arenaHeaderActions #arenaDualRematchBtn{order:-5}
+html.arena-cabin #arenaHeaderActions #arenaDualLobbyBtn{order:-4}
+html.arena-cabin #arenaHeaderActions #btnStreamerJoin{order:-3;margin-left:10px}
+html.arena-cabin #arenaHeaderActions #arenaDesktopProtaBtn{order:-2;margin-right:10px}
+html.arena-cabin #arenaHeaderActions #arenaDualPauseBtn{order:1}
+html.arena-cabin #arenaHeaderActions #arenaDualSettingsBtn{order:2}
+html.arena-cabin #arenaHeaderActions #btnQuickSound{order:3}
+html.arena-cabin #arenaHeaderActions #arenaDualTikTokConnectBtn{order:4}
+html.arena-cabin #arenaHeaderActions #btnFullscreenDual{order:5;margin-left:10px}
+html.arena-cabin #arenaHeaderActions{gap:6px!important}
+
+/* Cabina settings: one scrolling page with a sticky index on the left. */
+html.arena-cabin body:not(:has(#broadcastStageSection:fullscreen)) #settingsPauseModal{width:min(760px,48vw)!important}
+html.arena-cabin body:has(#settingsPauseModal:not(.hidden)):not(:has(#broadcastStageSection:fullscreen)) #arenaWorkspace{width:calc(100% - min(760px,48vw))!important}
+html.arena-cabin #settingsPanelsScroll{display:grid!important;grid-template-columns:168px minmax(0,1fr);column-gap:14px;align-items:start;scroll-behavior:auto}
+html.arena-cabin #arenaSettingsNav{grid-column:1;grid-row:1/50;position:sticky;top:0;display:flex;flex-direction:column;gap:8px;padding:0!important;background:none!important;border:0!important}
+html.arena-cabin #arenaSettingsTabs{display:flex!important;flex-direction:column;gap:3px}
+html.arena-cabin #arenaSettingsTabs [data-settings-tab]{display:flex!important;align-items:center;justify-content:flex-start!important;gap:9px;min-height:36px;padding:0 10px!important;border:1px solid transparent!important;border-radius:9px!important;background:transparent!important;color:#cfc8ee!important;font:700 13px Inter,system-ui,sans-serif!important;text-align:left;white-space:nowrap}
+html.arena-cabin #arenaSettingsTabs [data-settings-tab]:hover{background:#1d1838!important;color:#fff!important}
+html.arena-cabin #arenaSettingsTabs [data-settings-tab][aria-selected="true"]{background:#2a2050!important;border-color:#ffd23f!important;color:#ffe9a8!important;box-shadow:inset 3px 0 0 #ffd23f}
+html.arena-cabin #arenaSettingsSearch{width:100%}
+html.arena-cabin #settingsGeneralPanel{grid-column:2}
+html.arena-cabin #settingsGeneralPanel{display:flex!important;flex-direction:column}
+html.arena-cabin #settingsGeneralPanel>[data-settings-category="match"]{order:1}
+html.arena-cabin #settingsGeneralPanel>[data-settings-category="combat"]{order:2}
+html.arena-cabin #settingsGeneralPanel>[data-settings-category="classes"]{order:3}
+html.arena-cabin #settingsGeneralPanel>[data-settings-category="audience"]{order:4}
+html.arena-cabin #settingsGeneralPanel>[data-settings-category="broadcast"]{order:5}
+html.arena-cabin #settingsGeneralPanel>[data-settings-category="audio"]{order:6}
+html.arena-cabin #settingsGeneralPanel>[data-settings-category="controls"]{order:7}
+html.arena-cabin #settingsGeneralPanel>[data-settings-category="system"]{order:8}
+
+html.arena-cabin #settingsGeneralPanel>.arena-settings-section{margin:0 0 14px;contain:layout paint style}
+html.arena-cabin #settingsGeneralPanel>.arena-settings-section>summary{pointer-events:none;list-style:none;padding:10px 0 6px!important;border-bottom:1px solid #3b2f6b}
+html.arena-cabin #settingsGeneralPanel>.arena-settings-section>summary::-webkit-details-marker{display:none}
+html.arena-cabin #settingsGeneralPanel>.arena-settings-section>summary::before,html.arena-cabin #settingsGeneralPanel>.arena-settings-section>summary::after{content:none!important;display:none!important}
+html.arena-cabin #settingsGeneralPanel>.arena-settings-section>summary h3{font:400 22px/1 Bangers,Impact,sans-serif!important;letter-spacing:.05em;color:#ffd23f!important}
+
+/* Narrower screens: secondary toolbar buttons keep their icon (name in the tooltip);
+   Modo OBS and ¡A pelear! always keep their words. */
+@media (max-width:1679px){
+ html.arena-cabin #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualRematchBtn,#arenaDualLobbyBtn) .al{display:none}
+ html.arena-cabin #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualRematchBtn,#arenaDualLobbyBtn){padding:0 10px!important}
+}
+@media (max-width:1439px){
+ html.arena-cabin #arenaTopStats{display:none!important}
+ html.arena-cabin #arenaHeaderActions #arenaDesktopProtaBtn .al{max-width:72px;overflow:hidden;text-overflow:ellipsis}
+}
 </style>
 
 
@@ -1323,6 +1441,8 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
 
 </head>
 <body class="min-h-screen flex flex-col bg-[#06080f] text-slate-100">
+<!-- Line icons adapted from Lucide (ISC License, https://lucide.dev). -->
+<svg id="arenaIconSprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="ai-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol><symbol id="ai-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></symbol><symbol id="ai-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></symbol><symbol id="ai-obs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol><symbol id="ai-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol><symbol id="ai-tests" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.5a2 2 0 0 1-.2.9L4.7 20.6a1 1 0 0 0 .9 1.4h12.8a1 1 0 0 0 .9-1.4l-5.1-10.2a2 2 0 0 1-.2-.9V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></symbol><symbol id="ai-fight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/></symbol><symbol id="ai-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.6 3.3a.5.5 0 0 1 .8 0l3 5.6a1 1 0 0 0 1.5.3l4.3-3.7a.5.5 0 0 1 .8.5l-2.8 10.3a1 1 0 0 1-1 .7H5.8a1 1 0 0 1-1-.7L2 6a.5.5 0 0 1 .8-.5l4.3 3.7a1 1 0 0 0 1.5-.3z"/><path d="M5 21h14"/></symbol><symbol id="ai-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6a1.4 1.4 0 0 1-1 .4H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/></symbol><symbol id="ai-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6a1.4 1.4 0 0 1-1 .4H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></symbol><symbol id="ai-live" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></symbol><symbol id="ai-match" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></symbol><symbol id="ai-rematch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.8 9.8 0 0 0-6.7 2.7L3 8"/><path d="M3 3v5h5"/></symbol><symbol id="ai-lobby" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="ai-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.8-1.6l9.9-10.2a.5.5 0 0 1 .9.5l-1.9 6A1 1 0 0 0 13 10h7a1 1 0 0 1 .8 1.6l-9.9 10.2a.5.5 0 0 1-.9-.5l1.9-6A1 1 0 0 0 11 14z"/></symbol><symbol id="ai-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/></symbol><symbol id="ai-players" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></symbol><symbol id="ai-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol><symbol id="ai-arena" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol><symbol id="ai-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol><symbol id="ai-landscape" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/></symbol><symbol id="ai-portrait" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="12" height="20" x="6" y="2" rx="2"/></symbol><symbol id="ai-both" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="13" height="10" x="2" y="7" rx="1.5"/><rect width="6" height="12" x="16" y="6" rx="1.5"/></symbol><symbol id="ai-shuffle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h2a4 4 0 0 0 3.3-1.7l5.4-7.6A4 4 0 0 1 16 7h6"/><path d="M2 6h2a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6a4 4 0 0 1-3.3-1.8l-.4-.5"/></symbol><symbol id="ai-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></symbol><symbol id="ai-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="ai-gamepad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><rect width="20" height="12" x="2" y="6" rx="2"/></symbol><symbol id="ai-gift" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol><symbol id="ai-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol><symbol id="ai-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol></svg>
 
     <!-- ==================== CLEAN MINIMALIST TOP STREAM BAR ==================== -->
     <header class="w-full bg-[#0b0f1c]/95 border-b border-slate-800/80 px-3 py-2 sticky top-0 z-[70] backdrop-blur-md">
@@ -1383,7 +1503,34 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
     <!-- ==================== MAIN WORKSPACE: DUAL SIMULTANEOUS MONITORS + MULTI-CHAT SIMULATOR ==================== -->
     <main id="arenaWorkspace" class="flex-1 max-w-[1920px] w-full mx-auto p-2 sm:p-3 flex flex-col items-stretch justify-start gap-3 overflow-visible">
 
-<aside id="arenaDockLeft" data-empty-label="Arrastra un panel aquí" class="arena-dock" data-dock-zone="left" aria-label="Paneles izquierdos"></aside><aside id="arenaDockRight" data-empty-label="Arrastra un panel aquí" class="arena-dock" data-dock-zone="right" aria-label="Paneles derechos"><nav id="arenaTestCenter" aria-label="Centro de pruebas">
+<nav id="arenaRail" class="arena-cabin-only" aria-label="Paneles" data-no-translate>
+<button type="button" data-cabin="match" aria-pressed="false"><svg class="ai"><use href="#ai-match"/></svg><span data-cabin-label="match">Partida</span></button>
+<button type="button" data-cabin="chat" aria-pressed="false"><svg class="ai"><use href="#ai-chat"/></svg><span data-cabin-label="chat">Chat</span></button>
+<button type="button" data-cabin="tests" aria-pressed="false"><svg class="ai"><use href="#ai-tests"/></svg><span data-cabin-label="tests">Pruebas</span></button>
+<button type="button" data-cabin="tiktok" aria-pressed="false"><svg class="ai"><use href="#ai-live"/></svg><span data-cabin-label="tiktok">TikTok</span></button>
+</nav>
+<div id="arenaViewBar" class="arena-cabin-only" role="toolbar" aria-label="Vista previa" data-no-translate>
+<div class="arena-seg" role="group"><button type="button" data-cabin-view="dual" aria-pressed="false"><svg class="ai"><use href="#ai-both"/></svg><span data-cabin-label="both">Ambas</span></button><button type="button" data-cabin-view="16:9" aria-pressed="false"><svg class="ai"><use href="#ai-landscape"/></svg><span>16:9</span></button><button type="button" data-cabin-view="9:16" aria-pressed="false"><svg class="ai"><use href="#ai-portrait"/></svg><span>9:16</span></button></div>
+<span class="arena-viewbar-gap"></span>
+<span class="arena-viewbar-label" data-cabin-label="full">Pantalla completa</span>
+<button type="button" data-cabin-full="16" title="16:9"><svg class="ai"><use href="#ai-expand"/></svg><span>16:9</span></button><button type="button" data-cabin-full="9" title="9:16"><svg class="ai"><use href="#ai-expand"/></svg><span>9:16</span></button>
+</div>
+<aside id="arenaDockLeft" data-empty-label="Arrastra un panel aquí" class="arena-dock" data-dock-zone="left" aria-label="Paneles izquierdos"><section id="arenaCabinMatch" class="arena-cabin-only arena-cabin-card" aria-labelledby="arenaCabinMatchTitle" data-no-translate hidden>
+<h2 id="arenaCabinMatchTitle"><svg class="ai"><use href="#ai-match"/></svg><span data-cabin-label="round">Ronda</span></h2>
+<div class="arena-cabin-actions">
+<button type="button" id="arenaCabinFight" class="arena-cabin-primary"><svg class="ai"><use href="#ai-fight"/></svg><span data-cabin-label="fight">¡A pelear!</span></button>
+<button type="button" id="arenaCabinRematch"><svg class="ai"><use href="#ai-rematch"/></svg><span data-cabin-label="rematch">Revancha</span></button>
+<button type="button" id="arenaCabinLobby"><svg class="ai"><use href="#ai-lobby"/></svg><span data-cabin-label="lobby">Al lobby</span></button>
+<button type="button" id="arenaCabinNew"><svg class="ai"><use href="#ai-plus"/></svg><span data-cabin-label="newMatch">Partida nueva</span></button>
+</div>
+<p class="arena-cabin-note" data-cabin-label="newMatchNote">Partida nueva borra al campeón anterior.</p>
+<h3 data-cabin-label="rules">Reglas</h3>
+<div id="arenaCabinRules" class="arena-cabin-rules"></div>
+<button type="button" id="arenaCabinEditRules" class="arena-cabin-link"><svg class="ai"><use href="#ai-settings"/></svg><span data-cabin-label="editRules">Cambiar reglas</span></button>
+<h3 data-cabin-label="scale">Modo según jugadores</h3>
+<div id="arenaCabinScale" class="arena-cabin-scale"></div>
+</section>
+</aside><aside id="arenaDockRight" data-empty-label="Arrastra un panel aquí" class="arena-dock" data-dock-zone="right" aria-label="Paneles derechos"><nav id="arenaTestCenter" aria-label="Centro de pruebas">
   <strong>🧪 Pruebas</strong>
   <div id="arenaTestCenterNav">
     <button type="button" data-workspace-reveal="arenaPanelPowers">⚡ Poderes</button>
@@ -2142,18 +2289,18 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.46 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.47 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=0.46"></script>
-    <script src="engine/arena-render.js?v=0.46"></script>
-    <script src="engine/arena-audio.js?v=0.46"></script>
-    <script src="engine/arena-settings.js?v=0.46"></script>
-    <script src="engine/arena-balance-evidence.js?v=0.46"></script>
-    <script src="engine/arena-game.js?v=0.46"></script>
+    <script src="engine/arena-core.js?v=0.47"></script>
+    <script src="engine/arena-render.js?v=0.47"></script>
+    <script src="engine/arena-audio.js?v=0.47"></script>
+    <script src="engine/arena-settings.js?v=0.47"></script>
+    <script src="engine/arena-balance-evidence.js?v=0.47"></script>
+    <script src="engine/arena-game.js?v=0.47"></script>
 </body>
 </html>
 

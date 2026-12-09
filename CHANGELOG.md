@@ -1,3 +1,14 @@
+## v0.47.0 — Cabina (2026-12-09)
+
+- Escritorio reconstruido: barra corta (¡A pelear! / Revancha / Al lobby según la ronda, Prota y su clase, Pausa, Ajustes, Sonido, TikTok, MODO OBS), columna de iconos Partida · Chat · Pruebas · TikTok con un panel a la vez, y las dos vistas juntas con selector «Ambas / 16:9 / 9:16» y pantalla completa de una vista.
+- Nueva tarjeta **Ronda**: empezar, revancha, lobby, partida nueva, reglas de entrada (vidas, tiempo, libre) y modo según jugadores.
+- Pruebas: un solo centro con Poderes, Público, Entrar y K.O., Arenas y Bots; se quitaron los menús repetidos de la barra.
+- Ajustes en una página con índice fijo a la izquierda; el índice sigue la sección visible.
+- Iconos de línea propios (SVG, basados en Lucide, licencia ISC) en barra, columna, pruebas, paneles y Ajustes.
+- Se sustituye el acoplado y arrastre de paneles por la columna de iconos.
+- Modo OBS sin cambios: `test/obs-geometry-browser.mjs` compara las capturas en Stream con 0.44 en seis resoluciones; los estados de preparación tienen un fixture nuevo.
+- Véase [la entrega](docs/RELEASE-0.47-CABINA.md).
+
 ## v0.46.0 — Menús y textos arcade (2026-12-09)
 
 - Modo OBS (pantalla doble 16:9 + 9:16) es ahora el botón grande con nombre de la barra. El menú «⛶ Una vista» (antes «Pantalla») lo ofrece arriba y deja claro que sus otros botones muestran **una sola** captura; la calibración (formato y ajuste fino) se ve en Modo OBS.

@@ -135,8 +135,8 @@ export async function buildMobile(output) {
     // The mobile profile is packaging and rendering only; world coordinates,
     // physics, damage, class rules and commands are copied byte for byte.
     html=html.replaceAll('(max-width:767px)','(max-width:1023px)');
-    html=replaceOnce(html,"return window.matchMedia && window.matchMedia('(max-width:1023px)').matches ? '9:16' : '16:9';",
-        "return window.matchMedia('(orientation:portrait)').matches ? '9:16' : '16:9';");
+    html=replaceOnce(html,"if (window.matchMedia && window.matchMedia('(max-width:1023px)').matches) return '9:16';",
+        "if (window.matchMedia('(orientation:portrait)').matches) return '9:16';");
     html=replaceOnce(html,"arenaRuntime=ArenaCore.normalizeRuntime(saved);}",
         "arenaRuntime=ArenaCore.normalizeRuntime(saved);arenaMobileRuntimeDefaults(saved);}");
     html=replaceOnce(html,'        function gameLoop(timestamp){',

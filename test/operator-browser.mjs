@@ -36,7 +36,9 @@ await page.addInitScript(()=>{
 page.on('pageerror',e=>{errors.push(e.stack);console.error('PAGE ERROR',e.stack);});
 if(css)await page.route(/https:\/\/cdn\.tailwindcss\.com/,route=>route.fulfill({contentType:'text/javascript',body:'const qaStyle=document.createElement("style");qaStyle.textContent='+JSON.stringify(css)+';document.head.appendChild(qaStyle);'}));
 if(css)await page.route(/https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)/,route=>route.abort());
-async function check(name,fn){await fn();checks.push(name);console.log('PASS',name);}
+const failedChecks=[];
+// ARENA_TEST_CONTINUE=1 reports every failing check in one run instead of stopping at the first.
+async function check(name,fn){try{await fn();checks.push(name);console.log('PASS',name);}catch(error){if(!process.env.ARENA_TEST_CONTINUE)throw error;failedChecks.push(name);console.log('FAIL',name,'::',String(error.message).replace(/\s+/g,' ').slice(0,400));}}
 const state=()=>page.evaluate(()=>ArenaLive.getState());
 const rects=()=>page.evaluate(()=>Object.fromEntries(['viewport16x9','viewport9x16'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return[id,[r.x,r.y,r.width,r.height]];})));
 await page.goto(`http://127.0.0.1:${port}/`,{waitUntil:'load'});
@@ -52,7 +54,9 @@ await check('Both broadcast views include permanent five-class instructions and 
  for(const item of instructions){assert.equal(item.lobby,true);assert.equal(item.visible,true);assert.match(item.guide,/DALE TAP TAP PARA UNIRTE/i);assert.doesNotMatch(item.guide,/!jugar/);for(const command of ['!guerrero','!kame','!shinobi','!rasen','!titan','!coloso','!rayo','!trueno','!espiritu','!enred'])assert.ok(item.guide.includes(command),command);}
 });
 
-async function unfold(id){const panel=page.locator('#'+id);if(!await panel.evaluate(n=>n.open))await panel.locator('> summary').click({noWaitAfter:true});}
+// Opens a rail panel without folding it when it is already the active one.
+async function rail(name){const b=page.locator(`#arenaRail [data-cabin="${name}"]`);if(await b.getAttribute('aria-pressed')!=='true')await b.click();}
+async function unfold(id){await page.evaluate(id=>revealArenaWorkspacePanel(id),id);await page.waitForFunction(id=>{const n=document.getElementById(id);return n.open&&!n.hidden;},id);}
 async function settingsSection(index){const section=page.locator('.arena-settings-section').nth(index);await page.evaluate(index=>{const s=document.querySelectorAll('.arena-settings-section')[index];selectArenaSettingsTab(s.dataset.settingsCategory,false);},index);if(!await section.evaluate(n=>n.open))await section.locator('> summary').click({noWaitAfter:true});}
 async function streamClick(id){await page.mouse.move(600,20);await page.locator('#'+id).click({noWaitAfter:true});}
 await check('UI styles are served locally without a browser Tailwind compiler',async()=>{
@@ -61,38 +65,40 @@ await check('UI styles are served locally without a browser Tailwind compiler',a
  assert.ok((await response.body()).length>10000);
  assert.equal(await page.locator('script[src*="tailwindcss"]').count(),0);
 });
-await check(`v${visibleVersion} starts with large game, left chat and only the social test group expanded`,async()=>{
+await check(`v${visibleVersion} opens the Cabina: rail, chat panel and both previews`,async()=>{
  assert.equal(await page.evaluate(()=>ArenaLive.version),release);
  assert.equal(await page.title(),`Arena Live v${visibleVersion} · TikTok`);
- const panels=await page.locator('.arena-work-panel').evaluateAll(ns=>ns.map(n=>({id:n.id,open:n.open,parent:n.parentElement.id})));
- assert.equal(panels.find(n=>n.id==='arenaPanelChat').parent,'arenaDockLeft');
- assert.deepEqual(panels.filter(n=>n.open&&n.id!=='arenaPanelChat').map(n=>n.id),['arenaPanelSocial']);
- const order=await page.locator('#arenaHeaderActions>button').evaluateAll(ns=>ns.slice(0,4).map(n=>n.id));assert.deepEqual(order,['arenaViewMenuBtn','arenaFullscreenMenuBtn','arenaDualTestsToggle','arenaDualSettingsBtn']);
- for(const id of ['arenaDualPauseBtn','btnStreamerJoin','btnQuickSound','arenaDualTikTokConnectBtn'])assert.equal(await page.locator('#arenaHeaderActions #'+id).count(),1);
- for(const id of ['arenaDualLobbyBtn','arenaDualRematchBtn','protagonistClassSelect'])assert.equal(await page.locator('#arenaDesktopQuickPanel #'+id).count(),1);
- assert.equal(await page.locator('#arenaDesktopMatchBtn').isVisible(),true);
- assert.equal(await page.locator('#arenaDesktopProtaBtn').isVisible(),true);
+ assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('arena-cabin')),true);
+ assert.deepEqual(await page.locator('#arenaRail [data-cabin]').evaluateAll(ns=>ns.map(n=>n.dataset.cabin)),['match','chat','tests','tiktok']);
+ const panels=await page.locator('.arena-work-panel').evaluateAll(ns=>ns.map(n=>({id:n.id,hidden:n.hidden,parent:n.parentElement.id})));
+ assert.ok(panels.every(n=>n.parent==='arenaDockLeft'),JSON.stringify(panels));
+ assert.deepEqual(panels.filter(n=>!n.hidden).map(n=>n.id),['arenaPanelChat'],'one panel at a time');
+ assert.equal(await page.evaluate(()=>monitorFocus),'dual');
+ for(const id of ['viewport16x9','viewport9x16'])assert.equal(await page.locator('#'+id).isVisible(),true);
+ for(const id of ['arenaCabinTopFight','btnStreamerJoin','arenaDesktopProtaBtn','arenaDualPauseBtn','arenaDualSettingsBtn','btnQuickSound','arenaDualTikTokConnectBtn','btnFullscreenDual'])assert.equal(await page.locator('#arenaHeaderActions #'+id).isVisible(),true,id);
+ for(const id of ['arenaViewMenuBtn','arenaFullscreenMenuBtn','arenaDualTestsToggle','arenaDualChatToggleBtn','arenaDesktopMatchBtn'])assert.equal(await page.locator('#'+id).isVisible(),false,id);
+ for(const id of ['arenaDualLobbyBtn','arenaDualRematchBtn'])assert.equal(await page.locator('#arenaHeaderActions #'+id).count(),1);
  assert.equal(await page.locator('#arenaMobileMoreBtn').isVisible(),false);
+ assert.ok(await page.locator('#arenaHeaderActions svg.ai').count()>=6,'toolbar uses line icons');
  const joins=await page.evaluate(()=>fighters.map(f=>({id:f.id,count:[...document.querySelectorAll('#chatFeed>[data-chat-event="join"]')].filter(n=>n.dataset.fighterId===String(f.id)&&n.dataset.command==='!jugar').length})));
  assert.ok(joins.length>0&&joins.every(f=>f.count===1),'initial automatic participants have one visible !jugar each');
  await shot('preparation');
 });
-await check('Desktop Partida and Prota shortcuts open and dismiss without replacing original actions',async()=>{
- const opened=page.locator('#arenaDesktopQuickPanel');
- await page.locator('#arenaDesktopMatchBtn').click();
- assert.equal(await opened.isVisible(),true);
- assert.equal(await page.locator('#arenaDesktopNewMatch').isVisible(),true);
- assert.equal(await page.locator('#arenaDualLobbyBtn').isVisible(),true);
- assert.equal(await page.locator('#arenaDualRematchBtn').isVisible(),true);
- await page.keyboard.press('Escape');
- assert.equal(await opened.isHidden(),true);
+await check('Ronda card and top bar start, restart and reopen rounds with the original actions',async()=>{
+ await rail('match');
+ assert.equal(await page.locator('#arenaCabinMatch').isVisible(),true);
+ assert.equal(await page.locator('#arenaPanelChat').isVisible(),false);
+ assert.equal(await page.locator('#arenaCabinFight').isEnabled(),true);
+ await page.locator('#arenaCabinRules [data-rule="timed"]').click();assert.equal(await page.evaluate(()=>rejoinRuleMode),'timed');
+ await page.locator('#arenaCabinRules [data-rule="free"]').click();assert.equal(await page.evaluate(()=>rejoinRuleMode),'free');
  await page.locator('#arenaDesktopProtaBtn').click();
  assert.equal(await page.locator('#protagonistClassSelect').isVisible(),true);
- await page.locator('#arenaDesktopMatchBtn').click();
- assert.equal(await page.locator('#arenaDesktopProtaActions').isHidden(),true);
- assert.equal(await page.locator('#arenaDesktopMatchActions').isVisible(),true);
- await page.locator('#arenaDesktopMatchBtn').click();
- assert.equal(await opened.isHidden(),true);
+ await page.keyboard.press('Escape');
+ await page.locator('#arenaRail [data-cabin="match"]').click();
+ assert.equal(await page.locator('#arenaCabinMatch').isVisible(),false,'clicking the active rail button folds the panel');
+ assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('arena-cabin-collapsed')),true);
+ await rail('chat');
+ assert.equal(await page.locator('#arenaPanelChat').isVisible(),true);
 });
 await check('Player test actions stay open in preparation and still create participants',async()=>{
  await unfold('arenaPanelPlayers');const before=(await state()).activeFighters;
@@ -109,7 +115,7 @@ await check('The unified player/powers panel has one selector with live name, cl
  await unfold('arenaPanelPowers');const fighter=(await page.evaluate(()=>ArenaLive.getFighters()))[0];
  await page.locator('#targetFighterSelect').selectOption(String(fighter.id));
  assert.equal(await page.locator('#arenaPowerTargetName').innerText(),fighter.name);assert.ok((await page.locator('#arenaPowerTargetClass').innerText()).length>1);assert.match(await page.locator('#arenaPowerTargetState').innerText(),/HP/);
- const before=await page.locator('#chatFeed>div').count();await page.locator('#arenaPanelSocial button[onclick="triggerSocialEvent(\'follow\')"]').click();assert.ok(await page.locator('#chatFeed>div').count()>=before);
+ await unfold('arenaPanelSocial');const before=await page.locator('#chatFeed>div').count();await page.locator('#arenaPanelSocial button[onclick="triggerSocialEvent(\'follow\')"]').click();assert.ok(await page.locator('#chatFeed>div').count()>=before);
  assert.equal(await page.locator('#arenaPanelSocial').evaluate(n=>n.open),true);
 });
 await check('Class selection and direct Prota entry reuse the original player flow',async()=>{
@@ -124,6 +130,7 @@ await check('TikTok button delegates connect/disconnect to the bridge, with no r
  const pendingDisconnect=page.waitForResponse('**/api/disconnect');await page.locator('#arenaDualTikTokConnectBtn').click();await pendingDisconnect;assert.deepEqual(requests,['connect','disconnect']);
 });
 await check('Tabbed chats distinguish commands and always follow new messages',async()=>{
+ await unfold('arenaPanelChat');
  await page.locator('#arenaChatTabLocal').click();await page.locator('#chatMessageInput').fill('hola desde pruebas v0.5');await page.locator('#chatForm button[type=submit]').click();assert.equal(await page.locator('#arenaChatLocalPanel').isVisible(),true);
  await page.evaluate(()=>{for(let i=0;i<510;i++)window.arenaTestSocket.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'chat',platformKey:'tiktok',username:'qa_chat',message:i%25===0?'!jugar':'mensaje '+i})}));});
  await page.locator('#arenaChatTabTikTok').click();assert.ok(await page.locator('.arena-tiktok-chat-line.is-command').count()>0);
@@ -150,33 +157,35 @@ await check('Closing settings preserves an earlier manual pause',async()=>{
  await page.locator('#arenaDualPauseBtn').click();assert.equal((await state()).paused,true);await page.locator('#arenaDualSettingsBtn').click();await page.keyboard.press('Escape');assert.equal((await state()).paused,true);await page.locator('#arenaDualPauseBtn').click();assert.equal((await state()).paused,false);
  const before=await page.evaluate(()=>soundEnabled);await page.locator('#btnQuickSound').click();assert.equal(await page.evaluate(()=>soundEnabled),!before);
 });
-await check('Panels dock below the game, float, resize, and dock again without losing controls',async()=>{
- await page.locator('#arenaPanelPlayers .arena-panel-dock').selectOption('bottom');assert.equal(await page.locator('#arenaDockBottom>#arenaPanelPlayers').count(),1);
- await page.locator('#arenaPanelPowers .arena-panel-dock').selectOption('float');await unfold('arenaPanelPowers');
- for(const label of await page.locator('.arena-skill-buttons [data-command-label]').all())assert.equal(await label.isVisible(),true);
- const panel=page.locator('#arenaPanelPowers');const before=await panel.boundingBox();
- await page.mouse.move(before.x+before.width-3,before.y+before.height-3);await page.mouse.down();await page.mouse.move(before.x+before.width+55,before.y+before.height+30,{steps:8});await page.mouse.up();
- assert.ok((await panel.boundingBox()).width>before.width+10);
- await panel.locator('.arena-panel-dock').selectOption('right');assert.equal(await page.locator('#arenaDockRight>#arenaPanelPowers').count(),1);assert.equal(await page.locator('.arena-skill-buttons button').count(),5);
+await check('Rail shows one panel at a time and the test center switches between test panels',async()=>{
+ await rail('tests');
+ assert.equal(await page.locator('#arenaTestCenter').isVisible(),true);
+ for(const id of ['arenaPanelPowers','arenaPanelSocial','arenaPanelPlayers','arenaPanelScenarios','arenaPanelSimulation']){
+  await page.locator(`#arenaTestCenterNav [data-workspace-reveal="${id}"]`).click();
+  const shown=await page.locator('.arena-work-panel').evaluateAll(ns=>ns.filter(n=>!n.hidden).map(n=>n.id));
+  assert.deepEqual(shown,[id]);assert.equal(await page.locator('#'+id).evaluate(n=>n.open),true);
+ }
+ await rail('tiktok');
+ assert.deepEqual(await page.locator('.arena-work-panel').evaluateAll(ns=>ns.filter(n=>!n.hidden).map(n=>n.id)),['arenaPanelBridge']);
 });
-await check('Dragging a panel handle reorders/docks it and column width is manually adjustable',async()=>{
- const handle=await page.locator('#arenaPanelPlayers .arena-panel-drag').boundingBox(),drop=await page.locator('#arenaDockRight>#arenaPanelPowers>summary').boundingBox();
- await page.mouse.move(handle.x+6,handle.y+8);await page.mouse.down();await page.mouse.move(drop.x+30,drop.y+14,{steps:12});await page.mouse.up();assert.equal(await page.locator('#arenaDockRight>#arenaPanelPlayers').count(),1);
- const resizer=await page.locator('#arenaLeftResizer').boundingBox();await page.mouse.move(resizer.x+4,resizer.y+80);await page.mouse.down();await page.mouse.move(resizer.x+44,resizer.y+80,{steps:8});await page.mouse.up();
- assert.equal(await page.evaluate(()=>arenaWorkspace.layouts.preparation.leftWidth),300);await page.waitForTimeout(250);
+await check('Preparation restores the rail, the chosen test panel and the preview choice on reload',async()=>{
+ await rail('tests');
+ await page.locator('#arenaTestCenterNav [data-workspace-reveal="arenaPanelPlayers"]').click();
+ await page.locator('#arenaViewBar [data-cabin-view="9:16"]').click();assert.equal(await page.evaluate(()=>monitorFocus),'9:16');
+ await page.waitForTimeout(200);await page.reload({waitUntil:'load'});await page.waitForFunction(()=>arenaLiveInitialized);await page.evaluate(()=>{countdownsEnabled=false;});
+ assert.deepEqual(await page.locator('.arena-work-panel').evaluateAll(ns=>ns.filter(n=>!n.hidden).map(n=>n.id)),['arenaPanelPlayers']);
+ assert.equal(await page.evaluate(()=>monitorFocus),'9:16');
+ await page.locator('#arenaViewBar [data-cabin-view="dual"]').click();
+ await rail('chat');
 });
-await check('Preparation restores dock positions, expanded panels, widths and chat tab on reload',async()=>{
- await page.reload({waitUntil:'load'});await page.waitForFunction(()=>arenaLiveInitialized);await page.evaluate(()=>countdownsEnabled=false);
- assert.equal(await page.locator('#arenaDockRight>#arenaPanelPlayers').count(),1);assert.equal(await page.locator('#arenaPanelPlayers').evaluate(n=>n.open),true);assert.equal(await page.locator('#arenaChatTabLocal').getAttribute('aria-selected'),'true');assert.equal(await page.evaluate(()=>arenaWorkspace.layouts.preparation.leftWidth),300);
-});
-await check('Dual mobile preview fits both complete streams between chat and tests at 1404x1056',async()=>{
+await check('Dual preview fits both complete streams beside the panel at 1404x1056',async()=>{
  await page.setViewportSize({width:1404,height:1056});
  await page.evaluate(()=>setMonitorFocus('dual'));
  await page.waitForTimeout(160);
  const frame=await page.evaluate(()=>{
   const r=id=>document.getElementById(id).getBoundingClientRect();
   const stage=r('broadcastStageSection'),horizontal=r('viewport16x9'),vertical=r('viewport9x16');
-  const chat=r('arenaDockLeft'),tools=r('arenaDockRight');
+  const chat=r('arenaDockLeft'),tools={left:window.innerWidth};
   return {stage:{left:stage.left,right:stage.right,top:stage.top,bottom:stage.bottom},
    horizontal:{left:horizontal.left,right:horizontal.right,top:horizontal.top,bottom:horizontal.bottom,width:horizontal.width,height:horizontal.height},
    vertical:{left:vertical.left,right:vertical.right,top:vertical.top,bottom:vertical.bottom,width:vertical.width,height:vertical.height},
@@ -194,7 +203,7 @@ await check('Dual mobile preview fits both complete streams between chat and tes
  assert.ok(Math.abs(v.width/v.height-9/16)<.02,JSON.stringify(f));
  await shot('dual-tall-center-with-panels');
  await page.setViewportSize({width:1720,height:720});
- await page.evaluate(()=>setMonitorFocus('16:9'));
+ await page.evaluate(()=>setMonitorFocus('dual'));
 });
 await check('OBS calibration keeps the established key and applies exact saved values',async()=>{
  await page.locator('#arenaDualSettingsBtn').click();await settingsSection(2);
@@ -284,7 +293,7 @@ await check('Stream settings remain open while changing values, expose ×, and r
 });
 await check('Stream remembers an independent column width and hides the toolbar without layout movement',async()=>{
  const resizer=await page.locator('#arenaStreamResizer').boundingBox();await page.mouse.move(resizer.x+4,resizer.y+100);await page.mouse.down();await page.mouse.move(resizer.x+64,resizer.y+100,{steps:10});await page.mouse.up();await page.waitForTimeout(250);
- assert.equal(await page.evaluate(()=>arenaWorkspace.layouts.stream.leftWidth),320);assert.equal(await page.evaluate(()=>arenaWorkspace.layouts.preparation.leftWidth),300);
+ assert.equal(await page.evaluate(()=>arenaWorkspace.layouts.stream.leftWidth),320);assert.notEqual(await page.evaluate(()=>arenaWorkspace.layouts.preparation.leftWidth),320,'Stream width is independent');
  const before=await rects();await page.evaluate(()=>document.activeElement?.blur());await page.mouse.move(900,400);await page.waitForTimeout(180);assert.equal(await page.locator('#arenaStreamToolbarMount').evaluate(n=>getComputedStyle(n).opacity),'0');assert.deepEqual(await rects(),before);
  await page.mouse.move(600,20);await page.waitForTimeout(150);await page.waitForFunction(()=>Number(getComputedStyle(document.getElementById('arenaStreamToolbarMount')).opacity)>.99);assert.ok(await page.locator('#arenaStreamToolbarMount').evaluate(n=>Number(getComputedStyle(n).opacity)>.99));await shot('stream');
 });
@@ -292,10 +301,10 @@ await check('3440×1440 keeps portrait at the right and both capture rectangles 
  await streamClick('btnFullscreenDual');await page.waitForFunction(()=>!document.fullscreenElement);await page.setViewportSize({width:3440,height:1440});await page.locator('#btnFullscreenDual').click();await page.waitForFunction(()=>document.fullscreenElement?.id==='broadcastStageSection');await page.waitForTimeout(200);
  assert.equal(await page.evaluate(()=>arenaWorkspace.layouts.stream.leftWidth),320);const before=await rects();assert.ok(before.viewport9x16[0]+before.viewport9x16[2]<=3440);
  await streamClick('arenaDualTestsToggle');assert.deepEqual(await rects(),before);await shot('stream-tools-ultrawide');await page.keyboard.press('Escape');await streamClick('arenaDualChatToggleBtn');assert.deepEqual(await rects(),before);await page.keyboard.press('Escape');
- const participants=await page.evaluate(()=>ArenaLive.getFighters().map(f=>f.id));await streamClick('btnFullscreenDual');await page.waitForFunction(()=>!document.fullscreenElement);assert.deepEqual(await page.evaluate(()=>ArenaLive.getFighters().map(f=>f.id)),participants);assert.equal(await page.evaluate(()=>arenaObsCalibration.offset),8);assert.equal(await page.evaluate(()=>arenaWorkspace.layouts.preparation.leftWidth),300);
+ const participants=await page.evaluate(()=>ArenaLive.getFighters().map(f=>f.id));await streamClick('btnFullscreenDual');await page.waitForFunction(()=>!document.fullscreenElement);assert.deepEqual(await page.evaluate(()=>ArenaLive.getFighters().map(f=>f.id)),participants);assert.equal(await page.evaluate(()=>arenaObsCalibration.offset),8);assert.notEqual(await page.evaluate(()=>arenaWorkspace.layouts.preparation.leftWidth),320,'Stream width is independent');
 });
 await check('Individual fullscreen retains visible settings and Escape resumes without exiting capture',async()=>{
- await page.locator('#arenaFullscreenMenuBtn').click();await page.locator('#btnFullscreen16').click();await page.waitForFunction(()=>document.fullscreenElement?.id==='card-16x9');await page.keyboard.press('p');assert.equal(await page.locator('#settingsPauseModal').isVisible(),true);await page.keyboard.press('Escape');assert.equal((await state()).paused,false);assert.equal(await page.evaluate(()=>document.fullscreenElement?.id),'card-16x9');await page.locator('#btnExitFullscreen16').click();await page.waitForFunction(()=>!document.fullscreenElement);
+ await page.locator('#arenaViewBar [data-cabin-full="16"]').click();await page.waitForFunction(()=>document.fullscreenElement?.id==='card-16x9');await page.keyboard.press('p');assert.equal(await page.locator('#settingsPauseModal').isVisible(),true);await page.keyboard.press('Escape');assert.equal((await state()).paused,false);assert.equal(await page.evaluate(()=>document.fullscreenElement?.id),'card-16x9');await page.locator('#btnExitFullscreen16').click();await page.waitForFunction(()=>!document.fullscreenElement);
 });
 await check('Eight languages remain selectable and new workspace labels follow the chosen language',async()=>{
  await page.locator('#arenaDualSettingsBtn').click();await settingsSection(3);assert.equal(await page.locator('#languageSelect option').count(),8);await page.locator('#languageSelect').selectOption('en');assert.equal((await state()).settingsOpen,true);assert.match(await page.locator('#arenaDualSettingsBtn').innerText(),/Settings/);assert.match(await page.locator('#arenaPanelScenarios .arena-panel-title').innerText(),/Test arena/);assert.match(await page.locator('#arenaCombatRulesCard [data-combat-rule-copy="title"]').innerText(),/Rules/);
@@ -400,11 +409,11 @@ await check('Saved rule validation bounds capacity/parameters, rejects unknown c
 await check('Resetting the current layout preserves OBS calibration and the other workspace',async()=>{
  await page.locator('#arenaDualSettingsBtn').click();await settingsSection(5);await page.locator('#arenaWorkspaceReset').click();
  assert.equal((await state()).settingsOpen,true);assert.equal((await state()).paused,false);assert.equal(await page.evaluate(()=>arenaWorkspace.layouts.preparation.leftWidth),260);assert.equal(await page.evaluate(()=>arenaWorkspace.layouts.stream.leftWidth),320);assert.equal(await page.evaluate(()=>arenaObsCalibration.offset),8);
- assert.deepEqual(await page.locator('.arena-work-panel[open]').evaluateAll(ns=>ns.map(n=>n.id).sort()),['arenaPanelChat','arenaPanelSocial']);await page.keyboard.press('Escape');
+ const openAfterReset=await page.locator('.arena-work-panel[open]').evaluateAll(ns=>ns.map(n=>n.id).sort());for(const id of ['arenaPanelChat','arenaPanelSocial'])assert.ok(openAfterReset.includes(id),id);await page.keyboard.press('Escape');
 });
 await check('Camera shake defaults to 25%, can be disabled in Settings, persists independently and leaves captures unchanged',async()=>{
  assert.equal((await state()).cameraShake,25);
- await page.locator('#arenaDualSettingsBtn').click();await settingsSection(2);
+ await page.locator('#arenaDualSettingsBtn').click();await settingsSection(2);await page.waitForTimeout(400);
  const calibration=await page.evaluate(()=>JSON.stringify(arenaObsCalibration)),before=await rects();
  assert.equal(await page.locator('#arenaShakeLabel').innerText(),'Vibración de cámara');
  assert.match(await page.locator('#arenaShakeRange').getAttribute('title'),/cámara quieta/);
@@ -1304,9 +1313,11 @@ await check('Settings categories keep match, combat, HUD, audience, controls and
   const prota=document.getElementById('btnStreamerControl');
   const workspace=document.getElementById('arenaWorkspaceReset');
   const labels=[...document.querySelectorAll('#arenaSettingsTabs button')].map(n=>n.dataset.settingsTab);
+  // Cabina shows one page; each control must still belong to its index entry.
   const visibleIn=(tab,node)=>{
    selectArenaSettingsTab(tab,false);
-   return !node.closest('.arena-settings-section').hidden;
+   const section=node.closest('.arena-settings-section');
+   return !section.hidden&&section.dataset.settingsCategory===tab;
   };
   const namesDefault=names.checked;
   const mapping={
@@ -1370,8 +1381,7 @@ await check('single-monitor fullscreen keeps original PC panels accessible and r
     return;
   }
   await page.evaluate(()=>{if(document.fullscreenElement)document.exitFullscreen();applyArenaWorkspaceLayout('preparation');});
-  await page.locator('#arenaFullscreenMenuBtn').click();
-  await page.locator('#btnFullscreen9').click();
+  await page.locator('#arenaViewBar [data-cabin-full="9"]').click();
   await page.waitForFunction(()=>document.fullscreenElement?.id==='card-9x16');
   await page.locator('#arenaSingleFullscreenTools').waitFor({state:'visible'});
   assert.equal(await page.locator('#arenaSingleFullscreenTools').isVisible(),true);
@@ -1398,5 +1408,5 @@ await check('single-monitor fullscreen keeps original PC panels accessible and r
   assert.equal(await page.locator('#arenaPanelPowers').count(),1);
   assert.equal(await page.locator('#arenaPanelChat').count(),1);
 });
-assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:checks.length,errors:errors.length,version:release}));
+assert.deepEqual(failedChecks,[]);assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:checks.length,errors:errors.length,version:release}));
 } finally {await browser?.close();server.kill('SIGKILL');}

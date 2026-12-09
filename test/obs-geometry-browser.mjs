@@ -3,6 +3,7 @@
 // where v0.44 put them. Regenerate the fixture only on purpose:
 //   ARENA_UPDATE_OBS_GEOMETRY=1 node test/obs-geometry-browser.mjs
 // On a platform without a fixture the Stream-mode and no-overlay checks still run.
+// After a preparation redesign: ARENA_UPDATE_OBS_GEOMETRY=prep (fails if Modo OBS moved).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {openTestApp, root} from './browser-test-env.mjs';
@@ -66,7 +67,16 @@ try {
     await app.close();
 }
 
-if (process.env.ARENA_UPDATE_OBS_GEOMETRY === '1') {
+if (process.env.ARENA_UPDATE_OBS_GEOMETRY === 'prep') {
+    // Preparation layouts may be redesigned; Stream (Modo OBS) values are never rewritten here.
+    const expected = JSON.parse(fs.readFileSync(FIXTURE, 'utf8'));
+    for (const key of Object.keys(expected)) {
+        assert.deepEqual(measured[key]?.stream, expected[key].stream, `${key} stream: Modo OBS must not move`);
+        expected[key].layout = measured[key].layout; expected[key].combat = measured[key].combat;
+    }
+    fs.writeFileSync(FIXTURE, JSON.stringify(expected, null, 1) + '\n');
+    console.log('OBS_GEOMETRY_PREPARATION_UPDATED; stream unchanged');
+} else if (process.env.ARENA_UPDATE_OBS_GEOMETRY === '1') {
     fs.mkdirSync(root + 'test/fixtures', {recursive: true});
     fs.writeFileSync(FIXTURE, JSON.stringify(measured, null, 1) + '\n');
     console.log('OBS_GEOMETRY_FIXTURE_WRITTEN', Object.keys(measured).join(' '));
