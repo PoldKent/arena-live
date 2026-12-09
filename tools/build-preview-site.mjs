@@ -4,6 +4,7 @@ import {readFile,writeFile,copyFile,mkdir,rm} from 'node:fs/promises';
 import {resolve,dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {buildMobile} from './build-mobile.mjs';
+import {createHash} from 'node:crypto';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const out=resolve(root,'dist/arena-preview');
@@ -60,6 +61,13 @@ for(const asset of desktopAssets){
 }
 let desktop=await readFile(resolve(root,'index.html'),'utf8');
 if(!desktop.includes('</head>')||!desktop.includes('</body>'))throw Error('Desktop entrypoint changed');
+// GitHub Pages caches files for minutes; a content hash per asset guarantees the page
+// never mixes a new index.html with an older engine or stylesheet.
+for(const asset of desktopAssets){
+    if(asset==='index.html')continue;
+    const hash=createHash('sha256').update(await readFile(resolve(root,asset))).digest('hex').slice(0,10);
+    desktop=desktop.split(`${asset}?v=${version.split('.').slice(0,2).join('.')}`).join(`${asset}?v=${hash}`);
+}
 desktop=desktop.replace('</head>',`<meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="arena-preview" content="pre-release">
 <style id="arena-preview-banner-css">

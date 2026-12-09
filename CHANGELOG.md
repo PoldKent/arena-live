@@ -1,3 +1,11 @@
+## v0.46.0 — Menús y textos arcade (2026-12-09)
+
+- Modo OBS (pantalla doble 16:9 + 9:16) es ahora el botón grande con nombre de la barra. El menú «⛶ Una vista» (antes «Pantalla») lo ofrece arriba y deja claro que sus otros botones muestran **una sola** captura; la calibración (formato y ajuste fino) se ve en Modo OBS.
+- Con espacio (desde 1500 px) la barra muestra nombres: Pausa, Ajustes, Pruebas, Chat, Vista, Una vista. Mismo alto de 35 px, así que nada de lo que recorta OBS se mueve.
+- Unos 130 textos rehechos en tono arcade corto en los 8 idiomas: barra, menús, paneles, Centro de pruebas, Ajustes y carteles de las capturas («¡A UN MENSAJE DE PELEAR!», «⚔ ¡A PELEAR!»).
+- GitHub Pages: cada archivo del motor lleva su propia huella en la dirección, así el navegador nunca mezcla una página nueva con un motor viejo.
+- Véase [la entrega](docs/RELEASE-0.46-MENUS.md).
+
 ## v0.45.0 — Estilo arcade de pelea (2026-12-08)
 
 - Luchadores: contorno de tinta, sombreado plano y caras de videojuego de pelea. Guerrero con pelo en punta, Shinobi con máscara, Titán con cuernos y dientes apretados, Rayo con cresta y chispas, Espíritu con brote; corona para el streamer.

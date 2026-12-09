@@ -298,7 +298,7 @@ await check('Individual fullscreen retains visible settings and Escape resumes w
  await page.locator('#arenaFullscreenMenuBtn').click();await page.locator('#btnFullscreen16').click();await page.waitForFunction(()=>document.fullscreenElement?.id==='card-16x9');await page.keyboard.press('p');assert.equal(await page.locator('#settingsPauseModal').isVisible(),true);await page.keyboard.press('Escape');assert.equal((await state()).paused,false);assert.equal(await page.evaluate(()=>document.fullscreenElement?.id),'card-16x9');await page.locator('#btnExitFullscreen16').click();await page.waitForFunction(()=>!document.fullscreenElement);
 });
 await check('Eight languages remain selectable and new workspace labels follow the chosen language',async()=>{
- await page.locator('#arenaDualSettingsBtn').click();await settingsSection(3);assert.equal(await page.locator('#languageSelect option').count(),8);await page.locator('#languageSelect').selectOption('en');assert.equal((await state()).settingsOpen,true);assert.match(await page.locator('#arenaDualSettingsBtn').innerText(),/Settings/);assert.match(await page.locator('#arenaPanelScenarios .arena-panel-title').innerText(),/Test scenario/);assert.match(await page.locator('#arenaCombatRulesCard [data-combat-rule-copy="title"]').innerText(),/Rules and parameters/);
+ await page.locator('#arenaDualSettingsBtn').click();await settingsSection(3);assert.equal(await page.locator('#languageSelect option').count(),8);await page.locator('#languageSelect').selectOption('en');assert.equal((await state()).settingsOpen,true);assert.match(await page.locator('#arenaDualSettingsBtn').innerText(),/Settings/);assert.match(await page.locator('#arenaPanelScenarios .arena-panel-title').innerText(),/Test arena/);assert.match(await page.locator('#arenaCombatRulesCard [data-combat-rule-copy="title"]').innerText(),/Rules/);
  await page.locator('#languageSelect').selectOption('es');await page.keyboard.press('Escape');
 });
 const openRuleSettings=async(id='arenaMaxPlayers')=>{
@@ -407,7 +407,7 @@ await check('Camera shake defaults to 25%, can be disabled in Settings, persists
  await page.locator('#arenaDualSettingsBtn').click();await settingsSection(2);
  const calibration=await page.evaluate(()=>JSON.stringify(arenaObsCalibration)),before=await rects();
  assert.equal(await page.locator('#arenaShakeLabel').innerText(),'Vibración de cámara');
- assert.match(await page.locator('#arenaShakeRange').getAttribute('title'),/golpes ni el empuje/);
+ assert.match(await page.locator('#arenaShakeRange').getAttribute('title'),/cámara quieta/);
  await page.locator('#arenaShakeRange').evaluate(n=>{n.value='0';n.dispatchEvent(new Event('input',{bubbles:true}));});
  assert.equal(await page.locator('#arenaShakeValue').innerText(),'0 %');assert.equal((await state()).paused,false);assert.equal((await state()).settingsOpen,true);
  assert.deepEqual(await rects(),before);assert.equal(await page.evaluate(()=>JSON.stringify(arenaObsCalibration)),calibration);

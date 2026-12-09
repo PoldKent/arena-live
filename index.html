@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v0.45 — TikTok LIVE</title>
+    <title>Arena Live v0.46 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=0.45">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=0.46">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Google Fonts: Inter & Orbitron for Arcade/Esports HUD -->
@@ -1287,6 +1287,22 @@ html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLaye
 html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLayer>#arenaMobilePower{background:radial-gradient(circle at 38% 32%,#fff3a3,#f59e0b 62%)!important;color:#1a0f00!important;text-shadow:none}
 html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLayer>:is(#arenaMobileJump,#arenaMobileAttack,#arenaMobilePower):active{box-shadow:inset 0 3px 0 #0004,0 1px 0 #0b0a14!important}
 html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important;background:radial-gradient(circle,#2a2150 0,#16122c 70%)!important;box-shadow:0 0 0 2px #ffd23f88!important}
+
+/* v0.45 toolbar: Modo OBS is the one big, labelled button; labels appear when there is room.
+   Every button keeps its 35px height so the header, the stage and the OBS crops never move. */
+@media(min-width:768px){
+ html:not(.arena-mobile-offline) #arenaHeaderActions #btnFullscreenDual{width:auto!important;min-width:0!important;flex:0 0 auto!important;padding:0 14px!important;border-radius:18px!important;
+  border:2px solid #0b0a14!important;background:linear-gradient(90deg,#ff4f93,#ffd23f)!important;color:#1a0718!important;box-shadow:0 0 0 1px #ffd23f88}
+ html:not(.arena-mobile-offline) #arenaHeaderActions #arenaDualFullscreenEntryLabel{font:400 17px/1 Bangers,Impact,sans-serif!important;letter-spacing:.06em;white-space:nowrap}
+ html:not(.arena-mobile-offline) #arenaHeaderActions #arenaDualFullscreenEntryLabel::before{content:none!important}
+ html:not(.arena-mobile-offline) #arenaHeaderActions #btnFullscreenDual[aria-pressed="true"]{background:#3a1530!important;color:#ffd0e2!important}
+}
+@media(min-width:1500px){
+ html:not(.arena-mobile-offline) #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#arenaDualTestsToggle,#arenaFullscreenMenuBtn,#arenaViewMenuBtn,#arenaDualChatToggleBtn){
+  width:auto!important;min-width:0!important;flex:0 0 auto!important;padding:0 11px!important;border-radius:18px!important;font:700 12.5px/1 Inter,system-ui,sans-serif!important;white-space:nowrap}
+ html:not(.arena-mobile-offline) #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#arenaDualTestsToggle,#arenaFullscreenMenuBtn,#arenaViewMenuBtn,#arenaDualChatToggleBtn)::before{content:none!important}
+}
+#arenaOperatorPopover .arena-obs-cta{background:linear-gradient(90deg,#ff4f93,#ffd23f)!important;color:#1a0718!important;border:2px solid #0b0a14!important;font-weight:800}
 </style>
 
 
@@ -1360,7 +1376,7 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
             </div>
 
             <!-- Shared actions; preparation, Stream and mobile place them in their own workspace. -->
-<nav id="arenaHeaderActions" class="arena-operator-toolbar" aria-label="Controles de Arena Live" data-no-translate><button type="button" id="arenaViewMenuBtn" data-operator-menu="view" aria-expanded="false" aria-controls="arenaOperatorPopover">🖥 Vista</button><button type="button" id="arenaFullscreenMenuBtn" data-operator-menu="screen" aria-expanded="false" aria-controls="arenaOperatorPopover">⛶ Pantalla</button><button type="button" id="arenaDualTestsToggle" data-operator-menu="tools" aria-expanded="false" aria-controls="arenaOperatorPopover">🧰 Herramientas</button><button type="button" id="arenaDualSettingsBtn" aria-controls="settingsPauseModal" aria-expanded="false">⚙ Ajustes</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button type="button" id="btnFullscreenDual" aria-controls="broadcastStageSection"><span id="arenaDualFullscreenEntryLabel">🎥 Modo Stream</span></button><button type="button" id="arenaDualChatToggleBtn" data-operator-menu="chat" aria-expanded="false" aria-controls="arenaOperatorPopover">💬 Chat</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button class="arena-mobile-essential" type="button" id="btnStreamerJoin" onclick="joinAsStreamer()" aria-describedby="streamerJoinStatus"><span aria-hidden="true">👑</span> <span id="streamerJoinLabel">Prota</span></button><label id="arenaProtaClassToolbar" class="arena-prota-class-control arena-mobile-essential" for="protagonistClassSelect"><span id="arenaProtaClassLabel">🎭 Prota</span><select id="protagonistClassSelect" aria-label="Clase de Prota" title="Elige la clase con la que entra Prota"><option value="kame">☄️ Guerrero</option><option value="ninja">🥷 Shinobi</option><option value="trueno">⚡ Rayo</option><option value="esmeralda">🌿 Espíritu</option><option value="titan">🗿 Titán</option></select></label><button type="button" id="btnQuickSound" onclick="toggleSound()" aria-pressed="true"><span id="quickSoundIcon" aria-hidden="true">🔊</span> <span id="arenaQuickSoundLabel">Audio</span></button><button type="button" id="arenaDualTikTokConnectBtn" aria-pressed="false" disabled>📡 TikTok</button><button class="arena-mobile-essential" type="button" id="arenaDualPauseBtn" aria-pressed="false">⏸ Pausa</button><button type="button" id="arenaDualRematchBtn">🔄 Revancha</button><button type="button" id="arenaDualLobbyBtn">🚪 Lobby</button><span id="streamerJoinStatus" class="sr-only" aria-live="polite">Prota puede unirse en cualquier modo.</span><button type="button" id="arenaMobileJump" data-workspace-copy="jump" data-emoji="↑" onclick="triggerManualJump()" title="↑ Saltar">↑ Saltar</button><button type="button" id="arenaMobileAttack" data-workspace-copy="hit" data-emoji="⚔" onclick="arenaMobileMelee()" title="⚔ Golpe">⚔ Golpe</button><button type="button" id="arenaMobilePower" data-workspace-copy="power" data-emoji="⚡" onclick="triggerProtagonistSpecialAttack()" title="⚡ Poder">⚡ Poder</button><button type="button" id="arenaMobileMoreBtn" data-operator-menu="mobile" aria-expanded="false" aria-controls="arenaOperatorPopover">☰ Menú</button></nav>
+<nav id="arenaHeaderActions" class="arena-operator-toolbar" aria-label="Controles de Arena Live" data-no-translate><button type="button" id="arenaViewMenuBtn" data-operator-menu="view" aria-expanded="false" aria-controls="arenaOperatorPopover">🖥 Vista</button><button type="button" id="arenaFullscreenMenuBtn" data-operator-menu="screen" aria-expanded="false" aria-controls="arenaOperatorPopover">⛶ Una vista</button><button type="button" id="arenaDualTestsToggle" data-operator-menu="tools" aria-expanded="false" aria-controls="arenaOperatorPopover">🧪 Pruebas</button><button type="button" id="arenaDualSettingsBtn" aria-controls="settingsPauseModal" aria-expanded="false">⚙ Ajustes</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button type="button" id="btnFullscreenDual" aria-controls="broadcastStageSection"><span id="arenaDualFullscreenEntryLabel">🎥 Modo OBS</span></button><button type="button" id="arenaDualChatToggleBtn" data-operator-menu="chat" aria-expanded="false" aria-controls="arenaOperatorPopover">💬 Chat</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button class="arena-mobile-essential" type="button" id="btnStreamerJoin" onclick="joinAsStreamer()" aria-describedby="streamerJoinStatus"><span aria-hidden="true">👑</span> <span id="streamerJoinLabel">Prota</span></button><label id="arenaProtaClassToolbar" class="arena-prota-class-control arena-mobile-essential" for="protagonistClassSelect"><span id="arenaProtaClassLabel">🎭 Prota</span><select id="protagonistClassSelect" aria-label="Clase de Prota" title="Elige la clase con la que entra Prota"><option value="kame">☄️ Guerrero</option><option value="ninja">🥷 Shinobi</option><option value="trueno">⚡ Rayo</option><option value="esmeralda">🌿 Espíritu</option><option value="titan">🗿 Titán</option></select></label><button type="button" id="btnQuickSound" onclick="toggleSound()" aria-pressed="true"><span id="quickSoundIcon" aria-hidden="true">🔊</span> <span id="arenaQuickSoundLabel">Audio</span></button><button type="button" id="arenaDualTikTokConnectBtn" aria-pressed="false" disabled>📡 TikTok</button><button class="arena-mobile-essential" type="button" id="arenaDualPauseBtn" aria-pressed="false">⏸ Pausa</button><button type="button" id="arenaDualRematchBtn">🔄 ¡Revancha!</button><button type="button" id="arenaDualLobbyBtn">🚪 Al lobby</button><span id="streamerJoinStatus" class="sr-only" aria-live="polite">Prota puede unirse en cualquier modo.</span><button type="button" id="arenaMobileJump" data-workspace-copy="jump" data-emoji="↑" onclick="triggerManualJump()" title="↑ Saltar">↑ Saltar</button><button type="button" id="arenaMobileAttack" data-workspace-copy="hit" data-emoji="⚔" onclick="arenaMobileMelee()" title="⚔ Golpe">⚔ Golpe</button><button type="button" id="arenaMobilePower" data-workspace-copy="power" data-emoji="⚡" onclick="triggerProtagonistSpecialAttack()" title="⚡ Poder">⚡ Poder</button><button type="button" id="arenaMobileMoreBtn" data-operator-menu="mobile" aria-expanded="false" aria-controls="arenaOperatorPopover">☰ Menú</button></nav>
         </div>
     </header>
 
@@ -1368,16 +1384,16 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
     <main id="arenaWorkspace" class="flex-1 max-w-[1920px] w-full mx-auto p-2 sm:p-3 flex flex-col items-stretch justify-start gap-3 overflow-visible">
 
 <aside id="arenaDockLeft" data-empty-label="Arrastra un panel aquí" class="arena-dock" data-dock-zone="left" aria-label="Paneles izquierdos"></aside><aside id="arenaDockRight" data-empty-label="Arrastra un panel aquí" class="arena-dock" data-dock-zone="right" aria-label="Paneles derechos"><nav id="arenaTestCenter" aria-label="Centro de pruebas">
-  <strong>🧪 Centro de pruebas · un panel a la vez</strong>
+  <strong>🧪 Pruebas</strong>
   <div id="arenaTestCenterNav">
-    <button type="button" data-workspace-reveal="arenaPanelPowers">⚡ Jugador y poderes</button>
-    <button type="button" data-workspace-reveal="arenaPanelSocial">❤️ Interacciones</button>
-    <button type="button" data-workspace-reveal="arenaPanelPlayers">👥 Entradas y K.O.</button>
-    <button type="button" data-workspace-reveal="arenaPanelScenarios">🏟 Escenarios</button>
-    <button type="button" data-workspace-reveal="arenaPanelSimulation">🤖 Simulación</button>
+    <button type="button" data-workspace-reveal="arenaPanelPowers">⚡ Poderes</button>
+    <button type="button" data-workspace-reveal="arenaPanelSocial">❤️ Público</button>
+    <button type="button" data-workspace-reveal="arenaPanelPlayers">👥 Entrar y K.O.</button>
+    <button type="button" data-workspace-reveal="arenaPanelScenarios">🏟 Arenas</button>
+    <button type="button" data-workspace-reveal="arenaPanelSimulation">🤖 Bots</button>
     <button type="button" data-workspace-reveal="arenaPanelBridge">📡 TikTok LIVE</button>
   </div>
-  <small>Las pruebas quedan fuera de la captura; puedes acoplar o mover cada panel como antes.</small>
+  <small>No sale en la captura de OBS.</small>
 </nav></aside><aside id="arenaDockBottom" class="arena-dock" data-dock-zone="bottom" aria-label="Paneles inferiores"></aside><div id="arenaDockFloat" aria-label="Paneles flotantes"></div><div id="arenaLeftResizer" class="arena-dock-resizer" role="separator" tabindex="0" aria-label="Ancho de columna izquierda" aria-orientation="vertical" aria-valuemin="200" aria-valuemax="500" aria-valuenow="260"></div><div id="arenaRightResizer" class="arena-dock-resizer" role="separator" tabindex="0" aria-label="Ancho de columna derecha" aria-orientation="vertical" aria-valuemin="200" aria-valuemax="500" aria-valuenow="300"></div>
         <!-- LEFT/CENTER: SIMULTANEOUS DUAL-BROADCAST STAGE (LEFT: 16:9 HORIZONTAL | RIGHT: 9:16 VERTICAL) -->
         <section id="broadcastStageSection" class="w-full min-w-0 shrink-0 flex flex-col justify-between bg-[#090d18] rounded-2xl border border-slate-800/90 p-2 sm:p-3 relative overflow-hidden shadow-2xl gap-1.5">
@@ -1407,7 +1423,7 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
                         <div class="relative z-10 p-2 sm:p-2.5 flex flex-col gap-1.5 pointer-events-none">
                             <aside id="arenaAudienceGuide16" class="arena-audience-guide arena-audience-guide-landscape" aria-label="Cómo jugar en directo">
                                 <div class="arena-guide-call">¡DALE <strong>TAP TAP</strong> <span>PARA UNIRTE!</span></div>
-                                <p class="arena-guide-explain">Elige tu clase y usa su poder escribiendo:</p>
+                                <p class="arena-guide-explain">Escribe en el chat tu clase y tu poder:</p>
                                 <div class="arena-guide-commands"><span class="arena-guide-pair arena-guide-warrior">⚔ <b>Guerrero</b> <code>!guerrero</code> <i>→</i> <code>!kame</code></span>
                                 <span class="arena-guide-pair arena-guide-shinobi">🌀 <b>Shinobi</b> <code>!shinobi</code> <i>→</i> <code>!rasen</code></span>
                                 <span class="arena-guide-pair arena-guide-titan">🛡 <b>Titán</b> <code>!titan</code> <i>→</i> <code>!coloso</code></span>
@@ -1494,9 +1510,9 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
                         <section id="lobbyOverlay16" class="arena-onboarding arena-onboarding-wide" aria-label="Instrucciones del lobby">
 <div class="arena-onboarding-card">
 <p class="arena-onboarding-kicker">✦ ARENA LIVE · LOBBY ABIERTO</p>
-<h2>¡ESTÁS A UN MENSAJE DE PELEAR!</h2>
-<p class="arena-onboarding-sub">¡Dale <strong>tap tap</strong> en el LIVE de TikTok para unirte a la arena, incluso si ya empezó la pelea!</p>
-<p class="arena-onboarding-hint">Después elige tu clase y activa sus poderes con los comandos de arriba.</p><p id="lobbyChampion16" class="arena-onboarding-hint hidden" aria-live="polite"></p>
+<h2>¡A UN MENSAJE DE PELEAR!</h2>
+<p class="arena-onboarding-sub">¡Dale <strong>tap tap</strong> en el LIVE y entra a la arena!</p>
+<p class="arena-onboarding-hint">Luego elige clase con los comandos de arriba.</p><p id="lobbyChampion16" class="arena-onboarding-hint hidden" aria-live="polite"></p>
 <div class="arena-onboarding-meta">
 <span class="arena-onboarding-stat">⚔ <strong id="lobbyDetectedMode16">⚡ SMASH (3-8)</strong></span>
 <span class="arena-onboarding-stat">⏱ Inicio <strong id="lobbyCountdownText16">25s</strong><button type="button" onclick="toggleLobbyTimerPause()" id="btnPauseLobbyTimer16" aria-label="Pausar o reanudar cuenta regresiva">⏸</button></span>
@@ -1509,7 +1525,7 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
 <div class="arena-onboarding-tools" aria-label="Controles del operador">
 <button type="button" onclick="triggerQuickJoin()">+1 prueba</button>
 <button type="button" onclick="triggerBatchJoin(4)">+4 pruebas</button>
-<button type="button" class="arena-onboarding-start" onclick="startCombatFromLobby()">⚔ Iniciar pelea</button>
+<button type="button" class="arena-onboarding-start" onclick="startCombatFromLobby()">⚔ ¡A PELEAR!</button>
 </div></div></section>
 
                                                 <div id="arenaStartSplash16" class="arena-go-overlay hidden" aria-hidden="true"><span>GO!</span></div>
@@ -1577,7 +1593,7 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
                         <div class="relative z-10 p-2 flex flex-col gap-1.5 pointer-events-none">
                             <aside id="arenaAudienceGuide9" class="arena-audience-guide arena-audience-guide-portrait" aria-label="Cómo jugar en directo">
                                 <div class="arena-guide-call">¡DALE <strong>TAP TAP</strong> <span>PARA UNIRTE!</span></div>
-                                <p class="arena-guide-explain">Elige tu clase y usa su poder escribiendo:</p>
+                                <p class="arena-guide-explain">Escribe en el chat tu clase y tu poder:</p>
                                 <div class="arena-guide-commands"><span class="arena-guide-pair arena-guide-warrior">⚔ <b>Guerrero</b> <code>!guerrero</code> <i>→</i> <code>!kame</code></span>
                                 <span class="arena-guide-pair arena-guide-shinobi">🌀 <b>Shinobi</b> <code>!shinobi</code> <i>→</i> <code>!rasen</code></span>
                                 <span class="arena-guide-pair arena-guide-titan">🛡 <b>Titán</b> <code>!titan</code> <i>→</i> <code>!coloso</code></span>
@@ -1648,8 +1664,8 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
 <div class="arena-onboarding-card">
 <p class="arena-onboarding-kicker">✦ ARENA LIVE · EN DIRECTO</p>
 <h2>¡TÚ PUEDES PELEAR!</h2>
-<p class="arena-onboarding-sub">¡Dale <strong>tap tap</strong> en TikTok para unirte o reingresar durante la pelea!</p>
-<p class="arena-onboarding-hint">Elige clase y poder con los comandos de arriba.</p><p id="lobbyChampion9" class="arena-onboarding-hint hidden" aria-live="polite"></p>
+<p class="arena-onboarding-sub">¡Dale <strong>tap tap</strong> en TikTok y entra ya!</p>
+<p class="arena-onboarding-hint">Elige clase con los comandos de arriba.</p><p id="lobbyChampion9" class="arena-onboarding-hint hidden" aria-live="polite"></p>
 <div class="arena-onboarding-meta">
 <strong id="lobbyDetectedMode9">⚡ SMASH (3-8)</strong>
 <span id="lobbyRuleText9">🌐 Entrada libre</span>
@@ -1657,7 +1673,7 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
 </div>
 <div class="arena-onboarding-tools" aria-label="Controles del operador">
 <button type="button" onclick="triggerQuickJoin()">+1 prueba</button>
-<button type="button" class="arena-onboarding-start" onclick="startCombatFromLobby()">⚔ Empezar</button>
+<button type="button" class="arena-onboarding-start" onclick="startCombatFromLobby()">⚔ ¡A PELEAR!</button>
 </div></div></section>
 
                                                 <div id="arenaStartSplash9" class="arena-go-overlay hidden" aria-hidden="true"><span>GO!</span></div>
@@ -1708,13 +1724,13 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
         <!-- AUDIENCE SIMULATOR: now independent and below both game views -->
 <div id="audienceSimulatorPanel"><details id="arenaPanelScenarios" class="arena-work-panel" data-dock="right" >
  <summary><span class="arena-panel-title" data-workspace-copy="scenario" data-emoji="🧪">🧪 scenario</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
- <div class="arena-panel-body"><label for="arenaScenarioSelect" data-workspace-copy="scenario">Escenario de prueba</label><select id="arenaScenarioSelect" data-operator-keep-open title="Selecciona el escenario y pulsa Cargar para sustituir los jugadores de prueba"><option value="2">🥊 1v1 · 2</option><option value="4">⚡ Smash · 4</option><option value="9">🏟️ Arena · 9</option><option value="128">🏟️ Arena · 128</option></select><small id="arenaScenarioLimitHint" class="block text-[10px] text-slate-400"></small><button type="button" id="arenaLoadScenario" data-workspace-copy="load" title="Cargar los jugadores del escenario elegido">Cargar</button></div></details><details id="arenaPanelSocial" class="arena-work-panel" data-dock="right" open>
+ <div class="arena-panel-body"><label for="arenaScenarioSelect" data-workspace-copy="scenario">Arena de prueba</label><select id="arenaScenarioSelect" data-operator-keep-open title="Selecciona el escenario y pulsa Cargar para sustituir los jugadores de prueba"><option value="2">🥊 1v1 · 2</option><option value="4">⚡ Smash · 4</option><option value="9">🏟️ Arena · 9</option><option value="128">🏟️ Arena · 128</option></select><small id="arenaScenarioLimitHint" class="block text-[10px] text-slate-400"></small><button type="button" id="arenaLoadScenario" data-workspace-copy="load" title="Cargar los jugadores del escenario elegido">¡Cargar!</button></div></details><details id="arenaPanelSocial" class="arena-work-panel" data-dock="right" open>
  <summary><span class="arena-panel-title" data-workspace-copy="social" data-emoji="❤️">❤️ social</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
- <div class="arena-panel-body"><h4>Interacción</h4><div class="arena-button-grid"><button type="button" onclick="triggerSocialEvent('taps', null, 10)" title="Ráfaga de 10 taps: aumenta el empuje">❤️ Taps</button><button type="button" onclick="triggerSocialEvent('likes')" title="Aumenta daño y velocidad">♥ Me gusta</button></div><h4>Fidelidad</h4><div class="arena-button-grid"><button type="button" onclick="triggerSocialEvent('follow')" title="Recupera energía">➕ Seguir</button><button type="button" onclick="triggerSocialEvent('subscribe')" title="Activa un escudo">⭐ Suscripción</button></div><h4>Compartir</h4><div class="arena-button-grid"><button type="button" onclick="triggerSocialEvent('share')" title="Recupera vida y concede inmunidad durante 10 segundos">🔄 Compartir</button></div><h4>Apoyos</h4><div class="arena-button-grid"><button type="button" onclick="triggerSocialEvent('gift')" title="Activa Berserk">💎 Regalo</button><button type="button" onclick="triggerSocialEvent('bits')" title="Lanza un especial">💜 Bits</button><button type="button" onclick="triggerSocialEvent('donation')" title="Regeneración">💸 Donación</button><button type="button" onclick="triggerSocialEvent('superchat')" title="Onda de impacto">💬 Super Chat</button><button type="button" onclick="triggerSocialEvent('star')" title="Golpe crítico">🌟 Estrella</button><button type="button" onclick="triggerSocialEvent('stars')" title="Impacto">🌠 Estrellas</button></div></div></details><details id="arenaPanelPlayers" class="arena-work-panel" data-dock="right" >
+ <div class="arena-panel-body"><h4>Interacción</h4><div class="arena-button-grid"><button type="button" onclick="triggerSocialEvent('taps', null, 10)" title="Ráfaga de 10 taps: aumenta el empuje">❤️ Taps</button><button type="button" onclick="triggerSocialEvent('likes')" title="Aumenta daño y velocidad">♥ Me gusta</button></div><h4>Seguir y suscribir</h4><div class="arena-button-grid"><button type="button" onclick="triggerSocialEvent('follow')" title="Recupera energía">➕ Seguir</button><button type="button" onclick="triggerSocialEvent('subscribe')" title="Activa un escudo">⭐ Suscripción</button></div><h4>Compartir</h4><div class="arena-button-grid"><button type="button" onclick="triggerSocialEvent('share')" title="Recupera vida y concede inmunidad durante 10 segundos">🔄 Compartir</button></div><h4>Regalos</h4><div class="arena-button-grid"><button type="button" onclick="triggerSocialEvent('gift')" title="Activa Berserk">💎 Regalo</button><button type="button" onclick="triggerSocialEvent('bits')" title="Lanza un especial">💜 Bits</button><button type="button" onclick="triggerSocialEvent('donation')" title="Regeneración">💸 Donación</button><button type="button" onclick="triggerSocialEvent('superchat')" title="Onda de impacto">💬 Super Chat</button><button type="button" onclick="triggerSocialEvent('star')" title="Golpe crítico">🌟 Estrella</button><button type="button" onclick="triggerSocialEvent('stars')" title="Impacto">🌠 Estrellas</button></div></div></details><details id="arenaPanelPlayers" class="arena-work-panel" data-dock="right" >
  <summary><span class="arena-panel-title" data-workspace-copy="players" data-emoji="👥">👥 players</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
- <div class="arena-panel-body"><div class="arena-button-grid"><button type="button" onclick="triggerQuickJoin()" title="Simular !jugar de un espectador">➕ Unir / reingresar</button><button type="button" onclick="simulateFallenRejoinForTest()" title="Simular !jugar de un jugador caído">🔄 Reingreso</button><button type="button" onclick="triggerBatchJoin(4)" title="👥 +4">👥 +4</button><button type="button" onclick="triggerBatchJoin(8)" title="👥 +8">👥 +8</button><button type="button" onclick="eliminateOneRivalForTest()" title="Eliminar un rival de prueba">💥 K.O.</button><button type="button" onclick="openArenaChatComposer()" title="💬 Comando">💬 Comando</button></div></div></details><details id="arenaPanelPowers" class="arena-work-panel" data-dock="right" >
+ <div class="arena-panel-body"><div class="arena-button-grid"><button type="button" onclick="triggerQuickJoin()" title="Simular !jugar de un espectador">➕ Entrar</button><button type="button" onclick="simulateFallenRejoinForTest()" title="Simular !jugar de un jugador caído">🔄 Reingreso</button><button type="button" onclick="triggerBatchJoin(4)" title="👥 +4">👥 +4</button><button type="button" onclick="triggerBatchJoin(8)" title="👥 +8">👥 +8</button><button type="button" onclick="eliminateOneRivalForTest()" title="Eliminar un rival de prueba">💥 K.O.</button><button type="button" onclick="openArenaChatComposer()" title="💬 Comando">💬 Comando</button></div></div></details><details id="arenaPanelPowers" class="arena-work-panel" data-dock="right" >
  <summary><span class="arena-panel-title" data-workspace-copy="powers" data-emoji="⚡">⚡ powers</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
- <div class="arena-panel-body"><div id="arenaTrainingTargetCard"><label id="arenaTrainingPlayerLabel" for="targetFighterSelect" data-training-copy="1">Jugador</label><select id="targetFighterSelect" aria-labelledby="arenaTrainingPlayerLabel" aria-describedby="arenaPowerTargetStatus"><option value="random">Aleatorio compatible con el poder</option></select></div><div class="arena-skill-buttons">                        <button onclick="triggerQuickSkill('!kame')" class="px-1 py-1.5 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Guerrero · Ataque especial · Se aplica al espectador seleccionado compatible"><span>☄️</span><span class="truncate w-full text-center" data-command-label="!kame">Kame</span></button>
+ <div class="arena-panel-body"><div id="arenaTrainingTargetCard"><label id="arenaTrainingPlayerLabel" for="targetFighterSelect" data-training-copy="1">Jugador</label><select id="targetFighterSelect" aria-labelledby="arenaTrainingPlayerLabel" aria-describedby="arenaPowerTargetStatus"><option value="random">Al azar (puede usar el poder)</option></select></div><div class="arena-skill-buttons">                        <button onclick="triggerQuickSkill('!kame')" class="px-1 py-1.5 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Guerrero · Ataque especial · Se aplica al espectador seleccionado compatible"><span>☄️</span><span class="truncate w-full text-center" data-command-label="!kame">Kame</span></button>
                         <button onclick="triggerQuickSkill('!rasen')" class="px-1 py-1.5 rounded-lg bg-purple-950/80 hover:bg-purple-900 border border-purple-500/40 text-purple-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Shinobi · Ataque especial · Se aplica al espectador seleccionado de clase Shinobi"><span>🌀</span><span class="truncate w-full text-center" data-command-label="!rasen">Rasen</span></button>
                         <button onclick="triggerQuickSkill('!trueno')" class="px-1 py-1.5 rounded-lg bg-amber-950/80 hover:bg-amber-900 border border-amber-500/40 text-amber-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Rayo · Ataque especial · Se aplica al espectador seleccionado de clase Rayo"><span>⚡</span><span class="truncate w-full text-center" data-command-label="!trueno">Trueno</span></button>
                         <button onclick="triggerQuickSkill('!enred')" class="px-1 py-1.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Espíritu · Ataque especial · Se aplica al espectador seleccionado de clase Espíritu"><span>🌿</span><span class="truncate w-full text-center" data-command-label="!enred">Enred</span></button>
@@ -1729,19 +1745,19 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
  <div class="arena-panel-body"><button id="btnAutoChat" onclick="toggleAutoChat()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-all">
                     <span id="autoChatDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
                     <span id="autoChatLabel">Auto-Audiencia: OFF</span>
-                </button><div><small id="autoAttackStatusLive">Los espectadores luchan solos.</small><button id="autoAttackToggleLive" type="button" aria-pressed="true" onclick="toggleAutoAttackLive()" class="shrink-0 rounded-lg border border-amber-500/50 bg-amber-900/60 px-3 py-2 font-extrabold text-amber-100">⚔️ Ataque ON</button></div><label for="autoAudienceRateLive">🤖 Ritmo de autoaudiencia</label><select id="autoAudienceRateLive" onchange="setAutoAudienceRate(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-cyan-200">
+                </button><div><small id="autoAttackStatusLive">Los bots pelean solos.</small><button id="autoAttackToggleLive" type="button" aria-pressed="true" onclick="toggleAutoAttackLive()" class="shrink-0 rounded-lg border border-amber-500/50 bg-amber-900/60 px-3 py-2 font-extrabold text-amber-100">⚔️ Ataque ON</button></div><label for="autoAudienceRateLive">🤖 Ritmo de bots</label><select id="autoAudienceRateLive" onchange="setAutoAudienceRate(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-cyan-200">
                                 <option value="0.5">Lento · 0.5×</option><option value="1" selected>Normal · 1×</option><option value="2">Rápido · 2×</option><option value="4">Caos · 4×</option>
-                            </select><label for="socialBoostLive">⚡ Potencia de interacciones</label><select id="socialBoostLive" onchange="setSocialBoostMultiplier(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-amber-200">
+                            </select><label for="socialBoostLive">⚡ Fuerza del público</label><select id="socialBoostLive" onchange="setSocialBoostMultiplier(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-amber-200">
                                 <option value="0.5">Suave · 0.5×</option><option value="1" selected>Normal · 1×</option><option value="1.5">Fuerte · 1.5×</option><option value="2">Épico · 2×</option><option value="3">Máximo · 3×</option>
-                            </select><div id="advancedTimerTestGroup" class="hidden"><button type="button" id="advancedFastForwardTimerButton" onclick="fastForwardMatchTimer(15)" title="⏩ Adelantar 15 s">⏩ Adelantar 15 s</button></div></div></details><details id="arenaPanelBridge" class="arena-work-panel" data-dock="right" >
+                            </select><div id="advancedTimerTestGroup" class="hidden"><button type="button" id="advancedFastForwardTimerButton" onclick="fastForwardMatchTimer(15)" title="⏩ +15 s">⏩ +15 s</button></div></div></details><details id="arenaPanelBridge" class="arena-work-panel" data-dock="right" >
  <summary><span class="arena-panel-title" data-workspace-copy="TikTok LIVE" data-emoji="📡">📡 TikTok LIVE</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
- <div class="arena-panel-body"><div id="arenaBridgeMount"><small id="arenaBridgeUnavailable">Inicia con npm.cmd start para conectar TikTok LIVE.</small></div></div></details></div>
+ <div class="arena-panel-body"><div id="arenaBridgeMount"><small id="arenaBridgeUnavailable">Para TikTok LIVE, abre la app en tu PC (npm.cmd start).</small></div></div></details></div>
         <!-- LIVE CHAT: its feed and manual command input are separate from audience test controls -->
 <details id="arenaPanelChat" class="arena-work-panel" data-dock="right" open>
- <summary><span class="arena-panel-title" data-workspace-copy="chats" data-emoji="💬">💬 Chats</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
- <div class="arena-panel-body"><div id="arenaChatTabs" role="tablist" aria-label="Chats"><button type="button" id="arenaChatTabTikTok" role="tab" data-chat-tab="tiktok" aria-selected="true" aria-controls="arenaChatTikTokPanel" data-operator-keep-open>🎵 TikTok</button><button type="button" id="arenaChatTabLocal" role="tab" data-chat-tab="local" aria-selected="false" aria-controls="arenaChatLocalPanel" data-operator-keep-open data-workspace-copy="localChat">Chat de pruebas y comandos</button></div><div id="arenaChatTikTokPanel" class="arena-chat-tabpanel" role="tabpanel" aria-labelledby="arenaChatTabTikTok" data-chat-tabpanel="tiktok"><section id="arenaDualTikTokChat" aria-label="Mensajes recibidos de TikTok">
+ <summary><span class="arena-panel-title" data-workspace-copy="chats" data-emoji="💬">💬 Chat</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
+ <div class="arena-panel-body"><div id="arenaChatTabs" role="tablist" aria-label="Chats"><button type="button" id="arenaChatTabTikTok" role="tab" data-chat-tab="tiktok" aria-selected="true" aria-controls="arenaChatTikTokPanel" data-operator-keep-open>🎵 TikTok</button><button type="button" id="arenaChatTabLocal" role="tab" data-chat-tab="local" aria-selected="false" aria-controls="arenaChatLocalPanel" data-operator-keep-open data-workspace-copy="localChat">Chat de prueba</button></div><div id="arenaChatTikTokPanel" class="arena-chat-tabpanel" role="tabpanel" aria-labelledby="arenaChatTabTikTok" data-chat-tabpanel="tiktok"><section id="arenaDualTikTokChat" aria-label="Mensajes recibidos de TikTok">
                                     <header id="arenaDualTikTokChatHeader"><strong id="arenaDualTikTokChatTitle">Chat TikTok · recibido</strong><span id="arenaTikTokChatStatus">Desconectado</span></header>
-                                    <div id="arenaTikTokChatFeed" role="log" aria-label="Mensajes recibidos" aria-live="off"><div id="arenaTikTokChatEmpty">Los mensajes recibidos aparecerán aquí.</div></div>
+                                    <div id="arenaTikTokChatFeed" role="log" aria-label="Mensajes recibidos" aria-live="off"><div id="arenaTikTokChatEmpty">Aquí sale el chat.</div></div>
                                     <footer class="arena-tiktok-chat-footer"><span id="arenaTikTokChatCount">0 mensajes</span>
                                         <button type="button" id="arenaTikTokChatOlder" disabled>◀ Anteriores</button>
                                         <button type="button" id="arenaTikTokChatLatest" disabled>↓ Directo</button>
@@ -1752,8 +1768,8 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
             <div id="arenaMobileChatHeader" class="p-3 bg-slate-900/90 border-b border-slate-800 flex items-center gap-2">
                 <i class="fa-solid fa-comments text-cyan-400"></i>
                 <div>
-                    <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Chat de pruebas y comandos</h2>
-                    <p class="text-[10px] text-slate-400" data-ui-label="liveChatSub">Mensajes y comandos</p>
+                    <h2 class="text-xs font-extrabold uppercase tracking-wider text-white">Chat de prueba</h2>
+                    <p class="text-[10px] text-slate-400" data-ui-label="liveChatSub">Chat y comandos</p>
                 </div>
                 <button type="button" id="mobileChatExpand" onclick="toggleChatSidebar()" aria-expanded="false" aria-controls="arenaChatContents" class="ml-auto rounded-lg border border-cyan-500/40 text-cyan-200 px-3 py-1.5 text-xs font-bold"><i class="fa-solid fa-chevron-down"></i> <span data-ui-label="expand">Abrir</span></button>
             </div>
@@ -1767,7 +1783,7 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
 
             <!-- Manual Chat Command Input Form -->
             <form id="chatForm" class="p-2.5 bg-slate-900 border-t border-slate-800 flex flex-col gap-2">
-                <div class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-300">Enviar comando o mensaje</div>
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-300">Escribe y envía</div>
                 <div class="flex items-center gap-1.5 flex-wrap">
 <select id="chatPlatformSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-bold text-slate-200 focus:outline-none focus:border-cyan-500">
                         <option value="tiktok">🎵 TikTok</option>
@@ -1777,10 +1793,10 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
                         <option value="facebook">🔵 Facebook</option>
                     </select>
                     <input id="chatUsernameInput" type="text" maxlength="25" autocomplete="off" placeholder="@TuUsuario" value="@StreamerFan99" class="w-32 bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-cyan-300 font-semibold focus:outline-none focus:border-cyan-500">
-                    <span class="text-[10px] text-slate-400 truncate">Escribe comando 👇</span>
+                    <span class="text-[10px] text-slate-400 truncate">Escribe un comando 👇</span>
                 </div>
 
-                <label class="flex items-center gap-1.5 text-[10px] text-slate-300"><input id="showSpeechBubbleToggle" type="checkbox" checked class="accent-cyan-400"> 💬 Mostrar burbuja si escribo un mensaje normal</label>
+                <label class="flex items-center gap-1.5 text-[10px] text-slate-300"><input id="showSpeechBubbleToggle" type="checkbox" checked class="accent-cyan-400"> 💬 Burbuja al hablar</label>
                 <div class="flex items-center gap-1.5">
                     <input id="chatMessageInput" type="text" maxlength="160" autocomplete="off" placeholder="Ej: !jugar, !shinobi, !rasen, !coloso..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
                     <button type="submit" onclick="event.preventDefault(); handleManualChatSubmit(event)" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs transition-all shrink-0">
@@ -1798,12 +1814,13 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
                 <button type="button" id="arenaPrepPortraitBtn" aria-pressed="false">📱 9:16</button>
             </div>
             <div data-operator-panel="screen" hidden class="arena-operator-menu-row">
-                <button type="button" id="btnFullscreen16" aria-controls="card-16x9">⛶ 16:9</button>
-                <button type="button" id="btnFullscreen9" aria-controls="card-9x16">⛶ 9:16</button>
+                <button type="button" id="arenaScreenObsBtn" class="arena-obs-cta" aria-controls="broadcastStageSection" onclick="toggleArenaDualFullscreen()">🎥 Modo OBS · 16:9 + 9:16</button>
+                <button type="button" id="btnFullscreen16" aria-controls="card-16x9">⛶ Solo 16:9</button>
+                <button type="button" id="btnFullscreen9" aria-controls="card-9x16">⛶ Solo 9:16</button>
                 <button type="button" id="arenaExitFullscreenBtn">⤡ Salir</button>
             </div>
 
-<div data-operator-panel="tools" hidden id="arenaDualToolsMount"><div id="arenaToolsNavigator"><button type="button" data-workspace-reveal="arenaPanelScenarios" data-workspace-copy="scenario" data-emoji="🧪">🧪 scenario</button><button type="button" data-workspace-reveal="arenaPanelSocial" data-workspace-copy="social" data-emoji="❤️">❤️ social</button><button type="button" data-workspace-reveal="arenaPanelPlayers" data-workspace-copy="players" data-emoji="👥">👥 players</button><button type="button" data-workspace-reveal="arenaPanelPowers" data-training-copy="0" data-emoji="⚡">⚡ Jugador, poderes y comandos</button><button type="button" data-workspace-reveal="arenaPanelSimulation" data-workspace-copy="simulation" data-emoji="🤖">🤖 simulation</button><button type="button" data-workspace-reveal="arenaPanelBridge" data-workspace-copy="TikTok LIVE" data-emoji="📡">📡 TikTok LIVE</button><button type="button" onclick="resetArenaWorkspaceLayout()" title="Restablece solo la distribución del modo actual; conserva la partida y calibración OBS">↺ Restablecer distribución</button></div><div id="arenaMobilePanelHost"></div></div><div data-operator-panel="mobile" hidden class="arena-operator-menu-row"><button type="button" data-forward-control="arenaViewMenuBtn" data-operator-keep-open>🖥 Vista</button><button type="button" data-forward-control="arenaFullscreenMenuBtn" data-operator-keep-open>⛶ Pantalla</button><button type="button" data-forward-control="arenaDualTestsToggle" data-operator-keep-open>🧪 Pruebas</button><button type="button" data-forward-control="arenaDualSettingsBtn" data-operator-keep-open>⚙ Ajustes</button><button type="button" data-forward-control="arenaDualChatToggleBtn" data-operator-keep-open>💬 Chat</button><button type="button" data-forward-control="btnQuickSound" data-operator-keep-open>🔊 Audio</button><button type="button" data-forward-control="arenaDualTikTokConnectBtn" data-operator-keep-open>📡 TikTok</button><button type="button" data-forward-control="arenaDualRematchBtn" data-operator-keep-open>🔄 Revancha</button><button type="button" data-forward-control="arenaDualLobbyBtn" data-operator-keep-open>🚪 Lobby</button><button type="button" data-forward-control="btnFullscreenDual" data-operator-keep-open>🎥 Modo Stream</button></div>
+<div data-operator-panel="tools" hidden id="arenaDualToolsMount"><div id="arenaToolsNavigator"><button type="button" data-workspace-reveal="arenaPanelScenarios" data-workspace-copy="scenario" data-emoji="🧪">🧪 scenario</button><button type="button" data-workspace-reveal="arenaPanelSocial" data-workspace-copy="social" data-emoji="❤️">❤️ social</button><button type="button" data-workspace-reveal="arenaPanelPlayers" data-workspace-copy="players" data-emoji="👥">👥 players</button><button type="button" data-workspace-reveal="arenaPanelPowers" data-training-copy="0" data-emoji="⚡">⚡ Poderes</button><button type="button" data-workspace-reveal="arenaPanelSimulation" data-workspace-copy="simulation" data-emoji="🤖">🤖 simulation</button><button type="button" data-workspace-reveal="arenaPanelBridge" data-workspace-copy="TikTok LIVE" data-emoji="📡">📡 TikTok LIVE</button><button type="button" onclick="resetArenaWorkspaceLayout()" title="Restablece solo la distribución del modo actual; conserva la partida y calibración OBS">↺ Ordenar paneles</button></div><div id="arenaMobilePanelHost"></div></div><div data-operator-panel="mobile" hidden class="arena-operator-menu-row"><button type="button" data-forward-control="arenaViewMenuBtn" data-operator-keep-open>🖥 Vista</button><button type="button" data-forward-control="arenaFullscreenMenuBtn" data-operator-keep-open>⛶ Una vista</button><button type="button" data-forward-control="arenaDualTestsToggle" data-operator-keep-open>🧪 Pruebas</button><button type="button" data-forward-control="arenaDualSettingsBtn" data-operator-keep-open>⚙ Ajustes</button><button type="button" data-forward-control="arenaDualChatToggleBtn" data-operator-keep-open>💬 Chat</button><button type="button" data-forward-control="btnQuickSound" data-operator-keep-open>🔊 Audio</button><button type="button" data-forward-control="arenaDualTikTokConnectBtn" data-operator-keep-open>📡 TikTok</button><button type="button" data-forward-control="arenaDualRematchBtn" data-operator-keep-open>🔄 ¡Revancha!</button><button type="button" data-forward-control="arenaDualLobbyBtn" data-operator-keep-open>🚪 Al lobby</button><button type="button" data-forward-control="btnFullscreenDual" data-operator-keep-open>🎥 Modo OBS</button></div>
         </div>
     </main>
 
@@ -1826,11 +1843,11 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
                                 ▶ COMBATE ACTIVO
                             </span>
                         </div>
-                        <p id="settingsModeDescription" class="text-xs text-slate-400">Los ajustes se aplican mientras continúa la pelea.</p>
+                        <p id="settingsModeDescription" class="text-xs text-slate-400">La pelea sigue mientras ajustas.</p>
                     </div>
                 </div>
 
-                <button type="button" onclick="toggleSettingsModal(false)" class="arena-settings-resume"><span id="resumeGameLabel">✕ Cerrar ajustes</span></button>
+                <button type="button" onclick="toggleSettingsModal(false)" class="arena-settings-resume"><span id="resumeGameLabel">✕ Cerrar</span></button>
             </div>
 
             <!-- Modal Body: Categorized Grid -->
@@ -1840,9 +1857,9 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
     <button type="button" data-settings-tab="match" role="tab" aria-selected="true">🎮 Partida</button>
     <button type="button" data-settings-tab="combat" role="tab" aria-selected="false">⚔️ Combate</button>
     <button type="button" data-settings-tab="classes" role="tab" aria-selected="false">⚖️ Clases</button>
-    <button type="button" data-settings-tab="audience" role="tab" aria-selected="false">📡 Audiencia</button>
-    <button type="button" data-settings-tab="broadcast" role="tab" aria-selected="false">🖥 Pantalla y HUD</button>
-    <button type="button" data-settings-tab="audio" role="tab" aria-selected="false">🔊 Audio e idioma</button>
+    <button type="button" data-settings-tab="audience" role="tab" aria-selected="false">📡 Público</button>
+    <button type="button" data-settings-tab="broadcast" role="tab" aria-selected="false">🖥 Pantalla y OBS</button>
+    <button type="button" data-settings-tab="audio" role="tab" aria-selected="false">🔊 Sonido e idioma</button>
     <button type="button" data-settings-tab="controls" role="tab" aria-selected="false">🎮 Controles</button>
     <button type="button" data-settings-tab="system" role="tab" aria-selected="false">⚙ Sistema</button>
   </nav>
@@ -1861,32 +1878,32 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
                     </div>
 
                     <div class="flex flex-col gap-2">
-                        <span class="text-[11px] font-semibold text-slate-300">Modalidad de Eliminación y Comando <code class="text-cyan-300">!jugar</code>:</span>
+                        <span class="text-[11px] font-semibold text-slate-300">Reglas de entrada <code class="text-cyan-300">!jugar</code>:</span>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                            <button id="ruleBtn-3_lives" title="Cada caída consume una vida; al agotarlas no puede reingresar" onclick="setRejoinRuleMode('3_lives')" class="px-3 py-2.5 rounded-xl text-xs font-extrabold transition-all bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20 flex flex-col items-start gap-0.5 text-left">
+                            <button id="ruleBtn-3_lives" title="Cada caída gasta una vida." onclick="setRejoinRuleMode('3_lives')" class="px-3 py-2.5 rounded-xl text-xs font-extrabold transition-all bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20 flex flex-col items-start gap-0.5 text-left">
                                 <span>❤️ Por vidas (<span id="settingsLivesLabel">1</span>)</span>
-                                <span class="arena-option-hint text-[10px] opacity-85 font-normal">Cada caída consume una vida; al agotarlas no puede reingresar</span>
+                                <span class="arena-option-hint text-[10px] opacity-85 font-normal">Cada caída gasta una vida.</span>
                             </button>
-                            <button id="ruleBtn-timed" title="Reingresos ilimitados hasta que termine el reloj; el streamer también puede participar" onclick="setRejoinRuleMode('timed')" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-950 border border-slate-800 text-slate-300 hover:text-white transition-all flex flex-col items-start gap-0.5 text-left">
+                            <button id="ruleBtn-timed" title="Vuelve sin límite hasta que acabe el reloj." onclick="setRejoinRuleMode('timed')" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-950 border border-slate-800 text-slate-300 hover:text-white transition-all flex flex-col items-start gap-0.5 text-left">
                                 <span>⏱️ Por tiempo</span>
-                                <span class="arena-option-hint text-[10px] opacity-80 font-normal">Reingresos ilimitados hasta que termine el reloj; el streamer también puede participar</span>
+                                <span class="arena-option-hint text-[10px] opacity-80 font-normal">Vuelve sin límite hasta que acabe el reloj.</span>
                             </button>
-                            <button id="ruleBtn-free" title="El streamer puede unirse con el botón superior; entradas y reingresos libres" onclick="setRejoinRuleMode('free')" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-950 border border-slate-800 text-slate-300 hover:text-white transition-all flex flex-col items-start gap-0.5 text-left">
+                            <button id="ruleBtn-free" title="Entra y vuelve cuando quieras." onclick="setRejoinRuleMode('free')" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-950 border border-slate-800 text-slate-300 hover:text-white transition-all flex flex-col items-start gap-0.5 text-left">
                                 <span>🌐 Entrada libre</span>
-                                <span class="arena-option-hint text-[10px] opacity-80 font-normal">El streamer puede unirse con el botón superior; entradas y reingresos libres</span>
+                                <span class="arena-option-hint text-[10px] opacity-80 font-normal">Entra y vuelve cuando quieras.</span>
                             </button>
                         </div>
                     </div>
 
                     <label class="flex items-center gap-2 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs font-semibold text-slate-200">
                         <input id="enableCountdownsToggle" type="checkbox" checked onchange="setCountdownsEnabled(this.checked)" class="accent-cyan-400">
-                        <span data-arena-copy="countdownToggle">⏱️ Inicio y nuevo lobby con contador</span>
+                        <span data-arena-copy="countdownToggle">⏱️ Cuenta atrás automática</span>
                     </label>
                     <p id="countdownToggleInfo" class="text-[10px] text-slate-400">Al desactivarlo, inicia el combate manualmente y permanece en la pantalla de victoria hasta continuar.</p>
 
                     <div id="ruleSpecificSettingsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3 border-t border-slate-800/80">
                         <label id="matchDurationSetting" class="flex flex-col gap-1.5 text-[11px] font-semibold text-slate-300" for="matchDurationSelect">
-                            <span>⏱️ Duración máxima de partida</span>
+                            <span>⏱️ Tiempo de pelea</span>
                             <select id="matchDurationSelect" onchange="setMatchDuration(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-cyan-200 focus:outline-none focus:border-cyan-500">
                                 <option value="30">30 segundos · Rápida</option>
                                 <option value="45">45 segundos</option>
@@ -1896,10 +1913,10 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
                                 <option value="180">3 minutos</option>
                                 <option value="300">5 minutos</option>
                             </select>
-                            <span class="text-[10px] font-normal text-slate-500">Al llegar a cero, se declara campeón al superviviente con mejor puntuación.</span>
+                            <span class="text-[10px] font-normal text-slate-500">A cero gana el mejor que siga vivo.</span>
                         </label>
                         <label id="playerLivesSetting" class="flex flex-col gap-1.5 text-[11px] font-semibold text-slate-300" for="playerLivesSelect">
-                            <span>❤️ Vidas por jugador</span>
+                            <span>❤️ Vidas</span>
                             <select id="playerLivesSelect" onchange="setPlayerLives(this.value)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs font-bold text-amber-200 focus:outline-none focus:border-amber-500">
                                 <option value="1" selected>1 vida · Sin reingreso</option>
                                 <option value="2">2 vidas</option>
@@ -1911,18 +1928,18 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
                                 <option value="8">8 vidas</option>
                                 <option value="9">9 vidas</option>
                             </select>
-                            <span class="text-[10px] font-normal text-slate-500">La primera entrada cuenta como vida 1. Las vidas se aplican a los nuevos participantes y a los reingresos.</span>
+                            <span class="text-[10px] font-normal text-slate-500">Entrar ya gasta la vida 1.</span>
                         </label>
                     </div>
 
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
-                        <span class="text-[11px] font-semibold text-slate-300">Gestión de Sala:</span>
+                        <span class="text-[11px] font-semibold text-slate-300">Sala:</span>
                         <div class="flex items-center gap-1.5">
                             <button onclick="openLobby(false);" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-cyan-950 border border-slate-700 hover:border-cyan-500/50 text-xs font-bold text-cyan-300 transition-all flex items-center gap-1.5">
-                                <i class="fa-solid fa-door-open"></i> Volver al Lobby
+                                <i class="fa-solid fa-door-open"></i> Al lobby
                             </button>
                             <button onclick="rematchSamePlayers();" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-amber-950 border border-slate-700 hover:border-amber-500/50 text-xs font-bold text-amber-300 transition-all flex items-center gap-1.5">
-                                <i class="fa-solid fa-rotate-right"></i> Reiniciar Pelea
+                                <i class="fa-solid fa-rotate-right"></i> Reiniciar
                             </button>
                         </div>
                     </div>
@@ -1933,12 +1950,12 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
                     <div class="flex items-center gap-2 border-b border-slate-800 pb-2">
                         <i class="fa-solid fa-gamepad text-emerald-400"></i>
                         <h3 class="font-display font-bold text-xs uppercase tracking-wider text-emerald-300">
-                            <span>🎮 Control de Prota</span>
+                            <span>🎮 Tu luchador (Prota)</span>
                         </h3>
                     </div>
 
                     <div id="arenaPaceSettingsGroup" class="flex flex-col gap-1.5">
-                        <span class="text-[11px] font-semibold text-slate-300">Velocidad de pelea (independiente de Prota):</span>
+                        <span class="text-[11px] font-semibold text-slate-300">Velocidad de la pelea:</span>
                         <div class="arena-pace-options grid grid-cols-2 sm:grid-cols-4 gap-2">
                             <button type="button" id="paceBtn-0.5" aria-pressed="false" onclick="setGamePace(0.5)" class="pace-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-950 border border-slate-800 text-slate-300 text-center">🐌 0.5× Muy lento</button>
                             <button id="paceBtn-0.75" type="button" aria-pressed="true" onclick="setGamePace(0.75)" class="pace-btn px-2.5 py-2 rounded-xl text-xs font-bold transition-all bg-amber-950/80 text-amber-200 border border-amber-400 text-center">
@@ -1955,7 +1972,7 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
 
                     <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
                         <div>
-                            <div id="manualControlTitle" class="text-xs font-bold text-white">🎮 Control manual de Prota</div>
+                            <div id="manualControlTitle" class="text-xs font-bold text-white">🎮 Lo controlo yo</div>
                         </div>
                         <button id="btnStreamerControl" onclick="toggleStreamerManualControl()" class="px-3 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border-amber-500/40 shrink-0">
                             <i class="fa-solid fa-gamepad"></i>
@@ -1974,11 +1991,11 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
                     </div>
 
                     <div class="flex flex-col gap-1.5">
-                        <span class="text-[11px] font-semibold text-slate-300"><span data-operator-label="preparation">Vista de preparación</span></span>
+                        <span class="text-[11px] font-semibold text-slate-300"><span data-operator-label="preparation">Qué ves al preparar</span></span>
                         <div class="grid grid-cols-3 gap-2">
                             <button id="btnViewDual" onclick="setMonitorFocus('dual')" class="px-2.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-cyan-500 text-slate-950 shadow-md">
                                 <i class="fa-solid fa-table-columns"></i>
-                                <span>▥ Vista dual</span>
+                                <span>▥ Las dos</span>
                             </button>
                             <button id="btnView16x9" onclick="setMonitorFocus('16:9')" class="px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-950 border border-slate-800 text-slate-300 hover:text-white transition-all flex items-center justify-center gap-1.5">
                                 <i class="fa-solid fa-desktop"></i>
@@ -1994,7 +2011,7 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
                     <!-- Ajustes de calibración específicos del operador. No modifica la lógica de la partida. -->
                     <section id="arenaObsCalibrationPanel" data-no-translate class="rounded-xl border border-cyan-800/50 bg-slate-950/70 p-3 flex flex-col gap-2" aria-label="Calibración OBS">
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <strong class="text-[11px] text-cyan-200" id="arenaObsCalibrationTitle">📐 Calibración para OBS</strong>
+                            <strong class="text-[11px] text-cyan-200" id="arenaObsCalibrationTitle">📐 Ajuste para OBS</strong>
                             <button type="button" id="arenaObsResetCalibration" onclick="resetArenaObsCalibration()" class="rounded-md px-2 py-1 border border-slate-700 bg-slate-900 text-slate-200 text-[10px]">Restablecer</button>
                         </div>
                         <p class="text-[10px] text-slate-400" id="arenaObsCalibrationHint">Elige la proporción vertical y centra su posición antes de configurar el recorte en OBS.</p>
@@ -2029,16 +2046,16 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
                     <label class="block text-xs text-slate-300 border-t border-slate-800/80 pt-3" for="hudOpacityRange">
                         <span data-operator-label="opacity">Opacidad de la información del juego</span>: <output id="hudOpacityValue">85 %</output>
                         <input id="hudOpacityRange" type="range" min="35" max="100" value="85" step="5" oninput="setArenaHudOpacity(this.value)" class="w-full accent-cyan-400 mt-2" aria-label="Opacidad de la información del juego" aria-describedby="arenaHudOpacityHelp" title="Opacidad de textos y barras del juego en ambas vistas; 100 % es totalmente visible">
-                        <small id="arenaHudOpacityHelp" class="block text-[10px] text-slate-400" data-operator-label="opacityHelp">Afecta a textos y barras de ambas vistas. 100 % = totalmente visible.</small>
+                        <small id="arenaHudOpacityHelp" class="block text-[10px] text-slate-400" data-operator-label="opacityHelp">100 % = se ve del todo.</small>
                     </label>
                     <label id="arenaCameraSettings" data-no-translate class="block text-xs text-slate-300 border-t border-slate-800/80 pt-3" for="arenaShakeRange">
                         <span id="arenaShakeLabel">Vibración de cámara</span>: <output id="arenaShakeValue">25 %</output>
                         <input id="arenaShakeRange" type="range" min="0" max="100" value="25" step="5" oninput="setArenaScreenShake(this.value)" class="w-full accent-cyan-400 mt-2" aria-describedby="arenaShakeHelp" title="Intensidad de la vibración en ambas vistas. 0 % la desactiva; no cambia los golpes ni el empuje.">
-                        <small id="arenaShakeHelp" class="block text-[10px] text-slate-400">0 % = sin vibración. Solo afecta a la cámara; no cambia los golpes ni el empuje.</small>
+                        <small id="arenaShakeHelp" class="block text-[10px] text-slate-400">0 % = cámara quieta.</small>
                     </label>
                 </div>
                 <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
-                    <h3 class="font-display font-bold text-xs text-cyan-300" data-operator-label="audioLanguage">🔊 Audio e idioma</h3>
+                    <h3 class="font-display font-bold text-xs text-cyan-300" data-operator-label="audioLanguage">🔊 Sonido e idioma</h3>
                     <label for="languageSelect" data-operator-label="language">🌐 Idioma</label>
                     <select id="languageSelect" onchange="setLanguage(this.value)" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-2 text-xs font-semibold text-slate-200" title="Idioma" data-no-translate>
                         <option value="es">🇪🇸 Español</option><option value="en">🇬🇧 English</option><option value="fr">🇫🇷 Français</option><option value="de">🇩🇪 Deutsch</option><option value="zh">🇨🇳 中文</option><option value="ja">🇯🇵 日本語</option><option value="pt">🇧🇷 Português</option><option value="it">🇮🇹 Italiano</option>
@@ -2059,20 +2076,20 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
                 <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3 md:col-span-2">
                     <div class="flex items-center gap-2 border-b border-slate-800 pb-2">
                         <i class="fa-solid fa-users text-pink-400"></i>
-                        <h3 class="font-display font-bold text-xs uppercase tracking-wider text-pink-300" data-operator-label="audience">👥 Audiencia y chat</h3>
+                        <h3 class="font-display font-bold text-xs uppercase tracking-wider text-pink-300" data-operator-label="audience">👥 Público y chat</h3>
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <label for="autoAudienceRateSettings" class="flex flex-col gap-1.5 text-[11px] font-semibold text-slate-300">🤝 Frecuencia de la audiencia automática
+                        <label for="autoAudienceRateSettings" class="flex flex-col gap-1.5 text-[11px] font-semibold text-slate-300">🤝 Frecuencia de bots
                             <select id="autoAudienceRateSettings" onchange="setAutoAudienceRate(this.value)" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-cyan-200">
                                 <option value="0.5">Lento · 0.5×</option><option value="1" selected>Normal · 1×</option><option value="2">Rápido · 2×</option><option value="4">Caos · 4×</option>
                             </select>
                         </label>
-                        <label for="socialBoostSettings" class="flex flex-col gap-1.5 text-[11px] font-semibold text-slate-300">⚡ Multiplicador de interacciones
+                        <label for="socialBoostSettings" class="flex flex-col gap-1.5 text-[11px] font-semibold text-slate-300">⚡ Fuerza del público
                             <select id="socialBoostSettings" onchange="setSocialBoostMultiplier(this.value)" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-amber-200">
                                 <option value="0.5">0.5× · Suave</option><option value="1" selected>1× · Normal</option><option value="1.5">1.5× · Fuerte</option><option value="2">2× · Épico</option><option value="3">3× · Máximo</option>
                             </select>
                         </label>
-                        <label for="chatRetentionSettings" class="flex flex-col gap-1.5 text-[11px] font-semibold text-slate-300">💬 Mensajes visibles en historial
+                        <label for="chatRetentionSettings" class="flex flex-col gap-1.5 text-[11px] font-semibold text-slate-300">💬 Mensajes guardados
                             <select id="chatRetentionSettings" onchange="setChatRetention(this.value)" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-cyan-200">
                                 <option value="20">20 mensajes</option><option value="40" selected>40 mensajes</option><option value="80">80 mensajes</option><option value="120">120 mensajes</option>
                             </select>
@@ -2085,7 +2102,7 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
                         </div>
                         <span class="arena-context-help" title="Los ajustes de audiencia, interacciones y chat se aplican al instante; no reinician la partida." aria-label="Ayuda: ajustes en vivo">ⓘ</span>
                         <div class="flex gap-2 flex-wrap">
-                            <button type="button" onclick="clearChatFeed()" class="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-[11px] font-semibold text-slate-300" title="Limpiar historial del chat"><i class="fa-solid fa-broom"></i> <span data-ui-label="clearChat">Limpiar Chat</span></button>
+                            <button type="button" onclick="clearChatFeed()" class="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-[11px] font-semibold text-slate-300" title="Limpiar historial del chat"><i class="fa-solid fa-broom"></i> <span data-ui-label="clearChat">Borrar chat</span></button>
                             <button type="button" id="btnAutoChatSettings" aria-pressed="false" onclick="toggleAutoChat()" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-[11px] font-bold text-slate-300">🤖 Auto-Audiencia: OFF</button>
                         </div>
                     </div>
@@ -2093,19 +2110,19 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
 
                 <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
                     <h3 class="font-bold text-xs" data-workspace-copy="panels" data-emoji="🧩">🧩 Paneles</h3>
-                    <p class="text-[11px] text-slate-400" data-workspace-copy="layoutHint">La distribución de este modo se guarda automáticamente.</p>
-                    <button type="button" id="arenaWorkspaceReset" onclick="resetArenaWorkspaceLayout()" data-workspace-copy="reset" title="Restablece solo la distribución de este modo; conserva la partida y la calibración OBS">Restablecer distribución</button>
+                    <p class="text-[11px] text-slate-400" data-workspace-copy="layoutHint">Se guarda solo.</p>
+                    <button type="button" id="arenaWorkspaceReset" onclick="resetArenaWorkspaceLayout()" data-workspace-copy="reset" title="Restablece solo la distribución de este modo; conserva la partida y la calibración OBS">Ordenar paneles</button>
                 </div>
 <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3 min-w-0" id="arenaCombatRulesCard">
-<h3 class="font-bold text-xs"><span aria-hidden="true">⚔️ </span><span data-combat-rule-copy="title">Reglas y parámetros</span></h3>
+<h3 class="font-bold text-xs"><span aria-hidden="true">⚔️ </span><span data-combat-rule-copy="title">Reglas</span></h3>
 <label for="arenaMaxPlayers" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="capacity">Cupo de jugadores</span><input type="number" id="arenaMaxPlayers" data-combat-rule="maxPlayers" min="2" max="128" step="1" value="128" onchange="setArenaCombatRule('maxPlayers',this.value)" aria-describedby="arenaPlayerCapacityHelp arenaPlayerCapacityStatus" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-cyan-100" /></label>
 <p id="arenaPlayerCapacityHelp" data-combat-rule-copy="capacityHelp" class="text-[10px] text-slate-400">Incluye Prota y los jugadores caídos inscritos en esta ronda.</p>
 <output id="arenaPlayerCapacityStatus" class="text-[11px] text-amber-200" aria-live="polite">Cupo: 0/128</output>
 <label for="arenaClassRule" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="class">Clase de la ronda</span><select id="arenaClassRule" data-combat-rule="classRule" onchange="setArenaCombatRule('classRule',this.value)" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="any">Todas las clases</option><option value="kame">Solo Guerrero</option><option value="ninja">Solo Shinobi</option><option value="titan">Solo Titán</option><option value="trueno">Solo Rayo</option><option value="esmeralda">Solo Espíritu</option></select></label>
-<label for="arenaPowerMode" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="powerMode">Poderes y apoyos</span><select id="arenaPowerMode" data-combat-rule="powerMode" onchange="setArenaCombatRule('powerMode',this.value)" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="full" data-combat-rule-copy="full">Permitidos</option><option value="noSpecials" data-combat-rule-copy="noSpecials">Sin poderes de clase · con apoyos sociales</option><option value="melee" data-combat-rule-copy="melee">Solo golpes · sin poderes ni apoyos</option></select></label>
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0 w-full box-border" style="padding-right:18px"><label class="flex flex-col gap-1 text-[11px] text-slate-300 min-w-0" for="arenaRuleMaxHp"><span><span data-combat-rule-copy="maxHp">maxHp</span>: <output data-combat-rule-value="maxHp" id="arenaRuleMaxHpValue">360</output></span><input type="range" id="arenaRuleMaxHp" data-combat-rule="maxHp" min="50" max="1000" step="10" value="360" oninput="setArenaCombatRule('maxHp',this.value)" aria-describedby="arenaCombatRuleHelp" class="w-full min-w-0 max-w-full accent-cyan-400" /></label><label class="flex flex-col gap-1 text-[11px] text-slate-300 min-w-0" for="arenaRuleDamage"><span><span data-combat-rule-copy="damage">damage</span>: <output data-combat-rule-value="damage" id="arenaRuleDamageValue">1</output></span><input type="range" id="arenaRuleDamage" data-combat-rule="damage" min="0.25" max="3" step="0.25" value="1" oninput="setArenaCombatRule('damage',this.value)" aria-describedby="arenaCombatRuleHelp" class="w-full min-w-0 max-w-full accent-cyan-400" /></label><label class="flex flex-col gap-1 text-[11px] text-slate-300 min-w-0" for="arenaRuleKnockback"><span><span data-combat-rule-copy="knockback">knockback</span>: <output data-combat-rule-value="knockback" id="arenaRuleKnockbackValue">1</output></span><input type="range" id="arenaRuleKnockback" data-combat-rule="knockback" min="0" max="2" step="0.25" value="1" oninput="setArenaCombatRule('knockback',this.value)" aria-describedby="arenaCombatRuleHelp" class="w-full min-w-0 max-w-full accent-cyan-400" /></label><label class="flex flex-col gap-1 text-[11px] text-slate-300 min-w-0" for="arenaRuleMovement"><span><span data-combat-rule-copy="movement">movement</span>: <output data-combat-rule-value="movement" id="arenaRuleMovementValue">0.5</output></span><input type="range" id="arenaRuleMovement" data-combat-rule="movement" min="0.5" max="2" step="0.25" value="0.5" oninput="setArenaCombatRule('movement',this.value)" aria-describedby="arenaCombatRuleHelp" class="w-full min-w-0 max-w-full accent-cyan-400" /></label><label class="flex flex-col gap-1 text-[11px] text-slate-300 min-w-0" for="arenaRuleEnergyRegen"><span><span data-combat-rule-copy="energyRegen">energyRegen</span>: <output data-combat-rule-value="energyRegen" id="arenaRuleEnergyRegenValue">1</output></span><input type="range" id="arenaRuleEnergyRegen" data-combat-rule="energyRegen" min="0" max="3" step="0.25" value="1" oninput="setArenaCombatRule('energyRegen',this.value)" aria-describedby="arenaCombatRuleHelp" class="w-full min-w-0 max-w-full accent-cyan-400" /></label></div><p id="arenaCombatRuleHelp" data-combat-rule-copy="help" class="text-[10px] text-slate-400">Los parámetros se aplican al instante.</p><small class="text-[10px] text-slate-400" data-combat-rule-copy="saved">Reglas guardadas en este navegador.</small><button type="button" id="arenaResetCombatRules" onclick="resetArenaCombatRules()" data-combat-rule-copy="reset" class="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-xs">Restablecer reglas</button></div>
+<label for="arenaPowerMode" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="powerMode">Poderes</span><select id="arenaPowerMode" data-combat-rule="powerMode" onchange="setArenaCombatRule('powerMode',this.value)" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="full" data-combat-rule-copy="full">Permitidos</option><option value="noSpecials" data-combat-rule-copy="noSpecials">Sin poderes · con regalos</option><option value="melee" data-combat-rule-copy="melee">Solo golpes</option></select></label>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0 w-full box-border" style="padding-right:18px"><label class="flex flex-col gap-1 text-[11px] text-slate-300 min-w-0" for="arenaRuleMaxHp"><span><span data-combat-rule-copy="maxHp">maxHp</span>: <output data-combat-rule-value="maxHp" id="arenaRuleMaxHpValue">360</output></span><input type="range" id="arenaRuleMaxHp" data-combat-rule="maxHp" min="50" max="1000" step="10" value="360" oninput="setArenaCombatRule('maxHp',this.value)" aria-describedby="arenaCombatRuleHelp" class="w-full min-w-0 max-w-full accent-cyan-400" /></label><label class="flex flex-col gap-1 text-[11px] text-slate-300 min-w-0" for="arenaRuleDamage"><span><span data-combat-rule-copy="damage">damage</span>: <output data-combat-rule-value="damage" id="arenaRuleDamageValue">1</output></span><input type="range" id="arenaRuleDamage" data-combat-rule="damage" min="0.25" max="3" step="0.25" value="1" oninput="setArenaCombatRule('damage',this.value)" aria-describedby="arenaCombatRuleHelp" class="w-full min-w-0 max-w-full accent-cyan-400" /></label><label class="flex flex-col gap-1 text-[11px] text-slate-300 min-w-0" for="arenaRuleKnockback"><span><span data-combat-rule-copy="knockback">knockback</span>: <output data-combat-rule-value="knockback" id="arenaRuleKnockbackValue">1</output></span><input type="range" id="arenaRuleKnockback" data-combat-rule="knockback" min="0" max="2" step="0.25" value="1" oninput="setArenaCombatRule('knockback',this.value)" aria-describedby="arenaCombatRuleHelp" class="w-full min-w-0 max-w-full accent-cyan-400" /></label><label class="flex flex-col gap-1 text-[11px] text-slate-300 min-w-0" for="arenaRuleMovement"><span><span data-combat-rule-copy="movement">movement</span>: <output data-combat-rule-value="movement" id="arenaRuleMovementValue">0.5</output></span><input type="range" id="arenaRuleMovement" data-combat-rule="movement" min="0.5" max="2" step="0.25" value="0.5" oninput="setArenaCombatRule('movement',this.value)" aria-describedby="arenaCombatRuleHelp" class="w-full min-w-0 max-w-full accent-cyan-400" /></label><label class="flex flex-col gap-1 text-[11px] text-slate-300 min-w-0" for="arenaRuleEnergyRegen"><span><span data-combat-rule-copy="energyRegen">energyRegen</span>: <output data-combat-rule-value="energyRegen" id="arenaRuleEnergyRegenValue">1</output></span><input type="range" id="arenaRuleEnergyRegen" data-combat-rule="energyRegen" min="0" max="3" step="0.25" value="1" oninput="setArenaCombatRule('energyRegen',this.value)" aria-describedby="arenaCombatRuleHelp" class="w-full min-w-0 max-w-full accent-cyan-400" /></label></div><p id="arenaCombatRuleHelp" data-combat-rule-copy="help" class="text-[10px] text-slate-400">Los parámetros se aplican al instante.</p><small class="text-[10px] text-slate-400" data-combat-rule-copy="saved">Guardado en este navegador.</small><button type="button" id="arenaResetCombatRules" onclick="resetArenaCombatRules()" data-combat-rule-copy="reset" class="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-xs">Reglas de fábrica</button></div>
                 <div id="arenaBalancePanel" data-no-translate class="bg-slate-900/75 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
-                    <h3 id="arenaBalanceTitle" class="font-bold text-xs">⚖️ Equilibrio por clase</h3>
+                    <h3 id="arenaBalanceTitle" class="font-bold text-xs">⚖️ Equilibrio</h3>
                     <div class="arena-balance-controls">
                         <label for="arenaBalanceMode"><span data-balance-copy="mode">Modo</span><select id="arenaBalanceMode" onchange="refreshArenaBalancePanel(true)" data-operator-keep-open><option value="current" data-balance-copy="current">Modo actual</option><option value="1v1" data-balance-copy="duel">Duelo</option><option value="smash" data-balance-copy="smash">Smash</option><option value="iso" data-balance-copy="iso">Arena</option></select></label>
                         <label for="arenaBalanceProfile"><span data-balance-copy="profile">Valores</span><select id="arenaBalanceProfile" onchange="refreshArenaBalancePanel(true)" data-operator-keep-open><option value="nominal" data-balance-copy="nominal">Perfil de clase</option><option value="round" data-balance-copy="round">Reglas de esta ronda</option></select></label>
@@ -2119,24 +2136,24 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0b0a14!important
                     <p class="arena-balance-hint" data-balance-copy="rivalryHelp">Cada flecha indica +10 % de daño; en sentido contrario, −10 %. Los otros enfrentamientos son neutros. Se aplica a golpes y poderes antes de redondear a HP enteros.</p>
                     <p class="arena-balance-hint" data-balance-copy="policy">Guerreros: responden al rival cercano; prefieren otro Guerrero hasta un 25 % más lejos. Shinobi: el rival cercano; prefieren otra clase hasta un 15 % más lejos. Pueden dañarse entre sí y disputan la final. Titanes: atacan a cualquiera.</p>
                     <div id="arenaBalanceEvidence" class="arena-balance-detail"></div>
-                    <p class="arena-balance-hint" data-balance-copy="readOnly">El radar es de consulta. Las preferencias de ataque sí cambian la IA.</p>
+                    <p class="arena-balance-hint" data-balance-copy="readOnly">El radar solo informa.</p>
                 </div>
             </div>
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.45 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.46 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=0.45"></script>
-    <script src="engine/arena-render.js?v=0.45"></script>
-    <script src="engine/arena-audio.js?v=0.45"></script>
-    <script src="engine/arena-settings.js?v=0.45"></script>
-    <script src="engine/arena-balance-evidence.js?v=0.45"></script>
-    <script src="engine/arena-game.js?v=0.45"></script>
+    <script src="engine/arena-core.js?v=0.46"></script>
+    <script src="engine/arena-render.js?v=0.46"></script>
+    <script src="engine/arena-audio.js?v=0.46"></script>
+    <script src="engine/arena-settings.js?v=0.46"></script>
+    <script src="engine/arena-balance-evidence.js?v=0.46"></script>
+    <script src="engine/arena-game.js?v=0.46"></script>
 </body>
 </html>
 
