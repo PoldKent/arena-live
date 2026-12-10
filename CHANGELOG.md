@@ -1,3 +1,13 @@
+## v0.48.0 — Golpes en diagonal (2026-12-09)
+
+- El golpe básico apunta en 8 direcciones: adelante, arriba, abajo y las **4 diagonales** (arriba-derecha, arriba-izquierda, abajo-derecha, abajo-izquierda).
+- Teclado: mantén **W o S junto con A o D** y pulsa **E**; el luchador se gira hacia el lado de la diagonal.
+- Móvil: el deslizamiento y el joystick reconocen las diagonales (sectores de 45°); el botón ⚔ golpea hacia donde apunta el analógico.
+- Diagonal hacia arriba: lanza al rival en diagonal hacia arriba y hacia fuera. Diagonal hacia abajo: lo clava hacia abajo y hacia fuera si está en el aire, y lo arrastra por el suelo si está de pie.
+- Los bots también usan las diagonales cuando el rival está en ese carril.
+- El ataque especial (R o mantener) sigue con tres direcciones: una diagonal cuenta como arriba o abajo.
+- Modo OBS, las dos capturas y su ajuste no cambian.
+
 ## v0.47.2 — Barra del Modo OBS (2026-12-09)
 
 - La barra del operador dentro del Modo OBS usa el mismo diseño de iconos de línea: Salir de OBS, ronda, Prota y clase, Pausa, Ajustes, Pruebas, Chat, Sonido y TikTok, todos del mismo alto y alineados.

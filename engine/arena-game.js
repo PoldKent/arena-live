@@ -657,6 +657,8 @@
 
         // UI audit 0.44: whole-phrase translations for every remaining mixed-language text (es,en,fr,de,zh,ja,pt,it).
         const UI_AUDIT_PHRASES = [
+            ["Táctil total: izquierda para moverte. Derecha: toca para saltar, doble toque para doble salto; desliza en 8 direcciones (también en diagonal) para golpear, o mantén y apunta arriba/abajo para un especial vertical.","Full touch: left side moves. Right side: tap to jump, double tap for a double jump; swipe in 8 directions (diagonals too) to hit, or hold and aim up/down for a vertical special.","Tactile complet : à gauche pour bouger. À droite : touche pour sauter, double touche pour double saut ; glisse dans 8 directions (diagonales comprises) pour frapper, ou maintiens et vise haut/bas pour un spécial vertical.","Voll-Touch: links bewegen. Rechts: tippen zum Springen, doppelt tippen für Doppelsprung; in 8 Richtungen wischen (auch diagonal) zum Schlagen, oder halten und nach oben/unten zielen für einen vertikalen Spezialangriff.","全触控：左侧移动。右侧：轻点跳跃，双击二段跳；向 8 个方向滑动（含斜向）攻击，或按住并向上/下瞄准释放垂直必杀。","フルタッチ：左で移動。右：タップでジャンプ、ダブルタップで二段ジャンプ。8方向（斜めも）にスワイプで攻撃、長押しで上下に狙うと縦の必殺技。","Toque total: esquerda para mover. Direita: toque para pular, toque duplo para pulo duplo; deslize em 8 direções (diagonais também) para golpear, ou segure e mire para cima/baixo para um especial vertical.","Touch completo: a sinistra ti muovi. A destra: tocca per saltare, doppio tocco per doppio salto; scorri in 8 direzioni (anche in diagonale) per colpire, o tieni premuto e mira su/giù per una speciale verticale."],
+            ["Joystick: hasta 5 dedos simultáneos. Mueve y apunta con el analógico en 8 direcciones (también en diagonal) y pulsa ⚔ o ⚡. Tres botones ajustables sin reducir el escenario.","Joystick: up to 5 fingers at once. Move and aim with the stick in 8 directions (diagonals too) and press ⚔ or ⚡. Three adjustable buttons that never shrink the stage.","Joystick : jusqu'à 5 doigts à la fois. Déplace-toi et vise avec le stick dans 8 directions (diagonales comprises) et appuie sur ⚔ ou ⚡. Trois boutons réglables sans réduire la scène.","Joystick: bis zu 5 Finger gleichzeitig. Mit dem Stick in 8 Richtungen (auch diagonal) bewegen und zielen, dann ⚔ oder ⚡ drücken. Drei verstellbare Tasten, ohne die Bühne zu verkleinern.","摇杆：最多同时 5 指。用摇杆向 8 个方向（含斜向）移动和瞄准，再按 ⚔ 或 ⚡。三个可调按钮，不缩小画面。","ジョイスティック：最大5本指まで同時。スティックで8方向（斜めも）に移動・照準し、⚔ か ⚡ を押す。画面を縮めない調整可能な3ボタン。","Joystick: até 5 dedos ao mesmo tempo. Mova e mire com o analógico em 8 direções (diagonais também) e toque ⚔ ou ⚡. Três botões ajustáveis sem reduzir o cenário.","Joystick: fino a 5 dita insieme. Muoviti e mira con la levetta in 8 direzioni (anche in diagonale) e premi ⚔ o ⚡. Tre pulsanti regolabili senza ridurre la scena."],
             ["Escribe en el chat tu clase y tu poder:","Type your class and power in chat:","Écris ta classe et ton pouvoir dans le chat :","Schreib Klasse und Kraft in den Chat:","在聊天中输入职业和技能：","チャットにクラスと技を書こう：","Escreva no chat sua classe e poder:","Scrivi in chat classe e potere:"],
             ["¡A UN MENSAJE DE PELEAR!","ONE MESSAGE FROM THE FIGHT!","À UN MESSAGE DU COMBAT !","EINE NACHRICHT BIS ZUM KAMPF!","一条消息就能参战！","メッセージ1つでバトル！","A UMA MENSAGEM DA LUTA!","A UN MESSAGGIO DALLA LOTTA!"],
             ["en el LIVE y entra a la arena!","on the LIVE and jump in!","dans le LIVE et entre dans l'arène !","im LIVE und spring in die Arena!","进入竞技场！","で今すぐ参戦！","na LIVE e entre na arena!","nella LIVE ed entra nell'arena!"],
@@ -971,7 +973,6 @@
             ["En Modo jugador elige Controles táctiles o Joystick y botones. También puedes cambiarlos en Ajustes → Controles.", "In Player mode choose Touch controls or Joystick and buttons. You can also change them in Settings → Controls.", "En mode joueur, choisis Commandes tactiles ou Joystick et boutons. Tu peux aussi les changer dans Réglages → Commandes.", "Im Spielermodus wähle Touch-Steuerung oder Joystick und Tasten. Du kannst sie auch unter Einstellungen → Steuerung ändern.", "在玩家模式中选择触控操作或摇杆加按钮，也可在“设置 → 控制”中更改。", "プレイヤーモードでタッチ操作またはジョイスティック＋ボタンを選択。設定→操作でも変更できます。", "No Modo jogador escolha Controles de toque ou Joystick e botões. Também pode mudá-los em Ajustes → Controles.", "In modalità giocatore scegli Comandi touch o Joystick e pulsanti. Puoi cambiarli anche in Impostazioni → Controlli."],
             ["Elige controles táctiles o joystick. La arena ocupa la pantalla y las pruebas permanecen ocultas.", "Choose touch controls or joystick. The arena fills the screen and tests stay hidden.", "Choisis les commandes tactiles ou le joystick. L’arène occupe l’écran et les tests restent masqués.", "Wähle Touch-Steuerung oder Joystick. Die Arena füllt den Bildschirm, Tests bleiben ausgeblendet.", "选择触控或摇杆。竞技场占满屏幕，测试工具保持隐藏。", "タッチ操作かジョイスティックを選択。アリーナが画面全体に表示され、テストは隠れたままです。", "Escolha controles de toque ou joystick. A arena ocupa a tela e os testes ficam ocultos.", "Scegli i comandi touch o il joystick. L’arena occupa lo schermo e le prove restano nascoste."],
             ["Multitáctil: hasta 5 dedos. Apunta ↑ o ↓ con el joystick y pulsa ⚔ (golpe) o ⚡ (especial). ↑ salta; 2 toques hacen doble salto.", "Multi-touch: up to 5 fingers. Aim ↑ or ↓ with the joystick and press ⚔ (attack) or ⚡ (special). ↑ jumps; 2 taps make a double jump.", "Multitouch : jusqu’à 5 doigts. Vise ↑ ou ↓ avec le joystick et appuie sur ⚔ (coup) ou ⚡ (spécial). ↑ saute ; 2 touches font un double saut.", "Multitouch: bis zu 5 Finger. Ziele mit dem Joystick ↑ oder ↓ und drücke ⚔ (Schlag) oder ⚡ (Spezial). ↑ springt; 2 Tipps ergeben einen Doppelsprung.", "多点触控：最多 5 指。用摇杆瞄准 ↑ 或 ↓ 并按 ⚔（攻击）或 ⚡（必杀）。↑ 跳跃；连点 2 次二段跳。", "マルチタッチ：最大5本指。ジョイスティックで↑か↓を狙い、⚔（攻撃）か⚡（必殺）を押します。↑でジャンプ、2回タップで二段ジャンプ。", "Multitoque: até 5 dedos. Mire ↑ ou ↓ com o joystick e toque ⚔ (golpe) ou ⚡ (especial). ↑ pula; 2 toques fazem pulo duplo.", "Multitouch: fino a 5 dita. Mira ↑ o ↓ con il joystick e premi ⚔ (colpo) o ⚡ (speciale). ↑ salta; 2 tocchi fanno il doppio salto."],
-            ["Joystick: hasta 5 dedos simultáneos. Mueve y apunta con el analógico; pulsa ⚔ o ⚡ mientras apuntas arriba/abajo. Tres botones ajustables sin reducir el escenario.", "Joystick: up to 5 fingers at once. Move and aim with the stick; press ⚔ or ⚡ while aiming up/down. Three adjustable buttons without shrinking the stage.", "Joystick : jusqu’à 5 doigts. Déplace-toi et vise avec le stick ; appuie sur ⚔ ou ⚡ en visant haut/bas. Trois boutons ajustables sans réduire la scène.", "Joystick: bis zu 5 Finger gleichzeitig. Mit dem Stick bewegen und zielen; ⚔ oder ⚡ drücken, während du nach oben/unten zielst. Drei verstellbare Tasten, ohne die Bühne zu verkleinern.", "摇杆：最多同时 5 指。用摇杆移动和瞄准；向上/下瞄准时按 ⚔ 或 ⚡。三个可调按钮，不缩小场景。", "ジョイスティック：最大5本指同時。スティックで移動・照準し、上下を狙いながら⚔か⚡を押します。ステージを縮めずに調整できる3つのボタン。", "Joystick: até 5 dedos ao mesmo tempo. Mova e mire com o analógico; toque ⚔ ou ⚡ enquanto mira para cima/baixo. Três botões ajustáveis sem reduzir o cenário.", "Joystick: fino a 5 dita insieme. Muoviti e mira con lo stick; premi ⚔ o ⚡ mentre miri su/giù. Tre pulsanti regolabili senza ridurre la scena."],
             ["Analógico y tres botones acomodables.", "Stick and three movable buttons.", "Stick et trois boutons déplaçables.", "Stick und drei verschiebbare Tasten.", "摇杆和三个可移动按钮。", "スティックと3つの配置可能なボタン。", "Analógico e três botões ajustáveis.", "Stick e tre pulsanti spostabili."],
             ["Gestos sobre la arena, sin botones.", "Gestures on the arena, no buttons.", "Gestes sur l’arène, sans boutons.", "Gesten in der Arena, ohne Tasten.", "在竞技场上手势操作，无按钮。", "アリーナ上のジェスチャー、ボタンなし。", "Gestos sobre a arena, sem botões.", "Gesti sull’arena, senza pulsanti."],
             ["Táctil total — sin botones sobre el juego", "Full touch — no buttons over the game", "Tactile intégral — sans boutons sur le jeu", "Voll-Touch — keine Tasten über dem Spiel", "全触控 — 游戏画面上无按钮", "フルタッチ — ゲーム上にボタンなし", "Toque total — sem botões sobre o jogo", "Touch totale — nessun pulsante sul gioco"],
@@ -2015,8 +2016,22 @@
         const arenaMobileContacts=window.ArenaMobileContacts||(window.ArenaMobileContacts=new Set());
         function arenaMobileClaimContact(e){if(e.pointerType!=='touch'&&e.pointerType!=='pen')return true;if(arenaMobileContacts.has(e.pointerId))return true;if(arenaMobileContacts.size>=5)return false;arenaMobileContacts.add(e.pointerId);return true;}
         function arenaMobileReleaseContact(e){if(e?.pointerId!=null)arenaMobileContacts.delete(e.pointerId);}
-        function arenaAttackAim(a){return a==='up'||a==='down'?a:'forward';}
-        function arenaKeyboardAttackAim(){return keys.w?'up':keys.s?'down':'forward';}
+        // Basic hits aim in 8 directions: forward (left/right by facing), up, down and the
+        // 4 diagonals (up/down + forward). Specials keep 3 aims: diagonals count as vertical.
+        const ARENA_MELEE_AIMS=['forward','up','down','upForward','downForward'];
+        function arenaAttackAim(a){return ARENA_MELEE_AIMS.includes(a)?a:'forward';}
+        function arenaSpecialAim(a){return a==='up'||a==='upForward'?'up':a==='down'||a==='downForward'?'down':'forward';}
+        // Screen-space drag or stick vector -> aim; 45° sectors centred on each direction.
+        function arenaAimFromVector(dx,dy){
+            const ax=Math.abs(dx),ay=Math.abs(dy);
+            if(ay<=ax*.4142)return 'forward';           // within 22.5° of horizontal
+            if(ax<=ay*.4142)return dy<0?'up':'down';     // within 22.5° of vertical
+            return dy<0?'upForward':'downForward';
+        }
+        function arenaKeyboardAttackAim(){
+            const vertical=keys.w?'up':keys.s?'down':null,side=keys.a!==keys.d;
+            return vertical?(side?vertical+'Forward':vertical):'forward';
+        }
         // One deterministic special for each class, triggered by R or a sustained touch.
         // Both inputs call this same action; class selection remains in the lobby.
         function triggerProtagonistSpecialAttack(aim='forward') {
@@ -2058,7 +2073,7 @@
             if (!e.repeat && streamerManualControl && gameState === 'COMBAT') {
                 const streamer = fighters.find(f => f.isStreamer && !f.eliminated);
                 if (streamer) {
-                    if (k === 'e') performMeleeAttack(streamer,arenaKeyboardAttackAim());
+                    if (k === 'e') {if (keys.a !== keys.d) streamer.facing = keys.d ? 1 : -1; performMeleeAttack(streamer,arenaKeyboardAttackAim());}
                     if (k === 'r') triggerProtagonistSpecialAttack(arenaKeyboardAttackAim());
                 }
             }
@@ -3269,7 +3284,11 @@
         let arenaSpecialCaster=null;
         function arenaChooseMeleeAim(attacker,target,reach){
             const dx=target.x-attacker.x,dy=target.y-attacker.y;
-            return Math.abs(dx)<reach*.85&&Math.abs(dy)>attacker.radius*.6&&Math.abs(dy)<reach*1.65
+            const ax=Math.abs(dx),ay=Math.abs(dy);
+            // Diagonal only when the target sits in the 45° lane on the side the fighter faces.
+            if(activeMode!=='iso'&&Math.sign(dx)===attacker.facing&&ax>attacker.radius*.5&&ay>attacker.radius*.6
+                &&ay>ax*.55&&ax>ay*.55&&Math.hypot(dx,dy)<reach*1.35)return dy<0?'upForward':'downForward';
+            return ax<reach*.85&&ay>attacker.radius*.6&&ay<reach*1.65
                 ?(dy<0?'up':'down'):'forward';
         }
         function arenaGroundBounceTargets(attacker,primaryTarget,reach){
@@ -3312,6 +3331,12 @@
                     const vertical=aim==='up'?-dy:dy;
                     return vertical>attacker.radius*.6&&vertical<reach*1.65
                         &&Math.abs(dx)<Math.max(36,reach*.85);
+                }
+                if(aim==='upForward'||aim==='downForward'){
+                    // 45° lane toward the facing side: distance along it and width across it.
+                    const ux=attacker.facing*Math.SQRT1_2,uy=(aim==='upForward'?-1:1)*Math.SQRT1_2;
+                    const along=dx*ux+dy*uy,across=Math.abs(dx*uy-dy*ux);
+                    return along>attacker.radius*.4&&along<reach*1.45&&across<Math.max(30,reach*.62);
                 }
                 return Math.hypot(dx,dy)<=reach&&forward&&Math.abs(dy)<58;
             });
@@ -3681,7 +3706,7 @@
             if(!validation.allowed){if(fighter&&origin!=='ai')announceArenaActionRejected(fighter,validation.reason);return false;}
             const rule=getFighterSpecialRule(fighter),spent=Math.min(45,Math.max(0,fighter.energy));
             fighter.energy=Math.max(0,fighter.energy-spent);playSound('charge');
-            fighter.castingSkill={cmd,origin,aim:arenaAttackAim(requestedAim),timer:rule.windup,maxTimer:rule.windup,powerFactor:Math.max(.25,spent/45)};
+            fighter.castingSkill={cmd,origin,aim:arenaSpecialAim(requestedAim),timer:rule.windup,maxTimer:rule.windup,powerFactor:Math.max(.25,spent/45)};
             fighter.aiSpecialCooldown=Math.max(fighter.aiSpecialCooldown,AI_SPECIAL_RULES.cooldownFrames);
             spawnFloatingText(fighter.x,fighter.y-48,'⚡ '+arenaActionText('charging')+' '+cmd.toUpperCase(),'#ffbe0b',16);
             return true;
@@ -3700,7 +3725,7 @@
             const requiredClass=SKILL_REQUIRED_CLASS[cmd];
             if(!requiredClass||fighter.archetypeKey!==requiredClass)return false;
             if (!getFighterSpecialRule(fighter)) return false;
-            const aim=arenaAttackAim(fighter.activeSpecialAim);
+            const aim=arenaSpecialAim(fighter.activeSpecialAim);
             // Observe the real release once, for AI, chat, tools and Prota alike.
             // Never route this history entry back through commands (which would execute it twice).
             appendFighterCommand(fighter, cmd, 'special',aim);
@@ -3844,7 +3869,8 @@
             if(attacker){target.lastAttacker=attacker;target.lastHitTick=arenaSimulationTick;target.lastHitLife=target.lifeSerial;}
             const damageBeforeHit = Math.max(0, Number(target.damageTaken) || 0);
             const special = attackType === 'special';
-            const attackAim=['up','down','groundBounce'].includes(requestedAim)?requestedAim:'forward';
+            const attackAim=['up','down','groundBounce','upForward','downForward'].includes(requestedAim)?requestedAim:'forward';
+            const diagonal=attackAim==='upForward'||attackAim==='downForward';
             const boostedAmount = special
                 ? Math.max(1, Math.round(amount * getFighterAttackDamageMultiplier(attacker, 'special') * (attacker?.activeSpecialFactor ?? 1)))
                 : amount;
@@ -3897,7 +3923,19 @@
                 target.knockbackTimer = Math.max(Number(target.knockbackTimer) || 0, knockbackFrames);
                 if (!target.isStreamer) target.edgeRecoveryPending = true;
 
-                if(activeMode==='iso'){
+                if(diagonal){
+                    // Diagonal hits: away from the attacker plus up (launcher) or down (spike).
+                    // A spike on a grounded target becomes a short skid instead of nothing.
+                    const up=attackAim==='upForward';
+                    target.vx=dirX*launchPower*.72;
+                    if(activeMode==='iso'){
+                        target.vy=(up?-1:1)*launchPower*.62;
+                        target.vz=Math.min(9,4+launchPower*.12)*arenaCombatRules.knockback;
+                    }else{
+                        target.vy=up?-Math.min(22,launchPower*.82):(target.onGround?-launchPower*.3:Math.min(22,launchPower*.78));
+                        target.onGround=false;
+                    }
+                }else if(activeMode==='iso'){
                     const angle=Math.atan2(target.y-(attacker?attacker.y:WORLD_H*.5),target.x-(attacker?attacker.x:WORLD_W*.5));
                     target.vx=attackAim==='forward'?Math.cos(angle)*launchPower
                         :dirX*launchPower*(attackAim==='groundBounce'?.9:.25);
@@ -5119,7 +5157,9 @@
                 targetCtx.strokeStyle = f.berserkTimer > 0 ? '#ffbe0b' : '#ffffff';
                 targetCtx.lineWidth = 4;
                 targetCtx.beginPath();
-                const aimAngle=f.lastAttackAim==='up'?-Math.PI/2:f.lastAttackAim==='down'?Math.PI/2:null;
+                const diagonalAim=f.lastAttackAim==='upForward'?-Math.PI/4:f.lastAttackAim==='downForward'?Math.PI/4:null;
+                const aimAngle=f.lastAttackAim==='up'?-Math.PI/2:f.lastAttackAim==='down'?Math.PI/2
+                    :diagonalAim===null?null:(f.facing===1?diagonalAim:Math.PI-diagonalAim);
                 const startAngle=aimAngle===null?(f.facing===1?-.9:Math.PI-.9):aimAngle-.9;
                 const endAngle=aimAngle===null?(f.facing===1?.9:Math.PI+.9):aimAngle+.9;
                 targetCtx.arc(drawX+(aimAngle===null?f.facing*8:0),drawY,r*1.65,startAngle,endAngle);
@@ -5458,14 +5498,14 @@
         }
 
         const KEYBOARD_HINT_COPY = Object.freeze({
-            es: {move:'mover', jump:'saltar', hit:'golpe', special:'ataque especial'},
-            en: {move:'move', jump:'jump', hit:'attack', special:'special attack'},
-            fr: {move:'déplacer', jump:'sauter', hit:'frapper', special:'attaque spéciale'},
-            de: {move:'bewegen', jump:'springen', hit:'schlagen', special:'Spezialangriff'},
-            zh: {move:'移动', jump:'跳跃', hit:'攻击', special:'特殊攻击'},
-            ja: {move:'移動', jump:'ジャンプ', hit:'攻撃', special:'必殺技'},
-            pt: {move:'mover', jump:'pular', hit:'golpear', special:'ataque especial'},
-            it: {move:'muoversi', jump:'saltare', hit:'colpire', special:'attacco speciale'}
+            es: {move:'mover', jump:'saltar', hit:'golpe en 8 direcciones', special:'ataque especial'},
+            en: {move:'move', jump:'jump', hit:'attack in 8 directions', special:'special attack'},
+            fr: {move:'déplacer', jump:'sauter', hit:'frapper dans 8 directions', special:'attaque spéciale'},
+            de: {move:'bewegen', jump:'springen', hit:'in 8 Richtungen schlagen', special:'Spezialangriff'},
+            zh: {move:'移动', jump:'跳跃', hit:'八方向攻击', special:'特殊攻击'},
+            ja: {move:'移動', jump:'ジャンプ', hit:'8方向攻撃', special:'必殺技'},
+            pt: {move:'mover', jump:'pular', hit:'golpear em 8 direções', special:'ataque especial'},
+            it: {move:'muoversi', jump:'saltare', hit:'colpire in 8 direzioni', special:'attacco speciale'}
         });
         function refreshStreamerControlLabels() {
             const btn = document.getElementById('btnStreamerControl');
@@ -5543,7 +5583,7 @@
             let joystickPointerId = null;
             const setJoystickKeys = (nx, ny) => {
                 const deadzone=0.32;
-                window.ArenaMobileJoystickAim=ny<-.44?'up':ny>.44?'down':'forward';
+                window.ArenaMobileJoystickAim=Math.hypot(nx,ny)<.44?'forward':arenaAimFromVector(nx,ny);
                 keys.a = nx < -deadzone;
                 keys.d = nx > deadzone;
                 keys.s = ny > deadzone;
@@ -5632,8 +5672,7 @@
                 gesture.x = event.clientX;
                 gesture.y = event.clientY;
                 const dx=gesture.x-gesture.startX,dy=gesture.y-gesture.startY;
-                if(Math.abs(dy)>22&&Math.abs(dy)>Math.abs(dx)*1.25)gesture.aim=dy<0?'up':'down';
-                else if(Math.abs(dx)>22)gesture.aim='forward';
+                if(Math.hypot(dx,dy)>22)gesture.aim=arenaSpecialAim(arenaAimFromVector(dx,dy));
                 if(Math.hypot(dx,dy)>TAP_SLOP_PX){gesture.moved=true;if(gesture.aim==='forward'||Math.abs(dy)>120)clearHoldTimer();}
             };
             const finishScreenPointer = event => {
@@ -5652,8 +5691,8 @@
                     if(triggerProtagonistSpecialAttack(aim)&&navigator.vibrate)navigator.vibrate(12);
                 }else if(Math.hypot(dx,dy)>=SWIPE_PX&&elapsed<=500){
                     const protagonist=fighters.find(f=>f.isStreamer&&!f.eliminated);
-                    if(protagonist){const swipeAim=Math.abs(dy)>Math.abs(dx)*1.2?(dy<0?'up':'down'):'forward';
-                        if(swipeAim==='forward'&&Math.abs(dx)>6)protagonist.facing=dx>0?1:-1;
+                    if(protagonist){const swipeAim=arenaAimFromVector(dx,dy);
+                        if(swipeAim!=='up'&&swipeAim!=='down'&&Math.abs(dx)>6)protagonist.facing=dx>0?1:-1;
                         performMeleeAttack(protagonist,swipeAim);
                     }
                 }else if(Math.hypot(dx,dy)<=TAP_SLOP_PX&&elapsed<HOLD_MS){
@@ -6986,7 +7025,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.47';
+        const ARENA_RELEASE_VERSION = '0.48';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -8265,7 +8304,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.47.2',
+            version: '0.48.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

@@ -340,6 +340,36 @@ try{
         assert.ok(result.down.damage>0&&result.down.vy>0,JSON.stringify(result));
         assert.equal(result.cast,true);assert.equal(result.castAim,'down');
     });
+    await check('four diagonal melee hits land and launch on the 45 degree lanes',async()=>{
+        const result=await page.evaluate(()=>{
+            ArenaPortable.start({count:2,join:true});setArenaCombatRule('knockback',1);
+            const actor=fighters.find(f=>f.isStreamer),target=fighters.find(f=>f!==actor);
+            const out={};
+            for(const [name,facing,aim,ox,oy] of [['upRight',1,'upForward',38,-38],['upLeft',-1,'upForward',-38,-38],
+                ['downRight',1,'downForward',38,38],['downLeft',-1,'downForward',-38,38]]){
+                actor.attackCooldown=0;actor.castingSkill=null;actor.x=460;actor.y=300;actor.facing=facing;
+                target.x=460+ox;target.y=300+oy;target.vx=0;target.vy=0;target.hp=target.maxHp;target.immunityTimer=0;
+                target.shieldTimer=0;target.shieldHP=0;target.onGround=false;
+                const hp=target.hp;performMeleeAttack(actor,aim);resolveMeleeAttacks();
+                out[name]={damage:hp-target.hp,vx:target.vx,vy:target.vy,aim:actor.lastAttackAim};
+            }
+            // Facing the wrong way misses: the diagonal lane follows the side the fighter faces.
+            actor.attackCooldown=0;actor.facing=-1;target.x=498;target.y=262;target.hp=target.maxHp;
+            const hp=target.hp;performMeleeAttack(actor,'upForward');resolveMeleeAttacks();
+            out.miss=hp-target.hp;
+            out.vectors=[[40,-40],[-40,-40],[40,40],[-40,40],[40,-5],[3,-40],[5,40]].map(([x,y])=>arenaAimFromVector(x,y));
+            out.special=['upForward','downForward','forward'].map(arenaSpecialAim);
+            return out;
+        });
+        for(const [name,sx,sy] of [['upRight',1,-1],['upLeft',-1,-1],['downRight',1,1],['downLeft',-1,1]]){
+            const hit=result[name];
+            assert.ok(hit.damage>0,name+' '+JSON.stringify(result));
+            assert.ok(Math.sign(hit.vx)===sx&&Math.sign(hit.vy)===sy,name+' '+JSON.stringify(hit));
+        }
+        assert.equal(result.miss,0);
+        assert.deepEqual(result.vectors,['upForward','upForward','downForward','downForward','forward','up','down']);
+        assert.deepEqual(result.special,['up','down','forward']);
+    });
     await check('joystick plus action button positions can be saved, modified and restored',async()=>{
         const result=await page.evaluate(()=>{
             ArenaMobileTouch.setTouchMode('joystick');

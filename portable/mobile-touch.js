@@ -60,7 +60,7 @@ const arenaMobileTouchState={pointerId:null,startX:0,startY:0,x:0,y:0,tapCount:0
 const arenaMobileActionState={pointerId:null,startX:0,startY:0,x:0,y:0,startedAt:0,moved:false,special:false,hold:null,aim:'forward'};
 function arenaMobileClaimTouchContact(e){const ids=window.ArenaMobileContacts||(window.ArenaMobileContacts=new Set());if(ids.has(e.pointerId))return true;if(ids.size>=5)return false;ids.add(e.pointerId);return true;}
 function arenaMobileReleaseTouchContact(e){window.ArenaMobileContacts?.delete(e.pointerId);}
-function arenaMobileCurrentAim(){return window.ArenaMobileJoystickAim==='up'?'up':window.ArenaMobileJoystickAim==='down'?'down':'forward';}
+function arenaMobileCurrentAim(){return arenaAttackAim(window.ArenaMobileJoystickAim);}
 const ARENA_MOBILE_TEST_PREFS_KEY='arenaLiveMobileTestPanelV2';
 const arenaMobileTestState={open:false,active:'arenaPanelPowers',position:null,transparency:0,drag:null};
 try {
@@ -240,8 +240,7 @@ function arenaMobileTouchMove(event){
         event.preventDefault();event.stopImmediatePropagation();
         const a=arenaMobileActionState;a.x=event.clientX;a.y=event.clientY;
         const dx=a.x-a.startX,dy=a.y-a.startY;
-        if(Math.abs(dy)>20&&Math.abs(dy)>Math.abs(dx)*1.25)a.aim=dy<0?'up':'down';
-        else if(Math.abs(dx)>20)a.aim='forward';
+        if(Math.hypot(dx,dy)>20)a.aim=arenaSpecialAim(arenaAimFromVector(dx,dy));
         if(Math.hypot(dx,dy)>16){a.moved=true;if(a.aim==='forward'||Math.abs(dy)>120)arenaMobileClearHold();}
         return;
     }
@@ -269,8 +268,8 @@ function arenaMobileTouchEnd(event){
         }else if(Math.hypot(dx,dy)>=ARENA_MOBILE_SWIPE_PX&&elapsed<=500){
             const fighter=arenaMobileActor();
             if(fighter){
-                const attackAim=Math.abs(dy)>Math.abs(dx)*1.2?(dy<0?'up':'down'):'forward';
-                if(attackAim==='forward'&&Math.abs(dx)>6)fighter.facing=dx>0?1:-1;
+                const attackAim=arenaAimFromVector(dx,dy);
+                if(attackAim!=='up'&&attackAim!=='down'&&Math.abs(dx)>6)fighter.facing=dx>0?1:-1;
                 performMeleeAttack(fighter,attackAim);
             }
             arenaMobileTouchState.tapCount=0;
@@ -646,7 +645,7 @@ function arenaMobileSyncTouchMode(){
     document.documentElement.dataset.mobileTouchMode=mode;
     document.querySelectorAll('input[name="arenaMobileTouchMode"]').forEach(input=>input.checked=input.value===mode);
     const advanced=document.getElementById('arenaMobileArrangeSettings');if(advanced)advanced.hidden=mode!=='joystick'&&arenaMobileModeKey()==='player';
-    const help=document.getElementById('arenaMobileTouchHelp');if(help)help.textContent=mode==='touch'?'Táctil total: izquierda para moverte. Derecha: toca para saltar, doble toque para doble salto; desliza en cualquier dirección para golpear, o mantén y apunta arriba/abajo para un especial vertical.':'Joystick: hasta 5 dedos simultáneos. Mueve y apunta con el analógico; pulsa ⚔ o ⚡ mientras apuntas arriba/abajo. Tres botones ajustables sin reducir el escenario.';
+    const help=document.getElementById('arenaMobileTouchHelp');if(help)help.textContent=mode==='touch'?'Táctil total: izquierda para moverte. Derecha: toca para saltar, doble toque para doble salto; desliza en 8 direcciones (también en diagonal) para golpear, o mantén y apunta arriba/abajo para un especial vertical.':'Joystick: hasta 5 dedos simultáneos. Mueve y apunta con el analógico en 8 direcciones (también en diagonal) y pulsa ⚔ o ⚡. Tres botones ajustables sin reducir el escenario.';
     if(typeof arenaMobileApplyLayout==='function')arenaMobileApplyLayout();
 }
 function arenaMobileInstallControlDragging(){

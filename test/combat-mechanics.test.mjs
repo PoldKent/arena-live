@@ -21,13 +21,17 @@ test('free round joins remain open outside duel; timed expiration and 1v1 lock',
     ctx.matchTimeSeconds=10;assert.equal(ctx.arenaEntryLocked(false),false);
     ctx.gameState='VICTORY';assert.equal(ctx.arenaEntryLocked(false),true);
 });
-test('AI melee chooses up and down and falls back to forward',()=>{
-    const ctx=vm.createContext({});
+test('AI melee chooses up, down, the facing diagonals and falls back to forward',()=>{
+    const ctx=vm.createContext({activeMode:'smash'});
     vm.runInContext(sourceFunction('arenaChooseMeleeAim'),ctx);
-    const f={x:0,y:100,radius:17.5};
+    const f={x:0,y:100,radius:17.5,facing:1};
     assert.equal(ctx.arenaChooseMeleeAim(f,{x:10,y:35},55),'up');
     assert.equal(ctx.arenaChooseMeleeAim(f,{x:10,y:165},55),'down');
     assert.equal(ctx.arenaChooseMeleeAim(f,{x:120,y:35},55),'forward');
+    assert.equal(ctx.arenaChooseMeleeAim(f,{x:40,y:60},55),'upForward');
+    assert.equal(ctx.arenaChooseMeleeAim(f,{x:40,y:140},55),'downForward');
+    f.facing=-1;assert.equal(ctx.arenaChooseMeleeAim(f,{x:40,y:60},55),'up');
+    ctx.activeMode='iso';f.facing=1;assert.equal(ctx.arenaChooseMeleeAim(f,{x:40,y:60},55),'up');
 });
 test('downward floor bounce hits one grounded opponent per side',()=>{
     const fighter={id:'a',x:480,y:408,radius:17.5,z:0,fallDrop:0,onGround:true};
