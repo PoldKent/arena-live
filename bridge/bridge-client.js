@@ -347,11 +347,11 @@
         // A real contribution belongs to its sender, not the selected test target.
         // Re-entry is still constrained by lives/time/capacity and victory.
         const targetId=game?.joinOnShare?.({username:String(data.username||''),platformKey:'tiktok'});
-        if(targetId!=null&&game.support?.({eventType:kind,targetId}))state.supportBoosts++;
+        if(targetId!=null&&game.support?.({eventType:kind,targetId,giftName:data.giftName,diamonds:data.diamonds,repeatCount:data.repeatCount}))state.supportBoosts++;
         supportCount.textContent=`➕ Seguir: ${state.followsReceived} · 💎 Regalos: ${state.giftsReceived} · ⭐ Suscripciones: ${state.subscriptionsReceived} · boosts: ${state.supportBoosts}`;
       } else if(data.type==='audience'&&state.controller&&data.platformKey==='tiktok') {
         if(data.eventType==='roomUser'&&Number.isSafeInteger(data.count)&&data.count>=0)state.liveAudience=data.count;
-        if(data.eventType==='member'&&typeof data.username==='string')state.membersSeen++;
+        if(data.eventType==='member'&&typeof data.username==='string'){state.membersSeen++;window.ArenaLive?.welcome?.({username:data.username,platformKey:'tiktok'});}
         audienceCount.textContent=`👥 Espectadores LIVE: ${state.liveAudience===null?'—':state.liveAudience.toLocaleString()} · entradas a sala: ${state.membersSeen.toLocaleString()}`;
       } else if (data.type === 'social' && state.controller && data.platformKey === 'tiktok' && data.eventType === 'taps') {
         recordTaps(data);

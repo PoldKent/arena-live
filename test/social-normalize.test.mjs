@@ -62,9 +62,18 @@ test('gift streak does not apply a boost until repeatEnd and sends one bounded e
  assert.equal(normalizeTikTokSupport('gift',{...base,repeatEnd:false}),null);
  assert.deepEqual(normalizeTikTokSupport('gift',{...base,repeatEnd:true}),{
   type:'social',platformKey:'tiktok',eventType:'gift',username:'@gift_viewer',eventId:'gift-3',
-  giftName:'Rose',repeatCount:1000
+  giftName:'Rose',repeatCount:1000,diamonds:0
  });
  assert.equal(normalizeTikTokSupport('gift',{user:{displayId:'a'},giftType:0})?.repeatCount,1);
+});
+test('connector 2.x gifts carry coin value and hold streak updates until repeatEnd',()=>{
+ const base={user:{uniqueId:'rosa_fan'},common:{msgId:'gift-9'},gift:{type:1,name:'Rose',diamondCount:1},repeatCount:30};
+ assert.equal(normalizeTikTokSupport('gift',{...base,repeatEnd:0}),null);
+ const done=normalizeTikTokSupport('gift',{...base,repeatEnd:1});
+ assert.equal(done.giftName,'Rose');assert.equal(done.diamonds,1);assert.equal(done.repeatCount,30);
+ const lion=normalizeTikTokSupport('gift',{user:{uniqueId:'big'},gift:{type:2,name:'Lion',diamondCount:29999},repeatCount:1});
+ assert.equal(lion.diamonds,29999);
+ assert.equal(normalizeTikTokSupport('gift',{user:{uniqueId:'x'},gift:{type:2,name:'Bad',diamondCount:-5}}).diamonds,0);
 });
 test('viewer totals and member entries remain informational, never trigger attacks',()=>{
  assert.deepEqual(normalizeTikTokRoomUser({viewerCount:199}),{

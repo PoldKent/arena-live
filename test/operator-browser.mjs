@@ -1025,7 +1025,8 @@ await check('Final winner card tracks the HUD transparency slider in 16:9 and 9:
        return {opacity:getComputedStyle(card).opacity,
           visible:!overlay.classList.contains('hidden'),
           buttons:buttons.length,
-          clickable:[...buttons].every(btn=>getComputedStyle(btn).pointerEvents!=='none'),
+          // Desktop keeps operator buttons out of the capture (toolbar + Round card carry them).
+          clickable:getComputedStyle(card.querySelector('.arena-victory-buttons')).display==='none',
           winner:!!document.getElementById('victoryWinnerName'+sfx).textContent.trim()};
      });
    });
@@ -1040,6 +1041,52 @@ await check('Final winner card tracks the HUD transparency slider in 16:9 and 9:
    }
  }
  assert.equal(result.restored,'0.85');
+});
+await check('LIVE engagement: gift tiers, alert strip, spotlight, camera focus, phase guide and clean capture',async()=>{
+ const r=await page.evaluate(async()=>{
+  const wait=ms=>new Promise(done=>setTimeout(done,ms));
+  setArenaEngageOption('ticker',true);setArenaEngageOption('spotlight',true);setArenaEngageOption('camera',true);setArenaEngageOption('welcome',true);
+  clearArenaTicker();openLobby(true);applyPlayerCountPreset(6);
+  const out={lobbyPhase:document.getElementById('arenaAudienceGuide9').dataset.phase,lobbySeconds:lobbyCountdown,
+    tools:getComputedStyle(document.querySelector('#viewport16x9 .arena-onboarding-tools')).display};
+  setRejoinRuleMode('free');startCombatFromLobby();isGamePaused=false;
+  out.combatPhase=document.getElementById('arenaAudienceGuide16').dataset.phase;
+  const names=['@rosa_1','@lion_2','@share_3'];for(const n of names)ArenaLive.joinOnTap({username:n});
+  const [a,b,c]=names.map(n=>fighters.find(f=>f.name===n));
+  const hp=a.maxHp;a.hp=Math.round(hp*.5);
+  out.t1=ArenaLive.support({eventType:'gift',targetId:a.id,giftName:'Rose',diamonds:1,repeatCount:5});
+  out.t1Hp=a.hp>Math.round(hp*.5)&&a.hp<hp;out.t1Berserk=a.berserkTimer>0;
+  b.energy=0;out.t2=ArenaLive.support({eventType:'gift',targetId:b.id,giftName:'Doughnut',diamonds:30,repeatCount:1});
+  out.t2Energy=b.energy;out.t2Cast=!!b.castingSkill;
+  out.t3=ArenaLive.support({eventType:'gift',targetId:c.id});out.t3Berserk=c.berserkTimer>0;
+  out.spot=[a,b,c].every(f=>(f.spotlightUntil||0)>arenaSimulationTick);
+  out.focus=arenaCameraFocus.queue.length+(arenaCameraFocus.current?1:0)>0;
+  await wait(80);
+  out.ticker=[...document.querySelectorAll('#arenaLiveTicker9 .arena-live-ticker-item')].map(n=>n.textContent);
+  out.ticker16=document.querySelectorAll('#arenaLiveTicker16 .arena-live-ticker-item').length;
+  const other=fighters.find(f=>!f.eliminated&&f.archetypeKey!=='kame'&&!f.isStreamer&&f.name!==a.name);
+  const n=floatingTexts.length;chatRateLimits.clear();processChatCommand(other.name,other.platformKey,'!kame');
+  out.reject=floatingTexts.slice(n).map(t=>t.text).join('|');
+  triggerVictoryScreen(fighters.find(f=>!f.eliminated));
+  out.victoryPhase=document.getElementById('arenaAudienceGuide9').dataset.phase;
+  out.next=document.querySelector('#arenaAudienceGuide9 .arena-guide-next').textContent;
+  out.victorySeconds=victoryCountdown;
+  setArenaEngageOption('ticker',false);out.cleared=document.querySelectorAll('.arena-live-ticker-item').length;
+  setArenaEngageOption('ticker',true);out.saved=JSON.parse(localStorage.getItem('arenaLiveEngageV1')).lobbySeconds;
+  openLobby(false);
+  return out;
+ });
+ assert.equal(r.lobbyPhase,'LOBBY');assert.equal(r.lobbySeconds,12);assert.equal(r.tools,'none');
+ assert.equal(r.combatPhase,'COMBAT');
+ assert.ok(r.t1&&r.t1Hp&&!r.t1Berserk,'Chispa heals a little without fury');
+ assert.ok(r.t2&&r.t2Energy<=100&&r.t2Cast,'Poder casts the class special at once');
+ assert.ok(r.t3&&r.t3Berserk,'a gift without coin value keeps the classic fury');
+ assert.ok(r.spot&&r.focus);
+ assert.ok(r.ticker.some(t=>t.includes('@rosa_1')&&t.includes('Rose ×5')),JSON.stringify(r.ticker));
+ assert.ok(r.ticker16>=1);
+ assert.match(r.reject,/Tu poder: !/);
+ assert.equal(r.victoryPhase,'VICTORY');assert.match(r.next,/QUÉDATE.*NUEVA RONDA/);assert.equal(r.victorySeconds,10);
+ assert.equal(r.cleared,0);assert.equal(r.saved,12);
 });
 await check('A rapid !jugar rejoin in Smash obeys the remaining-life limit',async()=>{
  const r=await page.evaluate(()=>{

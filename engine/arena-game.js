@@ -1238,6 +1238,7 @@
             refreshArenaCombatRuleControls();
             syncChatDisclosureState();
             refreshArenaOperatorToolbar();
+            if(typeof syncArenaGuidePhase==='function'){syncArenaGuidePhase();refreshArenaEngageSettings();}
             document.querySelectorAll('#killFeed16 [data-original-notice], #killFeed9 [data-original-notice]').forEach(badge => {
                 badge.textContent = localizeArenaNotice(badge.dataset.originalNotice);
             });
@@ -1470,13 +1471,24 @@
         // Timers
         const DEFAULT_LOBBY_COUNTDOWN = 25;
         const DEFAULT_VICTORY_COUNTDOWN = 20;
+        // v0.49: shorter dead time between rounds, adjustable in Settings › Audience.
+        const ARENA_ENGAGE_KEY='arenaLiveEngageV1';
+        const ARENA_ENGAGE_DEFAULTS=Object.freeze({ticker:true,spotlight:true,camera:true,welcome:true,lobbySeconds:12,victorySeconds:10});
+        const arenaEngage={...ARENA_ENGAGE_DEFAULTS};
+        try{
+            const saved=JSON.parse(localStorage.getItem(ARENA_ENGAGE_KEY)||'null');
+            if(saved&&typeof saved==='object'){
+                for(const key of ['ticker','spotlight','camera','welcome'])if(typeof saved[key]==='boolean')arenaEngage[key]=saved[key];
+                for(const key of ['lobbySeconds','victorySeconds']){const n=Math.round(Number(saved[key]));if(Number.isFinite(n))arenaEngage[key]=Math.max(5,Math.min(60,n));}
+            }
+        }catch(_e){/* Corrupt or blocked storage keeps the defaults. */}
         let countdownsEnabled = true;
-        let lobbyCountdown = DEFAULT_LOBBY_COUNTDOWN;
+        let lobbyCountdown = arenaEngage.lobbySeconds;
         let lobbyTimerPaused = false;
         let matchDurationSeconds = 90;
         let matchTimeSeconds = matchDurationSeconds;
         let matchElapsedSeconds = 0;
-        let victoryCountdown = DEFAULT_VICTORY_COUNTDOWN;
+        let victoryCountdown = arenaEngage.victorySeconds;
         let currentWinner=null,pendingArenaResult=null,arenaRoundResult=null,arenaVictoryActor=null;
         let arenaLobbyChampion=null; // Previous round's winner remains in the next lobby.
         let arenaSimulationTick=0;
@@ -2873,7 +2885,7 @@
             gameState = 'LOBBY';
             koSequenceActive = false;
             slowMoFactor = 1.0;
-            lobbyCountdown = DEFAULT_LOBBY_COUNTDOWN;
+            lobbyCountdown = arenaEngage.lobbySeconds;
             confetti = [];
             activeEffects = [];
             eliminationOrder = [];
@@ -2985,7 +2997,7 @@
         function triggerVictoryScreen(winner,result=pendingArenaResult) {
             arenaRoundResult=result||ArenaCore.result(fighters,winner,{eliminations:eliminationOrder});
             pendingArenaResult=null;currentWinner=arenaRoundResult.winner;
-            gameState='VICTORY';koSequenceActive=false;slowMoFactor=1;victoryCountdown=DEFAULT_VICTORY_COUNTDOWN;
+            gameState='VICTORY';koSequenceActive=false;slowMoFactor=1;victoryCountdown=arenaEngage.victorySeconds;
             activeEffects.length=particles.length=floatingTexts.length=0;
             arenaVictoryActor=currentWinner?{...currentWinner,eliminated:false,hp:Math.max(1,currentWinner.hp),x:WORLD_W*.5,y:WORLD_H*.76,
                 vx:0,vy:0,z:0,vz:0,fallDrop:0,ringOutTimer:0,castingSkill:null,shieldTimer:0,shieldHP:0,hurtTimer:0,attackAnimTimer:0,knockbackTimer:0}:null;
@@ -2993,7 +3005,7 @@
             for(const sfx of ['16','9']) {
                 document.getElementById('victoryHeading'+sfx).textContent=currentWinner?'¡CAMPEÓN DE LA ARENA!':'¡EMPATE EN LA ARENA!';
                 document.getElementById('victoryWinnerName'+sfx).textContent=currentWinner?getFighterDisplayName(currentWinner):arenaResultText('draw');
-                document.getElementById('victoryWinnerPlatform'+sfx).textContent=currentWinner?currentWinner.platform.icon+' '+currentWinner.platform.name+' • '+getFighterClassTitle(currentWinner):arenaResultText('help');
+                document.getElementById('victoryWinnerPlatform'+sfx).textContent=currentWinner?(arenaFighterIsBot(currentWinner)?'🤖 '+arenaEngageText('bot'):currentWinner.platform.icon+' '+currentWinner.platform.name)+' • '+getFighterClassTitle(currentWinner):arenaResultText('help');
                 document.getElementById('victoryStatKills'+sfx).textContent=currentWinner?currentWinner.kills:0;
                 document.getElementById('victoryStatDamage'+sfx).textContent=currentWinner?Math.round(currentWinner.damageDealt):0;
                 document.getElementById('victoryStatLikes'+sfx).textContent='❤️ '+(currentWinner?currentWinner.likesReceived:0);
@@ -3015,6 +3027,7 @@
 
         function updatePhaseUI() {
             const headerBadge = document.getElementById('headerStateBadge');
+            syncArenaGuidePhase();
 
             ['16', '9'].forEach(sfx => {
                 document.getElementById(`lobbyOverlay${sfx}`).classList.toggle('hidden', gameState !== 'LOBBY');
@@ -3703,7 +3716,7 @@
         // Dramatic Skill Wind-up ("CARGANDO PODER...") before releasing attack
         function queueFighterSkillWindup(fighter,command,origin='operator',requestedAim='forward'){
             const cmd=getMatchedSkillCommand(command),validation=validateArenaSpecialAction(fighter,cmd,origin);
-            if(!validation.allowed){if(fighter&&origin!=='ai')announceArenaActionRejected(fighter,validation.reason);return false;}
+            if(!validation.allowed){if(fighter&&origin!=='ai'){announceArenaActionRejected(fighter,validation.reason);showArenaRejectionOnFighter(fighter,validation.reason,cmd);}return false;}
             const rule=getFighterSpecialRule(fighter),spent=Math.min(45,Math.max(0,fighter.energy));
             fighter.energy=Math.max(0,fighter.energy-spent);playSound('charge');
             fighter.castingSkill={cmd,origin,aim:arenaSpecialAim(requestedAim),timer:rule.windup,maxTimer:rule.windup,powerFactor:Math.max(.25,spent/45)};
@@ -4518,8 +4531,12 @@
                 targetZoom = Math.max(0.64, Math.min(1.18, targetZoom));
             }
 
-            camera9x16.x += (centerX - camera9x16.x) * 0.09;
-            camera9x16.y += (Math.min(WORLD_H * 0.68, Math.max(WORLD_H * 0.45, centerY)) - camera9x16.y) * 0.09;
+            // A gift/share/follow briefly pulls the vertical camera toward its sender.
+            let focusX=centerX,focusY=centerY;
+            const focus=arenaCameraFocusTarget();
+            if(focus){focusX=centerX*.25+focus.x*.75;focusY=centerY*.25+(focus.y-30)*.75;targetZoom=Math.max(targetZoom,Math.min(1.08,targetZoom+.32));}
+            camera9x16.x += (focusX - camera9x16.x) * 0.09;
+            camera9x16.y += (Math.min(WORLD_H * 0.68, Math.max(WORLD_H * 0.45, focusY)) - camera9x16.y) * 0.09;
             camera9x16.zoom += (targetZoom - camera9x16.zoom) * 0.08;
         }
 
@@ -4897,6 +4914,8 @@
                 targetCtx.restore();
             }
 
+            drawArenaSpotlights(targetCtx,bounds,camZoom,animationTime);
+
             // 7. Floating Combat Texts
             for (const ft of floatingTexts) {
                 if(!ArenaRender.intersects(bounds,ft.x,ft.y,220))continue;
@@ -4952,9 +4971,10 @@
             const displayName = getFighterDisplayName(f, true);
             const nameLimit = packedFighterCount >= 70 ? 9 : packedFighterCount >= 30 ? 11 : 16;
             const compactName = displayName.length > nameLimit ? `${displayName.slice(0, nameLimit - 1)}…` : displayName;
+            const badge = arenaFighterBadge(f);
             const displayTag = f.coopCount > 1
-                ? `${f.platform.icon} ${compactName} ${oppShort} x${f.coopCount}`
-                : `${f.platform.icon} ${compactName} ${oppShort}`;
+                ? `${badge} ${compactName} ${oppShort} x${f.coopCount}`
+                : `${badge} ${compactName} ${oppShort}`;
 
             targetCtx.font = `700 ${nameFont}px "Inter", sans-serif`;
             const key = `${arenaRenderFontRevision}|${currentLanguage}|${nameFont}|${classFont}|${displayTag}|${f.archetypeKey}|${f.classTitle}`;
@@ -4988,9 +5008,10 @@
             const displayName = getFighterDisplayName(f, true);
             const nameLimit = packedFighterCount >= 70 ? 9 : packedFighterCount >= 30 ? 11 : 16;
             const compactName = displayName.length > nameLimit ? `${displayName.slice(0, nameLimit - 1)}…` : displayName;
+            const badge = arenaFighterBadge(f);
             const displayTag = f.coopCount > 1
-                ? `${f.platform.icon} ${compactName} ${oppShort} x${f.coopCount}`
-                : `${f.platform.icon} ${compactName} ${oppShort}`;
+                ? `${badge} ${compactName} ${oppShort} x${f.coopCount}`
+                : `${badge} ${compactName} ${oppShort}`;
             const key = `${arenaRenderFontRevision}|${currentLanguage}|${nameFont}|${classFont}|${displayTag}|${f.archetypeKey}|${f.classTitle}|${f.color}|${f.isStreamer}|${rejoinRuleMode}`;
             let entries = arenaFighterLabelCache.get(f);
             if (!entries) { entries = []; arenaFighterLabelCache.set(f, entries); }
@@ -5271,6 +5292,13 @@
             let label = raw;
             let kind = 'effect';
             const lower = raw.toLocaleLowerCase();
+            // A personal answer to a viewer command is shown word for word (v0.49).
+            if (kindHint === 'notice') {
+                if (floatingTexts.length >= MAX_FLOATING_TEXTS) floatingTexts.splice(0, floatingTexts.length - MAX_FLOATING_TEXTS + 1);
+                const text = raw.slice(0, 48);
+                floatingTexts.push({x, y, text, labelText:text, iconText:text, color, size, life:80, kind:'notice'});
+                return;
+            }
             const powerMatch = kindHint === 'power' || /kame|rasen|coloso|enred|tormenta el[eé]ctrica|electric storm|ninja|tit[aá]n|trueno|thunder|skill|poder|habilidad|ready:|cargando|charging/i.test(raw);
             const numberMatch = /[-−]\s*\d+|\+\s*\d+|\b\d+\s*(?:vida|hp|energ[ií]a|energy)|energ[ií]a\s*\d+/i.test(raw);
             if (powerMatch) {
@@ -5956,7 +5984,7 @@
             it: {taps:'Più spinta negli attacchi normali',likes:'Più danni e velocità',share:'Cura e riduzione dei danni (10 s)',follow:'Rigenerazione energia',subscribe:'Scudo protettivo',bits:'Speciale potenziato',donation:'Rigenerazione salute',superchat:'Onda d’urto',star:'Più colpi critici',stars:'Colpo stellare',gift:'Berserk'}
         });
 
-        function triggerSocialEvent(eventType, customFighter = null, tapCount = null) {
+        function triggerSocialEvent(eventType, customFighter = null, tapCount = null, detail = null) {
             if(!arenaSocialPowersAllowed())return false;
             const f = customFighter || getSelectedTargetFighter();
             if (!f || f.eliminated || !Object.prototype.hasOwnProperty.call(ARENA_SOCIAL_POWERS, eventType)) return false;
@@ -5968,6 +5996,7 @@
             let value = '';
             let symbol = '✨';
             let color = '#a78bfa';
+            let giftTier = 0;
             if (eventType === 'taps') {
                 const taps = Math.max(1, Math.min(100, Math.round(Number(tapCount) || 10)));
                 const bonus = Math.min(0.55, (0.12 + taps * 0.025) * scale);
@@ -6031,13 +6060,49 @@
                 }
                 value = String(hits); symbol = '🌠'; color = '#93c5fd';
             } else if (eventType === 'gift') {
-                f.berserkTimer = Math.max(f.berserkTimer, Math.round(460 * scale));
-                f.hp = f.maxHp;
-                f.energy = 100;
-                f.shieldTimer = Math.max(f.shieldTimer, frames);
-                f.shieldHP = Math.min(180, (f.shieldHP || 0) + Math.round(55 * scale));
-                value = '100%'; symbol = '💎'; color = '#fbbf24';
-                screenShake = Math.max(screenShake, 10);
+                // Four tiers by coin value: Spark, Power, Fury (classic gift), Legend.
+                giftTier = arenaGiftTier(detail);
+                symbol = '💎'; color = '#fbbf24';
+                if (giftTier === 1) {
+                    const healed = Math.max(0, Math.min(f.maxHp - f.hp, Math.round(f.maxHp * 0.15 * scale)));
+                    f.hp += healed;
+                    f.energy = Math.min(100, f.energy + Math.round(30 * scale));
+                    f.tapKnockbackBonus = Math.max(f.tapKnockbackBonus, Math.min(0.55, 0.35 * scale));
+                    f.tapKnockbackTimer = Math.max(f.tapKnockbackTimer, frames);
+                    value = `+${healed} HP`;
+                } else if (giftTier === 2) {
+                    f.energy = 100;
+                    f.shieldTimer = Math.max(f.shieldTimer, frames);
+                    f.shieldHP = Math.min(180, (f.shieldHP || 0) + Math.round(40 * scale));
+                    const command = arenaClassSkillCommand(f);
+                    if (command && gameState === 'COMBAT' && !f.castingSkill) {
+                        f.aiSpecialCooldown = 0;
+                        queueFighterSkillWindup(f, command, 'gift');
+                    }
+                    value = '⚡100%';
+                    screenShake = Math.max(screenShake, 6);
+                } else {
+                    f.berserkTimer = Math.max(f.berserkTimer, Math.round(460 * scale));
+                    f.hp = f.maxHp;
+                    f.energy = 100;
+                    f.shieldTimer = Math.max(f.shieldTimer, frames);
+                    f.shieldHP = Math.min(180, (f.shieldHP || 0) + Math.round(55 * scale));
+                    value = '100%';
+                    screenShake = Math.max(screenShake, 10);
+                    if (giftTier === 4 && gameState === 'COMBAT') {
+                        let hits = 0;
+                        for (const other of fighters) {
+                            if (hits >= 12) break;
+                            if (!canFighterAttack(f, other) || Math.hypot(other.x - f.x, other.y - f.y) > 300) continue;
+                            hits++;
+                            addActiveEffect({type:'lightning',x:other.x,y:other.y,timer:23,maxTimer:23});
+                            applyDamage(other, Math.round(28 * scale), f, false, 'special');
+                        }
+                        addActiveEffect({type:'titanQuake',x:f.x,y:f.y+f.radius,color:'#fbbf24',timer:30,maxTimer:30});
+                        screenShake = Math.max(screenShake, 18);
+                        symbol = '🌠'; value = String(hits);
+                    }
+                }
             }
             playSound(eventType === 'gift' || eventType === 'superchat' || eventType === 'stars' ? 'victory' : 'powerup');
             const descriptions = SOCIAL_EVENT_DESCRIPTIONS[currentLanguage] || SOCIAL_EVENT_DESCRIPTIONS.es;
@@ -6054,8 +6119,13 @@
             const eventSummary = `${symbol} ${targetName} · ${message}${value ? ` · ${value}` : ''}`;
             appendChatMessage('@ArenaEvent', platformKey, eventSummary,
                 ['gift','superchat','bits','subscribe','stars'].includes(eventType) ? 'gift' : 'social');
-            // No social cards inside the vertical arena; all event details stay in chat.
-            // Paid/social events belong in chat, not the KO feed.
+            // v0.49: name + effect on the in-capture alert strip; the sender is highlighted
+            // and, for gifts/shares/follows, the vertical camera briefly focuses on them.
+            arenaSpotlight(f, eventType === 'taps' || eventType === 'likes' ? 75 : 180);
+            if (['gift','share','follow','subscribe'].includes(eventType)) {
+                arenaFocusCamera(f, giftTier >= 3 ? 150 : 100);
+                announceArenaSocial(f, eventType, detail, giftTier);
+            }
 
             return true;
         }
@@ -6272,6 +6342,7 @@
                 if (!actor) return true;
                 if (requiredClassKey && actor.archetypeKey !== requiredClassKey) {
                     announceWrongClassPower(platformKey, matchedSkill, requiredClassKey);
+                    showArenaRejectionOnFighter(actor, 'unavailable', matchedSkill);
                     return true;
                 }
                 return actor?queueFighterSkillWindup(actor,matchedSkill,'chat'):false;
@@ -6308,10 +6379,9 @@
                 arenaAudienceQueue.push({identity,username,platformKey,clean,targetId:explicitFighter?.id||null,receivedAt:Date.now(),round:arenaRoundRevision});return true;
             }
             const accepted = executeArenaChatAction(username,platformKey,clean,explicitFighter);
-            if(accepted!==false&&!lower.startsWith('!')&&document.getElementById('showSpeechBubbleToggle')?.checked) {
-                const owner=fighters.find(f=>!f.eliminated&&viewerIdentityKey(f.name,f.platformKey)===identity);
-                if(owner)showFighterSpeechBubble(owner,clean);
-            }
+            const owner=accepted!==false?fighters.find(f=>!f.eliminated&&viewerIdentityKey(f.name,f.platformKey)===identity):null;
+            if(owner)arenaSpotlight(owner,120);
+            if(owner&&!lower.startsWith('!')&&document.getElementById('showSpeechBubbleToggle')?.checked)showFighterSpeechBubble(owner,clean);
             return accepted;
         }
 
@@ -6711,6 +6781,7 @@
                     document.getElementById(`hudTimer${sfx}`).textContent = countdownsEnabled ? `00:${secStr}` : '∞';
                 });
                 for(const sfx of ['16','9']) document.getElementById('victoryCountdownText'+sfx).textContent = countdownsEnabled ? `${victoryCountdown}s` : '∞';
+                syncArenaGuidePhase();
                 if (countdownsEnabled && victoryCountdown <= 0) {
                     openLobby(false);
                 }
@@ -6807,6 +6878,7 @@
             installArenaPreparationSwitch();
             installArenaOperatorToolbar();
             installArenaCabin();
+            installArenaEngagement();
             refreshStreamerControlLabels();
             updateRuleSpecificSettings();
             loadViewerProfiles();
@@ -7025,7 +7097,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.48';
+        const ARENA_RELEASE_VERSION = '0.49';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -8169,6 +8241,224 @@
             if(arenaCabinEligible()&&document.fullscreenElement==null)setMonitorFocus(arenaCabin.view);
             applyArenaCabin();
         }
+        // ==================== LIVE ENGAGEMENT (v0.49 · fase 1) ====================
+        // Everything here renders inside the two captures: highlight whoever interacts,
+        // gift tiers by value, an alert strip with names, and a phase-aware guide.
+        const ARENA_ENGAGE_COPY=Object.freeze({
+            es:{tiers:['Chispa','Poder','Furia','Leyenda'],fx:['+golpe','especial al instante','vida, escudo y furia','¡meteoros!'],follow:'siguió el LIVE → +energía',share:'compartió el LIVE → +vida',subscribe:'se suscribió → +escudo',join:'entra a la arena',welcome:'llegó · ¡dale tap tap para pelear!',stay:'¡QUÉDATE!',newRound:'NUEVA RONDA',inSec:'EN {n} S',yourPower:'Tu poder:',title:'Público en pantalla',ticker:'Cinta de avisos (regalos, seguidores, compartidos)',spotlight:'Resaltar a quien interactúa',camera:'La cámara vertical enfoca regalos y compartidos',welcomeOpt:'Saludar a quien entra a la sala',lobbySec:'Lobby (segundos)',victorySec:'Pantalla de campeón (segundos)',help:'Todo aparece dentro de las dos capturas.',bot:'Bot'},
+            en:{tiers:['Spark','Power','Fury','Legend'],fx:['+hit','instant special','health, shield and fury','meteors!'],follow:'followed the LIVE → +energy',share:'shared the LIVE → +health',subscribe:'subscribed → +shield',join:'enters the arena',welcome:'is here · tap tap to fight!',stay:'STAY!',newRound:'NEW ROUND',inSec:'IN {n} S',yourPower:'Your power:',title:'Audience on screen',ticker:'Alert strip (gifts, follows, shares)',spotlight:'Highlight whoever interacts',camera:'Vertical camera focuses on gifts and shares',welcomeOpt:'Greet people entering the room',lobbySec:'Lobby (seconds)',victorySec:'Champion screen (seconds)',help:'Everything appears inside both captures.',bot:'Bot'},
+            fr:{tiers:['Étincelle','Pouvoir','Furie','Légende'],fx:['+coup','spécial immédiat','vie, bouclier et furie','météores !'],follow:'suit le LIVE → +énergie',share:'a partagé le LIVE → +vie',subscribe:"s'est abonné → +bouclier",join:"entre dans l'arène",welcome:'est arrivé · tape tape pour combattre !',stay:'RESTE !',newRound:'NOUVELLE MANCHE',inSec:'DANS {n} S',yourPower:'Ton pouvoir :',title:"Public à l'écran",ticker:"Bandeau d'alertes (cadeaux, abonnés, partages)",spotlight:'Mettre en avant qui interagit',camera:'La caméra verticale suit les cadeaux et partages',welcomeOpt:'Saluer qui entre dans le live',lobbySec:'Lobby (secondes)',victorySec:'Écran du champion (secondes)',help:'Tout apparaît dans les deux captures.',bot:'Bot'},
+            de:{tiers:['Funke','Kraft','Wut','Legende'],fx:['+Schlag','Spezial sofort','Leben, Schild und Wut','Meteore!'],follow:'folgt dem LIVE → +Energie',share:'hat das LIVE geteilt → +Leben',subscribe:'hat abonniert → +Schild',join:'betritt die Arena',welcome:'ist da · tipp tipp zum Kämpfen!',stay:'BLEIB!',newRound:'NEUE RUNDE',inSec:'IN {n} S',yourPower:'Deine Kraft:',title:'Publikum im Bild',ticker:'Hinweisleiste (Geschenke, Follows, Shares)',spotlight:'Wer interagiert, wird hervorgehoben',camera:'Hochformat-Kamera folgt Geschenken und Shares',welcomeOpt:'Neue Zuschauer begrüßen',lobbySec:'Lobby (Sekunden)',victorySec:'Siegerbildschirm (Sekunden)',help:'Alles erscheint in beiden Aufnahmen.',bot:'Bot'},
+            zh:{tiers:['火花','力量','狂怒','传奇'],fx:['+攻击','立即释放必杀','生命、护盾与狂怒','流星雨！'],follow:'关注了直播 → +能量',share:'分享了直播 → +生命',subscribe:'订阅了 → +护盾',join:'进入竞技场',welcome:'来了 · 点点屏幕来战斗！',stay:'别走！',newRound:'新一轮',inSec:'{n} 秒后',yourPower:'你的技能：',title:'画面中的观众',ticker:'提示条（礼物、关注、分享）',spotlight:'高亮正在互动的观众',camera:'竖屏镜头跟随礼物和分享',welcomeOpt:'欢迎进入直播间的观众',lobbySec:'大厅（秒）',victorySec:'冠军画面（秒）',help:'全部显示在两个画面内。',bot:'机器人'},
+            ja:{tiers:['スパーク','パワー','フューリー','レジェンド'],fx:['+攻撃','必殺技を即発動','体力・シールド・フューリー','流星群！'],follow:'がLIVEをフォロー → +エネルギー',share:'がLIVEをシェア → +体力',subscribe:'がサブスク → +シールド',join:'がアリーナに参戦',welcome:'が来た · タップタップで参戦！',stay:'残って！',newRound:'次のラウンド',inSec:'あと{n}秒',yourPower:'あなたの技：',title:'画面上の視聴者',ticker:'お知らせ帯（ギフト・フォロー・シェア）',spotlight:'操作した人を強調',camera:'縦カメラがギフトとシェアを追う',welcomeOpt:'入室した人にあいさつ',lobbySec:'ロビー（秒）',victorySec:'優勝画面（秒）',help:'すべて2つの画面内に表示されます。',bot:'ボット'},
+            pt:{tiers:['Faísca','Poder','Fúria','Lenda'],fx:['+golpe','especial na hora','vida, escudo e fúria','meteoros!'],follow:'seguiu a LIVE → +energia',share:'compartilhou a LIVE → +vida',subscribe:'assinou → +escudo',join:'entra na arena',welcome:'chegou · toque toque para lutar!',stay:'FIQUE!',newRound:'NOVA RODADA',inSec:'EM {n} S',yourPower:'Seu poder:',title:'Público na tela',ticker:'Faixa de avisos (presentes, seguidores, compartilhamentos)',spotlight:'Destacar quem interage',camera:'A câmera vertical segue presentes e compartilhamentos',welcomeOpt:'Saudar quem entra na sala',lobbySec:'Lobby (segundos)',victorySec:'Tela do campeão (segundos)',help:'Tudo aparece dentro das duas capturas.',bot:'Bot'},
+            it:{tiers:['Scintilla','Potere','Furia','Leggenda'],fx:['+colpo','speciale subito','vita, scudo e furia','meteore!'],follow:'segue la LIVE → +energia',share:'ha condiviso la LIVE → +vita',subscribe:'si è abbonato → +scudo',join:"entra nell'arena",welcome:'è arrivato · tap tap per combattere!',stay:'RESTA!',newRound:'NUOVO ROUND',inSec:'TRA {n} S',yourPower:'Il tuo potere:',title:'Pubblico sullo schermo',ticker:'Striscia avvisi (regali, follower, condivisioni)',spotlight:'Evidenzia chi interagisce',camera:'La telecamera verticale segue regali e condivisioni',welcomeOpt:'Saluta chi entra nella stanza',lobbySec:'Lobby (secondi)',victorySec:'Schermata campione (secondi)',help:'Tutto appare dentro le due catture.',bot:'Bot'}
+        });
+        function arenaEngageText(key){return (ARENA_ENGAGE_COPY[currentLanguage]||ARENA_ENGAGE_COPY.es)[key];}
+        function saveArenaEngage(){try{localStorage.setItem(ARENA_ENGAGE_KEY,JSON.stringify(arenaEngage));}catch(_e){/* Private browsing may block storage. */}}
+        function setArenaEngageOption(key,value){
+            if(!Object.hasOwn(ARENA_ENGAGE_DEFAULTS,key))return false;
+            if(typeof ARENA_ENGAGE_DEFAULTS[key]==='boolean')arenaEngage[key]=!!value;
+            else{const n=Math.round(Number(value));if(!Number.isFinite(n))return false;arenaEngage[key]=Math.max(5,Math.min(60,n));}
+            if(key==='ticker'&&!arenaEngage.ticker)clearArenaTicker();
+            if(key==='lobbySeconds'&&gameState==='LOBBY')lobbyCountdown=Math.min(lobbyCountdown,arenaEngage.lobbySeconds);
+            saveArenaEngage();refreshArenaEngageSettings();return true;
+        }
+        // Bots fill empty slots; they are labelled as bots, never as YouTube/Twitch viewers.
+        function arenaFighterIsBot(f){return !!f&&!f.isStreamer&&(f.isNPC===true||isBuiltInSpectatorBot(f.name));}
+        function arenaFighterBadge(f){return arenaFighterIsBot(f)?'🤖':f.platform.icon;}
+        function arenaClassSkillCommand(f){return Object.keys(SKILL_REQUIRED_CLASS).find(cmd=>SKILL_REQUIRED_CLASS[cmd]===f?.archetypeKey)||null;}
+        // Gift value = coins per gift × streak. Unknown value keeps the classic full boost.
+        function arenaGiftTier(detail){
+            const coins=Number(detail?.diamonds),count=Math.max(1,Math.min(1000,Math.round(Number(detail?.repeatCount)||1)));
+            if(!Number.isFinite(coins)||coins<=0)return 3;
+            const total=coins*count;return total>=1000?4:total>=100?3:total>=10?2:1;
+        }
+
+        // --- "Este soy yo": ring + big name over whoever interacts ---
+        function arenaSpotlight(f,frames=150){
+            if(!f||f.eliminated||!arenaEngage.spotlight||gameState==='VICTORY')return false;
+            f.spotlightUntil=Math.max(f.spotlightUntil||0,arenaSimulationTick+frames);return true;
+        }
+        const arenaCameraFocus={queue:[],current:null,until:0,nextAt:0};
+        function arenaFocusCamera(f,frames=120){
+            if(!f||f.eliminated||!arenaEngage.camera||gameState!=='COMBAT')return false;
+            const c=arenaCameraFocus;if(c.current===f||c.queue.some(e=>e.f===f))return false;
+            c.queue.push({f,frames});if(c.queue.length>3)c.queue.shift();return true;
+        }
+        function arenaCameraFocusTarget(){
+            const c=arenaCameraFocus;
+            if(gameState!=='COMBAT'||!arenaEngage.camera){c.current=null;c.queue.length=0;return null;}
+            if(c.current&&(arenaSimulationTick>=c.until||c.current.eliminated||!fighters.includes(c.current)))c.current=null;
+            while(!c.current&&c.queue.length&&arenaSimulationTick>=c.nextAt){
+                const e=c.queue.shift();
+                if(!e.f.eliminated&&fighters.includes(e.f)){c.current=e.f;c.until=arenaSimulationTick+e.frames;c.nextAt=c.until+30;}
+            }
+            return c.current;
+        }
+        function drawArenaSpotlights(targetCtx,bounds,camZoom,animationTime){
+            if(!arenaEngage.spotlight||gameState==='VICTORY')return;
+            const portrait=targetCtx===ctx9,fontPx=(portrait?18:13)/camZoom;let drawn=0;
+            for(const f of fighters){
+                const left=(f.spotlightUntil||0)-arenaSimulationTick;
+                if(left<=0||f.eliminated)continue;
+                const x=f.x,y=f.y-Math.max(0,f.z||0)+(f.fallDrop||0);
+                if(!ArenaRender.intersects(bounds,x,y,240))continue;
+                if(++drawn>8)break;
+                const alpha=Math.min(1,left/24),pulse=.5+.5*Math.sin(animationTime/110);
+                targetCtx.save();
+                targetCtx.globalAlpha=alpha;targetCtx.strokeStyle='#ffd23f';
+                targetCtx.lineWidth=3/camZoom;targetCtx.beginPath();
+                targetCtx.ellipse(x,y+f.radius*.85,f.radius*(1.45+.25*pulse),f.radius*(.5+.1*pulse),0,0,Math.PI*2);targetCtx.stroke();
+                targetCtx.globalAlpha=alpha*.65;targetCtx.lineWidth=2/camZoom;targetCtx.beginPath();
+                targetCtx.arc(x,y,f.radius*(1.3+.2*pulse),0,Math.PI*2);targetCtx.stroke();
+                const name=getFighterDisplayName(f,true);
+                targetCtx.globalAlpha=alpha;targetCtx.font=`900 ${fontPx}px Inter, sans-serif`;
+                targetCtx.textAlign='center';targetCtx.textBaseline='alphabetic';
+                const w=targetCtx.measureText(name).width+fontPx*.9,h=fontPx*1.35,top=y-f.radius-fontPx*3;
+                targetCtx.fillStyle='rgba(14,8,32,.92)';targetCtx.beginPath();targetCtx.roundRect(x-w/2,top,w,h,h*.3);targetCtx.fill();
+                targetCtx.lineWidth=2/camZoom;targetCtx.strokeStyle='#ffd23f';targetCtx.stroke();
+                targetCtx.fillStyle='#ffe066';targetCtx.fillText(name,x,top+h*.76);
+                targetCtx.restore();
+            }
+        }
+
+        // --- Alert strip inside both captures (names + what their action did) ---
+        const ARENA_TICKER_MAX_VISIBLE=3,ARENA_TICKER_MS=4200,ARENA_TICKER_QUEUE=8;
+        const arenaTicker={queue:[],active:[],lastWelcome:0,serial:0};
+        function clearArenaTicker(){
+            arenaTicker.queue.length=0;
+            for(const entry of arenaTicker.active)clearTimeout(entry.timer);
+            arenaTicker.active.length=0;
+            document.querySelectorAll('.arena-live-ticker').forEach(host=>host.replaceChildren());
+        }
+        function retireArenaTickerEntry(entry){
+            const index=arenaTicker.active.indexOf(entry);if(index<0)return;
+            arenaTicker.active.splice(index,1);clearTimeout(entry.timer);
+            entry.nodes.forEach(node=>node.remove());
+        }
+        function pushArenaTicker(item){
+            if(!arenaEngage.ticker||!item)return false;
+            const queue=arenaTicker.queue,priority=Number(item.priority)||0;
+            // Low-priority lines (joins, greetings) never wait behind a busy strip.
+            if(priority<=0&&(queue.length>=2||arenaTicker.active.length>=ARENA_TICKER_MAX_VISIBLE))return false;
+            // A gift or share never waits behind a join line: it takes the oldest lower line's place.
+            if(arenaTicker.active.length>=ARENA_TICKER_MAX_VISIBLE){
+                const lower=arenaTicker.active.filter(entry=>entry.priority<priority).sort((a,b)=>a.priority-b.priority||a.serial-b.serial)[0];
+                if(lower)retireArenaTickerEntry(lower);
+            }
+            queue.push({...item,priority,serial:++arenaTicker.serial});
+            queue.sort((a,b)=>b.priority-a.priority||a.serial-b.serial);
+            while(queue.length>ARENA_TICKER_QUEUE)queue.pop();
+            pumpArenaTicker();return true;
+        }
+        function pumpArenaTicker(){
+            while(arenaTicker.active.length<ARENA_TICKER_MAX_VISIBLE&&arenaTicker.queue.length){
+                const item=arenaTicker.queue.shift(),nodes=[];
+                const entry={priority:item.priority,serial:item.serial,nodes,timer:0};arenaTicker.active.push(entry);
+                for(const sfx of ['16','9']){
+                    const host=document.getElementById('arenaLiveTicker'+sfx);if(!host)continue;
+                    const row=document.createElement('div');row.className='arena-live-ticker-item arena-ticker-'+(item.tone||'social');
+                    const icon=document.createElement('span');icon.className='arena-ticker-icon';icon.textContent=item.icon||'✨';
+                    const name=document.createElement('b');name.textContent=item.name||'';
+                    const text=document.createElement('span');text.className='arena-ticker-text';text.textContent=item.text||'';
+                    row.append(icon,name,text);host.appendChild(row);nodes.push(row);
+                }
+                entry.timer=setTimeout(()=>{retireArenaTickerEntry(entry);pumpArenaTicker();},item.ms||ARENA_TICKER_MS);
+            }
+        }
+        function announceArenaSocial(f,eventType,detail,giftTier){
+            const name=getFighterDisplayName(f),copy=ARENA_ENGAGE_COPY[currentLanguage]||ARENA_ENGAGE_COPY.es;
+            if(eventType==='gift'){
+                const count=Math.max(1,Math.min(1000,Math.round(Number(detail?.repeatCount)||1)));
+                const gift=String(detail?.giftName||'').trim().slice(0,32);
+                const what=(gift?gift+(count>1?' ×'+count:'')+' → ':'')+copy.tiers[giftTier-1]+': '+copy.fx[giftTier-1];
+                return pushArenaTicker({icon:giftTier>=4?'🌠':'💎',name,text:what,priority:giftTier+1,tone:'gift',ms:giftTier>=3?5200:ARENA_TICKER_MS});
+            }
+            const lines={follow:['➕',copy.follow,1],share:['🔁',copy.share,1],subscribe:['⭐',copy.subscribe,2]};
+            const line=lines[eventType];
+            if(line)return pushArenaTicker({icon:line[0],name,text:line[1],priority:line[2],tone:eventType});
+            return false;
+        }
+        function announceArenaJoin(f){
+            if(!f||f.isStreamer||arenaFighterIsBot(f))return false;
+            arenaSpotlight(f,150);
+            return pushArenaTicker({icon:'⚔',name:getFighterDisplayName(f),text:arenaEngageText('join'),priority:0,tone:'join',ms:3000});
+        }
+        function welcomeArenaViewer(username,platformKey='tiktok'){
+            if(!arenaEngage.welcome||!arenaEngage.ticker||platformKey!=='tiktok'||typeof username!=='string'||!/^@[a-zA-Z0-9_.-]{1,24}$/.test(username))return false;
+            const now=Date.now();if(now-arenaTicker.lastWelcome<6000)return false;
+            const identity=viewerIdentityKey(username,platformKey);
+            if(fighters.some(f=>!f.eliminated&&viewerIdentityKey(f.name,f.platformKey)===identity))return false;
+            if(!pushArenaTicker({icon:'👋',name:username,text:arenaEngageText('welcome'),priority:0,tone:'welcome',ms:3600}))return false;
+            arenaTicker.lastWelcome=now;return true;
+        }
+        // A rejected viewer command is answered over that viewer's own fighter.
+        function showArenaRejectionOnFighter(f,reason,command=null){
+            if(!f||f.eliminated)return;
+            const own=arenaClassSkillCommand(f),wrongClass=command&&SKILL_REQUIRED_CLASS[command]&&SKILL_REQUIRED_CLASS[command]!==f.archetypeKey;
+            const text=wrongClass&&own?arenaEngageText('yourPower')+' '+localizeVisibleCommands(own,currentLanguage):'⏳ '+arenaActionText(reason);
+            spawnFloatingText(f.x,f.y-58,text,'#fda4af',15,'notice');
+            arenaSpotlight(f,90);
+        }
+
+        // --- Guide strip by phase: full in the lobby, compact in combat, "stay" on the result ---
+        function syncArenaGuidePhase(){
+            const seconds=Math.max(0,victoryCountdown),copy=ARENA_ENGAGE_COPY[currentLanguage]||ARENA_ENGAGE_COPY.es;
+            for(const sfx of ['16','9']){
+                const guide=document.getElementById('arenaAudienceGuide'+sfx);if(!guide)continue;
+                if(guide.dataset.phase!==gameState)guide.dataset.phase=gameState;
+                const next=guide.querySelector('.arena-guide-next');if(!next)continue;
+                const key=currentLanguage+'|'+(countdownsEnabled?seconds:'∞');
+                if(next.dataset.key===key)continue;next.dataset.key=key;
+                const stay=document.createElement('span');stay.textContent=copy.stay;
+                const round=document.createElement('strong');round.textContent=copy.newRound;
+                const when=document.createElement('span');when.className='arena-guide-next-time';
+                when.textContent=countdownsEnabled?copy.inSec.replace('{n}',String(seconds)):'';
+                next.replaceChildren(stay,round,when);
+            }
+        }
+
+        // --- Settings: one block in Settings › Audience ---
+        function refreshArenaEngageSettings(){
+            const host=document.getElementById('arenaEngageSettings');if(!host)return;
+            const copy=ARENA_ENGAGE_COPY[currentLanguage]||ARENA_ENGAGE_COPY.es;
+            const title=host.querySelector('[data-engage-title]');if(title&&title.textContent!==copy.title)title.textContent=copy.title;
+            const help=host.querySelector('[data-engage-help]');if(help&&help.textContent!==copy.help)help.textContent=copy.help;
+            host.querySelectorAll('[data-engage-option]').forEach(input=>{
+                const key=input.dataset.engageOption,label=input.closest('label')?.querySelector('span');
+                const text=copy[key==='welcome'?'welcomeOpt':key==='lobbySeconds'?'lobbySec':key==='victorySeconds'?'victorySec':key];
+                if(label&&label.textContent!==text)label.textContent=text;
+                if(input.type==='checkbox')input.checked=!!arenaEngage[key];
+                else if(document.activeElement!==input)input.value=String(arenaEngage[key]);
+            });
+        }
+        function installArenaEngageSettings(){
+            if(document.getElementById('arenaEngageSettings'))return;
+            const body=document.querySelector('#settingsGeneralPanel>.arena-settings-section[data-settings-category="audience"] .arena-settings-content');
+            if(!body)return;
+            const box=document.createElement('div');box.id='arenaEngageSettings';box.className='arena-engage-settings';
+            const title=document.createElement('h4');title.dataset.engageTitle='';box.appendChild(title);
+            for(const key of ['ticker','spotlight','camera','welcome']){
+                const label=document.createElement('label');label.className='arena-engage-option';
+                const input=document.createElement('input');input.type='checkbox';input.dataset.engageOption=key;input.id='arenaEngage_'+key;
+                input.addEventListener('change',()=>setArenaEngageOption(key,input.checked));
+                label.append(input,document.createElement('span'));box.appendChild(label);
+            }
+            for(const key of ['lobbySeconds','victorySeconds']){
+                const label=document.createElement('label');label.className='arena-engage-number';
+                const input=document.createElement('input');input.type='number';input.min='5';input.max='60';input.step='1';
+                input.dataset.engageOption=key;input.id='arenaEngage_'+key;
+                input.addEventListener('change',()=>setArenaEngageOption(key,input.value));
+                label.append(document.createElement('span'),input);box.appendChild(label);
+            }
+            const help=document.createElement('p');help.dataset.engageHelp='';help.className='arena-engage-help';box.appendChild(help);
+            body.prepend(box);refreshArenaEngageSettings();
+        }
+        function installArenaEngagement(){
+            installArenaEngageSettings();syncArenaGuidePhase();
+        }
+
         function installArenaOperatorToolbar() {
             installArenaWorkspace();
             /* ARENA_DESKTOP_QUICK_BEGIN */
@@ -8304,7 +8594,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.48.0',
+            version: '0.49.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
@@ -8372,7 +8662,7 @@
                     return false;
                 }
                 const joined=addOrBoostFighter(username, platformKey, false, null, true);
-                if(joined)joined.joinedByTikTok=true;
+                if(joined){joined.joinedByTikTok=true;announceArenaJoin(joined);}
                 return !!joined;
             },
             joinOnShare({username='',platformKey='tiktok'}={}) {
@@ -8381,6 +8671,7 @@
                 const existing=fighters.find(f=>viewerIdentityKey(f.name,f.platformKey)===viewerIdentityKey(username,platformKey));
                 if(existing&&!existing.eliminated)return existing.id;
                 const result=addOrBoostFighter(username,platformKey,false,null,true);
+                if(result&&!result.eliminated)announceArenaJoin(result);
                 return result&&!result.eliminated?result.id:null;
             },
             sendChat({ username = '@Espectador', platformKey = 'tiktok', message = '', targetId = null } = {}) {
@@ -8390,13 +8681,18 @@
                     : null;
                 return processChatCommand(username, platformKey, message, target);
             },
-            support({ eventType = 'taps', targetId = null, tapCount = null } = {}) {
+            support({ eventType = 'taps', targetId = null, tapCount = null, giftName = '', diamonds = null, repeatCount = 1 } = {}) {
                 if (!ARENA_SOCIAL_EVENT_TYPES.includes(eventType) || koSequenceActive || gameState === 'VICTORY') return false;
                 const target = targetId == null
                     ? getSelectedTargetFighter()
                     : fighters.find(fighter => String(fighter.id) === String(targetId) && !fighter.eliminated) || null;
                 if (!target) return false;
-                return triggerSocialEvent(eventType, target, tapCount)===true;
+                const detail = eventType === 'gift' ? {giftName:String(giftName ?? '').slice(0, 56), diamonds, repeatCount} : null;
+                return triggerSocialEvent(eventType, target, tapCount, detail)===true;
+            },
+            // Room entries are greeted on the alert strip (rate-limited); they never add a fighter.
+            welcome({ username = '', platformKey = 'tiktok' } = {}) {
+                return welcomeArenaViewer(username, platformKey);
             }
         });
     

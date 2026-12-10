@@ -37,14 +37,17 @@ export function normalizeTikTokSupport(eventType,event){
   const username=viewerHandle(event);
   if(!username)return null;
   if(eventType==='gift'){
-    const streak=Number(event.giftType??event.gift?.giftType??0)===1;
+    // tiktok-live-connector 2.x sends gift.type/gift.diamondCount; older shapes are kept.
+    const streak=Number(event.giftDetails?.giftType??event.gift?.type??event.gift?.giftType??event.giftType??0)===1;
     if(streak&&event.repeatEnd!==true&&event.repeatEnd!==1)return null;
   }
   const value={type:'social',platformKey:'tiktok',eventType,username,eventId:eventId(event)};
   if(eventType==='gift'){
-    value.giftName=String(event.gift?.name??event.giftName??'Regalo').slice(0,56);
+    value.giftName=String(event.gift?.name??event.giftDetails?.giftName??event.giftName??'Regalo').slice(0,56);
     const repeat=Number(event.repeatCount??1);
     value.repeatCount=Number.isSafeInteger(repeat)&&repeat>0?Math.min(repeat,1000):1;
+    const coins=Number(event.gift?.diamondCount??event.giftDetails?.diamondCount??event.diamondCount??0);
+    value.diamonds=Number.isSafeInteger(coins)&&coins>0?Math.min(coins,100000):0;
   }
   return value;
 }

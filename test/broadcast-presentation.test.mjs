@@ -76,7 +76,7 @@ test('lobby opacity and champion persistence are integrated on both broadcasts',
 });
 test('LIVE chat speech and late duel re-entry are not hidden behind simulator-only routing',()=>{
   assert.match(html,/const accepted = executeArenaChatAction\(username,platformKey,clean,explicitFighter\)/);
-  assert.match(html,/if\(owner\)showFighterSpeechBubble\(owner,clean\)/);
+  assert.match(html,/if\(owner&&!lower\.startsWith\(.!.\)&&document\.getElementById\(.showSpeechBubbleToggle.\)\?\.checked\)showFighterSpeechBubble\(owner,clean\)/);
   assert.doesNotMatch(html,/Duelo final: la inscripción y el reingreso están cerrados/);
   assert.match(html,/joinOnShare\(\{username='',platformKey='tiktok'\}=\{\}\)/);
 });

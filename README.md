@@ -1,7 +1,9 @@
-# Arena Live · v0.48.0
+# Arena Live · v0.49.0
 
 **Juego de combate para PC, OBS y teléfono, con una única simulación y un motor compartido.** La aplicación de escritorio ofrece dos capturas sincronizadas (**16:9** y **9:16**) y un puente local para TikTok LIVE. El móvil autónomo es un HTML empaquetado desde ese mismo código, con controles táctiles y simulación local, **sin conexión LIVE directa**.
 
+> **Entrega 0.49.0 (10/12/2026):** el público se ve en el LIVE: quien comenta, da tap o regala se **ilumina** con su nombre grande; **regalos por valor** (Chispa, Poder, Furia, Leyenda); **cinta de avisos** con nombre dentro de las dos capturas; respuesta sobre el luchador cuando un comando falla; franja superior por fase; lobby de 12 s y campeón de 10 s; bots marcados como 🤖; botones del operador fuera de la captura.
+>
 > **Entrega 0.48.0 (09/12/2026):** golpe básico en 8 direcciones con las **4 diagonales** (W/S + A/D + E en teclado; deslizar o joystick en diagonal en el móvil).
 >
 > **Entrega 0.47.0 (09/12/2026):** escritorio reconstruido como **Cabina**: barra corta con ronda, Prota, Pausa, Ajustes, Sonido, TikTok y **🎥 MODO OBS**; columna de iconos (Partida, Chat, Pruebas, TikTok) que abre un panel a la vez; las dos vistas juntas con selector «Ambas / 16:9 / 9:16»; Ajustes en una sola página con índice; iconos de línea propios en lugar de emojis en los controles. El Modo OBS no cambia. [Qué cambió](docs/RELEASE-0.47-CABINA.md).
@@ -39,11 +41,11 @@ Si Git detecta modificaciones locales, consérvalas y resuelve el conflicto; **n
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v0.48.0-movil.html`** desde el mismo `index.html`, los seis scripts de `engine/` y los adaptadores de `portable/`. Copia ese único archivo al teléfono y ábrelo en un navegador que permita ejecutar HTML local. Algunos visores de archivos o enlaces `content://` pueden limitar JavaScript, almacenamiento o pantalla completa; prueba «Abrir con» un navegador compatible.
+Genera **`dist/Arena-Live-v0.49.0-movil.html`** desde el mismo `index.html`, los seis scripts de `engine/` y los adaptadores de `portable/`. Copia ese único archivo al teléfono y ábrelo en un navegador que permita ejecutar HTML local. Algunos visores de archivos o enlaces `content://` pueden limitar JavaScript, almacenamiento o pantalla completa; prueba «Abrir con» un navegador compatible.
 
 La exportación es **offline**: puedes probar luchadores, clases, reglas, habilidades y controles sin servidor. **No recibe eventos reales de TikTok.** El empaquetador comprueba que el HTML sea autónomo, se descomprima íntegramente y no supere 750.000 bytes. Esto no sustituye una prueba en Android físico.
 
-[Guía móvil y sus límites](docs/MOVIL-MONOLITICO.md) · [Validación actual](docs/RELEASE-0.48-DIAGONALES.md) · [Controles móviles](docs/RELEASE-0.41-ESTABILIDAD.md).
+[Guía móvil y sus límites](docs/MOVIL-MONOLITICO.md) · [Validación actual](docs/RELEASE-0.49-PUBLICO.md) · [Controles móviles](docs/RELEASE-0.41-ESTABILIDAD.md).
 
 ## Pre-release web para compartir por enlace
 

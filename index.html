@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v0.48 — TikTok LIVE</title>
+    <title>Arena Live v0.49 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=0.48">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=0.49">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Google Fonts: Inter & Orbitron for Arcade/Esports HUD -->
@@ -1459,6 +1459,51 @@ html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions :is(#arenaDua
 
 /* In the Cabina the rail replaces these two toggles (they stay in Modo OBS). */
 html.arena-cabin.arena-toolbar-v2 body #arenaHeaderActions :is(#arenaDualTestsToggle,#arenaDualChatToggleBtn){display:none!important}
+
+/* v0.49 · LIVE engagement: phase guide, alert strip, clean capture, settings */
+.arena-guide-next{display:none!important}
+.arena-audience-guide[data-phase="VICTORY"] .arena-guide-call:not(.arena-guide-next){display:none!important}
+.arena-audience-guide[data-phase="VICTORY"] .arena-guide-next{display:flex!important}
+.arena-guide-next strong{color:#ffd23f!important;text-shadow:0 0 16px #ffd23f88!important}
+.arena-guide-next .arena-guide-next-time{color:#67fff0}
+.arena-audience-guide[data-phase="COMBAT"] .arena-guide-explain{display:none!important}
+#viewport16x9 .arena-audience-guide[data-phase="COMBAT"],#viewport9x16 .arena-audience-guide[data-phase="COMBAT"]{padding-top:4px;padding-bottom:5px;gap:2px}
+#viewport16x9 .arena-audience-guide[data-phase="COMBAT"] .arena-guide-call{font-size:clamp(min(12px,1.62cqw),1.6cqw,25px)}
+#viewport9x16 .arena-audience-guide[data-phase="COMBAT"] .arena-guide-call{font-size:clamp(min(14px,4.6cqw),4.2cqw,21px)}
+#viewport9x16 .arena-audience-guide[data-phase="COMBAT"] .arena-guide-commands{font-size:clamp(min(10px,3.3cqw),3.2cqw,15px)}
+.arena-live-ticker{position:absolute;left:50%;bottom:3.4%;transform:translateX(-50%);z-index:46;display:flex;flex-direction:column;
+ align-items:center;justify-content:flex-end;gap:.35em;pointer-events:none;width:min(64%,100%);font-family:Inter,system-ui,sans-serif}
+#viewport16x9 .arena-live-ticker{left:1.6%;bottom:3%;transform:none;align-items:flex-start;width:46%}
+#viewport9x16 .arena-live-ticker{width:94%;bottom:2.6%}
+#viewport9x16 .arena-audience-guide[data-phase="VICTORY"] .arena-guide-explain{display:none!important}
+#viewport9x16 .arena-guide-next{font-size:clamp(min(14px,4.6cqw),4.4cqw,22px)!important}
+#viewport9x16 .arena-guide-next span{width:auto!important}
+.arena-live-ticker-item{display:flex;align-items:center;gap:.42em;max-width:100%;min-width:0;padding:.34em .85em;border-radius:999px;
+ background:linear-gradient(180deg,rgba(28,14,58,.96),rgba(12,8,30,.95));border:2px solid #ffd23f;color:#f8fafc;
+ box-shadow:0 4px 14px #0008,0 0 18px #ffd23f33;font:800 clamp(min(11px,1.49cqw),1.45cqw,22px)/1.22 Inter,system-ui,sans-serif;
+ white-space:nowrap;animation:arenaTickerIn .32s cubic-bezier(.2,.9,.3,1.25) both}
+#viewport9x16 .arena-live-ticker-item{font-size:clamp(min(12px,4cqw),3.7cqw,18px)}
+.arena-live-ticker-item b{color:#ffe066;font-weight:950;flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.arena-ticker-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.arena-ticker-icon{flex:none}
+.arena-ticker-follow{border-color:#4ade80;box-shadow:0 4px 14px #0008,0 0 18px #4ade8033}
+.arena-ticker-share{border-color:#38bdf8;box-shadow:0 4px 14px #0008,0 0 18px #38bdf833}
+.arena-ticker-subscribe{border-color:#c084fc;box-shadow:0 4px 14px #0008,0 0 18px #c084fc33}
+.arena-ticker-join{border-color:#ff5fa2;box-shadow:0 4px 14px #0008}
+.arena-ticker-welcome{border-color:#64748b;box-shadow:0 4px 14px #0008}
+@keyframes arenaTickerIn{from{opacity:0;transform:translateY(60%) scale(.9)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.arena-live-ticker-item{animation:none}}
+/* The audience sees the game, not operator buttons: the toolbar and the Round card carry them. */
+html.arena-toolbar-v2 .arena-onboarding-tools,html.arena-toolbar-v2 .arena-victory-buttons,html.arena-toolbar-v2 #btnPauseLobbyTimer16{display:none!important}
+html.arena-toolbar-v2 .arena-onboarding-rules button:not(.font-extrabold){display:none!important}
+html.arena-toolbar-v2 .arena-onboarding-rules button{pointer-events:none}
+.arena-engage-settings{display:grid;gap:8px;padding:10px;border:1px solid #3b2f6b;border-radius:8px;background:#140f2a}
+.arena-engage-settings h4{margin:0;color:#ffe066;font:800 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.02em}
+.arena-engage-option{display:flex;align-items:center;gap:8px;color:#e2e8f0;font:600 12px/1.3 Inter,system-ui,sans-serif;cursor:pointer}
+.arena-engage-option input{accent-color:#ffd23f;width:15px;height:15px;flex:none}
+.arena-engage-number{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#e2e8f0;font:600 12px/1.3 Inter,system-ui,sans-serif}
+.arena-engage-number input{width:64px;padding:4px 6px;border-radius:6px;border:1px solid #475569;background:#0b1220;color:#fff;font:700 12px Inter,system-ui,sans-serif;text-align:center}
+.arena-engage-help{margin:0;color:#94a3b8;font:500 11px/1.35 Inter,system-ui,sans-serif}
 </style>
 
 
@@ -1602,12 +1647,13 @@ html.arena-cabin.arena-toolbar-v2 body #arenaHeaderActions :is(#arenaDualTestsTo
                     <div id="viewport16x9" class="dual-monitor-16-9 relative rounded-2xl overflow-hidden border-2 border-cyan-500/60 shadow-[0_0_35px_rgba(0,243,255,0.14)] bg-slate-950 flex flex-col justify-between" style="width: 640px; height: 360px;">
                         <!-- 16:9 Canvas -->
                         <canvas id="canvas16x9" width="1920" height="1080" class="absolute inset-0 w-full h-full block z-0"></canvas>
+                        <div id="arenaLiveTicker16" class="arena-live-ticker" aria-live="polite"></div>
                         <button type="button" id="btnExitFullscreen16" class="arena-fullscreen-exit-button" title="Salir de pantalla completa" aria-label="Salir de pantalla completa"><span aria-hidden="true">⤡</span></button>
 
                         <!-- 16:9 TOP PERIMETER HUD -->
                         <div class="relative z-10 p-2 sm:p-2.5 flex flex-col gap-1.5 pointer-events-none">
                             <aside id="arenaAudienceGuide16" class="arena-audience-guide arena-audience-guide-landscape" aria-label="Cómo jugar en directo">
-                                <div class="arena-guide-call">¡DALE <strong>TAP TAP</strong> <span>PARA UNIRTE!</span></div>
+                                <div class="arena-guide-call">¡DALE <strong>TAP TAP</strong> <span>PARA UNIRTE!</span></div><div class="arena-guide-call arena-guide-next" aria-live="polite"></div>
                                 <p class="arena-guide-explain">Escribe en el chat tu clase y tu poder:</p>
                                 <div class="arena-guide-commands"><span class="arena-guide-pair arena-guide-warrior">⚔ <b>Guerrero</b> <code>!guerrero</code> <i>→</i> <code>!kame</code></span>
                                 <span class="arena-guide-pair arena-guide-shinobi">🌀 <b>Shinobi</b> <code>!shinobi</code> <i>→</i> <code>!rasen</code></span>
@@ -1766,6 +1812,7 @@ html.arena-cabin.arena-toolbar-v2 body #arenaHeaderActions :is(#arenaDualTestsTo
                     <div id="viewport9x16" class="dual-monitor-9-16 relative rounded-3xl overflow-hidden border-2 border-pink-500/60 shadow-[0_0_35px_rgba(255,0,127,0.18)] bg-slate-950 flex flex-col justify-between" style="width: 203px; height: 360px;">
                         <!-- 9:16 Vertical Canvas (Driven by Smart Dynamic Tracking Camera) -->
                         <canvas id="canvas9x16" width="1080" height="1920" class="absolute inset-0 w-full h-full block z-0"></canvas>
+                        <div id="arenaLiveTicker9" class="arena-live-ticker" aria-live="polite"></div>
                         <button type="button" id="btnExitFullscreen9" class="arena-fullscreen-exit-button" title="Salir de pantalla completa" aria-label="Salir de pantalla completa"><span aria-hidden="true">⤡</span></button>
                         <!-- Touch controls are anchored to the portrait 9:16 stream viewport. -->
                         <div id="touchControlDock" class="touch-control-dock" role="group" aria-label="Controles táctiles flotantes">
@@ -1777,7 +1824,7 @@ html.arena-cabin.arena-toolbar-v2 body #arenaHeaderActions :is(#arenaDualTestsTo
                         <!-- 9:16 TOP VERTICAL MOBILE HUD -->
                         <div class="relative z-10 p-2 flex flex-col gap-1.5 pointer-events-none">
                             <aside id="arenaAudienceGuide9" class="arena-audience-guide arena-audience-guide-portrait" aria-label="Cómo jugar en directo">
-                                <div class="arena-guide-call">¡DALE <strong>TAP TAP</strong> <span>PARA UNIRTE!</span></div>
+                                <div class="arena-guide-call">¡DALE <strong>TAP TAP</strong> <span>PARA UNIRTE!</span></div><div class="arena-guide-call arena-guide-next" aria-live="polite"></div>
                                 <p class="arena-guide-explain">Escribe en el chat tu clase y tu poder:</p>
                                 <div class="arena-guide-commands"><span class="arena-guide-pair arena-guide-warrior">⚔ <b>Guerrero</b> <code>!guerrero</code> <i>→</i> <code>!kame</code></span>
                                 <span class="arena-guide-pair arena-guide-shinobi">🌀 <b>Shinobi</b> <code>!shinobi</code> <i>→</i> <code>!rasen</code></span>
@@ -2327,18 +2374,18 @@ html.arena-cabin.arena-toolbar-v2 body #arenaHeaderActions :is(#arenaDualTestsTo
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.48 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.49 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=0.48"></script>
-    <script src="engine/arena-render.js?v=0.48"></script>
-    <script src="engine/arena-audio.js?v=0.48"></script>
-    <script src="engine/arena-settings.js?v=0.48"></script>
-    <script src="engine/arena-balance-evidence.js?v=0.48"></script>
-    <script src="engine/arena-game.js?v=0.48"></script>
+    <script src="engine/arena-core.js?v=0.49"></script>
+    <script src="engine/arena-render.js?v=0.49"></script>
+    <script src="engine/arena-audio.js?v=0.49"></script>
+    <script src="engine/arena-settings.js?v=0.49"></script>
+    <script src="engine/arena-balance-evidence.js?v=0.49"></script>
+    <script src="engine/arena-game.js?v=0.49"></script>
 </body>
 </html>
 

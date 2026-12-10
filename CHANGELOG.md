@@ -1,3 +1,17 @@
+## v0.49.0 — El público se ve en el LIVE (2026-12-10)
+
+Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos capturas; el aspecto y el ajuste del Modo OBS no cambian.
+
+- **"Este soy yo":** quien comenta, da tap, comparte, sigue o regala se ilumina con un anillo dorado y su nombre grande durante unos segundos. En la vista 9:16 la cámara enfoca un momento a quien regala, comparte o sigue.
+- **Regalos por valor:** el puente lee las monedas del regalo y su cantidad. Menos de 10 monedas: **Chispa** (vida y golpe extra). 10 a 99: **Poder** (energía llena, escudo y su especial al instante). 100 a 999: **Furia** (el efecto clásico). 1000 o más: **Leyenda** (Furia y meteoros sobre los rivales cercanos). Un regalo sin valor conocido sigue dando Furia.
+- **Cinta de avisos** dentro de las capturas: regalo con nombre y efecto, seguidores, compartidos, suscripciones, entradas a la arena y saludo a quien entra a la sala. Los regalos tienen prioridad.
+- **Respuesta a comandos:** si un poder falla, el motivo sale sobre el luchador ("Tu poder: !rasen", "Sin energía").
+- **Franja superior por fase:** completa en el lobby, compacta en combate y "¡QUÉDATE! NUEVA RONDA EN N S" en la pantalla de campeón.
+- **Menos tiempo muerto:** lobby de 12 s y campeón de 10 s (antes 25 s y 20 s), ajustables en Ajustes › Público.
+- **Bots honestos:** los bots de relleno muestran 🤖 en vez de YouTube o Twitch.
+- **Captura limpia:** en escritorio, "+1 prueba", "¡A PELEAR!", "Nuevo lobby", "¡REVANCHA!" y las reglas no elegidas ya no salen dentro de las capturas; siguen en la barra y en la tarjeta Ronda. En el móvil no cambian.
+- **Puente TikTok:** con tiktok-live-connector 2.x las rachas de regalos se aplicaban en cada repetición; ahora solo al terminar la racha.
+
 ## v0.48.0 — Golpes en diagonal (2026-12-09)
 
 - El golpe básico apunta en 8 direcciones: adelante, arriba, abajo y las **4 diagonales** (arriba-derecha, arriba-izquierda, abajo-derecha, abajo-izquierda).
