@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v0.49 — TikTok LIVE</title>
+    <title>Arena Live v0.50 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=0.49">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=0.50">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Google Fonts: Inter & Orbitron for Arcade/Esports HUD -->
@@ -1504,6 +1504,52 @@ html.arena-toolbar-v2 .arena-onboarding-rules button{pointer-events:none}
 .arena-engage-number{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#e2e8f0;font:600 12px/1.3 Inter,system-ui,sans-serif}
 .arena-engage-number input{width:64px;padding:4px 6px;border-radius:6px;border:1px solid #475569;background:#0b1220;color:#fff;font:700 12px Inter,system-ui,sans-serif;text-align:center}
 .arena-engage-help{margin:0;color:#94a3b8;font:500 11px/1.35 Inter,system-ui,sans-serif}
+
+/* v0.50 · reasons to stay: tap bar, lobby vote, Top of the night, champion line */
+.arena-hype-bar{position:absolute;z-index:45;pointer-events:none;overflow:hidden;border-radius:999px;border:2px solid #ff5fa2;
+ background:rgba(18,8,32,.9);box-shadow:0 4px 14px #0008,0 0 16px #ff5fa244;font-family:Inter,system-ui,sans-serif}
+.arena-hype-bar[hidden]{display:none!important}
+#viewport16x9 .arena-hype-bar{right:1.6%;bottom:3%;width:30%;height:clamp(min(18px,2.6cqw),2.6cqw,40px)}
+#viewport9x16 .arena-hype-bar{left:4%;right:4%;bottom:1.8%;height:clamp(min(20px,6.4cqw),6.4cqw,34px)}
+#viewport9x16 .arena-live-ticker{bottom:calc(3.4% + clamp(min(20px,6.4cqw),6.4cqw,34px))}
+.arena-hype-fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ff2d75,#ff9a3c,#ffd23f);transition:width .25s ease-out}
+.arena-hype-label{position:relative;height:100%;display:flex;align-items:center;justify-content:center;padding:0 .7em;white-space:nowrap;overflow:hidden;
+ color:#fff;font-weight:900;text-shadow:0 1px 3px #000,0 0 6px #000;font-size:clamp(min(10px,1.35cqw),1.2cqw,18px)}
+#viewport9x16 .arena-hype-label{font-size:clamp(min(11px,3.6cqw),3.4cqw,16px)}
+.arena-ticker-vote{border-color:#67fff0;box-shadow:0 4px 14px #0008,0 0 18px #67fff033}
+.arena-ticker-hype{border-color:#ff5fa2;box-shadow:0 4px 14px #0008,0 0 22px #ff5fa266}
+.arena-ticker-vote b:empty{display:none}
+.arena-lobby-vote,.arena-session-top{width:100%;margin-top:.35em;text-align:left}
+.arena-lobby-vote[hidden],.arena-session-top[hidden]{display:none!important}
+.arena-vote-head,.arena-top-head{margin:0 0 .3em;color:#67fff0;font-weight:900;font-size:.82em;letter-spacing:.03em;text-align:center}
+.arena-top-head{color:#ffd23f}
+.arena-vote-options{display:grid;grid-template-columns:1fr 1fr;gap:.4em}
+.arena-vote-option{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:.4em;padding:.3em .6em;
+ border:1.5px solid #67fff088;border-radius:.6em;background:#0b1626;font-size:.8em;font-weight:800;color:#f1fdff}
+.arena-vote-option i{position:absolute;inset:0 auto 0 0;background:#67fff033;transition:width .25s}
+.arena-vote-option span,.arena-vote-option b{position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arena-vote-option b{color:#67fff0}
+.arena-session-top ol{margin:0;padding:0;list-style:none;display:grid;gap:.15em;counter-reset:top}
+.arena-session-top li{display:flex;justify-content:space-between;gap:.6em;font-size:.78em;font-weight:750;color:#e2e8f0;counter-increment:top}
+.arena-session-top li::before{content:counter(top)'.';color:#ffd23f;font-weight:900;min-width:1.3em}
+.arena-session-top li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arena-session-top li b{color:#ffd23f;white-space:nowrap}
+#viewport16x9 .arena-lobby-extras{display:grid;grid-template-columns:1fr 1fr;gap:1.2em;width:100%;max-width:42em;margin:.2em auto 0;align-items:start}
+#viewport16x9 .arena-lobby-extras>*{margin-top:0}
+#viewport16x9 .arena-lobby-extras:has(> [hidden]){grid-template-columns:1fr;max-width:28em}
+#viewport16x9 .arena-vote-options{grid-template-columns:1fr}
+#viewport9x16 .arena-lobby-extras{width:100%}
+#viewport9x16 .arena-vote-options{grid-template-columns:1fr;gap:.25em}
+#viewport9x16 .arena-onboarding-card.arena-has-extras>.arena-onboarding-hint:not([id]){display:none}
+#viewport9x16 .arena-session-top ol{display:flex;flex-wrap:wrap;justify-content:center;gap:.1em .9em}
+#viewport9x16 .arena-session-top li{gap:.3em}
+#viewport9x16 .arena-session-top li span{flex:none;max-width:7em}
+#viewport9x16 .arena-top-head{margin-bottom:.15em}
+.arena-ticker-hype b{max-width:62%}
+.arena-victory-session{margin-top:.25em;color:#ffd23f;font-weight:850;font-size:.9em;text-align:center}
+.arena-victory-session[hidden]{display:none!important}
+.arena-engage-reset{justify-self:start;padding:5px 10px;border-radius:6px;border:1px solid #7c3aed;background:#1e1238;color:#e9d5ff;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
+.arena-engage-reset:hover{background:#2e1a55}
 </style>
 
 
@@ -1648,6 +1694,7 @@ html.arena-toolbar-v2 .arena-onboarding-rules button{pointer-events:none}
                         <!-- 16:9 Canvas -->
                         <canvas id="canvas16x9" width="1920" height="1080" class="absolute inset-0 w-full h-full block z-0"></canvas>
                         <div id="arenaLiveTicker16" class="arena-live-ticker" aria-live="polite"></div>
+                        <div id="arenaHypeBar16" class="arena-hype-bar" hidden></div>
                         <button type="button" id="btnExitFullscreen16" class="arena-fullscreen-exit-button" title="Salir de pantalla completa" aria-label="Salir de pantalla completa"><span aria-hidden="true">⤡</span></button>
 
                         <!-- 16:9 TOP PERIMETER HUD -->
@@ -1813,6 +1860,7 @@ html.arena-toolbar-v2 .arena-onboarding-rules button{pointer-events:none}
                         <!-- 9:16 Vertical Canvas (Driven by Smart Dynamic Tracking Camera) -->
                         <canvas id="canvas9x16" width="1080" height="1920" class="absolute inset-0 w-full h-full block z-0"></canvas>
                         <div id="arenaLiveTicker9" class="arena-live-ticker" aria-live="polite"></div>
+                        <div id="arenaHypeBar9" class="arena-hype-bar" hidden></div>
                         <button type="button" id="btnExitFullscreen9" class="arena-fullscreen-exit-button" title="Salir de pantalla completa" aria-label="Salir de pantalla completa"><span aria-hidden="true">⤡</span></button>
                         <!-- Touch controls are anchored to the portrait 9:16 stream viewport. -->
                         <div id="touchControlDock" class="touch-control-dock" role="group" aria-label="Controles táctiles flotantes">
@@ -2374,18 +2422,18 @@ html.arena-toolbar-v2 .arena-onboarding-rules button{pointer-events:none}
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.49 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.50 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=0.49"></script>
-    <script src="engine/arena-render.js?v=0.49"></script>
-    <script src="engine/arena-audio.js?v=0.49"></script>
-    <script src="engine/arena-settings.js?v=0.49"></script>
-    <script src="engine/arena-balance-evidence.js?v=0.49"></script>
-    <script src="engine/arena-game.js?v=0.49"></script>
+    <script src="engine/arena-core.js?v=0.50"></script>
+    <script src="engine/arena-render.js?v=0.50"></script>
+    <script src="engine/arena-audio.js?v=0.50"></script>
+    <script src="engine/arena-settings.js?v=0.50"></script>
+    <script src="engine/arena-balance-evidence.js?v=0.50"></script>
+    <script src="engine/arena-game.js?v=0.50"></script>
 </body>
 </html>
 

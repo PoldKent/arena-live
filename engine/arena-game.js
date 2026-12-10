@@ -1238,7 +1238,7 @@
             refreshArenaCombatRuleControls();
             syncChatDisclosureState();
             refreshArenaOperatorToolbar();
-            if(typeof syncArenaGuidePhase==='function'){syncArenaGuidePhase();refreshArenaEngageSettings();}
+            if(typeof syncArenaGuidePhase==='function'){syncArenaGuidePhase();refreshArenaEngageSettings();renderArenaLobbyExtras();renderArenaHypeBar();}
             document.querySelectorAll('#killFeed16 [data-original-notice], #killFeed9 [data-original-notice]').forEach(badge => {
                 badge.textContent = localizeArenaNotice(badge.dataset.originalNotice);
             });
@@ -1473,15 +1473,18 @@
         const DEFAULT_VICTORY_COUNTDOWN = 20;
         // v0.49: shorter dead time between rounds, adjustable in Settings › Audience.
         const ARENA_ENGAGE_KEY='arenaLiveEngageV1';
-        const ARENA_ENGAGE_DEFAULTS=Object.freeze({ticker:true,spotlight:true,camera:true,welcome:true,lobbySeconds:12,victorySeconds:10});
+        const ARENA_ENGAGE_DEFAULTS=Object.freeze({ticker:true,spotlight:true,camera:true,welcome:true,lobbySeconds:12,victorySeconds:10,top:true,crown:true,hype:true,vote:true,hypeGoal:300});
+        const ARENA_ENGAGE_LIMITS=Object.freeze({lobbySeconds:[5,60],victorySeconds:[5,60],hypeGoal:[50,5000]});
         const arenaEngage={...ARENA_ENGAGE_DEFAULTS};
         try{
             const saved=JSON.parse(localStorage.getItem(ARENA_ENGAGE_KEY)||'null');
             if(saved&&typeof saved==='object'){
-                for(const key of ['ticker','spotlight','camera','welcome'])if(typeof saved[key]==='boolean')arenaEngage[key]=saved[key];
-                for(const key of ['lobbySeconds','victorySeconds']){const n=Math.round(Number(saved[key]));if(Number.isFinite(n))arenaEngage[key]=Math.max(5,Math.min(60,n));}
+                for(const key of Object.keys(ARENA_ENGAGE_DEFAULTS))if(typeof ARENA_ENGAGE_DEFAULTS[key]==='boolean'&&typeof saved[key]==='boolean')arenaEngage[key]=saved[key];
+                for(const [key,[lo,hi]] of Object.entries(ARENA_ENGAGE_LIMITS)){const n=Math.round(Number(saved[key]));if(Number.isFinite(n))arenaEngage[key]=Math.max(lo,Math.min(hi,n));}
             }
         }catch(_e){/* Corrupt or blocked storage keeps the defaults. */}
+        // One-round modifier picked by the lobby vote (v0.50); never written to saved rules.
+        let arenaRoundMod={icon:'⚖',damage:1,knockback:1,energyRegen:1,movement:1,startEnergy:null};
         let countdownsEnabled = true;
         let lobbyCountdown = arenaEngage.lobbySeconds;
         let lobbyTimerPaused = false;
@@ -2930,6 +2933,7 @@
             updatePhaseUI();
 
             updateStreamerJoinButton();
+            resetArenaRoundMod();prepareArenaVote();saveArenaSession();renderArenaHypeBar();
         }
 
         function startCombatFromLobby() {
@@ -2955,6 +2959,9 @@
             eliminationOrder = [];
 
             evaluateArenaMode(true);
+            for(const f of fighters)addArenaSessionPoints(f,20,'rounds');
+            applyArenaVoteResult();renderArenaHypeBar();
+            if(arenaEngage.hype&&arenaHype.value>=arenaHype.goal)fireArenaHype();
             const groundY = WORLD_H * 0.79;
 
             fighters.forEach((f, idx) => {
@@ -3002,6 +3009,7 @@
             arenaVictoryActor=currentWinner?{...currentWinner,eliminated:false,hp:Math.max(1,currentWinner.hp),x:WORLD_W*.5,y:WORLD_H*.76,
                 vx:0,vy:0,z:0,vz:0,fallDrop:0,ringOutTimer:0,castingSkill:null,shieldTimer:0,shieldHP:0,hurtTimer:0,attackAnimTimer:0,knockbackTimer:0}:null;
             playSound('victory');
+            recordArenaWinner(currentWinner);
             for(const sfx of ['16','9']) {
                 document.getElementById('victoryHeading'+sfx).textContent=currentWinner?'¡CAMPEÓN DE LA ARENA!':'¡EMPATE EN LA ARENA!';
                 document.getElementById('victoryWinnerName'+sfx).textContent=currentWinner?getFighterDisplayName(currentWinner):arenaResultText('draw');
@@ -3016,6 +3024,7 @@
                 (currentWinner?(i?'🥉':'🥈'):'🏅')+' <strong>'+escapeHTML(getFighterDisplayName(f))+'</strong>'+
                 '<small>'+Number(f.kills)+' K.O. · '+Math.round(f.damageDealt)+' daño</small></div>'
             ).join('');
+            renderArenaVictorySession(currentWinner);
             for (const sfx of ['16','9']) {
                 document.getElementById('victoryRunnersUp'+sfx).innerHTML=runnersMarkup;
                 document.getElementById('victoryCountdownText'+sfx).textContent=countdownsEnabled?`${victoryCountdown}s`:'∞';
@@ -3027,7 +3036,7 @@
 
         function updatePhaseUI() {
             const headerBadge = document.getElementById('headerStateBadge');
-            syncArenaGuidePhase();
+            syncArenaGuidePhase();renderArenaHypeBar();
 
             ['16', '9'].forEach(sfx => {
                 document.getElementById(`lobbyOverlay${sfx}`).classList.toggle('hidden', gameState !== 'LOBBY');
@@ -3663,7 +3672,7 @@
         }
 
         function getFighterMoveSpeedMultiplier(fighter) {
-            return (fighter && fighter.likeBoostTimer > 0 ? 1.23 : 1)*arenaCombatRules.movement;
+            return (fighter && fighter.likeBoostTimer > 0 ? 1.23 : 1)*arenaCombatRules.movement*arenaRoundMod.movement;
         }
 
         function getFighterAttackDamageMultiplier(fighter, attackType = 'normal') {
@@ -3888,7 +3897,7 @@
                 ? Math.max(1, Math.round(amount * getFighterAttackDamageMultiplier(attacker, 'special') * (attacker?.activeSpecialFactor ?? 1)))
                 : amount;
             const rivalry = getArenaClassDamageMultiplier(attacker?.archetypeKey, target.archetypeKey);
-            amount = Math.max(1,Math.round(boostedAmount*arenaCombatRules.damage*rivalry));
+            amount = Math.max(1,Math.round(boostedAmount*arenaCombatRules.damage*arenaRoundMod.damage*rivalry));
 
             if (target.immunityTimer > 0) amount = Math.max(1, Math.ceil(amount * 0.35));
             let absorbed = 0;
@@ -3931,7 +3940,7 @@
                 ? ARENA_SPECIAL_LAUNCH_MULTIPLIER * (attacker?.activeSpecialFactor ?? 1) : 1);
             if(arenaCombatRules.knockback>0){
                 const launchPower = Math.min(special ? 27 : 18,
-                    baselineImpulse * damageFactor * accumulatedFactor * criticalFactor * (1 + tapBonus))*arenaCombatRules.knockback;
+                    baselineImpulse * damageFactor * accumulatedFactor * criticalFactor * (1 + tapBonus))*arenaCombatRules.knockback*arenaRoundMod.knockback;
                 const knockbackFrames = special ? 34 : 24;
                 target.knockbackTimer = Math.max(Number(target.knockbackTimer) || 0, knockbackFrames);
                 if (!target.isStreamer) target.edgeRecoveryPending = true;
@@ -3984,12 +3993,14 @@
             if (creditKiller && creditKiller.id !== victim.id) {
                 creditKiller.kills += 1;
                 if(!creditKiller.eliminated)creditKiller.hp=Math.min(creditKiller.maxHp,creditKiller.hp+30);
+                recordArenaKO(victim,creditKiller);
             }
 
             // Evaluate Re-entry status according to active Rejoin Rule Mode ('3_lives' vs 'timed')
             if (rejoinRuleMode === '3_lives') {
                 if (victim.joinsUsed >= MAX_OPPORTUNITIES) {
                     victim.permanentlyOut = true;
+                    announceArenaFallen(victim);
                     spawnFloatingText(
                         Math.max(120, Math.min(WORLD_W - 120, victim.x)),
                         Math.max(90, victim.y - 24),
@@ -4193,7 +4204,7 @@
                     f.healthRegenerationTimer = Math.max(0, f.healthRegenerationTimer - 1);
                     f.hp = Math.min(f.maxHp, f.hp + 0.08);
                 }
-                f.energy = Math.min(100, f.energy + (f.energyRegenerationTimer > 0 ? 0.32 : 0.065) * dt * arenaCombatRules.energyRegen);
+                f.energy = Math.min(100, f.energy + (f.energyRegenerationTimer > 0 ? 0.32 : 0.065) * dt * arenaCombatRules.energyRegen * arenaRoundMod.energyRegen);
                 f.radius = 17.5 * (f.berserkTimer > 0 ? 1.28 : 1) * Math.min(1.35, 1 + (f.coopCount - 1) * 0.06);
 
                 // Isometric charges still obey movement, gravity and the real floor edge.
@@ -4915,6 +4926,7 @@
             }
 
             drawArenaSpotlights(targetCtx,bounds,camZoom,animationTime);
+            drawArenaChampionCrown(targetCtx,bounds,camZoom);
 
             // 7. Floating Combat Texts
             for (const ft of floatingTexts) {
@@ -6122,6 +6134,8 @@
             // v0.49: name + effect on the in-capture alert strip; the sender is highlighted
             // and, for gifts/shares/follows, the vertical camera briefly focuses on them.
             arenaSpotlight(f, eventType === 'taps' || eventType === 'likes' ? 75 : 180);
+            if (eventType === 'taps') addArenaHype(Math.max(1, Math.min(100, Math.round(Number(tapCount) || 10))));
+            else if (eventType === 'likes') addArenaHype(1);
             if (['gift','share','follow','subscribe'].includes(eventType)) {
                 arenaFocusCamera(f, giftTier >= 3 ? 150 : 100);
                 announceArenaSocial(f, eventType, detail, giftTier);
@@ -6371,6 +6385,9 @@
             const lower=canonicalizeChatCommandText(clean);
             appendChatMessage(explicitFighter?.isStreamer?getFighterDisplayName(explicitFighter):username,platformKey,lower.startsWith('!')?localizeVisibleCommands(lower,currentLanguage):clean,lower.startsWith('!')?'command':'normal');
             if(koSequenceActive||gameState==='VICTORY')return false;
+            const supportResult=handleArenaSupportCommand(username,platformKey,clean);
+            if(supportResult!==null)return supportResult;
+            if(gameState==='LOBBY'&&/^[12]$/.test(clean))registerArenaVote(viewerIdentityKey(username,platformKey),Number(clean)-1);
             if(!arenaClassPowersAllowed()&&findSkillCommandInCanonicalText(lower)){arenaLastChatRejection='unavailable';appendChatMessage('@ArenaSystem',platformKey,arenaCombatRuleText('powersOff'),'normal');return false;}
             const identity=viewerIdentityKey(username,platformKey),actionable=lower==='!jugar'||!!CLASS_SELECTION_COMMANDS[lower]||!!findSkillCommandInCanonicalText(lower)||(!lower.startsWith('!')&&!fighters.some(f=>viewerIdentityKey(f.name,f.platformKey)===identity));
             if(isGamePaused&&actionable){if(arenaRuntime.pausePolicy==='show'){arenaLastChatRejection='paused';return false;}
@@ -7097,7 +7114,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.49';
+        const ARENA_RELEASE_VERSION = '0.50';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -8259,8 +8276,11 @@
         function setArenaEngageOption(key,value){
             if(!Object.hasOwn(ARENA_ENGAGE_DEFAULTS,key))return false;
             if(typeof ARENA_ENGAGE_DEFAULTS[key]==='boolean')arenaEngage[key]=!!value;
-            else{const n=Math.round(Number(value));if(!Number.isFinite(n))return false;arenaEngage[key]=Math.max(5,Math.min(60,n));}
+            else{const n=Math.round(Number(value));if(!Number.isFinite(n))return false;const [lo,hi]=ARENA_ENGAGE_LIMITS[key];arenaEngage[key]=Math.max(lo,Math.min(hi,n));}
             if(key==='ticker'&&!arenaEngage.ticker)clearArenaTicker();
+            if(key==='hypeGoal'){arenaHype.goal=arenaEngage.hypeGoal;arenaHype.value=Math.min(arenaHype.value,arenaHype.goal);}
+            if(['hype','hypeGoal'].includes(key))renderArenaHypeBar();
+            if(['vote','top'].includes(key))renderArenaLobbyExtras();
             if(key==='lobbySeconds'&&gameState==='LOBBY')lobbyCountdown=Math.min(lobbyCountdown,arenaEngage.lobbySeconds);
             saveArenaEngage();refreshArenaEngageSettings();return true;
         }
@@ -8432,6 +8452,7 @@
                 if(input.type==='checkbox')input.checked=!!arenaEngage[key];
                 else if(document.activeElement!==input)input.value=String(arenaEngage[key]);
             });
+            refreshArenaStaySettings();
         }
         function installArenaEngageSettings(){
             if(document.getElementById('arenaEngageSettings'))return;
@@ -8456,8 +8477,285 @@
             body.prepend(box);refreshArenaEngageSettings();
         }
         function installArenaEngagement(){
-            installArenaEngageSettings();syncArenaGuidePhase();
+            loadArenaSession();arenaHype.goal=arenaEngage.hypeGoal;
+            installArenaEngageSettings();installArenaStaySettings();syncArenaGuidePhase();
+            prepareArenaVote();renderArenaHypeBar();
         }
+        // ==================== LIVE ENGAGEMENT (v0.50 · fase 2) ====================
+        // Reasons to stay: Top of the night, dethrone the champion, a shared tap bar,
+        // a lobby vote for the next round and !apoyo for fallen viewers.
+        const ARENA_STAY_COPY=Object.freeze({
+            es:{top:'TOP DE LA NOCHE',pts:'pts',place:'Top de la noche: #{n} · {p} pts',dethrone:'¡destronó a {c}! +300',streak:'RACHA ×{n}',hype:'TAP TAP',hypeGoal:'→ LLUVIA DE PODERES',hypeEvent:'¡LLUVIA DE PODERES!',hypeFx:'¡energía llena!',vote:'VOTA EN EL CHAT: escribe 1 o 2',voteWon:'Ganó la votación: {m}',support:'apoya a {t} → +energía',fallen:'fuera · ayuda con !apoyo @nombre',mods:{normal:'Ronda normal',powers:'Poderes a tope',push:'Empujones ×1.5',damage:'Golpes +60 %',speed:'Turbo'},title:'Razones para quedarse',hypeOpt:'Barra de taps colectiva',hypeGoalOpt:'Meta de taps',voteOpt:'Votación en el lobby',topOpt:'Top de la noche',crownOpt:'Corona y racha del campeón',resetTop:'Reiniciar Top de la noche'},
+            en:{top:'TOP OF THE NIGHT',pts:'pts',place:'Top of the night: #{n} · {p} pts',dethrone:'dethroned {c}! +300',streak:'STREAK ×{n}',hype:'TAP TAP',hypeGoal:'→ POWER RAIN',hypeEvent:'POWER RAIN!',hypeFx:'full energy!',vote:'VOTE IN CHAT: type 1 or 2',voteWon:'Vote winner: {m}',support:'supports {t} → +energy',fallen:'out · help with !apoyo @name',mods:{normal:'Normal round',powers:'Full power',push:'Knockback ×1.5',damage:'Hits +60%',speed:'Turbo'},title:'Reasons to stay',hypeOpt:'Shared tap bar',hypeGoalOpt:'Tap goal',voteOpt:'Lobby vote',topOpt:'Top of the night',crownOpt:'Champion crown and streak',resetTop:'Reset Top of the night'},
+            fr:{top:'TOP DE LA SOIRÉE',pts:'pts',place:'Top de la soirée : #{n} · {p} pts',dethrone:'a détrôné {c} ! +300',streak:'SÉRIE ×{n}',hype:'TAPE TAPE',hypeGoal:'→ PLUIE DE POUVOIRS',hypeEvent:'PLUIE DE POUVOIRS !',hypeFx:'énergie pleine !',vote:'VOTE DANS LE CHAT : écris 1 ou 2',voteWon:'Vote gagnant : {m}',support:'soutient {t} → +énergie',fallen:'éliminé · aide avec !apoyo @pseudo',mods:{normal:'Manche normale',powers:'Pouvoirs à fond',push:'Poussée ×1.5',damage:'Coups +60 %',speed:'Turbo'},title:'Raisons de rester',hypeOpt:'Barre de tapes commune',hypeGoalOpt:'Objectif de tapes',voteOpt:'Vote dans le lobby',topOpt:'Top de la soirée',crownOpt:'Couronne et série du champion',resetTop:'Réinitialiser le top de la soirée'},
+            de:{top:'TOP DES ABENDS',pts:'Pkt.',place:'Top des Abends: #{n} · {p} Pkt.',dethrone:'hat {c} entthront! +300',streak:'SERIE ×{n}',hype:'TIPP TIPP',hypeGoal:'→ KRAFTREGEN',hypeEvent:'KRAFTREGEN!',hypeFx:'volle Energie!',vote:'IM CHAT ABSTIMMEN: schreib 1 oder 2',voteWon:'Abstimmung gewonnen: {m}',support:'unterstützt {t} → +Energie',fallen:'raus · hilf mit !apoyo @name',mods:{normal:'Normale Runde',powers:'Volle Kraft',push:'Rückstoß ×1.5',damage:'Treffer +60 %',speed:'Turbo'},title:'Gründe zu bleiben',hypeOpt:'Gemeinsame Tipp-Leiste',hypeGoalOpt:'Tipp-Ziel',voteOpt:'Abstimmung in der Lobby',topOpt:'Top des Abends',crownOpt:'Krone und Serie des Siegers',resetTop:'Top des Abends zurücksetzen'},
+            zh:{top:'今晚排行',pts:'分',place:'今晚排行：第{n}名 · {p}分',dethrone:'推翻了{c}！+300',streak:'连胜 ×{n}',hype:'点点屏幕',hypeGoal:'→ 能量雨',hypeEvent:'能量雨！',hypeFx:'全员能量满！',vote:'在聊天中投票：输入 1 或 2',voteWon:'投票结果：{m}',support:'支援 {t} → +能量',fallen:'出局 · 用 !apoyo @名字 支援',mods:{normal:'普通回合',powers:'能量全开',push:'击退 ×1.5',damage:'伤害 +60%',speed:'加速'},title:'留下来的理由',hypeOpt:'全员点赞条',hypeGoalOpt:'点赞目标',voteOpt:'大厅投票',topOpt:'今晚排行',crownOpt:'冠军王冠与连胜',resetTop:'重置今晚排行'},
+            ja:{top:'今夜のトップ',pts:'pt',place:'今夜のトップ：{n}位 · {p}pt',dethrone:'が{c}を倒した！+300',streak:'連勝 ×{n}',hype:'タップタップ',hypeGoal:'→ パワーの雨',hypeEvent:'パワーの雨！',hypeFx:'エネルギー満タン！',vote:'チャットで投票：1 か 2',voteWon:'投票結果：{m}',support:'が{t}を応援 → +エネルギー',fallen:'脱落 · !apoyo @名前 で応援',mods:{normal:'通常ラウンド',powers:'パワー全開',push:'ふっとび ×1.5',damage:'ダメージ +60%',speed:'ターボ'},title:'残る理由',hypeOpt:'みんなのタップバー',hypeGoalOpt:'タップ目標',voteOpt:'ロビー投票',topOpt:'今夜のトップ',crownOpt:'王者の冠と連勝',resetTop:'今夜のトップをリセット'},
+            pt:{top:'TOP DA NOITE',pts:'pts',place:'Top da noite: #{n} · {p} pts',dethrone:'destronou {c}! +300',streak:'SEQUÊNCIA ×{n}',hype:'TOQUE TOQUE',hypeGoal:'→ CHUVA DE PODERES',hypeEvent:'CHUVA DE PODERES!',hypeFx:'energia cheia!',vote:'VOTE NO CHAT: escreva 1 ou 2',voteWon:'Venceu a votação: {m}',support:'apoia {t} → +energia',fallen:'fora · ajude com !apoyo @nome',mods:{normal:'Rodada normal',powers:'Poder total',push:'Empurrões ×1.5',damage:'Golpes +60%',speed:'Turbo'},title:'Motivos para ficar',hypeOpt:'Barra de toques coletiva',hypeGoalOpt:'Meta de toques',voteOpt:'Votação no lobby',topOpt:'Top da noite',crownOpt:'Coroa e sequência do campeão',resetTop:'Reiniciar Top da noite'},
+            it:{top:'TOP DELLA SERATA',pts:'pt',place:'Top della serata: #{n} · {p} pt',dethrone:'ha detronizzato {c}! +300',streak:'SERIE ×{n}',hype:'TAP TAP',hypeGoal:'→ PIOGGIA DI POTERI',hypeEvent:'PIOGGIA DI POTERI!',hypeFx:'energia piena!',vote:'VOTA IN CHAT: scrivi 1 o 2',voteWon:'Ha vinto il voto: {m}',support:'sostiene {t} → +energia',fallen:'fuori · aiuta con !apoyo @nome',mods:{normal:'Round normale',powers:'Poteri al massimo',push:'Spinte ×1.5',damage:'Colpi +60%',speed:'Turbo'},title:'Motivi per restare',hypeOpt:'Barra tap collettiva',hypeGoalOpt:'Obiettivo tap',voteOpt:'Voto nella lobby',topOpt:'Top della serata',crownOpt:'Corona e serie del campione',resetTop:'Azzera Top della serata'}
+        });
+        function arenaStayText(key,vars=null){
+            let text=(ARENA_STAY_COPY[currentLanguage]||ARENA_STAY_COPY.es)[key];
+            if(vars)for(const [k,v] of Object.entries(vars))text=text.replace('{'+k+'}',String(v));
+            return text;
+        }
+        function arenaFormatPoints(n){return Math.round(n).toLocaleString(currentLanguage==='zh'?'zh-CN':currentLanguage);}
+
+        // --- Round modifiers: chosen by lobby vote, applied for one round, never saved ---
+        const ARENA_ROUND_MODS=Object.freeze({
+            normal:{icon:'⚖',damage:1,knockback:1,energyRegen:1,movement:1,startEnergy:null},
+            powers:{icon:'⚡',damage:1,knockback:1,energyRegen:2.2,movement:1,startEnergy:60},
+            push:{icon:'🌪',damage:1,knockback:1.5,energyRegen:1,movement:1,startEnergy:null},
+            damage:{icon:'💥',damage:1.6,knockback:1,energyRegen:1,movement:1,startEnergy:null},
+            speed:{icon:'💨',damage:1,knockback:1,energyRegen:1,movement:1.35,startEnergy:null}
+        });
+        const ARENA_VOTE_PAIRS=Object.freeze([['powers','push'],['damage','speed'],['push','damage'],['speed','powers'],['powers','damage'],['push','speed']]);
+        let arenaRoundModKey='normal';
+        const arenaVote={options:['powers','push'],counts:[0,0],voters:new Map(),pairIndex:0};
+        function prepareArenaVote(){
+            arenaVote.pairIndex=(arenaVote.pairIndex+1)%ARENA_VOTE_PAIRS.length;
+            arenaVote.options=[...ARENA_VOTE_PAIRS[arenaVote.pairIndex]];
+            arenaVote.counts=[0,0];arenaVote.voters.clear();renderArenaLobbyExtras();
+        }
+        function registerArenaVote(identity,choice){
+            if(!arenaEngage.vote||gameState!=='LOBBY'||(choice!==0&&choice!==1))return false;
+            const previous=arenaVote.voters.get(identity);
+            if(previous===choice)return true;
+            if(previous!=null)arenaVote.counts[previous]--;
+            arenaVote.voters.set(identity,choice);arenaVote.counts[choice]++;
+            renderArenaLobbyExtras();return true;
+        }
+        function applyArenaVoteResult(){
+            const [a,b]=arenaVote.counts;
+            arenaRoundModKey=!arenaEngage.vote||a+b===0?'normal':arenaVote.options[b>a?1:0];
+            arenaRoundMod=ARENA_ROUND_MODS[arenaRoundModKey];
+            if(arenaRoundModKey!=='normal'){
+                if(arenaRoundMod.startEnergy!=null)for(const f of fighters)if(!f.eliminated)f.energy=Math.max(f.energy,arenaRoundMod.startEnergy);
+                const name=arenaRoundMod.icon+' '+arenaStayText('mods')[arenaRoundModKey];
+                pushArenaTicker({icon:'🗳',name:'',text:arenaStayText('voteWon',{m:name}),priority:3,tone:'vote',ms:4600});
+            }
+        }
+        function resetArenaRoundMod(){arenaRoundMod=ARENA_ROUND_MODS.normal;arenaRoundModKey='normal';}
+
+        // --- Top of the night (this LIVE session, real viewers only) ---
+        const ARENA_SESSION_KEY='arenaLiveSessionTopV1',ARENA_SESSION_HOURS=12;
+        const arenaSession={startedAt:Date.now(),players:new Map(),champion:null};
+        function loadArenaSession(){
+            try{
+                const saved=JSON.parse(localStorage.getItem(ARENA_SESSION_KEY)||'null');
+                if(!saved||Date.now()-Number(saved.startedAt)>ARENA_SESSION_HOURS*3600e3)return;
+                arenaSession.startedAt=Number(saved.startedAt);
+                for(const row of Array.isArray(saved.players)?saved.players.slice(0,300):[]){
+                    if(!row||typeof row.id!=='string'||typeof row.name!=='string')continue;
+                    arenaSession.players.set(row.id,{name:row.name.slice(0,25),points:Math.max(0,Number(row.points)||0),kos:Math.max(0,Number(row.kos)||0),wins:Math.max(0,Number(row.wins)||0),rounds:Math.max(0,Number(row.rounds)||0),bestStreak:Math.max(0,Number(row.bestStreak)||0)});
+                }
+                if(saved.champion&&typeof saved.champion.id==='string')arenaSession.champion={id:saved.champion.id,name:String(saved.champion.name||'').slice(0,25),streak:Math.max(1,Number(saved.champion.streak)||1)};
+            }catch(_e){/* A broken record starts a fresh night. */}
+        }
+        function saveArenaSession(){
+            try{localStorage.setItem(ARENA_SESSION_KEY,JSON.stringify({startedAt:arenaSession.startedAt,champion:arenaSession.champion,
+                players:[...arenaSession.players].sort((a,b)=>b[1].points-a[1].points).slice(0,300).map(([id,row])=>({id,...row}))}));}catch(_e){/* storage may be blocked */}
+        }
+        function resetArenaSession(){arenaSession.startedAt=Date.now();arenaSession.players.clear();arenaSession.champion=null;saveArenaSession();renderArenaLobbyExtras();}
+        function arenaSessionRow(f){
+            if(!f||arenaFighterIsBot(f))return null;
+            const id=viewerIdentityKey(f.name,f.platformKey);let row=arenaSession.players.get(id);
+            if(!row){row={name:getFighterDisplayName(f),points:0,kos:0,wins:0,rounds:0,bestStreak:0};arenaSession.players.set(id,row);}
+            return row;
+        }
+        function addArenaSessionPoints(f,points,field=null){
+            if(!arenaEngage.top)return;
+            const row=arenaSessionRow(f);if(!row)return;
+            row.points+=points;if(field)row[field]++;
+        }
+        function arenaSessionRanking(){return [...arenaSession.players.values()].filter(row=>row.points>0).sort((a,b)=>b.points-a.points||b.wins-a.wins||b.kos-a.kos);}
+        function arenaIsChampion(f){return !!f&&!!arenaSession.champion&&viewerIdentityKey(f.name,f.platformKey)===arenaSession.champion.id;}
+
+        // --- Shared tap bar: the whole room fills it; when full, everyone gets a power rain ---
+        const arenaHype={value:0,goal:300,fired:0};
+        function addArenaHype(amount){
+            if(!arenaEngage.hype||!(amount>0)||!['LOBBY','COMBAT'].includes(gameState))return;
+            arenaHype.value=Math.min(arenaHype.goal,arenaHype.value+amount);
+            if(arenaHype.value>=arenaHype.goal&&gameState==='COMBAT'&&!koSequenceActive)fireArenaHype();
+            renderArenaHypeBar();
+        }
+        function fireArenaHype(){
+            arenaHype.fired++;arenaHype.value=0;
+            arenaHype.goal=Math.min(5000,Math.round(arenaHype.goal*1.25/10)*10);
+            for(const f of fighters)if(!f.eliminated){f.energy=100;if(f.joinedByTikTok)arenaSpotlight(f,120);}
+            const alive=fighters.filter(f=>!f.eliminated);
+            const leader=alive.find(arenaIsChampion)||alive.slice().sort((a,b)=>b.kills-a.kills||b.damageDealt-a.damageDealt)[0];
+            if(leader&&alive.length>1){
+                for(let i=0;i<3;i++)addActiveEffect({type:'lightning',x:leader.x+(i-1)*18,y:leader.y,timer:23+i*6,maxTimer:23+i*6});
+                // The crowd hurts the leader but never decides a K.O.
+                const hit=Math.min(Math.max(0,leader.hp-1),Math.round(leader.maxHp*.12));
+                leader.hp-=hit;if(hit>0)spawnFloatingText(leader.x,leader.y-40,'-'+hit,'#ffd23f',16);
+            }
+            screenShake=Math.max(screenShake,14);playSound('victory');
+            pushArenaTicker({icon:'🌩',name:arenaStayText('hypeEvent'),text:arenaStayText('hypeFx'),priority:5,tone:'hype',ms:5200});
+            renderArenaHypeBar();
+        }
+        function renderArenaHypeBar(){
+            const visible=arenaEngage.hype&&['LOBBY','COMBAT'].includes(gameState);
+            const pct=Math.round(arenaHype.value/arenaHype.goal*100);
+            const key=[visible,pct,arenaHype.value,arenaHype.goal,currentLanguage].join('|');
+            for(const sfx of ['16','9']){
+                const bar=document.getElementById('arenaHypeBar'+sfx);if(!bar)continue;
+                if(bar.hidden===visible)bar.hidden=!visible;
+                if(!visible||bar.dataset.key===key)continue;bar.dataset.key=key;
+                let fill=bar.querySelector('.arena-hype-fill'),label=bar.querySelector('.arena-hype-label');
+                if(!fill){fill=document.createElement('div');fill.className='arena-hype-fill';label=document.createElement('div');label.className='arena-hype-label';bar.append(fill,label);}
+                fill.style.width=pct+'%';
+                label.textContent='❤️ '+arenaStayText('hype')+' '+arenaHype.value+'/'+arenaHype.goal+' '+arenaStayText('hypeGoal');
+            }
+        }
+
+        // --- Champion: crown + streak; KO'ing the champion pays a bonus ---
+        function recordArenaWinner(winner){
+            if(!winner)return;
+            const id=viewerIdentityKey(winner.name,winner.platformKey);
+            arenaSession.champion=arenaSession.champion?.id===id?{...arenaSession.champion,streak:arenaSession.champion.streak+1}:{id,name:getFighterDisplayName(winner),streak:1};
+            const row=arenaSessionRow(winner);
+            if(row&&arenaEngage.top){row.points+=500;row.wins++;row.bestStreak=Math.max(row.bestStreak,arenaSession.champion.streak);}
+            saveArenaSession();
+        }
+        function recordArenaKO(victim,killer){
+            if(!killer||killer.id===victim.id)return;
+            addArenaSessionPoints(killer,100,'kos');
+            if(arenaEngage.crown&&arenaIsChampion(victim)){
+                addArenaSessionPoints(killer,300);
+                arenaSpotlight(killer,200);arenaFocusCamera(killer,150);
+                pushArenaTicker({icon:'👑',name:getFighterDisplayName(killer),text:arenaStayText('dethrone',{c:getFighterDisplayName(victim)}),priority:4,tone:'gift',ms:5200});
+            }
+        }
+        function drawArenaChampionCrown(targetCtx,bounds,camZoom){
+            if(!arenaEngage.crown||!arenaSession.champion||gameState!=='COMBAT')return;
+            const f=fighters.find(x=>!x.eliminated&&arenaIsChampion(x));
+            if(!f)return;
+            const x=f.x,y=f.y-Math.max(0,f.z||0)+(f.fallDrop||0);
+            if(!ArenaRender.intersects(bounds,x,y,240))return;
+            const portrait=targetCtx===ctx9,size=(portrait?22:16)/camZoom,top=y-f.radius-size*(f.spotlightUntil>arenaSimulationTick?3.9:2.6);
+            targetCtx.save();targetCtx.textAlign='center';targetCtx.textBaseline='alphabetic';
+            targetCtx.font=`${size}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
+            targetCtx.fillText('👑',x,top);
+            if(arenaSession.champion.streak>1){
+                const label=arenaStayText('streak',{n:arenaSession.champion.streak});
+                targetCtx.font=`900 ${size*.5}px Inter, sans-serif`;targetCtx.lineWidth=3/camZoom;targetCtx.strokeStyle='#1a0b2e';
+                targetCtx.strokeText(label,x,top+size*.55);targetCtx.fillStyle='#ffd23f';targetCtx.fillText(label,x,top+size*.55);
+            }
+            targetCtx.restore();
+        }
+
+        // --- !apoyo @name: fallen viewers keep playing by backing a living fighter ---
+        const ARENA_SUPPORT_PATTERN=/^!(?:apoyo|apoio|support|soutien|unterstuetzen|unterstützen|supporto|支援|応援)\s+@?([a-zA-Z0-9_.-]{1,24})\s*$/i;
+        const arenaSupportCooldown=new Map();
+        function handleArenaSupportCommand(username,platformKey,text){
+            const match=String(text).trim().match(ARENA_SUPPORT_PATTERN);if(!match)return null;
+            if(gameState!=='COMBAT'||koSequenceActive)return false;
+            const identity=viewerIdentityKey(username,platformKey);
+            if(fighters.some(f=>!f.eliminated&&viewerIdentityKey(f.name,f.platformKey)===identity))return false;
+            const wanted=('@'+match[1]).toLocaleLowerCase();
+            const target=fighters.find(f=>!f.eliminated&&f.name.toLocaleLowerCase()===wanted);
+            if(!target)return false;
+            const now=Date.now();if(now-(arenaSupportCooldown.get(identity)||0)<8000)return false;
+            arenaSupportCooldown.set(identity,now);
+            if(arenaSupportCooldown.size>500)arenaSupportCooldown.delete(arenaSupportCooldown.keys().next().value);
+            target.energy=Math.min(100,target.energy+15);target.hp=Math.min(target.maxHp,target.hp+Math.round(target.maxHp*.04));
+            arenaSpotlight(target,90);spawnParticle(target.x,target.y,'#34d399',2.4,18,0.05);
+            if(arenaEngage.top){const row=arenaSession.players.get(identity);if(row)row.points+=10;}
+            pushArenaTicker({icon:'💪',name:normalizeChatUsername(username),text:arenaStayText('support',{t:getFighterDisplayName(target)}),priority:1,tone:'follow',ms:3200});
+            return true;
+        }
+        function announceArenaFallen(victim){
+            if(!victim||arenaFighterIsBot(victim)||victim.isStreamer)return;
+            pushArenaTicker({icon:'💀',name:getFighterDisplayName(victim),text:arenaStayText('fallen'),priority:0,tone:'welcome',ms:4200});
+        }
+
+        // --- Lobby card extras: vote + Top of the night; victory card: your place ---
+        function renderArenaLobbyExtras(){
+            const ranking=arenaEngage.top?arenaSessionRanking().slice(0,3):[];
+            const mods=arenaStayText('mods'),pts=arenaStayText('pts');
+            for(const sfx of ['16','9']){
+                const card=document.querySelector('#lobbyOverlay'+sfx+' .arena-onboarding-card');if(!card)continue;
+                let extras=card.querySelector('.arena-lobby-extras');
+                if(!extras){
+                    extras=document.createElement('div');extras.className='arena-lobby-extras';
+                    const v=document.createElement('div');v.className='arena-lobby-vote';const t=document.createElement('div');t.className='arena-session-top';
+                    extras.append(v,t);card.insertBefore(extras,card.querySelector('.arena-onboarding-tools'));
+                }
+                const vote=extras.querySelector('.arena-lobby-vote'),top=extras.querySelector('.arena-session-top');
+                vote.hidden=!arenaEngage.vote;
+                if(arenaEngage.vote){
+                    const total=Math.max(1,arenaVote.counts[0]+arenaVote.counts[1]);
+                    const head=document.createElement('p');head.className='arena-vote-head';head.textContent='🗳 '+arenaStayText('vote');
+                    const row=document.createElement('div');row.className='arena-vote-options';
+                    arenaVote.options.forEach((key,i)=>{
+                        const opt=document.createElement('div');opt.className='arena-vote-option';
+                        const bar=document.createElement('i');bar.style.width=Math.round(arenaVote.counts[i]/total*100)+'%';
+                        const label=document.createElement('span');label.textContent=(i+1)+' · '+ARENA_ROUND_MODS[key].icon+' '+mods[key];
+                        const count=document.createElement('b');count.textContent=String(arenaVote.counts[i]);
+                        opt.append(bar,label,count);row.appendChild(opt);
+                    });
+                    vote.replaceChildren(head,row);
+                }
+                top.hidden=!ranking.length;
+                card.classList.toggle('arena-has-extras',arenaEngage.vote||!!ranking.length);
+                if(ranking.length){
+                    const head=document.createElement('p');head.className='arena-top-head';head.textContent='🏆 '+arenaStayText('top');
+                    const list=document.createElement('ol');
+                    ranking.forEach(row=>{const li=document.createElement('li');const name=document.createElement('span');name.textContent=row.name;
+                        const score=document.createElement('b');score.textContent=arenaFormatPoints(row.points)+' '+pts;li.append(name,score);list.appendChild(li);});
+                    top.replaceChildren(head,list);
+                }
+            }
+        }
+        function renderArenaVictorySession(winner){
+            const ranking=arenaSessionRanking(),id=winner&&!arenaFighterIsBot(winner)?viewerIdentityKey(winner.name,winner.platformKey):null;
+            const index=id?ranking.findIndex(row=>row===arenaSession.players.get(id)):-1;
+            for(const sfx of ['16','9']){
+                const identity=document.getElementById('victoryWinnerPlatform'+sfx);if(!identity)continue;
+                let line=identity.parentNode.querySelector('.arena-victory-session');
+                if(!line){line=document.createElement('div');line.className='arena-victory-session';identity.after(line);}
+                const streak=arenaEngage.crown&&arenaSession.champion?.streak>1?' · 👑 '+arenaStayText('streak',{n:arenaSession.champion.streak}):'';
+                line.hidden=!(arenaEngage.top&&index>=0)&&!streak;
+                line.textContent=(arenaEngage.top&&index>=0?'🏆 '+arenaStayText('place',{n:index+1,p:arenaFormatPoints(ranking[index].points)}):'')+streak;
+            }
+        }
+
+        // --- Settings (Settings › Audience, under the phase 1 block) ---
+        function refreshArenaStaySettings(){
+            const host=document.getElementById('arenaStaySettings');if(!host)return;
+            const copy=ARENA_STAY_COPY[currentLanguage]||ARENA_STAY_COPY.es;
+            host.querySelector('h4').textContent=copy.title;
+            host.querySelectorAll('[data-engage-option]').forEach(input=>{
+                const key=input.dataset.engageOption,label=input.closest('label')?.querySelector('span');
+                const text=copy[{hype:'hypeOpt',hypeGoal:'hypeGoalOpt',vote:'voteOpt',top:'topOpt',crown:'crownOpt'}[key]];
+                if(label&&label.textContent!==text)label.textContent=text;
+                if(input.type==='checkbox')input.checked=!!arenaEngage[key];else if(document.activeElement!==input)input.value=String(arenaEngage[key]);
+            });
+            const reset=host.querySelector('button');if(reset)reset.textContent='↺ '+copy.resetTop;
+        }
+        function installArenaStaySettings(){
+            const phase1=document.getElementById('arenaEngageSettings');
+            if(!phase1||document.getElementById('arenaStaySettings'))return;
+            const box=document.createElement('div');box.id='arenaStaySettings';box.className='arena-engage-settings';
+            box.appendChild(document.createElement('h4'));
+            for(const key of ['top','crown','hype','vote']){
+                const label=document.createElement('label');label.className='arena-engage-option';
+                const input=document.createElement('input');input.type='checkbox';input.dataset.engageOption=key;input.id='arenaEngage_'+key;
+                input.addEventListener('change',()=>setArenaEngageOption(key,input.checked));
+                label.append(input,document.createElement('span'));box.appendChild(label);
+            }
+            const goal=document.createElement('label');goal.className='arena-engage-number';
+            const input=document.createElement('input');input.type='number';input.min='50';input.max='5000';input.step='10';input.dataset.engageOption='hypeGoal';input.id='arenaEngage_hypeGoal';
+            input.addEventListener('change',()=>setArenaEngageOption('hypeGoal',input.value));
+            goal.append(document.createElement('span'),input);box.appendChild(goal);
+            const reset=document.createElement('button');reset.type='button';reset.className='arena-engage-reset';reset.id='arenaResetSessionTop';
+            reset.addEventListener('click',()=>resetArenaSession());box.appendChild(reset);
+            phase1.after(box);refreshArenaStaySettings();
+        }
+
+
 
         function installArenaOperatorToolbar() {
             installArenaWorkspace();
@@ -8594,7 +8892,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.49.0',
+            version: '0.50.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

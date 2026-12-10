@@ -1,3 +1,14 @@
+## v0.50.0 — Razones para quedarse (2026-12-10)
+
+Fase 2 de la auditoría de interactividad. Todo ocurre dentro de las dos capturas; el aspecto y el ajuste del Modo OBS no cambian.
+
+- **Top de la noche:** puntos por espectador real durante el LIVE (20 por ronda jugada, 100 por K.O., 500 por victoria, 300 por destronar al campeón, 10 por apoyo). El lobby muestra los 3 primeros y la pantalla de campeón dice su puesto. Se guarda 12 horas y se reinicia desde Ajustes.
+- **Corona y racha:** el campeón entra a la ronda siguiente con 👑 y "RACHA ×N"; quien lo derribe gana +300 y sale en la cinta.
+- **Barra de taps colectiva:** los taps de toda la sala llenan una barra (meta 300, ajustable). Al llenarse: energía llena para todos y rayos sobre el líder (nunca lo eliminan). La meta sube 25 % cada vez.
+- **Votación en el lobby:** el chat escribe 1 o 2 para elegir el modificador de la ronda (Poderes a tope, Empujones ×1.5, Golpes +60 %, Turbo). Sin votos, ronda normal. El modificador dura una ronda y no cambia las reglas guardadas.
+- **!apoyo @nombre:** quien ya no está peleando da +15 de energía y algo de vida a un luchador vivo (una vez cada 8 s). Al quedar fuera, la cinta le recuerda el comando.
+- Ajustes › Público: interruptores para Top, corona, barra y votación, meta de taps y botón para reiniciar el Top.
+
 ## v0.49.0 — El público se ve en el LIVE (2026-12-10)
 
 Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos capturas; el aspecto y el ajuste del Modo OBS no cambian.

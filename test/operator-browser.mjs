@@ -1088,6 +1088,47 @@ await check('LIVE engagement: gift tiers, alert strip, spotlight, camera focus, 
  assert.equal(r.victoryPhase,'VICTORY');assert.match(r.next,/QUÉDATE.*NUEVA RONDA/);assert.equal(r.victorySeconds,10);
  assert.equal(r.cleared,0);assert.equal(r.saved,12);
 });
+await check('Reasons to stay: lobby vote, round modifier, Top of the night, crown bonus, tap bar and !apoyo',async()=>{
+ const r=await page.evaluate(()=>{
+  for(const k of ['top','crown','hype','vote','ticker'])setArenaEngageOption(k,true);
+  setArenaEngageOption('hypeGoal',100);resetArenaSession();clearArenaTicker();
+  setRejoinRuleMode('3_lives');openLobby(true);applyPlayerCountPreset(4);isGamePaused=false;
+  const names=['@v_ana','@v_beto','@v_caro'];
+  names.forEach((n,i)=>{chatRateLimits.clear();processChatCommand(n,'tiktok',i===0?'1':'2');});
+  const out={counts:[...arenaVote.counts],options:[...arenaVote.options]};
+  const lobbyVote=document.querySelector('#lobbyOverlay9 .arena-lobby-vote');out.voteShown=!!lobbyVote&&!lobbyVote.hidden;
+  startCombatFromLobby();isGamePaused=false;
+  out.mod=arenaRoundModKey;out.modDamage=arenaRoundMod.damage;
+  const [ana,beto,caro]=names.map(n=>fighters.find(f=>f.name===n));
+  handleFighterKO(caro,ana);
+  for(const f of fighters)if(f!==ana&&!f.eliminated)f.eliminated=true;
+  triggerVictoryScreen(ana);
+  out.champion=arenaSession.champion?.name;out.victoryLine=document.querySelector('#viewport16x9 .arena-victory-session').textContent;
+  openLobby(false);
+  out.modReset=arenaRoundModKey;
+  out.top=[...document.querySelectorAll('#lobbyOverlay16 .arena-session-top li')].map(n=>n.textContent);
+  startCombatFromLobby();isGamePaused=false;
+  const a2=fighters.find(f=>f.name==='@v_ana'&&!f.eliminated),b2=fighters.find(f=>f.name==='@v_beto'&&!f.eliminated);
+  const before=arenaSession.players.get(viewerIdentityKey('@v_beto','tiktok')).points;
+  handleFighterKO(a2,b2);
+  out.dethroneBonus=arenaSession.players.get(viewerIdentityKey('@v_beto','tiktok')).points-before;
+  for(let i=0;i<3;i++)ArenaLive.support({eventType:'taps',targetId:b2.id,tapCount:40});
+  out.hypeFired=arenaHype.fired;out.hypeGoal=arenaHype.goal;
+  b2.energy=0;chatRateLimits.clear();out.support=processChatCommand('@v_ana','tiktok','!apoyo @v_beto');out.supportEnergy=b2.energy;
+  chatRateLimits.clear();out.supportAgain=processChatCommand('@v_ana','tiktok','!apoyo @v_beto');
+  out.saved=JSON.parse(localStorage.getItem('arenaLiveSessionTopV1')).players.length;
+  setArenaEngageOption('hypeGoal',300);openLobby(false);
+  return out;
+ });
+ assert.deepEqual(r.counts,[1,2]);assert.equal(r.voteShown,true);
+ assert.equal(r.mod,r.options[1]);assert.equal(r.modReset,'normal');
+ assert.equal(r.champion,'@v_ana');assert.match(r.victoryLine,/#1/);
+ assert.ok(r.top.length>=1&&r.top[0].includes('@v_ana'),JSON.stringify(r.top));
+ assert.equal(r.dethroneBonus,400,'100 for the K.O. plus 300 for the crown');
+ assert.ok(r.hypeFired>=1&&r.hypeGoal>100);
+ assert.equal(r.support,true);assert.ok(r.supportEnergy>=15);assert.equal(r.supportAgain,false,'8 s cooldown per supporter');
+ assert.ok(r.saved>=3);
+});
 await check('A rapid !jugar rejoin in Smash obeys the remaining-life limit',async()=>{
  const r=await page.evaluate(()=>{
   gameState='LOBBY';setRejoinRuleMode('free');applyPlayerCountPreset(4);startCombatFromLobby();
