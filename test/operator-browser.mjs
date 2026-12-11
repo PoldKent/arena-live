@@ -1129,6 +1129,42 @@ await check('Reasons to stay: lobby vote, round modifier, Top of the night, crow
  assert.equal(r.support,true);assert.ok(r.supportEnergy>=15);assert.equal(r.supportAgain,false,'8 s cooldown per supporter');
  assert.ok(r.saved>=3);
 });
+await check('Community: sides score across rounds, a season ends in a double-points final and the LIVE report counts it',async()=>{
+ const r=await page.evaluate(()=>{
+  for(const k of ['teams','season','top','crown'])setArenaEngageOption(k,true);
+  setArenaEngageOption('seasonRounds',2);resetArenaSession();setRejoinRuleMode('free');
+  openLobby(true);applyPlayerCountPreset(6);isGamePaused=false;
+  chatRateLimits.clear();const picked=processChatCommand('@s_red','tiktok','!rojo');
+  chatRateLimits.clear();processChatCommand('@s_blue','tiktok','!azul');
+  ArenaLive.welcome({username:'@s_watch'});
+  const out={picked,lobbyLine:document.querySelector('#lobbyOverlay16 .arena-lobby-community').textContent,rounds:[]};
+  for(let i=0;i<2;i++){
+   startCombatFromLobby();isGamePaused=false;
+   const red=fighters.find(f=>f.name==='@s_red'),blue=fighters.find(f=>f.name==='@s_blue');
+   out.rounds.push({redTeam:red.team,blueTeam:blue.team,final:arenaSeasonIsFinal(),mult:arenaSeasonMultiplier(),
+     hud:document.getElementById('hudModeTitle16').parentNode.querySelector('.arena-hud-community').textContent});
+   handleFighterKO(blue,red);
+   for(const f of fighters)if(f!==red&&!f.eliminated)f.eliminated=true;
+   triggerVictoryScreen(red);
+   out.rounds.at(-1).teams={...arenaSession.teams};
+   openLobby(false);
+  }
+  out.season={...arenaSession.season};
+  out.csv=arenaReportRows().map(row=>row.join(','));
+  setArenaEngageOption('seasonRounds',5);resetArenaSession();
+  return out;
+ });
+ assert.equal(r.picked,true);assert.match(r.lobbyLine,/TEMPORADA 1/);
+ assert.equal(r.rounds[0].redTeam,'red');assert.equal(r.rounds[0].blueTeam,'blue');
+ assert.equal(r.rounds[0].final,false);assert.equal(r.rounds[1].final,true);assert.equal(r.rounds[1].mult,2);
+ assert.match(r.rounds[1].hud,/GRAN FINAL/);
+ assert.deepEqual(r.rounds[0].teams,{red:600,blue:0});
+ assert.deepEqual(r.rounds[1].teams,{red:1800,blue:0},'the final doubles side points');
+ assert.equal(r.season.number,2);assert.equal(r.season.round,0);assert.equal(r.season.champion?.name,'@s_red');
+ assert.ok(r.csv.includes('rounds_played,2'),r.csv.join('|'));
+ assert.ok(r.csv.includes('room_entries_seen,1'));
+ assert.ok(r.csv.includes('team_points_red,1800'));
+});
 await check('A rapid !jugar rejoin in Smash obeys the remaining-life limit',async()=>{
  const r=await page.evaluate(()=>{
   gameState='LOBBY';setRejoinRuleMode('free');applyPlayerCountPreset(4);startCombatFromLobby();

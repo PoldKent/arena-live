@@ -1,3 +1,13 @@
+## v0.51.0 — Comunidad y medición (2026-12-11)
+
+Fase 3 de la auditoría de interactividad, con la que se completan las 15 propuestas. Todo ocurre dentro de las dos capturas; el aspecto y el ajuste del Modo OBS no cambian.
+
+- **Bandos Rojos contra Azules:** el chat elige con `!rojo` o `!azul` (también en otros idiomas: `!red`, `!blue`, `!rouge`, `!bleu`…). Quien no elige entra en el bando más pequeño. Cada espectador conserva su bando toda la noche; un cambio durante el combate se aplica en la ronda siguiente. Los bandos solo suman puntos (100 por K.O., 300 por destronar, 500 por ganar): el combate sigue siendo todos contra todos. Cada luchador lleva un aro rojo o azul y el marcador aparece bajo el modo y en el lobby.
+- **Temporada con gran final:** 5 rondas por temporada (de 2 a 20, ajustable). El HUD muestra "RONDA 2/5" y el lobby "GRAN FINAL EN 3". La última ronda es la gran final: todos los puntos valen el doble. Al terminar, quien más puntos sumó en la temporada es campeón de temporada; lo anuncia la cinta y el lobby lo muestra hasta la siguiente.
+- **Informe del LIVE:** Ajustes › Público › Descargar informe del LIVE (CSV). Incluye entradas a la sala, espectadores que jugaron, rondas por espectador, reingresos, chats, taps y regalos por minuto, compartidos, seguidores, votos, apoyos, eventos de la barra y segundos sin pelea por ronda. El tiempo de visualización real sigue siendo el del panel de LIVE de TikTok.
+- El botón de reinicio pasa a "Reiniciar la noche" y borra Top, temporada, bandos e informe.
+- La votación del lobby y la lluvia de poderes ahora se aplican después de reiniciar a los luchadores, así que la energía de "Poderes a tope" y de la lluvia ya no se pierde al empezar la ronda.
+
 ## v0.50.0 — Razones para quedarse (2026-12-10)
 
 Fase 2 de la auditoría de interactividad. Todo ocurre dentro de las dos capturas; el aspecto y el ajuste del Modo OBS no cambian.

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v0.50 — TikTok LIVE</title>
+    <title>Arena Live v0.51 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=0.50">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=0.51">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Google Fonts: Inter & Orbitron for Arcade/Esports HUD -->
@@ -1541,6 +1541,7 @@ html.arena-toolbar-v2 .arena-onboarding-rules button{pointer-events:none}
 #viewport9x16 .arena-lobby-extras{width:100%}
 #viewport9x16 .arena-vote-options{grid-template-columns:1fr;gap:.25em}
 #viewport9x16 .arena-onboarding-card.arena-has-extras>.arena-onboarding-hint:not([id]){display:none}
+#viewport9x16 .arena-onboarding-card.arena-has-extras>.arena-onboarding-sub{display:none}
 #viewport9x16 .arena-session-top ol{display:flex;flex-wrap:wrap;justify-content:center;gap:.1em .9em}
 #viewport9x16 .arena-session-top li{gap:.3em}
 #viewport9x16 .arena-session-top li span{flex:none;max-width:7em}
@@ -1550,6 +1551,18 @@ html.arena-toolbar-v2 .arena-onboarding-rules button{pointer-events:none}
 .arena-victory-session[hidden]{display:none!important}
 .arena-engage-reset{justify-self:start;padding:5px 10px;border-radius:6px;border:1px solid #7c3aed;background:#1e1238;color:#e9d5ff;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
 .arena-engage-reset:hover{background:#2e1a55}
+
+/* v0.51 · community: sides, season, HUD line */
+.arena-hud-community{margin-top:1px;color:#ffe066;font-weight:850;white-space:nowrap;letter-spacing:.01em;font-size:clamp(min(8px,1cqw),1cqw,15px)}
+#viewport9x16 .arena-hud-community{font-size:clamp(min(8px,2.6cqw),2.5cqw,13px)}
+.arena-hud-community[hidden]{display:none!important}
+.arena-lobby-community{grid-column:1/-1;display:grid;gap:.1em;text-align:center}
+.arena-lobby-community[hidden]{display:none!important}
+.arena-lobby-community p{margin:0;color:#e2e8f0;font-weight:800;font-size:.8em}
+.arena-lobby-community .arena-community-season{color:#ffd23f;font-weight:900;letter-spacing:.03em}
+.arena-ticker-team-red{border-color:#ff4d6d;box-shadow:0 4px 14px #0008,0 0 18px #ff4d6d44}
+.arena-ticker-team-blue{border-color:#3da5ff;box-shadow:0 4px 14px #0008,0 0 18px #3da5ff44}
+.arena-ticker-team-red b:empty,.arena-ticker-team-blue b:empty{display:none}
 </style>
 
 
@@ -2422,18 +2435,18 @@ html.arena-toolbar-v2 .arena-onboarding-rules button{pointer-events:none}
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.50 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.51 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=0.50"></script>
-    <script src="engine/arena-render.js?v=0.50"></script>
-    <script src="engine/arena-audio.js?v=0.50"></script>
-    <script src="engine/arena-settings.js?v=0.50"></script>
-    <script src="engine/arena-balance-evidence.js?v=0.50"></script>
-    <script src="engine/arena-game.js?v=0.50"></script>
+    <script src="engine/arena-core.js?v=0.51"></script>
+    <script src="engine/arena-render.js?v=0.51"></script>
+    <script src="engine/arena-audio.js?v=0.51"></script>
+    <script src="engine/arena-settings.js?v=0.51"></script>
+    <script src="engine/arena-balance-evidence.js?v=0.51"></script>
+    <script src="engine/arena-game.js?v=0.51"></script>
 </body>
 </html>
 

@@ -1238,7 +1238,7 @@
             refreshArenaCombatRuleControls();
             syncChatDisclosureState();
             refreshArenaOperatorToolbar();
-            if(typeof syncArenaGuidePhase==='function'){syncArenaGuidePhase();refreshArenaEngageSettings();renderArenaLobbyExtras();renderArenaHypeBar();}
+            if(typeof syncArenaGuidePhase==='function'){syncArenaGuidePhase();refreshArenaEngageSettings();renderArenaLobbyExtras();renderArenaHypeBar();renderArenaCommunityHud();}
             document.querySelectorAll('#killFeed16 [data-original-notice], #killFeed9 [data-original-notice]').forEach(badge => {
                 badge.textContent = localizeArenaNotice(badge.dataset.originalNotice);
             });
@@ -1473,8 +1473,8 @@
         const DEFAULT_VICTORY_COUNTDOWN = 20;
         // v0.49: shorter dead time between rounds, adjustable in Settings › Audience.
         const ARENA_ENGAGE_KEY='arenaLiveEngageV1';
-        const ARENA_ENGAGE_DEFAULTS=Object.freeze({ticker:true,spotlight:true,camera:true,welcome:true,lobbySeconds:12,victorySeconds:10,top:true,crown:true,hype:true,vote:true,hypeGoal:300});
-        const ARENA_ENGAGE_LIMITS=Object.freeze({lobbySeconds:[5,60],victorySeconds:[5,60],hypeGoal:[50,5000]});
+        const ARENA_ENGAGE_DEFAULTS=Object.freeze({ticker:true,spotlight:true,camera:true,welcome:true,lobbySeconds:12,victorySeconds:10,top:true,crown:true,hype:true,vote:true,hypeGoal:300,teams:true,season:true,seasonRounds:5});
+        const ARENA_ENGAGE_LIMITS=Object.freeze({lobbySeconds:[5,60],victorySeconds:[5,60],hypeGoal:[50,5000],seasonRounds:[2,20]});
         const arenaEngage={...ARENA_ENGAGE_DEFAULTS};
         try{
             const saved=JSON.parse(localStorage.getItem(ARENA_ENGAGE_KEY)||'null');
@@ -2656,6 +2656,7 @@
 
                 // Allowed to re-enter: lives count entries, while hp is the character's damage health.
                 existing.joinsUsed += 1;
+                if(!arenaFighterIsBot(existing))bumpArenaReport('rejoins');
                 ArenaCore.resetLife(existing,{energy:65,protection:arenaSocialPowersAllowed()});
                 arrangeFightersForCurrentState(existing);
                 evaluateArenaMode(silentBanner);
@@ -2959,9 +2960,6 @@
             eliminationOrder = [];
 
             evaluateArenaMode(true);
-            for(const f of fighters)addArenaSessionPoints(f,20,'rounds');
-            applyArenaVoteResult();renderArenaHypeBar();
-            if(arenaEngage.hype&&arenaHype.value>=arenaHype.goal)fireArenaHype();
             const groundY = WORLD_H * 0.79;
 
             fighters.forEach((f, idx) => {
@@ -2982,6 +2980,11 @@
                 }
             });
 
+            // Round hooks run after resetLife so vote energy and the tap-bar rain stick (v0.51).
+            advanceArenaSeasonRound();bumpArenaReport('rounds');
+            for(const f of fighters){addArenaSessionPoints(f,20,'rounds');ensureArenaTeam(f);}
+            applyArenaVoteResult();renderArenaHypeBar();renderArenaCommunityHud();
+            if(arenaEngage.hype&&arenaHype.value>=arenaHype.goal)fireArenaHype();
             updatePhaseUI();
             playSound('powerup');
             showDualBanner('⚔️ GO!', 'GO!', 'start');
@@ -3036,7 +3039,7 @@
 
         function updatePhaseUI() {
             const headerBadge = document.getElementById('headerStateBadge');
-            syncArenaGuidePhase();renderArenaHypeBar();
+            syncArenaGuidePhase();renderArenaHypeBar();renderArenaCommunityHud();
 
             ['16', '9'].forEach(sfx => {
                 document.getElementById(`lobbyOverlay${sfx}`).classList.toggle('hidden', gameState !== 'LOBBY');
@@ -4902,6 +4905,7 @@
             const visibleFighters=orderedFighters||(gameState==='VICTORY'?(arenaVictoryActor?[arenaVictoryActor]:[]):fighters.filter(f=>!f.eliminated).sort((a,b)=>a.y-b.y));
 
             const bounds=getArenaViewportBounds(viewW,viewH,camX,camY,camZoom,shake);
+            drawArenaTeamRings(targetCtx,bounds,camZoom,visibleFighters);
             for (const fighter of visibleFighters)if(ArenaRender.intersects(bounds,fighter.x,fighter.y-(fighter.z||0)+(fighter.fallDrop||0),180))drawFighterOnCtx(targetCtx,fighter,animationTime);
 
             // 5. Render Special Effects & Particles
@@ -6134,8 +6138,10 @@
             // v0.49: name + effect on the in-capture alert strip; the sender is highlighted
             // and, for gifts/shares/follows, the vertical camera briefly focuses on them.
             arenaSpotlight(f, eventType === 'taps' || eventType === 'likes' ? 75 : 180);
-            if (eventType === 'taps') addArenaHype(Math.max(1, Math.min(100, Math.round(Number(tapCount) || 10))));
+            if (eventType === 'taps') {const taps=Math.max(1, Math.min(100, Math.round(Number(tapCount) || 10)));addArenaHype(taps);bumpArenaReport('taps',taps);}
             else if (eventType === 'likes') addArenaHype(1);
+            const reportKey={gift:'gifts',share:'shares',follow:'follows',subscribe:'subs'}[eventType];
+            if (reportKey) bumpArenaReport(reportKey);
             if (['gift','share','follow','subscribe'].includes(eventType)) {
                 arenaFocusCamera(f, giftTier >= 3 ? 150 : 100);
                 announceArenaSocial(f, eventType, detail, giftTier);
@@ -6385,6 +6391,8 @@
             const lower=canonicalizeChatCommandText(clean);
             appendChatMessage(explicitFighter?.isStreamer?getFighterDisplayName(explicitFighter):username,platformKey,lower.startsWith('!')?localizeVisibleCommands(lower,currentLanguage):clean,lower.startsWith('!')?'command':'normal');
             if(koSequenceActive||gameState==='VICTORY')return false;
+            const teamResult=handleArenaTeamCommand(username,platformKey,clean);
+            if(teamResult!==null)return teamResult;
             const supportResult=handleArenaSupportCommand(username,platformKey,clean);
             if(supportResult!==null)return supportResult;
             if(gameState==='LOBBY'&&/^[12]$/.test(clean))registerArenaVote(viewerIdentityKey(username,platformKey),Number(clean)-1);
@@ -6397,6 +6405,7 @@
             }
             const accepted = executeArenaChatAction(username,platformKey,clean,explicitFighter);
             const owner=accepted!==false?fighters.find(f=>!f.eliminated&&viewerIdentityKey(f.name,f.platformKey)===identity):null;
+            if(accepted!==false)bumpArenaReport('chats');
             if(owner)arenaSpotlight(owner,120);
             if(owner&&!lower.startsWith('!')&&document.getElementById('showSpeechBubbleToggle')?.checked)showFighterSpeechBubble(owner,clean);
             return accepted;
@@ -6755,6 +6764,8 @@
         function advanceArenaRoundClock(){if(isGamePaused||koSequenceActive)return;if(++arenaRoundClockTicks<60)return;arenaRoundClockTicks=0;tickArenaRoundSecond();}
         function tickArenaRoundSecond(){
             if(isGamePaused||koSequenceActive)return;
+            if(gameState==='LOBBY'&&fighters.length>=2)bumpArenaReport('lobbySeconds');
+            else if(gameState==='VICTORY')bumpArenaReport('victorySeconds');
             if (gameState === 'LOBBY') {
                 if (countdownsEnabled && !lobbyTimerPaused && fighters.length >= 2) {
                     lobbyCountdown--;
@@ -7114,7 +7125,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.50';
+        const ARENA_RELEASE_VERSION = '0.51';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -8280,7 +8291,8 @@
             if(key==='ticker'&&!arenaEngage.ticker)clearArenaTicker();
             if(key==='hypeGoal'){arenaHype.goal=arenaEngage.hypeGoal;arenaHype.value=Math.min(arenaHype.value,arenaHype.goal);}
             if(['hype','hypeGoal'].includes(key))renderArenaHypeBar();
-            if(['vote','top'].includes(key))renderArenaLobbyExtras();
+            if(['vote','top','teams','season','seasonRounds'].includes(key))renderArenaLobbyExtras();
+            if(['teams','season','seasonRounds'].includes(key))renderArenaCommunityHud();
             if(key==='lobbySeconds'&&gameState==='LOBBY')lobbyCountdown=Math.min(lobbyCountdown,arenaEngage.lobbySeconds);
             saveArenaEngage();refreshArenaEngageSettings();return true;
         }
@@ -8429,10 +8441,11 @@
                 const guide=document.getElementById('arenaAudienceGuide'+sfx);if(!guide)continue;
                 if(guide.dataset.phase!==gameState)guide.dataset.phase=gameState;
                 const next=guide.querySelector('.arena-guide-next');if(!next)continue;
-                const key=currentLanguage+'|'+(countdownsEnabled?seconds:'∞');
+                const finalNext=typeof arenaNextRoundIsFinal==='function'&&arenaNextRoundIsFinal();
+                const key=currentLanguage+'|'+(countdownsEnabled?seconds:'∞')+'|'+finalNext;
                 if(next.dataset.key===key)continue;next.dataset.key=key;
                 const stay=document.createElement('span');stay.textContent=copy.stay;
-                const round=document.createElement('strong');round.textContent=copy.newRound;
+                const round=document.createElement('strong');round.textContent=finalNext?'⭐ '+arenaCommunityText('finalNext'):copy.newRound;
                 const when=document.createElement('span');when.className='arena-guide-next-time';
                 when.textContent=countdownsEnabled?copy.inSec.replace('{n}',String(seconds)):'';
                 next.replaceChildren(stay,round,when);
@@ -8478,8 +8491,8 @@
         }
         function installArenaEngagement(){
             loadArenaSession();arenaHype.goal=arenaEngage.hypeGoal;
-            installArenaEngageSettings();installArenaStaySettings();syncArenaGuidePhase();
-            prepareArenaVote();renderArenaHypeBar();
+            installArenaEngageSettings();installArenaStaySettings();installArenaCommunitySettings();syncArenaGuidePhase();
+            prepareArenaVote();renderArenaHypeBar();renderArenaCommunityHud();
         }
         // ==================== LIVE ENGAGEMENT (v0.50 · fase 2) ====================
         // Reasons to stay: Top of the night, dethrone the champion, a shared tap bar,
@@ -8521,7 +8534,7 @@
             if(!arenaEngage.vote||gameState!=='LOBBY'||(choice!==0&&choice!==1))return false;
             const previous=arenaVote.voters.get(identity);
             if(previous===choice)return true;
-            if(previous!=null)arenaVote.counts[previous]--;
+            if(previous!=null)arenaVote.counts[previous]--;else bumpArenaReport('votes');
             arenaVote.voters.set(identity,choice);arenaVote.counts[choice]++;
             renderArenaLobbyExtras();return true;
         }
@@ -8539,7 +8552,9 @@
 
         // --- Top of the night (this LIVE session, real viewers only) ---
         const ARENA_SESSION_KEY='arenaLiveSessionTopV1',ARENA_SESSION_HOURS=12;
-        const arenaSession={startedAt:Date.now(),players:new Map(),champion:null};
+        const ARENA_REPORT_COUNTERS=['chats','taps','gifts','shares','follows','subs','supports','votes','rejoins','rounds','lobbySeconds','victorySeconds'];
+        function newArenaReport(){return {counts:Object.fromEntries(ARENA_REPORT_COUNTERS.map(key=>[key,0])),members:new Set()};}
+        const arenaSession={startedAt:Date.now(),players:new Map(),champion:null,teams:{red:0,blue:0},teamOf:new Map(),season:{number:1,round:0,champion:null},report:newArenaReport()};
         function loadArenaSession(){
             try{
                 const saved=JSON.parse(localStorage.getItem(ARENA_SESSION_KEY)||'null');
@@ -8547,26 +8562,42 @@
                 arenaSession.startedAt=Number(saved.startedAt);
                 for(const row of Array.isArray(saved.players)?saved.players.slice(0,300):[]){
                     if(!row||typeof row.id!=='string'||typeof row.name!=='string')continue;
-                    arenaSession.players.set(row.id,{name:row.name.slice(0,25),points:Math.max(0,Number(row.points)||0),kos:Math.max(0,Number(row.kos)||0),wins:Math.max(0,Number(row.wins)||0),rounds:Math.max(0,Number(row.rounds)||0),bestStreak:Math.max(0,Number(row.bestStreak)||0)});
+                    arenaSession.players.set(row.id,{name:row.name.slice(0,25),points:Math.max(0,Number(row.points)||0),kos:Math.max(0,Number(row.kos)||0),wins:Math.max(0,Number(row.wins)||0),rounds:Math.max(0,Number(row.rounds)||0),bestStreak:Math.max(0,Number(row.bestStreak)||0),season:Math.max(0,Number(row.season)||0)});
                 }
+                const num=v=>Math.max(0,Number(v)||0);
+                if(saved.teams)arenaSession.teams={red:num(saved.teams.red),blue:num(saved.teams.blue)};
+                for(const [id,team] of Array.isArray(saved.teamOf)?saved.teamOf.slice(0,2000):[])if(typeof id==='string'&&(team==='red'||team==='blue'))arenaSession.teamOf.set(id,team);
+                if(saved.season)arenaSession.season={number:Math.max(1,num(saved.season.number)||1),round:num(saved.season.round),
+                    champion:saved.season.champion&&typeof saved.season.champion.name==='string'?{name:saved.season.champion.name.slice(0,25),points:num(saved.season.champion.points),number:num(saved.season.champion.number)}:null};
+                if(saved.report?.counts)for(const key of ARENA_REPORT_COUNTERS)arenaSession.report.counts[key]=num(saved.report.counts[key]);
+                for(const id of Array.isArray(saved.report?.members)?saved.report.members.slice(0,5000):[])if(typeof id==='string')arenaSession.report.members.add(id);
                 if(saved.champion&&typeof saved.champion.id==='string')arenaSession.champion={id:saved.champion.id,name:String(saved.champion.name||'').slice(0,25),streak:Math.max(1,Number(saved.champion.streak)||1)};
             }catch(_e){/* A broken record starts a fresh night. */}
         }
         function saveArenaSession(){
             try{localStorage.setItem(ARENA_SESSION_KEY,JSON.stringify({startedAt:arenaSession.startedAt,champion:arenaSession.champion,
-                players:[...arenaSession.players].sort((a,b)=>b[1].points-a[1].points).slice(0,300).map(([id,row])=>({id,...row}))}));}catch(_e){/* storage may be blocked */}
+                players:[...arenaSession.players].sort((a,b)=>b[1].points-a[1].points).slice(0,300).map(([id,row])=>({id,...row})),
+                teams:arenaSession.teams,teamOf:[...arenaSession.teamOf].slice(-2000),season:arenaSession.season,
+                report:{counts:arenaSession.report.counts,members:[...arenaSession.report.members].slice(0,5000)}}));}catch(_e){/* storage may be blocked */}
         }
-        function resetArenaSession(){arenaSession.startedAt=Date.now();arenaSession.players.clear();arenaSession.champion=null;saveArenaSession();renderArenaLobbyExtras();}
+        function resetArenaSession(){
+            arenaSession.startedAt=Date.now();arenaSession.players.clear();arenaSession.champion=null;
+            arenaSession.teams={red:0,blue:0};arenaSession.teamOf.clear();arenaSession.season={number:1,round:0,champion:null};arenaSession.report=newArenaReport();
+            for(const f of fighters)delete f.team;
+            arenaHype.value=0;arenaHype.goal=arenaEngage.hypeGoal;arenaHype.fired=0;
+            saveArenaSession();renderArenaLobbyExtras();renderArenaHypeBar();renderArenaCommunityHud();
+        }
         function arenaSessionRow(f){
             if(!f||arenaFighterIsBot(f))return null;
             const id=viewerIdentityKey(f.name,f.platformKey);let row=arenaSession.players.get(id);
-            if(!row){row={name:getFighterDisplayName(f),points:0,kos:0,wins:0,rounds:0,bestStreak:0};arenaSession.players.set(id,row);}
+            if(!row){row={name:getFighterDisplayName(f),points:0,kos:0,wins:0,rounds:0,bestStreak:0,season:0};arenaSession.players.set(id,row);}
             return row;
         }
         function addArenaSessionPoints(f,points,field=null){
             if(!arenaEngage.top)return;
             const row=arenaSessionRow(f);if(!row)return;
-            row.points+=points;if(field)row[field]++;
+            const gained=Math.round(points*arenaSeasonMultiplier());
+            row.points+=gained;row.season=(row.season||0)+gained;if(field)row[field]++;
         }
         function arenaSessionRanking(){return [...arenaSession.players.values()].filter(row=>row.points>0).sort((a,b)=>b.points-a.points||b.wins-a.wins||b.kos-a.kos);}
         function arenaIsChampion(f){return !!f&&!!arenaSession.champion&&viewerIdentityKey(f.name,f.platformKey)===arenaSession.champion.id;}
@@ -8616,17 +8647,21 @@
             const id=viewerIdentityKey(winner.name,winner.platformKey);
             arenaSession.champion=arenaSession.champion?.id===id?{...arenaSession.champion,streak:arenaSession.champion.streak+1}:{id,name:getFighterDisplayName(winner),streak:1};
             const row=arenaSessionRow(winner);
-            if(row&&arenaEngage.top){row.points+=500;row.wins++;row.bestStreak=Math.max(row.bestStreak,arenaSession.champion.streak);}
-            saveArenaSession();
+            if(row&&arenaEngage.top){const gained=Math.round(500*arenaSeasonMultiplier());row.points+=gained;row.season=(row.season||0)+gained;row.wins++;row.bestStreak=Math.max(row.bestStreak,arenaSession.champion.streak);}
+            const teamGain=addArenaTeamPoints(winner,500);
+            if(teamGain){const team=ensureArenaTeam(winner);pushArenaTicker({icon:ARENA_TEAM_STYLE[team].icon,name:'',text:arenaCommunityText('teamWin',{p:arenaFormatPoints(teamGain),t:arenaCommunityText(team)}),priority:3,tone:'team-'+team,ms:4200});}
+            closeArenaSeasonIfFinal();
+            saveArenaSession();renderArenaCommunityHud();
         }
         function recordArenaKO(victim,killer){
             if(!killer||killer.id===victim.id)return;
-            addArenaSessionPoints(killer,100,'kos');
+            addArenaSessionPoints(killer,100,'kos');addArenaTeamPoints(killer,100);
             if(arenaEngage.crown&&arenaIsChampion(victim)){
-                addArenaSessionPoints(killer,300);
+                addArenaSessionPoints(killer,300);addArenaTeamPoints(killer,300);
                 arenaSpotlight(killer,200);arenaFocusCamera(killer,150);
                 pushArenaTicker({icon:'👑',name:getFighterDisplayName(killer),text:arenaStayText('dethrone',{c:getFighterDisplayName(victim)}),priority:4,tone:'gift',ms:5200});
             }
+            renderArenaCommunityHud();
         }
         function drawArenaChampionCrown(targetCtx,bounds,camZoom){
             if(!arenaEngage.crown||!arenaSession.champion||gameState!=='COMBAT')return;
@@ -8662,7 +8697,8 @@
             if(arenaSupportCooldown.size>500)arenaSupportCooldown.delete(arenaSupportCooldown.keys().next().value);
             target.energy=Math.min(100,target.energy+15);target.hp=Math.min(target.maxHp,target.hp+Math.round(target.maxHp*.04));
             arenaSpotlight(target,90);spawnParticle(target.x,target.y,'#34d399',2.4,18,0.05);
-            if(arenaEngage.top){const row=arenaSession.players.get(identity);if(row)row.points+=10;}
+            if(arenaEngage.top){const row=arenaSession.players.get(identity);if(row){row.points+=10;row.season=(row.season||0)+10;}}
+            bumpArenaReport('supports');
             pushArenaTicker({icon:'💪',name:normalizeChatUsername(username),text:arenaStayText('support',{t:getFighterDisplayName(target)}),priority:1,tone:'follow',ms:3200});
             return true;
         }
@@ -8684,6 +8720,11 @@
                     extras.append(v,t);card.insertBefore(extras,card.querySelector('.arena-onboarding-tools'));
                 }
                 const vote=extras.querySelector('.arena-lobby-vote'),top=extras.querySelector('.arena-session-top');
+                let community=extras.querySelector('.arena-lobby-community');
+                if(!community){community=document.createElement('div');community.className='arena-lobby-community';extras.prepend(community);}
+                const line=arenaLobbyCommunityLine();
+                community.hidden=!line.bits.length&&!line.champ;
+                community.replaceChildren(...[...line.bits,line.champ].filter(Boolean).map((text,i)=>{const p=document.createElement('p');p.textContent=text;if(i===0&&arenaEngage.season)p.className='arena-community-season';return p;}));
                 vote.hidden=!arenaEngage.vote;
                 if(arenaEngage.vote){
                     const total=Math.max(1,arenaVote.counts[0]+arenaVote.counts[1]);
@@ -8699,7 +8740,7 @@
                     vote.replaceChildren(head,row);
                 }
                 top.hidden=!ranking.length;
-                card.classList.toggle('arena-has-extras',arenaEngage.vote||!!ranking.length);
+                card.classList.toggle('arena-has-extras',arenaEngage.vote||!!ranking.length||!community.hidden);
                 if(ranking.length){
                     const head=document.createElement('p');head.className='arena-top-head';head.textContent='🏆 '+arenaStayText('top');
                     const list=document.createElement('ol');
@@ -8717,8 +8758,9 @@
                 let line=identity.parentNode.querySelector('.arena-victory-session');
                 if(!line){line=document.createElement('div');line.className='arena-victory-session';identity.after(line);}
                 const streak=arenaEngage.crown&&arenaSession.champion?.streak>1?' · 👑 '+arenaStayText('streak',{n:arenaSession.champion.streak}):'';
+                // The season winner is announced on the alert strip and in the next lobby.
                 line.hidden=!(arenaEngage.top&&index>=0)&&!streak;
-                line.textContent=(arenaEngage.top&&index>=0?'🏆 '+arenaStayText('place',{n:index+1,p:arenaFormatPoints(ranking[index].points)}):'')+streak;
+                line.textContent=((arenaEngage.top&&index>=0?'🏆 '+arenaStayText('place',{n:index+1,p:arenaFormatPoints(ranking[index].points)}):'')+streak).replace(/^ · /,'');
             }
         }
 
@@ -8733,7 +8775,8 @@
                 if(label&&label.textContent!==text)label.textContent=text;
                 if(input.type==='checkbox')input.checked=!!arenaEngage[key];else if(document.activeElement!==input)input.value=String(arenaEngage[key]);
             });
-            const reset=host.querySelector('button');if(reset)reset.textContent='↺ '+copy.resetTop;
+            const reset=document.getElementById('arenaResetSessionTop');if(reset)reset.textContent='↺ '+copy.resetTop;
+            refreshArenaCommunitySettings();
         }
         function installArenaStaySettings(){
             const phase1=document.getElementById('arenaEngageSettings');
@@ -8756,6 +8799,213 @@
         }
 
 
+
+        // ==================== LIVE ENGAGEMENT (v0.51 · fase 3) ====================
+        // Community: two sides (Reds vs Blues) that score across rounds, a season of N
+        // rounds with a double-points grand final, and a per-LIVE report to measure it.
+        const ARENA_COMMUNITY_COPY=Object.freeze({
+            es:{red:'Rojos',blue:'Azules',joinTeam:'se une a los {t}',teamWin:'+{p} para los {t}',round:'RONDA {r}/{n}',finalIn:'GRAN FINAL EN {n}',final:'GRAN FINAL · PUNTOS ×2',finalNext:'GRAN FINAL',season:'TEMPORADA {s}',seasonWin:'¡gana la temporada {s}! ({p} pts)',seasonChamp:'Campeón de temporada: {c}',teamsHint:'Elige bando: !rojo o !azul',title:'Comunidad y medición',teamsOpt:'Bandos: Rojos contra Azules',seasonOpt:'Temporada con gran final',seasonRounds:'Rondas por temporada',report:'Descargar informe del LIVE (CSV)',resetNight:'Reiniciar la noche (Top, temporada, bandos e informe)'},
+            en:{red:'Reds',blue:'Blues',joinTeam:'joins the {t}',teamWin:'+{p} for the {t}',round:'ROUND {r}/{n}',finalIn:'GRAND FINAL IN {n}',final:'GRAND FINAL · POINTS ×2',finalNext:'GRAND FINAL',season:'SEASON {s}',seasonWin:'wins season {s}! ({p} pts)',seasonChamp:'Season champion: {c}',teamsHint:'Pick a side: !rojo or !azul',title:'Community and measurement',teamsOpt:'Sides: Reds vs Blues',seasonOpt:'Season with a grand final',seasonRounds:'Rounds per season',report:'Download LIVE report (CSV)',resetNight:'Reset the night (Top, season, sides and report)'},
+            fr:{red:'Rouges',blue:'Bleus',joinTeam:'rejoint les {t}',teamWin:'+{p} pour les {t}',round:'MANCHE {r}/{n}',finalIn:'GRANDE FINALE DANS {n}',final:'GRANDE FINALE · POINTS ×2',finalNext:'GRANDE FINALE',season:'SAISON {s}',seasonWin:'gagne la saison {s} ! ({p} pts)',seasonChamp:'Champion de la saison : {c}',teamsHint:'Choisis ton camp : !rojo ou !azul',title:'Communauté et mesure',teamsOpt:'Camps : Rouges contre Bleus',seasonOpt:'Saison avec grande finale',seasonRounds:'Manches par saison',report:'Télécharger le rapport du LIVE (CSV)',resetNight:'Réinitialiser la soirée (top, saison, camps et rapport)'},
+            de:{red:'Roten',blue:'Blauen',joinTeam:'tritt den {t} bei',teamWin:'+{p} für die {t}',round:'RUNDE {r}/{n}',finalIn:'GROSSES FINALE IN {n}',final:'GROSSES FINALE · PUNKTE ×2',finalNext:'GROSSES FINALE',season:'SAISON {s}',seasonWin:'gewinnt Saison {s}! ({p} Pkt.)',seasonChamp:'Saisonsieger: {c}',teamsHint:'Wähle eine Seite: !rojo oder !azul',title:'Community und Auswertung',teamsOpt:'Seiten: Rote gegen Blaue',seasonOpt:'Saison mit großem Finale',seasonRounds:'Runden pro Saison',report:'LIVE-Bericht herunterladen (CSV)',resetNight:'Abend zurücksetzen (Top, Saison, Seiten und Bericht)'},
+            zh:{red:'红队',blue:'蓝队',joinTeam:'加入{t}',teamWin:'{t} +{p}',round:'第{r}/{n}轮',finalIn:'还有{n}轮决赛',final:'总决赛 · 积分×2',finalNext:'总决赛',season:'第{s}赛季',seasonWin:'赢得第{s}赛季！({p}分)',seasonChamp:'赛季冠军：{c}',teamsHint:'选边：!rojo 或 !azul',title:'社区与数据',teamsOpt:'阵营：红队对蓝队',seasonOpt:'带总决赛的赛季',seasonRounds:'每赛季轮数',report:'下载直播报告 (CSV)',resetNight:'重置今晚（排行、赛季、阵营和报告）'},
+            ja:{red:'赤チーム',blue:'青チーム',joinTeam:'が{t}に参加',teamWin:'{t} +{p}',round:'ラウンド {r}/{n}',finalIn:'決勝まであと{n}',final:'グランドファイナル · ポイント×2',finalNext:'グランドファイナル',season:'シーズン{s}',seasonWin:'がシーズン{s}優勝！({p}pt)',seasonChamp:'シーズン王者：{c}',teamsHint:'チームを選ぶ：!rojo か !azul',title:'コミュニティと計測',teamsOpt:'チーム：赤 対 青',seasonOpt:'決勝つきシーズン',seasonRounds:'シーズンのラウンド数',report:'LIVEレポートをダウンロード (CSV)',resetNight:'今夜をリセット（トップ・シーズン・チーム・レポート）'},
+            pt:{red:'Vermelhos',blue:'Azuis',joinTeam:'entra nos {t}',teamWin:'+{p} para os {t}',round:'RODADA {r}/{n}',finalIn:'GRANDE FINAL EM {n}',final:'GRANDE FINAL · PONTOS ×2',finalNext:'GRANDE FINAL',season:'TEMPORADA {s}',seasonWin:'vence a temporada {s}! ({p} pts)',seasonChamp:'Campeão da temporada: {c}',teamsHint:'Escolha um lado: !rojo ou !azul',title:'Comunidade e medição',teamsOpt:'Lados: Vermelhos contra Azuis',seasonOpt:'Temporada com grande final',seasonRounds:'Rodadas por temporada',report:'Baixar relatório da LIVE (CSV)',resetNight:'Reiniciar a noite (Top, temporada, lados e relatório)'},
+            it:{red:'Rossi',blue:'Blu',joinTeam:'si unisce ai {t}',teamWin:'+{p} per i {t}',round:'ROUND {r}/{n}',finalIn:'GRANDE FINALE TRA {n}',final:'GRANDE FINALE · PUNTI ×2',finalNext:'GRANDE FINALE',season:'STAGIONE {s}',seasonWin:'vince la stagione {s}! ({p} pt)',seasonChamp:'Campione di stagione: {c}',teamsHint:'Scegli un lato: !rojo o !azul',title:'Comunità e misurazione',teamsOpt:'Lati: Rossi contro Blu',seasonOpt:'Stagione con grande finale',seasonRounds:'Round per stagione',report:'Scarica il report della LIVE (CSV)',resetNight:'Azzera la serata (Top, stagione, lati e report)'}
+        });
+        function arenaCommunityText(key,vars=null){
+            let text=(ARENA_COMMUNITY_COPY[currentLanguage]||ARENA_COMMUNITY_COPY.es)[key];
+            if(vars)for(const [k,v] of Object.entries(vars))text=text.replace('{'+k+'}',String(v));
+            return text;
+        }
+
+        // --- Sides: scoring only (combat stays free-for-all). Real viewers keep their side all night. ---
+        const ARENA_TEAM_STYLE=Object.freeze({red:{icon:'🔴',color:'#ff4d6d'},blue:{icon:'🔵',color:'#3da5ff'}});
+        const ARENA_TEAM_PATTERN=/^!(rojo|red|rouge|rot|vermelho|rosso|红|赤|azul|blue|bleu|blau|blu|蓝|青)\s*$/i;
+        const ARENA_RED_WORDS=new Set(['rojo','red','rouge','rot','vermelho','rosso','红','赤']);
+        function ensureArenaTeam(f){
+            if(!arenaEngage.teams||!f)return null;
+            if(f.team==='red'||f.team==='blue')return f.team;
+            const chosen=arenaFighterIsBot(f)?null:arenaSession.teamOf.get(viewerIdentityKey(f.name,f.platformKey));
+            if(chosen){f.team=chosen;return chosen;}
+            let red=0,blue=0;for(const other of fighters)if(!other.eliminated){if(other.team==='red')red++;else if(other.team==='blue')blue++;}
+            f.team=red<blue?'red':blue<red?'blue':(Number(f.id)||0)%2?'blue':'red';
+            if(!arenaFighterIsBot(f))arenaSession.teamOf.set(viewerIdentityKey(f.name,f.platformKey),f.team);
+            return f.team;
+        }
+        function handleArenaTeamCommand(username,platformKey,text){
+            const match=String(text).trim().match(ARENA_TEAM_PATTERN);if(!match)return null;
+            if(!arenaEngage.teams)return false;
+            const team=ARENA_RED_WORDS.has(match[1].toLocaleLowerCase())?'red':'blue';
+            const identity=viewerIdentityKey(username,platformKey);
+            const changed=arenaSession.teamOf.get(identity)!==team;
+            arenaSession.teamOf.set(identity,team);
+            let fighter=fighters.find(f=>!f.eliminated&&viewerIdentityKey(f.name,f.platformKey)===identity);
+            // Mid-fight switches wait for the next round so colours never flip during a brawl.
+            if(fighter&&gameState!=='COMBAT')fighter.team=team;
+            if(!fighter&&['LOBBY','COMBAT'].includes(gameState)){
+                fighter=addOrBoostFighter(username,platformKey,false,null,true);
+                if(fighter&&!fighter.eliminated){fighter.team=team;announceArenaJoin(fighter);}
+            }
+            if(changed){
+                const style=ARENA_TEAM_STYLE[team];
+                pushArenaTicker({icon:style.icon,name:normalizeChatUsername(username),text:arenaCommunityText('joinTeam',{t:arenaCommunityText(team)}),priority:0,tone:'team-'+team,ms:3200});
+            }
+            if(fighter)arenaSpotlight(fighter,90);
+            renderArenaCommunityHud();return true;
+        }
+        function addArenaTeamPoints(f,points){
+            if(!arenaEngage.teams||!f)return 0;
+            const team=ensureArenaTeam(f);if(!team)return 0;
+            const gained=Math.round(points*arenaSeasonMultiplier());
+            arenaSession.teams[team]+=gained;return gained;
+        }
+        function drawArenaTeamRings(targetCtx,bounds,camZoom,visibleFighters){
+            if(!arenaEngage.teams||gameState!=='COMBAT')return;
+            targetCtx.save();targetCtx.lineWidth=2.5/camZoom;targetCtx.globalAlpha=.85;
+            for(const team of ['red','blue']){
+                targetCtx.strokeStyle=ARENA_TEAM_STYLE[team].color;targetCtx.beginPath();
+                for(const f of visibleFighters){
+                    if(f.eliminated||ensureArenaTeam(f)!==team)continue;
+                    const x=f.x,y=f.y+(f.fallDrop||0)+f.radius*.9;
+                    if(!ArenaRender.intersects(bounds,x,y,80))continue;
+                    targetCtx.moveTo(x+f.radius*1.15,y);targetCtx.ellipse(x,y,f.radius*1.15,f.radius*.38,0,0,Math.PI*2);
+                }
+                targetCtx.stroke();
+            }
+            targetCtx.restore();
+        }
+
+        // --- Season: N rounds, the last one is a grand final worth double points ---
+        function arenaSeasonIsFinal(){return arenaEngage.season&&arenaSession.season.round>=arenaEngage.seasonRounds;}
+        function arenaSeasonMultiplier(){return arenaSeasonIsFinal()&&gameState!=='LOBBY'?2:1;}
+        function arenaNextRoundIsFinal(){return arenaEngage.season&&arenaSession.season.round+1>=arenaEngage.seasonRounds;}
+        function advanceArenaSeasonRound(){
+            if(!arenaEngage.season)return;
+            if(arenaSession.season.round>=arenaEngage.seasonRounds)arenaSession.season.round=0;
+            arenaSession.season.round++;
+            if(arenaSeasonIsFinal())pushArenaTicker({icon:'⭐',name:arenaCommunityText('finalNext'),text:arenaCommunityText('final').split('·').pop().trim(),priority:4,tone:'gift',ms:4600});
+        }
+        function closeArenaSeasonIfFinal(){
+            if(!arenaEngage.season||!arenaSeasonIsFinal())return null;
+            const rows=[...arenaSession.players.values()].filter(row=>row.season>0).sort((a,b)=>b.season-a.season||b.wins-a.wins);
+            const number=arenaSession.season.number,best=rows[0]||null;
+            if(best){
+                arenaSession.season.champion={name:best.name,points:best.season,number};
+                pushArenaTicker({icon:'🏆',name:best.name,text:arenaCommunityText('seasonWin',{s:number,p:arenaFormatPoints(best.season)}),priority:5,tone:'gift',ms:6000});
+            }
+            for(const row of arenaSession.players.values())row.season=0;
+            arenaSession.season.number++;arenaSession.season.round=0;
+            return best;
+        }
+
+        // --- Per-LIVE report: what happened in the arena (TikTok's own panel has real watch time) ---
+        function bumpArenaReport(key,amount=1){
+            const report=arenaSession.report;if(!Object.hasOwn(report.counts,key))return;
+            report.counts[key]+=Math.max(0,Number(amount)||0);
+        }
+        function noteArenaReportViewer(kind,username,platformKey='tiktok'){
+            if(typeof username!=='string'||!username)return;
+            const set=arenaSession.report[kind];if(!(set instanceof Set))return;
+            if(set.size<5000)set.add(viewerIdentityKey(username,platformKey));
+        }
+        function arenaReportRows(){
+            const r=arenaSession.report,c=r.counts,minutes=Math.max(1/60,(Date.now()-arenaSession.startedAt)/60000);
+            const players=[...arenaSession.players.values()];
+            const rounds=Math.max(0,c.rounds),dead=c.lobbySeconds+c.victorySeconds;
+            const avgRounds=players.length?players.reduce((sum,row)=>sum+row.rounds,0)/players.length:0;
+            const per=n=>(n/minutes).toFixed(2);
+            return [
+                ['metric','value'],
+                ['session_started',new Date(arenaSession.startedAt).toISOString()],
+                ['report_generated',new Date().toISOString()],
+                ['session_minutes',minutes.toFixed(1)],
+                ['room_entries_seen',r.members.size],
+                ['viewers_who_played',players.length],
+                ['play_rate_of_room_entries',r.members.size?(players.length/r.members.size*100).toFixed(1)+'%':'n/a'],
+                ['rounds_played',rounds],
+                ['avg_rounds_per_viewer',avgRounds.toFixed(2)],
+                ['rejoins_after_ko',c.rejoins],
+                ['chat_messages_per_min',per(c.chats)],
+                ['taps_per_min',per(c.taps)],
+                ['gifts_per_min',per(c.gifts)],
+                ['shares',c.shares],['follows',c.follows],['subscriptions',c.subs],
+                ['support_commands',c.supports],['votes',c.votes],['tap_bar_events',arenaHype.fired],
+                ['avg_seconds_without_fight_per_round',rounds?(dead/rounds).toFixed(1):'n/a'],
+                ['team_points_red',arenaSession.teams.red],['team_points_blue',arenaSession.teams.blue],
+                ['season_number',arenaSession.season.number],['season_round',arenaSession.season.round],
+                ['note','Arena counts only. Real watch time comes from the TikTok LIVE panel.']
+            ];
+        }
+        function downloadArenaReport(){
+            const csv=arenaReportRows().map(row=>row.map(cell=>{const text=String(cell);return /[",\n]/.test(text)?'"'+text.replace(/"/g,'""')+'"':text;}).join(',')).join('\n');
+            const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+            const link=document.createElement('a');link.href=URL.createObjectURL(blob);
+            link.download='arena-live-informe-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.csv';
+            document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+            return csv;
+        }
+
+        // --- HUD line under the mode box, lobby line and settings ---
+        function renderArenaCommunityHud(){
+            const parts=[];
+            if(arenaEngage.season){
+                parts.push(arenaSeasonIsFinal()&&gameState!=='LOBBY'?'⭐ '+arenaCommunityText('finalNext')+' ×2':arenaCommunityText('round',{r:Math.max(1,arenaSession.season.round+(gameState==='LOBBY'?1:0)),n:arenaEngage.seasonRounds}));
+            }
+            if(arenaEngage.teams)parts.push('🔴 '+arenaFormatPoints(arenaSession.teams.red)+' · 🔵 '+arenaFormatPoints(arenaSession.teams.blue));
+            const text=parts.join('  ');
+            for(const sfx of ['16','9']){
+                const title=document.getElementById('hudModeTitle'+sfx);if(!title)continue;
+                let line=title.parentNode.querySelector('.arena-hud-community');
+                if(!line){line=document.createElement('div');line.className='arena-hud-community';title.parentNode.appendChild(line);}
+                if(line.hidden===!!text)line.hidden=!text;
+                if(line.textContent!==text)line.textContent=text;
+            }
+        }
+        function arenaLobbyCommunityLine(){
+            const bits=[];
+            if(arenaEngage.season){
+                const next=arenaSession.season.round+1>arenaEngage.seasonRounds?1:arenaSession.season.round+1,left=arenaEngage.seasonRounds-next;
+                bits.push(arenaCommunityText('season',{s:arenaSession.season.number})+' · '+(left<=0?'⭐ '+arenaCommunityText('final'):arenaCommunityText('round',{r:next,n:arenaEngage.seasonRounds})+' · '+arenaCommunityText('finalIn',{n:left})));
+            }
+            if(arenaEngage.teams)bits.push(arenaCommunityText('teamsHint')+'  🔴 '+arenaFormatPoints(arenaSession.teams.red)+' · 🔵 '+arenaFormatPoints(arenaSession.teams.blue));
+            const champ=arenaEngage.season&&arenaSession.season.champion?'🏆 '+arenaCommunityText('seasonChamp',{c:arenaSession.season.champion.name}):'';
+            return {bits,champ};
+        }
+        function refreshArenaCommunitySettings(){
+            const host=document.getElementById('arenaCommunitySettings');if(!host)return;
+            const copy=ARENA_COMMUNITY_COPY[currentLanguage]||ARENA_COMMUNITY_COPY.es;
+            host.querySelector('h4').textContent=copy.title;
+            host.querySelectorAll('[data-engage-option]').forEach(input=>{
+                const key=input.dataset.engageOption,label=input.closest('label')?.querySelector('span');
+                const text=copy[{teams:'teamsOpt',season:'seasonOpt',seasonRounds:'seasonRounds'}[key]];
+                if(label&&label.textContent!==text)label.textContent=text;
+                if(input.type==='checkbox')input.checked=!!arenaEngage[key];else if(document.activeElement!==input)input.value=String(arenaEngage[key]);
+            });
+            const report=host.querySelector('#arenaDownloadReport');if(report)report.textContent='⬇ '+copy.report;
+            const reset=document.getElementById('arenaResetSessionTop');if(reset)reset.textContent='↺ '+copy.resetNight;
+        }
+        function installArenaCommunitySettings(){
+            const anchor=document.getElementById('arenaStaySettings');
+            if(!anchor||document.getElementById('arenaCommunitySettings'))return;
+            const box=document.createElement('div');box.id='arenaCommunitySettings';box.className='arena-engage-settings';
+            box.appendChild(document.createElement('h4'));
+            for(const key of ['teams','season']){
+                const label=document.createElement('label');label.className='arena-engage-option';
+                const input=document.createElement('input');input.type='checkbox';input.dataset.engageOption=key;input.id='arenaEngage_'+key;
+                input.addEventListener('change',()=>setArenaEngageOption(key,input.checked));
+                label.append(input,document.createElement('span'));box.appendChild(label);
+            }
+            const rounds=document.createElement('label');rounds.className='arena-engage-number';
+            const input=document.createElement('input');input.type='number';input.min='2';input.max='20';input.step='1';input.dataset.engageOption='seasonRounds';input.id='arenaEngage_seasonRounds';
+            input.addEventListener('change',()=>setArenaEngageOption('seasonRounds',input.value));
+            rounds.append(document.createElement('span'),input);box.appendChild(rounds);
+            const report=document.createElement('button');report.type='button';report.className='arena-engage-reset';report.id='arenaDownloadReport';
+            report.addEventListener('click',()=>downloadArenaReport());box.appendChild(report);
+            // The night reset (Top, season, sides, report) moves to the end of this block.
+            const reset=document.getElementById('arenaResetSessionTop');if(reset)box.appendChild(reset);
+            anchor.after(box);refreshArenaCommunitySettings();
+        }
 
         function installArenaOperatorToolbar() {
             installArenaWorkspace();
@@ -8892,7 +9142,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.50.0',
+            version: '0.51.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
@@ -8990,6 +9240,7 @@
             },
             // Room entries are greeted on the alert strip (rate-limited); they never add a fighter.
             welcome({ username = '', platformKey = 'tiktok' } = {}) {
+                noteArenaReportViewer('members', username, platformKey);
                 return welcomeArenaViewer(username, platformKey);
             }
         });
