@@ -49,9 +49,10 @@ await check('Both broadcast views include permanent five-class instructions and 
  const instructions=await page.evaluate(()=>['16','9'].map(suffix=>({
   lobby:!!document.getElementById('lobbyOverlay'+suffix),
   guide:document.getElementById('arenaAudienceGuide'+suffix)?.textContent||'',
+  codes:[...(document.getElementById('arenaAudienceGuide'+suffix)?.querySelectorAll('.arena-guide-commands code')||[])].map(n=>n.textContent.trim()),
   visible:getComputedStyle(document.getElementById('arenaAudienceGuide'+suffix)).display!=='none'
  })));
- for(const item of instructions){assert.equal(item.lobby,true);assert.equal(item.visible,true);assert.match(item.guide,/DALE TAP TAP PARA UNIRTE/i);assert.doesNotMatch(item.guide,/!jugar/);for(const command of ['!guerrero','!kame','!shinobi','!rasen','!titan','!coloso','!rayo','!trueno','!espiritu','!enred'])assert.ok(item.guide.includes(command),command);}
+ for(const item of instructions){assert.equal(item.lobby,true);assert.equal(item.visible,true);assert.match(item.guide,/DALE TAP TAP PARA UNIRTE/i);assert.doesNotMatch(item.guide,/!jugar/);assert.deepEqual(item.codes,['G','S','T','Z','E','P']);}
 });
 
 // Opens a rail panel without folding it when it is already the active one.
