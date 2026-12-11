@@ -30,7 +30,7 @@ test('lobby overlays have no redundant streaming format tags', () => {
     assert.match(html, new RegExp('id="' + id + '"'));
   }
   assert.ok(lobby16[0].toLowerCase().includes('tap tap') && lobby9[0].toLowerCase().includes('tap tap'));
-  for (const command of ['!guerrero','!kame','!shinobi','!rasen','!titan','!coloso','!rayo','!trueno','!espiritu','!enred']) {
+  for (const command of ['<code>G</code>','<code>S</code>','<code>T</code>','<code>Z</code>','<code>E</code>','<code>P</code>']) {
     const guides = [...html.matchAll(/<aside id="arenaAudienceGuide(?:16|9)"[\s\S]*?<\/aside>/g)];
     assert.equal(guides.length,2);
     assert.ok(guides.every(match => match[0].includes(command)),command);

@@ -46,7 +46,7 @@ test('audit phrase rows are complete in eight languages and leave no Spanish beh
 
 test('audience-facing capture copy has whole-sentence translations',()=>{
     const sources=new Set(auditRows().map(row=>row[0]));
-    for(const phrase of ['¡A UN MENSAJE DE PELEAR!','Escribe en el chat tu clase y tu poder:','PARA UNIRTE!',
+    for(const phrase of ['¡A UN MENSAJE DE PELEAR!','Escribe una sola letra en el chat:','PARA UNIRTE!',
         'en el LIVE y entra a la arena!','Luego elige clase con los comandos de arriba.',
         '¡TÚ PUEDES PELEAR!','¡CAMPEÓN DE LA ARENA!','RESULTADO FINAL','Nueva partida en'])assert.ok(sources.has(phrase),'missing capture phrase: '+phrase);
 });

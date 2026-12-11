@@ -1,3 +1,14 @@
+## v0.52.0 — Comandos de una letra (2026-12-11)
+
+En un teléfono, el "!" obliga a cambiar al teclado de símbolos. Ahora basta con escribir una sola letra, sin "!". Solo cuenta un mensaje que sea exactamente esa letra (en mayúscula o minúscula), así que la conversación normal no dispara nada. Todos los comandos con "!" siguen funcionando.
+
+- **Clase:** `G` Guerrero, `S` Shinobi, `T` Titán, `Z` Rayo, `E` Espíritu.
+- **Poder:** `P` lanza el poder de la clase que tengas, sin aprender cinco nombres. `PP` o `PPP` valen igual, para poder repetir sin mandar el mismo comentario.
+- **Bando:** `R` Rojos, `A` Azules. Con los bandos apagados, "r" o "a" cuentan como un comentario normal.
+- **Apoyo:** un caído escribe `+` y apoya al luchador vivo con menos vida (de su bando, si hay bandos). `!apoyo @nombre` sigue valiendo.
+- La guía de las dos capturas muestra las letras; en 9:16 vuelve a verse el nombre de cada clase. La cinta y el lobby usan "escribe + para ayudar" y "Bando: R rojo · A azul".
+- Entrar sigue igual: cualquier comentario o un tap. Votar sigue siendo `1` o `2`.
+
 ## v0.51.0 — Comunidad y medición (2026-12-11)
 
 Fase 3 de la auditoría de interactividad, con la que se completan las 15 propuestas. Todo ocurre dentro de las dos capturas; el aspecto y el ajuste del Modo OBS no cambian.

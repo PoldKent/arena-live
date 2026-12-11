@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v0.51 — TikTok LIVE</title>
+    <title>Arena Live v0.52 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=0.51">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=0.52">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Google Fonts: Inter & Orbitron for Arcade/Esports HUD -->
@@ -450,7 +450,8 @@
 .arena-guide-pair code{font:800 1em/1.25 ui-monospace,Consolas,monospace;letter-spacing:0}
 .arena-guide-pair b{font-weight:850}.arena-guide-pair i{font-style:normal;opacity:.7}
 .arena-guide-warrior{color:#94f4ff}.arena-guide-shinobi{color:#dfb4ff}.arena-guide-titan{color:#ffc2c6}
-.arena-guide-rayo{color:#ffe18d}.arena-guide-espiritu{color:#9af6c7}
+.arena-guide-rayo{color:#ffe18d}.arena-guide-espiritu{color:#9af6c7}.arena-guide-power{color:#ffd23f}
+.arena-guide-pair code{min-width:1.15em;text-align:center}
 #viewport9x16 .arena-audience-guide{padding:6px 3px 8px;gap:4px;border-color:#713e6e}
 #viewport9x16 .arena-guide-call{font-size:clamp(min(18px,6cqw),5.3cqw,27px);gap:.22em;line-height:1.1}
 #viewport9x16 .arena-guide-call span{width:100%;text-align:center}
@@ -458,8 +459,7 @@
 #viewport9x16 .arena-guide-commands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 4px;
  font-size:clamp(min(12px,4cqw),3.9cqw,17px);text-align:center}
 #viewport9x16 .arena-guide-pair{gap:2px;letter-spacing:-.025em}
-#viewport9x16 .arena-guide-pair:last-child{grid-column:1/-1}
-#viewport9x16 .arena-guide-pair b{display:none}
+#viewport9x16 .arena-guide-pair b{white-space:nowrap}
 /* A single strong call to action replaces the tiny, wide, control-heavy lobby. */
 #viewport16x9 .arena-onboarding,#viewport9x16 .arena-onboarding{
  position:absolute;top:53%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);
@@ -1714,12 +1714,13 @@ html.arena-toolbar-v2 .arena-onboarding-rules button{pointer-events:none}
                         <div class="relative z-10 p-2 sm:p-2.5 flex flex-col gap-1.5 pointer-events-none">
                             <aside id="arenaAudienceGuide16" class="arena-audience-guide arena-audience-guide-landscape" aria-label="Cómo jugar en directo">
                                 <div class="arena-guide-call">¡DALE <strong>TAP TAP</strong> <span>PARA UNIRTE!</span></div><div class="arena-guide-call arena-guide-next" aria-live="polite"></div>
-                                <p class="arena-guide-explain">Escribe en el chat tu clase y tu poder:</p>
-                                <div class="arena-guide-commands"><span class="arena-guide-pair arena-guide-warrior">⚔ <b>Guerrero</b> <code>!guerrero</code> <i>→</i> <code>!kame</code></span>
-                                <span class="arena-guide-pair arena-guide-shinobi">🌀 <b>Shinobi</b> <code>!shinobi</code> <i>→</i> <code>!rasen</code></span>
-                                <span class="arena-guide-pair arena-guide-titan">🛡 <b>Titán</b> <code>!titan</code> <i>→</i> <code>!coloso</code></span>
-                                <span class="arena-guide-pair arena-guide-rayo">⚡ <b>Rayo</b> <code>!rayo</code> <i>→</i> <code>!trueno</code></span>
-                                <span class="arena-guide-pair arena-guide-espiritu">🌿 <b>Espíritu</b> <code>!espiritu</code> <i>→</i> <code>!enred</code></span></div>
+                                <p class="arena-guide-explain">Escribe una sola letra en el chat:</p>
+                                <div class="arena-guide-commands"><span class="arena-guide-pair arena-guide-warrior">⚔ <b>Guerrero</b> <code>G</code></span>
+                                <span class="arena-guide-pair arena-guide-shinobi">🌀 <b>Shinobi</b> <code>S</code></span>
+                                <span class="arena-guide-pair arena-guide-titan">🛡 <b>Titán</b> <code>T</code></span>
+                                <span class="arena-guide-pair arena-guide-rayo">⚡ <b>Rayo</b> <code>Z</code></span>
+                                <span class="arena-guide-pair arena-guide-espiritu">🌿 <b>Espíritu</b> <code>E</code></span>
+                                <span class="arena-guide-pair arena-guide-power">💥 <b>Tu poder</b> <code>P</code></span></div>
                             </aside>
                             <div class="flex items-center justify-between gap-2">
                                 <div class="hud-glass px-2.5 py-1 rounded-xl flex items-center gap-2 border border-cyan-500/30">
@@ -1886,12 +1887,13 @@ html.arena-toolbar-v2 .arena-onboarding-rules button{pointer-events:none}
                         <div class="relative z-10 p-2 flex flex-col gap-1.5 pointer-events-none">
                             <aside id="arenaAudienceGuide9" class="arena-audience-guide arena-audience-guide-portrait" aria-label="Cómo jugar en directo">
                                 <div class="arena-guide-call">¡DALE <strong>TAP TAP</strong> <span>PARA UNIRTE!</span></div><div class="arena-guide-call arena-guide-next" aria-live="polite"></div>
-                                <p class="arena-guide-explain">Escribe en el chat tu clase y tu poder:</p>
-                                <div class="arena-guide-commands"><span class="arena-guide-pair arena-guide-warrior">⚔ <b>Guerrero</b> <code>!guerrero</code> <i>→</i> <code>!kame</code></span>
-                                <span class="arena-guide-pair arena-guide-shinobi">🌀 <b>Shinobi</b> <code>!shinobi</code> <i>→</i> <code>!rasen</code></span>
-                                <span class="arena-guide-pair arena-guide-titan">🛡 <b>Titán</b> <code>!titan</code> <i>→</i> <code>!coloso</code></span>
-                                <span class="arena-guide-pair arena-guide-rayo">⚡ <b>Rayo</b> <code>!rayo</code> <i>→</i> <code>!trueno</code></span>
-                                <span class="arena-guide-pair arena-guide-espiritu">🌿 <b>Espíritu</b> <code>!espiritu</code> <i>→</i> <code>!enred</code></span></div>
+                                <p class="arena-guide-explain">Escribe una sola letra en el chat:</p>
+                                <div class="arena-guide-commands"><span class="arena-guide-pair arena-guide-warrior">⚔ <b>Guerrero</b> <code>G</code></span>
+                                <span class="arena-guide-pair arena-guide-shinobi">🌀 <b>Shinobi</b> <code>S</code></span>
+                                <span class="arena-guide-pair arena-guide-titan">🛡 <b>Titán</b> <code>T</code></span>
+                                <span class="arena-guide-pair arena-guide-rayo">⚡ <b>Rayo</b> <code>Z</code></span>
+                                <span class="arena-guide-pair arena-guide-espiritu">🌿 <b>Espíritu</b> <code>E</code></span>
+                                <span class="arena-guide-pair arena-guide-power">💥 <b>Tu poder</b> <code>P</code></span></div>
                             </aside>
                             <div class="flex items-center justify-between gap-1">
                                 <div class="hud-glass px-2 py-1 rounded-xl flex items-center gap-1.5 border border-pink-500/40">
@@ -2435,18 +2437,18 @@ html.arena-toolbar-v2 .arena-onboarding-rules button{pointer-events:none}
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.51 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.52 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=0.51"></script>
-    <script src="engine/arena-render.js?v=0.51"></script>
-    <script src="engine/arena-audio.js?v=0.51"></script>
-    <script src="engine/arena-settings.js?v=0.51"></script>
-    <script src="engine/arena-balance-evidence.js?v=0.51"></script>
-    <script src="engine/arena-game.js?v=0.51"></script>
+    <script src="engine/arena-core.js?v=0.52"></script>
+    <script src="engine/arena-render.js?v=0.52"></script>
+    <script src="engine/arena-audio.js?v=0.52"></script>
+    <script src="engine/arena-settings.js?v=0.52"></script>
+    <script src="engine/arena-balance-evidence.js?v=0.52"></script>
+    <script src="engine/arena-game.js?v=0.52"></script>
 </body>
 </html>
 

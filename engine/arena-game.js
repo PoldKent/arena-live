@@ -659,7 +659,8 @@
         const UI_AUDIT_PHRASES = [
             ["Táctil total: izquierda para moverte. Derecha: toca para saltar, doble toque para doble salto; desliza en 8 direcciones (también en diagonal) para golpear, o mantén y apunta arriba/abajo para un especial vertical.","Full touch: left side moves. Right side: tap to jump, double tap for a double jump; swipe in 8 directions (diagonals too) to hit, or hold and aim up/down for a vertical special.","Tactile complet : à gauche pour bouger. À droite : touche pour sauter, double touche pour double saut ; glisse dans 8 directions (diagonales comprises) pour frapper, ou maintiens et vise haut/bas pour un spécial vertical.","Voll-Touch: links bewegen. Rechts: tippen zum Springen, doppelt tippen für Doppelsprung; in 8 Richtungen wischen (auch diagonal) zum Schlagen, oder halten und nach oben/unten zielen für einen vertikalen Spezialangriff.","全触控：左侧移动。右侧：轻点跳跃，双击二段跳；向 8 个方向滑动（含斜向）攻击，或按住并向上/下瞄准释放垂直必杀。","フルタッチ：左で移動。右：タップでジャンプ、ダブルタップで二段ジャンプ。8方向（斜めも）にスワイプで攻撃、長押しで上下に狙うと縦の必殺技。","Toque total: esquerda para mover. Direita: toque para pular, toque duplo para pulo duplo; deslize em 8 direções (diagonais também) para golpear, ou segure e mire para cima/baixo para um especial vertical.","Touch completo: a sinistra ti muovi. A destra: tocca per saltare, doppio tocco per doppio salto; scorri in 8 direzioni (anche in diagonale) per colpire, o tieni premuto e mira su/giù per una speciale verticale."],
             ["Joystick: hasta 5 dedos simultáneos. Mueve y apunta con el analógico en 8 direcciones (también en diagonal) y pulsa ⚔ o ⚡. Tres botones ajustables sin reducir el escenario.","Joystick: up to 5 fingers at once. Move and aim with the stick in 8 directions (diagonals too) and press ⚔ or ⚡. Three adjustable buttons that never shrink the stage.","Joystick : jusqu'à 5 doigts à la fois. Déplace-toi et vise avec le stick dans 8 directions (diagonales comprises) et appuie sur ⚔ ou ⚡. Trois boutons réglables sans réduire la scène.","Joystick: bis zu 5 Finger gleichzeitig. Mit dem Stick in 8 Richtungen (auch diagonal) bewegen und zielen, dann ⚔ oder ⚡ drücken. Drei verstellbare Tasten, ohne die Bühne zu verkleinern.","摇杆：最多同时 5 指。用摇杆向 8 个方向（含斜向）移动和瞄准，再按 ⚔ 或 ⚡。三个可调按钮，不缩小画面。","ジョイスティック：最大5本指まで同時。スティックで8方向（斜めも）に移動・照準し、⚔ か ⚡ を押す。画面を縮めない調整可能な3ボタン。","Joystick: até 5 dedos ao mesmo tempo. Mova e mire com o analógico em 8 direções (diagonais também) e toque ⚔ ou ⚡. Três botões ajustáveis sem reduzir o cenário.","Joystick: fino a 5 dita insieme. Muoviti e mira con la levetta in 8 direzioni (anche in diagonale) e premi ⚔ o ⚡. Tre pulsanti regolabili senza ridurre la scena."],
-            ["Escribe en el chat tu clase y tu poder:","Type your class and power in chat:","Écris ta classe et ton pouvoir dans le chat :","Schreib Klasse und Kraft in den Chat:","在聊天中输入职业和技能：","チャットにクラスと技を書こう：","Escreva no chat sua classe e poder:","Scrivi in chat classe e potere:"],
+            ["Escribe una sola letra en el chat:","Type a single letter in chat:","Écris une seule lettre dans le chat :","Schreib nur einen Buchstaben in den Chat:","在聊天中只输入一个字母：","チャットに1文字だけ書こう：","Escreva só uma letra no chat:","Scrivi una sola lettera in chat:"],
+            ["Tu poder","Your power","Ton pouvoir","Deine Kraft","你的技能","自分の技","Seu poder","Il tuo potere"],
             ["¡A UN MENSAJE DE PELEAR!","ONE MESSAGE FROM THE FIGHT!","À UN MESSAGE DU COMBAT !","EINE NACHRICHT BIS ZUM KAMPF!","一条消息就能参战！","メッセージ1つでバトル！","A UMA MENSAGEM DA LUTA!","A UN MESSAGGIO DALLA LOTTA!"],
             ["en el LIVE y entra a la arena!","on the LIVE and jump in!","dans le LIVE et entre dans l'arène !","im LIVE und spring in die Arena!","进入竞技场！","で今すぐ参戦！","na LIVE e entre na arena!","nella LIVE ed entra nell'arena!"],
             ["Luego elige clase con los comandos de arriba.","Then pick a class with the commands above.","Puis choisis ta classe avec les commandes ci-dessus.","Dann Klasse mit den Befehlen oben wählen.","然后用上方指令选择职业。","上のコマンドでクラスを選ぼう。","Depois escolha a classe com os comandos acima.","Poi scegli la classe con i comandi sopra."],
@@ -1922,8 +1923,21 @@
 
         const SKILL_COMMANDS = Object.freeze(Object.keys(SKILL_REQUIRED_CLASS));
 
+        // v0.52 · one-letter chat commands with no "!": on a phone the "!" needs the symbols keyboard.
+        // Only a message that is exactly the letter counts; every "!" command keeps working.
+        const QUICK_CHAT_LETTERS = Object.freeze({ g:'!guerrero', s:'!shinobi', t:'!titan', z:'!rayo', e:'!espiritu' });
+        const ARENA_POWER_REQUEST = '!poder';
+        // "p", "pp", "ppp"…: repeating the letter lets a viewer fire again without sending the very same comment.
+        const QUICK_POWER_PATTERN = /^p{1,8}$/;
+        const ARENA_POWER_WORDS = new Set(['!poder','!power','!pouvoir','!kraft','!potere','!p']);
+        function isArenaPowerRequest(lower) {
+            return lower === ARENA_POWER_REQUEST || !!findSkillCommandInCanonicalText(lower);
+        }
+
         function canonicalizeChatCommandText(value) {
             let lower = String(value ?? '').toLowerCase().normalize('NFKC').trim();
+            if (QUICK_POWER_PATTERN.test(lower) || ARENA_POWER_WORDS.has(lower)) return ARENA_POWER_REQUEST;
+            if (Object.hasOwn(QUICK_CHAT_LETTERS, lower)) return QUICK_CHAT_LETTERS[lower];
             for (const [canonical, aliases] of Object.entries(ALL_CHAT_COMMAND_ALIASES)) {
                 if (aliases.has(lower)) return canonical;
             }
@@ -6349,6 +6363,16 @@
                 return true;
             }
 
+            // "P" fires the sender's own class power, so nobody has to learn five power names.
+            if (lower === ARENA_POWER_REQUEST) {
+                if(!arenaClassPowersAllowed()){appendChatMessage('@ArenaSystem',platformKey,arenaCombatRuleText('powersOff'),'normal');return false;}
+                let actor = explicitFighter || fighters.find(f => f.platformKey === platformKey && f.name.toLocaleLowerCase() === username.toLocaleLowerCase() && !f.eliminated);
+                if (!actor) actor = addOrBoostFighter(username, platformKey, false);
+                if (!actor) return true;
+                const own = arenaClassSkillCommand(actor);
+                return own ? queueFighterSkillWindup(actor, own, 'chat') : false;
+            }
+
             const matchedSkill = findSkillCommandInCanonicalText(lower);
 
             if (matchedSkill) {
@@ -6396,8 +6420,8 @@
             const supportResult=handleArenaSupportCommand(username,platformKey,clean);
             if(supportResult!==null)return supportResult;
             if(gameState==='LOBBY'&&/^[12]$/.test(clean))registerArenaVote(viewerIdentityKey(username,platformKey),Number(clean)-1);
-            if(!arenaClassPowersAllowed()&&findSkillCommandInCanonicalText(lower)){arenaLastChatRejection='unavailable';appendChatMessage('@ArenaSystem',platformKey,arenaCombatRuleText('powersOff'),'normal');return false;}
-            const identity=viewerIdentityKey(username,platformKey),actionable=lower==='!jugar'||!!CLASS_SELECTION_COMMANDS[lower]||!!findSkillCommandInCanonicalText(lower)||(!lower.startsWith('!')&&!fighters.some(f=>viewerIdentityKey(f.name,f.platformKey)===identity));
+            if(!arenaClassPowersAllowed()&&isArenaPowerRequest(lower)){arenaLastChatRejection='unavailable';appendChatMessage('@ArenaSystem',platformKey,arenaCombatRuleText('powersOff'),'normal');return false;}
+            const identity=viewerIdentityKey(username,platformKey),actionable=lower==='!jugar'||!!CLASS_SELECTION_COMMANDS[lower]||isArenaPowerRequest(lower)||(!lower.startsWith('!')&&!fighters.some(f=>viewerIdentityKey(f.name,f.platformKey)===identity));
             if(isGamePaused&&actionable){if(arenaRuntime.pausePolicy==='show'){arenaLastChatRejection='paused';return false;}
                 const prior=arenaAudienceQueue.findIndex(e=>e.identity===identity);if(prior>=0)arenaAudienceQueue.splice(prior,1);
                 if(arenaAudienceQueue.length>=ARENA_AUDIENCE_QUEUE_LIMIT)arenaAudienceQueue.shift();
@@ -7125,7 +7149,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.51';
+        const ARENA_RELEASE_VERSION = '0.52';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -8429,7 +8453,7 @@
         function showArenaRejectionOnFighter(f,reason,command=null){
             if(!f||f.eliminated)return;
             const own=arenaClassSkillCommand(f),wrongClass=command&&SKILL_REQUIRED_CLASS[command]&&SKILL_REQUIRED_CLASS[command]!==f.archetypeKey;
-            const text=wrongClass&&own?arenaEngageText('yourPower')+' '+localizeVisibleCommands(own,currentLanguage):'⏳ '+arenaActionText(reason);
+            const text=wrongClass&&own?arenaEngageText('yourPower')+' P':'⏳ '+arenaActionText(reason);
             spawnFloatingText(f.x,f.y-58,text,'#fda4af',15,'notice');
             arenaSpotlight(f,90);
         }
@@ -8498,14 +8522,14 @@
         // Reasons to stay: Top of the night, dethrone the champion, a shared tap bar,
         // a lobby vote for the next round and !apoyo for fallen viewers.
         const ARENA_STAY_COPY=Object.freeze({
-            es:{top:'TOP DE LA NOCHE',pts:'pts',place:'Top de la noche: #{n} · {p} pts',dethrone:'¡destronó a {c}! +300',streak:'RACHA ×{n}',hype:'TAP TAP',hypeGoal:'→ LLUVIA DE PODERES',hypeEvent:'¡LLUVIA DE PODERES!',hypeFx:'¡energía llena!',vote:'VOTA EN EL CHAT: escribe 1 o 2',voteWon:'Ganó la votación: {m}',support:'apoya a {t} → +energía',fallen:'fuera · ayuda con !apoyo @nombre',mods:{normal:'Ronda normal',powers:'Poderes a tope',push:'Empujones ×1.5',damage:'Golpes +60 %',speed:'Turbo'},title:'Razones para quedarse',hypeOpt:'Barra de taps colectiva',hypeGoalOpt:'Meta de taps',voteOpt:'Votación en el lobby',topOpt:'Top de la noche',crownOpt:'Corona y racha del campeón',resetTop:'Reiniciar Top de la noche'},
-            en:{top:'TOP OF THE NIGHT',pts:'pts',place:'Top of the night: #{n} · {p} pts',dethrone:'dethroned {c}! +300',streak:'STREAK ×{n}',hype:'TAP TAP',hypeGoal:'→ POWER RAIN',hypeEvent:'POWER RAIN!',hypeFx:'full energy!',vote:'VOTE IN CHAT: type 1 or 2',voteWon:'Vote winner: {m}',support:'supports {t} → +energy',fallen:'out · help with !apoyo @name',mods:{normal:'Normal round',powers:'Full power',push:'Knockback ×1.5',damage:'Hits +60%',speed:'Turbo'},title:'Reasons to stay',hypeOpt:'Shared tap bar',hypeGoalOpt:'Tap goal',voteOpt:'Lobby vote',topOpt:'Top of the night',crownOpt:'Champion crown and streak',resetTop:'Reset Top of the night'},
-            fr:{top:'TOP DE LA SOIRÉE',pts:'pts',place:'Top de la soirée : #{n} · {p} pts',dethrone:'a détrôné {c} ! +300',streak:'SÉRIE ×{n}',hype:'TAPE TAPE',hypeGoal:'→ PLUIE DE POUVOIRS',hypeEvent:'PLUIE DE POUVOIRS !',hypeFx:'énergie pleine !',vote:'VOTE DANS LE CHAT : écris 1 ou 2',voteWon:'Vote gagnant : {m}',support:'soutient {t} → +énergie',fallen:'éliminé · aide avec !apoyo @pseudo',mods:{normal:'Manche normale',powers:'Pouvoirs à fond',push:'Poussée ×1.5',damage:'Coups +60 %',speed:'Turbo'},title:'Raisons de rester',hypeOpt:'Barre de tapes commune',hypeGoalOpt:'Objectif de tapes',voteOpt:'Vote dans le lobby',topOpt:'Top de la soirée',crownOpt:'Couronne et série du champion',resetTop:'Réinitialiser le top de la soirée'},
-            de:{top:'TOP DES ABENDS',pts:'Pkt.',place:'Top des Abends: #{n} · {p} Pkt.',dethrone:'hat {c} entthront! +300',streak:'SERIE ×{n}',hype:'TIPP TIPP',hypeGoal:'→ KRAFTREGEN',hypeEvent:'KRAFTREGEN!',hypeFx:'volle Energie!',vote:'IM CHAT ABSTIMMEN: schreib 1 oder 2',voteWon:'Abstimmung gewonnen: {m}',support:'unterstützt {t} → +Energie',fallen:'raus · hilf mit !apoyo @name',mods:{normal:'Normale Runde',powers:'Volle Kraft',push:'Rückstoß ×1.5',damage:'Treffer +60 %',speed:'Turbo'},title:'Gründe zu bleiben',hypeOpt:'Gemeinsame Tipp-Leiste',hypeGoalOpt:'Tipp-Ziel',voteOpt:'Abstimmung in der Lobby',topOpt:'Top des Abends',crownOpt:'Krone und Serie des Siegers',resetTop:'Top des Abends zurücksetzen'},
-            zh:{top:'今晚排行',pts:'分',place:'今晚排行：第{n}名 · {p}分',dethrone:'推翻了{c}！+300',streak:'连胜 ×{n}',hype:'点点屏幕',hypeGoal:'→ 能量雨',hypeEvent:'能量雨！',hypeFx:'全员能量满！',vote:'在聊天中投票：输入 1 或 2',voteWon:'投票结果：{m}',support:'支援 {t} → +能量',fallen:'出局 · 用 !apoyo @名字 支援',mods:{normal:'普通回合',powers:'能量全开',push:'击退 ×1.5',damage:'伤害 +60%',speed:'加速'},title:'留下来的理由',hypeOpt:'全员点赞条',hypeGoalOpt:'点赞目标',voteOpt:'大厅投票',topOpt:'今晚排行',crownOpt:'冠军王冠与连胜',resetTop:'重置今晚排行'},
-            ja:{top:'今夜のトップ',pts:'pt',place:'今夜のトップ：{n}位 · {p}pt',dethrone:'が{c}を倒した！+300',streak:'連勝 ×{n}',hype:'タップタップ',hypeGoal:'→ パワーの雨',hypeEvent:'パワーの雨！',hypeFx:'エネルギー満タン！',vote:'チャットで投票：1 か 2',voteWon:'投票結果：{m}',support:'が{t}を応援 → +エネルギー',fallen:'脱落 · !apoyo @名前 で応援',mods:{normal:'通常ラウンド',powers:'パワー全開',push:'ふっとび ×1.5',damage:'ダメージ +60%',speed:'ターボ'},title:'残る理由',hypeOpt:'みんなのタップバー',hypeGoalOpt:'タップ目標',voteOpt:'ロビー投票',topOpt:'今夜のトップ',crownOpt:'王者の冠と連勝',resetTop:'今夜のトップをリセット'},
-            pt:{top:'TOP DA NOITE',pts:'pts',place:'Top da noite: #{n} · {p} pts',dethrone:'destronou {c}! +300',streak:'SEQUÊNCIA ×{n}',hype:'TOQUE TOQUE',hypeGoal:'→ CHUVA DE PODERES',hypeEvent:'CHUVA DE PODERES!',hypeFx:'energia cheia!',vote:'VOTE NO CHAT: escreva 1 ou 2',voteWon:'Venceu a votação: {m}',support:'apoia {t} → +energia',fallen:'fora · ajude com !apoyo @nome',mods:{normal:'Rodada normal',powers:'Poder total',push:'Empurrões ×1.5',damage:'Golpes +60%',speed:'Turbo'},title:'Motivos para ficar',hypeOpt:'Barra de toques coletiva',hypeGoalOpt:'Meta de toques',voteOpt:'Votação no lobby',topOpt:'Top da noite',crownOpt:'Coroa e sequência do campeão',resetTop:'Reiniciar Top da noite'},
-            it:{top:'TOP DELLA SERATA',pts:'pt',place:'Top della serata: #{n} · {p} pt',dethrone:'ha detronizzato {c}! +300',streak:'SERIE ×{n}',hype:'TAP TAP',hypeGoal:'→ PIOGGIA DI POTERI',hypeEvent:'PIOGGIA DI POTERI!',hypeFx:'energia piena!',vote:'VOTA IN CHAT: scrivi 1 o 2',voteWon:'Ha vinto il voto: {m}',support:'sostiene {t} → +energia',fallen:'fuori · aiuta con !apoyo @nome',mods:{normal:'Round normale',powers:'Poteri al massimo',push:'Spinte ×1.5',damage:'Colpi +60%',speed:'Turbo'},title:'Motivi per restare',hypeOpt:'Barra tap collettiva',hypeGoalOpt:'Obiettivo tap',voteOpt:'Voto nella lobby',topOpt:'Top della serata',crownOpt:'Corona e serie del campione',resetTop:'Azzera Top della serata'}
+            es:{top:'TOP DE LA NOCHE',pts:'pts',place:'Top de la noche: #{n} · {p} pts',dethrone:'¡destronó a {c}! +300',streak:'RACHA ×{n}',hype:'TAP TAP',hypeGoal:'→ LLUVIA DE PODERES',hypeEvent:'¡LLUVIA DE PODERES!',hypeFx:'¡energía llena!',vote:'VOTA EN EL CHAT: escribe 1 o 2',voteWon:'Ganó la votación: {m}',support:'apoya a {t} → +energía',fallen:'fuera · escribe + para ayudar',mods:{normal:'Ronda normal',powers:'Poderes a tope',push:'Empujones ×1.5',damage:'Golpes +60 %',speed:'Turbo'},title:'Razones para quedarse',hypeOpt:'Barra de taps colectiva',hypeGoalOpt:'Meta de taps',voteOpt:'Votación en el lobby',topOpt:'Top de la noche',crownOpt:'Corona y racha del campeón',resetTop:'Reiniciar Top de la noche'},
+            en:{top:'TOP OF THE NIGHT',pts:'pts',place:'Top of the night: #{n} · {p} pts',dethrone:'dethroned {c}! +300',streak:'STREAK ×{n}',hype:'TAP TAP',hypeGoal:'→ POWER RAIN',hypeEvent:'POWER RAIN!',hypeFx:'full energy!',vote:'VOTE IN CHAT: type 1 or 2',voteWon:'Vote winner: {m}',support:'supports {t} → +energy',fallen:'out · type + to help',mods:{normal:'Normal round',powers:'Full power',push:'Knockback ×1.5',damage:'Hits +60%',speed:'Turbo'},title:'Reasons to stay',hypeOpt:'Shared tap bar',hypeGoalOpt:'Tap goal',voteOpt:'Lobby vote',topOpt:'Top of the night',crownOpt:'Champion crown and streak',resetTop:'Reset Top of the night'},
+            fr:{top:'TOP DE LA SOIRÉE',pts:'pts',place:'Top de la soirée : #{n} · {p} pts',dethrone:'a détrôné {c} ! +300',streak:'SÉRIE ×{n}',hype:'TAPE TAPE',hypeGoal:'→ PLUIE DE POUVOIRS',hypeEvent:'PLUIE DE POUVOIRS !',hypeFx:'énergie pleine !',vote:'VOTE DANS LE CHAT : écris 1 ou 2',voteWon:'Vote gagnant : {m}',support:'soutient {t} → +énergie',fallen:'éliminé · écris + pour aider',mods:{normal:'Manche normale',powers:'Pouvoirs à fond',push:'Poussée ×1.5',damage:'Coups +60 %',speed:'Turbo'},title:'Raisons de rester',hypeOpt:'Barre de tapes commune',hypeGoalOpt:'Objectif de tapes',voteOpt:'Vote dans le lobby',topOpt:'Top de la soirée',crownOpt:'Couronne et série du champion',resetTop:'Réinitialiser le top de la soirée'},
+            de:{top:'TOP DES ABENDS',pts:'Pkt.',place:'Top des Abends: #{n} · {p} Pkt.',dethrone:'hat {c} entthront! +300',streak:'SERIE ×{n}',hype:'TIPP TIPP',hypeGoal:'→ KRAFTREGEN',hypeEvent:'KRAFTREGEN!',hypeFx:'volle Energie!',vote:'IM CHAT ABSTIMMEN: schreib 1 oder 2',voteWon:'Abstimmung gewonnen: {m}',support:'unterstützt {t} → +Energie',fallen:'raus · schreib + zum Helfen',mods:{normal:'Normale Runde',powers:'Volle Kraft',push:'Rückstoß ×1.5',damage:'Treffer +60 %',speed:'Turbo'},title:'Gründe zu bleiben',hypeOpt:'Gemeinsame Tipp-Leiste',hypeGoalOpt:'Tipp-Ziel',voteOpt:'Abstimmung in der Lobby',topOpt:'Top des Abends',crownOpt:'Krone und Serie des Siegers',resetTop:'Top des Abends zurücksetzen'},
+            zh:{top:'今晚排行',pts:'分',place:'今晚排行：第{n}名 · {p}分',dethrone:'推翻了{c}！+300',streak:'连胜 ×{n}',hype:'点点屏幕',hypeGoal:'→ 能量雨',hypeEvent:'能量雨！',hypeFx:'全员能量满！',vote:'在聊天中投票：输入 1 或 2',voteWon:'投票结果：{m}',support:'支援 {t} → +能量',fallen:'出局 · 发送 + 来支援',mods:{normal:'普通回合',powers:'能量全开',push:'击退 ×1.5',damage:'伤害 +60%',speed:'加速'},title:'留下来的理由',hypeOpt:'全员点赞条',hypeGoalOpt:'点赞目标',voteOpt:'大厅投票',topOpt:'今晚排行',crownOpt:'冠军王冠与连胜',resetTop:'重置今晚排行'},
+            ja:{top:'今夜のトップ',pts:'pt',place:'今夜のトップ：{n}位 · {p}pt',dethrone:'が{c}を倒した！+300',streak:'連勝 ×{n}',hype:'タップタップ',hypeGoal:'→ パワーの雨',hypeEvent:'パワーの雨！',hypeFx:'エネルギー満タン！',vote:'チャットで投票：1 か 2',voteWon:'投票結果：{m}',support:'が{t}を応援 → +エネルギー',fallen:'脱落 · + で応援',mods:{normal:'通常ラウンド',powers:'パワー全開',push:'ふっとび ×1.5',damage:'ダメージ +60%',speed:'ターボ'},title:'残る理由',hypeOpt:'みんなのタップバー',hypeGoalOpt:'タップ目標',voteOpt:'ロビー投票',topOpt:'今夜のトップ',crownOpt:'王者の冠と連勝',resetTop:'今夜のトップをリセット'},
+            pt:{top:'TOP DA NOITE',pts:'pts',place:'Top da noite: #{n} · {p} pts',dethrone:'destronou {c}! +300',streak:'SEQUÊNCIA ×{n}',hype:'TOQUE TOQUE',hypeGoal:'→ CHUVA DE PODERES',hypeEvent:'CHUVA DE PODERES!',hypeFx:'energia cheia!',vote:'VOTE NO CHAT: escreva 1 ou 2',voteWon:'Venceu a votação: {m}',support:'apoia {t} → +energia',fallen:'fora · escreva + para ajudar',mods:{normal:'Rodada normal',powers:'Poder total',push:'Empurrões ×1.5',damage:'Golpes +60%',speed:'Turbo'},title:'Motivos para ficar',hypeOpt:'Barra de toques coletiva',hypeGoalOpt:'Meta de toques',voteOpt:'Votação no lobby',topOpt:'Top da noite',crownOpt:'Coroa e sequência do campeão',resetTop:'Reiniciar Top da noite'},
+            it:{top:'TOP DELLA SERATA',pts:'pt',place:'Top della serata: #{n} · {p} pt',dethrone:'ha detronizzato {c}! +300',streak:'SERIE ×{n}',hype:'TAP TAP',hypeGoal:'→ PIOGGIA DI POTERI',hypeEvent:'PIOGGIA DI POTERI!',hypeFx:'energia piena!',vote:'VOTA IN CHAT: scrivi 1 o 2',voteWon:'Ha vinto il voto: {m}',support:'sostiene {t} → +energia',fallen:'fuori · scrivi + per aiutare',mods:{normal:'Round normale',powers:'Poteri al massimo',push:'Spinte ×1.5',damage:'Colpi +60%',speed:'Turbo'},title:'Motivi per restare',hypeOpt:'Barra tap collettiva',hypeGoalOpt:'Obiettivo tap',voteOpt:'Voto nella lobby',topOpt:'Top della serata',crownOpt:'Corona e serie del campione',resetTop:'Azzera Top della serata'}
         });
         function arenaStayText(key,vars=null){
             let text=(ARENA_STAY_COPY[currentLanguage]||ARENA_STAY_COPY.es)[key];
@@ -8685,12 +8709,13 @@
         const ARENA_SUPPORT_PATTERN=/^!(?:apoyo|apoio|support|soutien|unterstuetzen|unterstützen|supporto|支援|応援)\s+@?([a-zA-Z0-9_.-]{1,24})\s*$/i;
         const arenaSupportCooldown=new Map();
         function handleArenaSupportCommand(username,platformKey,text){
-            const match=String(text).trim().match(ARENA_SUPPORT_PATTERN);if(!match)return null;
+            const raw=String(text).trim(),quick=raw==='+';
+            const match=quick?null:raw.match(ARENA_SUPPORT_PATTERN);if(!quick&&!match)return null;
             if(gameState!=='COMBAT'||koSequenceActive)return false;
             const identity=viewerIdentityKey(username,platformKey);
             if(fighters.some(f=>!f.eliminated&&viewerIdentityKey(f.name,f.platformKey)===identity))return false;
-            const wanted=('@'+match[1]).toLocaleLowerCase();
-            const target=fighters.find(f=>!f.eliminated&&f.name.toLocaleLowerCase()===wanted);
+            const wanted=quick?'':('@'+match[1]).toLocaleLowerCase();
+            const target=quick?pickArenaQuickSupportTarget(identity):fighters.find(f=>!f.eliminated&&f.name.toLocaleLowerCase()===wanted);
             if(!target)return false;
             const now=Date.now();if(now-(arenaSupportCooldown.get(identity)||0)<8000)return false;
             arenaSupportCooldown.set(identity,now);
@@ -8701,6 +8726,16 @@
             bumpArenaReport('supports');
             pushArenaTicker({icon:'💪',name:normalizeChatUsername(username),text:arenaStayText('support',{t:getFighterDisplayName(target)}),priority:1,tone:'follow',ms:3200});
             return true;
+        }
+        // "+" backs the living fighter with the lowest health: on the viewer's side when sides are on.
+        function pickArenaQuickSupportTarget(identity){
+            const alive=fighters.filter(f=>!f.eliminated&&f.hp>0);
+            const side=arenaEngage.teams?arenaSession.teamOf.get(identity):null;
+            const own=side?alive.filter(f=>ensureArenaTeam(f)===side):[];
+            const pool=own.length?own:alive;
+            let best=null;
+            for(const f of pool){if(!best||f.hp/f.maxHp<best.hp/best.maxHp)best=f;}
+            return best;
         }
         function announceArenaFallen(victim){
             if(!victim||arenaFighterIsBot(victim)||victim.isStreamer)return;
@@ -8804,14 +8839,14 @@
         // Community: two sides (Reds vs Blues) that score across rounds, a season of N
         // rounds with a double-points grand final, and a per-LIVE report to measure it.
         const ARENA_COMMUNITY_COPY=Object.freeze({
-            es:{red:'Rojos',blue:'Azules',joinTeam:'se une a los {t}',teamWin:'+{p} para los {t}',round:'RONDA {r}/{n}',finalIn:'GRAN FINAL EN {n}',final:'GRAN FINAL · PUNTOS ×2',finalNext:'GRAN FINAL',season:'TEMPORADA {s}',seasonWin:'¡gana la temporada {s}! ({p} pts)',seasonChamp:'Campeón de temporada: {c}',teamsHint:'Elige bando: !rojo o !azul',title:'Comunidad y medición',teamsOpt:'Bandos: Rojos contra Azules',seasonOpt:'Temporada con gran final',seasonRounds:'Rondas por temporada',report:'Descargar informe del LIVE (CSV)',resetNight:'Reiniciar la noche (Top, temporada, bandos e informe)'},
-            en:{red:'Reds',blue:'Blues',joinTeam:'joins the {t}',teamWin:'+{p} for the {t}',round:'ROUND {r}/{n}',finalIn:'GRAND FINAL IN {n}',final:'GRAND FINAL · POINTS ×2',finalNext:'GRAND FINAL',season:'SEASON {s}',seasonWin:'wins season {s}! ({p} pts)',seasonChamp:'Season champion: {c}',teamsHint:'Pick a side: !rojo or !azul',title:'Community and measurement',teamsOpt:'Sides: Reds vs Blues',seasonOpt:'Season with a grand final',seasonRounds:'Rounds per season',report:'Download LIVE report (CSV)',resetNight:'Reset the night (Top, season, sides and report)'},
-            fr:{red:'Rouges',blue:'Bleus',joinTeam:'rejoint les {t}',teamWin:'+{p} pour les {t}',round:'MANCHE {r}/{n}',finalIn:'GRANDE FINALE DANS {n}',final:'GRANDE FINALE · POINTS ×2',finalNext:'GRANDE FINALE',season:'SAISON {s}',seasonWin:'gagne la saison {s} ! ({p} pts)',seasonChamp:'Champion de la saison : {c}',teamsHint:'Choisis ton camp : !rojo ou !azul',title:'Communauté et mesure',teamsOpt:'Camps : Rouges contre Bleus',seasonOpt:'Saison avec grande finale',seasonRounds:'Manches par saison',report:'Télécharger le rapport du LIVE (CSV)',resetNight:'Réinitialiser la soirée (top, saison, camps et rapport)'},
-            de:{red:'Roten',blue:'Blauen',joinTeam:'tritt den {t} bei',teamWin:'+{p} für die {t}',round:'RUNDE {r}/{n}',finalIn:'GROSSES FINALE IN {n}',final:'GROSSES FINALE · PUNKTE ×2',finalNext:'GROSSES FINALE',season:'SAISON {s}',seasonWin:'gewinnt Saison {s}! ({p} Pkt.)',seasonChamp:'Saisonsieger: {c}',teamsHint:'Wähle eine Seite: !rojo oder !azul',title:'Community und Auswertung',teamsOpt:'Seiten: Rote gegen Blaue',seasonOpt:'Saison mit großem Finale',seasonRounds:'Runden pro Saison',report:'LIVE-Bericht herunterladen (CSV)',resetNight:'Abend zurücksetzen (Top, Saison, Seiten und Bericht)'},
-            zh:{red:'红队',blue:'蓝队',joinTeam:'加入{t}',teamWin:'{t} +{p}',round:'第{r}/{n}轮',finalIn:'还有{n}轮决赛',final:'总决赛 · 积分×2',finalNext:'总决赛',season:'第{s}赛季',seasonWin:'赢得第{s}赛季！({p}分)',seasonChamp:'赛季冠军：{c}',teamsHint:'选边：!rojo 或 !azul',title:'社区与数据',teamsOpt:'阵营：红队对蓝队',seasonOpt:'带总决赛的赛季',seasonRounds:'每赛季轮数',report:'下载直播报告 (CSV)',resetNight:'重置今晚（排行、赛季、阵营和报告）'},
-            ja:{red:'赤チーム',blue:'青チーム',joinTeam:'が{t}に参加',teamWin:'{t} +{p}',round:'ラウンド {r}/{n}',finalIn:'決勝まであと{n}',final:'グランドファイナル · ポイント×2',finalNext:'グランドファイナル',season:'シーズン{s}',seasonWin:'がシーズン{s}優勝！({p}pt)',seasonChamp:'シーズン王者：{c}',teamsHint:'チームを選ぶ：!rojo か !azul',title:'コミュニティと計測',teamsOpt:'チーム：赤 対 青',seasonOpt:'決勝つきシーズン',seasonRounds:'シーズンのラウンド数',report:'LIVEレポートをダウンロード (CSV)',resetNight:'今夜をリセット（トップ・シーズン・チーム・レポート）'},
-            pt:{red:'Vermelhos',blue:'Azuis',joinTeam:'entra nos {t}',teamWin:'+{p} para os {t}',round:'RODADA {r}/{n}',finalIn:'GRANDE FINAL EM {n}',final:'GRANDE FINAL · PONTOS ×2',finalNext:'GRANDE FINAL',season:'TEMPORADA {s}',seasonWin:'vence a temporada {s}! ({p} pts)',seasonChamp:'Campeão da temporada: {c}',teamsHint:'Escolha um lado: !rojo ou !azul',title:'Comunidade e medição',teamsOpt:'Lados: Vermelhos contra Azuis',seasonOpt:'Temporada com grande final',seasonRounds:'Rodadas por temporada',report:'Baixar relatório da LIVE (CSV)',resetNight:'Reiniciar a noite (Top, temporada, lados e relatório)'},
-            it:{red:'Rossi',blue:'Blu',joinTeam:'si unisce ai {t}',teamWin:'+{p} per i {t}',round:'ROUND {r}/{n}',finalIn:'GRANDE FINALE TRA {n}',final:'GRANDE FINALE · PUNTI ×2',finalNext:'GRANDE FINALE',season:'STAGIONE {s}',seasonWin:'vince la stagione {s}! ({p} pt)',seasonChamp:'Campione di stagione: {c}',teamsHint:'Scegli un lato: !rojo o !azul',title:'Comunità e misurazione',teamsOpt:'Lati: Rossi contro Blu',seasonOpt:'Stagione con grande finale',seasonRounds:'Round per stagione',report:'Scarica il report della LIVE (CSV)',resetNight:'Azzera la serata (Top, stagione, lati e report)'}
+            es:{red:'Rojos',blue:'Azules',joinTeam:'se une a los {t}',teamWin:'+{p} para los {t}',round:'RONDA {r}/{n}',finalIn:'GRAN FINAL EN {n}',final:'GRAN FINAL · PUNTOS ×2',finalNext:'GRAN FINAL',season:'TEMPORADA {s}',seasonWin:'¡gana la temporada {s}! ({p} pts)',seasonChamp:'Campeón de temporada: {c}',teamsHint:'Bando: R rojo · A azul',title:'Comunidad y medición',teamsOpt:'Bandos: Rojos contra Azules',seasonOpt:'Temporada con gran final',seasonRounds:'Rondas por temporada',report:'Descargar informe del LIVE (CSV)',resetNight:'Reiniciar la noche (Top, temporada, bandos e informe)'},
+            en:{red:'Reds',blue:'Blues',joinTeam:'joins the {t}',teamWin:'+{p} for the {t}',round:'ROUND {r}/{n}',finalIn:'GRAND FINAL IN {n}',final:'GRAND FINAL · POINTS ×2',finalNext:'GRAND FINAL',season:'SEASON {s}',seasonWin:'wins season {s}! ({p} pts)',seasonChamp:'Season champion: {c}',teamsHint:'Side: R red · A blue',title:'Community and measurement',teamsOpt:'Sides: Reds vs Blues',seasonOpt:'Season with a grand final',seasonRounds:'Rounds per season',report:'Download LIVE report (CSV)',resetNight:'Reset the night (Top, season, sides and report)'},
+            fr:{red:'Rouges',blue:'Bleus',joinTeam:'rejoint les {t}',teamWin:'+{p} pour les {t}',round:'MANCHE {r}/{n}',finalIn:'GRANDE FINALE DANS {n}',final:'GRANDE FINALE · POINTS ×2',finalNext:'GRANDE FINALE',season:'SAISON {s}',seasonWin:'gagne la saison {s} ! ({p} pts)',seasonChamp:'Champion de la saison : {c}',teamsHint:'Camp : R rouge · A bleu',title:'Communauté et mesure',teamsOpt:'Camps : Rouges contre Bleus',seasonOpt:'Saison avec grande finale',seasonRounds:'Manches par saison',report:'Télécharger le rapport du LIVE (CSV)',resetNight:'Réinitialiser la soirée (top, saison, camps et rapport)'},
+            de:{red:'Roten',blue:'Blauen',joinTeam:'tritt den {t} bei',teamWin:'+{p} für die {t}',round:'RUNDE {r}/{n}',finalIn:'GROSSES FINALE IN {n}',final:'GROSSES FINALE · PUNKTE ×2',finalNext:'GROSSES FINALE',season:'SAISON {s}',seasonWin:'gewinnt Saison {s}! ({p} Pkt.)',seasonChamp:'Saisonsieger: {c}',teamsHint:'Seite: R rot · A blau',title:'Community und Auswertung',teamsOpt:'Seiten: Rote gegen Blaue',seasonOpt:'Saison mit großem Finale',seasonRounds:'Runden pro Saison',report:'LIVE-Bericht herunterladen (CSV)',resetNight:'Abend zurücksetzen (Top, Saison, Seiten und Bericht)'},
+            zh:{red:'红队',blue:'蓝队',joinTeam:'加入{t}',teamWin:'{t} +{p}',round:'第{r}/{n}轮',finalIn:'还有{n}轮决赛',final:'总决赛 · 积分×2',finalNext:'总决赛',season:'第{s}赛季',seasonWin:'赢得第{s}赛季！({p}分)',seasonChamp:'赛季冠军：{c}',teamsHint:'选边：R 红 · A 蓝',title:'社区与数据',teamsOpt:'阵营：红队对蓝队',seasonOpt:'带总决赛的赛季',seasonRounds:'每赛季轮数',report:'下载直播报告 (CSV)',resetNight:'重置今晚（排行、赛季、阵营和报告）'},
+            ja:{red:'赤チーム',blue:'青チーム',joinTeam:'が{t}に参加',teamWin:'{t} +{p}',round:'ラウンド {r}/{n}',finalIn:'決勝まであと{n}',final:'グランドファイナル · ポイント×2',finalNext:'グランドファイナル',season:'シーズン{s}',seasonWin:'がシーズン{s}優勝！({p}pt)',seasonChamp:'シーズン王者：{c}',teamsHint:'チーム：R 赤 · A 青',title:'コミュニティと計測',teamsOpt:'チーム：赤 対 青',seasonOpt:'決勝つきシーズン',seasonRounds:'シーズンのラウンド数',report:'LIVEレポートをダウンロード (CSV)',resetNight:'今夜をリセット（トップ・シーズン・チーム・レポート）'},
+            pt:{red:'Vermelhos',blue:'Azuis',joinTeam:'entra nos {t}',teamWin:'+{p} para os {t}',round:'RODADA {r}/{n}',finalIn:'GRANDE FINAL EM {n}',final:'GRANDE FINAL · PONTOS ×2',finalNext:'GRANDE FINAL',season:'TEMPORADA {s}',seasonWin:'vence a temporada {s}! ({p} pts)',seasonChamp:'Campeão da temporada: {c}',teamsHint:'Lado: R vermelho · A azul',title:'Comunidade e medição',teamsOpt:'Lados: Vermelhos contra Azuis',seasonOpt:'Temporada com grande final',seasonRounds:'Rodadas por temporada',report:'Baixar relatório da LIVE (CSV)',resetNight:'Reiniciar a noite (Top, temporada, lados e relatório)'},
+            it:{red:'Rossi',blue:'Blu',joinTeam:'si unisce ai {t}',teamWin:'+{p} per i {t}',round:'ROUND {r}/{n}',finalIn:'GRANDE FINALE TRA {n}',final:'GRANDE FINALE · PUNTI ×2',finalNext:'GRANDE FINALE',season:'STAGIONE {s}',seasonWin:'vince la stagione {s}! ({p} pt)',seasonChamp:'Campione di stagione: {c}',teamsHint:'Lato: R rosso · A blu',title:'Comunità e misurazione',teamsOpt:'Lati: Rossi contro Blu',seasonOpt:'Stagione con grande finale',seasonRounds:'Round per stagione',report:'Scarica il report della LIVE (CSV)',resetNight:'Azzera la serata (Top, stagione, lati e report)'}
         });
         function arenaCommunityText(key,vars=null){
             let text=(ARENA_COMMUNITY_COPY[currentLanguage]||ARENA_COMMUNITY_COPY.es)[key];
@@ -8821,8 +8856,8 @@
 
         // --- Sides: scoring only (combat stays free-for-all). Real viewers keep their side all night. ---
         const ARENA_TEAM_STYLE=Object.freeze({red:{icon:'🔴',color:'#ff4d6d'},blue:{icon:'🔵',color:'#3da5ff'}});
-        const ARENA_TEAM_PATTERN=/^!(rojo|red|rouge|rot|vermelho|rosso|红|赤|azul|blue|bleu|blau|blu|蓝|青)\s*$/i;
-        const ARENA_RED_WORDS=new Set(['rojo','red','rouge','rot','vermelho','rosso','红','赤']);
+        const ARENA_TEAM_PATTERN=/^(?:!(rojo|red|rouge|rot|vermelho|rosso|红|赤|azul|blue|bleu|blau|blu|蓝|青)|(r|a))\s*$/i;
+        const ARENA_RED_WORDS=new Set(['rojo','red','rouge','rot','vermelho','rosso','红','赤','r']);
         function ensureArenaTeam(f){
             if(!arenaEngage.teams||!f)return null;
             if(f.team==='red'||f.team==='blue')return f.team;
@@ -8835,8 +8870,9 @@
         }
         function handleArenaTeamCommand(username,platformKey,text){
             const match=String(text).trim().match(ARENA_TEAM_PATTERN);if(!match)return null;
-            if(!arenaEngage.teams)return false;
-            const team=ARENA_RED_WORDS.has(match[1].toLocaleLowerCase())?'red':'blue';
+            // With sides off, a bare "r" or "a" is an ordinary comment (it still joins the arena).
+            if(!arenaEngage.teams)return match[2]?null:false;
+            const team=ARENA_RED_WORDS.has((match[1]||match[2]).toLocaleLowerCase())?'red':'blue';
             const identity=viewerIdentityKey(username,platformKey);
             const changed=arenaSession.teamOf.get(identity)!==team;
             arenaSession.teamOf.set(identity,team);
@@ -9142,7 +9178,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.51.0',
+            version: '0.52.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
