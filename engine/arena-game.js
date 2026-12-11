@@ -2657,7 +2657,7 @@
                 if (!isStreamer && rejoinRuleMode === '3_lives' && (existing.permanentlyOut || existing.joinsUsed >= MAX_OPPORTUNITIES)) {
                     existing.permanentlyOut = true;
                     existing.blockedAttempts += 1;
-                    playSound('crit');
+                    playSound('blocked');
                     const warnX = Math.max(140, Math.min(WORLD_W - 140, existing.x || WORLD_W * 0.5));
                     const warnY = WORLD_H * 0.35;
                     spawnFloatingText(warnX, warnY, `🚫 ${getFighterDisplayName(existing)}: ${MAX_OPPORTUNITIES}/${MAX_OPPORTUNITIES} VIDAS AGOTADAS`, '#f43f5e', 16);
@@ -3001,7 +3001,7 @@
             applyArenaVoteResult();applyArenaPendingSurprises();renderArenaHypeBar();renderArenaCommunityHud();
             if(arenaEngage.hype&&arenaHype.value>=arenaHype.goal)fireArenaHype();
             updatePhaseUI();
-            playSound('powerup');
+            playSound('start');
             showDualBanner('⚔️ GO!', 'GO!', 'start');
         }
 
@@ -3422,7 +3422,7 @@
                     a.knockbackTimer=Math.max(a.knockbackTimer||0,10);
                     b.knockbackTimer=Math.max(b.knockbackTimer||0,10);
                     spawnFloatingText((a.x+b.x)/2,Math.min(a.y,b.y)-22,'⚔️ ¡CHOQUE!','#facc15',15);
-                    playSound('hit');
+                    playSound('clash');
                 }
             }
             // Basic against special in the same tick: the power keeps its full
@@ -3805,7 +3805,7 @@
                 });
 
             } else if (cmd === '!rasen' || cmd === '!rasengan') {
-                playSound('laser');
+                playSound('spiral');
                 screenShake = 10;
                 const dir = fighter.facing;
                 if(aim==='forward')fighter.vx=dir*13;
@@ -3858,7 +3858,7 @@
 
             } else if (cmd === '!enred' || cmd === '!enredadera') {
                 // Espíritu: one command, a chained vine; two targets only in Arena.
-                playSound('hit');
+                playSound('vine');
                 screenShake = Math.max(screenShake, 9);
                 const dir = fighter.facing;
                 const targets=getFighterSpecialTargets(fighter,other=>{
@@ -3877,7 +3877,7 @@
                 spawnFloatingText(fighter.x, fighter.y - 44, `🌿 ${arenaPowerName('!enred')}`, '#4ade80', 20, 'power');
 
             } else if (cmd === '!coloso' || cmd === '!golpecolosal') {
-                playSound('hit');
+                playSound('colossus');
                 screenShake = Math.max(screenShake, 14);
                 addActiveEffect({ type: 'titanQuake', x: fighter.x, y: fighter.y + fighter.radius, color: '#f43f5e', timer: 25, maxTimer: 25 });
                 getFighterSpecialTargets(fighter,target=>
@@ -4005,6 +4005,7 @@
             victim.eliminated = true;
             victim.castingSkill = null;
             eliminationOrder.push(ArenaCore.snapshot(victim));
+            playSound('ko');
 
             const recentHit=victim.lastHitTick==null||(victim.lastHitLife===victim.lifeSerial&&arenaSimulationTick-victim.lastHitTick<=480);
             const creditKiller=recentHit?(killer||victim.lastAttacker):null;
@@ -6164,7 +6165,7 @@
                     }
                 }
             }
-            playSound(eventType === 'gift' || eventType === 'superchat' || eventType === 'stars' ? 'victory' : 'powerup');
+            playSound(eventType === 'gift' || eventType === 'superchat' || eventType === 'stars' ? 'gift' : 'powerup');
             const descriptions = SOCIAL_EVENT_DESCRIPTIONS[currentLanguage] || SOCIAL_EVENT_DESCRIPTIONS.es;
             const message = descriptions[eventType];
             // The HUD never duplicates social event cards. Taps and Share show a
@@ -6930,6 +6931,7 @@
             else{simulationAccumulator=Math.min(simulationAccumulator+frameDelta,SIMULATION_STEP_MS*MAX_SIMULATION_STEPS_PER_FRAME);let steps=0;
                 while(simulationAccumulator>=SIMULATION_STEP_MS&&steps<MAX_SIMULATION_STEPS_PER_FRAME){updatePhysicsAndAI();simulationAccumulator-=SIMULATION_STEP_MS;steps++;}}
             const simulationMs=performance.now()-simulationStart;
+            if(typeof syncArenaMusic==='function')syncArenaMusic(gameState,activeMode);
             if(arenaLastRenderTime===null||timestamp-arenaLastRenderTime>=1000/arenaRuntime.renderFps-.5){
                 const drawingStart=performance.now();renderBothScreensSimultaneously();
                 arenaDiagnostics.record(arenaLastRenderTime===null?0:timestamp-arenaLastRenderTime,simulationMs,performance.now()-drawingStart);arenaLastRenderTime=timestamp;
@@ -7181,7 +7183,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.54';
+        const ARENA_RELEASE_VERSION = '0.55';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -8053,6 +8055,7 @@
             move('arenaSpecialPolicyHelp',combatBody,'#arenaSpecialPolicyHelp');
             move('arenaRuntime_pausePolicy',audienceBody);
             move('arenaRuntime_masterVolume',audioBody);
+            move('arenaRuntime_musicVolume',audioBody);
             // Preserve the original Protagonist control card, now under Controls.
             if(controlBody)controlBody.setAttribute('aria-label','Control del protagonista');
 
@@ -8739,7 +8742,7 @@
             const after=arenaRankIndex(profile.minutes);
             const f=fighters.find(other=>!other.eliminated&&arenaFighterIdentity(other)===id)||null;
             if(after>before){
-                bumpArenaReport('rankUps');
+                bumpArenaReport('rankUps');playSound('rankup');
                 const rank=ARENA_RANKS[after];
                 pushArenaTicker({icon:rank.icon||'⬆',name:f?getFighterDisplayName(f):row.name,text:arenaProgressText('rankUp',{r:arenaRankName(after)}),priority:3,tone:'gift',ms:4200});
                 if(f){spawnFloatingText(f.x,f.y-70,rank.icon+' '+arenaRankName(after).toLocaleUpperCase(),'#ffd23f',17,'notice');arenaSpotlight(f,150);}
@@ -8755,7 +8758,7 @@
             else if(kind==='power'){f.energy=Math.min(100,(Number(f.energy)||0)+35);}
             else if(kind==='heal'){f.hp=Math.min(f.maxHp,f.hp+Math.round(f.maxHp*0.1));}
             else if(kind==='star'){arenaFocusCamera(f,150);}
-            bumpArenaReport('surprises');
+            bumpArenaReport('surprises');playSound('surprise');
             spawnFloatingText(f.x,f.y-52,'🔥'+row.streak+' · '+ARENA_SURPRISE_ICONS[kind]+' '+(arenaProgressText('surprise')||{})[kind],'#ffd23f',14,'notice');
             arenaSpotlight(f,kind==='star'?300:90);
             return true;
@@ -8791,7 +8794,7 @@
                 const hit=Math.min(Math.max(0,leader.hp-1),Math.round(leader.maxHp*.12));
                 leader.hp-=hit;if(hit>0)spawnFloatingText(leader.x,leader.y-40,'-'+hit,'#ffd23f',16);
             }
-            screenShake=Math.max(screenShake,14);playSound('victory');
+            screenShake=Math.max(screenShake,14);playSound('hype');
             pushArenaTicker({icon:'🌩',name:arenaStayText('hypeEvent'),text:arenaStayText('hypeFx'),priority:5,tone:'hype',ms:5200});
             renderArenaHypeBar();
         }
@@ -9326,7 +9329,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.54.0',
+            version: '0.55.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

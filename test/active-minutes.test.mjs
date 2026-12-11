@@ -11,7 +11,7 @@ function progressContext({gameState='COMBAT',ranks=true}={}){
     const endMarker='        function applyArenaPendingSurprises(){';
     const end=source.indexOf('\n        }\n',source.indexOf(endMarker))+11;
     assert.ok(start>0&&end>start,'progression block is missing');
-    const state={tickers:[],floats:[],report:{activeMinutes:0,rankUps:0,surprises:0},focus:0,spot:0,persisted:0};
+    const state={sounds:[],tickers:[],floats:[],report:{activeMinutes:0,rankUps:0,surprises:0},focus:0,spot:0,persisted:0};
     const profiles=new Map();
     const ctx=vm.createContext({
         state,currentLanguage:'es',gameState,koSequenceActive:false,
@@ -29,7 +29,8 @@ function progressContext({gameState='COMBAT',ranks=true}={}){
         arenaSpotlight:()=>{state.spot++;return true;},
         arenaFocusCamera:()=>{state.focus++;},
         arenaFighterIsBot:f=>f.name==='@ArenaBot',
-        arenaRandom:()=>0
+        arenaRandom:()=>0,
+        playSound:type=>{state.sounds.push(type);}
     });
     vm.runInContext(source.slice(start,end)+
         ';globalThis.api={noteArenaActivity,arenaProgressBadge,applyArenaPendingSurprises,arenaRankIndex,arenaActivity,ARENA_RANKS,ARENA_SURPRISES,ARENA_PROGRESS_COPY,ARENA_ACTIVE_MINUTE_MS,ARENA_STREAK_GAP_MS};',ctx);
@@ -54,7 +55,7 @@ test('ranks climb with saved minutes and are announced',()=>{
     for(const [n,i] of [[0,0],[1,0],[2,1],[5,2],[10,3],[20,4],[999,4]])assert.equal(api.arenaRankIndex(n),i,String(n));
     for(let m=0;m<=2;m++)api.noteArenaActivity('@fan','tiktok',m*MIN);
     assert.equal(profiles.get('tiktok:@fan').minutes,2);
-    assert.equal(state.report.rankUps,1);
+    assert.equal(state.report.rankUps,1);assert.ok(state.sounds.includes('rankup'));
     assert.match(state.tickers.at(-1).text,/Bronce/);
     assert.ok(state.persisted>=2,'minutes are saved for the next LIVE');
 });
@@ -75,7 +76,7 @@ test('a surprise lands in combat and stays small',()=>{
     const {api,ctx,state}=progressContext();
     const f=fighter('@fan');ctx.fighters.push(f);
     api.noteArenaActivity('@fan','tiktok',0);api.noteArenaActivity('@fan','tiktok',MIN);
-    assert.equal(state.report.surprises,1);
+    assert.equal(state.report.surprises,1);assert.ok(state.sounds.includes('surprise'));
     assert.equal(f.shieldHP,25,'arenaRandom 0 picks the shield');
     assert.ok(f.shieldTimer>0&&f.shieldTimer<=360);
     assert.ok(state.floats.some(t=>t.includes('🔥1')&&t.includes('Escudo')));
@@ -85,7 +86,7 @@ test('outside combat the surprise waits for the next round',()=>{
     const {api,ctx,state}=progressContext({gameState:'LOBBY'});
     const f=fighter('@fan');ctx.fighters.push(f);
     api.noteArenaActivity('@fan','tiktok',0);api.noteArenaActivity('@fan','tiktok',MIN);
-    assert.equal(state.report.surprises,0);
+    assert.equal(state.report.surprises,0);assert.ok(!state.sounds.includes('surprise'));
     assert.equal(api.arenaActivity.get('tiktok:@fan').pending,'shield');
     ctx.gameState='COMBAT';
     assert.equal(api.applyArenaPendingSurprises(),1);

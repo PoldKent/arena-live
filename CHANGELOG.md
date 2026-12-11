@@ -1,3 +1,15 @@
+## v0.55.0 — Sonido y música nuevos (2026-12-11)
+
+Todos los sonidos y la música de Arena Live son nuevos y se crean en el momento con el navegador, sin archivos de audio. Toman el estilo de los juegos de pelea y del anime de acción sin copiar ninguna melodía, voz ni efecto, así que en un LIVE no hay nada que una plataforma pueda silenciar por derechos de autor.
+
+- **Música de fondo:** tres temas originales en bucle. Sala de espera a 104 BPM, combate a 150 BPM y la final 1 contra 1 a 168 BPM. En la pantalla de victoria la música calla para que suene la fanfarria.
+- **Golpes:** impacto con cuerpo (chasquido, golpe grave y un brillo corto), crítico con destello y eco, choque de armas metálico, y un K.O. con su propio cierre.
+- **Poderes con sonido propio:** rayo de energía del Guerrero, esfera giratoria del Shinobi, trueno del Rayo, látigo de enredadera del Espíritu y terremoto del Titán.
+- **Momentos del show:** cuenta atrás con ¡GO!, transición entre rondas, fanfarria de victoria, campanitas de regalo, rugido del público para el evento de hype, subida de rango, premio sorpresa y un aviso suave cuando alguien eliminado intenta volver.
+- La música baja un momento bajo los golpes grandes para que se oigan bien, y un limitador evita que se sature con muchos luchadores.
+- **Ajustes › Audio:** nuevo control «Música de fondo» (0–100 %, 60 % por defecto), aparte del volumen general.
+- Siguen los límites de siempre: como máximo 16 sonidos a la vez, y 128 cargas al mismo tiempo suenan como una sola.
+
 ## v0.54.0 — Luchadores en pixel art (2026-12-11)
 
 Las bolitas pasan a ser luchadores de cuerpo entero en pixel art, del mismo tamaño en pantalla que antes. Cada clase evoca un género de anime y videojuego sin copiar ningún personaje.

@@ -9,6 +9,8 @@ const ARENA_RUNTIME_COPY=Object.freeze({
  pt:['Desempenho','Especiais','Mesmas regras para todos','Público livre','Em pausa','Guardar para depois','Só mostrar','Faíscas e efeitos','Alta','Equilibrada','Desempenho','FPS máximo','Prioridade do Guerreiro','Rival próximo · preferência até 25%','Sempre outros Guerreiros','Volume','Regras comuns: mínimo de 25 energia e recarga de 8 s. O especial usa até 45 energia.','Fila: 8 s, até 64 pessoas; 4 ações/s após retomar.','Só muda o desenho; capturas em Full HD.','Salvar configuração','Carregar configuração','Reiniciar sessão','Salvar diagnóstico','Configuração carregada','Arquivo de configuração inválido','Sem perfis nem partida atual. Preserva a calibração OBS.'],
  it:['Prestazioni','Speciali','Stesse regole per tutti','Pubblico libero','In pausa','Metti in coda','Solo mostra','Scintille ed effetti','Alta','Bilanciata','Prestazioni','FPS massimi','Priorità del Guerriero','Rivale vicino · preferenza fino al 25%','Sempre altri Guerrieri','Volume','Regole comuni: minimo 25 energia, attesa 8 s. Lo speciale usa fino a 45 energia.','Coda: 8 s, massimo 64 persone; 4 azioni/s alla ripresa.','Cambia solo il disegno; catture in Full HD.','Salva configurazione','Carica configurazione','Reimposta sessione','Salva diagnostica','Configurazione caricata','File di configurazione non valido','Esclude profili e partita attuale. Mantiene la calibrazione OBS.']
 });
+// The music slider has its own short label in each language.
+const ARENA_MUSIC_VOLUME_COPY=Object.freeze({es:'Música de fondo',en:'Background music',fr:'Musique de fond',de:'Hintergrundmusik',zh:'背景音乐',ja:'BGM',pt:'Música de fundo',it:'Musica di sottofondo'});
 function installArenaRuntimeSettings(){
     const card=document.createElement('div');card.id='arenaRuntimeCard';card.dataset.noTranslate='';card.className='bg-slate-900/75 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3';
     const select=(key,label,values)=>`<label class="flex flex-col gap-1 text-xs"><span data-runtime-copy="${label}"></span><select id="arenaRuntime_${key}" data-runtime-option="${key}">${values.map(([value,index])=>`<option value="${value}"${typeof index==='number'?` data-runtime-copy="${index}"`:''}>${typeof index==='string'?index:''}</option>`).join('')}</select></label>`;
@@ -19,10 +21,11 @@ function installArenaRuntimeSettings(){
       +select('quality',7,[['high',8],['balanced',9],['performance',10]])+select('renderFps',11,[['30','30 FPS'],['60','60 FPS']])
       +'<p class="text-[10px] text-slate-400" data-runtime-copy="18"></p>'+renderArenaClassPreferenceControls()
       +'<label class="flex flex-col gap-1 text-xs"><span><span data-runtime-copy="15"></span>: <output id="arenaRuntimeVolumeValue"></output></span><input id="arenaRuntime_masterVolume" data-runtime-option="masterVolume" type="range" min="0" max="100" step="5"></label>'
+      +'<label class="flex flex-col gap-1 text-xs"><span><span id="arenaMusicVolumeLabel"></span>: <output id="arenaRuntimeMusicValue"></output></span><input id="arenaRuntime_musicVolume" data-runtime-option="musicVolume" type="range" min="0" max="100" step="5"></label>'
       +'<div class="flex flex-wrap gap-2"><button type="button" id="arenaResetRuntime" data-runtime-copy="21"></button><button type="button" id="arenaExportDiagnostics" data-runtime-copy="22"></button></div>';
     for(const select of card.querySelectorAll('select')){select.className='min-w-0 w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-slate-200';select.style.colorScheme='dark';}
     for(const button of card.querySelectorAll('button'))button.className='rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-xs text-slate-200';
-    card.querySelector('input[type=range]').className='w-full accent-cyan-400';
+    for(const range of card.querySelectorAll('input[type=range]'))range.className='w-full accent-cyan-400';
     document.getElementById('settingsGeneralPanel').appendChild(card);
     for(const control of card.querySelectorAll('[data-runtime-option]'))control.addEventListener(control.type==='range'?'input':'change',()=>setArenaRuntimeOption(control.dataset.runtimeOption,control.value));
     card.querySelector('#arenaResetRuntime').onclick=()=>{for(const [key,value]of Object.entries(ARENA_RUNTIME_DEFAULTS))setArenaRuntimeOption(key,value);};
@@ -38,11 +41,13 @@ function refreshArenaRuntimeControls(){
     const sourceSelect=document.getElementById('arenaRuntime_specialSource');
     if(sourceSelect)for(const [index,option]of [...sourceSelect.options].entries())option.textContent=labels[index+1];
     for(const node of document.querySelectorAll('[data-runtime-copy]'))writeArenaHudText(node,words[Number(node.dataset.runtimeCopy)]);
-    const help={specialPolicy:arenaRuntime.specialPolicy==='fair'?words[16]:(ARENA_PARTICIPATION_HELP[currentLanguage]||ARENA_PARTICIPATION_HELP.es),pausePolicy:words[17],quality:words[18],renderFps:words[18],masterVolume:words[15]+' · 0–100 %',specialSource:labels[0]};
+    const help={specialPolicy:arenaRuntime.specialPolicy==='fair'?words[16]:(ARENA_PARTICIPATION_HELP[currentLanguage]||ARENA_PARTICIPATION_HELP.es),pausePolicy:words[17],quality:words[18],renderFps:words[18],masterVolume:words[15]+' · 0–100 %',musicVolume:(ARENA_MUSIC_VOLUME_COPY[currentLanguage]||ARENA_MUSIC_VOLUME_COPY.es)+' · 0–100 %',specialSource:labels[0]};
     for(const [classKey,key]of Object.entries(ArenaCore.targetingKeys))help[key]=arenaClassPolicyText(classKey);
     for(const node of document.querySelectorAll('[data-runtime-option]')){node.value=String(arenaRuntime[node.dataset.runtimeOption]);const tip=help[node.dataset.runtimeOption];if(tip)node.title=tip;else node.removeAttribute('title');}
     writeArenaHudText(document.getElementById('arenaSpecialPolicyHelp'),help.specialPolicy);
     writeArenaHudText(document.getElementById('arenaRuntimeVolumeValue'),arenaRuntime.masterVolume+' %');
+    writeArenaHudText(document.getElementById('arenaMusicVolumeLabel'),ARENA_MUSIC_VOLUME_COPY[currentLanguage]||ARENA_MUSIC_VOLUME_COPY.es);
+    writeArenaHudText(document.getElementById('arenaRuntimeMusicValue'),arenaRuntime.musicVolume+' %');
     document.documentElement.style.setProperty('--arena-hud-opacity',String(arenaRuntime.hudOpacity/100));
     const opacity=document.getElementById('hudOpacityRange');if(opacity)opacity.value=String(arenaRuntime.hudOpacity);
     writeArenaHudText(document.getElementById('hudOpacityValue'),arenaRuntime.hudOpacity+' %');
