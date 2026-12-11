@@ -231,7 +231,7 @@ await check('Stream uses its own reserved left column and contains both correctl
  assert.equal(carrier.centered,true);
  assert.ok(Math.abs(carrier.top-carrier.bottom)<4,JSON.stringify(carrier));
  assert.ok(carrier.top>10&&carrier.bottom>10);
- assert.ok(carrier.instructions.includes('TAP TAP')&&carrier.instructions.includes('!trueno'));
+ assert.ok(carrier.instructions.includes('TAP TAP')&&carrier.instructions.includes('Tu poder'));
 });
 await check('Vertical selector fits 9:21 / 9:20 / 9:19.5 / 9:16 without stretch and pink slider centers precisely',async()=>{
  const select=page.locator('#arenaObsVerticalFormat');
