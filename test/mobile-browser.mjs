@@ -66,7 +66,7 @@ try{
             return {phoneFit:frame.classList.contains('arena-phone-fit'),videoRatio:inner.width/inner.height,
                 guideVisible:getComputedStyle(guide).display!=='none',
                 guideTop:guide.getBoundingClientRect().top,viewportTop:inner.top,
-                commands:guide.textContent};
+                commands:guide.textContent,codes:[...guide.querySelectorAll('.arena-guide-commands code')].map(n=>n.textContent.trim())};
         });
         assert.equal(layout.phoneFit,false);
         assert.ok(Math.abs(layout.videoRatio-9/16)<.02,JSON.stringify(layout));
@@ -79,7 +79,7 @@ try{
         await page.locator('#arenaPortableGuideMenu').tap();
         assert.equal(await page.locator('#arenaAudienceGuide9').isVisible(),false);
         assert.match(layout.commands,/DALE TAP TAP PARA UNIRTE/i);
-        for(const command of ['!guerrero','!kame','!shinobi','!rasen','!titan','!coloso','!rayo','!trueno','!espiritu','!enred'])assert.ok(layout.commands.includes(command),command);
+        assert.deepEqual(layout.codes,['G','S','T','Z','E','P']);
     });
     await check('floating action dock and app menu fit without horizontal clipping',async()=>{
         await page.locator('#arenaMobileJump').waitFor({state:'visible'});

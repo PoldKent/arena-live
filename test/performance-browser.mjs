@@ -430,6 +430,10 @@ try {
           renderBothScreensSimultaneously();
           const original = CanvasRenderingContext2D.prototype.fillText;
           const originalDraw=CanvasRenderingContext2D.prototype.drawImage,originalCreate=document.createElement;
+          // v0.54: bodies are cached pixel-art frames. Warm every frame first so the
+          // measured render only copies images and never builds a new canvas.
+          for(const kind of ['kame','ninja','titan','trueno','esmeralda'])for(const [state,count] of [['idle',6],['run',8],['attack',8],['hurt',1]])
+            for(let frame=0;frame<count;frame++)for(const facing of [1,-1])for(const streamer of [false,true])ArenaRender.pixelFighterSprite(kind,state,frame,facing,streamer);
           const cachedLabels=fighters.map(f=>[f,...(arenaFighterLabelCache.get(f)||[])]);
           const cachedBodies=new Map(arenaFighterBodySprites);
           const labelSprites=new Set(cachedLabels.flatMap(([, ...entries])=>entries.map(e=>e?.sprite)).filter(Boolean));
@@ -440,7 +444,7 @@ try {
           fighters[0].immunityTimer=60;fighters[0].shieldTimer=60;fighters[0].shieldHP=20;
           fighters[0].hp-=17;fighters[0].energy-=5;
           let calls=0,offscreenTextCalls=0,dynamicTextCalls=0,statusCalls=0,createdCanvases=0;
-          const labelDraws=[0,0],bodyDraws=[0,0];
+          const labelDraws=[0,0],bodyDraws=[0,0],pixelDraws=[0,0];
           CanvasRenderingContext2D.prototype.fillText = function(...args) {
             calls++;
             if(this!==ctx16&&this!==ctx9)offscreenTextCalls++;
@@ -449,13 +453,14 @@ try {
           };
           CanvasRenderingContext2D.prototype.drawImage=function(...args){
             const slot=this===ctx16?0:this===ctx9?1:-1;
-            if(slot>=0){if(labelSprites.has(args[0]))labelDraws[slot]++;if(bodySprites.has(args[0]))bodyDraws[slot]++;}
+            if(slot>=0){if(labelSprites.has(args[0]))labelDraws[slot]++;if(bodySprites.has(args[0]))bodyDraws[slot]++;
+              if(args[0] instanceof HTMLCanvasElement&&args[0].width===50&&args[0].height===54)pixelDraws[slot]++;}
             return originalDraw.apply(this,args);
           };
           document.createElement=function(...args){if(String(args[0]).toLowerCase()==='canvas')createdCanvases++;return originalCreate.apply(this,args);};
           try {
             renderBothScreensSimultaneously();
-            return{calls,offscreenTextCalls,dynamicTextCalls,statusCalls,createdCanvases,labelDraws,bodyDraws,
+            return{calls,offscreenTextCalls,dynamicTextCalls,statusCalls,createdCanvases,labelDraws,bodyDraws,pixelDraws,
               labelsReused:cachedLabels.every(([f,...entries])=>entries.every((entry,i)=>arenaFighterLabelCache.get(f)?.[i]===entry)),
               bodiesReused:cachedBodies.size===arenaFighterBodySprites.size&&[...cachedBodies].every(([key,entry])=>arenaFighterBodySprites.get(key)===entry),
               players:fighters.length,usingSprites:arenaGpuSpritesEnabled,
@@ -476,15 +481,15 @@ try {
         assert.equal(result.dynamicTextCalls,40,'live floating texts must still draw on both captures');
         assert.ok(result.statusCalls>=2,'active shield and immunity symbols must remain visible');
         if(forceSprites)assert.equal(result.usingSprites,true,'forced coverage must exercise the sprite path');
+        assert.equal(result.bodyAtlas,0,'pixel-art frames replace the old round body textures');
+        assert.equal(result.pixelDraws[0],128,'every fighter body is one cached pixel-art frame on the 16:9 capture');
         if(result.usingSprites){
           assert.equal(result.cached16,128);
           assert.ok(result.cached9>0&&result.cached9<=128);
-          assert.ok(result.bodyAtlas>0&&result.bodyAtlas<=72);
           assert.equal(result.offscreenTextCalls,0,'cached labels must not rasterize glyphs again');
           assert.deepEqual(result.labelDraws,[128,result.cached9],'both captures draw the cached name/class textures');
-          assert.deepEqual(result.bodyDraws,[128,result.cached9],'both captures draw the cached body textures');
+          assert.deepEqual(result.pixelDraws,[128,result.cached9],'both captures draw the cached pixel-art bodies');
         } else {
-          assert.equal(result.bodyAtlas,0);
           assert.equal(result.cached16,0);
           assert.ok(result.calls>=128,'software path retains the direct vector text drawing');
         }
