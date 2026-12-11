@@ -1,3 +1,14 @@
+## v0.53.0 — Cada minuto activo cuenta (2026-12-11)
+
+Para que el público se quede, el juego ahora premia cada minuto en que un espectador participa. Cuenta como activo cualquier comentario, una letra o taps dentro de ese minuto. El premio sale de participar, nunca de regalos, y siempre es más pequeño que el regalo más barato.
+
+- **Rangos:** Novato, Bronce 🥉 (2 min), Plata 🥈 (5), Oro 🥇 (10) y Leyenda 👑 (20). El ícono va en la etiqueta del luchador y cada subida sale en la cinta. Los minutos se guardan en el equipo, así que el rango sigue en el próximo LIVE.
+- **Racha 🔥:** suma un minuto por cada minuto activo seguido y se ve en la etiqueta desde 🔥2. Se apaga si el espectador pasa unos dos minutos sin participar, y entonces el reloj empieza de nuevo.
+- **Premio sorpresa cada minuto:** uno al azar entre escudo (25 de vida, 6 s), poder +35 %, vida +10 % o el foco de la cámara. Fuera de combate queda guardado para el inicio de la siguiente ronda.
+- Escribir más rápido no da más: cada espectador cobra como máximo un premio por minuto.
+- El lobby lo explica en una línea. Se apaga en Ajustes › Público › «Rangos, racha y premio por minuto activo». «Reiniciar la noche» borra las rachas pero no los rangos.
+- El informe CSV suma `active_minutes_rewarded`, `rank_ups`, `surprise_rewards` y `viewers_with_streak_now`.
+
 ## v0.52.0 — Comandos de una letra (2026-12-11)
 
 En un teléfono, el "!" obliga a cambiar al teclado de símbolos. Ahora basta con escribir una sola letra, sin "!". Solo cuenta un mensaje que sea exactamente esa letra (en mayúscula o minúscula), así que la conversación normal no dispara nada. Todos los comandos con "!" siguen funcionando.
