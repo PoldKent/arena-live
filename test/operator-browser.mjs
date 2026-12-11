@@ -1085,7 +1085,7 @@ await check('LIVE engagement: gift tiers, alert strip, spotlight, camera focus, 
  assert.ok(r.spot&&r.focus);
  assert.ok(r.ticker.some(t=>t.includes('@rosa_1')&&t.includes('Rose ×5')),JSON.stringify(r.ticker));
  assert.ok(r.ticker16>=1);
- assert.match(r.reject,/Tu poder: !/);
+ assert.match(r.reject,/Tu poder: P/);
  assert.equal(r.victoryPhase,'VICTORY');assert.match(r.next,/QUÉDATE.*NUEVA RONDA/);assert.equal(r.victorySeconds,10);
  assert.equal(r.cleared,0);assert.equal(r.saved,12);
 });
