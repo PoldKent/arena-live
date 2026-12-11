@@ -1,3 +1,15 @@
+## v0.54.0 — Luchadores en pixel art (2026-12-11)
+
+Las bolitas pasan a ser luchadores de cuerpo entero en pixel art, del mismo tamaño en pantalla que antes. Cada clase evoca un género de anime y videojuego sin copiar ningún personaje.
+
+- **Cinco luchadores:** Guerrero (artista marcial de energía con gi naranja), Shinobi (ninja con bufanda roja), Titán (coloso con armadura, cuernos y visor), Rayo (criatura eléctrica) y Espíritu (héroe del bosque con espada).
+- **Animación:** reposo de 6 cuadros, carrera de 8, ataque de 8 (carga y golpe) y un cuadro de daño. Al lanzar un poder se ve la carga y al pegar, el golpe.
+- **Estilo:** luz desde arriba a la izquierda, sombras suaves, borde de luz fría y contorno selectivo, en una cuadrícula de 50×54 píxeles que se escala sin suavizado.
+- **Streamer:** su color de clase pasa a dorado y lleva una corona de píxeles.
+- Los anillos de poder, escudo y furia, los íconos y la etiqueta con nombre suben para acompañar el cuerpo más alto. La caja de golpe y la física no cambian.
+- Los retratos de las clases en el móvil usan los mismos luchadores.
+- Los cuadros se dibujan una vez y se guardan en memoria (máximo 720), así que el costo por fotograma es una copia de imagen.
+
 ## v0.53.0 — Cada minuto activo cuenta (2026-12-11)
 
 Para que el público se quede, el juego ahora premia cada minuto en que un espectador participa. Cuenta como activo cualquier comentario, una letra o taps dentro de ese minuto. El premio sale de participar, nunca de regalos, y siempre es más pequeño que el regalo más barato.

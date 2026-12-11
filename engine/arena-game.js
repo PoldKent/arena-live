@@ -5126,6 +5126,24 @@
             return entry;
         }
 
+        // v0.54 pixel-art fighters: pick the cached animation frame for the moment.
+        function getArenaFighterPixelPose(f, animationTime) {
+            if (f.hurtTimer > 0) return {state:'hurt', frame:0};
+            if (f.castingSkill) {
+                const charge = 1 - f.castingSkill.timer / Math.max(1, f.castingSkill.maxTimer);
+                return {state:'attack', frame:Math.max(0, Math.min(2, Math.floor(charge * 3)))};
+            }
+            if (f.attackAnimTimer > 0)
+                return {state:'attack', frame:Math.max(3, Math.min(7, 3 + Math.floor((1 - f.attackAnimTimer / 8) * 5)))};
+            const presenting = gameState === 'LOBBY' || gameState === 'VICTORY';
+            const moving = !presenting && (Math.abs(f.vx || 0) > 0.5 || (activeMode === 'iso' && Math.abs(f.vy || 0) > 0.5));
+            if (moving) {
+                const tau = Math.PI * 2, cycle = (((f.walkCycle || 0) % tau) + tau) % tau;
+                return {state:'run', frame:Math.floor(cycle / tau * 8) % 8};
+            }
+            return {state:'idle', frame:Math.floor(animationTime / 170 + (f.walkCycle || 0) * 3) % 6};
+        }
+
         function drawFighterOnCtx(targetCtx, f, animationTime = Date.now()) {
             targetCtx.save();
             if (activeMode === 'iso' && f.fallDrop > 0) {
@@ -5138,6 +5156,9 @@
             const drawX = f.x;
             const drawY = f.y - Math.max(0, f.z || 0) + (f.fallDrop || 0);
             const r = f.radius;
+            // The pixel body stands on the hitbox floor and reaches about two radii
+            // above its centre; rings and labels follow the visible body.
+            const bodyY = drawY - r * 0.46;
             if (f.fallDrop > 0) targetCtx.globalAlpha = Math.max(0.18, 1 - f.fallDrop / 140);
 
             if (gameState === 'LOBBY') {
@@ -5163,21 +5184,25 @@
                 targetCtx.strokeStyle = '#ffbe0b';
                 targetCtx.lineWidth = 3.5;
                 targetCtx.beginPath();
-                targetCtx.arc(drawX, drawY, r * (2.2 - chargePct * 0.8), 0, Math.PI * 2);
+                targetCtx.arc(drawX, bodyY, r * (2.2 - chargePct * 0.8), 0, Math.PI * 2);
                 targetCtx.stroke();
             }
 
             if (f.berserkTimer > 0) {
-                const auraGrad = targetCtx.createRadialGradient(drawX, drawY, r * 0.3, drawX, drawY, r * 2.1);
+                const auraGrad = targetCtx.createRadialGradient(drawX, bodyY, r * 0.3, drawX, bodyY, r * 2.1);
                 auraGrad.addColorStop(0, 'rgba(255, 190, 11, 0.55)');
                 auraGrad.addColorStop(0.6, 'rgba(244, 63, 94, 0.35)');
                 auraGrad.addColorStop(1, 'rgba(244, 63, 94, 0)');
                 targetCtx.fillStyle = auraGrad;
                 targetCtx.beginPath();
-                targetCtx.arc(drawX, drawY, r * 2.1, 0, Math.PI * 2);
+                targetCtx.arc(drawX, bodyY, r * 2.1, 0, Math.PI * 2);
                 targetCtx.fill();
             }
 
+            const pixelPose = getArenaFighterPixelPose(f, animationTime);
+            const pixelDrawn = ArenaRender.drawPixelFighter && ArenaRender.drawPixelFighter(targetCtx, {x:drawX, y:drawY + r, r,
+                archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing:f.facing, streamer:f.isStreamer});
+            if (!pixelDrawn) {
             const tailWave = Math.sin(animationTime * 0.01 + f.walkCycle) * 4.5;
             targetCtx.strokeStyle = f.headband;
             targetCtx.lineWidth = 4;
@@ -5204,6 +5229,7 @@
                 ArenaRender.drawFighterArt(targetCtx, {r, archetype:f.archetypeKey, color:f.color, headband:f.headband, facing:f.facing, hurt:f.hurtTimer > 0, streamer:f.isStreamer, lite:fighters.length > 64 ? 'min' : fighters.length > 24 ? 'crowd' : true});
                 targetCtx.restore();
             }
+            }
 
             if (f.attackAnimTimer > 0) {
                 targetCtx.strokeStyle = f.berserkTimer > 0 ? '#ffbe0b' : '#ffffff';
@@ -5214,7 +5240,7 @@
                     :diagonalAim===null?null:(f.facing===1?diagonalAim:Math.PI-diagonalAim);
                 const startAngle=aimAngle===null?(f.facing===1?-.9:Math.PI-.9):aimAngle-.9;
                 const endAngle=aimAngle===null?(f.facing===1?.9:Math.PI+.9):aimAngle+.9;
-                targetCtx.arc(drawX+(aimAngle===null?f.facing*8:0),drawY,r*1.65,startAngle,endAngle);
+                targetCtx.arc(drawX+(aimAngle===null?f.facing*8:0),bodyY,r*1.65,startAngle,endAngle);
                 targetCtx.stroke();
             }
 
@@ -5224,7 +5250,7 @@
                 targetCtx.fillStyle = 'rgba(56, 189, 248, 0.11)';
                 targetCtx.lineWidth = 3;
                 targetCtx.beginPath();
-                targetCtx.arc(drawX, drawY, r * 1.6, 0, Math.PI * 2);
+                targetCtx.arc(drawX, bodyY, r * 1.6, 0, Math.PI * 2);
                 targetCtx.fill();
                 targetCtx.stroke();
                 targetCtx.restore();
@@ -5234,11 +5260,14 @@
                 targetCtx.fillStyle = 'rgba(250, 204, 21, 0.16)';
                 targetCtx.lineWidth = 2.5;
                 targetCtx.beginPath();
-                targetCtx.arc(drawX, drawY, r * 1.45, 0, Math.PI * 2);
+                targetCtx.arc(drawX, bodyY, r * 1.45, 0, Math.PI * 2);
                 targetCtx.fill();
                 targetCtx.stroke();
             }
 
+            // Labels, icons and bars keep the old clearance above the top of the
+            // drawn body: the pixel fighter's head or, as a fallback, the ball.
+            const headTop = pixelDrawn ? drawY + r - ArenaRender.pixelFighterHeadroom(f.archetypeKey, r) : drawY - r;
             if (gameState === 'COMBAT') {
                 // Three families: 🗡 class skills (charge halo), ● event boosts, ◈ passive states.
                 // Individual icons make every active non-visual modifier discoverable.
@@ -5249,7 +5278,7 @@
                     targetCtx.textBaseline = 'middle';
                     const width = statusIcons.length * 14;
                     statusIcons.forEach((icon, i) => targetCtx.fillText(icon,
-                        drawX + (i + 0.5) * 14 - width / 2, drawY - r - 47));
+                        drawX + (i + 0.5) * 14 - width / 2, headTop - 47));
                 }
             }
             const portraitLabel = targetCtx === ctx9;
@@ -5260,7 +5289,7 @@
             const classFont = portraitLabel
                 ? (packedFighterCount <= 8 ? 9 : packedFighterCount <= 32 ? 8 : 7)
                 : (packedFighterCount <= 8 ? 8 : 7);
-            const plateY = drawY - r - (portraitLabel ? 24 : 22);
+            const plateY = headTop - (portraitLabel ? 24 : 22);
             if(shouldShowFighterLabel(f))drawFighterLabel(targetCtx, f, drawX, plateY, nameFont, classFont, packedFighterCount);
 
             if (gameState !== 'LOBBY' && (shouldShowFighterHpBar(f) || shouldShowFighterEnergyBar(f))) {
@@ -7152,7 +7181,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.53';
+        const ARENA_RELEASE_VERSION = '0.54';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -9297,7 +9326,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.53.0',
+            version: '0.54.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

@@ -137,7 +137,9 @@ function arenaPortableDrawClassPortraits(){
         const key=canvas.closest('[data-portable-class]').dataset.portableClass,a=ARCHETYPES.find(item=>item.key===key);
         const ctx=canvas.getContext('2d');if(!ctx||!a)return;
         ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.translate(canvas.width/2,canvas.height*0.58);ctx.scale(1.75,1.75);
-        ArenaRender.drawFighterArt(ctx,{r:17.5,archetype:a.key,color:a.color,secondary:a.secondary,headband:a.headband,facing:1});
+        // v0.54: the class cards show the same pixel-art fighter as the arena.
+        if(!(ArenaRender.drawPixelFighter&&ArenaRender.drawPixelFighter(ctx,{x:0,y:17.5,r:17.5,archetype:a.key,state:'idle',frame:0,facing:1})))
+            ArenaRender.drawFighterArt(ctx,{r:17.5,archetype:a.key,color:a.color,secondary:a.secondary,headband:a.headband,facing:1});
         ctx.restore();
     });
 }
