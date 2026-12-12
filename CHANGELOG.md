@@ -1,3 +1,18 @@
+## v0.67.0 — Tus ajustes como inicio y 12 luchadores (2026-12-12)
+
+Los ajustes que eligió Pablo son ahora los de inicio en Hacer stream, Jugar ahora y el Modo espectador. Todo se puede seguir cambiando. No se agregan funciones.
+
+- **Bots:** Auto-Audiencia encendida, ataque automático, ritmo de bots Lento 0.5× y fuerza del público Máximo 3×.
+- **Partida:** Entrada libre, cuenta atrás automática, velocidad de la pelea 0.5× Muy lento, máximo 128 jugadores y todas las clases.
+- **Reglas:** poderes permitidos, 360 de vida, daño, empuje y recarga 1×, movimiento 0.5×. Los especiales los lanzan solo los comandos y los controles, con las mismas reglas para todos.
+- **Clases:** cada clase busca a la que vence cuando la tiene cerca (Ventaja cerca · +25 %).
+- **Info en pantalla:** todo visible, también los números de daño y el texto de los poderes; opacidad 85 % y vibración de cámara 25 %.
+- **Rendimiento:** chispas y efectos en Rendimiento, a 60 FPS.
+- **Reglas de fábrica y Volver a lo normal:** vuelven a estos mismos valores.
+- **12 luchadores:** cada ronda empieza con 12; los bots completan lo que falta. En Jugar ahora la opción de 9 pasa a 12 y es la de inicio.
+- **Ajustes ya guardados:** al abrir esta versión por primera vez, cada navegador pasa una vez a estos ajustes. El volumen, el idioma, los paneles y los puntajes de la noche no cambian.
+- **Tarjeta del lobby en 9:16:** empieza debajo del cuadro de la ronda y ya no lo tapa.
+
 ## v0.66.0 — Sombras, focos e íconos de eventos en pixel (2026-12-12)
 
 Los círculos lisos y los íconos que no iban con el estilo del juego se cambian por dibujos en pixel. No se agregan funciones.

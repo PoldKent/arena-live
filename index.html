@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v0.66 — TikTok LIVE</title>
+    <title>Arena Live v0.67 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=0.66">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=0.67">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
@@ -1658,6 +1658,9 @@ html.arena-mobile-offline body #touchJoystick.is-active .touch-joystick-ring{box
 #viewport16x9 .arena-victory-actions{padding-top:7px}
 /* One gold frame for every card, in the stream and in the phone's Modo espectador. */
 .arena-onboarding-card,#viewport9x16 .arena-onboarding-card{outline-color:var(--px-gold);border-color:var(--px-ink)}
+/* v0.67 · Hacer stream 9:16: the lobby card starts under the round box, so it never covers it. */
+html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding{top:35.5%;bottom:7.5%}
+html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:clamp(min(13px,4.3cqw),3.8cqw,19px);gap:4px;padding:9px 9px}
 </style>
 
 
@@ -2534,18 +2537,18 @@ html.arena-mobile-offline body #touchJoystick.is-active .touch-joystick-ring{box
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.66 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.67 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=0.66"></script>
-    <script src="engine/arena-render.js?v=0.66"></script>
-    <script src="engine/arena-audio.js?v=0.66"></script>
-    <script src="engine/arena-settings.js?v=0.66"></script>
-    <script src="engine/arena-balance-evidence.js?v=0.66"></script>
-    <script src="engine/arena-game.js?v=0.66"></script>
+    <script src="engine/arena-core.js?v=0.67"></script>
+    <script src="engine/arena-render.js?v=0.67"></script>
+    <script src="engine/arena-audio.js?v=0.67"></script>
+    <script src="engine/arena-settings.js?v=0.67"></script>
+    <script src="engine/arena-balance-evidence.js?v=0.67"></script>
+    <script src="engine/arena-game.js?v=0.67"></script>
 </body>
 </html>
 

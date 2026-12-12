@@ -31,13 +31,13 @@ test('each class preference matches a sorted-distance oracle through 128 fighter
   assert.deepEqual(roster.map(f=>f.id),Array.from({length:count},(_,id)=>id));
  }
 });
-test('old Warrior settings migrate and all other classes keep their previous defaults',()=>{
- const runtime=core.normalizeRuntime({warriorTargeting:'always'});assert.equal(runtime.warriorTargeting,'always');assert.equal(runtime.shinobiTargeting,'local');
- for(const key of ['titanTargeting','lightningTargeting','spiritTargeting'])assert.equal(runtime[key],'nearest');
- assert.equal(core.combatTargetPolicy('kame',runtime).absolute,true);assert.equal(core.combatTargetPolicy('ninja',runtime).distanceFactor,13225);
+test('a saved Warrior choice stays and every other class starts at Ventaja cerca (v0.67)',()=>{
+ const runtime=core.normalizeRuntime({warriorTargeting:'always'});assert.equal(runtime.warriorTargeting,'always');assert.equal(runtime.shinobiTargeting,'prey');
+ for(const key of ['titanTargeting','lightningTargeting','spiritTargeting'])assert.equal(runtime[key],'prey');
+ assert.equal(core.combatTargetPolicy('kame',runtime).absolute,true);assert.equal(core.combatTargetPolicy('ninja',runtime).kind,'prey');
 });
 test('class options reject foreign policies and preserve a disabled training adaptation preference',()=>{
  const result=core.normalizeRuntime({titanTargeting:'always',shinobiTargeting:'same',spiritTargeting:'prey',testAdaptClass:false,foreign:'ignored'});
- assert.equal(result.titanTargeting,'nearest');assert.equal(result.shinobiTargeting,'local');assert.equal(result.spiritTargeting,'prey');assert.equal(result.testAdaptClass,false);assert.equal(Object.hasOwn(result,'foreign'),false);
+ assert.equal(result.titanTargeting,'prey');assert.equal(result.shinobiTargeting,'prey');assert.equal(result.spiritTargeting,'prey');assert.equal(result.testAdaptClass,false);assert.equal(Object.hasOwn(result,'foreign'),false);
  for(const key of ['unknown','__proto__','constructor',null])assert.equal(core.combatTargetPolicy(key,{}).kind,'nearest');
 });

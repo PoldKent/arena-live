@@ -51,7 +51,7 @@ try{
         assert.equal(await page.locator('#arenaPortableNotice').isVisible(),false);
         assert.equal(await page.locator('#arenaPortableModeOptions').isVisible(),false);
         assert.equal(await page.locator('[data-portable-skin]').count(),4);
-        assert.match(await page.locator('[data-portable-count="9"]').innerText(),/Batalla/);
+        assert.match(await page.locator('[data-portable-count="12"]').innerText(),/Batalla/);
         await page.locator('[data-portable-skin="2"]').tap();
         assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().skin),2);
         await page.locator('[data-portable-skin="0"]').tap();
@@ -77,7 +77,7 @@ try{
     });
     await check('opens a single downloaded HTML offline with a touch-friendly quick setup',async()=>{
         await assert.doesNotReject(()=>page.waitForSelector('#arenaPortableSetup:not([hidden])'));
-        assert.equal(await page.locator('#arenaPortableCount').inputValue(),'32');
+        assert.equal(await page.locator('#arenaPortableCount').inputValue(),'12');
         assert.equal(await page.locator('#arenaPortableResolution').inputValue(),'720');
         assert.equal(await page.locator('#arenaPortableFps').inputValue(),'30');
         assert.equal(await page.evaluate(()=>ArenaLive.getState().paused),true);

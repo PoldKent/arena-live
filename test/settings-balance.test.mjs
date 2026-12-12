@@ -42,8 +42,9 @@ test('explicit power kind supports translated labels and display preferences per
  const {e,saved}=display();e.setCombatDisplayOption('powerText',true);
  e.spawnFloatingText(1,1,'🌿 藤蔓','#00ff00',18,'power');assert.equal(e.floatingTexts[0].kind,'power');assert.ok(e.floatingTexts[0].text.includes('藤蔓'));
  e.showPowerText=false;e.loadCombatDisplayOptions();assert.equal(e.showPowerText,true);
- saved.set('test-display','{"numbers":"true","powerText":1}');e.loadCombatDisplayOptions();assert.equal(e.showPowerText,false);assert.equal(e.showCombatNumbers,false);
- saved.set('test-display','{bad');e.loadCombatDisplayOptions();assert.equal(e.showCombatNumbers,false);
+ saved.set('test-display','{"numbers":"true","powerText":1}');e.loadCombatDisplayOptions();assert.equal(e.showPowerText,true);assert.equal(e.showCombatNumbers,true);
+ saved.set('test-display','{"numbers":false,"powerText":false}');e.loadCombatDisplayOptions();assert.equal(e.showPowerText,false);assert.equal(e.showCombatNumbers,false);
+ saved.set('test-display','{bad');e.loadCombatDisplayOptions();assert.equal(e.showCombatNumbers,true);
  // v0.66: the event and status icons are opt-in, saved with the other display choices.
  saved.delete('test-display');e.loadCombatDisplayOptions();assert.equal(e.showEventIcons,false);assert.equal(e.showStatusIcons,false);
  e.setCombatDisplayOption('eventIcons',true);e.setCombatDisplayOption('statusIcons',true);assert.deepEqual([JSON.parse(saved.get('test-display')).eventIcons,JSON.parse(saved.get('test-display')).statusIcons],[true,true]);

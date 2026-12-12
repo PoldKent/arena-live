@@ -50,7 +50,7 @@
     });
     function targetingMode(classKey,runtime={}){
         const options=Object.hasOwn(targetingOptions,classKey)?targetingOptions[classKey]:null;if(!options)return 'nearest';
-        const value=runtime?.[targetingKeys[classKey]];return options.includes(value)?value:options[0];
+        const value=runtime?.[targetingKeys[classKey]];return options.includes(value)?value:'prey';
     }
     function combatTargetPolicy(classKey,runtime={}){
         const mode=targetingMode(classKey,runtime);
@@ -60,8 +60,8 @@
     }
     function normalizeRuntime(value={}) {
         const v=value&&typeof value==='object'?value:{};
-        return {specialSource:['both','commands','none'].includes(v.specialSource)?v.specialSource:'both',specialPolicy:v.specialPolicy==='audience'?'audience':'fair',pausePolicy:v.pausePolicy==='show'?'show':'queue',
-            renderFps:Number(v.renderFps)===30?30:60,quality:['high','balanced','performance'].includes(v.quality)?v.quality:'balanced',
+        return {specialSource:['both','commands','none'].includes(v.specialSource)?v.specialSource:'commands',specialPolicy:v.specialPolicy==='audience'?'audience':'fair',pausePolicy:v.pausePolicy==='show'?'show':'queue',
+            renderFps:Number(v.renderFps)===30?30:60,quality:['high','balanced','performance'].includes(v.quality)?v.quality:'performance',
             ...Object.fromEntries(Object.entries(targetingKeys).map(([classKey,key])=>[key,targetingMode(classKey,v)])),testAdaptClass:v.testAdaptClass!==false,masterVolume:Number.isFinite(Number(v.masterVolume))?Math.round(Math.min(100,Math.max(0,Number(v.masterVolume)))/5)*5:70,
             musicVolume:Number.isFinite(Number(v.musicVolume))?Math.round(Math.min(100,Math.max(0,Number(v.musicVolume)))/5)*5:60,
             hudOpacity:Number.isFinite(Number(v.hudOpacity))?Math.round(Math.min(100,Math.max(35,Number(v.hudOpacity)))):85};

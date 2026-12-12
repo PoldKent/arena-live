@@ -1485,6 +1485,24 @@
         function arenaVisualRandom(){return arenaVisualRandomSource.next();}
         function setArenaRandomSeed(seed){if(!Number.isSafeInteger(seed)||seed<0||seed>4294967295)return false;arenaCombatRandom.reset(seed);arenaVisualRandomSource.reset(seed^0x9e3779b9);return true;}
         const ARENA_RUNTIME_KEY='arenaLiveRuntimeV1';
+        // v0.67: once per browser, the settings Pablo chose as the start (rules, specials, class targets,
+        // on-screen info, graphics, fighters on the phone) replace older saved choices. Volume, language,
+        // layouts and the night's scores stay. Anything changed after this is kept as usual.
+        (function migrateArenaStartDefaults(){
+            const FLAG='arenaLiveStartDefaultsV067';
+            try{
+                if(localStorage.getItem(FLAG))return;
+                const runtime=JSON.parse(localStorage.getItem(ARENA_RUNTIME_KEY)||'null');
+                if(runtime&&typeof runtime==='object'){
+                    for(const key of ['specialSource','specialPolicy','quality','renderFps','hudOpacity','warriorTargeting','shinobiTargeting','titanTargeting','lightningTargeting','spiritTargeting'])delete runtime[key];
+                    localStorage.setItem(ARENA_RUNTIME_KEY,JSON.stringify(runtime));
+                }
+                for(const key of ['arenaLiveCombatRulesV04','arenaLiveCombatDisplayV1','arenaLiveCameraV1','arenaLiveRejoinModeV1'])localStorage.removeItem(key);
+                const portable=JSON.parse(localStorage.getItem('arenaLivePortableV1')||'null');
+                if(portable&&typeof portable==='object'){portable.count=12;localStorage.setItem('arenaLivePortableV1',JSON.stringify(portable));}
+                localStorage.setItem(FLAG,'1');
+            }catch(_){/* Blocked storage simply starts from the defaults. */}
+        })();
         const ARENA_RUNTIME_DEFAULTS=Object.freeze(ArenaCore.normalizeRuntime());
         let arenaRuntime={...ARENA_RUNTIME_DEFAULTS};
         function setArenaRuntimeOption(key,value,remember=true){
@@ -1537,15 +1555,17 @@
         let rejoinRuleMode = 'free'; // Default: free-to-join; alternatives are '3_lives' and 'timed'.
         let MAX_OPPORTUNITIES = 1; // Smash-style lives are separate from HP; the default is one life.
         let totalParticipants = 0; // Actual number of registered fighter bodies, capped at 128.
-        let gamePace = 0.75;       // Tactical default; the 0.5x option remains available.
+        // v0.67: Pablo's settings are the starting point in every mode; all of them can still be changed.
+        const ARENA_START_DEFAULTS = Object.freeze({gamePace:0.5, autoChat:true, autoAudienceRate:0.5, socialBoost:3, fighters:12});
+        let gamePace = ARENA_START_DEFAULTS.gamePace;
         let slowMoFactor = 1.0;    // Drops to 0.22 during final K.O. sequence
         let koSequenceActive = false;
 
         let streamerManualControl = true; // Default: protagonist is controlled manually
-        let autoChatEnabled = false; // Opt-in: synthetic chat/commands only, never paid/social boosts.
-        let autoAudienceRate = 1;       // 0.5x, 1x, 2x, or 4x simulator cadence.
+        let autoChatEnabled = ARENA_START_DEFAULTS.autoChat; // Synthetic chat/commands only, never paid/social boosts.
+        let autoAudienceRate = ARENA_START_DEFAULTS.autoAudienceRate; // 0.5x, 1x, 2x, or 4x simulator cadence.
         let lastAutoAudienceAt = 0;
-        let socialBoostMultiplier = 1;   // Scales crowd-generated energy and temporary effects.
+        let socialBoostMultiplier = ARENA_START_DEFAULTS.socialBoost; // Scales crowd-generated energy and temporary effects.
         let chatRetention = 40;         // Number of messages kept in the native scroll area.
         // Client-side demo guardrails only. Production integrations must repeat these checks server-side.
         const CHAT_RATE_WINDOW_MS = 5000;
@@ -1747,7 +1767,8 @@
         function resetArenaCombatRules(){
             const previous=arenaCombatRules;arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};
             try{localStorage.removeItem(ARENA_COMBAT_RULES_KEY);}catch(_){}
-            setGamePace(0.75);
+            setGamePace(ARENA_START_DEFAULTS.gamePace);
+            for(const key of ['specialSource','specialPolicy'])setArenaRuntimeOption(key,ARENA_RUNTIME_DEFAULTS[key]);
             applyArenaCombatRuleEffects(previous);
         }
         const ARENA_COMBAT_RULE_COPY = Object.freeze({
@@ -1791,8 +1812,8 @@
         let floatingTexts = [];
         // v0.56 · Drawn effects that replace the on-stage emoji (engine/arena-render.js).
         const arenaFx = [];
-        let showCombatNumbers = false;
-        let showPowerText = false;
+        let showCombatNumbers = true;
+        let showPowerText = true;
         // v0.66: events and boosts show drawn effects; their old icons are optional.
         let showEventIcons = false;
         let showStatusIcons = false;
@@ -1884,8 +1905,8 @@
             let saved;
             try { saved = JSON.parse(localStorage.getItem(ARENA_COMBAT_DISPLAY_KEY) || 'null'); } catch (_) {}
             const legacyShowBots=saved?.tiktokNamesOnly !== true;
-            setCombatDisplayOption('numbers', saved?.numbers === true, false);
-            setCombatDisplayOption('powerText', saved?.powerText === true, false);
+            setCombatDisplayOption('numbers', typeof saved?.numbers === 'boolean' ? saved.numbers : true, false);
+            setCombatDisplayOption('powerText', typeof saved?.powerText === 'boolean' ? saved.powerText : true, false);
             setCombatDisplayOption('eventIcons', saved?.eventIcons === true, false);
             setCombatDisplayOption('statusIcons', saved?.statusIcons === true, false);
             setCombatDisplayOption('names', saved?.names !== false, false);
@@ -2991,6 +3012,14 @@
                 if (fighters.filter(f => !f.eliminated).length >= 2) break;
                 const exists = fighters.some(f => f.platformKey === seed.platformKey && f.name.toLocaleLowerCase() === seed.name.toLocaleLowerCase());
                 if (!exists) addOrBoostFighter(seed.name, seed.platformKey, false, seed.classKey, true);
+            }
+            // v0.67: every round starts with 12 fighters; the bots fill whatever the audience has not.
+            const target = Math.min(getArenaPlayerLimit(), ARENA_START_DEFAULTS.fighters);
+            const platforms = ['tiktok', 'twitch', 'youtube', 'kick', 'facebook'];
+            for (const [index, bot] of BOT_ROSTER.entries()) {
+                if (fighters.length >= target) break;
+                const taken = fighters.some(f => f.name.toLocaleLowerCase() === bot.name.toLocaleLowerCase());
+                if (!taken) addOrBoostFighter(bot.name, platforms[index % platforms.length], false, bot.classKey, true);
             }
         }
 
@@ -7041,7 +7070,9 @@
             loadArenaCameraSettings();
             loadCombatDisplayOptions();
             setLanguage(preferredLanguage);
-            toggleAutoChat(false);
+            setAutoAudienceRate(ARENA_START_DEFAULTS.autoAudienceRate);
+            setSocialBoostMultiplier(ARENA_START_DEFAULTS.socialBoost);
+            toggleAutoChat(ARENA_START_DEFAULTS.autoChat);
             installTouchControls();
             installArenaFullscreenControls();
             installArenaDualOperatorControls();
@@ -7268,7 +7299,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.66';
+        const ARENA_RELEASE_VERSION = '0.67';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -9463,7 +9494,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.66.0',
+            version: '0.67.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
