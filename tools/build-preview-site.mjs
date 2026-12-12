@@ -21,19 +21,20 @@ function routerHtml(){
 <title>Arena Live · Pre-release ${escapeHtml(version)}</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,Arial,sans-serif}*{box-sizing:border-box}
-body{margin:0;min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at 50% -15%,#174f61 0,transparent 60%),#07131f;color:#edfaff;padding:22px}
-main{width:min(100%,530px);padding:clamp(24px,5vw,44px);border:1px solid #3c6875;border-radius:24px;background:#102237;box-shadow:0 28px 85px #0008;text-align:center}
-.tag{display:inline-block;padding:6px 13px;border:1px solid #37aeb8;border-radius:99px;color:#8fe7ec;font-size:12px;font-weight:800;letter-spacing:.08em}
-h1{font-size:clamp(30px,7vw,46px);margin:18px 0 8px}p{line-height:1.55;color:#b9d0db}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#16141e;color:#efe6d2;padding:22px}
+main{width:min(100%,530px);padding:clamp(24px,5vw,44px);border:3px solid #0d0b12;background:#1d1a27;box-shadow:0 6px 0 #0d0b12;text-align:center}
+.tag{display:inline-block;padding:5px 11px;border:2px solid #e8b04a;color:#e8b04a;font-size:12px;font-weight:800;letter-spacing:.08em}
+h1{font-size:clamp(30px,7vw,46px);margin:18px 0 8px;color:#ffd98a;text-shadow:0 4px 0 #0d0b12}p{line-height:1.55;color:#b3a991}
 nav{display:grid;gap:12px;margin-top:23px}
-a{display:block;padding:15px 18px;border-radius:14px;border:1px solid #5c98a7;background:#183e55;color:#efffff;text-decoration:none;font-weight:750}
-a.primary{background:#0d7d84;border-color:#42d3d1}
-small{display:block;margin-top:22px;line-height:1.5;color:#91b8c7}
+a{display:block;padding:14px 18px;border:3px solid #0d0b12;background:#2f2b3d;color:#efe6d2;text-decoration:none;font-weight:750;box-shadow:0 4px 0 #0d0b12}
+a small{display:block;margin-top:4px;font-weight:500;color:#b3a991}
+a.primary{background:#e2603a;color:#fff4d6}a.primary small{color:#fff4d6}
+footer{display:block;margin-top:22px;font-size:13px;line-height:1.5;color:#b3a991}
 </style></head><body><main><span class="tag">PRE-RELEASE · ${escapeHtml(version)}</span><h1>ARENA LIVE</h1>
 <p id="routing">Detectando tu dispositivo para abrir la versión compatible…</p>
-<nav><a class="primary" href="./mobile.html">📱 Abrir Arena Live Mobile</a>
-<a href="./desktop/">🖥️ Abrir Arena Live para escritorio</a></nav>
-<small>Beta de navegador. La integración real con TikTok LIVE y OBS requiere el servidor local de escritorio. La versión móvil funciona sin puente LIVE.</small>
+<nav><a class="primary" href="./mobile.html">📱 Jugar ahora<small>En el celular: un juego directo, sin LIVE.</small></a>
+<a href="./desktop/">🖥️ Hacer stream<small>En la PC: la cabina para tu LIVE con capturas para OBS.</small></a></nav>
+<footer>En la PC, jugar es hacer stream. TikTok LIVE y OBS necesitan el servidor local de escritorio.</footer>
 </main><script>
 (function(){
   const params=new URLSearchParams(location.search);
@@ -45,7 +46,7 @@ small{display:block;margin-top:22px;line-height:1.5;color:#91b8c7}
       (navigator.maxTouchPoints>1&&matchMedia('(pointer: coarse)').matches&&innerWidth<=820)
   ));
   const target=mobile?'./mobile.html':'./desktop/';
-  document.getElementById('routing').textContent='Abriendo '+(mobile?'Arena Live Mobile':'Arena Live para escritorio')+'…';
+  document.getElementById('routing').textContent='Abriendo '+(mobile?'Jugar ahora':'la cabina para hacer stream')+'…';
   location.replace(new URL(target,location.href).href);
 })();
 </script></body></html>`;
@@ -71,10 +72,10 @@ for(const asset of desktopAssets){
 desktop=desktop.replace('</head>',`<meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="arena-preview" content="pre-release">
 <style id="arena-preview-banner-css">
-#arena-preview-banner{position:fixed;bottom:6px;right:8px;z-index:10000;max-width:94vw;padding:7px 12px;border-radius:9px;background:#0a2439e8;border:1px solid #3e8991;color:#cceff5;font:600 11px/1.4 system-ui;box-shadow:0 3px 15px #0006}
-#arena-preview-banner a{color:#8cf2df;margin-left:10px}
+#arena-preview-banner{position:fixed;bottom:6px;right:8px;z-index:10000;max-width:94vw;padding:7px 12px;border:2px solid #0d0b12;background:#1d1a27;color:#b3a991;font:600 11px/1.4 system-ui;box-shadow:0 3px 0 #0d0b12}
+#arena-preview-banner a{color:#ffd98a;margin-left:10px}
 </style></head>`);
-desktop=desktop.replace('</body>',`<aside id="arena-preview-banner" role="note">PRE-RELEASE web · TikTok LIVE necesita el servidor local <a href="../?mode=mobile">Versión móvil</a></aside></body>`);
+desktop=desktop.replace('</body>',`<aside id="arena-preview-banner" role="note">PRE-RELEASE web · TikTok LIVE necesita el servidor local <a href="../?mode=mobile">Ver Jugar ahora del celular</a></aside></body>`);
 await writeFile(resolve(out,'desktop/index.html'),desktop);
 await writeFile(resolve(out,'index.html'),routerHtml());
 await writeFile(resolve(out,'.nojekyll'),'');

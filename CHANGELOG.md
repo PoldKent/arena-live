@@ -1,3 +1,11 @@
+## v0.61.1 — En la PC se hace stream, en el celular se juega ahora (2026-12-12)
+
+Las entradas siguen una sola idea: en la PC, jugar es hacer stream desde la cabina; en el celular, es Jugar ahora, un juego directo.
+
+- **Pantalla de inicio del celular:** el botón principal dice JUGAR AHORA. Si el juego del celular se abre en una PC desde la web, aparece debajo el botón Hacer stream en la PC, que lleva a la cabina; en el celular y en el archivo sin conexión no aparece.
+- **Página de entrada de la web:** los dos botones dicen Jugar ahora (celular) y Hacer stream (PC), con una línea que explica cada uno, en la estética de pixel.
+- **Cabina de escritorio en la web:** el aviso de abajo lleva a Ver Jugar ahora del celular, en colores planos.
+
 ## v0.61.0 — Menús, Modo espectador y capturas en pixel (2026-12-12)
 
 El menú del celular, el Modo espectador, la cabina y lo que se ve en las capturas de OBS pasan a la misma estética de pixel: colores planos de piedra, oro y fuego, esquinas cuadradas y sombras duras, sin degradados ni brillos. Las medidas, la calibración de OBS y los controles no cambian.

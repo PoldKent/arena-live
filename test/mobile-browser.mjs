@@ -30,6 +30,8 @@ try{
         assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('arena-mobile-game')),true);
         assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().streamerTools),false);
         for(const id of ['arenaGamePlay','arenaGameFighters','arenaGameOptionsBtn'])assert.equal(await page.locator('#'+id).isVisible(),true,id);
+        assert.match(await page.locator('#arenaGamePlay').textContent(),/JUGAR AHORA/);
+        assert.equal(await page.locator('#arenaGameStream').isVisible(),false,'the offline phone file never offers streaming');
         for(const id of ['arenaMobileModeShortcut','arenaMobileTestsShortcut','arenaMobileMatchShortcut','arenaMobileProtaShortcut','arenaMobileMoreBtn'])assert.equal(await page.locator('#'+id).isVisible(),false,id);
         assert.equal(await page.evaluate(()=>{const c=document.getElementById('arenaGameTitleArt');return c.width>100&&c.height>100;}),true);
         const firstClass=await page.evaluate(()=>ArenaPortable.getProfile().classKey);

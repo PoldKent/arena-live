@@ -688,7 +688,7 @@ html.arena-mobile-game.arena-mobile-offline #arenaMobileFloating :is(#arenaMobil
 .arena-game-btn:active{transform:translateY(3px);box-shadow:inset 0 2px 0 #ffffff18,0 1px 0 var(--g-ink)}
 .arena-game-btn:focus-visible,.arena-game-seg button:focus-visible{outline:3px solid var(--g-gold-lit);outline-offset:2px}
 .arena-game-btn.is-go{background:var(--g-ember);color:#fff4d6;font-size:34px;-webkit-text-stroke:1px var(--g-ink);paint-order:stroke fill}
-.arena-game-btn.is-quiet{background:#1f1c29;color:#cfc5ad}
+.arena-game-btn.is-quiet{background:#1f1c29;color:#cfc5ad}a.arena-game-btn{box-sizing:border-box;text-align:center;text-decoration:none}.arena-game-btn[hidden]{display:none}
 .arena-game-sheet{display:grid;gap:12px;width:min(92vw,380px);max-height:calc(100dvh - 32px);overflow-y:auto;padding:16px;background:#1d1a27;border:3px solid var(--g-ink);outline:2px solid var(--g-gold);box-shadow:0 8px 0 var(--g-ink)}
 .arena-game-sheet h2{margin:0 0 4px;text-align:center;font:400 40px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-gold-lit);letter-spacing:.06em;text-shadow:2px 2px 0 var(--g-ink)}
 .arena-game-row{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:10px;font-size:22px}
@@ -743,7 +743,7 @@ function arenaGameInstall(){
     if(!document.getElementById('arenaGameStyle')){const style=document.createElement('style');style.id='arenaGameStyle';style.textContent=ARENA_GAME_CSS;document.head.appendChild(style);}
     const lang=Object.keys(typeof LANGUAGE_LABELS==='object'?LANGUAGE_LABELS:{es:'Español'});
     const title=document.createElement('section');title.id='arenaGameTitle';title.hidden=true;title.setAttribute('aria-label','Arena Live');title.setAttribute('data-no-translate','');
-    title.innerHTML='<canvas id="arenaGameTitleArt" aria-hidden="true"></canvas><div class="arena-game-logo"><b>ARENA</b><b>LIVE</b><i>PELEA · SALTA · GANA</i></div><div class="arena-game-menu"><button type="button" id="arenaGamePlay" class="arena-game-btn is-go">▶ JUGAR</button><button type="button" id="arenaGameFighters" class="arena-game-btn">Luchadores</button><button type="button" id="arenaGameOptionsBtn" class="arena-game-btn">Opciones</button></div><small class="arena-game-version">v'+escapeHTML(ARENA_PORTABLE_BUILD.version)+'</small>';
+    title.innerHTML='<canvas id="arenaGameTitleArt" aria-hidden="true"></canvas><div class="arena-game-logo"><b>ARENA</b><b>LIVE</b><i>PELEA · SALTA · GANA</i></div><div class="arena-game-menu"><button type="button" id="arenaGamePlay" class="arena-game-btn is-go">▶ JUGAR AHORA</button><button type="button" id="arenaGameFighters" class="arena-game-btn">Luchadores</button><button type="button" id="arenaGameOptionsBtn" class="arena-game-btn">Opciones</button><a id="arenaGameStream" class="arena-game-btn is-quiet" href="./desktop/" hidden>Hacer stream en la PC</a></div><small class="arena-game-version">v'+escapeHTML(ARENA_PORTABLE_BUILD.version)+'</small>';
     const pause=document.createElement('section');pause.id='arenaGamePause';pause.hidden=true;pause.setAttribute('role','dialog');pause.setAttribute('aria-modal','true');pause.setAttribute('aria-labelledby','arenaGamePauseTitle');pause.setAttribute('data-no-translate','');
     pause.innerHTML='<div class="arena-game-sheet"><h2 id="arenaGamePauseTitle">Pausa</h2><button type="button" id="arenaGameResume" class="arena-game-btn is-go">▶ Continuar</button><button type="button" id="arenaGameRematch" class="arena-game-btn">Revancha</button><button type="button" id="arenaGameChange" class="arena-game-btn">Cambiar luchador</button><button type="button" id="arenaGamePauseOptions" class="arena-game-btn">Opciones</button><button type="button" id="arenaGameExit" class="arena-game-btn is-quiet">Salir al inicio</button></div>';
     const options=document.createElement('section');options.id='arenaGameOptions';options.hidden=true;options.setAttribute('role','dialog');options.setAttribute('aria-modal','true');options.setAttribute('aria-labelledby','arenaGameOptionsTitle');options.setAttribute('data-no-translate','');
@@ -764,6 +764,8 @@ function arenaGameInstall(){
     document.body.classList.toggle('touch-device',('ontouchstart' in window)||(navigator.maxTouchPoints||0)>0||matchMedia('(pointer: coarse)').matches);
     const play=()=>{arenaGameShowTitle(false);if(!arenaPortableSetupOpen)arenaPortableOpen();};
     document.getElementById('arenaGamePlay').onclick=play;
+    // On the web, a PC that opened the phone game gets the way back to streaming: on PC, playing means streaming.
+    document.getElementById('arenaGameStream').hidden=!/^https?:$/.test(location.protocol)||document.body.classList.contains('touch-device');
     document.getElementById('arenaGameFighters').onclick=()=>arenaGameShowRoster(true);
     roster.querySelectorAll('[data-game-class]').forEach(card=>card.onclick=()=>arenaGameSetClass(card.dataset.gameClass));
     document.getElementById('arenaGameRosterClose').onclick=()=>arenaGameShowRoster(false);
