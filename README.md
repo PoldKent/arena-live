@@ -3,9 +3,9 @@
 </p>
 
 <p align="center">
-  <a href="https://poldkent.github.io/arena-live/desktop/"><img src=".github/readme/jugar-pc.svg" alt="Jugar en PC" height="44"></a>
+  <a href="https://poldkent.github.io/arena-live/mobile.html"><img src=".github/readme/jugar-ahora.svg" alt="Jugar ahora en el celular" height="44"></a>
   &nbsp;
-  <a href="https://poldkent.github.io/arena-live/mobile.html"><img src=".github/readme/jugar-celular.svg" alt="Jugar en el celular" height="44"></a>
+  <a href="https://poldkent.github.io/arena-live/desktop/"><img src=".github/readme/hacer-stream.svg" alt="Hacer stream en la PC" height="44"></a>
 </p>
 
 <p align="center">
@@ -16,13 +16,13 @@
 
 # Arena Live · v0.64.0
 
-**Arena Live es un juego de combate en pixel donde el público de un TikTok LIVE entra a pelear con comandos de chat, taps y regalos.** Corre en el PC con dos capturas para OBS (**16:9** y **9:16**) y también como juego en el celular, con el mismo motor y la misma física.
+**Arena Live es un juego de combate en pixel con dos formas de jugar: en la PC haces stream y el público de tu TikTok LIVE entra a pelear con comandos de chat, taps y regalos; en el celular juegas ahora, como cualquier juego.** Las dos usan el mismo motor y la misma física.
 
-| | Escritorio | Celular |
+| | Hacer stream (PC) | Jugar ahora (celular) |
 | --- | --- | --- |
-| **Jugar en la web** | [Abrir en PC](https://poldkent.github.io/arena-live/desktop/) | [Abrir en el celular](https://poldkent.github.io/arena-live/mobile.html) |
-| **Qué es** | Cabina del streamer con las dos capturas para OBS | Juego completo: inicio, luchadores, opciones y pausa |
-| **TikTok LIVE** | Sí, con el servidor local (`npm.cmd start`) | No; el **Modo espectador** simula el chat para aprender los comandos |
+| **Abrir en la web** | [Abrir la cabina](https://poldkent.github.io/arena-live/desktop/) | [Jugar ahora](https://poldkent.github.io/arena-live/mobile.html) |
+| **Qué es** | Cabina del streamer con dos capturas para OBS: **16:9** y **9:16** | Juego directo: inicio, luchadores, trajes, opciones, pausa y revancha |
+| **TikTok LIVE** | Sí, con el servidor local (`npm.cmd start`) | No. El **Modo espectador**, en Opciones, simula un LIVE para practicar: ves el chat y lanzas los comandos con botones |
 | **Sin conexión** | Vista previa en la web | Un solo archivo HTML que funciona offline |
 
 > La web es una vista previa: no se conecta a TikTok. Para transmitir en vivo, instala el juego en tu PC como se explica abajo.
@@ -38,13 +38,26 @@ Quien comenta entra a la arena. Basta una letra, sin "!":
 | `R` / `A` | Te une a los Rojos o a los Azules |
 | `+` | Apoya desde fuera cuando te han derribado |
 
-Los comandos con "!" también sirven: `!jugar`, `!guerrero` / `!onda`, `!shinobi` / `!esfera`, `!titan` / `!coloso`, `!rayo` / `!trueno` y `!espiritu` / `!enred`. Los taps llenan una barra colectiva y los regalos dan poderes según su valor. Cada noche hay Top, temporada de 5 rondas y campeón con corona.
+Los comandos con "!" también sirven: `!jugar`, `!guerrero` / `!onda`, `!shinobi` / `!esfera`, `!titan` / `!coloso`, `!rayo` / `!trueno` y `!espiritu` / `!enred`. Los taps llenan una barra colectiva que hace llover poderes.
+
+Los regalos dan un poder según su valor y visten a quien los manda con un traje por el resto de la noche. Un regalo más grande sube de traje y uno más chico nunca lo quita.
+
+| Regalo | Monedas | Poder | Traje |
+| --- | --- | --- | --- |
+| **Chispa** | menos de 10 | Golpe más fuerte | 1 |
+| **Poder** | 10 a 99 | Especial al instante | 2 |
+| **Furia** | 100 a 999 | Vida, escudo y furia | 3 |
+| **Leyenda** | 1.000 o más | Lluvia de meteoros | 4 |
+
+Cada minuto activo da un premio sorpresa y sube de rango (Novato, Bronce, Plata, Oro y Leyenda), y el rango elige cuál de los 4 luchadores de la clase te toca. Cada noche hay Top, temporada de 5 rondas y campeón con corona.
 
 ## Qué trae
 
 - **Combate:** hasta 128 luchadores, cinco clases con golpes y poderes, golpe en 8 direcciones y caída al abismo.
+- **20 luchadores:** 4 por clase, cada uno con su aspecto clásico y 4 trajes que cambian ropa y accesorios: 80 trajes en total.
 - **Reglas:** duelo 1v1, reingreso libre, por vidas o por tiempo, con podio y revancha.
-- **Estilo propio:** luchadores y efectos en pixel con paleta de piedra, oro y fuego, y sonido sintetizado.
+- **Estilo propio:** todo en pixel con paleta de piedra, oro y fuego: luchadores, golpes, especiales, escenarios con paisaje e isla de piedra, menús y letras. Sonido y música sintetizados.
+- **Jugar ahora en el celular:** pantalla de inicio, elección de luchador y traje, stick con botones o control táctil, pausa y resultado con revancha.
 - **Emisión:** dos capturas sincronizadas de la misma pelea, 1920×1080 y 1080×1920, más el Modo OBS.
 - **8 idiomas:** español, inglés, francés, alemán, chino, japonés, portugués e italiano.
 
@@ -61,8 +74,8 @@ npm.cmd ci
 npm.cmd start
 ```
 
-- **Juego con conexión a TikTok LIVE:** http://127.0.0.1:4173/
-- **Versión de celular en el navegador del PC:** http://127.0.0.1:4173/mobile
+- **Hacer stream con conexión a TikTok LIVE:** http://127.0.0.1:4173/
+- **Jugar ahora en el navegador del PC:** http://127.0.0.1:4173/mobile
 - El servidor escucha **solo en 127.0.0.1**: no queda abierto a tu red ni a Internet.
 
 Para actualizar, detén el servidor y ejecuta:
