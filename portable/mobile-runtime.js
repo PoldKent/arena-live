@@ -664,7 +664,23 @@ html.arena-mobile-game.arena-mobile-offline #arenaMobileFloating :is(#arenaMobil
 #arenaPortableSetup .arena-portable-skins button.is-selected{border-color:#e8b04a;background:#2f2b3d}
 #arenaPortableSetup .arena-portable-skins canvas{width:48px;height:48px;image-rendering:pixelated}
 #arenaPortableSetup .arena-portable-skins b{font:400 15px/1 "Jersey 15",system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-html.arena-game-sheet-open #touchControlDock,html.arena-game-sheet-open #arenaMobileActionLayer{visibility:hidden!important}`;
+html.arena-game-sheet-open #touchControlDock,html.arena-game-sheet-open #arenaMobileActionLayer{visibility:hidden!important}
+html.arena-mobile-game.arena-mobile-offline body :is(#arenaLiveTicker16,#arenaLiveTicker9,#arenaHypeBar16,#arenaHypeBar9,#arenaTopStats,#arenaRail,#arenaViewBar,#arenaDockLeft,#arenaDockRight,#arenaDockBottom,#arenaDockFloat,#arenaLeftResizer,#arenaRightResizer,#arenaStreamLeftColumn,#arenaDualOperatorDock,#audienceSimulatorPanel,#arenaTopBarInner>.hidden.md\\:flex){display:none!important}
+html.arena-mobile-game.arena-mobile-offline body>main#arenaWorkspace{grid-template-columns:0 minmax(0,1fr) 0!important;column-gap:0!important}
+html.arena-mobile-game.arena-mobile-offline.arena-cabin body>main#arenaWorkspace{grid-template-columns:0 0 minmax(0,1fr)!important;grid-template-rows:0 minmax(0,1fr)!important;gap:0!important}
+html.arena-mobile-game.arena-mobile-offline body:not(.touch-device) :is(#arenaMobileActionLayer,#arenaMobileControlShelf,#touchControlDock){display:none!important}
+html.arena-mobile-game.arena-mobile-offline[data-mobile-prota="out"] :is(#arenaMobileActionLayer,#arenaMobileControlShelf,#touchControlDock){display:none!important}
+html.arena-mobile-game.arena-mobile-offline[data-mobile-prota="out"][data-mobile-phase="COMBAT"] #arenaGameSpectating{display:block}
+html.arena-mobile-game.arena-mobile-offline body{background:#16141e!important}
+html.arena-mobile-game.arena-mobile-offline body>header:first-of-type,html.arena-mobile-game.arena-mobile-offline #arenaMobileFullscreenBar{background:#16141e!important;border-bottom:2px solid #0d0b12!important}
+html.arena-mobile-game.arena-mobile-offline #arenaMobileFloating button:not([hidden]){border-radius:0!important;border:2px solid #0d0b12!important;background:#2f2b3d!important;color:#ffd98a!important;box-shadow:0 3px 0 #0d0b12!important}
+html.arena-mobile-game.arena-mobile-offline #arenaMobilePause[aria-pressed="true"]{background:#e8b04a!important;color:#1a1206!important}
+html.arena-mobile-game.arena-mobile-offline :is(#viewport9x16,#viewport16x9){border:2px solid #0d0b12!important;border-radius:0!important;box-shadow:0 0 0 2px #e8b04a55!important}
+html.arena-mobile-game.arena-mobile-offline #broadcastStageSection:not(:fullscreen){background:transparent!important;border:0!important;box-shadow:none!important}
+html.arena-mobile-game.arena-mobile-offline body.touch-device #keyboardHintOverlay{display:none!important}
+html.arena-mobile-game.arena-mobile-offline #keyboardHintOverlay{border-radius:0!important;border:2px solid #0d0b12!important;background:#16141eeb!important;color:#efe6d2!important;font-family:Inter,system-ui,sans-serif!important}
+html.arena-mobile-game.arena-mobile-offline #keyboardHintOverlay :is(.fa-solid,.fa-brands){display:none!important}
+#arenaGameSpectating{display:none;position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1190;padding:6px 14px 4px;background:#0d0b12d9;border:2px solid #e8b04a;color:#ffd98a;font:400 24px/1 "Jersey 15",system-ui,sans-serif;letter-spacing:.12em;pointer-events:none}`;
 function arenaGameInstall(){
     if(!document.getElementById('arenaGameStyle')){const style=document.createElement('style');style.id='arenaGameStyle';style.textContent=ARENA_GAME_CSS;document.head.appendChild(style);}
     const lang=Object.keys(typeof LANGUAGE_LABELS==='object'?LANGUAGE_LABELS:{es:'Español'});
@@ -681,7 +697,9 @@ function arenaGameInstall(){
         +'<label class="arena-game-row"><span>Idioma</span><select id="arenaGameLanguage">'+lang.map(code=>'<option value="'+code+'">'+escapeHTML((typeof LANGUAGE_LABELS==='object'&&LANGUAGE_LABELS[code])||code)+'</option>').join('')+'</select></label>'
         +'<label class="arena-game-streamer"><input type="checkbox" id="arenaGameStreamer"><span><b>Modo espectador</b><small>Para aprender a jugar como espectador: comandos y chat simulados, como en un LIVE, sin transmitir nada.</small></span></label>'
         +'<button type="button" id="arenaGameOptionsClose" class="arena-game-btn is-go">Listo</button></div>';
-    document.body.append(title,pause,options);
+    const spectating=document.createElement('div');spectating.id='arenaGameSpectating';spectating.setAttribute('role','status');spectating.setAttribute('data-no-translate','');spectating.textContent='ESPECTANDO';
+    document.body.append(title,pause,options,spectating);
+    document.body.classList.toggle('touch-device',('ontouchstart' in window)||(navigator.maxTouchPoints||0)>0||matchMedia('(pointer: coarse)').matches);
     const play=()=>{arenaGameShowTitle(false);if(!arenaPortableSetupOpen)arenaPortableOpen();};
     document.getElementById('arenaGamePlay').onclick=play;
     document.getElementById('arenaGameFighters').onclick=()=>{play();document.querySelector('#arenaPortableSetup [data-portable-class].is-selected')?.focus({preventScroll:true});};

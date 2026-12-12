@@ -24,19 +24,37 @@
         default: return true; // Preserve unknown and future effect types.
         }
     }
-    // Comic impact star used by beams and strikes.
-    function starburst(ctx,x,y,outer,inner,points,rotation,fill,core,squash=1){
-        ctx.beginPath();
-        for(let i=0;i<points*2;i++){const a=rotation+i*Math.PI/points,rad=i%2?inner:outer;ctx.lineTo(x+Math.cos(a)*rad,y+Math.sin(a)*rad*squash);}
-        ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=ARCADE_INK;ctx.stroke();
-        ctx.beginPath();ctx.ellipse(x,y,inner*0.6,inner*0.6*squash,0,0,Math.PI*2);ctx.fillStyle=core;ctx.fill();
-    }
     // v0.59: powers share the stone, gold and ember palette of the pixel scenery.
-    const FX_PAL=Object.freeze({gold:'#f5b83d',goldD:'#b8791f',ember:'#d9482b',flame:'#f08a2a',pale:'#fff4d6',stone:'#8a7660',stoneD:'#5c4d3f'});
+    const FX_PAL=Object.freeze({gold:'#f5b83d',goldD:'#b8791f',ember:'#d9482b',flame:'#f08a2a',pale:'#fff4d6',stone:'#8a7660',stoneD:'#5c4d3f',teal:'#5fd8c4',leaf:'#86c06a',leafD:'#4e8a4a'});
     // A filled circle made of square rows, so round powers keep a pixel edge.
     function pixelDisc(ctx,cx,cy,radius,unit,color){
         const n=Math.max(1,Math.round(radius/unit));ctx.fillStyle=color;
         for(let j=-n;j<n;j++){const w=Math.round(Math.sqrt(Math.max(0,n*n-(j+.5)*(j+.5))));ctx.fillRect(Math.round(cx-w*unit),Math.round(cy+j*unit),w*2*unit,unit);}
+    }
+    // v0.60: arcs and rings built from square blocks on a pixel grid, with an
+    // optional ink edge, so swings, shields and shock rings never draw a smooth curve.
+    // gap>0 leaves every other block out for a dashed ring.
+    function pixelArc(ctx,cx,cy,rx,ry,start,end,unit,color,ink=null,gap=0){
+        const u=Math.max(1,Math.round(unit)),span=end-start,n=Math.max(2,Math.ceil(Math.abs(span)*Math.max(rx,ry)/u));
+        const pts=[];let lx=NaN,ly=NaN;
+        for(let i=0;i<=n;i++){const a=start+span*i/n,x=Math.round((cx+Math.cos(a)*rx)/u)*u,y=Math.round((cy+Math.sin(a)*ry)/u)*u;
+            if(x===lx&&y===ly)continue;lx=x;ly=y;pts.push(x,y);}
+        const h=u/2,step=gap?4:2;
+        if(ink){ctx.fillStyle=ink;for(let i=0;i<pts.length;i+=step)ctx.fillRect(pts[i]-h-1,pts[i+1]-h-1,u+2,u+2);}
+        ctx.fillStyle=color;for(let i=0;i<pts.length;i+=step)ctx.fillRect(pts[i]-h,pts[i+1]-h,u,u);
+        return pts.length/2;
+    }
+    // A blocky impact star: four long arms and four short diagonals, inked, with a square core.
+    function pixelBurst(ctx,x,y,radius,fill,core,turn=0){
+        const u=Math.max(3,Math.round(radius/9)),R=Math.max(u*2,Math.round(radius/u)*u),X=Math.round(x),Y=Math.round(y);
+        const long=turn%2?[[1,1],[1,-1],[-1,1],[-1,-1]]:[[1,0],[-1,0],[0,1],[0,-1]],short=turn%2?[[1,0],[-1,0],[0,1],[0,-1]]:[[1,1],[1,-1],[-1,1],[-1,-1]];
+        const blocks=[];
+        for(const[dx,dy]of long)for(let s=u;s<=R;s+=u)blocks.push(X+dx*s,Y+dy*s);
+        for(const[dx,dy]of short)for(let s=u;s<=R*.5;s+=u)blocks.push(X+dx*s,Y+dy*s);
+        const h=u/2;ctx.fillStyle=ARCADE_INK;for(let i=0;i<blocks.length;i+=2)ctx.fillRect(blocks[i]-h-2,blocks[i+1]-h-2,u+4,u+4);
+        ctx.fillRect(X-u*1.5-2,Y-u*1.5-2,u*3+4,u*3+4);
+        ctx.fillStyle=fill;for(let i=0;i<blocks.length;i+=2)ctx.fillRect(blocks[i]-h,blocks[i+1]-h,u,u);
+        ctx.fillRect(X-u*1.5,Y-u*1.5,u*3,u*3);ctx.fillStyle=core;ctx.fillRect(X-h,Y-h,u,u);
     }
     function drawSpecialEffects(targetCtx,effects,bounds,animationTime,actorIndex=null,actors=[]) {
     // Many simultaneous powers (big crowds) keep the silhouette and drop extra layers.
@@ -55,7 +73,7 @@
         const progress = ef.timer / ef.maxTimer;
 
         if (ef.type === 'energyWave') {
-            // Energy wave: ink outline, square ends, ember and gold body, pale core and a starburst at the hands.
+            // Energy wave: ink outline, square ends, ember and gold body, pale core and a blocky burst at the hands.
             const endX=ef.dirY?ef.x:(ef.dir===1?Math.max(ef.x,bounds.right+40):Math.min(ef.x,bounds.left - 40));
             const endY=ef.dirY?(ef.dirY<0?Math.min(ef.y,bounds.top - 40):Math.max(ef.y,bounds.bottom+40)):ef.y;
             const beamHeight = 44 * Math.max(progress, 0.35), pulse = 1 + (Math.floor(animationTime / 90) % 2) * 0.08;
@@ -76,7 +94,7 @@
                     targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(cx - 4, cy - 4, 8, 8);
                     targetCtx.fillStyle = k % 3 ? FX_PAL.stone : FX_PAL.pale; targetCtx.fillRect(cx - 3, cy - 3, 6, 6);
                 }
-                starburst(targetCtx, ef.x, ef.y, beamHeight * 1.7 + 8, beamHeight * 0.9 + 4, 8, Math.floor(animationTime / 120) * 0.2, FX_PAL.pale, FX_PAL.gold);
+                pixelBurst(targetCtx, ef.x, ef.y, beamHeight * 1.1 + 6, FX_PAL.pale, FX_PAL.gold, Math.floor(animationTime / 120));
             }
 
         } else if (ef.type === 'spinOrb') {
@@ -95,6 +113,8 @@
             }
 
         } else if (ef.type === 'lightning') {
+            // v0.60: a gold pixel bolt with an ink edge and a pale core, snapped to a 4px grid,
+            // and a blocky burst where it lands. No neon yellow or comic star.
             const top = Math.floor(Math.min(ef.y, bounds.top) / 28) * 28 - 28;
             const bottom = Math.min(ef.y, bounds.bottom + 28);
             const phase = Math.floor((ef.maxTimer - ef.timer) / 3);
@@ -102,54 +122,74 @@
             // advances combat randomness, even when a taller crop needs more segments.
             const trace = () => {
                 targetCtx.beginPath(); targetCtx.moveTo(ef.x, top);
-                for (let y = top + 28; y < bottom; y += 28) targetCtx.lineTo(ef.x + Math.sin(y * 0.17 + ef.x * 0.13 + phase * 1.7) * 17, y);
+                for (let y = top + 28; y < bottom; y += 28) targetCtx.lineTo(ef.x + Math.round(Math.sin(y * 0.17 + ef.x * 0.13 + phase * 1.7) * 17 / 4) * 4, y);
                 targetCtx.lineTo(ef.x, bottom);
             };
             targetCtx.lineJoin = 'miter'; targetCtx.lineCap = 'butt';
-            const bolt = Math.max(progress, 0.55);
-            if (!busy) { trace(); targetCtx.strokeStyle = ARCADE_INK; targetCtx.lineWidth = 22 * bolt; targetCtx.stroke(); }
-            if (!busy && progress > 0.2) starburst(targetCtx, ef.x, bottom, 56 * bolt, 24 * bolt, 9, phase * 0.4, '#facc15', '#fde047', 0.62);
-            trace(); targetCtx.strokeStyle = '#facc15'; targetCtx.lineWidth = 14 * bolt; targetCtx.stroke();
-            if (!busy) { trace(); targetCtx.strokeStyle = '#fef9c3'; targetCtx.lineWidth = 5 * bolt; targetCtx.stroke(); }
+            const bolt = Math.ceil(Math.max(progress, 0.55) * 4) / 4;
+            if (!busy && progress > 0.2) {
+                pixelBurst(targetCtx, ef.x, bottom, 44 * bolt, FX_PAL.gold, FX_PAL.pale, phase);
+                for (let k = 0; k < 4; k++) {
+                    const sx = Math.round(ef.x + (k - 1.5) * 22 + ((phase + k) % 2) * 6), sy = Math.round(bottom - 10 - ((phase * 5 + k * 9) % 26));
+                    targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(sx - 4, sy - 4, 8, 8);
+                    targetCtx.fillStyle = k % 2 ? FX_PAL.flame : FX_PAL.pale; targetCtx.fillRect(sx - 3, sy - 3, 6, 6);
+                }
+            }
+            if (!busy) { trace(); targetCtx.strokeStyle = ARCADE_INK; targetCtx.lineWidth = Math.round(22 * bolt); targetCtx.stroke(); }
+            trace(); targetCtx.strokeStyle = FX_PAL.gold; targetCtx.lineWidth = Math.round(14 * bolt); targetCtx.stroke();
+            if (!busy) { trace(); targetCtx.strokeStyle = FX_PAL.pale; targetCtx.lineWidth = Math.max(4, Math.round(5 * bolt)); targetCtx.stroke(); }
 
         } else if (ef.type === 'titanQuake') {
-            // Ground slam: inked shock ring plus rock chunks thrown out from the impact.
-            const scale = 1 - progress * 0.25, rx = 205 * scale, ry = 25 * scale, color = ef.color || '#fb7185';
-            targetCtx.globalAlpha = Math.min(1, progress * 2);
-            for (const k of busy ? [1] : [1, 0.62, 0.3]) {
-                targetCtx.beginPath(); targetCtx.ellipse(ef.x, ef.y, rx * k, ry * k, 0, 0, Math.PI * 2);
-                targetCtx.lineWidth = (12 * progress + 4) * k; targetCtx.strokeStyle = ARCADE_INK; targetCtx.stroke();
-                targetCtx.lineWidth = (7 * progress + 2) * k; targetCtx.strokeStyle = k === 1 ? color : '#fde68a'; targetCtx.stroke();
+            // v0.60 ground slam: flat shock rings made of square blocks in ember and gold,
+            // stone chunks thrown out from the impact, fading in four steps.
+            const scale = 1 - progress * 0.25, rx = 205 * scale, ry = 25 * scale;
+            targetCtx.globalAlpha = Math.ceil(Math.min(1, progress * 2) * 4) / 4;
+            const rings = busy ? [[1, FX_PAL.ember]] : [[1, FX_PAL.ember], [0.62, FX_PAL.flame], [0.3, FX_PAL.gold]];
+            for (const [k, color] of rings) {
+                const u = progress > 0.5 && k === 1 ? 6 : 4;
+                pixelArc(targetCtx, ef.x, ef.y, rx * k, ry * k, 0, Math.PI * 2, u, color, ARCADE_INK);
             }
             if (!busy) {
                 const lift = Math.sin((1 - progress) * Math.PI);
                 for (let c = 0; c < 6; c++) {
-                    const side = c % 2 ? 1 : -1, dist = 40 + c * 26, x = ef.x + side * dist * (1.2 - progress * 0.4), y = ef.y - lift * (34 - c * 3);
-                    const k = 1.6 - c * 0.08; targetCtx.beginPath(); targetCtx.moveTo(x - 7 * k, y + 4 * k); targetCtx.lineTo(x - 3 * k, y - 7 * k); targetCtx.lineTo(x + 7 * k, y - 4 * k); targetCtx.lineTo(x + 5 * k, y + 6 * k); targetCtx.closePath();
-                    targetCtx.fillStyle = '#a16207'; targetCtx.fill(); targetCtx.lineWidth = 2; targetCtx.strokeStyle = ARCADE_INK; targetCtx.stroke();
+                    const side = c % 2 ? 1 : -1, dist = 40 + c * 26;
+                    const x = Math.round(ef.x + side * dist * (1.2 - progress * 0.4)), y = Math.round(ef.y - lift * (34 - c * 3));
+                    const size = Math.round((1.6 - c * 0.08) * 6 / 2) * 2;
+                    targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(x - size / 2 - 2, y - size / 2 - 2, size + 4, size + 4);
+                    targetCtx.fillStyle = c % 3 ? FX_PAL.stone : FX_PAL.stoneD; targetCtx.fillRect(x - size / 2, y - size / 2, size, size);
+                    targetCtx.fillStyle = FX_PAL.pale; targetCtx.fillRect(x - size / 2, y - size / 2, 2, 2);
                 }
             }
             targetCtx.globalAlpha = 1;
 
         } else if (ef.type === 'thornVine') {
-            // Espíritu's vines whip up from the ground around the target.
-            const grow = Math.min(1, (1 - progress) * 2.4 + 0.3), color = ef.color || '#4ade80';
-            targetCtx.globalAlpha = Math.min(1, progress * 1.8);
-            targetCtx.lineCap = 'round';
+            // v0.60: Espíritu's vines rise from the ground as stepped columns of green blocks
+            // with an ink edge, pale square thorns and leaf blocks. No smooth curves.
+            const grow = Math.min(1, (1 - progress) * 2.4 + 0.3), u = 4;
+            targetCtx.globalAlpha = Math.ceil(Math.min(1, progress * 1.8) * 4) / 4;
             for (let v = 0; v < (busy ? 2 : 4); v++) {
-                const side = v % 2 ? 1 : -1, spread = 12 + v * 5, h = (62 + v * 10) * grow;
-                targetCtx.beginPath(); targetCtx.moveTo(ef.x + side * spread, ef.y + 16);
-                targetCtx.bezierCurveTo(ef.x + side * spread * 1.7, ef.y - h * 0.3, ef.x - side * spread, ef.y - h * 0.6, ef.x + side * 5, ef.y - h);
-                targetCtx.lineWidth = 11; targetCtx.strokeStyle = ARCADE_INK; targetCtx.stroke();
-                targetCtx.lineWidth = 6.5; targetCtx.strokeStyle = v % 2 ? '#16a34a' : color; targetCtx.stroke();
-                if (!busy) for (let t = 1; t < 4; t++) { // thorns
-                    const tx = ef.x + side * spread * (1 - t * 0.45), ty = ef.y + 16 - h * t * 0.25;
-                    targetCtx.beginPath(); targetCtx.moveTo(tx - 3, ty); targetCtx.lineTo(tx + side * 9, ty - 5); targetCtx.lineTo(tx + 3, ty - 4); targetCtx.closePath();
-                    targetCtx.fillStyle = '#fef3c7'; targetCtx.fill(); targetCtx.lineWidth = 1.4; targetCtx.strokeStyle = ARCADE_INK; targetCtx.stroke();
+                const side = v % 2 ? 1 : -1, spread = 12 + v * 5, h = Math.round((62 + v * 10) * grow / u) * u;
+                const base = Math.round((ef.y + 16) / u) * u, rows = Math.max(1, h / u), blocks = [];
+                for (let j = 0; j < rows; j++) {
+                    const t = j / rows, sway = Math.sin(t * Math.PI * 1.3) * spread * 0.9 * (1 - t);
+                    const x = Math.round((ef.x + side * (spread * (1 - t) + 5 * t) + side * sway * 0.4) / u) * u;
+                    blocks.push(x, base - j * u);
                 }
+                const w = j => (blocks.length / 2 - j / 2 < 3 ? u : u * 2);
+                targetCtx.fillStyle = ARCADE_INK;
+                for (let j = 0; j < blocks.length; j += 2) targetCtx.fillRect(blocks[j] - w(j) / 2 - 2, blocks[j + 1] - 2, w(j) + 4, u + 4);
+                targetCtx.fillStyle = v % 2 ? FX_PAL.leafD : FX_PAL.leaf;
+                for (let j = 0; j < blocks.length; j += 2) targetCtx.fillRect(blocks[j] - w(j) / 2, blocks[j + 1], w(j), u);
                 if (!busy) {
-                    targetCtx.beginPath(); targetCtx.ellipse(ef.x - side * spread * 0.35, ef.y - h * 0.5, 4, 8, side * 0.8, 0, Math.PI * 2);
-                    targetCtx.fillStyle = '#86efac'; targetCtx.fill(); targetCtx.lineWidth = 1.6; targetCtx.strokeStyle = ARCADE_INK; targetCtx.stroke();
+                    for (let t = 1; t < 4; t++) { // thorns
+                        const j = Math.min(blocks.length - 2, Math.floor(rows * t * 0.25) * 2), tx = blocks[j] + side * u * 1.5, ty = blocks[j + 1];
+                        targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(tx - 1, ty - 1, u + 2, u + 2);
+                        targetCtx.fillStyle = FX_PAL.pale; targetCtx.fillRect(tx, ty, u, u);
+                    }
+                    const j = Math.min(blocks.length - 2, Math.floor(rows * 0.5) * 2), lx = blocks[j] - side * u * 2, ly = blocks[j + 1];
+                    targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(lx - u - 2, ly - 2, u * 2 + 4, u + 4);
+                    targetCtx.fillStyle = FX_PAL.leaf; targetCtx.fillRect(lx - u, ly, u * 2, u);
+                    targetCtx.fillStyle = FX_PAL.pale; targetCtx.fillRect(lx - u, ly, 2, 2);
                 }
             }
             targetCtx.globalAlpha = 1;
@@ -175,7 +215,7 @@
             const top = Math.min(ef.y, bounds.top - 16), height = ef.y - top;
             targetCtx.globalAlpha = Math.ceil(progress * 4) / 4;
             targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(ef.x - pillarW / 2 - 3, top, pillarW + 6, height);
-            const bands = [ef.color || FX_PAL.ember, FX_PAL.flame, FX_PAL.gold, FX_PAL.pale];
+            const bands = [FX_PAL.ember, FX_PAL.flame, FX_PAL.gold, FX_PAL.pale]; // v0.60: palette only, no fighter neon
             for (let b = 0; b < bands.length; b++) {
                 const w = pillarW * (1 - b * 0.22), y0 = ef.y - height * (b + 1) / bands.length;
                 targetCtx.fillStyle = bands[b]; targetCtx.fillRect(Math.round(ef.x - w / 2), Math.round(y0), Math.round(w), Math.ceil(height / bands.length));
@@ -930,7 +970,7 @@ return{backdrop,deck,ledge,isoFloor};
     }
     const PIXEL_SCENERY=Object.freeze({backdrop:PxScene.backdrop,deck:PxScene.deck,ledge:PxScene.ledge,isoFloor:PxScene.isoFloor});
 
-    root.ArenaRender=Object.freeze({paintPixelBackdrop,paintPixelStage,paintPixelLedge,paintPixelArenaFloor,PIXEL_SCENERY,pixelFighterSkins,PIXEL_SKIN_COUNT:PX_SKIN_COUNT,drawPixelFighter,pixelFighterHeadroom,pixelFighterSprite,buildPixelFighter,pixelFighterScale,PIXEL_FIGHTER,drawFighterArt,FIGHTER_ART_EXTENT,shade,intersects,effectVisible,drawSpecialEffects,reserveParticleSlots,drawParticles,paintCachedViewport,createDiagnostics,budgets});
+    root.ArenaRender=Object.freeze({paintPixelBackdrop,paintPixelStage,paintPixelLedge,paintPixelArenaFloor,PIXEL_SCENERY,pixelFighterSkins,PIXEL_SKIN_COUNT:PX_SKIN_COUNT,drawPixelFighter,pixelFighterHeadroom,pixelFighterSprite,buildPixelFighter,pixelFighterScale,PIXEL_FIGHTER,drawFighterArt,FIGHTER_ART_EXTENT,shade,intersects,effectVisible,drawSpecialEffects,pixelArc,pixelDisc,FX_PAL,reserveParticleSlots,drawParticles,paintCachedViewport,createDiagnostics,budgets});
 })(globalThis);
 // v0.56 · Original icons (drawn for Arena Live, not taken from any icon pack) and
 // drawn combat effects. Emoji stay in the game's text as plain markers; the
@@ -1079,7 +1119,12 @@ return{backdrop,deck,ledge,isoFloor};
 
     // Drawn combat effects: pixel particles in world space, stepped once per
     // simulation frame and drawn on every capture.
-    const FX_COLORS=Object.freeze({white:'#ffffff',yel:'#ffd84a',org:'#ff8a2a',red:'#ff3b4e',cyan:'#5ee8ff',green:'#4ade80',lime:'#bef264',dust:'#cbd5e1'});
+    const RENDER=root.ArenaRender,FX_PAL=RENDER.FX_PAL,pixelArc=RENDER.pixelArc,pixelDisc=RENDER.pixelDisc,ARCADE_INK='#0b0a14';
+    // v0.60: the same stone, gold and ember palette as the powers (no neon), square
+    // blocks only, and a fade in four steps.
+    const FX_COLORS=Object.freeze({white:FX_PAL.pale,yel:FX_PAL.gold,org:FX_PAL.flame,red:FX_PAL.ember,cyan:FX_PAL.teal,green:FX_PAL.leaf,lime:'#c6e27a',dust:'#a8977d'});
+    // A small blocky lightning bolt, as [x,y,w,h] rects on a 2px grid.
+    const FX_BOLT=Object.freeze([[2,0,6,4],[0,4,6,4],[-2,8,6,4],[-4,12,12,4],[0,16,6,4],[-2,20,6,4],[-4,24,6,4],[-6,28,6,4]]);
     const FX_MAX=420;let seed=97;
     function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647;}
     const FX={
@@ -1116,20 +1161,20 @@ return{backdrop,deck,ledge,isoFloor};
         const alpha=g.globalAlpha,lw=g.lineWidth;
         for(const p of list){
             if(bounds&&(p.x<bounds.left-60||p.x>bounds.right+60||p.y<bounds.top-80||p.y>bounds.bottom+60))continue;
-            const age=p.age||0,k=age/p.life;g.fillStyle=g.strokeStyle=FX_COLORS[p.c];g.globalAlpha=alpha*Math.min(1,1.6*(1-k));
+            const age=p.age||0,k=age/p.life,color=FX_COLORS[p.c];g.fillStyle=color;g.globalAlpha=alpha*Math.max(0,Math.ceil((1-k)*4)/4);
             const X=Math.round(p.x),Y=Math.round(p.y);
-            if(p.ring){const r=p.r+p.vr*age;g.lineWidth=k<.5?2:1;g.beginPath();g.ellipse(X,Y,r,r*(p.flat||1),0,0,6.29);g.stroke();}
-            else if(p.flash){g.globalAlpha=alpha*.8*(1-k);g.beginPath();g.arc(p.x,p.y,p.r*(.6+k*.6),0,6.29);g.fill();}
-            else if(p.star){const r=p.r*(k<.3?k/.3:1-(k-.3)*.6);for(let j=0;j<p.star;j++){const a=j/p.star*6.28+.4,l=j%2?r*.55:r;for(let s=0;s<l;s+=1)g.fillRect(Math.round(p.x+Math.cos(a)*s),Math.round(p.y+Math.sin(a)*s),1,1);}g.fillRect(X-2,Y-2,4,4);}
-            else if(p.ray){const r0=p.r+p.vr*age;for(let s=0;s<6;s++)g.fillRect(Math.round(p.x+Math.cos(p.ray)*(r0+s)),Math.round(p.y+Math.sin(p.ray)*(r0+s)),2,2);}
-            else if(p.wing){const o=k*6;for(let j=0;j<5;j++)g.fillRect(Math.round(p.x+p.wing*(o+j*1.6)),Math.round(p.y-j*1.3+o*.4),2,2);for(let j=0;j<4;j++)g.fillRect(Math.round(p.x+p.wing*(o+j*1.4)),Math.round(p.y+2-j*.6+o*.4),2,1);}
-            else if(p.hex){g.lineWidth=2;g.beginPath();for(let j=0;j<=4;j++){const a=-Math.PI/2+j/4*Math.PI;g.lineTo(Math.round(p.x+Math.cos(a)*6),Math.round(p.y+Math.sin(a)*13));}g.stroke();}
+            if(p.ring){const r=p.r+p.vr*age;pixelArc(g,X,Y,r,r*(p.flat||1),0,Math.PI*2,k<.5?3:2,color);}
+            else if(p.flash){pixelDisc(g,X,Y,p.r*(.6+k*.6),3,color);}
+            else if(p.star){const r=p.r*(k<.3?k/.3:1-(k-.3)*.6);for(let j=0;j<p.star;j++){const a=Math.round((j/p.star*6.28+.4)/(Math.PI/4))*(Math.PI/4),l=j%2?r*.55:r;for(let s=0;s<l;s+=2)g.fillRect(Math.round(p.x+Math.cos(a)*s)-1,Math.round(p.y+Math.sin(a)*s)-1,2,2);}g.fillRect(X-2,Y-2,4,4);}
+            else if(p.ray){const r0=p.r+p.vr*age;for(let s=0;s<6;s+=2)g.fillRect(Math.round(p.x+Math.cos(p.ray)*(r0+s)),Math.round(p.y+Math.sin(p.ray)*(r0+s)),2,2);}
+            else if(p.wing){const o=k*6;for(let j=0;j<5;j++)g.fillRect(Math.round(p.x+p.wing*(o+j*1.6)),Math.round(p.y-j*1.3+o*.4),2,2);for(let j=0;j<4;j++)g.fillRect(Math.round(p.x+p.wing*(o+j*1.4)),Math.round(p.y+2-j*.6+o*.4),2,2);}
+            else if(p.hex){pixelArc(g,X,Y,6,13,-Math.PI/2,Math.PI/2,2,color,ARCADE_INK);}
             else if(p.plus){g.fillRect(X-1,Y-3,2,6);g.fillRect(X-3,Y-1,6,2);}
-            else if(p.bolt){const m=p.thin?.45:1,pts=[[0,0],[-7,14],[1,15],[-6,32],[6,12],[-2,11],[6,-1]];g.beginPath();pts.forEach(([a,b],j)=>j?g.lineTo(p.x+a*m,p.y+b):g.moveTo(p.x+a*m,p.y+b));g.closePath();g.fill();}
-            else if(p.pillar){const w=Math.round(10*(1-k*.6));g.globalAlpha=alpha*.55*(1-k);g.fillRect(Math.round(p.x-w/2),p.y-40,w,52);g.globalAlpha=alpha*(1-k);g.fillRect(X-1,p.y-40,2,52);}
-            else if(p.cross){const sh=age<8?(age%2?2:-2):0;g.lineWidth=3;g.beginPath();g.arc(X+sh,Y,7,0,6.29);g.stroke();g.beginPath();g.moveTo(X+sh-5,Y-5);g.lineTo(X+sh+5,Y+5);g.stroke();}
-            else if(p.twinkle){const r=Math.round(4*Math.sin(k*Math.PI));g.fillRect(X-r,Y,2*r+1,1);g.fillRect(X,Y-r,1,2*r+1);}
-            else{const s=p.shrink?Math.max(1,Math.round(p.s*(1-k))):p.s;g.fillRect(X,Y,s,s);}
+            else if(p.bolt){const thin=p.thin?1:0;for(const[a,b,w,h]of FX_BOLT){if(!thin){g.fillStyle=ARCADE_INK;g.fillRect(X+a-1,p.y+b-1,w+2,h+2);g.fillStyle=color;}g.fillRect(X+a+thin*2,Math.round(p.y+b),Math.max(2,w-thin*4),h);}}
+            else if(p.pillar){const w=Math.max(2,Math.round(10*(1-k*.6)/2)*2);g.fillRect(X-w/2,Y-40,w,52);g.fillStyle=FX_PAL.pale;g.fillRect(X-1,Y-40,2,52);}
+            else if(p.cross){const sh=age<8?(age%2?2:-2):0;pixelArc(g,X+sh,Y,7,7,0,Math.PI*2,2,color,ARCADE_INK);for(let s=-4;s<=4;s+=2)g.fillRect(X+sh+s-1,Y+s-1,2,2);}
+            else if(p.twinkle){const r=Math.round(4*Math.sin(k*Math.PI)/2)*2;g.fillRect(X-r,Y,2*r+2,2);g.fillRect(X,Y-r,2,2*r+2);}
+            else{const s=p.shrink?Math.max(2,Math.round(p.s*(1-k))):Math.max(2,p.s);g.fillRect(X,Y,s,s);}
         }
         g.globalAlpha=alpha;g.lineWidth=lw;
     }

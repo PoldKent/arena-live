@@ -2675,6 +2675,7 @@
                 existing.joinsUsed += 1;
                 if(!arenaFighterIsBot(existing))bumpArenaReport('rejoins');
                 ArenaCore.resetLife(existing,{energy:65,protection:arenaSocialPowersAllowed()});
+                if(existing.isStreamer)updateTouchControlsVisibility();
                 arrangeFightersForCurrentState(existing);
                 evaluateArenaMode(silentBanner);
                 for (let i = 0; i < 18; i++) spawnParticle(existing.x, existing.y, existing.color, 4.5, 30);
@@ -4010,6 +4011,7 @@
             victim.hp = 0;
             victim.eliminated = true;
             victim.castingSkill = null;
+            if(victim.isStreamer)updateTouchControlsVisibility();
             eliminationOrder.push(ArenaCore.snapshot(victim));
             playSound('ko');
 
@@ -5148,37 +5150,25 @@
             }
 
             if (f.attackAnimTimer > 0) {
-                targetCtx.strokeStyle = f.berserkTimer > 0 ? '#ffbe0b' : '#ffffff';
-                targetCtx.lineWidth = 4;
-                targetCtx.beginPath();
+                // v0.60: the swing is a pixel arc of square blocks with an ink edge,
+                // pale for a normal hit and gold in berserk, not a smooth white stroke.
                 const diagonalAim=f.lastAttackAim==='upForward'?-Math.PI/4:f.lastAttackAim==='downForward'?Math.PI/4:null;
                 const aimAngle=f.lastAttackAim==='up'?-Math.PI/2:f.lastAttackAim==='down'?Math.PI/2
                     :diagonalAim===null?null:(f.facing===1?diagonalAim:Math.PI-diagonalAim);
                 const startAngle=aimAngle===null?(f.facing===1?-.9:Math.PI-.9):aimAngle-.9;
                 const endAngle=aimAngle===null?(f.facing===1?.9:Math.PI+.9):aimAngle+.9;
-                targetCtx.arc(drawX+(aimAngle===null?f.facing*8:0),bodyY,r*1.65,startAngle,endAngle);
-                targetCtx.stroke();
+                const swingR=r*1.65,swingX=drawX+(aimAngle===null?f.facing*8:0),pal=ArenaRender.FX_PAL;
+                ArenaRender.pixelArc(targetCtx,swingX,bodyY,swingR,swingR,startAngle,endAngle,4,f.berserkTimer > 0 ? pal.gold : pal.pale,'#0b0a14');
             }
 
             if (f.immunityTimer > 0) {
-                targetCtx.save();
-                targetCtx.strokeStyle = 'rgba(56, 189, 248, 0.95)';
-                targetCtx.fillStyle = 'rgba(56, 189, 248, 0.11)';
-                targetCtx.lineWidth = 3;
-                targetCtx.beginPath();
-                targetCtx.arc(drawX, bodyY, r * 1.6, 0, Math.PI * 2);
-                targetCtx.fill();
-                targetCtx.stroke();
-                targetCtx.restore();
+                // Immunity: a dashed teal block ring that turns in steps.
+                const turn=Math.floor(animationTime/120)%4*Math.PI/16;
+                ArenaRender.pixelArc(targetCtx,drawX,bodyY,r*1.6,r*1.6,turn,turn+Math.PI*2,3,ArenaRender.FX_PAL.teal,'#0b0a14',1);
             }
             if (f.shieldTimer > 0) {
-                targetCtx.strokeStyle = '#facc15';
-                targetCtx.fillStyle = 'rgba(250, 204, 21, 0.16)';
-                targetCtx.lineWidth = 2.5;
-                targetCtx.beginPath();
-                targetCtx.arc(drawX, bodyY, r * 1.45, 0, Math.PI * 2);
-                targetCtx.fill();
-                targetCtx.stroke();
+                // Shield: a solid gold block ring with an ink edge, no translucent bubble.
+                ArenaRender.pixelArc(targetCtx,drawX,bodyY,r*1.45,r*1.45,0,Math.PI*2,3,ArenaRender.FX_PAL.gold,'#0b0a14');
             }
 
             // Labels, icons and bars keep the old clearance above the top of the
@@ -5558,6 +5548,7 @@
         function updateTouchControlsVisibility() {
             if(document.documentElement.classList.contains('arena-mobile-offline'))document.documentElement.dataset.mobilePhase=gameState;
             const aliveProtagonist = fighters.some(f => f.isStreamer && !f.eliminated);
+            if(document.documentElement.classList.contains('arena-mobile-offline'))document.documentElement.dataset.mobileProta=aliveProtagonist?'in':'out';
             const active = isTouchDevice() && streamerManualControl && gameState === 'COMBAT' && aliveProtagonist && !isGamePaused && !isSettingsOpen;
             const wasActive = document.body.classList.contains('touch-controls-active');
             document.body.classList.toggle('touch-controls-active', active);
@@ -7110,7 +7101,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.59';
+        const ARENA_RELEASE_VERSION = '0.60';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -9269,7 +9260,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.59.1',
+            version: '0.60.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

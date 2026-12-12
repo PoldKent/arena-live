@@ -1,3 +1,19 @@
+## v0.60.0 — Golpes y especiales en pixel, y el celular como juego (2026-12-12)
+
+Los golpes y los especiales que quedaban con curvas lisas y neón ahora usan bloques de pixel con la paleta de piedra, oro y fuego. El modo móvil queda como un juego limpio; todo lo del LIVE sigue en el Modo espectador. El escritorio, el Modo OBS y las vistas para TikTok funcionan igual.
+
+- **Arcos de golpe:** el barrido del ataque es un arco de bloques claros con contorno (oro en Furia), en lugar de la curva blanca lisa.
+- **Círculos de golpe:** impactos, anillos, destellos, rayos, escudo, bloqueo y reingreso se dibujan con bloques cuadrados y se desvanecen por pasos.
+- **Inmunidad y escudo:** la inmunidad es un aro turquesa punteado que gira a saltos; el escudo es un aro dorado de bloques.
+- **Trueno:** rayo en zigzag de pixel, oro con núcleo claro y contorno, con estallido de bloques al caer.
+- **Coloso:** ondas de temblor en anillos de bloques de fuego, naranja y oro, y rocas de piedra con contorno.
+- **Enredadera:** columnas de bloques verdes con espinas claras, en lugar de curvas lisas.
+- **Pilar de caída y onda:** franjas de fuego, naranja, oro y claro, y estallido de bloques en lugar del estallido de cómic.
+- **Celular como juego:** en el modo de juego no se ven el chat, los paneles, las barras de TAP, el ticker ni las estadísticas del LIVE, también al abrirlo en una PC.
+- **Controles:** el joystick es un aro plano con contorno, sin el cuadro dorado; los botones son de color plano. En una PC sin pantalla táctil se juega con el teclado y no aparecen los controles táctiles; en el celular se oculta la ayuda de teclado.
+- **Espectando:** si tu luchador queda fuera, los controles se ocultan y aparece el aviso ESPECTANDO hasta que vuelve a entrar o empieza otra ronda.
+- **Pantalla:** cabecera y botones cuadrados, marco del escenario sin el borde rosado.
+
 ## v0.59.1 — El celular siempre abre en la pantalla de inicio (2026-12-12)
 
 - **Pantalla de inicio siempre:** el celular abre siempre con Jugar, Luchadores y Opciones. Antes, un teléfono que había usado el Modo Streamer en una versión vieja seguía abriendo directo en la preparación antigua.
