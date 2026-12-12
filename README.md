@@ -1,8 +1,8 @@
-# Arena Live · v0.56.0
+# Arena Live · v0.57.0
 
 **Juego de combate para PC, OBS y teléfono, con una única simulación y un motor compartido.** La aplicación de escritorio ofrece dos capturas sincronizadas (**16:9** y **9:16**) y un puente local para TikTok LIVE. El móvil autónomo es un HTML empaquetado desde ese mismo código, con controles táctiles y simulación local, **sin conexión LIVE directa**.
 
-> **Entrega 0.56.0 (11/12/2026):** **skins por rango, efectos e íconos propios y sonido más emocionante**: cada clase tiene 4 aspectos que el espectador gana al subir de rango, los golpes, saltos y poderes muestran efectos dibujados por el juego en lugar de emojis, los menús usan íconos propios y los golpes seguidos suben de tono. [Cambios](CHANGELOG.md).
+> **Entrega 0.57.0 (12/12/2026):** **20 luchadores nuevos y un estilo pixel propio**: cada clase tiene 4 personajes distintos con su propio cuerpo, y el cuarto es una criatura; la arena se juega sobre una isla de piedra frente a paisajes pixelados, con una letra pixelada y paneles de piedra y oro. [Cambios](CHANGELOG.md).
 
 > **Entrega 0.54.0 (11/12/2026):** **luchadores en pixel art**: las bolitas pasan a ser cinco personajes de cuerpo entero, animados (reposo, carrera, ataque y daño), del mismo tamaño en pantalla. Streamer en dorado con corona. [Cambios](CHANGELOG.md).
 
@@ -51,7 +51,7 @@ Si Git detecta modificaciones locales, consérvalas y resuelve el conflicto; **n
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v0.56.0-movil.html`** desde el mismo `index.html`, los seis scripts de `engine/` y los adaptadores de `portable/`. Copia ese único archivo al teléfono y ábrelo en un navegador que permita ejecutar HTML local. Algunos visores de archivos o enlaces `content://` pueden limitar JavaScript, almacenamiento o pantalla completa; prueba «Abrir con» un navegador compatible.
+Genera **`dist/Arena-Live-v0.57.0-movil.html`** desde el mismo `index.html`, los seis scripts de `engine/` y los adaptadores de `portable/`. Copia ese único archivo al teléfono y ábrelo en un navegador que permita ejecutar HTML local. Algunos visores de archivos o enlaces `content://` pueden limitar JavaScript, almacenamiento o pantalla completa; prueba «Abrir con» un navegador compatible.
 
 La exportación es **offline**: puedes probar luchadores, clases, reglas, habilidades y controles sin servidor. **No recibe eventos reales de TikTok.** El empaquetador comprueba que el HTML sea autónomo, se descomprima íntegramente y no supere 800.000 bytes. Esto no sustituye una prueba en Android físico.
 

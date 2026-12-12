@@ -4,30 +4,45 @@ import '../engine/arena-render.js';
 
 const R = globalThis.ArenaRender;
 const CLASSES = ['kame', 'ninja', 'titan', 'trueno', 'esmeralda'];
+const SKINS = [0, 1, 2, 3];
 const {width:W, height:H, frames} = R.PIXEL_FIGHTER;
 
 function opaque(px) { let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i]) n++; return n; }
+function topRow(px) { for (let i = 3; i < px.length; i += 4) if (px[i]) return Math.floor((i - 3) / 4 / W); return H; }
 
-test('every class draws every animation frame inside its sprite box', () => {
-    for (const archetype of CLASSES) for (const streamer of [false, true])
+test('every fighter draws every animation frame inside its sprite box', () => {
+    for (const archetype of CLASSES) for (const skin of SKINS) for (const streamer of [false, true])
         for (const state of Object.keys(frames)) for (let frame = 0; frame < frames[state]; frame++)
             for (const facing of [1, -1]) {
-                const px = R.buildPixelFighter(archetype, state, frame, facing, streamer);
+                const px = R.buildPixelFighter(archetype, state, frame, facing, streamer, skin);
+                const name = `${archetype} ${skin} ${state} ${frame} ${facing}`;
                 assert.equal(px.length, W * H * 4);
-                assert.ok(opaque(px) > 250, `${archetype} ${state} ${frame} is too empty`);
+                assert.ok(opaque(px) > 400, `${name} is too empty`);
                 for (let i = 3; i < px.length; i += 4) if (px[i]) {
                     const x = ((i - 3) / 4) % W, y = Math.floor((i - 3) / 4 / W);
-                    assert.ok(x > 0 && x < W - 1 && y > 0, `${archetype} ${state} ${frame} touches the sprite edge`);
+                    assert.ok(x > 0 && x < W - 1 && y > 0, `${name} touches the sprite edge`);
                 }
             }
 });
 
-test('pixel frames are deterministic and the classes look different', () => {
-    const a = R.buildPixelFighter('ninja', 'run', 3, 1), b = R.buildPixelFighter('ninja', 'run', 3, 1);
+test('pixel frames are deterministic and every fighter looks different', () => {
+    const a = R.buildPixelFighter('ninja', 'run', 3, 1, false, 2), b = R.buildPixelFighter('ninja', 'run', 3, 1, false, 2);
     assert.deepEqual(a, b);
-    const seen = new Set(CLASSES.map(k => Buffer.from(R.buildPixelFighter(k, 'idle', 0, 1)).toString('base64')));
-    assert.equal(seen.size, CLASSES.length);
+    const seen = new Set();
+    for (const k of CLASSES) for (const skin of SKINS) seen.add(Buffer.from(R.buildPixelFighter(k, 'idle', 0, 1, false, skin)).toString('base64'));
+    assert.equal(seen.size, CLASSES.length * SKINS.length);
     assert.notDeepEqual(R.buildPixelFighter('kame', 'idle', 0, 1), R.buildPixelFighter('kame', 'idle', 0, 1, true));
+    assert.notDeepEqual(R.buildPixelFighter('trueno', 'idle', 0, 1, false, 3), R.buildPixelFighter('trueno', 'idle', 0, 1, true, 3));
+});
+
+test('each class has four named fighters and skins wrap', () => {
+    for (const k of CLASSES) {
+        const names = R.pixelFighterSkins(k);
+        assert.equal(names.length, R.PIXEL_SKIN_COUNT);
+        assert.equal(new Set(names).size, names.length);
+    }
+    assert.deepEqual(R.buildPixelFighter('esmeralda', 'idle', 0, 1, false, 5), R.buildPixelFighter('esmeralda', 'idle', 0, 1, false, 1));
+    assert.deepEqual(R.buildPixelFighter('ninja', 'idle', 0, 1, false, -1), R.buildPixelFighter('ninja', 'idle', 0, 1, false, 3));
 });
 
 test('frames wrap, unknown classes fall back and the art keeps the old fighter height', () => {
@@ -36,15 +51,18 @@ test('frames wrap, unknown classes fall back and the art keeps the old fighter h
     assert.equal(R.pixelFighterScale(17.5) * R.PIXEL_FIGHTER.artHeight, 17.5 * 3);
 });
 
-test('label headroom matches the highest painted row of each class', () => {
-    for (const archetype of CLASSES) {
+test('builds differ: some fighters stand much taller or shorter than others', () => {
+    const tops = CLASSES.flatMap(k => SKINS.map(s => R.PIXEL_FIGHTER.topRow[k][s]));
+    assert.ok(Math.max(...tops) - Math.min(...tops) >= 40, 'the shortest and the tallest fighters differ a lot');
+});
+
+test('label headroom matches the highest painted row of each fighter while standing and running', () => {
+    for (const archetype of CLASSES) for (const skin of SKINS) {
         let top = H;
-        for (const streamer of [false, true]) for (const state of Object.keys(frames)) for (let frame = 0; frame < frames[state]; frame++) {
-            const px = R.buildPixelFighter(archetype, state, frame, 1, streamer);
-            for (let i = 3; i < px.length; i += 4) if (px[i]) { top = Math.min(top, Math.floor((i - 3) / 4 / W)); break; }
-        }
-        assert.equal(R.PIXEL_FIGHTER.topRow[archetype], top, archetype);
-        assert.equal(R.pixelFighterHeadroom(archetype, 17.5), (R.PIXEL_FIGHTER.feetY - top) * R.pixelFighterScale(17.5));
+        for (const streamer of [false, true]) for (const state of ['idle', 'run']) for (let frame = 0; frame < frames[state]; frame++)
+            top = Math.min(top, topRow(R.buildPixelFighter(archetype, state, frame, 1, streamer, skin)));
+        assert.equal(R.PIXEL_FIGHTER.topRow[archetype][skin], top, `${archetype} ${skin}`);
+        assert.equal(R.pixelFighterHeadroom(archetype, 17.5, skin), (R.PIXEL_FIGHTER.feetY - top) * R.pixelFighterScale(17.5));
     }
 });
 

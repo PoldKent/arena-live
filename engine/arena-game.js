@@ -4672,117 +4672,43 @@
                 // ISOMETRIC 2.5D COLOSSEUM FLOOR
                 const {centerX:cx, centerY:cy, radiusX:rx, radiusY:ry} = ISOMETRIC_ARENA;
 
-                targetCtx.save();
-                // Surrounding dark void and rim shadow make the drop readable on both crops.
-                targetCtx.save();
-                targetCtx.beginPath();
-                targetCtx.ellipse(cx, cy + 15, rx + 20, ry + 20, 0, 0, Math.PI * 2);
-                targetCtx.fillStyle = '#030511';
-                targetCtx.shadowColor = 'rgba(0,0,0,0.9)';
-                targetCtx.shadowBlur = 30;
-                targetCtx.fill();
-                targetCtx.restore();
-                targetCtx.beginPath();
-                targetCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-                targetCtx.fillStyle = '#1b2350';
-                targetCtx.fill();
-                // Arcade ring: ink rim, a two-colour band and a bright centre mat.
-                targetCtx.lineWidth = 10;
-                targetCtx.strokeStyle = '#0b0a14';
-                targetCtx.stroke();
-                targetCtx.lineWidth = 6;
-                targetCtx.strokeStyle = '#ff4f93';
-                targetCtx.beginPath(); targetCtx.ellipse(cx, cy, rx - 6, ry - 6, 0, Math.PI, Math.PI * 2); targetCtx.stroke();
-                targetCtx.strokeStyle = '#38bdf8';
-                targetCtx.beginPath(); targetCtx.ellipse(cx, cy, rx - 6, ry - 6, 0, 0, Math.PI); targetCtx.stroke();
-                targetCtx.beginPath(); targetCtx.ellipse(cx, cy, rx * 0.2, ry * 0.2, 0, 0, Math.PI * 2);
-                targetCtx.fillStyle = '#26306a'; targetCtx.fill();
-                targetCtx.beginPath();
-                targetCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-                targetCtx.lineWidth = 4;
-                targetCtx.strokeStyle = '#00f3ff88';
-                targetCtx.stroke();
-
-                targetCtx.beginPath();
-                targetCtx.ellipse(cx, cy, rx * 0.68, ry * 0.68, 0, 0, Math.PI * 2);
-                targetCtx.strokeStyle = '#38bdf833';
-                targetCtx.lineWidth = 2;
-                targetCtx.stroke();
-
-                targetCtx.beginPath();
-                targetCtx.ellipse(cx, cy, rx * 0.32, ry * 0.32, 0, 0, Math.PI * 2);
-                targetCtx.strokeStyle = '#f43f5e44';
-                targetCtx.stroke();
-                targetCtx.restore();
+                // v0.57: sand-and-stone pit drawn as pixel art, cached once.
+                if (!ArenaRender.paintPixelArenaFloor(targetCtx, cx, cy, rx, ry)) {
+                    targetCtx.beginPath();
+                    targetCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+                    targetCtx.fillStyle = '#a88c62';
+                    targetCtx.fill();
+                }
             } else {
                 // SMASH & 1v1 FLOATING BATTLE STAGE WITH LEFT & RIGHT ABYSS BLAST ZONES
                 const stageL = (gameState === 'COMBAT') ? STAGE_LEFT : W * 0.06;
                 const stageR = (gameState === 'COMBAT') ? STAGE_RIGHT : W * 0.94;
                 const stageW = stageR - stageL;
 
-                // Deep Abyss Background Glow below the floating stage
+                // Mist rising from the abyss under the floating stage.
                 const abyssGrad = targetCtx.createLinearGradient(0, groundY + 10, 0, H + 360);
-                abyssGrad.addColorStop(0, 'rgba(244, 63, 94, 0.08)');
-                abyssGrad.addColorStop(1, 'rgba(4, 6, 14, 0.95)');
+                abyssGrad.addColorStop(0, 'rgba(95, 216, 196, 0.05)');
+                abyssGrad.addColorStop(1, 'rgba(4, 5, 10, 0.9)');
                 targetCtx.fillStyle = abyssGrad;
                 targetCtx.fillRect(-W * 0.25, groundY + 10, W * 1.5, H + 360);
 
-                // Floating Main Stage Pillar / Substructure
-                const deckGrad = targetCtx.createLinearGradient(0, groundY, 0, H + 280);
-                deckGrad.addColorStop(0, '#1e293b');
-                deckGrad.addColorStop(0.35, '#0f172a');
-                deckGrad.addColorStop(1, '#05070f');
-                targetCtx.fillStyle = deckGrad;
-                targetCtx.beginPath();
-                targetCtx.moveTo(stageL, groundY);
-                targetCtx.lineTo(stageR, groundY);
-                targetCtx.lineTo(stageR - 55, H + 260);
-                targetCtx.lineTo(stageL + 55, H + 260);
-                targetCtx.closePath();
-                targetCtx.fill();
-
-                // Perspective Grid Lines inside Stage Deck
-                targetCtx.strokeStyle = gameState === 'VICTORY' ? 'rgba(255, 190, 11, 0.18)' : 'rgba(0, 243, 255, 0.16)';
-                targetCtx.lineWidth = 1;
-                for (let x = stageL + 30; x < stageR; x += stageW / 10) {
-                    targetCtx.beginPath();
-                    targetCtx.moveTo(x, groundY);
-                    targetCtx.lineTo((x - W / 2) * 0.82 + W / 2, H + 240);
-                    targetCtx.stroke();
+                // v0.57: floating stone island with a grass top; rune-lit corners mark the ledges.
+                const deckTheme = gameState === 'VICTORY' ? 'VICTORY' : gameState === 'LOBBY' ? 'LOBBY' : (activeMode === '1v1' ? 'duel' : 'arena');
+                if (!ArenaRender.paintPixelStage(targetCtx, stageL, groundY, stageW, deckTheme)) {
+                    targetCtx.fillStyle = '#55505f';
+                    targetCtx.fillRect(stageL, groundY, stageW, 18);
                 }
-
-                // Arcade deck top: inked slab with a bright fighting surface and hazard-striped edges.
-                const lip = gameState === 'VICTORY' ? '#ffbe0b' : (activeMode === '1v1' ? '#ffbe0b' : '#00f3ff');
-                targetCtx.fillStyle = '#0b0a14';
-                targetCtx.fillRect(stageL - 3, groundY - 3, stageW + 6, 17);
-                targetCtx.fillStyle = activeMode === '1v1' ? '#c2410c' : '#1d4ed8';
-                targetCtx.fillRect(stageL, groundY, stageW, 11);
-                targetCtx.fillStyle = 'rgba(255,255,255,0.18)';
-                for (let x = stageL + stageW / 8; x < stageR - 4; x += stageW / 8) targetCtx.fillRect(x, groundY, 2, 11);
-                for (const edgeX of [stageL, stageR - 26]) {
-                    targetCtx.save(); targetCtx.beginPath(); targetCtx.rect(edgeX, groundY, 26, 11); targetCtx.clip();
-                    targetCtx.fillStyle = '#facc15'; targetCtx.fillRect(edgeX, groundY, 26, 11);
-                    targetCtx.fillStyle = '#0b0a14';
-                    for (let k = -2; k < 6; k++) { targetCtx.beginPath(); targetCtx.moveTo(edgeX + k * 8, groundY + 11); targetCtx.lineTo(edgeX + k * 8 + 4, groundY + 11); targetCtx.lineTo(edgeX + k * 8 + 15, groundY); targetCtx.lineTo(edgeX + k * 8 + 11, groundY); targetCtx.fill(); }
-                    targetCtx.restore();
-                }
-                targetCtx.strokeStyle = lip;
-                targetCtx.lineWidth = 4;
-                targetCtx.beginPath();
-                targetCtx.moveTo(stageL, groundY);
-                targetCtx.lineTo(stageR, groundY);
-                targetCtx.stroke();
 
                 // Edge Warning Beacons & Abyss Drop Indicators in Combat
                 if (gameState === 'COMBAT') {
                     [stageL, stageR].forEach((edgeX, i) => {
-                        targetCtx.fillStyle = '#f43f5e';
-                        targetCtx.beginPath();
-                        targetCtx.arc(edgeX, groundY + 2, 6, 0, Math.PI * 2);
-                        targetCtx.fill();
+                        targetCtx.fillStyle = '#e2603a';
+                        targetCtx.fillRect(edgeX - 4, groundY - 2, 8, 8);
+                        targetCtx.fillStyle = '#ffd08a';
+                        targetCtx.fillRect(edgeX - 2, groundY, 4, 4);
 
-                        targetCtx.font = '800 9px "Inter", sans-serif';
-                        targetCtx.fillStyle = 'rgba(244, 63, 94, 0.8)';
+                        targetCtx.font = '700 10px "Pixelify Sans", "Inter", sans-serif';
+                        targetCtx.fillStyle = 'rgba(255, 160, 110, 0.9)';
                         targetCtx.textAlign = i === 0 ? 'right' : 'left';
                         targetCtx.fillText(`⚠️ ${arenaText('abyss')}`, i === 0 ? edgeX - 10 : edgeX + 10, groundY + 14);
                     });
@@ -4795,16 +4721,11 @@
                         const py = plat.yPct * H;
                         const pw = plat.wPct * W;
 
-                        // Inked arcade ledge: dark body, bright top strip.
-                        targetCtx.fillStyle = '#1e3a8a';
-                        targetCtx.beginPath();
-                        targetCtx.roundRect(px, py, pw, 12, 4);
-                        targetCtx.fill();
-                        targetCtx.lineWidth = 3;
-                        targetCtx.strokeStyle = '#0b0a14';
-                        targetCtx.stroke();
-                        targetCtx.fillStyle = '#38bdf8';
-                        targetCtx.fillRect(px + 3, py + 2, pw - 6, 3);
+                        // v0.57: mossy stone ledge.
+                        if (!ArenaRender.paintPixelLedge(targetCtx, px, py, pw)) {
+                            targetCtx.fillStyle = '#7d7788';
+                            targetCtx.fillRect(px, py, pw, 12);
+                        }
                     });
                 }
             }
@@ -4830,47 +4751,23 @@
             }
             targetCtx.drawImage(entry.layer, 0, 0, viewW, viewH);
         }
-        // Arcade backdrop: banded sky, a big sun or moon and a city skyline. Screen space,
+        // Pixel backdrop (v0.57): one hand-shaded landscape per scene. Screen space,
         // painted once per canvas and theme, so both captures keep their own framing.
         const ARENA_ARCADE_SKIES = {
-            LOBBY: ['#1d1147', '#3b1d6e', '#0c0a24', '#ff4f93', '#2a1450'],
-            VICTORY: ['#3b1a05', '#8a4210', '#1a0c04', '#ffd23f', '#4a2408'],
-            duel: ['#2a0f3d', '#7a1d4f', '#120818', '#ff7a45', '#3a1238'],
-            arena: ['#0b1a3d', '#1d3b7a', '#06102a', '#7dd3fc', '#14285a']
+            LOBBY: ['#070a17', '#1d2853', '#04050c'],
+            VICTORY: ['#2a1838', '#b45a4c', '#170a12'],
+            duel: ['#12070c', '#712224', '#080305'],
+            arena: ['#0e1226', '#41466f', '#06070e']
         };
         function paintArenaSkyGradient(targetCtx, viewW, viewH) {
             const theme = gameState === 'LOBBY' || gameState === 'VICTORY' ? gameState : (activeMode === '1v1' ? 'duel' : 'arena');
-            const [top, mid, bottom, sun, city] = ARENA_ARCADE_SKIES[theme];
+            // v0.57: hand-shaded pixel landscape per scene (moonlit ruins, ember crags, castle, golden dawn).
+            if (ArenaRender.paintPixelBackdrop(targetCtx, viewW, viewH, theme)) return;
+            const [top, mid, bottom] = ARENA_ARCADE_SKIES[theme];
             const bgGrad = targetCtx.createLinearGradient(0, 0, 0, viewH);
             bgGrad.addColorStop(0, top); bgGrad.addColorStop(0.55, mid); bgGrad.addColorStop(0.56, bottom); bgGrad.addColorStop(1, bottom);
             targetCtx.fillStyle = bgGrad;
             targetCtx.fillRect(0, 0, viewW, viewH);
-            const horizon = viewH * 0.56, unit = Math.min(viewW, viewH);
-            // Striped arcade sun, cut by the horizon.
-            const sunR = unit * 0.2, sunX = viewW * 0.5, sunY = horizon - sunR * 0.15;
-            targetCtx.save();
-            targetCtx.beginPath(); targetCtx.rect(0, 0, viewW, horizon); targetCtx.clip();
-            targetCtx.globalAlpha = 0.55;
-            targetCtx.fillStyle = sun;
-            targetCtx.beginPath(); targetCtx.arc(sunX, sunY, sunR, 0, Math.PI * 2); targetCtx.fill();
-            targetCtx.fillStyle = mid;
-            for (let k = 0; k < 5; k++) targetCtx.fillRect(sunX - sunR, sunY + sunR * (0.05 + k * 0.17), sunR * 2, sunR * 0.05 + k * 1.2);
-            targetCtx.restore();
-            // Skyline silhouette with lit windows; deterministic widths.
-            targetCtx.fillStyle = city;
-            const step = Math.max(18, viewW / 26);
-            for (let i = 0, x = 0; x < viewW; i++, x += step) {
-                const h = unit * (0.06 + ((i * 37) % 11) / 90);
-                targetCtx.fillRect(x, horizon - h, step - 3, h);
-                if (i % 3 === 0) { targetCtx.fillRect(x + step * 0.35, horizon - h - unit * 0.02, step * 0.12, unit * 0.02); }
-            }
-            targetCtx.fillStyle = 'rgba(255, 214, 102, 0.35)';
-            for (let i = 0, x = 0; x < viewW; i++, x += step) {
-                const h = unit * (0.06 + ((i * 37) % 11) / 90);
-                for (let wy = horizon - h + 6; wy < horizon - 6; wy += 9) if ((i + Math.round(wy)) % 4 === 0) targetCtx.fillRect(x + 4, wy, 3, 3);
-            }
-            targetCtx.fillStyle = '#0b0a14';
-            targetCtx.fillRect(0, horizon, viewW, 3);
         }
         function paintArenaCachedStage(targetCtx) {
             if (activeMode !== 'iso' || (gameState !== 'COMBAT' && !(gameState === 'LOBBY' && fighters.length >= 9))) {
@@ -4962,7 +4859,7 @@
                 // A lone effect icon is shown as its drawn effect instead (v0.56).
                 if(ft.fx&&ft.text===ft.iconText)continue;
                 targetCtx.save();
-                targetCtx.font = `800 ${ft.size}px 'Inter', sans-serif`;
+                targetCtx.font = `400 ${Math.round(ft.size*1.25)}px "Jersey 15", "Inter", sans-serif`;
                 targetCtx.textAlign = 'center';
                 targetCtx.globalAlpha = Math.min(1, ft.life / 18);
                 targetCtx.strokeStyle = '#000000';
@@ -5018,7 +4915,7 @@
                 ? `${badge} ${compactName} ${oppShort} x${f.coopCount}`
                 : `${badge} ${compactName} ${oppShort}`;
 
-            targetCtx.font = `700 ${nameFont}px "Inter", sans-serif`;
+            targetCtx.font = `400 ${Math.round(nameFont*1.25)}px "Jersey 15", "Inter", sans-serif`;
             const key = `${arenaRenderFontRevision}|${currentLanguage}|${nameFont}|${classFont}|${displayTag}|${f.archetypeKey}|${f.classTitle}`;
             let entries = arenaFighterLabelCache.get(f);
             if (!entries) { entries = []; arenaFighterLabelCache.set(f, entries); }
@@ -5026,13 +4923,11 @@
             if (!entries[slot] || entries[slot].key !== key) {
                 entries[slot] = {key, width: targetCtx.measureText(displayTag).width + 10,
                     classTitle: ARCHETYPES.find(archetype => archetype.key === f.archetypeKey)?.title || getFighterClassTitle(f),
-                    classFont: `700 ${classFont}px "Inter", sans-serif`};
+                    classFont: `400 ${Math.round(classFont*1.25)}px "Jersey 15", "Inter", sans-serif`};
             }
             const textWidth = entries[slot].width;
-            targetCtx.fillStyle = 'rgba(9, 13, 22, 0.82)';
-            targetCtx.beginPath();
-            targetCtx.roundRect(drawX - textWidth / 2, plateY - (nameFont + 2), textWidth, nameFont + 5, 3);
-            targetCtx.fill();
+            targetCtx.fillStyle = 'rgba(16, 14, 22, 0.84)';
+            targetCtx.fillRect(drawX - textWidth / 2, plateY - (nameFont + 2), textWidth, nameFont + 5);
             targetCtx.fillStyle = f.isStreamer ? '#ffbe0b' : (f.joinsUsed === MAX_OPPORTUNITIES && rejoinRuleMode === '3_lives' ? '#fda4af' : '#f8fafc');
             targetCtx.fillText(displayTag, drawX, plateY - 1);
 
@@ -5059,7 +4954,7 @@
             if (!entries) { entries = []; arenaFighterLabelCache.set(f, entries); }
             const slot = targetCtx === ctx9 ? 1 : 0;
             if (!entries[slot] || entries[slot].key !== key) {
-                targetCtx.font = `700 ${nameFont}px "Inter", sans-serif`;
+                targetCtx.font = `400 ${Math.round(nameFont*1.25)}px "Jersey 15", "Inter", sans-serif`;
                 const textWidth = targetCtx.measureText(displayTag).width + 10;
                 const classTitle = ARCHETYPES.find(archetype => archetype.key === f.archetypeKey)?.title || getFighterClassTitle(f);
                 const spriteWidth = Math.max(textWidth, 94) + 8;
@@ -5073,14 +4968,12 @@
                 brush.translate(spriteWidth / 2, -spriteTop);
                 brush.textAlign = 'center';
                 brush.textBaseline = 'alphabetic';
-                brush.fillStyle = 'rgba(9, 13, 22, 0.82)';
-                brush.beginPath();
-                brush.roundRect(-textWidth / 2, -(nameFont + 2), textWidth, nameFont + 5, 3);
-                brush.fill();
-                brush.font = `700 ${nameFont}px "Inter", sans-serif`;
+                brush.fillStyle = 'rgba(16, 14, 22, 0.84)';
+                brush.fillRect(-textWidth / 2, -(nameFont + 2), textWidth, nameFont + 5);
+                brush.font = `400 ${Math.round(nameFont*1.25)}px "Jersey 15", "Inter", sans-serif`;
                 brush.fillStyle = f.isStreamer ? '#ffbe0b' : (f.joinsUsed === MAX_OPPORTUNITIES && rejoinRuleMode === '3_lives' ? '#fda4af' : '#f8fafc');
                 brush.fillText(displayTag, 0, -1);
-                brush.font = `700 ${classFont}px "Inter", sans-serif`;
+                brush.font = `400 ${Math.round(classFont*1.25)}px "Jersey 15", "Inter", sans-serif`;
                 brush.fillStyle = f.color;
                 brush.fillText(classTitle, 0, classFont + 1, 90);
                 entries[slot] = {key, sprite, spriteWidth, spriteTop, spriteHeight};
@@ -5279,7 +5172,7 @@
 
             // Labels, icons and bars keep the old clearance above the top of the
             // drawn body: the pixel fighter's head or, as a fallback, the ball.
-            const headTop = pixelDrawn ? drawY + r - ArenaRender.pixelFighterHeadroom(f.archetypeKey, r) : drawY - r;
+            const headTop = pixelDrawn ? drawY + r - ArenaRender.pixelFighterHeadroom(f.archetypeKey, r, typeof arenaFighterSkin === 'function' ? arenaFighterSkin(f) : 0) : drawY - r;
             if (gameState === 'COMBAT') {
                 // Three families: 🗡 class skills (charge halo), ● event boosts, ◈ passive states.
                 // Individual icons make every active non-visual modifier discoverable.
@@ -7206,7 +7099,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.56';
+        const ARENA_RELEASE_VERSION = '0.57';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -9361,7 +9254,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.56.0',
+            version: '0.57.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

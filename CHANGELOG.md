@@ -1,3 +1,13 @@
+## v0.57.0 — 20 luchadores nuevos y estilo pixel propio (2026-12-12)
+
+Cada skin es ahora un personaje distinto, y escenarios, letras e interfaz cambian para acompañarlos. Todo es original: ningún personaje, melodía ni letra está copiado.
+
+- **20 luchadores en pixel art:** cada clase tiene 4 personajes con su propio cuerpo (bajitos, altos, anchos) y animaciones de guardia, carrera, ataque y golpe. Guerrero: Kai, Mara, Bruno y Lobo. Shinobi: Rin, Kitsu, Seki y Cuervo. Titán: Gorr, Petra, Ulf y Roca. Rayo: Volta, Brasa, Escarcha y Zumbo. Espíritu: Silva, Aurelio, Ceniza y Raíz. El cuarto de cada clase es una criatura y sigue saliendo por rango.
+- **Escenarios pixelados:** ruinas bajo la luna en la batalla, montañas de fuego en el duelo, un castillo de noche en la sala de espera y un amanecer con banderas en la victoria. Se pelea sobre una isla de piedra flotante con pasto, las plataformas son de piedra y la arena grande tiene piso de arena. Los paisajes se dibujan una vez y se guardan en memoria.
+- **Letra pixelada:** Jersey 15 (licencia OFL, en `styles/JERSEY15-OFL.txt`) reemplaza a la letra de cómic en títulos, nombres y textos sobre la arena. Mide casi lo mismo, así que los textos caben igual.
+- **Interfaz de piedra y oro:** paneles, barras, botones y tarjetas con marcos cuadrados en piedra, oro, brasa y turquesa en lugar del morado y rosa neón. Los tamaños no cambian, así que los recortes de OBS siguen igual.
+- En el celular, el retrato de cada clase se ajusta al tamaño de la tarjeta.
+
 ## v0.56.0 — Skins por rango, efectos e íconos propios, sonido más emocionante (2026-12-11)
 
 El espectador ve su progreso en el luchador, y la pantalla deja de depender de los emojis del teléfono o la computadora. Todo es original: ningún personaje, ícono ni sonido está copiado.

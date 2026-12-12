@@ -136,7 +136,11 @@ function arenaPortableDrawClassPortraits(){
     document.querySelectorAll('#arenaPortableSetup [data-portable-class] canvas').forEach(canvas=>{
         const key=canvas.closest('[data-portable-class]').dataset.portableClass,a=ARCHETYPES.find(item=>item.key===key);
         const ctx=canvas.getContext('2d');if(!ctx||!a)return;
-        ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();ctx.translate(canvas.width/2,canvas.height*0.58);ctx.scale(1.75,1.75);
+        ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();
+        // v0.57: the taller fighters are fitted to the card, feet near the bottom edge.
+        const P=ArenaRender.PIXEL_FIGHTER,top=P&&P.topRow&&P.topRow[a.key]?P.topRow[a.key][0]:0;
+        const zoom=P&&ArenaRender.pixelFighterScale?Math.min(1.75,canvas.height*0.86/((P.feetY-top)*ArenaRender.pixelFighterScale(17.5))):1.75;
+        ctx.translate(canvas.width/2,P?canvas.height*0.95-17.5*zoom:canvas.height*0.58);ctx.scale(zoom,zoom);
         // v0.54: the class cards show the same pixel-art fighter as the arena.
         if(!(ArenaRender.drawPixelFighter&&ArenaRender.drawPixelFighter(ctx,{x:0,y:17.5,r:17.5,archetype:a.key,state:'idle',frame:0,facing:1})))
             ArenaRender.drawFighterArt(ctx,{r:17.5,archetype:a.key,color:a.color,secondary:a.secondary,headband:a.headband,facing:1});

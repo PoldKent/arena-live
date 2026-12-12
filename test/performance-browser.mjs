@@ -454,7 +454,7 @@ try {
           CanvasRenderingContext2D.prototype.drawImage=function(...args){
             const slot=this===ctx16?0:this===ctx9?1:-1;
             if(slot>=0){if(labelSprites.has(args[0]))labelDraws[slot]++;if(bodySprites.has(args[0]))bodyDraws[slot]++;
-              if(args[0] instanceof HTMLCanvasElement&&args[0].width===50&&args[0].height===54)pixelDraws[slot]++;}
+              if(args[0] instanceof HTMLCanvasElement&&args[0].width===ArenaRender.PIXEL_FIGHTER.width&&args[0].height===ArenaRender.PIXEL_FIGHTER.height)pixelDraws[slot]++;}
             return originalDraw.apply(this,args);
           };
           document.createElement=function(...args){if(String(args[0]).toLowerCase()==='canvas')createdCanvases++;return originalCreate.apply(this,args);};
