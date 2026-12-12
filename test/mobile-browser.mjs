@@ -25,6 +25,36 @@ try{
         window.requestAnimationFrame=cb=>cb.name==='gameLoop'?0:raf(cb);
     });
     await page.goto(pathToFileURL(build.path).href,{waitUntil:'load'});
+    await check('v0.58 phone opens as a game: title screen, no streamer tools until Options turns them on',async()=>{
+        await page.waitForSelector('#arenaGameTitle:not([hidden])');
+        assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('arena-mobile-game')),true);
+        assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().streamerTools),false);
+        for(const id of ['arenaGamePlay','arenaGameFighters','arenaGameOptionsBtn'])assert.equal(await page.locator('#'+id).isVisible(),true,id);
+        for(const id of ['arenaMobileModeShortcut','arenaMobileTestsShortcut','arenaMobileMatchShortcut','arenaMobileProtaShortcut','arenaMobileMoreBtn'])assert.equal(await page.locator('#'+id).isVisible(),false,id);
+        assert.equal(await page.evaluate(()=>{const c=document.getElementById('arenaGameTitleArt');return c.width>100&&c.height>100;}),true);
+        await page.locator('#arenaGamePlay').tap();
+        assert.equal(await page.locator('#arenaGameTitle').isVisible(),false);
+        assert.equal(await page.locator('#arenaPortableSetup').isVisible(),true);
+        assert.equal(await page.locator('#arenaPortableNotice').isVisible(),false);
+        assert.equal(await page.locator('#arenaPortableModeOptions').isVisible(),false);
+        assert.equal(await page.locator('[data-portable-skin]').count(),4);
+        assert.match(await page.locator('[data-portable-count="9"]').innerText(),/Batalla/);
+        await page.locator('[data-portable-skin="2"]').tap();
+        assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().skin),2);
+        await page.locator('[data-portable-skin="0"]').tap();
+        // Before the first match, closing the setup goes back to the title.
+        await page.locator('#arenaPortableClose').tap();
+        assert.equal(await page.locator('#arenaGameTitle').isVisible(),true);
+        await page.locator('#arenaGameOptionsBtn').tap();
+        assert.equal(await page.locator('#arenaGameOptions').isVisible(),true);
+        assert.equal(await page.locator('#arenaGameStreamer').isChecked(),false);
+        await page.locator('#arenaGameStreamer').check();
+        assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('arena-mobile-game')),false);
+        assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().streamerTools),true);
+        assert.equal(await page.locator('#arenaGameOptions').isVisible(),false);
+        assert.equal(await page.locator('#arenaGameTitle').isVisible(),false);
+        assert.equal(await page.locator('#arenaMobileModeShortcut').isVisible(),true);
+    });
     await check('opens a single downloaded HTML offline with a touch-friendly quick setup',async()=>{
         await assert.doesNotReject(()=>page.waitForSelector('#arenaPortableSetup:not([hidden])'));
         assert.equal(await page.locator('#arenaPortableCount').inputValue(),'32');
@@ -813,9 +843,32 @@ try{
     await fallback.addInitScript(()=>{Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Storage denied','SecurityError');}});});
     await fallback.goto(pathToFileURL(build.path).href,{waitUntil:'load'});
     await check('still runs with blocked file storage and on a narrow phone',async()=>{
+        await fallback.locator('#arenaGamePlay').tap();
+        await fallback.locator('[data-portable-skin="1"]').tap();
         await fallback.locator('#arenaPortableStart').tap();await fallback.waitForTimeout(150);
         const state=await fallback.evaluate(()=>ArenaLive.getState());assert.equal(state.phase,'COMBAT');assert.equal(state.fighterBodies,32);assert.ok(state.simulationTick>0);
         assert.equal(await fallback.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+    });
+    await check('v0.58 game pause menu: continue, options and back to the title',async()=>{
+        assert.equal(await fallback.evaluate(()=>ArenaPortable.getProfile().mode),'player');
+        assert.equal(await fallback.evaluate(()=>arenaProtaSkin),1);
+        assert.equal(await fallback.locator('#arenaMobilePause').isVisible(),true);
+        assert.equal(await fallback.locator('#arenaMobileMoreBtn').isVisible(),false);
+        await fallback.locator('#arenaMobilePause').tap();
+        assert.equal(await fallback.locator('#arenaGamePause').isVisible(),true);
+        assert.equal(await fallback.evaluate(()=>ArenaLive.getState().paused),true);
+        await fallback.locator('#arenaGameResume').tap();
+        assert.equal(await fallback.locator('#arenaGamePause').isVisible(),false);
+        assert.equal(await fallback.evaluate(()=>ArenaLive.getState().paused),false);
+        await fallback.locator('#arenaMobilePause').tap();
+        await fallback.locator('#arenaGamePauseOptions').tap();
+        assert.equal(await fallback.locator('#arenaGameOptions').isVisible(),true);
+        await fallback.locator('[data-game-touch="touch"]').tap();
+        assert.equal(await fallback.evaluate(()=>ArenaPortable.getProfile().touchMode),'touch');
+        await fallback.locator('#arenaGameOptionsClose').tap();
+        await fallback.locator('#arenaGameExit').tap();
+        assert.equal(await fallback.locator('#arenaGameTitle').isVisible(),true);
+        assert.equal(await fallback.locator('#arenaPortableSetup').isHidden(),false);
     });
     await denied.close();assert.deepEqual(errors,[]);
     if(output)await writeFile(join(output,'mobile-validation.json'),JSON.stringify({build,checks,samples,network,errors,environment:'Chromium software rendering; touch and phone viewport emulation, not a physical phone or GPU'},null,2));

@@ -19,6 +19,7 @@ try{
  await page.addInitScript(()=>{const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=cb=>cb.name==='gameLoop'?0:raf(cb);});
  await page.goto(pathToFileURL(build.path).href,{waitUntil:'load'});
  await page.waitForFunction(()=>window.ArenaMobileTouch&&window.ArenaLive&&typeof document.getElementById('arenaPortableForm')?.onsubmit==='function');
+ await page.locator('#arenaGamePlay').tap();
  await page.locator('#arenaPortableStart').tap();
  await page.waitForFunction(()=>window.ArenaMobileTouch&&gameState==='COMBAT'&&!arenaPortableSetupOpen);
  await check('repeated close callbacks traverse history once and keep the loaded game',async()=>{

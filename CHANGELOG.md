@@ -1,3 +1,14 @@
+## v0.58.0 — El celular como juego (2026-12-12)
+
+En el celular, Arena Live ahora se siente como un juego y no como una app para transmitir. El modo streamer sigue completo, pero hay que buscarlo en Opciones: sirve para aprender cómo se juega como espectador en un LIVE, con comandos y chat simulados, sin transmitir nada. La computadora, el Modo OBS y las vistas para TikTok no cambian.
+
+- **Pantalla de inicio:** el archivo del celular abre con el logo, tres luchadores en pixel y los botones Jugar, Luchadores y Opciones.
+- **Elige tu personaje:** debajo de las clases aparecen sus 4 personajes, y el elegido es el que pelea en la arena. Se guarda para la próxima vez.
+- **Menú de pausa:** el botón de pausa abre Continuar, Revancha, Cambiar luchador, Opciones y Salir al inicio. El botón Atrás del teléfono cierra estos menús.
+- **Opciones del juego:** volumen, música, controles (joystick o táctil), gráficos (ahorro, normal o detalle), idioma y el interruptor **Modo streamer**.
+- **Modo streamer escondido:** apagado, el celular oculta el chat simulado, los comandos, el cambio de modo, los atajos de partida y el aviso sobre streaming. Encendido, todo vuelve como estaba para practicar los comandos del espectador, y en el menú ☰ aparece «Volver al modo juego». Quien ya usaba el Modo Streamer en el celular lo encuentra encendido.
+- El tamaño de 9 luchadores se llama ahora «Batalla».
+
 ## v0.57.0 — 20 luchadores nuevos y estilo pixel propio (2026-12-12)
 
 Cada skin es ahora un personaje distinto, y escenarios, letras e interfaz cambian para acompañarlos. Todo es original: ningún personaje, melodía ni letra está copiado.

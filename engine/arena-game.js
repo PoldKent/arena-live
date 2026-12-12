@@ -7109,7 +7109,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.57';
+        const ARENA_RELEASE_VERSION = '0.58';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -8625,8 +8625,12 @@
         // Oro and Leyenda 4. The newest unlocked skin is worn automatically.
         const ARENA_SKIN_COUNT=4;
         function arenaSkinForRank(index){return Math.max(0,Math.min(ARENA_SKIN_COUNT-1,Math.floor(Number(index)||0)));}
+        // v0.58: the phone game lets the player pick one of the 4 looks of their class.
+        // Desktop never changes it, so Prota keeps the first look there.
+        let arenaProtaSkin=0;
         function arenaFighterSkin(f){
-            if(!f||f.isStreamer||!arenaEngage.ranks)return 0;
+            if(f&&f.isStreamer)return arenaProtaSkin;
+            if(!f||!arenaEngage.ranks)return 0;
             const profile=viewerProfiles.get(arenaFighterIdentity(f));
             return arenaSkinForRank(arenaRankIndex(profile?.minutes));
         }
@@ -9264,7 +9268,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.57.0',
+            version: '0.58.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
