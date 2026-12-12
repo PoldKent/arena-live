@@ -1,3 +1,19 @@
+## v0.62.0 — Revisión de Jugar ahora, Modo espectador y la cabina (2026-12-12)
+
+Revisión de cada botón y pantalla del juego del celular, del Modo espectador y de la cabina de stream. No se agregan funciones: se ordena lo que ya existe y se decide qué se muestra en cada modo.
+
+- **Tu luchador en Jugar ahora:** recibe la misma ayuda del borde que los luchadores del público y aparece en el centro de la arena.
+- **Jugar ahora sin cosas del LIVE:** sin ticker, foco, bienvenida, top, corona, racha, votos, equipos, temporada ni rangos; los nombres se ven limpios, sin el ícono de bot ni el número. Todo eso sigue en el Modo espectador.
+- **Pausa:** Esc y P abren la pausa del juego y no los ajustes del stream; el cartel PAUSADO ya no aparece en la barra mientras juegas.
+- **Después de caer:** el cartel ESPECTANDO es un botón que empieza la revancha, y se oculta cuando abres un menú.
+- **Resultado:** el título dice PUESTO n / m, porque la letra pixel no tiene el símbolo º.
+- **Avisos de K.O.:** en Jugar ahora ya no dicen Reingreso ∞.
+- **Borde del escenario:** el celular usa un borde oscuro fino en lugar de la línea rosada, también en el Modo espectador.
+- **Idiomas:** los botones de inicio, controles, resultado y el cartel ESPECTANDO se traducen a los 8 idiomas.
+- **Nueva partida en el Modo espectador:** las tarjetas de clase muestran el comando que se escribe de verdad (!onda, !esfera…) y el título dice MODO ESPECTADOR.
+- **Panel del Modo espectador:** borde dorado y título en letra pixel, como el resto de los menús.
+- **Etiquetas de los botones:** un botón que cambia su descripción ya no vuelve a la descripción anterior (por ejemplo, Cambiar a Modo jugador).
+
 ## v0.61.1 — En la PC se hace stream, en el celular se juega ahora (2026-12-12)
 
 Las entradas siguen una sola idea: en la PC, jugar es hacer stream desde la cabina; en el celular, es Jugar ahora, un juego directo.

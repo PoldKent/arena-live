@@ -69,7 +69,7 @@
         function localizedKONotice(attacker, victim) {
             const a = attacker ? getFighterDisplayName(attacker, true) : localizedSystemActor();
             const v = getFighterDisplayName(victim, true);
-            return `💀 ${a} ${runtimeCopy('knocked')} ${v} (${runtimeCopy('reentry')} ♾️)`;
+            return `💀 ${a} ${runtimeCopy('knocked')} ${v}`+(typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()?'':` (${runtimeCopy('reentry')} ♾️)`);
         }
         function localizeKnownFighterNames(value) {
             return String(value).replace(/__ARENA_HOST__|\bArena Host\b|\b@ArenaHost\b/gi, protagonistShortLabel());
@@ -121,7 +121,15 @@
         function getFighterDisplayName(fighter, compact = false) {
             if (!fighter) return '';
             if (fighter.isStreamer) return compact ? protagonistShortLabel() : protagonistLabel();
+            // v0.62: Jugar ahora shows rivals as fighters, not as chat handles.
+            if (typeof arenaPlayGameActive === 'function' && arenaPlayGameActive()) return arenaGameFighterName(fighter.name);
             return fighter.name;
+        }
+        function arenaGameFighterName(name) {
+            const raw = String(name || '');
+            const clean = raw.replace(/^@/, '').replace(/_(YT|TT|TV|MX|Fan)$/i, '').replace(/\d+$/, '')
+                .replace(/_/g, ' ').replace(/([a-záéíóúñ])([A-ZÁÉÍÓÚÑ])/g, '$1 $2').trim();
+            return clean || raw;
         }
         function getFighterClassTitle(fighter) { return localizedClassName(fighter?.archetypeKey) || fighter?.classTitle || ARCHETYPES.find(a => a.key === fighter?.archetypeKey)?.title || ''; }
         function uiCopy(key) { return (UI_COPY[currentLanguage] || UI_COPY.es)[key] || UI_COPY.es[key] || ''; }
@@ -1141,7 +1149,8 @@
             if (!sources) { sources = new Map(); localizedAttributeSources.set(element, sources); }
             let expected = translatedAttributeWrites.get(element);
             if (!expected) { expected = new Map(); translatedAttributeWrites.set(element, expected); }
-            I18N_ATTRIBUTES.forEach(attr => {
+            // v0.62: a change to one attribute rebases only that attribute; the others keep their own updates.
+            (rebaseAttr ? [rebaseAttr] : I18N_ATTRIBUTES).forEach(attr => {
                 if (!element.hasAttribute(attr)) return;
                 const current = element.getAttribute(attr);
                 if (rebaseAttr === attr || !sources.has(attr)) sources.set(attr, current);
@@ -1476,7 +1485,11 @@
         const ARENA_ENGAGE_KEY='arenaLiveEngageV1';
         const ARENA_ENGAGE_DEFAULTS=Object.freeze({ticker:true,spotlight:true,camera:true,welcome:true,lobbySeconds:12,victorySeconds:10,top:true,crown:true,hype:true,vote:true,hypeGoal:300,teams:true,season:true,seasonRounds:5,ranks:true});
         const ARENA_ENGAGE_LIMITS=Object.freeze({lobbySeconds:[5,60],victorySeconds:[5,60],hypeGoal:[50,5000],seasonRounds:[2,20]});
-        const arenaEngage={...ARENA_ENGAGE_DEFAULTS};
+        const arenaEngageStored={...ARENA_ENGAGE_DEFAULTS};
+        // v0.62: Jugar ahora is a plain game. The live extras read as off there, while the saved
+        // streamer settings stay exactly as the streamer left them.
+        const ARENA_PLAY_GAME_ENGAGE_OFF=new Set(['ticker','spotlight','welcome','top','crown','hype','vote','teams','season','ranks']);
+        const arenaEngage=new Proxy(arenaEngageStored,{get(target,key){return ARENA_PLAY_GAME_ENGAGE_OFF.has(key)&&arenaPlayGameActive()?false:target[key];}});
         try{
             const saved=JSON.parse(localStorage.getItem(ARENA_ENGAGE_KEY)||'null');
             if(saved&&typeof saved==='object'){
@@ -2084,6 +2097,8 @@
             // Esc exits native fullscreen; it must not open the pause menu on the same key press.
             if (e.key === 'Escape' && document.fullscreenElement) return;
             if (!e.repeat && (e.key === 'Escape' || (e.key.toLowerCase() === 'p' && !isTyping))) {
+                // v0.62: in Jugar ahora, Esc and P open the game's own pause menu, not the streamer settings.
+                if (arenaPlayGameActive() && typeof arenaGamePauseKey === 'function') { if (!e.defaultPrevented) arenaGamePauseKey(); e.preventDefault(); return; }
                 e.preventDefault();
                 toggleSettingsModal();
                 return;
@@ -2437,7 +2452,8 @@
 
         function isSpectatorLaunchRecoverable(fighter) {
             // Only an unspent aerial charge can rescue an AI fighter.
-            return !!(fighter && !fighter.isStreamer && !fighter.eliminated
+            // v0.62: in Jugar ahora the player's fighter gets the same edge rescue as the bots.
+            return !!(fighter && (!fighter.isStreamer || (typeof arenaPlayGameActive==='function'&&arenaPlayGameActive())) && !fighter.eliminated
                 && !fighter.recoveryJumpUsed && fighter.jumpsLeft > 0);
         }
 
@@ -2979,6 +2995,13 @@
 
             evaluateArenaMode(true);
             const groundY = WORLD_H * 0.79;
+            // v0.62: in Jugar ahora the player starts in the middle, never beside the abyss.
+            const spawnSlots = fighters.map((f, idx) => idx);
+            if (arenaPlayGameActive()) {
+                const streamerIdx = fighters.findIndex(f => f.isStreamer);
+                const middle = Math.floor((fighters.length - 1) / 2);
+                if (streamerIdx >= 0 && streamerIdx !== middle) { spawnSlots[streamerIdx] = middle; spawnSlots[middle] = streamerIdx; }
+            }
 
             fighters.forEach((f, idx) => {
                 ArenaCore.resetLife(f,{round:true});
@@ -2992,9 +3015,10 @@
                 } else if (activeMode === 'iso') {
                     positionFighterOnIsometricArena(f, idx, fighters.length);
                 } else {
-                    const spread = 0.22 + (idx / Math.max(1, fighters.length - 1)) * 0.56;
+                    const slot = spawnSlots[idx];
+                    const spread = 0.22 + (slot / Math.max(1, fighters.length - 1)) * 0.56;
                     f.x = WORLD_W * spread;
-                    f.y = groundY - f.radius - (idx % 2) * 50;
+                    f.y = groundY - f.radius - (slot % 2) * 50;
                 }
             });
 
@@ -3969,7 +3993,7 @@
                     baselineImpulse * damageFactor * accumulatedFactor * criticalFactor * (1 + tapBonus))*arenaCombatRules.knockback*arenaRoundMod.knockback;
                 const knockbackFrames = special ? 34 : 24;
                 target.knockbackTimer = Math.max(Number(target.knockbackTimer) || 0, knockbackFrames);
-                if (!target.isStreamer) target.edgeRecoveryPending = true;
+                if (!target.isStreamer || arenaPlayGameActive()) target.edgeRecoveryPending = true;
 
                 if(diagonal){
                     // Diagonal hits: away from the attacker plus up (launcher) or down (spike).
@@ -4336,7 +4360,7 @@
                         handleFighterKO(f, f.lastAttacker);
                         continue;
                     }
-                    if (!f.isStreamer && !passiveSpectator) tryIsometricSpectatorRecovery(f);
+                    if ((!f.isStreamer || arenaPlayGameActive()) && !passiveSpectator) tryIsometricSpectatorRecovery(f);
                     // Sinking bodies cannot stand on, collide with or attack fighters on the floor.
                     if (f.fallDrop > 0) continue;
                 }
@@ -4346,7 +4370,7 @@
                     const isOffStage = (f.x < STAGE_LEFT + 6 || f.x > STAGE_RIGHT - 6);
                     // Even while stunned by knockback, an expelled spectator attempts
                     // a single aerial recovery ONLY after exceeding the launch distance.
-                    if (!f.isStreamer && !passiveSpectator) trySpectatorEdgeRecovery(f, groundY);
+                    if ((!f.isStreamer || arenaPlayGameActive()) && !passiveSpectator) trySpectatorEdgeRecovery(f, groundY);
 
                     if (f.knockbackTimer > 0) {
                         // AI and joystick input must not overwrite active knockback.
@@ -4921,7 +4945,8 @@
             const nameLimit = packedFighterCount >= 70 ? 9 : packedFighterCount >= 30 ? 11 : 16;
             const compactName = displayName.length > nameLimit ? `${displayName.slice(0, nameLimit - 1)}…` : displayName;
             const badge = arenaFighterBadge(f);
-            const displayTag = f.coopCount > 1
+            // v0.62: Jugar ahora drops the chat badge and the rejoin counter from name tags.
+            const displayTag = arenaPlayGameActive() ? compactName : f.coopCount > 1
                 ? `${badge} ${compactName} ${oppShort} x${f.coopCount}`
                 : `${badge} ${compactName} ${oppShort}`;
 
@@ -4956,7 +4981,8 @@
             const nameLimit = packedFighterCount >= 70 ? 9 : packedFighterCount >= 30 ? 11 : 16;
             const compactName = displayName.length > nameLimit ? `${displayName.slice(0, nameLimit - 1)}…` : displayName;
             const badge = arenaFighterBadge(f);
-            const displayTag = f.coopCount > 1
+            // v0.62: Jugar ahora drops the chat badge and the rejoin counter from name tags.
+            const displayTag = arenaPlayGameActive() ? compactName : f.coopCount > 1
                 ? `${badge} ${compactName} ${oppShort} x${f.coopCount}`
                 : `${badge} ${compactName} ${oppShort}`;
             const key = `${arenaRenderFontRevision}|${currentLanguage}|${nameFont}|${classFont}|${displayTag}|${f.archetypeKey}|${f.classTitle}|${f.color}|${f.isStreamer}|${rejoinRuleMode}`;
@@ -5536,6 +5562,12 @@
                     ? 'px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all flex items-center gap-1.5 bg-amber-400 text-slate-950 border-amber-300 shadow-lg shadow-amber-500/20'
                     : 'px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition-all flex items-center gap-1.5 bg-slate-800/90 hover:bg-slate-700 text-amber-300 border-amber-500/40';
             }
+        }
+
+        // v0.62: Jugar ahora (phone build in game mode, not the streamer tools).
+        function arenaPlayGameActive() {
+            const root = typeof document !== 'undefined' && document.documentElement;
+            return !!(root && root.classList.contains('arena-mobile-game') && root.classList.contains('arena-mobile-offline'));
         }
 
         function isTouchDevice() {
@@ -7098,7 +7130,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.61';
+        const ARENA_RELEASE_VERSION = '0.62';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -8257,7 +8289,7 @@
             it:{tiers:['Scintilla','Potere','Furia','Leggenda'],fx:['+colpo','speciale subito','vita, scudo e furia','meteore!'],follow:'segue la LIVE → +energia',share:'ha condiviso la LIVE → +vita',subscribe:'si è abbonato → +scudo',join:"entra nell'arena",welcome:'è arrivato · tap tap per combattere!',stay:'RESTA!',newRound:'NUOVO ROUND',inSec:'TRA {n} S',yourPower:'Il tuo potere:',title:'Pubblico sullo schermo',ticker:'Striscia avvisi (regali, follower, condivisioni)',spotlight:'Evidenzia chi interagisce',camera:'La telecamera verticale segue regali e condivisioni',welcomeOpt:'Saluta chi entra nella stanza',lobbySec:'Lobby (secondi)',victorySec:'Schermata campione (secondi)',help:'Tutto appare dentro le due catture.',bot:'Bot'}
         });
         function arenaEngageText(key){return (ARENA_ENGAGE_COPY[currentLanguage]||ARENA_ENGAGE_COPY.es)[key];}
-        function saveArenaEngage(){try{localStorage.setItem(ARENA_ENGAGE_KEY,JSON.stringify(arenaEngage));}catch(_e){/* Private browsing may block storage. */}}
+        function saveArenaEngage(){try{localStorage.setItem(ARENA_ENGAGE_KEY,JSON.stringify(arenaEngageStored));}catch(_e){/* Private browsing may block storage. */}}
         function setArenaEngageOption(key,value){
             if(!Object.hasOwn(ARENA_ENGAGE_DEFAULTS,key))return false;
             if(typeof ARENA_ENGAGE_DEFAULTS[key]==='boolean')arenaEngage[key]=!!value;
@@ -9254,7 +9286,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.61.1',
+            version: '0.62.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
