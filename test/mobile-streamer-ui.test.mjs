@@ -140,3 +140,25 @@ test('v0.68 a phone game keeps the number of fighters it chose in every round',a
     assert.match(engine,/let arenaChosenFighters = null;/);
     assert.match(engine,/Math\.min\(getArenaPlayerLimit\(\), arenaChosenFighters \?\? ARENA_START_DEFAULTS\.fighters\)/);
 });
+
+test('v0.69 pause, options and result sheets move into the card in fullscreen',()=>{
+    assert.match(runtime,/for\(const id of \[\.\.\.ARENA_GAME_SHEETS,'arenaGameSpectating'\]\)\{const node=document\.getElementById\(id\),host=fullscreen\?card:document\.body/);
+});
+
+test('v0.69 Jugar ahora options reach the existing combat and difficulty rules',()=>{
+    assert.match(runtime,/id="arenaGameCombat"/);
+    for(const hook of ['data-game-pace','data-game-attack','data-game-bot-rate','data-game-powers','data-game-rule=','arenaGameRulesReset'])
+        assert.ok(runtime.includes(hook),hook);
+    assert.match(runtime,/\[\['maxHp','Vida',50,1000,10\],\['damage','Daño',0\.25,3,0\.25\],\['knockback','Empuje',0,2,0\.25\],\['movement','Movimiento',0\.5,2,0\.25\]\]/);
+    for(const setter of ['setGamePace(','toggleAutoAttackLive(','setAutoAudienceRate(','setArenaCombatRule(','resetArenaCombatRules('])
+        assert.ok(runtime.includes(setter),setter);
+});
+
+test('v0.69 Jugar ahora has no stream button and Hacer stream links to Jugar ahora',async()=>{
+    const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
+    const engine=await readFile(new URL('../engine/arena-game.js',import.meta.url),'utf8');
+    assert.doesNotMatch(runtime,/id="arenaGameStream"/);
+    assert.match(html,/<a id="arenaCabinPlayLink" href="\.\.\/mobile\.html" hidden>/);
+    assert.match(engine,/getElementById\('arenaCabinPlayLink'\);if\(play\)play\.hidden=/);
+    assert.match(engine,/playNow:'Jugar ahora'/);
+});

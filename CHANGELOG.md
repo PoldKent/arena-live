@@ -1,3 +1,11 @@
+## v0.69.0 — Pausa en pantalla completa, combate y dificultad en Jugar ahora (2026-12-12)
+
+Arreglos pedidos por Pablo para el modo juego. No se agregan funciones: se usan las opciones de combate que ya existían.
+
+- **Pausa en pantalla completa:** el menú de pausa, las opciones, los luchadores y la pantalla del resultado ahora se ven también en pantalla completa (antes quedaban fuera de la vista).
+- **Combate y dificultad en Opciones:** Jugar ahora tiene una sección plegable con lo que ya existía en la cabina: velocidad del juego, si los bots pelean, cada cuánto usan poderes, poderes permitidos o solo golpes, vida, daño, empuje y movimiento, más un botón para volver a las reglas de fábrica. Se abre desde el inicio y desde la pausa.
+- **Botones entre modos:** Jugar ahora ya no muestra "Hacer stream en la PC"; Hacer stream (en la web) tiene un botón Jugar ahora en la barra de paneles.
+
 ## v0.68.0 — Jugar ahora respeta cuántos luchadores elegiste (2026-12-12)
 
 Pablo eligió que el celular respete el número de luchadores de cada partida. No se agregan funciones.
