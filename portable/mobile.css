@@ -118,7 +118,7 @@ html.arena-mobile-offline .arena-onboarding .arena-onboarding-tools button{
  min-height:40px!important;font:700 12px system-ui,sans-serif!important;border-radius:0!important;padding:7px 11px!important;
 }
 /* Dialog opens on demand, with a short streaming notice the user can permanently dismiss. */
-/* Settings also live in a single phone-sized sheet; seven categories never overflow horizontally. */
+/* Settings: one phone-sized sheet. */
 html.arena-mobile-offline #settingsPauseModal{z-index:270!important;padding:62px 8px 8px!important}
 html.arena-mobile-offline #settingsPauseModal>div{width:100%!important;max-width:480px!important;max-height:calc(100dvh - 70px)!important;border-radius:0!important;overflow:hidden;transform:translate(var(--arena-settings-x,0px),var(--arena-settings-y,0px))!important}
 html.arena-mobile-offline #settingsPauseModal>div>div:first-child{touch-action:none;cursor:grab;user-select:none}
@@ -126,7 +126,8 @@ html.arena-mobile-offline #settingsPauseModal>div>div:first-child.is-dragging{cu
 html.arena-mobile-offline #arenaSettingsTabs{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important}
 html.arena-mobile-offline #arenaSettingsTabs button{min-width:0!important;min-height:39px;font-size:10px!important;padding:6px 3px!important;word-break:normal}
 html.arena-mobile-offline #settingsPanelsScroll{overflow-y:auto!important;overscroll-behavior:contain!important}
-html.arena-mobile-offline body>main#arenaWorkspace{padding-bottom:calc(83px + env(safe-area-inset-bottom))!important}
+html.arena-mobile-offline body>main#arenaWorkspace{padding-bottom:0!important}
+html.arena-mobile-offline.arena-mobile-edit-controls body>main#arenaWorkspace{padding-bottom:calc(83px + env(safe-area-inset-bottom))!important}
 @media (orientation:landscape) and (max-height:540px){
  html.arena-mobile-offline #arenaOperatorPopover{max-height:calc(100dvh - 88px)!important}
 }
@@ -311,7 +312,7 @@ html.arena-mobile-offline .arena-mobile-match-menu>button{
  width:100%!important;min-width:0!important;min-height:44px!important;
  padding:6px 3px!important;font-size:11px!important
 }
-/* Unified translucent surfaces: existing HUD-opacity slider controls menus and their buttons. */
+/* HUD opacity also sets menu surfaces. */
 html.arena-mobile-offline #arenaOperatorPopover,
 html.arena-mobile-offline #settingsPauseModal>div,
 html.arena-mobile-offline #arenaOperatorPopover button,
@@ -565,7 +566,7 @@ html.arena-mobile-offline #arenaMobileGestureGuide i{font-style:normal!important
 @media(prefers-reduced-transparency:reduce){
  html.arena-mobile-offline #arenaMobileGestureGuide{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
-/* Retain the 44px ergonomic top-button target from the mobile controls branch on wider phones. */
+/* 44px top buttons on wider phones. */
 @media(min-width:420px){html.arena-mobile-offline #arenaMobileFloating button:not([hidden]):not(#arenaPortableToggleGuide){width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}}
 
 /* Mobile control editor: preview both independent layouts safely. */
@@ -595,10 +596,10 @@ html.arena-mobile-offline #arenaMobilePower[data-skill-remaining]::after{
  border-radius:0;padding:2px 5px;background:#1d1a27;color:#f6d58b;font:700 12px/1.3 system-ui;
 }
 
-/* Settings cover the arena: hide the floating stick and action buttons so they never sit on top of settings. */
+/* Settings hide the stick and action buttons. */
 html.arena-mobile-offline.arena-settings-open #arenaMobileActionLayer,html.arena-mobile-offline.arena-settings-open #arenaMobileControlShelf #touchControlDock,html.arena-mobile-offline.arena-settings-open #touchControlDock{display:none!important;visibility:hidden!important}
 
-/* v0.45 arcade start screen (character select). Native selects stay as the source of truth; visual pickers mirror them. */
+/* v0.45 arcade start screen (character select). */
  #arenaPortableSetup{background:#16141e!important}
 #arenaPortableSetup .arena-portable-card{width:min(100%,460px)!important;max-height:calc(100dvh - 20px)!important;padding:16px 16px 14px!important;border:3px solid #0d0b12!important;outline:2px solid #e8b04a;border-radius:0!important;background:#1d1a27!important;box-shadow:0 8px 0 #0d0b12!important}
 #arenaPortableSetup .arena-portable-kicker{font:400 12px/1.4 "Jersey 15",Impact,sans-serif;letter-spacing:2px;color:#e8b04a}
@@ -655,3 +656,6 @@ html.arena-mobile-offline.arena-settings-open #arenaMobileActionLayer,html.arena
 #arenaPortableSetup .arena-portable-more{align-self:start}
 @media (orientation:landscape) and (max-height:540px){#arenaPortableSetup #arenaPortableStart{position:sticky;bottom:0;z-index:2}
 }
+
+html.arena-mobile-offline.arena-mobile-theater #dualMonitorsGrid[data-focus]>:is(#card-9x16,#card-16x9):not([hidden]),html.arena-mobile-offline #dualMonitorsGrid[data-focus]>:is(#card-9x16,#card-16x9):fullscreen{padding:54px 0 0!important}
+html.arena-mobile-offline #languageSelect{min-width:11em;max-width:100%}

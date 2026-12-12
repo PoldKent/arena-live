@@ -1,3 +1,18 @@
+## v0.64.0 — Nada encimado y cada texto en su idioma (2026-12-12)
+
+Revisión de lo que se encimaba en la pantalla del celular y de los textos que aparecían en otro idioma. No se agregan funciones.
+
+- **Marcador y escenario en el celular:** la página ya no se desplaza sola; el marcador de arriba no queda tapado por la barra y desaparece la banda negra de abajo.
+- **Pantalla completa:** el escenario empieza debajo de la barra y no queda cortado arriba.
+- **Corona del campeón:** se dibuja encima del cartel del nombre, no sobre el nombre.
+- **Botón de pantalla completa:** su descripción ya no queda en "Salir de pantalla completa" al volver.
+- **Selector de idioma:** se lee completo en los ajustes del celular.
+- **Textos mezclados:** cada etiqueta se traduce entera antes de probar palabra por palabra, así que ya no salen textos como "Preparar Kampf", "Pausar 戦闘" o "Zurückkehren al Modus Spiel".
+- **Textos que quedaban en español:** ¡A PELEAR!, Final, RACHA, PUESTO, Menú, Audio y el botón Por vidas se traducen a los 8 idiomas; ARENA LIVE queda igual en todos.
+- **Clase en el cartel del nombre:** sale en el idioma elegido (antes decía Guerrero en todos).
+- **Tu luchador en Jugar ahora:** se llama Prota, MC, 主人公 o 主角 según el idioma, sin "(Main Character)" ni "Shujinkou".
+- **Fila de trajes en Jugar ahora:** "Clásico" y "Traje" salen en el idioma elegido, y la corona se ubica según la altura de cada traje.
+
 ## v0.63.0 — Trajes para cada luchador (2026-12-12)
 
 Cada uno de los 20 luchadores tiene 4 trajes propios además de su aspecto clásico. Cada traje cambia ropa y accesorios, no solo los colores: gorros, capas, chalecos, faldas, rodilleras, collares, aros, cuernos y peinados.

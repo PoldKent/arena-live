@@ -116,7 +116,12 @@
             });
         }
         const HOST_INTERNAL_NAME = '__ARENA_HOST__';
-        function protagonistLabel(language = currentLanguage) { return PROTAGONIST_LABELS[language] || PROTAGONIST_LABELS.es; }
+        // v0.63: Jugar ahora shows the short, natural player label (no "(Main Character)" or romanised Japanese/Chinese).
+        const PROTAGONIST_GAME_LABELS = Object.freeze({ es: 'Prota', pt: 'Prota', it: 'Prota', en: 'MC', fr: 'MC', de: 'MC', ja: '主人公', zh: '主角' });
+        function protagonistLabel(language = currentLanguage) {
+            if (typeof arenaPlayGameActive === 'function' && arenaPlayGameActive()) return PROTAGONIST_GAME_LABELS[language] || PROTAGONIST_GAME_LABELS.es;
+            return PROTAGONIST_LABELS[language] || PROTAGONIST_LABELS.es;
+        }
         function protagonistShortLabel(language = currentLanguage) { return PROTAGONIST_SHORT_LABELS[language] || PROTAGONIST_SHORT_LABELS.es; }
         function getFighterDisplayName(fighter, compact = false) {
             if (!fighter) return '';
@@ -138,6 +143,10 @@
         const translatedTextWrites = new WeakMap();
         const localizedAttributeSources = new WeakMap();
         const translatedAttributeWrites = new WeakMap();
+        // v0.63: last localized value written per node/attribute. A value that no longer matches it
+        // was changed by the game while the node was detached, so it becomes the new source text.
+        const localizedTextApplied = new WeakMap();
+        const localizedAttributeApplied = new WeakMap();
 
         // Phrase-first translations give natural wording for the main interface; the lexicon covers dynamic notices.
         const I18N_EXTRA_PHRASES = [
@@ -1050,6 +1059,55 @@
             if (!I18N_EXTRA_WORDS[word]) I18N_EXTRA_WORDS[word] = t.slice(5);
         }
 
+        // v0.63 · Whole-label translations are looked up first, so a complete label never falls back
+        // to word-by-word mixing ("Preparar Kampf"). A label whose icon sits in its own span is found
+        // without the icon too. Columns: es, en, fr, de, zh, ja, pt, it.
+        const I18N_EXACT_LANGUAGES = ['es','en','fr','de','zh','ja','pt','it'];
+        const I18N_EXACT_ROWS = [
+            ['ARENA LIVE','ARENA LIVE','ARENA LIVE','ARENA LIVE','ARENA LIVE','ARENA LIVE','ARENA LIVE','ARENA LIVE'],
+            ['Final','Final','Finale','Finale','决赛','決勝','Final','Finale'],
+            ['Menú','Menu','Menu','Menü','菜单','メニュー','Menu','Menu'],
+            ['Audio','Audio','Audio','Audio','音频','オーディオ','Áudio','Audio'],
+            ['Prota','MC','MC','MC','主角','主人公','Prota','Prota'],
+            ['Clásico','Classic','Classique','Klassisch','经典','クラシック','Clássico','Classico'],
+            ['Traje','Outfit','Tenue','Outfit','服装','衣装','Traje','Costume']
+        ];
+        const I18N_EXACT = new Map();
+        function i18nStripLeadingIcon(value) {
+            const match = /^[^\p{L}\p{N}¡¿@!#(]+\s*(?=\S)/u.exec(value);
+            return match ? value.slice(match[0].length) : value;
+        }
+        function registerI18nExactRows(rows) {
+            for (const row of rows) {
+                if (!Array.isArray(row) || row.length < 8 || !row[0]) continue;
+                const source = String(row[0]).trim();
+                if (!I18N_EXACT.has(source)) I18N_EXACT.set(source, row);
+                const bare = i18nStripLeadingIcon(source);
+                if (bare !== source && bare && !I18N_EXACT.has(bare)) I18N_EXACT.set(bare, row.map(cell => i18nStripLeadingIcon(String(cell || '').trim())));
+            }
+        }
+        registerI18nExactRows(I18N_EXACT_ROWS);
+        for (const table of [UI_ADDITIONAL_PHRASES, UI_PORTUGUESE_ITALIAN_POLISH, UI_ACCESSIBILITY_PHRASES, UI_FINAL_POLISH, UI_AUDIT_PHRASES]) registerI18nExactRows(table);
+        registerI18nExactRows(SOCIAL_RULE_LABELS);
+        registerI18nExactRows(SOCIAL_UNIQUE_POWER_LABELS);
+        // A streak badge drawn before a language change keeps its number: "RACHA ×8" -> "STREAK ×8".
+        I18N_PHRASES.push(['RACHA','STREAK','SÉRIE','SERIE','连胜','連勝']);
+        I18N_EXTRA_PHRASES.push(['RACHA','SEQUÊNCIA','SERIE']);
+        I18N_PHRASES.push(['PUESTO','PLACE','PLACE','PLATZ','名次','順位']);
+        I18N_EXTRA_PHRASES.push(['PUESTO','POSIÇÃO','POSTO']);
+        function i18nExactText(value, language) {
+            const idx = I18N_EXACT_LANGUAGES.indexOf(language);
+            if (idx <= 0) return null;
+            const text = String(value);
+            const key = text.trim();
+            if (!key) return null;
+            const row = I18N_EXACT.get(key)
+                || (typeof globalThis.arenaMobileExactRow === 'function' ? globalThis.arenaMobileExactRow(key) : null);
+            const translated = row && row[idx];
+            if (!translated) return null;
+            return text.replace(key, () => translated);
+        }
+
         // A phrase never matches inside a longer word ("golpe" must not rewrite "golpear").
         function i18nPhrasePattern(source) {
             const start = /^[\p{L}\p{N}]/u.test(source) ? '(?<![\\p{L}\\p{N}_])' : '';
@@ -1089,6 +1147,14 @@
 
         function localizeText(value, language = currentLanguage) {
             if (value == null || language === 'es') return String(value ?? '');
+            const exact = i18nExactText(value, language);
+            if (exact !== null) return exact;
+            if (String(value).includes(' · ')) {
+                const parts = String(value).split(' · ');
+                if (parts.length > 1 && parts.some(part => i18nExactText(part, language) !== null)) {
+                    return parts.map(part => i18nExactText(part, language) ?? localizeText(part, language)).join(' · ');
+                }
+            }
             const idx = translationIndex(language);
             if (idx < 0 && language !== 'pt' && language !== 'it') return String(value);
             let text = String(value);
@@ -1138,8 +1204,11 @@
 
         function localizeNode(node, rebase = false) {
             if (!node || node.nodeType !== Node.TEXT_NODE || !shouldLocalizeNode(node)) return;
-            if (rebase || !localizedTextSources.has(node)) localizedTextSources.set(node, node.nodeValue);
-            writeLocalizedText(node, localizeText(localizedTextSources.get(node), currentLanguage));
+            const stale = localizedTextApplied.has(node) && localizedTextApplied.get(node) !== node.nodeValue;
+            if (rebase || stale || !localizedTextSources.has(node)) localizedTextSources.set(node, node.nodeValue);
+            const translated = localizeText(localizedTextSources.get(node), currentLanguage);
+            localizedTextApplied.set(node, translated);
+            writeLocalizedText(node, translated);
         }
 
         const I18N_ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'aria-description', 'data-empty-label'];
@@ -1149,12 +1218,16 @@
             if (!sources) { sources = new Map(); localizedAttributeSources.set(element, sources); }
             let expected = translatedAttributeWrites.get(element);
             if (!expected) { expected = new Map(); translatedAttributeWrites.set(element, expected); }
+            let applied = localizedAttributeApplied.get(element);
+            if (!applied) { applied = new Map(); localizedAttributeApplied.set(element, applied); }
             // v0.62: a change to one attribute rebases only that attribute; the others keep their own updates.
             (rebaseAttr ? [rebaseAttr] : I18N_ATTRIBUTES).forEach(attr => {
                 if (!element.hasAttribute(attr)) return;
                 const current = element.getAttribute(attr);
-                if (rebaseAttr === attr || !sources.has(attr)) sources.set(attr, current);
+                const stale = applied.has(attr) && applied.get(attr) !== current;
+                if (rebaseAttr === attr || stale || !sources.has(attr)) sources.set(attr, current);
                 const next = localizeText(sources.get(attr), currentLanguage);
+                applied.set(attr, next);
                 if (current !== next) {
                     expected.set(attr, next);
                     element.setAttribute(attr, next);
@@ -4957,7 +5030,7 @@
             const slot = targetCtx === ctx9 ? 1 : 0;
             if (!entries[slot] || entries[slot].key !== key) {
                 entries[slot] = {key, width: targetCtx.measureText(displayTag).width + 10,
-                    classTitle: ARCHETYPES.find(archetype => archetype.key === f.archetypeKey)?.title || getFighterClassTitle(f),
+                    classTitle: getFighterClassTitle(f),
                     classFont: `400 ${Math.round(classFont*1.25)}px "Jersey 15", "Inter", sans-serif`};
             }
             const textWidth = entries[slot].width;
@@ -4992,7 +5065,7 @@
             if (!entries[slot] || entries[slot].key !== key) {
                 targetCtx.font = `400 ${Math.round(nameFont*1.25)}px "Jersey 15", "Inter", sans-serif`;
                 const textWidth = targetCtx.measureText(displayTag).width + 10;
-                const classTitle = ARCHETYPES.find(archetype => archetype.key === f.archetypeKey)?.title || getFighterClassTitle(f);
+                const classTitle = getFighterClassTitle(f);
                 const spriteWidth = Math.max(textWidth, 94) + 8;
                 const spriteTop = -(nameFont + 4);
                 const spriteHeight = nameFont + classFont + 11;
@@ -7135,7 +7208,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.63';
+        const ARENA_RELEASE_VERSION = '0.64';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -8828,7 +8901,14 @@
             if(!f)return;
             const x=f.x,y=f.y-Math.max(0,f.z||0)+(f.fallDrop||0);
             if(!ArenaRender.intersects(bounds,x,y,240))return;
-            const portrait=targetCtx===ctx9,size=(portrait?22:16)/camZoom,top=y-f.radius-size*(f.spotlightUntil>arenaSimulationTick?3.9:2.6);
+            const portrait=targetCtx===ctx9,size=(portrait?22:16)/camZoom;
+            // v0.63: sit the crown (and its streak) above the name plate, never on top of the name.
+            const headTop=typeof ArenaRender?.pixelFighterHeadroom==='function'
+                ?y+f.radius-ArenaRender.pixelFighterHeadroom(f.archetypeKey,f.radius,typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0,typeof arenaFighterLook==='function'?arenaFighterLook(f):0)
+                :y-f.radius;
+            const plateTop=headTop-(portrait?24:22)-(portrait?12:9)-4;
+            const streakShown=arenaSession.champion.streak>1;
+            const top=Math.min(y-f.radius-size*(f.spotlightUntil>arenaSimulationTick?3.9:2.6),plateTop-3/camZoom-(streakShown?size*.6:0));
             targetCtx.save();targetCtx.textAlign='center';targetCtx.textBaseline='alphabetic';
             targetCtx.font=`${size}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
             targetCtx.fillText('👑',x,top);
@@ -9313,7 +9393,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.63.0',
+            version: '0.64.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
