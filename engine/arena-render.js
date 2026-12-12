@@ -868,8 +868,13 @@ function ledge(w){
 }
 // ---- Round arena floor for the big modes (half world resolution) ----
 function isoFloor(rx,ry){
-    const s=2,ax=rx/s,ay=ry/s,w=Math.ceil(ax*2)+12,h=Math.ceil(ay*2)+22,cx=w/2,cy=ay+6,img=Img(w,h);
+    const s=2,ax=rx/s,ay=ry/s,D=34,w=Math.ceil(ax*2)+12,h=Math.ceil(ay*2)+22+D,cx=w/2,cy=ay+6,img=Img(w,h);
     const sand=hex('#a88c62'),sandDark=hex('#8a6e48'),sandLit=hex('#c4a876'),stone=hex('#8a8494'),stoneLit=hex('#bab4c4'),stoneDark=hex('#4f4a5a'),ink=hex('#0d0b12'),gold=hex('#e8b04a'),rune=hex('#5fd8c4'),shadow=hex('#05060c');
+    // Rocky underside tapering into the abyss, so the ring reads as floating over a drop.
+    for(let x=0;x<w;x++){const nx=(x+.5-cx)/ax;if(Math.abs(nx)>=1)continue;const base=Math.round(cy+7+ay*Math.sqrt(1-nx*nx));
+        const depth=D*Math.pow(1-nx*nx,.9)*(.55+.45*fbm(x*.09,71));
+        for(let d=0;d<depth;d++){const t=d/Math.max(1,depth),y=base+d;let c=((x+d)%6===0||hash(x,y)<.08)?stoneDark:mix(stoneDark,stone,.35*(1-t));
+            if(d>depth-2)c=ink;img.set(x,y,t>.55&&bay(x,y)<(t-.55)*2.2?shadow:c);}}
     // Drop shadow and the front wall of the ring.
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const nx=(x+.5-cx)/ax,ny=(y+.5-cy-9)/ay,e=nx*nx+ny*ny;if(e<1.06)img.set(x,y,shadow,.85);}
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){const nx=(x+.5-cx)/ax,nyTop=(y+.5-cy)/ay,eTop=nx*nx+nyTop*nyTop;

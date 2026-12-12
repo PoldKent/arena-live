@@ -4672,13 +4672,23 @@
                 // ISOMETRIC 2.5D COLOSSEUM FLOOR
                 const {centerX:cx, centerY:cy, radiusX:rx, radiusY:ry} = ISOMETRIC_ARENA;
 
-                // v0.57: sand-and-stone pit drawn as pixel art, cached once.
-                if (!ArenaRender.paintPixelArenaFloor(targetCtx, cx, cy, rx, ry)) {
-                    targetCtx.beginPath();
-                    targetCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+                // The abyss around the ring: a dark void so the drop reads on both crops.
+                targetCtx.beginPath();
+                targetCtx.ellipse(cx, cy + 15, rx + 20, ry + 20, 0, 0, Math.PI * 2);
+                targetCtx.fillStyle = 'rgba(3, 4, 10, 0.78)';
+                targetCtx.fill();
+                // v0.57: floating sand-and-stone ring drawn as pixel art, cached once.
+                const pixelFloor = ArenaRender.paintPixelArenaFloor(targetCtx, cx, cy, rx, ry);
+                // The exact edge where fighters fall out.
+                targetCtx.beginPath();
+                targetCtx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+                if (!pixelFloor) {
                     targetCtx.fillStyle = '#a88c62';
                     targetCtx.fill();
                 }
+                targetCtx.lineWidth = 2;
+                targetCtx.strokeStyle = 'rgba(226, 96, 58, 0.55)';
+                targetCtx.stroke();
             } else {
                 // SMASH & 1v1 FLOATING BATTLE STAGE WITH LEFT & RIGHT ABYSS BLAST ZONES
                 const stageL = (gameState === 'COMBAT') ? STAGE_LEFT : W * 0.06;
@@ -4707,7 +4717,7 @@
                         targetCtx.fillStyle = '#ffd08a';
                         targetCtx.fillRect(edgeX - 2, groundY, 4, 4);
 
-                        targetCtx.font = '700 10px "Pixelify Sans", "Inter", sans-serif';
+                        targetCtx.font = '400 13px "Jersey 15", "Inter", sans-serif';
                         targetCtx.fillStyle = 'rgba(255, 160, 110, 0.9)';
                         targetCtx.textAlign = i === 0 ? 'right' : 'left';
                         targetCtx.fillText(`⚠️ ${arenaText('abyss')}`, i === 0 ? edgeX - 10 : edgeX + 10, groundY + 14);
