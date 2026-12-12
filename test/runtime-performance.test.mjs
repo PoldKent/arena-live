@@ -15,7 +15,7 @@ test('all 512 combat status combinations retain their symbols, order, shield con
   const timers = ['tapKnockbackTimer','likeBoostTimer','specialAmplifyTimer','critBoostTimer',
     'energyRegenerationTimer','healthRegenerationTimer','immunityTimer','shieldTimer','berserkTimer'];
   const e = vm.createContext({ARENA_STATUS_ICONS:symbols, arenaStatusIconCache:new Map(), MAX_STATUS_ICON_SETS:64});
-  vm.runInContext(source('getArenaFighterStatusIcons'), e);
+  vm.runInContext(source('getArenaFighterStatusMask') + source('getArenaFighterStatusIcons'), e);
   for (let mask = 0; mask < 512; mask++) for (const shieldHP of [0, 45]) {
     const fighter = Object.fromEntries(timers.map((name, i) => [name, mask & (1 << i) ? 100 : 0]));
     fighter.shieldHP = shieldHP;

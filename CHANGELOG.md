@@ -1,3 +1,15 @@
+## v0.66.0 — Sombras, focos e íconos de eventos en pixel (2026-12-12)
+
+Los círculos lisos y los íconos que no iban con el estilo del juego se cambian por dibujos en pixel. No se agregan funciones.
+
+- **Foco sobre el luchador:** en lugar del círculo pálido, esquinas doradas alrededor del cuerpo y una marca en el piso.
+- **Sombras:** sombras de bloques en vez de óvalos negros; en el lobby cada luchador está sobre un escalón de piedra con su color.
+- **Equipos y tu luchador en Jugar ahora:** cuatro esquinas en el piso en vez de óvalos.
+- **Escudo e inmunidad:** placas doradas que giran y chispas que parpadean, sin aros encima del luchador.
+- **Estados:** empuje, curación, poder, energía y vida se ven como efectos pequeños en pixel alrededor del luchador.
+- **Eventos:** el choque, la caída, el reloj, el cambio de clase y los demás eventos que dejaban un ícono ahora tienen su efecto en pixel.
+- **Menú de letras y números:** dos opciones nuevas, "Mostrar íconos de los eventos" y "Mostrar íconos de estado sobre la cabeza", apagadas al empezar, para volver a ver los íconos.
+
 ## v0.65.0 — Hacer stream ordenado y Jugar ahora con muchos luchadores (2026-12-12)
 
 Se ordena la cabina de stream y se ajusta Jugar ahora para partidas de 9 o más luchadores. No se agregan funciones.

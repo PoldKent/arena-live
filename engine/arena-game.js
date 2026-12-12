@@ -1793,6 +1793,9 @@
         const arenaFx = [];
         let showCombatNumbers = false;
         let showPowerText = false;
+        // v0.66: events and boosts show drawn effects; their old icons are optional.
+        let showEventIcons = false;
+        let showStatusIcons = false;
         let showFighterNames = true;
         let showSimulatedFighterNames = true;
         let showFighterHpBars = true;
@@ -1821,11 +1824,13 @@
         const ARENA_COMBAT_DISPLAY_KEY = 'arenaLiveCombatDisplayV1';
 
         function setCombatDisplayOption(option, enabled, remember = true) {
-            const valid=['numbers','powerText','names','simulatedNames','hpBars','simulatedHpBars','energyBars','simulatedEnergyBars','tiktokNamesOnly'];
+            const valid=['numbers','powerText','eventIcons','statusIcons','names','simulatedNames','hpBars','simulatedHpBars','energyBars','simulatedEnergyBars','tiktokNamesOnly'];
             if (!valid.includes(option)) return;
             const value=!!enabled;
             if (option === 'numbers') showCombatNumbers = value;
             if (option === 'powerText') showPowerText = value;
+            if (option === 'eventIcons') showEventIcons = value;
+            if (option === 'statusIcons') showStatusIcons = value;
             if (option === 'names') showFighterNames = value;
             if (option === 'simulatedNames') showSimulatedFighterNames = value;
             if (option === 'hpBars') showFighterHpBars = value;
@@ -1846,6 +1851,8 @@
             for(const [id,checked] of [
                 ['showCombatNumbersToggle',showCombatNumbers],
                 ['showPowerTextToggle',showPowerText],
+                ['showEventIconsToggle',showEventIcons],
+                ['showStatusIconsToggle',showStatusIcons],
                 ['showFighterNamesToggle',showFighterNames],
                 ['showSimulatedFighterNamesToggle',showSimulatedFighterNames],
                 ['showFighterHpBarsToggle',showFighterHpBars],
@@ -1866,7 +1873,7 @@
                 if(toggle)toggle.disabled=!enabledParent;
             }
             if (remember) try { localStorage.setItem(ARENA_COMBAT_DISPLAY_KEY, JSON.stringify({
-                numbers:showCombatNumbers,powerText:showPowerText,names:showFighterNames,
+                numbers:showCombatNumbers,powerText:showPowerText,eventIcons:showEventIcons,statusIcons:showStatusIcons,names:showFighterNames,
                 simulatedNames:showSimulatedFighterNames,hpBars:showFighterHpBars,
                 simulatedHpBars:showSimulatedFighterHpBars,energyBars:showFighterEnergyBars,
                 simulatedEnergyBars:showSimulatedFighterEnergyBars,
@@ -1879,6 +1886,8 @@
             const legacyShowBots=saved?.tiktokNamesOnly !== true;
             setCombatDisplayOption('numbers', saved?.numbers === true, false);
             setCombatDisplayOption('powerText', saved?.powerText === true, false);
+            setCombatDisplayOption('eventIcons', saved?.eventIcons === true, false);
+            setCombatDisplayOption('statusIcons', saved?.statusIcons === true, false);
             setCombatDisplayOption('names', saved?.names !== false, false);
             setCombatDisplayOption('simulatedNames', saved?.simulatedNames ?? legacyShowBots, false);
             setCombatDisplayOption('hpBars', saved?.hpBars !== false, false);
@@ -4994,16 +5003,19 @@
             for (const ft of floatingTexts) {
                 if(!ArenaRender.intersects(bounds,ft.x,ft.y,220))continue;
                 // A lone effect icon is shown as its drawn effect instead (v0.56).
-                if(ft.fx&&ft.text===ft.iconText)continue;
+                // v0.66: event icons are optional; without them only the words remain.
+                if(ft.fx&&ft.text===ft.iconText&&!showEventIcons)continue;
+                const ftText=showEventIcons||ft.kind==='notice'?ft.text:arenaTextWithoutIcons(ft.text);
+                if(!ftText)continue;
                 targetCtx.save();
                 targetCtx.font = `400 ${Math.round(ft.size*1.25)}px "Jersey 15", "Inter", sans-serif`;
                 targetCtx.textAlign = 'center';
                 targetCtx.globalAlpha = Math.min(1, ft.life / 18);
                 targetCtx.strokeStyle = '#000000';
                 targetCtx.lineWidth = 3;
-                targetCtx.strokeText(ft.text, ft.x, ft.y);
+                targetCtx.strokeText(ftText, ft.x, ft.y);
                 targetCtx.fillStyle = ft.color;
-                targetCtx.fillText(ft.text, ft.x, ft.y);
+                targetCtx.fillText(ftText, ft.x, ft.y);
                 targetCtx.restore();
             }
 
@@ -5122,12 +5134,15 @@
         }
 
 
-        function getArenaFighterStatusIcons(f) {
-            const mask = (f.tapKnockbackTimer > 0 ? 1 : 0)
+        function getArenaFighterStatusMask(f) {
+            return (f.tapKnockbackTimer > 0 ? 1 : 0)
                 | (f.likeBoostTimer > 0 ? 2 : 0) | (f.specialAmplifyTimer > 0 ? 4 : 0)
                 | (f.critBoostTimer > 0 ? 8 : 0) | (f.energyRegenerationTimer > 0 ? 16 : 0)
                 | (f.healthRegenerationTimer > 0 ? 32 : 0) | (f.immunityTimer > 0 ? 64 : 0)
                 | (f.shieldTimer > 0 && f.shieldHP > 0 ? 128 : 0) | (f.berserkTimer > 0 ? 256 : 0);
+        }
+        function getArenaFighterStatusIcons(f) {
+            const mask = getArenaFighterStatusMask(f);
             let icons = arenaStatusIconCache.get(mask);
             if (!icons) {
                 icons = [];
@@ -5205,23 +5220,16 @@
             if (f.fallDrop > 0) targetCtx.globalAlpha = Math.max(0.18, 1 - f.fallDrop / 140);
 
             if (gameState === 'LOBBY') {
-                targetCtx.save();
-                targetCtx.fillStyle = f.color + '28';
-                targetCtx.beginPath();
-                targetCtx.ellipse(f.x, f.y + r * 0.9, r * 1.35, r * 0.42, 0, 0, Math.PI * 2);
-                targetCtx.fill();
-                ArenaRender.pixelArc(targetCtx, f.x, f.y + r * 0.9, r * 1.35, r * 0.42, 0, Math.PI * 2, 3, f.color, fighters.length > 64 ? null : '#0b0a14');
-                targetCtx.restore();
+                // v0.66: a low stone step with the fighter's colour, not a coloured oval.
+                ArenaRender.pixelPedestal(targetCtx, f.x, f.y + r * 0.92, r * 1.3, 2, f.color, fighters.length > 64 ? null : '#0b0a14');
             } else if (f.fallDrop <= 0 && (activeMode !== 'iso' || !getIsometricArenaPosition(f).outside)) {
                 // A fighter falling off the isometric floor no longer casts a floor shadow.
-                targetCtx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-                targetCtx.beginPath();
-                targetCtx.ellipse(f.x, f.y + r * 0.85, r * 0.9, r * 0.32, 0, 0, Math.PI * 2);
-                targetCtx.fill();
+                // v0.66: the shadow is a flat stepped block shape, not a smooth oval.
+                ArenaRender.pixelShadow(targetCtx, f.x, f.y + r * 0.85, r * 0.95, r * 0.3, 2);
             }
-            // Jugar ahora: the lobby ring stays under your fighter in gold, so you find yourself in a crowd.
+            // Jugar ahora: gold floor corners stay under your fighter, so you find yourself in a crowd.
             if (f.isStreamer && gameState === 'COMBAT' && f.fallDrop <= 0 && arenaPlayGameActive()) {
-                ArenaRender.pixelArc(targetCtx, f.x, f.y + r * 0.9, r * 1.45, r * 0.46, 0, Math.PI * 2, 3, '#ffbe0b', '#0b0a14');
+                ArenaRender.pixelFloorMark(targetCtx, f.x, f.y + r * 0.9, r * 1.45, r * 0.46, 3, '#ffbe0b', '#0b0a14');
             }
 
             if (f.castingSkill) {
@@ -5292,23 +5300,25 @@
                 ArenaRender.pixelArc(targetCtx,swingX,bodyY,swingR,swingR,startAngle,endAngle,4,f.berserkTimer > 0 ? pal.gold : pal.pale,fighters.length>64?null:'#0b0a14');
             }
 
-            if (f.immunityTimer > 0) {
-                // Immunity: a dashed teal block ring that turns in steps.
-                const turn=Math.floor(animationTime/120)%4*Math.PI/16;
-                ArenaRender.pixelArc(targetCtx,drawX,bodyY,r*1.6,r*1.6,turn,turn+Math.PI*2,3,ArenaRender.FX_PAL.teal,fighters.length>64?null:'#0b0a14',1);
-            }
-            if (f.shieldTimer > 0) {
-                // Shield: a solid gold block ring with an ink edge, no translucent bubble.
-                ArenaRender.pixelArc(targetCtx,drawX,bodyY,r*1.45,r*1.45,0,Math.PI*2,3,ArenaRender.FX_PAL.gold,fighters.length>64?null:'#0b0a14');
-            }
-
             // Labels, icons and bars keep the old clearance above the top of the
             // drawn body: the pixel fighter's head or, as a fallback, the ball.
             const headTop = pixelDrawn ? drawY + r - ArenaRender.pixelFighterHeadroom(f.archetypeKey, r, typeof arenaFighterSkin === 'function' ? arenaFighterSkin(f) : 0, typeof arenaFighterLook === 'function' ? arenaFighterLook(f) : 0) : drawY - r;
+            const markInk = fighters.length > 64 ? null : '#0b0a14';
+            if (f.immunityTimer > 0) {
+                // v0.66 immunity: teal sparks blink in turn around the body, no ring over it.
+                ArenaRender.pixelImmunity(targetCtx, drawX, headTop, drawY + r, r * 1.35, 2, animationTime);
+            }
+            if (f.shieldTimer > 0) {
+                // v0.66 shield: four gold shield plates turn around the body in 45° steps.
+                ArenaRender.pixelShieldPlates(targetCtx, drawX, bodyY, r * 1.5, Math.floor(animationTime / 160) % 8 * Math.PI / 4, 2, ArenaRender.FX_PAL.gold, markInk);
+            }
             if (gameState === 'COMBAT') {
-                // Three families: 🗡 class skills (charge halo), ● event boosts, ◈ passive states.
-                // Individual icons make every active non-visual modifier discoverable.
-                const statusIcons = getArenaFighterStatusIcons(f);
+                // v0.66: active boosts are small looping pixel effects around the body.
+                // Their old icons stay available as an option in the on-screen info menu.
+                const statusMask = getArenaFighterStatusMask(f);
+                if (statusMask & 63) ArenaRender.pixelStatusFx(targetCtx, {x:drawX, top:headTop, feet:drawY + r, r, mask:statusMask & 63,
+                    time:animationTime, seed:Number(f.id) || 0, facing:f.facing || 1, unit:2});
+                const statusIcons = showStatusIcons ? getArenaFighterStatusIcons(f) : [];
                 if (statusIcons.length) {
                     targetCtx.font = '11px sans-serif';
                     targetCtx.textAlign = 'center';
@@ -5388,10 +5398,25 @@
         function arenaFxForText(iconText, lower, size) {
             if (typeof ArenaIcons === 'undefined' || typeof ArenaFx === 'undefined') return null;
             if (/eliminado|ring out|fuera de la arena|ca[ií]da al abismo/i.test(lower)) return 'ko';
+            // v0.66: every event icon has a drawn effect; the icon itself is optional.
+            if (/choque|clash/i.test(lower)) return 'clash';
+            if (lower.includes('✕')) return 'blocked';
+            if (/\bcay[oó]\b|\bfell\b/i.test(lower)) return 'fall';
             const icon = ArenaIcons.iconForEmoji(iconText);
-            if (!icon) return null;
+            if (!icon) return /[\p{Extended_Pictographic}]/u.test(iconText) ? 'sparkle' : null;
             if (icon.name === 'burst') return (/cr[ií]tic|critical/i.test(lower) || size >= 16) ? 'crit' : 'hit';
-            return ArenaFx.FX_FOR_ICON[icon.name] || null;
+            return ArenaFx.FX_FOR_ICON[icon.name] || 'sparkle';
+        }
+        const arenaIconlessTexts = new Map();
+        function arenaTextWithoutIcons(text) {
+            const raw = String(text ?? '');
+            let plain = arenaIconlessTexts.get(raw);
+            if (plain === undefined) {
+                plain = raw.replace(/[\p{Extended_Pictographic}\u2600-\u27BF][\uFE0F\u200D\p{Extended_Pictographic}]*/gu, '').replace(/\s*·\s*(?=·|$)/g, '').replace(/^\s*·\s*/, '').replace(/\s{2,}/g, ' ').trim();
+                if (arenaIconlessTexts.size > 400) arenaIconlessTexts.clear();
+                arenaIconlessTexts.set(raw, plain);
+            }
+            return plain;
         }
         function spawnFloatingText(x, y, text, color = '#ffffff', size = 13, kindHint = null) {
             // On-stage text is intentionally minimal: visual effects + optional numbers/power labels only.
@@ -5403,6 +5428,7 @@
             if (kindHint === 'notice') {
                 if (floatingTexts.length >= MAX_FLOATING_TEXTS) floatingTexts.splice(0, floatingTexts.length - MAX_FLOATING_TEXTS + 1);
                 const text = raw.slice(0, 48);
+                if (typeof ArenaFx !== 'undefined' && /[\p{Extended_Pictographic}]/u.test(text)) ArenaFx.spawn(arenaFx, 'sparkle', x, y + 20);
                 floatingTexts.push({x, y, text, labelText:text, iconText:text, color, size, life:80, kind:'notice'});
                 return;
             }
@@ -7242,7 +7268,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.65';
+        const ARENA_RELEASE_VERSION = '0.66';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -8005,20 +8031,20 @@
             it:["🎮 Partita","⚔️ Combattimento","⚖️ Classi","📡 Pubblico","🖥 Schermo e OBS","🔊 Audio e lingua","🎮 Controlli","⚙ Sistema","Cerca: nomi, danni, OBS…","Senza pausa."]
         });
         const ARENA_HUD_SETTINGS_COPY=Object.freeze({
-            es:['👁 Info en pantalla','Solo cambia lo que se ve.','Mostrar nombres y clases de jugadores','Mostrar números de daño y curación','Mostrar texto de los poderes'],
-            en:['👁 On-screen info','Only changes what is shown.','Show player names and classes','Show damage and healing numbers','Show power names'],
-            fr:['👁 Infos à l\'écran','Change seulement l\'affichage.','Afficher les noms et classes','Afficher les chiffres de dégâts et de soins','Afficher le texte des pouvoirs'],
-            de:['👁 Bildschirm-Infos','Ändert nur die Anzeige.','Namen und Klassen anzeigen','Schadens- und Heilungszahlen anzeigen','Fähigkeitstext anzeigen'],
-            zh:['👁 画面信息','只改变显示内容。','显示玩家名称和职业','显示伤害和治疗数值','显示技能文字'],
-            ja:['👁 画面の情報','表示だけ変わります。','プレイヤー名とクラスを表示','ダメージと回復数値を表示','必殺技名を表示'],
-            pt:['👁 Info na tela','Só muda o que aparece.','Mostrar nomes e classes','Mostrar números de dano e cura','Mostrar nomes dos poderes'],
-            it:['👁 Info a schermo','Cambia solo ciò che si vede.','Mostra nomi e classi','Mostra numeri di danni e cure','Mostra testo dei poteri']
+            es:['👁 Info en pantalla','Solo cambia lo que se ve.','Mostrar nombres y clases de jugadores','Mostrar números de daño y curación','Mostrar texto de los poderes','Mostrar íconos de los eventos','Mostrar íconos de estado sobre la cabeza'],
+            en:['👁 On-screen info','Only changes what is shown.','Show player names and classes','Show damage and healing numbers','Show power names','Show event icons','Show status icons above heads'],
+            fr:['👁 Infos à l\'écran','Change seulement l\'affichage.','Afficher les noms et classes','Afficher les chiffres de dégâts et de soins','Afficher le texte des pouvoirs','Afficher les icônes des événements','Afficher les icônes d\'état au-dessus des têtes'],
+            de:['👁 Bildschirm-Infos','Ändert nur die Anzeige.','Namen und Klassen anzeigen','Schadens- und Heilungszahlen anzeigen','Fähigkeitstext anzeigen','Ereignis-Symbole anzeigen','Status-Symbole über den Köpfen anzeigen'],
+            zh:['👁 画面信息','只改变显示内容。','显示玩家名称和职业','显示伤害和治疗数值','显示技能文字','显示事件图标','在头顶显示状态图标'],
+            ja:['👁 画面の情報','表示だけ変わります。','プレイヤー名とクラスを表示','ダメージと回復数値を表示','必殺技名を表示','イベントのアイコンを表示','頭上に状態アイコンを表示'],
+            pt:['👁 Info na tela','Só muda o que aparece.','Mostrar nomes e classes','Mostrar números de dano e cura','Mostrar nomes dos poderes','Mostrar ícones dos eventos','Mostrar ícones de estado sobre a cabeça'],
+            it:['👁 Info a schermo','Cambia solo ciò che si vede.','Mostra nomi e classi','Mostra numeri di danni e cure','Mostra testo dei poteri','Mostra le icone degli eventi','Mostra le icone di stato sopra la testa']
         });
         function refreshArenaHudSettingsLabels(){
             const labels=ARENA_HUD_SETTINGS_COPY[currentLanguage]||ARENA_HUD_SETTINGS_COPY.es;
             const ids=['arenaHudInfoTitle','arenaHudInfoHelp','arenaHudNamesLabel'];
             ids.forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=labels[i];});
-            for(const [id,index] of [['showCombatNumbersToggle',3],['showPowerTextToggle',4]]){
+            for(const [id,index] of [['showCombatNumbersToggle',3],['showPowerTextToggle',4],['showEventIconsToggle',5],['showStatusIconsToggle',6]]){
                 const label=document.getElementById(id)?.closest('label');
                 const last=label?.lastChild;
                 if(last?.nodeType===Node.TEXT_NODE)last.textContent=' '+labels[index];
@@ -8160,6 +8186,8 @@
                 toggles.appendChild(help);
                 move('showCombatNumbersToggle',toggles);
                 move('showPowerTextToggle',toggles);
+                move('showEventIconsToggle',toggles);
+                move('showStatusIconsToggle',toggles);
                 if(oldContainer&&!oldContainer.querySelector('input,select,button'))oldContainer.remove();
                 move('hudOpacityRange',hud);
                 move('arenaCameraSettings',hud,'#arenaCameraSettings');
@@ -8470,9 +8498,9 @@
                 targetCtx.save();
                 const step=Math.round(pulse*3)/3,unit=Math.max(2,3/camZoom);
                 targetCtx.globalAlpha=alpha;
-                ArenaRender.pixelArc(targetCtx,x,y+f.radius*.85,f.radius*(1.45+.25*step),f.radius*(.5+.1*step),0,Math.PI*2,unit,'#f5b83d','#0b0a14');
-                targetCtx.globalAlpha=alpha*.65;
-                ArenaRender.pixelArc(targetCtx,x,y,f.radius*(1.3+.2*step),f.radius*(1.3+.2*step),0,Math.PI*2,unit,'#fff4d6',null,1);
+                // v0.66: gold corners frame the whole body and step in and out; nothing round covers the fighter.
+                ArenaRender.pixelFocusFrame(targetCtx,x,y-f.radius*2.35,y+f.radius*1.15,f.radius*1.45,unit,step,'#f5b83d','#0b0a14');
+                ArenaRender.pixelFloorMark(targetCtx,x,y+f.radius*.85,f.radius*(1.25+.2*step),f.radius*.4,unit,'#fff4d6');
                 const name=getFighterDisplayName(f,true);
                 targetCtx.globalAlpha=alpha;targetCtx.font=`400 ${fontPx*1.3}px "Jersey 15", Inter, sans-serif`;
                 targetCtx.textAlign='center';targetCtx.textBaseline='alphabetic';
@@ -9154,13 +9182,13 @@
         }
         function drawArenaTeamRings(targetCtx,bounds,camZoom,visibleFighters){
             if(!arenaEngage.teams||gameState!=='COMBAT')return;
-            // v0.61: team rings are dashed pixel rings, no ink outline so 128 fighters stay cheap.
+            // v0.66: the team colour marks the floor with four square corners, no dashed oval.
             targetCtx.save();targetCtx.globalAlpha=.9;const unit=Math.max(2,3/camZoom);
             for(const f of visibleFighters){
                 if(f.eliminated)continue;
                 const x=f.x,y=f.y+(f.fallDrop||0)+f.radius*.9;
                 if(!ArenaRender.intersects(bounds,x,y,80))continue;
-                ArenaRender.pixelArc(targetCtx,x,y,f.radius*1.15,f.radius*.38,0,Math.PI*2,unit,ARENA_TEAM_STYLE[ensureArenaTeam(f)].color,null,1);
+                ArenaRender.pixelFloorMark(targetCtx,x,y,f.radius*1.15,f.radius*.42,unit,ARENA_TEAM_STYLE[ensureArenaTeam(f)].color);
             }
             targetCtx.restore();
         }
@@ -9435,7 +9463,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.65.0',
+            version: '0.66.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

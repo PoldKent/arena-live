@@ -44,6 +44,88 @@
         ctx.fillStyle=color;for(let i=0;i<pts.length;i+=step)ctx.fillRect(pts[i]-h,pts[i+1]-h,u,u);
         return pts.length/2;
     }
+    // v0.66: floor shadows, team marks, the focus frame, shield plates and status
+    // effects are made of square blocks with flat colours and square corners, so
+    // no round ring or soft oval sits under or over a pixel fighter.
+    const MARK_INK='#0b0a14',MARK_STATUS=Object.freeze({heart:'#e8576a',heartL:'#f7a1ab',violet:'#a77fd8',energy:'#5fd8c4',life:'#86c06a',lifeL:'#c6e27a'});
+    function markBlock(ctx,x,y,w,h,color,ink){if(ink){ctx.fillStyle=ink;ctx.fillRect(x-1,y-1,w+2,h+2);}ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
+    // A flat stepped shadow: rows of blocks, a darker middle, no smooth oval.
+    function pixelShadow(ctx,cx,cy,rx,ry,unit,color='#05060c',alpha=.45){
+        const u=Math.max(2,Math.round(unit)),rows=Math.max(1,Math.round(ry/u)),a=ctx.globalAlpha,X=Math.round(cx/u)*u,Y=Math.round(cy/u)*u-rows*u;
+        ctx.fillStyle=color;
+        for(let j=0;j<rows*2;j++){const t=(j+.5-rows)/rows,w=Math.round(rx*Math.sqrt(Math.max(0,1-t*t))/u)*u;if(w<=0)continue;
+            ctx.globalAlpha=a*alpha;ctx.fillRect(X-w,Y+j*u,w*2,u);
+            const core=Math.round(w*.55/u)*u;if(core>0){ctx.globalAlpha=a*alpha*.5;ctx.fillRect(X-core,Y+j*u,core*2,u);}}
+        ctx.globalAlpha=a;
+    }
+    // Square L-shaped corners. which: 1 top-left, 2 top-right, 4 bottom-left, 8 bottom-right.
+    function pixelCorners(ctx,left,top,right,bottom,len,unit,color,ink=null,which=15){
+        const u=Math.max(2,Math.round(unit)),L=Math.max(u*2,Math.round(len/u)*u),l=Math.round(left/u)*u,t=Math.round(top/u)*u,r=Math.round(right/u)*u-u,b=Math.round(bottom/u)*u-u;
+        const parts=[];
+        if(which&1)parts.push([l,t,L,u],[l,t,u,L]);
+        if(which&2)parts.push([r-L+u,t,L,u],[r,t,u,L]);
+        if(which&4)parts.push([l,b,L,u],[l,b-L+u,u,L]);
+        if(which&8)parts.push([r-L+u,b,L,u],[r,b-L+u,u,L]);
+        if(ink){ctx.fillStyle=ink;for(const[x,y,w,h]of parts)ctx.fillRect(x-1,y-1,w+2,h+2);}
+        ctx.fillStyle=color;for(const[x,y,w,h]of parts)ctx.fillRect(x,y,w,h);
+    }
+    // Team mark: a flat floor tile shown only by its four square corners.
+    function pixelFloorMark(ctx,cx,cy,rx,ry,unit,color,ink=null){
+        pixelCorners(ctx,cx-rx,cy-ry,cx+rx,cy+ry,Math.max(unit*2,rx*.45),unit,color,ink);
+    }
+    // Lobby: a low stone step under each fighter with a strip of the fighter's colour.
+    function pixelPedestal(ctx,cx,cy,halfW,unit,color,ink=MARK_INK){
+        const u=Math.max(2,Math.round(unit)),w=Math.round(halfW/u)*u,X=Math.round(cx/u)*u,Y=Math.round(cy/u)*u;
+        if(ink){ctx.fillStyle=ink;ctx.fillRect(X-w-1,Y-1,w*2+2,u*3+2);}
+        ctx.fillStyle=color;ctx.fillRect(X-w,Y,w*2,u);
+        ctx.fillStyle=FX_PAL.stone;ctx.fillRect(X-w,Y+u,w*2,u);
+        ctx.fillStyle=FX_PAL.stoneD;ctx.fillRect(X-w,Y+u*2,w*2,u);
+        ctx.fillStyle=FX_PAL.pale;ctx.fillRect(X-w,Y,u,u);
+    }
+    // Focus on a fighter: four gold corners around the whole body that step in and
+    // out, plus gold corners on the floor. The frame never covers the fighter.
+    function pixelFocusFrame(ctx,cx,top,feet,halfW,unit,step=0,color=FX_PAL.gold,ink=MARK_INK){
+        const u=Math.max(2,Math.round(unit)),o=Math.round(step)*u;
+        pixelCorners(ctx,cx-halfW-o,top-o,cx+halfW+o,feet+o,u*4,u,color,ink);
+    }
+    const SHIELD_PLATE=['11111','11111','11111','01110','00100'];
+    // Shield: four small gold shield plates that turn around the body in 45° steps.
+    function pixelShieldPlates(ctx,cx,cy,radius,turn,unit,color=FX_PAL.gold,ink=MARK_INK){
+        const u=Math.max(2,Math.round(unit)),R=Math.round(radius);
+        for(let k=0;k<4;k++){const a=turn+k*Math.PI/2+Math.PI/4,px=Math.round((cx+Math.cos(a)*R)/u)*u-u*2,py=Math.round((cy+Math.sin(a)*R*.85)/u)*u-u*2;
+            if(ink){ctx.fillStyle=ink;SHIELD_PLATE.forEach((row,y)=>{for(let x=0;x<5;x++)if(row[x]==='1')ctx.fillRect(px+x*u-1,py+y*u-1,u+2,u+2);});}
+            ctx.fillStyle=color;SHIELD_PLATE.forEach((row,y)=>{for(let x=0;x<5;x++)if(row[x]==='1')ctx.fillRect(px+x*u,py+y*u,u,u);});
+            ctx.fillStyle=FX_PAL.pale;ctx.fillRect(px+u,py+u,u,u);}
+    }
+    function pixelTwinkle(ctx,x,y,size,unit,color){const u=Math.max(2,Math.round(unit)),s=Math.round(size/u)*u,X=Math.round(x/u)*u,Y=Math.round(y/u)*u;ctx.fillStyle=color;ctx.fillRect(X-s,Y,s*2+u,u);ctx.fillRect(X,Y-s,u,s*2+u);}
+    // Immunity: teal sparks that blink in turn at the four corners of the body.
+    function pixelImmunity(ctx,cx,top,feet,halfW,unit,time){
+        const spots=[[-1,0],[1,.35],[1,0],[-1,.35],[-1,.75],[1,.75]],on=Math.floor(time/120)%spots.length;
+        spots.forEach(([sx,sy],i)=>{const d=(i-on+spots.length)%spots.length;if(d>2)return;pixelTwinkle(ctx,cx+sx*halfW,top+(feet-top)*sy,(3-d)*unit,unit,d?FX_PAL.pale:FX_PAL.teal);});
+    }
+    const MARK_HEART=['11011','11111','01110','00100'];
+    function markHeart(ctx,x,y,u,color,light){
+        const X=Math.round(x/u)*u-u*2,Y=Math.round(y/u)*u;ctx.fillStyle=MARK_INK;
+        MARK_HEART.forEach((row,j)=>{for(let i=0;i<5;i++)if(row[i]==='1')ctx.fillRect(X+i*u-1,Y+j*u-1,u+2,u+2);});
+        ctx.fillStyle=color;MARK_HEART.forEach((row,j)=>{for(let i=0;i<5;i++)if(row[i]==='1')ctx.fillRect(X+i*u,Y+j*u,u,u);});
+        ctx.fillStyle=light;ctx.fillRect(X,Y,u,u);
+    }
+    // Status boosts drawn as small looping effects around the body instead of icons.
+    // bits: 1 push, 2 like boost, 4 stronger special, 8 critical, 16 energy, 32 health.
+    function pixelStatusFx(ctx,{x,top,feet,r,mask,time,seed=0,facing=1,unit=2}){
+        if(!mask)return 0;
+        const u=Math.max(2,Math.round(unit)),a=ctx.globalAlpha,mid=(top+feet)/2,halfW=r*1.1,ph=(n,o=0)=>(((time/n)+seed*.37+o)%1+1)%1,fade=p=>Math.max(.25,Math.ceil((1-p)*4)/4);
+        let drawn=0;
+        if(mask&1){const f=Math.floor(time/80)%3;ctx.fillStyle=FX_PAL.pale;
+            for(let i=0;i<3;i++){if(i===f)continue;const y=Math.round((mid-u*3+i*u*3)/u)*u,len=u*(3+((i+f)%2)*2),x0=Math.round((x-facing*(halfW+u*2))/u)*u-(facing>0?len:0);ctx.fillRect(x0,y,len,u);}drawn++;}
+        if(mask&2){for(const o of[0,.5]){const p=ph(900,o),side=o?1:-1;ctx.globalAlpha=a*fade(p);markHeart(ctx,x+side*r*.75,top-u*2-p*u*8,u,MARK_STATUS.heart,MARK_STATUS.heartL);}ctx.globalAlpha=a;drawn++;}
+        if(mask&4){const s=Math.floor(time/110)%8;for(const k of[0,4]){const ang=(s+k)*Math.PI/4;markBlock(ctx,Math.round((x+Math.cos(ang)*halfW*1.2)/u)*u-u,Math.round((mid+Math.sin(ang)*r*.5)/u)*u-u,u*2,u*2,MARK_STATUS.violet,MARK_INK);}drawn++;}
+        if(mask&8){const blink=Math.floor(time/150)%4;if(blink!==3){const side=blink%2?1:-1;pixelTwinkle(ctx,x+side*r*.9,top+u*2,u*(blink===1?3:2),u,FX_PAL.gold);}drawn++;}
+        if(mask&16){for(let i=0;i<2;i++){const p=ph(650,i*.5),side=i?1:-1;ctx.globalAlpha=a*fade(p);markBlock(ctx,Math.round((x+side*(halfW+u))/u)*u,Math.round((mid-p*r*1.2)/u)*u,u,u*2,MARK_STATUS.energy,MARK_INK);}ctx.globalAlpha=a;drawn++;}
+        if(mask&32){const p=ph(800,.25),X=Math.round((x-r*.85)/u)*u,Y=Math.round((top+u*2-p*u*7)/u)*u;ctx.globalAlpha=a*fade(p);
+            ctx.fillStyle=MARK_INK;ctx.fillRect(X-1,Y-u-1,u+2,u*3+2);ctx.fillRect(X-u-1,Y-1,u*3+2,u+2);ctx.fillStyle=MARK_STATUS.life;ctx.fillRect(X,Y-u,u,u*3);ctx.fillRect(X-u,Y,u*3,u);ctx.globalAlpha=a;drawn++;}
+        return drawn;
+    }
     // A blocky impact star: four long arms and four short diagonals, inked, with a square core.
     function pixelBurst(ctx,x,y,radius,fill,core,turn=0){
         const u=Math.max(3,Math.round(radius/9)),R=Math.max(u*2,Math.round(radius/u)*u),X=Math.round(x),Y=Math.round(y);
@@ -1103,7 +1185,7 @@ return{backdrop,deck,ledge,isoFloor};
     }
     const PIXEL_SCENERY=Object.freeze({backdrop:PxScene.backdrop,deck:PxScene.deck,ledge:PxScene.ledge,isoFloor:PxScene.isoFloor});
 
-    root.ArenaRender=Object.freeze({paintPixelBackdrop,paintPixelStage,paintPixelLedge,paintPixelArenaFloor,PIXEL_SCENERY,pixelFighterSkins,pixelFighterLooks,PIXEL_SKIN_COUNT:PX_SKIN_COUNT,PIXEL_LOOK_COUNT:PX_LOOK_COUNT,drawPixelFighter,pixelFighterHeadroom,pixelFighterSprite,buildPixelFighter,pixelFighterScale,PIXEL_FIGHTER,drawFighterArt,FIGHTER_ART_EXTENT,shade,intersects,effectVisible,drawSpecialEffects,pixelArc,pixelDisc,FX_PAL,reserveParticleSlots,drawParticles,paintCachedViewport,createDiagnostics,budgets});
+    root.ArenaRender=Object.freeze({paintPixelBackdrop,paintPixelStage,paintPixelLedge,paintPixelArenaFloor,PIXEL_SCENERY,pixelFighterSkins,pixelFighterLooks,PIXEL_SKIN_COUNT:PX_SKIN_COUNT,PIXEL_LOOK_COUNT:PX_LOOK_COUNT,drawPixelFighter,pixelFighterHeadroom,pixelFighterSprite,buildPixelFighter,pixelFighterScale,PIXEL_FIGHTER,drawFighterArt,FIGHTER_ART_EXTENT,shade,intersects,effectVisible,drawSpecialEffects,pixelArc,pixelDisc,pixelShadow,pixelCorners,pixelFloorMark,pixelPedestal,pixelFocusFrame,pixelShieldPlates,pixelImmunity,pixelStatusFx,FX_PAL,reserveParticleSlots,drawParticles,paintCachedViewport,createDiagnostics,budgets});
 })(globalThis);
 // v0.56 · Original icons (drawn for Arena Live, not taken from any icon pack) and
 // drawn combat effects. Emoji stay in the game's text as plain markers; the
@@ -1274,10 +1356,17 @@ return{backdrop,deck,ledge,isoFloor};
         rejoin(x,y,P){P.push({pillar:1,x,y,life:24,c:'cyan'});for(let i=0;i<10;i++)P.push({x:x-6+rnd()*12,y:y+12,vx:0,vy:-.8-rnd()*1.2,life:22,c:i%2?'white':'cyan',s:2});},
         blocked(x,y,P){P.push({cross:1,x,y:y-18,life:24,c:'red'});},
         sparkle(x,y,P){for(let i=0;i<5;i++)P.push({twinkle:1,x:x-14+rnd()*28,y:y-14+rnd()*24,life:16+i*4,c:i%2?'yel':'white'});},
+        // v0.66: events that used to leave an icon on the stage.
+        clash(x,y,P){P.push({flash:1,x,y,r:10,life:4,c:'white'});for(const d of[-1,1])P.push({blade:d,x,y,life:16,c:'white'});P.push({star:8,x,y,r:9,life:9,c:'yel'});
+            for(let i=0;i<10;i++){const a=rnd()*6.28;P.push({x,y,vx:Math.cos(a)*2,vy:Math.sin(a)*1.6-.5,g:.12,life:14,c:i%2?'org':'yel',s:2});}},
+        fall(x,y,P){for(let i=0;i<2;i++)P.push({chev:'down',x,y:y-14+i*8,vy:.5,life:20+i*3,c:i?'org':'red'});for(let i=0;i<6;i++)P.push({x:x-8+rnd()*16,y:y+10,vx:(rnd()-.5)*.8,vy:-.3-rnd()*.4,life:16,c:'dust',s:2});},
+        time(x,y,P){for(let i=0;i<3;i++)P.push({chev:'right',x:x-14+i*9,y,vx:.8,life:22+i*3,c:i%2?'white':'cyan'});},
+        swap(x,y,P){P.push({flash:1,x,y,r:8,life:4,c:'white'});for(const[dx,dy]of[[-1,-1],[1,-1],[-1,1],[1,1]])P.push({x:x+dx*16,y:y+dy*14,vx:-dx*1.6,vy:-dy*1.4,life:10,c:'yel',s:3});
+            for(let i=0;i<4;i++)P.push({twinkle:1,x:x-12+rnd()*24,y:y-12+rnd()*20,life:14+i*3,c:i%2?'yel':'white'});},
         streak(x,y,P){for(let i=0;i<26;i++)P.push({x:x-8+rnd()*16,y:y+14-rnd()*4,vx:(rnd()-.5)*.5,vy:-1-rnd()*1.3,life:14+rnd()*14,c:['yel','org','red'][i%3],s:3,shrink:1});}
     };
     // Which drawn effect replaces each on-stage emoji.
-    const FX_FOR_ICON=Object.freeze({wing:'doublejump',burst:'hit',shield:'shield',heart:'heal',bolt:'power',comet:'power',spiral:'sparkle',leaf:'sparkle',refresh:'rejoin',block:'blocked',spark:'sparkle',star:'sparkle',fire:'streak',mask:'sparkle',helm:'sparkle',gift:'sparkle',gem:'sparkle'});
+    const FX_FOR_ICON=Object.freeze({swords:'swap',sword:'swap',forward:'time',timer:'time',hourglass:'time',infinity:'fall',fist:'hit',glove:'hit',ko:'ko',battery:'power',wind:'doublejump',trophy:'sparkle',crown:'sparkle',medal1:'sparkle',medal2:'sparkle',medal3:'sparkle',coin:'sparkle',handshake:'sparkle',wing:'doublejump',burst:'hit',shield:'shield',heart:'heal',bolt:'power',comet:'power',spiral:'sparkle',leaf:'sparkle',refresh:'rejoin',block:'blocked',spark:'sparkle',star:'sparkle',fire:'streak',mask:'sparkle',helm:'sparkle',gift:'sparkle',gem:'sparkle'});
     function fxSpawn(list,kind,x,y){
         if(!Array.isArray(list)||!FX[kind]||!Number.isFinite(x)||!Number.isFinite(y))return false;
         FX[kind](x,y,list);if(list.length>FX_MAX)list.splice(0,list.length-FX_MAX);return true;
@@ -1306,6 +1395,8 @@ return{backdrop,deck,ledge,isoFloor};
             else if(p.bolt){const thin=p.thin?1:0;for(const[a,b,w,h]of FX_BOLT){if(!thin){g.fillStyle=ARCADE_INK;g.fillRect(X+a-1,p.y+b-1,w+2,h+2);g.fillStyle=color;}g.fillRect(X+a+thin*2,Math.round(p.y+b),Math.max(2,w-thin*4),h);}}
             else if(p.pillar){const w=Math.max(2,Math.round(10*(1-k*.6)/2)*2);g.fillRect(X-w/2,Y-40,w,52);g.fillStyle=FX_PAL.pale;g.fillRect(X-1,Y-40,2,52);}
             else if(p.cross){const sh=age<8?(age%2?2:-2):0;pixelArc(g,X+sh,Y,7,7,0,Math.PI*2,2,color,ARCADE_INK);for(let s=-4;s<=4;s+=2)g.fillRect(X+sh+s-1,Y+s-1,2,2);}
+            else if(p.blade){const L=Math.min(14,6+age*3);g.fillStyle=ARCADE_INK;for(let s=-L;s<=L;s+=2)g.fillRect(X+s-2,Y+s*p.blade-2,4,4);g.fillStyle=color;for(let s=-L;s<=L;s+=2)g.fillRect(X+s-1,Y+s*p.blade-1,2,2);g.fillStyle=FX_COLORS.yel;g.fillRect(X-L*.9-2,Y-L*.9*p.blade-2,4,4);}
+            else if(p.chev){const down=p.chev==='down',pts=[];for(let i=-3;i<=3;i++){const o=3-Math.abs(i);pts.push(down?X+i*2:X+o*2,down?Y+o*2:Y+i*2);}g.fillStyle=ARCADE_INK;for(let i=0;i<pts.length;i+=2)g.fillRect(pts[i]-2,pts[i+1]-2,4,4);g.fillStyle=color;for(let i=0;i<pts.length;i+=2)g.fillRect(pts[i]-1,pts[i+1]-1,2,2);}
             else if(p.twinkle){const r=Math.round(4*Math.sin(k*Math.PI)/2)*2;g.fillRect(X-r,Y,2*r+2,2);g.fillRect(X,Y-r,2,2*r+2);}
             else{const s=p.shrink?Math.max(2,Math.round(p.s*(1-k))):Math.max(2,p.s);g.fillRect(X,Y,s,s);}
         }
