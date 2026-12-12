@@ -107,8 +107,8 @@ test('v0.69 Jugar ahora: no push on your fighter at the start, less push in a cr
     const base={arenaPlayGameActive:()=>true,arenaSimulationTick:100,arenaPlayGraceUntil:340,arenaPlayChaseCap:()=>2};
     assert.equal(run(base,you),0);
     assert.equal(run(base,bot),1);
-    assert.equal(run({...base,arenaSimulationTick:400},you),0.7);
-    assert.equal(run({...base,arenaSimulationTick:400,arenaPlayChaseCap:()=>3},you),0.85);
+    assert.equal(run({...base,arenaSimulationTick:600},you),0.6);
+    assert.equal(run({...base,arenaSimulationTick:600,arenaPlayChaseCap:()=>3},you),0.6);
     assert.equal(run({...base,arenaSimulationTick:400,arenaPlayChaseCap:()=>Infinity},you),1);
     assert.equal(run({...base,arenaPlayGameActive:()=>false},you),1);
     assert.match(source,/arenaPlayGraceUntil = arenaPlayGameActive\(\) \? arenaSimulationTick \+ ARENA_PLAY_GRACE_TICKS : 0;/);

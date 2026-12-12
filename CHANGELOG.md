@@ -1,3 +1,10 @@
+## v0.70.0 — Protección más fuerte en Jugar ahora (2026-12-12)
+
+Pablo eligió hacer más fuerte la protección de su luchador. Solo cambia Jugar ahora; Hacer stream y los bots siguen igual.
+
+- **Protección al empezar:** ahora dura 8 segundos en cada ronda (antes 4), con el escudo de siempre.
+- **Menos empuje con mucha gente:** con 6 o más vivos te empujan un 40 % menos (antes 15 % con 6 a 8 y 30 % con 9 o más).
+
 ## v0.69.0 — Pausa en pantalla completa, combate y dificultad, y más aguante en Jugar ahora (2026-12-12)
 
 Arreglos pedidos por Pablo para el modo juego, y los tres ajustes de jugabilidad que eligió. Solo cambia Jugar ahora; Hacer stream sigue igual.

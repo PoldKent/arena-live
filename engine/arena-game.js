@@ -3819,15 +3819,15 @@
             let alive=0;for(const f of fighters)if(!f.eliminated)alive++;
             return alive>=9?2:alive>=6?3:Infinity;
         }
-        // v0.69 Jugar ahora: your fighter can't be pushed out for the first 4 s of a round,
-        // and in a crowd it is pushed less, like the damage above (6+ alive: 85 %, 9+: 70 %).
-        const ARENA_PLAY_GRACE_TICKS=240;
+        // v0.70 Jugar ahora: your fighter can't be pushed out for the first 8 s of a round,
+        // and with 6+ alive it is pushed 40 % less.
+        const ARENA_PLAY_GRACE_TICKS=480;
         let arenaPlayGraceUntil=0;
         function arenaPlayKnockbackScale(target){
             if(!target||!target.isStreamer||!arenaPlayGameActive())return 1;
             if(arenaSimulationTick<arenaPlayGraceUntil)return 0;
             const crowd=arenaPlayChaseCap();
-            return crowd===2?0.7:crowd===3?0.85:1;
+            return crowd===2||crowd===3?0.6:1;
         }
         function arenaPlayChaseAllowed(attacker){
             const cap=arenaPlayChaseCap();if(cap===Infinity)return true;
@@ -7324,7 +7324,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.69';
+        const ARENA_RELEASE_VERSION = '0.70';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -9521,7 +9521,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.69.0',
+            version: '0.70.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
