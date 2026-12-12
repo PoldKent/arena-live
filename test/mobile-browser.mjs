@@ -197,7 +197,7 @@ try{
         await page.locator('#arenaMobileJump').tap();await page.locator('#arenaMobileAttack').tap();
     });
     await check('all three game modes start from the same engine',async()=>{
-        for(const [count,mode]of [[2,'1v1'],[4,'smash'],[9,'iso']]){
+        for(const [count,mode]of [[2,'1v1'],[4,'smash'],[12,'iso']]){
             assert.equal(await page.evaluate(count=>ArenaPortable.start({count,join:false}),count),true);
             const state=await page.evaluate(()=>ArenaLive.getState());assert.equal(state.activeFighters,count);assert.equal(state.mode,mode);
         }
