@@ -397,7 +397,7 @@ try {
             for(const dirY of [-1,1]){
               activeEffects=[{type:'energyWave',x:480,y:dirY<0?bounds.bottom+200:bounds.top-200,dirY,timer:36,maxTimer:36}];
               renderWorldToViewport(ctx9,540,960,480,302.4,.64,[],{x:0,y:0},123);
-              hits.push([1,1918].every(y=>{const p=ctx9.getImageData(540,y,1,1).data;return p[0]>240&&p[1]>240&&p[2]>240;}));
+              hits.push([1,1918].every(y=>{const p=ctx9.getImageData(540,y,1,1).data;return p[0]>240&&p[1]>230&&p[2]>200;/* v0.59: warm pale core #fff4d6 */}));
             }
             return hits;
           }finally{particles=saved.particles;activeEffects=saved.activeEffects;floatingTexts=saved.floatingTexts;gameState=saved.gameState;skyFlashTimer=saved.skyFlashTimer;}
