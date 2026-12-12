@@ -5,6 +5,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
+import { classicStartScript, useClassicStart } from './browser-test-env.mjs';
 const release=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).version;
 const visibleVersion=release.split('.').slice(0,2).join('.');
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -28,6 +29,7 @@ const checks=[];
 const errors=[];
 const page=await browser.newPage({viewport:{width:1720,height:720},screen:{width:1720,height:720},deviceScaleFactor:1});
 page.setDefaultTimeout(15000);
+await page.addInitScript(classicStartScript);
 await page.addInitScript(()=>{
  window.primeArenaSkill=(fighter,command,...args)=>{if(!arenaClassPowersAllowed())return queueFighterSkillWindup(fighter,command,...args);const paused=isGamePaused;isGamePaused=false;fighter.energy=100;fighter.aiSpecialCooldown=0;try{return queueFighterSkillWindup(fighter,command,...args);}finally{isGamePaused=paused;}};
  const NativeSocket=window.WebSocket;
@@ -43,6 +45,7 @@ const state=()=>page.evaluate(()=>ArenaLive.getState());
 const rects=()=>page.evaluate(()=>Object.fromEntries(['viewport16x9','viewport9x16'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return[id,[r.x,r.y,r.width,r.height]];})));
 await page.goto(`http://127.0.0.1:${port}/`,{waitUntil:'load'});
 await page.waitForFunction(()=>window.ArenaLive && arenaLiveInitialized);
+await useClassicStart(page);
 await page.evaluate(()=>{countdownsEnabled=false;});
 const shot=async name=>{if(process.env.ARENA_TEST_SCREENSHOTS){await mkdir(process.env.ARENA_TEST_SCREENSHOTS,{recursive:true});await page.screenshot({path:join(process.env.ARENA_TEST_SCREENSHOTS,name+'.png'),timeout:15000});}};
 await check('Both broadcast views include permanent five-class instructions and fresh lobby prompts',async()=>{
@@ -525,6 +528,7 @@ await check('Quick join, first messages, class commands, Prota and valid re-entr
 });
 await check('Autonomous AI logs one special on release; charging, interruptions, wrong classes and disabled powers never claim execution',async()=>{
  const result=await page.evaluate(()=>{
+  setArenaRuntimeOption('specialSource','both');
   gameState='LOBBY';applyPlayerCountPreset(2);startCombatFromLobby();isGamePaused=true;gamePace=1;slowMoFactor=1;autoAttackEnabled=true;
   const [actor,target]=fighters;applyFighterArchetype(actor,'kame');applyFighterArchetype(target,'kame');
   fighters.forEach((f,i)=>{f.x=400+i*80;f.y=WORLD_H*.79-f.radius;f.z=0;f.vx=0;f.vy=0;f.knockbackTimer=0;f.attackCooldown=100000;f.aiSpecialCooldown=100000;f.energy=100;});

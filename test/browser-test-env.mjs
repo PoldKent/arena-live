@@ -21,3 +21,15 @@ export async function openTestApp(port=4176) {
         async close(){await browser.close();if(server.exitCode===null){const exit=once(server,'exit');server.kill('SIGINT');const timeout=setTimeout(()=>server.kill('SIGKILL'),3000);await exit;clearTimeout(timeout);}}
     };
 }
+
+// v0.67 changed the start of every mode (12 fighters, Auto-Audiencia on, specials only from commands,
+// slower pace, performance graphics, Ventaja cerca targeting, damage numbers shown). The browser checks
+// were written for the start before that, so they put it back and keep testing what each check names.
+export const classicStartScript=()=>{window.arenaTestStart={gamePace:.75,autoChat:false,autoAudienceRate:1,socialBoost:1,fighters:2};};
+export async function useClassicStart(page){
+    await page.waitForFunction(()=>window.ArenaLive&&arenaLiveInitialized);
+    await page.evaluate(()=>{
+        for(const [key,value] of Object.entries({specialSource:'both',quality:'balanced',warriorTargeting:'local',shinobiTargeting:'local',titanTargeting:'nearest',lightningTargeting:'nearest',spiritTargeting:'nearest'}))setArenaRuntimeOption(key,value);
+        setCombatDisplayOption('numbers',false);setCombatDisplayOption('powerText',false);
+    });
+}

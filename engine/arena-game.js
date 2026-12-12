@@ -1556,7 +1556,9 @@
         let MAX_OPPORTUNITIES = 1; // Smash-style lives are separate from HP; the default is one life.
         let totalParticipants = 0; // Actual number of registered fighter bodies, capped at 128.
         // v0.67: Pablo's settings are the starting point in every mode; all of them can still be changed.
-        const ARENA_START_DEFAULTS = Object.freeze({gamePace:0.5, autoChat:true, autoAudienceRate:0.5, socialBoost:3, fighters:12});
+        const ARENA_START_DEFAULTS = Object.freeze({gamePace:0.5, autoChat:true, autoAudienceRate:0.5, socialBoost:3, fighters:12,
+            // The browser checks replay the start from before v0.67, so each check keeps testing what it names.
+            ...(window.arenaTestStart && typeof window.arenaTestStart === 'object' ? window.arenaTestStart : {})});
         let gamePace = ARENA_START_DEFAULTS.gamePace;
         let slowMoFactor = 1.0;    // Drops to 0.22 during final K.O. sequence
         let koSequenceActive = false;

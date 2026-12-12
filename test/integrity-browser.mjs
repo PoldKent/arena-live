@@ -1,12 +1,13 @@
 // Lifecycle and participation contracts. No LIVE connection or machine-specific FPS assertions.
 import assert from 'node:assert/strict';
-import {openTestApp} from './browser-test-env.mjs';
+import {openTestApp,classicStartScript,useClassicStart} from './browser-test-env.mjs';
 const app=await openTestApp(),errors=[],checks=[];
 let page;
 try {
     page=await app.browser.newPage({viewport:{width:1720,height:900}});
     page.on('pageerror',e=>errors.push(e.stack));
     await page.route('https://**',r=>r.abort());
+    await page.addInitScript(classicStartScript);
     await page.addInitScript(()=>{
         window.testIntervals=[];window.testFinals=[];
         window.setInterval=(fn,ms)=>{testIntervals.push({fn,ms});return testIntervals.length;};
@@ -16,6 +17,7 @@ try {
     });
     await page.goto(app.url,{waitUntil:'load'});
     await page.waitForFunction(()=>window.ArenaLive&&arenaLiveInitialized);
+    await useClassicStart(page);
     await page.evaluate(()=>{
         window.fixture=(count=8)=>{
             toggleSettingsModal(false);isGamePaused=false;isSettingsOpen=false;

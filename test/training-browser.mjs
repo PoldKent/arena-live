@@ -2,14 +2,16 @@
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {openTestApp} from './browser-test-env.mjs';
+import {openTestApp,classicStartScript,useClassicStart} from './browser-test-env.mjs';
 const app=await openTestApp(4182),checks=[],errors=[];
 const check=async(name,fn)=>{await fn();checks.push(name);console.log('PASS',name);};
 try{
  const page=await app.browser.newPage({viewport:{width:1720,height:1000}});page.on('pageerror',e=>errors.push(e.stack));
  await page.route(/https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)/,route=>route.abort());
+ await page.addInitScript(classicStartScript);
  await page.addInitScript(()=>{const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=cb=>cb.name==='gameLoop'?0:raf(cb);window.setInterval=()=>0;});
  await page.goto(app.url,{waitUntil:'load'});
+ await useClassicStart(page);
  await page.evaluate(()=>{
   window.trainingFixture=(count=32)=>{
    isGamePaused=false;resetArenaCombatRules();arenaRuntime={...ARENA_RUNTIME_DEFAULTS};setArenaCombatRule('knockback',0);
@@ -107,10 +109,10 @@ try{
   });assert.equal(r.changed,true);assert.equal(r.command,true);assert.equal(r.classKey,'trueno');assert.equal(r.queued,true);assert.equal(r.stillDead,true);assert.equal(r.alive,true);assert.equal(r.selected,r.id);assert.equal(r.count,10);assert.equal(r.leaked,false);assert.equal(r.duplicates,1);
  });
  await check('each class has independent persisted preferences, configuration backup and restore without OBS changes',async()=>{
-  const r=await page.evaluate(()=>{trainingFixture();const obs=JSON.stringify(arenaObsCalibration);setArenaRuntimeOption('warriorTargeting','prey');setArenaRuntimeOption('shinobiTargeting','always');setArenaRuntimeOption('titanTargeting','same');setArenaRuntimeOption('lightningTargeting','other');setArenaRuntimeOption('spiritTargeting','prey');const saved=exportArenaConfiguration(),runtime={...arenaRuntime};resetArenaClassPreferences();const reset={...arenaRuntime};importArenaConfiguration(saved);return {runtime,reset,restored:{...arenaRuntime},stored:JSON.parse(localStorage.getItem(ARENA_RUNTIME_KEY)),obs:JSON.stringify(arenaObsCalibration)===obs};});assert.deepEqual(r.restored,r.runtime);assert.deepEqual(r.stored,r.runtime);assert.equal(r.reset.shinobiTargeting,'local');assert.equal(r.reset.spiritTargeting,'nearest');assert.equal(r.obs,true);
+  const r=await page.evaluate(()=>{trainingFixture();const obs=JSON.stringify(arenaObsCalibration);setArenaRuntimeOption('warriorTargeting','prey');setArenaRuntimeOption('shinobiTargeting','always');setArenaRuntimeOption('titanTargeting','same');setArenaRuntimeOption('lightningTargeting','other');setArenaRuntimeOption('spiritTargeting','prey');const saved=exportArenaConfiguration(),runtime={...arenaRuntime};resetArenaClassPreferences();const reset={...arenaRuntime};importArenaConfiguration(saved);return {runtime,reset,restored:{...arenaRuntime},stored:JSON.parse(localStorage.getItem(ARENA_RUNTIME_KEY)),obs:JSON.stringify(arenaObsCalibration)===obs};});assert.deepEqual(r.restored,r.runtime);assert.deepEqual(r.stored,r.runtime);assert.equal(r.reset.shinobiTargeting,'prey');assert.equal(r.reset.spiritTargeting,'prey');assert.equal(r.obs,true);
  });
  await check('custom class priorities are identified beside historical measured win rates',async()=>{
-  const r=await page.evaluate(()=>{refreshArenaBalancePanel(true);const custom=!!document.querySelector('[data-evidence-custom-preferences]');resetArenaClassPreferences();refreshArenaBalancePanel(true);return {custom,reset:!!document.querySelector('[data-evidence-custom-preferences]')};});assert.deepEqual(r,{custom:true,reset:false});
+  const r=await page.evaluate(()=>{refreshArenaBalancePanel(true);const custom=!!document.querySelector('[data-evidence-custom-preferences]');resetArenaClassPreferences();refreshArenaBalancePanel(true);const reset=!!document.querySelector('[data-evidence-custom-preferences]');for(const [classKey,key] of Object.entries(ArenaCore.targetingKeys))setArenaRuntimeOption(key,ArenaCore.targetingOptions[classKey][0]);refreshArenaBalancePanel(true);return {custom,reset,original:!!document.querySelector('[data-evidence-custom-preferences]')};});assert.deepEqual(r,{custom:true,reset:true,original:false});
  });
  await check('eight languages name all five class preferences and all training controls',async()=>{
   const rows=await page.evaluate(()=>Object.keys(LANGUAGE_LABELS).map(language=>{setLanguage(language);refreshArenaRuntimeControls();refreshArenaTargetPanel();return {language,count:document.querySelectorAll('[data-class-preference]').length,names:[...document.querySelectorAll('[data-class-preference-label]')].map(n=>n.textContent),options:[...document.querySelectorAll('[data-class-preference] option')].every(n=>n.textContent.trim()),training:[...document.querySelectorAll('[data-training-copy]')].every(n=>n.textContent.trim()&&!/undefined/.test(n.textContent))};}));for(const r of rows){assert.equal(r.count,5);assert.ok(r.names.every(Boolean));assert.equal(r.options,true);assert.equal(r.training,true);}await page.evaluate(()=>setLanguage('es'));

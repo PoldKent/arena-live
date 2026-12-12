@@ -6,7 +6,7 @@
 // After a preparation redesign: ARENA_UPDATE_OBS_GEOMETRY=prep (fails if Modo OBS moved).
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {openTestApp, root} from './browser-test-env.mjs';
+import {openTestApp, root, classicStartScript, useClassicStart} from './browser-test-env.mjs';
 
 // Font rendering differs by OS, so each platform keeps its own measured fixture.
 const FIXTURE = root + `test/fixtures/obs-geometry.${process.platform}.json`;
@@ -44,7 +44,9 @@ try {
     for (const [width, height] of VIEWPORTS) {
         const key = `${width}x${height}`;
         const page = await app.browser.newPage({viewport: {width, height}});
+        await page.addInitScript(classicStartScript);
         await page.goto(app.url, {waitUntil: 'load'});
+        await useClassicStart(page);
         await page.waitForFunction(() => typeof startCombatFromLobby === 'function' && document.getElementById('canvas16x9'));
         await page.waitForTimeout(900);
         measured[key] = {layout: await rects(page, ['header', ...LAYOUT])};
