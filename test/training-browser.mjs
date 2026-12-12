@@ -14,7 +14,7 @@ try{
  await useClassicStart(page);
  await page.evaluate(()=>{
   window.trainingFixture=(count=32)=>{
-   isGamePaused=false;resetArenaCombatRules();arenaRuntime={...ARENA_RUNTIME_DEFAULTS};setArenaCombatRule('knockback',0);
+   isGamePaused=false;resetArenaCombatRules();arenaRuntime={...ARENA_RUNTIME_DEFAULTS,...arenaClassicRuntime};setArenaCombatRule('knockback',0);
    gameState='LOBBY';document.getElementById('targetFighterSelect').value='random';applyPlayerCountPreset(count);startCombatFromLobby();
    soundEnabled=false;autoAttackEnabled=false;countdownsEnabled=false;chatRetention=400;
    fighters.forEach((f,i)=>{f.hp=f.maxHp=100000;f.x=400+(i%8)*12;f.y=300+Math.floor(i/8);f.z=0;f.vx=f.vy=f.vz=0;f.fallDrop=0;f.attackCooldown=f.aiSpecialCooldown=100000;});

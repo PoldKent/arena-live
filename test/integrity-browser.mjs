@@ -22,7 +22,7 @@ try {
         window.fixture=(count=8)=>{
             toggleSettingsModal(false);isGamePaused=false;isSettingsOpen=false;
             gameState='LOBBY';koSequenceActive=false;soundEnabled=false;autoChatEnabled=false;countdownsEnabled=false;
-            arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};arenaRuntime={...ARENA_RUNTIME_DEFAULTS};setArenaRandomSeed(4521);
+            arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};arenaRuntime={...ARENA_RUNTIME_DEFAULTS,...arenaClassicRuntime};setArenaRandomSeed(4521);
             setRejoinRuleMode('3_lives');setPlayerLives(3);applyPlayerCountPreset(count);startCombatFromLobby();
             autoAttackEnabled=false;testFinals.length=0;chatRateLimits.clear();
         };
