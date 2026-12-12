@@ -53,7 +53,8 @@ try{
         assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().streamerTools),true);
         assert.equal(await page.locator('#arenaGameOptions').isVisible(),false);
         assert.equal(await page.locator('#arenaGameTitle').isVisible(),false);
-        assert.equal(await page.locator('#arenaMobileModeShortcut').isVisible(),true);
+        // The setup is still open, so the streamer choices show there again (the toolbar is covered until a match starts).
+        assert.equal(await page.locator('#arenaPortableModeOptions').isVisible(),true);
     });
     await check('opens a single downloaded HTML offline with a touch-friendly quick setup',async()=>{
         await assert.doesNotReject(()=>page.waitForSelector('#arenaPortableSetup:not([hidden])'));
