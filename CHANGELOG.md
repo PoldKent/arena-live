@@ -1,3 +1,8 @@
+## v0.59.1 — El celular siempre abre en la pantalla de inicio (2026-12-12)
+
+- **Pantalla de inicio siempre:** el celular abre siempre con Jugar, Luchadores y Opciones. Antes, un teléfono que había usado el Modo Streamer en una versión vieja seguía abriendo directo en la preparación antigua.
+- **Modo espectador por sesión:** se activa desde Opciones y dura mientras el juego está abierto; al volver a abrirlo empieza otra vez como juego.
+
 ## v0.59.0 — Efectos en pixel y repo depurado (2026-12-12)
 
 Los efectos que quedaban del estilo viejo ahora usan cuadritos de pixel con la paleta de piedra, oro y fuego, como los escenarios y los luchadores. El escritorio, el Modo OBS y las vistas para TikTok funcionan igual.

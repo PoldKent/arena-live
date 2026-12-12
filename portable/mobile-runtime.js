@@ -25,9 +25,11 @@ try {
         ? saved.mode : arenaPortableProfile.join?ARENA_MOBILE_MODES.PLAYER:ARENA_MOBILE_MODES.DIRECTOR;
     arenaPortableProfile.join=arenaPortableProfile.mode===ARENA_MOBILE_MODES.PLAYER;
     if([0,1,2,3].includes(saved?.skin))arenaPortableProfile.skin=saved.skin;
-    // Profiles saved before v0.58 that used Modo Streamer keep the streamer tools on.
-    arenaPortableProfile.streamerTools=typeof saved?.streamerTools==='boolean'?saved.streamerTools:arenaPortableProfile.mode===ARENA_MOBILE_MODES.DIRECTOR;
 }catch(_){/* The game also runs when file storage is unavailable. */}
+// The phone always opens as a game, at the title screen. Modo espectador is turned on
+// from Options for the session and is not restored on the next launch, so an older
+// profile saved in Modo Streamer no longer skips the title.
+arenaPortableProfile={...arenaPortableProfile,mode:ARENA_MOBILE_MODES.PLAYER,join:true,streamerTools:false};
 function arenaMobileRuntimeDefaults(saved) {
     if(!saved||typeof saved!=='object'||Array.isArray(saved)){
         arenaRuntime={...arenaRuntime,quality:'performance',renderFps:30};

@@ -86,7 +86,13 @@ try{
   assert.equal(profile.profile.resolution,540,JSON.stringify(profile));
   assert.equal(profile.input,'540',JSON.stringify(profile));
   assert.equal(layouts.player.size,60);assert.equal(layouts.director.size,66);
-  await page.locator('#arenaPortableStart').tap();await page.setViewportSize({width:844,height:390});
+  // v0.59.1: reopening always starts as a game at the title, even after Modo espectador.
+  assert.equal(profile.profile.streamerTools,false,JSON.stringify(profile));assert.equal(profile.profile.mode,'player');
+  assert.equal(await page.locator('#arenaGameTitle').isVisible(),true);
+  await page.locator('#arenaGamePlay').tap();
+  await page.locator('#arenaPortableStart').tap();
+  // Back to the streamer layout, as before the reload, to edit it after rotation.
+  await page.evaluate(()=>ArenaPortable.setMode('director'));await page.setViewportSize({width:844,height:390});
   await page.evaluate(()=>ArenaMobileTouch.editButtons(true));assert.equal(await page.locator('#touchJoystick').isVisible(),true);
   await page.waitForFunction(()=>{const r=document.getElementById('arenaMobilePower').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;});
   const r=await page.locator('#arenaMobilePower').boundingBox();assert.ok(r.x>=0&&r.x+r.width<=844&&r.y>=0&&r.y+r.height<=390,JSON.stringify(r));

@@ -827,6 +827,10 @@ try{
         assert.equal(await page.locator('#arenaPortableResolution').inputValue(),'540',JSON.stringify(await page.evaluate(()=>({profile:ArenaPortable.getProfile(),stored:JSON.parse(localStorage.getItem(ARENA_PORTABLE_KEY)),ready:document.readyState,origin:location.origin}))));assert.equal(await page.locator('#arenaPortableFps').inputValue(),'60');
         assert.equal(await page.locator('#arenaPortableNotice').isVisible(),false);
         assert.equal(await page.locator('input[name="arenaPortableMode"][value="player"]').isChecked(),true);
+        // v0.59.1: Modo espectador was on before the reload; the phone still reopens at the title screen.
+        assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().streamerTools),false);
+        assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('arena-mobile-game')),true);
+        assert.equal(await page.locator('#arenaGameTitle').isVisible(),true);
     });
     await check('returning from another app resets the wall clock without changing a manual pause',async()=>{
         const clock=await page.evaluate(()=>{
