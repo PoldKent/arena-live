@@ -1,3 +1,18 @@
+## v0.59.0 — Efectos en pixel y repo depurado (2026-12-12)
+
+Los efectos que quedaban del estilo viejo ahora usan cuadritos de pixel con la paleta de piedra, oro y fuego, como los escenarios y los luchadores. El escritorio, el Modo OBS y las vistas para TikTok funcionan igual.
+
+- **Onda de energía:** puntas cuadradas, cuerpo de fuego y oro, núcleo claro y astillas de piedra que corren por los bordes.
+- **Esfera giratoria:** orbe de fuego hecho de filas de pixeles, con cuatro bloques que giran a saltos.
+- **Doble salto:** nube de polvo de piedra y un aro de puntos dorados, en lugar de los anillos cian.
+- **Caída al abismo:** columna con contorno y franjas de fuego, naranja, oro y claro, sin degradado rosado.
+- **Furia:** llamas de pixel que parpadean alrededor del luchador, en lugar del brillo redondo.
+- **Carga de poder:** ocho cuadros que se encienden en oro mientras carga.
+- **Partículas y bruma:** las partículas son cuadradas y se desvanecen por pasos; la bruma del abismo son franjas de piedra azulada.
+- **Nombres originales:** los poderes se escriben `!onda` (Onda de energía) y `!esfera` (Esfera giratoria) en los 8 idiomas. Se quitaron los nombres y atajos de otras series y se cambiaron seis nombres de ejemplo del chat.
+- **Modo espectador:** en el celular, el modo para aprender los comandos como espectador ya no se llama Modo streamer.
+- **Repo depurado:** se borraron la descarga móvil 0.45 y 74 notas y mediciones viejas que no usaba el código, las pruebas, el README ni el CHANGELOG. Siguen en el historial de git.
+
 ## v0.58.0 — El celular como juego (2026-12-12)
 
 En el celular, Arena Live ahora se siente como un juego y no como una app para transmitir. El modo streamer sigue completo, pero hay que buscarlo en Opciones: sirve para aprender cómo se juega como espectador en un LIVE, con comandos y chat simulados, sin transmitir nada. La computadora, el Modo OBS y las vistas para TikTok no cambian.

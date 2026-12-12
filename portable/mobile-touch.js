@@ -377,8 +377,8 @@ function arenaMobileInstallTestDrawer(){
     const drawer=document.createElement('aside');
     drawer.id='arenaPortableTestDrawer';drawer.hidden=true;
     drawer.setAttribute('role','region');drawer.setAttribute('aria-live','off');
-    drawer.setAttribute('aria-label','Opciones del Modo Streamer');
-    drawer.innerHTML='<div id="arenaPortableTestHead" title="Arrastra para mover el panel"><span>🎛 Modo Streamer</span><label class="arena-tests-transparency" title="Transparencia del panel"><span>◐</span><input type="range" id="arenaPortableTestTransparency" min="0" max="100" step="5" value="0" aria-label="Transparencia del panel de pruebas"><output id="arenaPortableTransparencyValue">0%</output></label><button type="button" id="arenaPortableTestCollapse" aria-label="Minimizar panel">−</button><button type="button" id="arenaPortableTestClose" aria-label="Cerrar pruebas">×</button></div><label class="arena-portable-test-picker">Herramienta<select id="arenaPortableTestSelect"><option value="arenaPanelPowers">Jugador y comandos</option><option value="arenaPanelPlayers">Participantes y K.O.</option><option value="arenaPanelScenarios">Escenarios</option><option value="arenaPanelSocial">Interacciones</option><option value="arenaPanelSimulation">Simulación</option></select></label><div id="arenaPortableTestBody"></div>';
+    drawer.setAttribute('aria-label','Opciones del Modo espectador');
+    drawer.innerHTML='<div id="arenaPortableTestHead" title="Arrastra para mover el panel"><span>🎛 Modo espectador</span><label class="arena-tests-transparency" title="Transparencia del panel"><span>◐</span><input type="range" id="arenaPortableTestTransparency" min="0" max="100" step="5" value="0" aria-label="Transparencia del panel de pruebas"><output id="arenaPortableTransparencyValue">0%</output></label><button type="button" id="arenaPortableTestCollapse" aria-label="Minimizar panel">−</button><button type="button" id="arenaPortableTestClose" aria-label="Cerrar pruebas">×</button></div><label class="arena-portable-test-picker">Herramienta<select id="arenaPortableTestSelect"><option value="arenaPanelPowers">Jugador y comandos</option><option value="arenaPanelPlayers">Participantes y K.O.</option><option value="arenaPanelScenarios">Escenarios</option><option value="arenaPanelSocial">Interacciones</option><option value="arenaPanelSimulation">Simulación</option></select></label><div id="arenaPortableTestBody"></div>';
     document.body.appendChild(drawer);
     arenaMobileInstallTestDragging(drawer);
     drawer.querySelector('#arenaPortableTestSelect').addEventListener('change',event=>arenaMobileSelectTestPanel(event.target.value));
@@ -392,13 +392,13 @@ function arenaMobileInstallTestDrawer(){
     // Compact tests are docked below the video, not draggable across the fight.
     arenaMobileMountTestDrawer();
     const fab=document.createElement('button');fab.id='arenaMobileTestFab';fab.type='button';
-    fab.textContent='🎛 Modo Streamer';fab.title='Opciones del Modo Streamer';fab.setAttribute('aria-label','Abrir opciones del Modo Streamer');fab.setAttribute('aria-expanded','false');fab.hidden=true;
+    fab.textContent='🎛 Modo espectador';fab.title='Opciones del Modo espectador';fab.setAttribute('aria-label','Abrir opciones del Modo espectador');fab.setAttribute('aria-expanded','false');fab.hidden=true;
     fab.onclick=()=>arenaMobileShowTestDrawer(!arenaMobileTestState.open);
     // Keep the existing control ID for compatibility; access is through the main Menu.
     document.getElementById('arenaOperatorPopover')?.appendChild(fab);
     const menu=document.querySelector('#arenaOperatorPopover [data-operator-panel="mobile"] [data-forward-control="arenaDualTestsToggle"]');
     if(menu){
-        menu.textContent='🎛 Opciones del Modo Streamer';
+        menu.textContent='🎛 Opciones del Modo espectador';
         menu.addEventListener('click',event=>{event.preventDefault();event.stopImmediatePropagation();arenaMobileShowTestDrawer(true);},true);
     }
     document.addEventListener('fullscreenchange',()=>requestAnimationFrame(()=>{
@@ -424,7 +424,7 @@ function arenaMobileInstallStreamerSkills(){
     if(!source)return;
     const dock=document.createElement('nav');
     dock.id='arenaStreamerSkillsDock';
-    dock.setAttribute('aria-label','Habilidades del modo streamer');
+    dock.setAttribute('aria-label','Habilidades del modo espectador');
     dock.appendChild(source);
     document.body.appendChild(dock);
     arenaMobileMountTestDrawer();
@@ -439,8 +439,8 @@ function arenaMobileSaveLayout(){
 }
 function arenaMobileCopyLayout(){
     const source=arenaMobileModeKey(),target=source==='player'?'director':'player';
-    const name=target==='player'?'Jugador':'Streamer';
-    if(!window.confirm(arenaMobileText('¿Reemplazar la distribución de '+name+' con la de '+(source==='player'?'Jugador':'Streamer')+'?')))return false;
+    const name=target==='player'?'Jugador':'Espectador';
+    if(!window.confirm(arenaMobileText('¿Reemplazar la distribución de '+name+' con la de '+(source==='player'?'Jugador':'Espectador')+'?')))return false;
     arenaMobileLayouts[target]=arenaMobileCloneLayout();
     arenaMobileSaveLayout();arenaPortableReport(arenaMobileText('Distribución copiada a '+name+'.'));
     return true;
@@ -448,11 +448,11 @@ function arenaMobileCopyLayout(){
 function arenaMobileSkillIcon(){
     const actor=arenaMobileActor();
     const cls=String(actor?.archetypeKey??'').toLowerCase();
-    if(/shinobi|ninja/.test(cls))return ['🌀','Rasen'];
+    if(/shinobi|ninja/.test(cls))return ['🌀','Esfera'];
     if(/titan|coloso/.test(cls))return ['🛡️','Coloso'];
     if(/rayo|trueno/.test(cls))return ['⚡','Trueno'];
     if(/esmeralda|espirit|spirit/.test(cls))return ['🌿','Enred'];
-    if(/kame|guerrero|warrior/.test(cls))return ['🔥','Kame'];
+    if(/kame|guerrero|warrior/.test(cls))return ['🔥','Onda'];
     return ['✦','Habilidad especial'];
 }
 function arenaMobileRefreshSkillIcon(){
@@ -553,7 +553,7 @@ function arenaMobileApplyLayout(){
     const edit=document.getElementById('arenaMobileEditDone');if(edit)edit.hidden=!arenaMobileEditing;
     const slider=document.getElementById('arenaMobileSize');if(slider)slider.value=String(desiredSize);
     const copy=document.getElementById('arenaMobileCopyLayout');
-    if(copy)copy.textContent=arenaMobileText('Copiar a '+(arenaMobileModeKey()==='player'?'Streamer':'Jugador')+'…');
+    if(copy)copy.textContent=arenaMobileText('Copiar a '+(arenaMobileModeKey()==='player'?'Espectador':'Jugador')+'…');
     const text=document.getElementById('arenaMobileSizeValue');
     if(text)text.textContent=size===desiredSize?size+' px':size+' px (adaptado; preferencia '+desiredSize+' px)';
 }

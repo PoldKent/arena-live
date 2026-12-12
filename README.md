@@ -1,6 +1,8 @@
-# Arena Live · v0.58.0
+# Arena Live · v0.59.0
 
 **Juego de combate para PC, OBS y teléfono, con una única simulación y un motor compartido.** La aplicación de escritorio ofrece dos capturas sincronizadas (**16:9** y **9:16**) y un puente local para TikTok LIVE. El móvil autónomo es un HTML empaquetado desde ese mismo código, con controles táctiles y simulación local, **sin conexión LIVE directa**.
+
+> **Entrega 0.59.0 (12/12/2026):** **efectos en pixel con la paleta de piedra, oro y fuego**: la onda de energía, la esfera giratoria, el doble salto, la caída al abismo, la furia, la carga de poder, las partículas y la bruma del abismo dejan los brillos suaves y el neón. Los poderes se llaman `!onda` y `!esfera`, sin nombres de otras series, y en el celular el modo para aprender los comandos se llama **Modo espectador**. Se borraron la descarga móvil 0.45 y 74 notas viejas que nada usaba; siguen en el historial de git.
 
 > **Entrega 0.58.0 (12/12/2026):** **el celular se siente como un juego**: abre con una pantalla de inicio (Jugar, Luchadores, Opciones), eliges tu luchador entre sus 4 personajes y la pausa trae Continuar, Revancha, Cambiar luchador, Opciones y Salir al inicio. El modo para aprender los comandos del espectador, con chat simulado y sin transmitir, sigue ahí, ahora dentro de **Opciones › Modo streamer**. La computadora, el Modo OBS y las vistas para TikTok no cambian.
 
@@ -51,7 +53,7 @@ Si Git detecta modificaciones locales, consérvalas y resuelve el conflicto; **n
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v0.58.0-movil.html`** desde el mismo `index.html`, los seis scripts de `engine/` y los adaptadores de `portable/`. Copia ese único archivo al teléfono y ábrelo en un navegador que permita ejecutar HTML local. Algunos visores de archivos o enlaces `content://` pueden limitar JavaScript, almacenamiento o pantalla completa; prueba «Abrir con» un navegador compatible.
+Genera **`dist/Arena-Live-v0.59.0-movil.html`** desde el mismo `index.html`, los seis scripts de `engine/` y los adaptadores de `portable/`. Copia ese único archivo al teléfono y ábrelo en un navegador que permita ejecutar HTML local. Algunos visores de archivos o enlaces `content://` pueden limitar JavaScript, almacenamiento o pantalla completa; prueba «Abrir con» un navegador compatible.
 
 La exportación es **offline**: puedes probar luchadores, clases, reglas, habilidades y controles sin servidor. **No recibe eventos reales de TikTok.** El empaquetador comprueba que el HTML sea autónomo, se descomprima íntegramente y no supere 800.000 bytes. Esto no sustituye una prueba en Android físico.
 
@@ -79,7 +81,7 @@ La edición de prueba para navegador se construye con `npm.cmd run test:preview`
 
 El servidor usa `tiktok-live-connector`; la conexión se solicita explícitamente desde la interfaz. El puente normaliza mensajes y eventos por usuario; **no** trata las entradas a la sala ni los recuentos de audiencia como órdenes para incorporar combatientes. Los regalos en secuencia solo activan su beneficio tras el evento final. La disponibilidad de cada evento depende de TikTok y de un LIVE real; **las pruebas automáticas con eventos simulados no garantizan conectividad LIVE**.
 
-Desde la 0.52 basta una letra sin "!": `G`, `S`, `T`, `Z` o `E` para la clase, `P` para tu poder, `R` / `A` para el bando y `+` para apoyar. Las clases y comandos de participación con "!" incluyen `!guerrero`/`!kame`, `!shinobi`/`!rasen`, `!titan`/`!coloso`, `!rayo`/`!trueno` y `!espiritu`/`!enred`. La guía de comandos también está visible en las dos capturas. [Detalles de la integración](docs/TIKTOK-LIVE-MVP.md).
+Desde la 0.52 basta una letra sin "!": `G`, `S`, `T`, `Z` o `E` para la clase, `P` para tu poder, `R` / `A` para el bando y `+` para apoyar. Las clases y comandos de participación con "!" incluyen `!guerrero`/`!onda`, `!shinobi`/`!esfera`, `!titan`/`!coloso`, `!rayo`/`!trueno` y `!espiritu`/`!enred`. La guía de comandos también está visible en las dos capturas. [Detalles de la integración](docs/TIKTOK-LIVE-MVP.md).
 
 ### Cambios de combate de 0.40.7
 

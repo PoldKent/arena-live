@@ -55,8 +55,8 @@ Los poderes tienen el mismo gasto máximo de 45 de energía, carga de 34 pasos a
 
 | Clase | Poder | Daño nominal completo por objetivo | Impacto real |
 | --- | --- | --- | --- |
-| Guerrero | !kame | 38 | Todos los objetivos frontales dentro de ±75 px verticales; el impacto no comprueba un alcance horizontal máximo. La IA inicia la carga a 260 px o menos. |
-| Shinobi | !rasen | 34 | Un objetivo frontal a menos de 170 px; la IA carga a 155 px o menos. Incluye desplazamiento horizontal. |
+| Guerrero | !onda | 38 | Todos los objetivos frontales dentro de ±75 px verticales; el impacto no comprueba un alcance horizontal máximo. La IA inicia la carga a 260 px o menos. |
+| Shinobi | !esfera | 34 | Un objetivo frontal a menos de 170 px; la IA carga a 155 px o menos. Incluye desplazamiento horizontal. |
 | Titán | !coloso | 46 | Todos los rivales a 135 px o menos, sin máximo de objetivos. La IA busca al más débil entre los cercanos. |
 | Rayo | !trueno | 32 | Hasta tres rivales a menos de 300 px, con prioridad adicional hacia Shinobi. |
 | Espíritu | !enred | 38 | Un rival a menos de 300 px en Arena; en plataformas admite hasta 340 px frontales con tolerancia vertical de 135 px. |
@@ -65,7 +65,7 @@ Las cargas son interrumpibles. Los golpes y escudos reales se mantienen. Los K.O
 
 En 125 jugadores, el poder completado de Guerrero afecta a **16,85 objetivos de media** y el de Titán a **9,16**, frente a menos de uno de media para los poderes de Shinobi/Espíritu y 2,86 para Rayo. El daño de área de Guerrero es enorme, pero no se convierte en victorias como el de Titán: hacer daño y rematar/sobrevivir son métricas distintas.
 
-El parámetro `knockbackPower` pasado a `applyDamage` está sin usar en el cálculo. El empuje procede del cálculo central de salto/daño/carga. Cambiar solo esos números por poder no modificaría su lanzamiento actual; los probes confirman que Kame y Enred a igual carga/daño producen el mismo impulso.
+El parámetro `knockbackPower` pasado a `applyDamage` está sin usar en el cálculo. El empuje procede del cálculo central de salto/daño/carga. Cambiar solo esos números por poder no modificaría su lanzamiento actual; los probes confirman que la Onda de energía y Enred a igual carga/daño producen el mismo impulso.
 
 ## Control de selección de objetivos
 
@@ -86,7 +86,7 @@ En la arena grande, Titán pasa de 95 % a 32,5 % sin cambiar daño, vida ni alca
 1. **Titán primero.** Probar aisladamente su prioridad de remate antes de reducir todos sus números: primero el rival cercano, dejando intactas las demás preferencias. Después repetir los mismos seeds y comprobar cuánta ventaja queda.
 2. Si continúa dominante, ensayar un cambio cada vez en Coloso (daño o máximo de objetivos por golpe), manteniendo su identidad de ataque de área. Estos ajustes todavía no tienen una cifra validada.
 3. Volver a evaluar a los demás tras ese cambio. Shinobi necesita atención en multitudes; Rayo necesita atención en duelo, pero ya gana 26,5 % en Smash de cinco y 31 % en Arena de 25 bajo el control neutral: un aumento global podría excederse.
-4. Revisar el alcance/objetivos reales de Kame para que su capacidad se explique con claridad. No atribuirle el dominio de Titán solo por su daño de área.
+4. Revisar el alcance/objetivos reales de la Onda de energía para que su capacidad se explique con claridad. No atribuirle el dominio de Titán solo por su daño de área.
 
 Objetivo práctico de la primera iteración: reducir las ventajas sistemáticas grandes, sin forzar que todas las clases ganen cada enfrentamiento ni eliminar sus diferencias. **No se han aplicado nerfs ni mejoras de poderes en este estudio.**
 

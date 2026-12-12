@@ -17,9 +17,9 @@ test('mobile labels have all eight translations with no duplicate or blank keys'
     assert.ok(row.every(value=>typeof value==='string'&&value.trim()),'Empty localization for '+row[0]);
     assert.ok(!keys.has(row[0]),'Duplicate label: '+row[0]);keys.add(row[0]);
   }
-  for(const label of ['Modo jugador','Modo Streamer','🎮 Modo jugador','🎛 Modo Streamer',
-   'Cambiar a Modo Streamer','Cambiar a Modo jugador','Pausar combate','Continuar combate',
-   'Cerrar menú','Salir de pantalla completa','Abrir opciones del Modo Streamer',
+  for(const label of ['Modo jugador','Modo espectador','🎮 Modo jugador','🎛 Modo espectador',
+   'Cambiar a Modo espectador','Cambiar a Modo jugador','Pausar combate','Continuar combate',
+   'Cerrar menú','Salir de pantalla completa','Abrir opciones del Modo espectador',
    'Minimizar panel','Expandir panel','Cerrar pruebas','Jugador y comandos',
    'Participantes y K.O.','Saltar','Golpe básico','Poder especial','Guardar posiciones',
    '▶ Iniciar partida','No mostrar de nuevo'])assert.ok(keys.has(label),label);

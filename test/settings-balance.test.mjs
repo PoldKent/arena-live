@@ -26,13 +26,13 @@ function display(){
 }
 test('Unicode damage and every special can reveal text, then return to icons without deleting their animations',()=>{
  const {e,inputs}=display();
- for(const text of ['−12','💥 −38','☄️ Kame','🌀 Rasen','💥 Coloso','⚡ Trueno','🌿 Enredadera'])e.spawnFloatingText(100,200,text);
+ for(const text of ['−12','💥 −38','☄️ Onda','🌀 Esfera','💥 Coloso','⚡ Trueno','🌿 Enredadera'])e.spawnFloatingText(100,200,text);
  assert.equal(e.floatingTexts.length,7);assert.equal(e.floatingTexts[0].kind,'number');
  assert.equal(e.floatingTexts[2].text,'☄️');assert.equal(e.floatingTexts[3].text,'🌀');assert.equal(e.floatingTexts[6].text,'🌿');
  assert.ok(e.floatingTexts.every(ft=>!/[\p{L}\p{N}]/u.test(ft.text)));
  e.setCombatDisplayOption('numbers',true);e.setCombatDisplayOption('powerText',true);
  assert.equal(e.floatingTexts[0].text,'−12');
- for(const name of ['Kame','Rasen','Coloso','Trueno','Enredadera'])assert.ok(e.floatingTexts.some(ft=>ft.text.includes(name)));
+ for(const name of ['Onda','Esfera','Coloso','Trueno','Enredadera'])assert.ok(e.floatingTexts.some(ft=>ft.text.includes(name)));
  assert.equal(inputs.showCombatNumbersToggle.checked,true);assert.equal(inputs.showPowerTextToggle.checked,true);
  e.setCombatDisplayOption('numbers',false);e.setCombatDisplayOption('powerText',false);
  assert.equal(e.floatingTexts.length,7);assert.ok(e.floatingTexts.every(ft=>!/[\p{L}\p{N}]/u.test(ft.text)));

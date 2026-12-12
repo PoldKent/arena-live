@@ -549,7 +549,7 @@
             ['Joystick virtual de movimiento','Virtual movement joystick','Joystick virtuel de déplacement','Virtueller Bewegungsjoystick','虚拟移动摇杆','移動用バーチャルスティック','Joystick virtual de movimento','Joystick virtuale di movimento'],
             ['Las habilidades escritas y los eventos sociales afectan al personaje elegido; !jugar y selección de clase usan tu @','Typed skills and social events affect the selected fighter; !jugar and class selection use your @handle','Les compétences et les événements sociaux affectent le combattant choisi ; !jugar et le choix de classe utilisent votre pseudo @','Getippte Fähigkeiten und soziale Ereignisse betreffen den gewählten Kämpfer; !jugar und Klassenauswahl verwenden deinen @Namen','输入技能和社交事件会影响选中的角色；!jugar 和职业选择使用你的 @昵称','入力した技とソーシャルイベントは選択中のキャラに適用されます。!jugar とクラス選択は自分の @名を使用します','Habilidades digitadas e eventos sociais afetam o lutador escolhido; !jugar e a escolha de classe usam seu @','Le abilità digitate e gli eventi social si applicano al combattente selezionato; !jugar e la scelta della classe usano il tuo @'],
             ['Limpiar chat','Clear chat','Effacer le chat','Chat leeren','清空聊天','チャットを消去','Limpar chat','Svuota chat'],
-            ['Ej: !jugar, !shinobi, !rasen, !coloso...','E.g.: !jugar, !shinobi, !rasen, !coloso...','Ex. : !jugar, !shinobi, !rasen, !coloso...','Z. B.: !jugar, !shinobi, !rasen, !coloso...','例如：!jugar、!shinobi、!rasen、!coloso…','例：!jugar、!shinobi、!rasen、!coloso…','Ex.: !jugar, !shinobi, !rasen, !coloso...','Es.: !jugar, !shinobi, !rasen, !coloso...']
+            ['Ej: !jugar, !shinobi, !esfera, !coloso...','E.g.: !jugar, !shinobi, !esfera, !coloso...','Ex. : !jugar, !shinobi, !esfera, !coloso...','Z. B.: !jugar, !shinobi, !esfera, !coloso...','例如：!jugar、!shinobi、!esfera、!coloso…','例：!jugar、!shinobi、!esfera、!coloso…','Ex.: !jugar, !shinobi, !esfera, !coloso...','Es.: !jugar, !shinobi, !esfera, !coloso...']
         ];
         I18N_PHRASES.push(...UI_ACCESSIBILITY_PHRASES.map(row => row.slice(0, 6)));
         I18N_EXTRA_PHRASES.push(...UI_ACCESSIBILITY_PHRASES.map(row => [row[0],row[6],row[7]]));
@@ -883,7 +883,7 @@
             ["Habilidad especial · Poder no disponible", "Special ability · Power unavailable", "Capacité spéciale · Pouvoir indisponible", "Spezialfähigkeit · Kraft nicht verfügbar", "特殊技能 · 能力不可用", "特殊能力 · 能力は使用不可", "Habilidade especial · Poder indisponível", "Abilità speciale · Potere non disponibile"],
             ["Ataque especial", "Special attack", "Attaque spéciale", "Spezialangriff", "必杀技", "必殺技", "Ataque especial", "Attacco speciale"],
             ["Golpe básico", "Basic attack", "Coup de base", "Grundangriff", "普通攻击", "通常攻撃", "Golpe básico", "Colpo base"],
-            ["Habilidades del modo streamer", "Streamer mode abilities", "Capacités du mode streamer", "Fähigkeiten im Streamer-Modus", "主播模式技能", "ストリーマーモードの能力", "Habilidades do modo streamer", "Abilità della modalità streamer"],
+            ["Habilidades del modo espectador", "Spectator mode abilities", "Capacités du mode spectateur", "Fähigkeiten im Zuschauermodus", "观众模式技能", "観戦モードの能力", "Habilidades do modo espectador", "Abilità della modalità spettatore"],
             ["TikTok LIVE — conexión local", "TikTok LIVE — local connection", "TikTok LIVE — connexion locale", "TikTok LIVE — lokale Verbindung", "TikTok LIVE — 本地连接", "TikTok LIVE — ローカル接続", "TikTok LIVE — conexão local", "TikTok LIVE — connessione locale"],
             ["LIVE desconectado", "LIVE disconnected", "LIVE déconnecté", "LIVE getrennt", "LIVE 未连接", "LIVE未接続", "LIVE desconectada", "LIVE disconnessa"],
             ["Desconectar", "Disconnect", "Déconnecter", "Trennen", "断开连接", "切断", "Desconectar", "Disconnetti"],
@@ -984,7 +984,7 @@
             ["✥ Acomodar analógico y botones", "✥ Arrange stick and buttons", "✥ Placer le stick et les boutons", "✥ Stick und Tasten anordnen", "✥ 调整摇杆与按钮", "✥ スティックとボタンを配置", "✥ Ajustar analógico e botões", "✥ Sistema stick e pulsanti"],
             ["Acomodar botones", "Arrange buttons", "Placer les boutons", "Tasten anordnen", "调整按钮", "ボタンを配置", "Ajustar botões", "Sistema i pulsanti"],
             ["Guardar posiciones", "Save positions", "Enregistrer les positions", "Positionen speichern", "保存位置", "位置を保存", "Salvar posições", "Salva posizioni"],
-            ["Copiar a Streamer…", "Copy to Streamer…", "Copier vers Streamer…", "Zu Streamer kopieren…", "复制到主播模式…", "ストリーマーへコピー…", "Copiar para Streamer…", "Copia su Streamer…"],
+            ["Copiar a Espectador…", "Copy to Spectator…", "Copier vers Spectateur…", "Zu Zuschauer kopieren…", "复制到观众模式…", "観戦へコピー…", "Copiar para Espectador…", "Copia su Spettatore…"],
             ["📱 Controles y distribución por modo", "📱 Controls and layout by mode", "📱 Commandes et disposition par mode", "📱 Steuerung und Layout je Modus", "📱 各模式的控制与布局", "📱 モード別の操作とレイアウト", "📱 Controles e distribuição por modo", "📱 Controlli e disposizione per modalità"],
             ["Elige cómo controlar al protagonista", "Choose how to control the main character", "Choisis comment contrôler le personnage principal", "Wähle, wie du die Hauptfigur steuerst", "选择主角的操作方式", "主人公の操作方法を選択", "Escolha como controlar o protagonista", "Scegli come controllare il protagonista"],
             ["Cómo controlar el protagonista", "How to control the main character", "Comment contrôler le personnage principal", "So steuerst du die Hauptfigur", "如何操作主角", "主人公の操作方法", "Como controlar o protagonista", "Come controllare il protagonista"],
@@ -992,10 +992,10 @@
             ["Controles del juego y herramientas", "Game controls and tools", "Commandes du jeu et outils", "Spielsteuerung und Werkzeuge", "游戏控制与工具", "ゲーム操作とツール", "Controles do jogo e ferramentas", "Controlli di gioco e strumenti"],
             ["Controles del jugador", "Player controls", "Commandes du joueur", "Spielersteuerung", "玩家控制", "プレイヤー操作", "Controles do jogador", "Controlli del giocatore"],
             ["Accesos flotantes del juego", "Floating game shortcuts", "Raccourcis flottants du jeu", "Schwebende Spiel-Shortcuts", "游戏浮动快捷入口", "ゲームのフローティングショートカット", "Atalhos flutuantes do jogo", "Scorciatoie mobili del gioco"],
-            ["Abrir opciones del Modo Streamer", "Open Streamer Mode options", "Ouvrir les options du mode Streamer", "Optionen des Streamer-Modus öffnen", "打开主播模式选项", "ストリーマーモードのオプションを開く", "Abrir opções do Modo Streamer", "Apri le opzioni della modalità Streamer"],
-            ["Opciones del Modo Streamer", "Streamer Mode options", "Options du mode Streamer", "Optionen des Streamer-Modus", "主播模式选项", "ストリーマーモードのオプション", "Opções do Modo Streamer", "Opzioni della modalità Streamer"],
-            ["Cambiar a Modo Streamer", "Switch to Streamer Mode", "Passer en mode Streamer", "Zum Streamer-Modus wechseln", "切换到主播模式", "ストリーマーモードに切り替え", "Mudar para Modo Streamer", "Passa alla modalità Streamer"],
-            ["🎛 Modo Streamer", "🎛 Streamer Mode", "🎛 Mode Streamer", "🎛 Streamer-Modus", "🎛 主播模式", "🎛 ストリーマーモード", "🎛 Modo Streamer", "🎛 Modalità Streamer"],
+            ["Abrir opciones del Modo espectador", "Open Spectator Mode options", "Ouvrir les options du mode spectateur", "Optionen des Zuschauermodus öffnen", "打开观众模式选项", "観戦モードのオプションを開く", "Abrir opções do Modo espectador", "Apri le opzioni della modalità Spettatore"],
+            ["Opciones del Modo espectador", "Spectator Mode options", "Options du mode spectateur", "Optionen des Zuschauermodus", "观众模式选项", "観戦モードのオプション", "Opções do Modo espectador", "Opzioni della modalità Spettatore"],
+            ["Cambiar a Modo espectador", "Switch to Spectator Mode", "Passer en mode spectateur", "Zum Zuschauermodus wechseln", "切换到观众模式", "観戦モードに切り替え", "Mudar para Modo espectador", "Passa alla modalità Spettatore"],
+            ["🎛 Modo espectador", "🎛 Spectator Mode", "🎛 Mode Spectateur", "🎛 Zuschauermodus", "🎛 观众模式", "🎛 観戦モード", "🎛 Modo espectador", "🎛 Modalità Spettatore"],
             ["👆 CONTROLES TÁCTILES", "👆 TOUCH CONTROLS", "👆 COMMANDES TACTILES", "👆 TOUCH-STEUERUNG", "👆 触控操作", "👆 タッチ操作", "👆 CONTROLES DE TOQUE", "👆 COMANDI TOUCH"],
             ["👆 Controles táctiles", "👆 Touch controls", "👆 Commandes tactiles", "👆 Touch-Steuerung", "👆 触控操作", "👆 タッチ操作", "👆 Controles de toque", "👆 Comandi touch"],
             ["🕹 Joystick y botones", "🕹 Joystick and buttons", "🕹 Joystick et boutons", "🕹 Joystick und Tasten", "🕹 摇杆与按钮", "🕹 ジョイスティックとボタン", "🕹 Joystick e botões", "🕹 Joystick e pulsanti"],
@@ -1636,7 +1636,7 @@
                     fighter.radius=17.5;
                 }
             }
-            if(previous.classRule!==arenaCombatRules.classRule||(previous.powerMode!==arenaCombatRules.powerMode&&!arenaClassPowersAllowed()))activeEffects=activeEffects.filter(effect=>!['kamehameha','rasengan','lightning','thornVine','titanQuake'].includes(effect.type));
+            if(previous.classRule!==arenaCombatRules.classRule||(previous.powerMode!==arenaCombatRules.powerMode&&!arenaClassPowersAllowed()))activeEffects=activeEffects.filter(effect=>!['energyWave','spinOrb','lightning','thornVine','titanQuake'].includes(effect.type));
             if(gameState==='LOBBY')trimArenaRosterToLimit();
             if(previous.classRule!=='any'&&arenaCombatRules.classRule==='any'){
                 const select=document.getElementById('protagonistClassSelect');if(select)select.value=arenaUnrestrictedProtaClass;
@@ -1868,13 +1868,13 @@
         // used by manual chat and the future platform adapters to resolve skill targets.
         const CHAT_COMMAND_ALIASES = Object.freeze({
                 '!jugar': ['!jugar','!join','!play','!jouer','!spielen','!加入','!参加','!entrar','!gioca','!jogar'],
-                '!guerrero': ['!guerrero','!saiyan','!saiyajin','!saiyen','!赛亚人','!賽亞人','!サイヤ人'],
+                '!guerrero': ['!guerrero','!guerreiro','!guerriero'],
                 '!shinobi': ['!shinobi','!ninja','!ninjae','!忍者','!忍'],
                 '!titan': ['!titan','!titán','!巨人','!巨人化'],
                 '!rayo': ['!rayo','!rayodorado','!goldenthunder','!foudredorée','!goldenerblitz','!黄金雷电','!黄金雷電','!raiodourado','!fulminedorato'],
                 '!espiritu': ['!espiritu','!espíritu','!esmeralda','!verde','!espirituverde','!green','!grün','!grünergeist','!espritvert','!緑','!翠绿','!翠綠','!绿灵'],
-                '!kame': ['!kame','!kamehameha','!vaguedenergie','!energiestrahl','!ondaenergetica','!かめはめ波','!龟派气功','!龜派氣功','!カメハメハ'],
-                '!rasen': ['!rasen','!rasengan','!螺旋丸','!らせんがん'],
+                '!kame': ['!onda','!ondaenergetica','!wave','!energywave','!onde','!vaguedenergie','!welle','!energiestrahl','!能量波','!光波'],
+                '!rasen': ['!esfera','!esferagiratoria','!sphere','!spinsphere','!sphère','!kugel','!sfera','!旋转球','!旋球'],
                 '!coloso': ['!coloso','!golpecolosal','!golpecolossal','!colossalblow','!coupcolossal','!kolossalschlag','!巨人重击','!巨人重擊','!巨人の一撃','!colpocolossale'],
                 '!trueno': ['!trueno','!thunder','!tonnerre','!donner','!gewitter','!雷','!かみなり','!trovão','!tuono'],
                 '!enred': ['!enred','!enredadera','!vine','!thornvine','!liane','!rankenpeitsche','!蔓藤','!藤蔓','!つる','!liana']
@@ -1883,14 +1883,14 @@
         // Language-neutral engine keys; each UI language has a real, accepted chat command.
         // Existing aliases remain accepted for backward compatibility with streams.
         const LOCALIZED_CHAT_COMMANDS = Object.freeze({
-            es: { '!jugar':'!jugar', '!guerrero':'!guerrero', '!shinobi':'!shinobi', '!titan':'!titan', '!rayo':'!rayo', '!espiritu':'!espiritu', '!kame':'!kame', '!rasen':'!rasen', '!coloso':'!coloso', '!trueno':'!trueno', '!enred':'!enred' },
-            en: { '!jugar':'!join', '!guerrero':'!warrior', '!shinobi':'!ninja', '!titan':'!titan', '!rayo':'!lightning', '!espiritu':'!spirit', '!kame':'!kame', '!rasen':'!rasen', '!coloso':'!colossus', '!trueno':'!thunder', '!enred':'!vine' },
-            fr: { '!jugar':'!jouer', '!guerrero':'!guerrier', '!shinobi':'!shinobi', '!titan':'!titan', '!rayo':'!foudre', '!espiritu':'!esprit', '!kame':'!kame', '!rasen':'!rasen', '!coloso':'!colosse', '!trueno':'!tonnerre', '!enred':'!liane' },
-            de: { '!jugar':'!spielen', '!guerrero':'!krieger', '!shinobi':'!shinobi', '!titan':'!titan', '!rayo':'!blitz', '!espiritu':'!geist', '!kame':'!kame', '!rasen':'!rasen', '!coloso':'!koloss', '!trueno':'!donner', '!enred':'!ranke' },
-            zh: { '!jugar':'!加入', '!guerrero':'!战士', '!shinobi':'!忍者', '!titan':'!巨人', '!rayo':'!闪电', '!espiritu':'!精灵', '!kame':'!龟派气功', '!rasen':'!螺旋丸', '!coloso':'!重击', '!trueno':'!雷电', '!enred':'!藤蔓' },
-            ja: { '!jugar':'!参加', '!guerrero':'!戦士', '!shinobi':'!忍者', '!titan':'!巨人', '!rayo':'!稲妻', '!espiritu':'!精霊', '!kame':'!かめはめ波', '!rasen':'!螺旋丸', '!coloso':'!巨撃', '!trueno':'!雷', '!enred':'!つる' },
-            pt: { '!jugar':'!jogar', '!guerrero':'!guerreiro', '!shinobi':'!shinobi', '!titan':'!tita', '!rayo':'!raio', '!espiritu':'!espirito', '!kame':'!kame', '!rasen':'!rasen', '!coloso':'!colosso', '!trueno':'!trovao', '!enred':'!cipó' },
-            it: { '!jugar':'!gioca', '!guerrero':'!guerriero', '!shinobi':'!shinobi', '!titan':'!titano', '!rayo':'!fulmine', '!espiritu':'!spirito', '!kame':'!kame', '!rasen':'!rasen', '!coloso':'!colosso', '!trueno':'!tuono', '!enred':'!liana' }
+            es: { '!jugar':'!jugar', '!guerrero':'!guerrero', '!shinobi':'!shinobi', '!titan':'!titan', '!rayo':'!rayo', '!espiritu':'!espiritu', '!kame':'!onda', '!rasen':'!esfera', '!coloso':'!coloso', '!trueno':'!trueno', '!enred':'!enred' },
+            en: { '!jugar':'!join', '!guerrero':'!warrior', '!shinobi':'!ninja', '!titan':'!titan', '!rayo':'!lightning', '!espiritu':'!spirit', '!kame':'!wave', '!rasen':'!sphere', '!coloso':'!colossus', '!trueno':'!thunder', '!enred':'!vine' },
+            fr: { '!jugar':'!jouer', '!guerrero':'!guerrier', '!shinobi':'!shinobi', '!titan':'!titan', '!rayo':'!foudre', '!espiritu':'!esprit', '!kame':'!onde', '!rasen':'!sphère', '!coloso':'!colosse', '!trueno':'!tonnerre', '!enred':'!liane' },
+            de: { '!jugar':'!spielen', '!guerrero':'!krieger', '!shinobi':'!shinobi', '!titan':'!titan', '!rayo':'!blitz', '!espiritu':'!geist', '!kame':'!welle', '!rasen':'!kugel', '!coloso':'!koloss', '!trueno':'!donner', '!enred':'!ranke' },
+            zh: { '!jugar':'!加入', '!guerrero':'!战士', '!shinobi':'!忍者', '!titan':'!巨人', '!rayo':'!闪电', '!espiritu':'!精灵', '!kame':'!能量波', '!rasen':'!旋转球', '!coloso':'!重击', '!trueno':'!雷电', '!enred':'!藤蔓' },
+            ja: { '!jugar':'!参加', '!guerrero':'!戦士', '!shinobi':'!忍者', '!titan':'!巨人', '!rayo':'!稲妻', '!espiritu':'!精霊', '!kame':'!光波', '!rasen':'!旋球', '!coloso':'!巨撃', '!trueno':'!雷', '!enred':'!つる' },
+            pt: { '!jugar':'!jogar', '!guerrero':'!guerreiro', '!shinobi':'!shinobi', '!titan':'!tita', '!rayo':'!raio', '!espiritu':'!espirito', '!kame':'!onda', '!rasen':'!esfera', '!coloso':'!colosso', '!trueno':'!trovao', '!enred':'!cipó' },
+            it: { '!jugar':'!gioca', '!guerrero':'!guerriero', '!shinobi':'!shinobi', '!titan':'!titano', '!rayo':'!fulmine', '!espiritu':'!spirito', '!kame':'!onda', '!rasen':'!sfera', '!coloso':'!colosso', '!trueno':'!tuono', '!enred':'!liana' }
         });
         const ALL_CHAT_COMMAND_ALIASES = Object.freeze(Object.fromEntries(
             Object.keys(CHAT_COMMAND_ALIASES).map(canonical => [canonical, new Set([
@@ -1976,22 +1976,22 @@
             // Guerrero: 26 luchadores de prueba
             kame: Object.freeze([
                 '@GokuLatam99', '@ElProaso_YT', '@Vegeta777_Fan', '@LuffyGear5',
-                '@CobraKai_Live', '@SaiyanDelSur', '@PunoDeAcero', '@DragonFeroz',
+                '@CobraNocturna', '@TormentaDelSur', '@PunoDeAcero', '@DragonFeroz',
                 '@LuchadorSolar', '@ReyDelCombo', '@GuerreroAndino', '@EspadaBrava',
-                '@CapitanKame', '@CampeonDelRing', '@FuriaLatina', '@MaestroDelPuno',
+                '@CapitanOnda', '@CampeonDelRing', '@FuriaLatina', '@MaestroDelPuno',
                 '@SuperGuerreroX', '@RivalLegendario', '@TigreDeAcero', '@HeroeDeBarrio',
-                '@ForjaDelValor', '@BrazoDeFuego', '@GuerreroNebular', '@ElUltimoSaiyan',
+                '@ForjaDelValor', '@BrazoDeFuego', '@GuerreroNebular', '@ElUltimoGuardian',
                 '@RugeDragon', '@ArenaChampion'
             ]),
             // Shinobi: 26 luchadores de prueba
             ninja: Object.freeze([
                 '@DarkNinja_TT', '@SakuraChan_TV', '@ShadowKick', '@SamuraiCyber',
                 '@ZoroPerdido', '@ShurikenRojo', '@KunoichiLuna', '@NinjaDeMedianoche',
-                '@SombraFugaz', '@RasenViento', '@KatanaOscura', '@ShinobiAndino',
+                '@SombraFugaz', '@VientoEspiral', '@KatanaOscura', '@ShinobiAndino',
                 '@LoboSilencioso', '@PasoFantasma', '@KunaiDePlata', '@RoninNocturno',
                 '@NieblaNinja', '@AsDelDojo', '@SelloSecreto', '@TormentaKunai',
                 '@HojaInvisible', '@DagaVeloz', '@MascaraNegra', '@NinjaSinRastro',
-                '@SilencioRasen', '@FiloSombra'
+                '@SilencioEspiral', '@FiloSombra'
             ]),
             // Titan: 25 luchadores de prueba
             titan: Object.freeze([
@@ -2577,14 +2577,14 @@
                     maxTimer: 22
                 });
                 for (let i = 0; i < 10; i++) {
-                    spawnParticle(f.x + (arenaVisualRandom() - 0.5) * 24, f.y + f.radius, '#00f3ff', 3.2, 20, 0.04);
+                    spawnParticle(f.x + (arenaVisualRandom() - 0.5) * 24, f.y + f.radius, '#a89478', 3.2, 20, 0.04);
                 }
-                spawnFloatingText(f.x, f.y - 34, '🪽', '#00f3ff', 18);
+                spawnFloatingText(f.x, f.y - 34, '🪽', '#f5b83d', 18);
             } else {
                 f.vy = -9.4;
                 f.doubleJumpCooldown = 16;
                 for (let i = 0; i < 5; i++) {
-                    spawnParticle(f.x, f.y + f.radius, '#94a3b8', 2.2, 14, 0.05);
+                    spawnParticle(f.x, f.y + f.radius, '#8a7660', 2.2, 14, 0.05);
                 }
             }
             return true;
@@ -3776,7 +3776,7 @@
             // Never route this history entry back through commands (which would execute it twice).
             appendFighterCommand(fighter, cmd, 'special',aim);
             // Clear special-charge burst with class-colored particles. Both canvases render it.
-            const specialColors = { kame:'#00e5ff', ninja:'#a855f7', trueno:'#facc15', titan:'#fb7185', esmeralda:'#4ade80' };
+            const specialColors = { kame:'#f5b83d', ninja:'#f08a2a', trueno:'#facc15', titan:'#d9482b', esmeralda:'#4ade80' };
             const burstColor = specialColors[fighter.archetypeKey] || fighter.color;
             reserveParticleSlots(22);
             for (let i = 0; i < 22; i++) {
@@ -3786,12 +3786,12 @@
             }
 
             // Special attacks respect the facing direction at cast time.
-            if (cmd === '!kame' || cmd === '!kamehameha') {
+            if (cmd === '!kame') {
                 playSound('laser');
                 screenShake = 12;
                 const dir=fighter.facing,dirY=aim==='up'?-1:aim==='down'?1:0;
                 addActiveEffect({
-                    type: 'kamehameha',
+                    type: 'energyWave',
                     x: fighter.x + (dirY?0:dir*20),
                     y: fighter.y + dirY*20,
                     dir:dir,dirY,
@@ -3799,7 +3799,7 @@
                     timer: 36,
                     maxTimer: 36
                 });
-                spawnFloatingText(fighter.x, fighter.y - 44, `☄️ ${arenaPowerName('!kame')}`, '#00f3ff', 18, 'power');
+                spawnFloatingText(fighter.x, fighter.y - 44, `☄️ ${arenaPowerName('!kame')}`, '#f5b83d', 18, 'power');
 
                 getFighterSpecialTargets(fighter,target=>aim==='forward'
                     ?(target.x-fighter.x)*dir>-10&&Math.abs(target.y-fighter.y)<75
@@ -3810,21 +3810,21 @@
                         applyDamage(target,getFighterSpecialRule(fighter).damage,fighter,true,'special',aim);
                 });
 
-            } else if (cmd === '!rasen' || cmd === '!rasengan') {
+            } else if (cmd === '!rasen') {
                 playSound('spiral');
                 screenShake = 10;
                 const dir = fighter.facing;
                 if(aim==='forward')fighter.vx=dir*13;
                 else{fighter.vx*=.35;fighter.vy=aim==='up'?-11:11;}
                 addActiveEffect({
-                    type: 'rasengan',
+                    type: 'spinOrb',
                     fighterId: fighter.id,
                     x: fighter.x,
                     y: fighter.y,
                     timer: 32,
                     maxTimer: 32
                 });
-                spawnFloatingText(fighter.x, fighter.y - 44, `🌀 ${arenaPowerName('!rasen')}`, '#38bdf8', 18, 'power');
+                spawnFloatingText(fighter.x, fighter.y - 44, `🌀 ${arenaPowerName('!rasen')}`, '#f08a2a', 18, 'power');
 
                 const target = findPreferredCombatTarget(fighter, other =>
                     Math.hypot(other.x-fighter.x,other.y-fighter.y)<170
@@ -3897,7 +3897,7 @@
                     }
                 });
                 reserveParticleSlots(22);
-                for (let i = 0; i < 22; i++) spawnParticle(fighter.x + (arenaVisualRandom() - 0.5) * 150, fighter.y + fighter.radius, '#fb7185', 4.5, 24, 0.15);
+                for (let i = 0; i < 22; i++) spawnParticle(fighter.x + (arenaVisualRandom() - 0.5) * 150, fighter.y + fighter.radius, '#8a7660', 4.5, 24, 0.15);
                 spawnFloatingText(fighter.x, fighter.y - 45, `💥 ${arenaPowerName('!coloso')}`, '#fb7185', 21, 'power');
 
             }
@@ -4696,11 +4696,10 @@
                 const stageW = stageR - stageL;
 
                 // Mist rising from the abyss under the floating stage.
-                const abyssGrad = targetCtx.createLinearGradient(0, groundY + 10, 0, H + 360);
-                abyssGrad.addColorStop(0, 'rgba(95, 216, 196, 0.05)');
-                abyssGrad.addColorStop(1, 'rgba(4, 5, 10, 0.9)');
-                targetCtx.fillStyle = abyssGrad;
-                targetCtx.fillRect(-W * 0.25, groundY + 10, W * 1.5, H + 360);
+                // v0.59: stone-blue bands that darken in steps (no soft teal mist).
+                const abyssBands = ['rgba(44,52,64,0.35)', 'rgba(34,40,49,0.55)', 'rgba(24,28,35,0.72)', 'rgba(16,19,24,0.85)', 'rgba(10,12,16,0.92)'];
+                const abyssStep = (H + 360) / abyssBands.length;
+                abyssBands.forEach((band, i) => { targetCtx.fillStyle = band; targetCtx.fillRect(-W * 0.25, Math.round(groundY + 10 + i * abyssStep), W * 1.5, Math.ceil(abyssStep)); });
 
                 // v0.57: floating stone island with a grass top; rune-lit corners mark the ledges.
                 const deckTheme = gameState === 'VICTORY' ? 'VICTORY' : gameState === 'LOBBY' ? 'LOBBY' : (activeMode === '1v1' ? 'duel' : 'arena');
@@ -5094,23 +5093,25 @@
             }
 
             if (f.castingSkill) {
-                const chargePct = 1 - (f.castingSkill.timer / f.castingSkill.maxTimer);
-                targetCtx.strokeStyle = '#ffbe0b';
-                targetCtx.lineWidth = 3.5;
-                targetCtx.beginPath();
-                targetCtx.arc(drawX, bodyY, r * (2.2 - chargePct * 0.8), 0, Math.PI * 2);
-                targetCtx.stroke();
+                // v0.59: eight square pips that light up in gold as the power charges.
+                const chargePct = 1 - (f.castingSkill.timer / f.castingSkill.maxTimer), ringR = r * (2.2 - chargePct * 0.8);
+                const lit = Math.ceil(Math.max(0, Math.min(1, chargePct)) * 8);
+                for (let pip = 0; pip < 8; pip++) {
+                    const a = pip * Math.PI / 4 - Math.PI / 2, px = Math.round(drawX + Math.cos(a) * ringR), py = Math.round(bodyY + Math.sin(a) * ringR);
+                    targetCtx.fillStyle = '#0b0a14'; targetCtx.fillRect(px - 5, py - 5, 10, 10);
+                    targetCtx.fillStyle = pip < lit ? '#f5b83d' : '#5c4d3f'; targetCtx.fillRect(px - 4, py - 4, 8, 8);
+                }
             }
 
             if (f.berserkTimer > 0) {
-                const auraGrad = targetCtx.createRadialGradient(drawX, bodyY, r * 0.3, drawX, bodyY, r * 2.1);
-                auraGrad.addColorStop(0, 'rgba(255, 190, 11, 0.55)');
-                auraGrad.addColorStop(0.6, 'rgba(244, 63, 94, 0.35)');
-                auraGrad.addColorStop(1, 'rgba(244, 63, 94, 0)');
-                targetCtx.fillStyle = auraGrad;
-                targetCtx.beginPath();
-                targetCtx.arc(drawX, bodyY, r * 2.1, 0, Math.PI * 2);
-                targetCtx.fill();
+                // v0.59: pixel flames that flicker in steps around the body (no soft glow).
+                const flick = Math.floor(animationTime / 90), base = Math.round(drawY + r * 0.9), u = Math.max(3, Math.round(r / 6));
+                for (let col = -5; col <= 5; col++) {
+                    const h = u * (3 + ((col * 7 + flick + ((Number(f.id) || 0) * 3)) % 4 + 4) % 4) * (Math.abs(col) > 3 ? 0.7 : 1);
+                    const x = Math.round(drawX + col * u * 1.1 - u / 2);
+                    targetCtx.fillStyle = Math.abs(col) % 3 ? '#f08a2a' : '#d9482b'; targetCtx.fillRect(x, Math.round(base - h), u, Math.round(h));
+                    if ((col + flick) % 3 === 0) { targetCtx.fillStyle = '#f5b83d'; targetCtx.fillRect(x, Math.round(base - h - u), u, u); }
+                }
             }
 
             const pixelPose = getArenaFighterPixelPose(f, animationTime);
@@ -5284,13 +5285,13 @@
                 floatingTexts.push({x, y, text, labelText:text, iconText:text, color, size, life:80, kind:'notice'});
                 return;
             }
-            const powerMatch = kindHint === 'power' || /kame|rasen|coloso|enred|tormenta el[eé]ctrica|electric storm|ninja|tit[aá]n|trueno|thunder|skill|poder|habilidad|ready:|cargando|charging/i.test(raw);
+            const powerMatch = kindHint === 'power' || /kame|rasen|onda|esfera|coloso|enred|tormenta el[eé]ctrica|electric storm|ninja|tit[aá]n|trueno|thunder|skill|poder|habilidad|ready:|cargando|charging/i.test(raw);
             const numberMatch = /[-−]\s*\d+|\+\s*\d+|\b\d+\s*(?:vida|hp|energ[ií]a|energy)|energ[ií]a\s*\d+/i.test(raw);
             if (powerMatch) {
                 kind = 'power';
                 if (!showPowerText) {
-                    if (/kamehameha/i.test(lower)) label = '☄️';
-                    else if (/rasengan/i.test(lower)) label = '🌀';
+                    if (/kame|onda|wave/i.test(lower)) label = '☄️';
+                    else if (/rasen|esfera|sphere/i.test(lower)) label = '🌀';
                     else if (/tormenta|trueno|thunder|electric/i.test(lower)) label = '⚡';
                     else if (/escudo|shield/i.test(lower)) label = '🛡️';
                     else if (/ninja/i.test(lower)) label = '🥷';
@@ -6670,7 +6671,7 @@
                 if (/(?:Arena cambia|Duelo Final 1 vs 1|Escalado automático|Modo Smash Plataformas)/i.test(String(text))) return;
                 // Skills use appendFighterCommand at the actual release, never this K.O. feed.
                 // Keep legacy skill notices from duplicating the structured command history.
-                if (!/(?:lanzó !|con !rasen|invocó !|usó !|us[oó] !)/i.test(String(text))) {
+                if (!/(?:lanzó !|con !rasen|con !esfera|invocó !|usó !|us[oó] !)/i.test(String(text))) {
                     appendChatMessage('@ArenaSystem', 'tiktok', String(text), 'normal');
                 }
                 return;
@@ -7109,7 +7110,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.58';
+        const ARENA_RELEASE_VERSION = '0.59';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -8808,7 +8809,7 @@
             arenaSupportCooldown.set(identity,now);
             if(arenaSupportCooldown.size>500)arenaSupportCooldown.delete(arenaSupportCooldown.keys().next().value);
             target.energy=Math.min(100,target.energy+15);target.hp=Math.min(target.maxHp,target.hp+Math.round(target.maxHp*.04));
-            arenaSpotlight(target,90);spawnParticle(target.x,target.y,'#34d399',2.4,18,0.05);
+            arenaSpotlight(target,90);spawnParticle(target.x,target.y,'#bef264',2.4,18,0.05);
             if(arenaEngage.top){const row=arenaSession.players.get(identity);if(row){row.points+=10;row.season=(row.season||0)+10;}}
             bumpArenaReport('supports');
             pushArenaTicker({icon:'💪',name:normalizeChatUsername(username),text:arenaStayText('support',{t:getFighterDisplayName(target)}),priority:1,tone:'follow',ms:3200});
@@ -9268,7 +9269,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.58.0',
+            version: '0.59.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

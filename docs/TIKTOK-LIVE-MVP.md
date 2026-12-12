@@ -30,7 +30,7 @@ Arena Live incluye un **puente local de chat** en `main` desde v0.4. No es todav
 4. Abre **http://127.0.0.1:4173/** en Chrome o Edge.
 5. En **Herramientas de Prueba**, busca el panel **TikTok LIVE**. Introduce `!guerrero` y pulsa **Probar comando**. Debería aparecer `@arena_prueba` en el chat y crearse su personaje conforme a las reglas vigentes.
 6. Inicia el LIVE de **@polkent.live** desde TikTok LIVE Studio; después pulsa **Conectar LIVE** en Arena Live. Solo aparece **LIVE conectado** cuando el cliente ha confirmado la conexión.
-7. Desde **otra cuenta o dispositivo**, escribe un mensaje en el LIVE. Comprueba que aparece en Arena Live, que puede inscribir al espectador y que acepta comandos como `!guerrero` y `!kame` cuando corresponda a su clase.
+7. Desde **otra cuenta o dispositivo**, escribe un mensaje en el LIVE. Comprueba que aparece en Arena Live, que puede inscribir al espectador y que acepta comandos como `!guerrero` y `!onda` cuando corresponda a su clase.
 
 Al desconectarse la transmisión, utiliza **Desconectar** y vuelve a conectar en una nueva sesión. Si falla, el panel muestra el motivo notificado por el proveedor.
 
@@ -62,4 +62,4 @@ La siguiente etapa implementará un mecanismo de **salidas sincronizadas desde u
 npm test
 ```
 
-También se recomienda verificar en un navegador: `!jugar`, `!guerrero`, `!kame`, reingreso bloqueado al quedar dos finalistas, duplicados, mensaje HTML de un espectador, cierre del LIVE y reconexión manual.
+También se recomienda verificar en un navegador: `!jugar`, `!guerrero`, `!onda`, reingreso bloqueado al quedar dos finalistas, duplicados, mensaje HTML de un espectador, cierre del LIVE y reconexión manual.

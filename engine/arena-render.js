@@ -8,11 +8,11 @@
     function effectVisible(effect,bounds,x=effect.x,y=effect.y){
         if(!bounds)return true;
         switch(effect.type){
-        case 'rasengan': return intersects(bounds,x,y,70);
+        case 'spinOrb': return intersects(bounds,x,y,70);
         case 'titanQuake': return x+220>=bounds.left&&x-220<=bounds.right&&y+40>=bounds.top&&y-40<=bounds.bottom;
         case 'doubleJump': return intersects(bounds,x,y,55);
         case 'thornVine': return intersects(bounds,x,y,90);
-        case 'kamehameha':
+        case 'energyWave':
             if(effect.dirY)return x+75>=bounds.left && x-75<=bounds.right
                 && (effect.dirY<0 ? y>=bounds.top-75 : y<=bounds.bottom+75);
             return y+75>=bounds.top && y-75<=bounds.bottom
@@ -31,6 +31,13 @@
         ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.lineWidth=2.5;ctx.strokeStyle=ARCADE_INK;ctx.stroke();
         ctx.beginPath();ctx.ellipse(x,y,inner*0.6,inner*0.6*squash,0,0,Math.PI*2);ctx.fillStyle=core;ctx.fill();
     }
+    // v0.59: powers share the stone, gold and ember palette of the pixel scenery.
+    const FX_PAL=Object.freeze({gold:'#f5b83d',goldD:'#b8791f',ember:'#d9482b',flame:'#f08a2a',pale:'#fff4d6',stone:'#8a7660',stoneD:'#5c4d3f'});
+    // A filled circle made of square rows, so round powers keep a pixel edge.
+    function pixelDisc(ctx,cx,cy,radius,unit,color){
+        const n=Math.max(1,Math.round(radius/unit));ctx.fillStyle=color;
+        for(let j=-n;j<n;j++){const w=Math.round(Math.sqrt(Math.max(0,n*n-(j+.5)*(j+.5))));ctx.fillRect(Math.round(cx-w*unit),Math.round(cy+j*unit),w*2*unit,unit);}
+    }
     function drawSpecialEffects(targetCtx,effects,bounds,animationTime,actorIndex=null,actors=[]) {
     // Many simultaneous powers (big crowds) keep the silhouette and drop extra layers.
     const busy = effects.length > 8;
@@ -38,7 +45,7 @@
         // Resolve mobile effects once and skip all Canvas2D state/path work
         // for effects strictly outside this camera. Beams/pillars are
         // handled separately by conservative effectVisible bounds.
-        const host = ef.type === 'rasengan'
+        const host = ef.type === 'spinOrb'
             ? (actorIndex?.get(ef.fighterId) || actors.find(f => f.id === ef.fighterId))
             : null;
         const fx = host ? host.x + host.facing * 20 : ef.x;
@@ -47,14 +54,14 @@
         targetCtx.save();
         const progress = ef.timer / ef.maxTimer;
 
-        if (ef.type === 'kamehameha') {
-            // Arcade energy beam: ink outline, flat cyan body, white core and a starburst at the hands.
+        if (ef.type === 'energyWave') {
+            // Energy wave: ink outline, square ends, ember and gold body, pale core and a starburst at the hands.
             const endX=ef.dirY?ef.x:(ef.dir===1?Math.max(ef.x,bounds.right+40):Math.min(ef.x,bounds.left - 40));
             const endY=ef.dirY?(ef.dirY<0?Math.min(ef.y,bounds.top - 40):Math.max(ef.y,bounds.bottom+40)):ef.y;
-            const beamHeight = 44 * Math.max(progress, 0.35), pulse = 1 + Math.sin(animationTime * 0.05) * 0.06;
-            targetCtx.lineCap = 'round';
-            const layers = busy ? [[1.35, ARCADE_INK], [1.05, '#22d3ee'], [0.45, '#ffffff']]
-                : [[1.45, ARCADE_INK], [1.2, '#0ea5e9'], [0.85, '#67e8f9'], [0.42, '#ffffff']];
+            const beamHeight = 44 * Math.max(progress, 0.35), pulse = 1 + (Math.floor(animationTime / 90) % 2) * 0.08;
+            targetCtx.lineCap = 'butt';
+            const layers = busy ? [[1.35, ARCADE_INK], [1.05, FX_PAL.gold], [0.45, FX_PAL.pale]]
+                : [[1.45, ARCADE_INK], [1.2, FX_PAL.ember], [0.85, FX_PAL.gold], [0.42, FX_PAL.pale]];
             for (const [width, style] of layers) {
                 targetCtx.strokeStyle = style; targetCtx.lineWidth = beamHeight * width * pulse;
                 targetCtx.beginPath(); targetCtx.moveTo(ef.x, ef.y); targetCtx.lineTo(endX, endY); targetCtx.stroke();
@@ -62,33 +69,29 @@
             if (!busy && beamHeight > 2) {
                 // Speed streaks race along the beam.
                 const len = Math.hypot(endX - ef.x, endY - ef.y) || 1, ux = (endX - ef.x) / len, uy = (endY - ef.y) / len;
-                targetCtx.strokeStyle = 'rgba(255,255,255,0.85)'; targetCtx.lineWidth = 2;
+                // Stone chips race along the edges of the wave.
                 for (let k = 0; k < 6; k++) {
-                    const d = (animationTime * 0.6 + k * 157) % Math.min(len, 900), off = ((k % 3) - 1) * beamHeight * 0.32;
-                    targetCtx.beginPath(); targetCtx.moveTo(ef.x + ux * d - uy * off, ef.y + uy * d + ux * off); targetCtx.lineTo(ef.x + ux * (d + 46) - uy * off, ef.y + uy * (d + 46) + ux * off); targetCtx.stroke();
+                    const d = Math.floor(((animationTime * 0.6 + k * 157) % Math.min(len, 900)) / 8) * 8, off = (k % 2 ? 1 : -1) * beamHeight * 0.62;
+                    const cx = Math.round(ef.x + ux * d - uy * off), cy = Math.round(ef.y + uy * d + ux * off);
+                    targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(cx - 4, cy - 4, 8, 8);
+                    targetCtx.fillStyle = k % 3 ? FX_PAL.stone : FX_PAL.pale; targetCtx.fillRect(cx - 3, cy - 3, 6, 6);
                 }
-                starburst(targetCtx, ef.x, ef.y, beamHeight * 1.7 + 8, beamHeight * 0.9 + 4, 12, animationTime * 0.004, '#ffffff', '#67e8f9');
+                starburst(targetCtx, ef.x, ef.y, beamHeight * 1.7 + 8, beamHeight * 0.9 + 4, 8, Math.floor(animationTime / 120) * 0.2, FX_PAL.pale, FX_PAL.gold);
             }
 
-        } else if (ef.type === 'rasengan') {
-            // Spinning energy sphere with ink outline and white swirl blades.
-            const rx = fx, ry = fy, rad = 30 * (1.2 - progress * 0.3), spin = animationTime * 0.02;
-            targetCtx.beginPath(); targetCtx.arc(rx, ry, rad, 0, Math.PI * 2);
-            targetCtx.fillStyle = '#38bdf8'; targetCtx.fill();
-            targetCtx.lineWidth = 3.5; targetCtx.strokeStyle = ARCADE_INK; targetCtx.stroke();
-            targetCtx.beginPath(); targetCtx.arc(rx, ry, rad * 0.55, 0, Math.PI * 2);
-            targetCtx.fillStyle = '#bae6fd'; targetCtx.fill();
-            targetCtx.lineCap = 'round'; targetCtx.strokeStyle = '#ffffff';
-            if (!busy) { // wind ring
-                targetCtx.lineWidth = 2.5; targetCtx.strokeStyle = 'rgba(186,230,253,0.9)';
-                for (let w = 0; w < 4; w++) { const a = -spin * 1.6 + w * Math.PI / 2; targetCtx.beginPath(); targetCtx.arc(rx, ry, rad * 1.35, a, a + 0.9); targetCtx.stroke(); }
-                targetCtx.strokeStyle = '#ffffff';
-            }
-            for (let s = 0; s < (busy ? 2 : 3); s++) {
-                targetCtx.lineWidth = 3 - s * 0.6;
-                targetCtx.beginPath();
-                targetCtx.arc(rx, ry, rad * (0.4 + s * 0.22), spin + s * 2.1, spin + s * 2.1 + 2.4);
-                targetCtx.stroke();
+        } else if (ef.type === 'spinOrb') {
+            // Spinning sphere: a pixel fire orb in ink, ember, flame and gold, with blocks that orbit in steps.
+            const rx = fx, ry = fy, rad = 30 * (1.2 - progress * 0.3), u = 4;
+            pixelDisc(targetCtx, rx, ry, rad + u, u, ARCADE_INK);
+            pixelDisc(targetCtx, rx, ry, rad, u, FX_PAL.ember);
+            pixelDisc(targetCtx, rx, ry, rad * 0.7, u, FX_PAL.flame);
+            if (!busy) pixelDisc(targetCtx, rx, ry, rad * 0.42, u, FX_PAL.gold);
+            targetCtx.fillStyle = FX_PAL.pale; targetCtx.fillRect(Math.round(rx - u), Math.round(ry - u), u * 2, u * 2);
+            const step = Math.floor(animationTime / 70) % 8;
+            for (let w = 0; w < (busy ? 2 : 4); w++) {
+                const a = (step + w * 2) * Math.PI / 4, bx = Math.round(rx + Math.cos(a) * rad * 1.4), by = Math.round(ry + Math.sin(a) * rad * 1.4);
+                targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(bx - 5, by - 5, 10, 10);
+                targetCtx.fillStyle = w % 2 ? FX_PAL.flame : FX_PAL.gold; targetCtx.fillRect(bx - 4, by - 4, 8, 8);
             }
 
         } else if (ef.type === 'lightning') {
@@ -152,31 +155,31 @@
             targetCtx.globalAlpha = 1;
 
         } else if (ef.type === 'doubleJump') {
-            const radiusX = 36 * (1.15 - progress * 0.65);
-            const radiusY = 12 * (1.15 - progress * 0.65);
-            targetCtx.strokeStyle = '#00f3ff';
-            targetCtx.globalAlpha = progress;
-            targetCtx.lineWidth = 3;
-            targetCtx.beginPath();
-            targetCtx.ellipse(ef.x, ef.y, radiusX, radiusY, 0, 0, Math.PI * 2);
-            targetCtx.stroke();
-
-            targetCtx.strokeStyle = '#ffffff';
-            targetCtx.lineWidth = 1.5;
-            targetCtx.beginPath();
-            targetCtx.ellipse(ef.x, ef.y + 4, radiusX * 0.65, radiusY * 0.65, 0, 0, Math.PI * 2);
-            targetCtx.stroke();
+            // Stone dust puff under the feet and a ring of gold dots, fading in steps.
+            const spread = 1.15 - Math.ceil(progress * 4) / 4 * 0.65, radiusX = 36 * spread, radiusY = 12 * spread;
+            targetCtx.globalAlpha = Math.ceil(progress * 4) / 4;
+            for (let d = 0; d < 8; d++) {
+                const a = d * Math.PI / 4, x = Math.round(ef.x + Math.cos(a) * radiusX), y = Math.round(ef.y + Math.sin(a) * radiusY);
+                targetCtx.fillStyle = FX_PAL.gold; targetCtx.fillRect(x - 2, y - 2, 4, 4);
+            }
+            for (let d = 0; d < 6; d++) {
+                const x = Math.round(ef.x + (d - 2.5) * radiusX * 0.42), y = Math.round(ef.y + 4 - (d % 2) * 4), size = d % 3 ? 6 : 8;
+                targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(x - size / 2 - 1, y - size / 2 - 1, size + 2, size + 2);
+                targetCtx.fillStyle = d % 2 ? FX_PAL.stone : FX_PAL.stoneD; targetCtx.fillRect(x - size / 2, y - size / 2, size, size);
+            }
             targetCtx.globalAlpha = 1;
 
         } else if (ef.type === 'ringOutPillar') {
-            const pillarW = 68 * progress;
-            const top = Math.min(ef.y, bounds.top - 16);
-            const grad = targetCtx.createLinearGradient(ef.x, ef.y, ef.x, top);
-            grad.addColorStop(0, ef.color || '#f43f5e');
-            grad.addColorStop(1, 'rgba(244, 63, 94, 0)');
-            targetCtx.fillStyle = grad;
-            targetCtx.globalAlpha = progress * 0.85;
-            targetCtx.fillRect(ef.x - pillarW / 2, top, pillarW, ef.y - top);
+            // Stepped column: ink outline, then bands that narrow toward the sky (no soft gradient).
+            const pillarW = Math.max(8, Math.round(68 * progress / 4) * 4);
+            const top = Math.min(ef.y, bounds.top - 16), height = ef.y - top;
+            targetCtx.globalAlpha = Math.ceil(progress * 4) / 4;
+            targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(ef.x - pillarW / 2 - 3, top, pillarW + 6, height);
+            const bands = [ef.color || FX_PAL.ember, FX_PAL.flame, FX_PAL.gold, FX_PAL.pale];
+            for (let b = 0; b < bands.length; b++) {
+                const w = pillarW * (1 - b * 0.22), y0 = ef.y - height * (b + 1) / bands.length;
+                targetCtx.fillStyle = bands[b]; targetCtx.fillRect(Math.round(ef.x - w / 2), Math.round(y0), Math.round(w), Math.ceil(height / bands.length));
+            }
             targetCtx.globalAlpha = 1;
         }
 
@@ -191,7 +194,8 @@
     function drawParticles(ctx,particles,bounds,quality='balanced'){
         const stride=Math.max(1,Math.ceil(particles.length/(budgets[quality]||budgets.balanced)));
         for(let i=0;i<particles.length;i+=stride){const p=particles[i];if(!intersects(bounds,p.x,p.y,p.size))continue;
-            ctx.fillStyle=p.color;ctx.globalAlpha=Math.max(0,p.life/p.maxLife);ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();}
+            // v0.59: square pixels that fade in quarter steps, like the scenery.
+            const side=Math.max(2,Math.round(p.size*1.6));ctx.fillStyle=p.color;ctx.globalAlpha=Math.max(0,Math.ceil(p.life/p.maxLife*4)/4);ctx.fillRect(Math.round(p.x-side/2),Math.round(p.y-side/2),side,side);}
         ctx.globalAlpha=1;
     }
     // One opaque, native-resolution layer per live context. Callers supply a

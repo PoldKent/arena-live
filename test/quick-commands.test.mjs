@@ -47,7 +47,9 @@ test('the "!" commands keep working',()=>{
     const api=commandContext();
     assert.equal(api.canonicalizeChatCommandText('!guerrero'),'!guerrero');
     assert.equal(api.canonicalizeChatCommandText('!ninja'),'!shinobi');
-    assert.equal(api.getMatchedSkillCommand('!kamehameha'),'!kame');
+    assert.equal(api.getMatchedSkillCommand('!onda'),'!kame');
+    assert.equal(api.getMatchedSkillCommand('!esfera'),'!rasen');
+    assert.equal(api.getMatchedSkillCommand('!kamehameha'),null,'no franchise names');
     assert.equal(api.canonicalizeChatCommandText('!jugar'),'!jugar');
 });
 

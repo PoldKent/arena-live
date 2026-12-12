@@ -153,7 +153,7 @@ try{
         await page.locator('#arenaMobileMoreBtn').tap();
         assert.equal(await page.locator('#arenaPortableModePlayer').isVisible(),true);
         assert.equal(await page.locator('#arenaPortableModeDirector').isVisible(),true);
-        assert.match(await page.locator('#arenaPortableModeDirector').innerText(),/Modo Streamer/);
+        assert.match(await page.locator('#arenaPortableModeDirector').innerText(),/Modo espectador/);
         assert.equal(await page.locator('.arena-mobile-match-menu #arenaPortableQuick').count(),1);
         assert.equal(await page.locator('#arenaOperatorPopover [data-forward-control="arenaDualChatToggleBtn"]').count(),0);
         assert.equal(await page.locator('#arenaOperatorPopover [data-forward-control="arenaViewMenuBtn"]').count(),0);
@@ -172,7 +172,7 @@ try{
             for(const f of fighters){f.attackCooldown=200;f.aiSpecialCooldown=f===p?0:200;}document.dispatchEvent(new Event('arena-touch-disable'));updateTouchControlsVisibility();});
         await page.locator('#arenaMobilePower').tap();
         const cast=await page.evaluate(()=>{const p=fighters.find(f=>f.isStreamer),queued=!!p.castingSkill;for(let i=0;i<80;i++)updatePhysicsAndAI();return {queued,text:document.getElementById('chatFeed').textContent};});
-        assert.equal(cast.queued,true);assert.match(cast.text,/!rasen/);
+        assert.equal(cast.queued,true);assert.match(cast.text,/!esfera/);
         await page.locator('#arenaMobileJump').tap();await page.locator('#arenaMobileAttack').tap();
     });
     await check('all three game modes start from the same engine',async()=>{
@@ -479,7 +479,7 @@ try{
         await page.locator('#arenaMobileTestsShortcut').tap();
         assert.equal(await page.locator('#arenaPortableTestDrawer').isVisible(),true);
         await page.waitForTimeout(100);
-        assert.match(await page.locator('#arenaPortableTestHead').innerText(),/Modo Streamer/);
+        assert.match(await page.locator('#arenaPortableTestHead').innerText(),/Modo espectador/);
         assert.equal(await page.locator('#arenaPortableTestBody #arenaPanelPowers').count(),1);
         assert.equal(await page.locator('#arenaPortableTestBody #targetFighterSelect').count(),1);
         assert.equal(await page.locator('#arenaStreamerSkillsDock .arena-skill-buttons button').count(),5);

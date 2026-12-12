@@ -51,7 +51,7 @@ test('beam endpoints and KO pillars reach viewport edges at different zooms and 
   for(const zoom of [.64,1,1.32]){
     const b=e.getArenaViewportBounds(540,960,600,320,zoom);
     for(const dir of [-1,1]){
-      const ctx=recorder();e.activeEffects=[{type:'kamehameha',x:480,y:300,dir,timer:36,maxTimer:36}];e.drawSpecialEffectsOnCtx(ctx,b);
+      const ctx=recorder();e.activeEffects=[{type:'energyWave',x:480,y:300,dir,timer:36,maxTimer:36}];e.drawSpecialEffectsOnCtx(ctx,b);
       // The beam's farthest drawn point (any layer) must leave the viewport.
       const xs=ctx.paths.filter(p=>p[0]==='line').map(p=>p[1]);assert.ok(dir===1?Math.max(...xs)>b.right:Math.min(...xs)<b.left);
     }
@@ -64,14 +64,14 @@ test('vertical beams cast from offscreen reach the opposite portrait edge withou
  const e=engine(),bounds=e.getArenaViewportBounds(540,960,600,320,.64);
  for(const dirY of [-1,1]){
   const y=dirY<0?bounds.bottom+200:bounds.top-200;
-  const effect={type:'kamehameha',x:600,y,dirY,timer:36,maxTimer:36};
+  const effect={type:'energyWave',x:600,y,dirY,timer:36,maxTimer:36};
   e.activeEffects=[effect];const ctx=recorder();
   e.drawSpecialEffectsOnCtx(ctx,bounds,123);
   assert.ok(ctx.paths.length>0);
   const ends=ctx.paths.filter(p=>p[0]==='line'&&p[1]===600).map(p=>p[2]);
   assert.ok(ends.length>0);
   assert.ok(dirY<0?Math.min(...ends)<bounds.top:Math.max(...ends)>bounds.bottom);
-  assert.deepEqual(effect,{type:'kamehameha',x:600,y,dirY,timer:36,maxTimer:36});
+  assert.deepEqual(effect,{type:'energyWave',x:600,y,dirY,timer:36,maxTimer:36});
  }
 });
 

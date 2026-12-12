@@ -395,7 +395,7 @@ try {
             particles=[];floatingTexts=[];gameState='COMBAT';skyFlashTimer=0;const hits=[];
             const bounds=getArenaViewportBounds(540,960,480,302.4,.64);
             for(const dirY of [-1,1]){
-              activeEffects=[{type:'kamehameha',x:480,y:dirY<0?bounds.bottom+200:bounds.top-200,dirY,timer:36,maxTimer:36}];
+              activeEffects=[{type:'energyWave',x:480,y:dirY<0?bounds.bottom+200:bounds.top-200,dirY,timer:36,maxTimer:36}];
               renderWorldToViewport(ctx9,540,960,480,302.4,.64,[],{x:0,y:0},123);
               hits.push([1,1918].every(y=>{const p=ctx9.getImageData(540,y,1,1).data;return p[0]>240&&p[1]>240&&p[2]>240;}));
             }
@@ -540,9 +540,9 @@ try {
           for(const f of fighters){f.hp=f.maxHp=100000;f.aiSpecialCooldown=0;f.energy=100;}
           for(let i=0;i<90;i++)updatePhysicsAndAI();
           // Include a dense burst after real autonomous casts; old animations must be discarded.
-          for(let i=0;i<300;i++)spawnFloatingText(200,300,i%2?'☄️ Kame':'−12');
+          for(let i=0;i<300;i++)spawnFloatingText(200,300,i%2?'☄️ Onda':'−12');
           renderBothScreensSimultaneously();
-          const result={count:floatingTexts.length,cap:MAX_FLOATING_TEXTS,names:floatingTexts.some(ft=>ft.text.includes('Kame')),numbers:floatingTexts.some(ft=>ft.text.includes('12')),finite:fighters.every(f=>[f.x,f.y,f.hp,f.energy].every(Number.isFinite))};
+          const result={count:floatingTexts.length,cap:MAX_FLOATING_TEXTS,names:floatingTexts.some(ft=>ft.text.includes('Onda')),numbers:floatingTexts.some(ft=>ft.text.includes('12')),finite:fighters.every(f=>[f.x,f.y,f.hp,f.energy].every(Number.isFinite))};
           setCombatDisplayOption('powerText',false);setCombatDisplayOption('numbers',false);return result;
         });
         assert.equal(result.count,result.cap);assert.equal(result.names,true);assert.equal(result.numbers,true);assert.equal(result.finite,true);
@@ -554,7 +554,7 @@ try {
       await check('replacing a scenario clears old powers and a pending victory cannot overwrite the new match', async () => {
         const result = await page.evaluate(() => {
           triggerFinalKOSequence(fighters[0], 'Prueba de ronda anterior');
-          addActiveEffect({ type: 'kamehameha', x: 100, y: 100, timer: 200, maxTimer: 200 });
+          addActiveEffect({ type: 'energyWave', x: 100, y: 100, timer: 200, maxTimer: 200 });
           applyPlayerCountPreset(64);
           return { bodies: fighters.length, oldEffects: activeEffects.length, finalizing: koSequenceActive, pace: slowMoFactor };
         });

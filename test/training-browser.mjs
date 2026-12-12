@@ -48,7 +48,7 @@ try{
    const seen=[];
    for(let repeat=0;repeat<3;repeat++)for(const cmd of ['!kame','!trueno','!rasen','!coloso','!enred']){
     // Isolate dispatch from lingering effects of an earlier test (for example a
-    // Rasen can legitimately interrupt a subsequent fighter's charge).
+    // The spinning sphere can legitimately interrupt a subsequent fighter's charge).
     trainingFixture(128);setArenaRuntimeOption('testAdaptClass',false);document.getElementById('chatFeed').replaceChildren();
     const before=document.querySelectorAll('#chatFeed>[data-chat-event="special"]').length,ok=triggerQuickSkill(cmd);finishTrainingPower();
     const records=[...document.querySelectorAll('#chatFeed>[data-chat-event="special"]')],last=records.at(-1),actor=fighters.find(f=>String(f.id)===last?.dataset.fighterId);
@@ -56,7 +56,7 @@ try{
    }return seen;
   });assert.equal(result.length,15);for(const r of result){assert.equal(r.ok,true,JSON.stringify(r));assert.equal(r.count,1,JSON.stringify(r));assert.equal(r.compatible,true,JSON.stringify(r));assert.equal(r.shown,true,JSON.stringify(r));}
  });
- await check('a fixed player can test Kame then Thunder with visible class adaptation and canonical windup',async()=>{
+ await check('a fixed player can test the energy wave then Thunder with visible class adaptation and canonical windup',async()=>{
   const result=await page.evaluate(()=>{
    trainingFixture();const actor=fighters[1],id=String(actor.id);document.getElementById('targetFighterSelect').value=id;updateTargetSelectDropdown();const rows=[];
    for(const cmd of ['!kame','!trueno']){

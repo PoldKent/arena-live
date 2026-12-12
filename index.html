@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v0.58 — TikTok LIVE</title>
+    <title>Arena Live v0.59 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=0.58">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=0.59">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
@@ -2097,8 +2097,8 @@ html.arena-mobile-offline body #touchJoystick{background:radial-gradient(circle,
  <summary><span class="arena-panel-title" data-workspace-copy="players" data-emoji="👥">👥 players</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
  <div class="arena-panel-body"><div class="arena-button-grid"><button type="button" onclick="triggerQuickJoin()" title="Simular !jugar de un espectador">➕ Entrar</button><button type="button" onclick="simulateFallenRejoinForTest()" title="Simular !jugar de un jugador caído">🔄 Reingreso</button><button type="button" onclick="triggerBatchJoin(4)" title="👥 +4">👥 +4</button><button type="button" onclick="triggerBatchJoin(8)" title="👥 +8">👥 +8</button><button type="button" onclick="eliminateOneRivalForTest()" title="Eliminar un rival de prueba">💥 K.O.</button><button type="button" onclick="openArenaChatComposer()" title="💬 Comando">💬 Comando</button></div></div></details><details id="arenaPanelPowers" class="arena-work-panel" data-dock="right" >
  <summary><span class="arena-panel-title" data-workspace-copy="powers" data-emoji="⚡">⚡ powers</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
- <div class="arena-panel-body"><div id="arenaTrainingTargetCard"><label id="arenaTrainingPlayerLabel" for="targetFighterSelect" data-training-copy="1">Jugador</label><select id="targetFighterSelect" aria-labelledby="arenaTrainingPlayerLabel" aria-describedby="arenaPowerTargetStatus"><option value="random">Al azar (puede usar el poder)</option></select></div><div class="arena-skill-buttons">                        <button onclick="triggerQuickSkill('!kame')" class="px-1 py-1.5 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Guerrero · Ataque especial · Se aplica al espectador seleccionado compatible"><span>☄️</span><span class="truncate w-full text-center" data-command-label="!kame">Kame</span></button>
-                        <button onclick="triggerQuickSkill('!rasen')" class="px-1 py-1.5 rounded-lg bg-purple-950/80 hover:bg-purple-900 border border-purple-500/40 text-purple-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Shinobi · Ataque especial · Se aplica al espectador seleccionado de clase Shinobi"><span>🌀</span><span class="truncate w-full text-center" data-command-label="!rasen">Rasen</span></button>
+ <div class="arena-panel-body"><div id="arenaTrainingTargetCard"><label id="arenaTrainingPlayerLabel" for="targetFighterSelect" data-training-copy="1">Jugador</label><select id="targetFighterSelect" aria-labelledby="arenaTrainingPlayerLabel" aria-describedby="arenaPowerTargetStatus"><option value="random">Al azar (puede usar el poder)</option></select></div><div class="arena-skill-buttons">                        <button onclick="triggerQuickSkill('!kame')" class="px-1 py-1.5 rounded-lg bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Guerrero · Ataque especial · Se aplica al espectador seleccionado compatible"><span>☄️</span><span class="truncate w-full text-center" data-command-label="!kame">Onda</span></button>
+                        <button onclick="triggerQuickSkill('!rasen')" class="px-1 py-1.5 rounded-lg bg-purple-950/80 hover:bg-purple-900 border border-purple-500/40 text-purple-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Shinobi · Ataque especial · Se aplica al espectador seleccionado de clase Shinobi"><span>🌀</span><span class="truncate w-full text-center" data-command-label="!rasen">Esfera</span></button>
                         <button onclick="triggerQuickSkill('!trueno')" class="px-1 py-1.5 rounded-lg bg-amber-950/80 hover:bg-amber-900 border border-amber-500/40 text-amber-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Rayo · Ataque especial · Se aplica al espectador seleccionado de clase Rayo"><span>⚡</span><span class="truncate w-full text-center" data-command-label="!trueno">Trueno</span></button>
                         <button onclick="triggerQuickSkill('!enred')" class="px-1 py-1.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Espíritu · Ataque especial · Se aplica al espectador seleccionado de clase Espíritu"><span>🌿</span><span class="truncate w-full text-center" data-command-label="!enred">Enred</span></button>
                         <button onclick="triggerQuickSkill('!coloso')" class="px-1 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Titán · Ataque especial · Se aplica al espectador seleccionado de clase Titán"><span>💥</span><span class="truncate w-full text-center" data-command-label="!coloso">Coloso</span></button>
@@ -2165,7 +2165,7 @@ html.arena-mobile-offline body #touchJoystick{background:radial-gradient(circle,
 
                 <label class="flex items-center gap-1.5 text-[10px] text-slate-300"><input id="showSpeechBubbleToggle" type="checkbox" checked class="accent-cyan-400"> 💬 Burbuja al hablar</label>
                 <div class="flex items-center gap-1.5">
-                    <input id="chatMessageInput" type="text" maxlength="160" autocomplete="off" placeholder="Ej: !jugar, !shinobi, !rasen, !coloso..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
+                    <input id="chatMessageInput" type="text" maxlength="160" autocomplete="off" placeholder="Ej: !jugar, !shinobi, !esfera, !coloso..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
                     <button type="submit" onclick="event.preventDefault(); handleManualChatSubmit(event)" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs transition-all shrink-0">
                         Enviar <i class="fa-solid fa-paper-plane ml-1"></i>
                     </button>
@@ -2509,18 +2509,18 @@ html.arena-mobile-offline body #touchJoystick{background:radial-gradient(circle,
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.58 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.59 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=0.58"></script>
-    <script src="engine/arena-render.js?v=0.58"></script>
-    <script src="engine/arena-audio.js?v=0.58"></script>
-    <script src="engine/arena-settings.js?v=0.58"></script>
-    <script src="engine/arena-balance-evidence.js?v=0.58"></script>
-    <script src="engine/arena-game.js?v=0.58"></script>
+    <script src="engine/arena-core.js?v=0.59"></script>
+    <script src="engine/arena-render.js?v=0.59"></script>
+    <script src="engine/arena-audio.js?v=0.59"></script>
+    <script src="engine/arena-settings.js?v=0.59"></script>
+    <script src="engine/arena-balance-evidence.js?v=0.59"></script>
+    <script src="engine/arena-game.js?v=0.59"></script>
 </body>
 </html>
 

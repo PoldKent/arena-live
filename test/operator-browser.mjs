@@ -698,11 +698,11 @@ await check('Lightning pixels reach the top of both native captures and strike t
  });
  assert.deepEqual(result,{views:[{top:true,hit:true},{top:true,hit:true}],randomCalls:0});
 });
-await check('Kame beams touch either edge, flashes fill all rows, and victory confetti reaches the portrait bottom independently of its camera',async()=>{
+await check('Energy-wave beams touch either edge, flashes fill all rows, and victory confetti reaches the portrait bottom independently of its camera',async()=>{
  const result=await page.evaluate(()=>{
   const edges=[];gameState='COMBAT';activeMode='iso';
   for(const dir of [-1,1]){
-   activeEffects=[{type:'kamehameha',x:480,y:300,dir,timer:36,maxTimer:36}];
+   activeEffects=[{type:'energyWave',x:480,y:300,dir,timer:36,maxTimer:36}];
    renderWorldToViewport(ctx9,540,960,480,302.4,.64,[],{x:0,y:0});
    const y=Math.round((960*.56+(300-302.4)*.64)*2),x=dir===1?1078:0;
    edges.push(ctx9.getImageData(x,y,1,1).data[0]>220);
@@ -742,7 +742,7 @@ await check('Settings shows the release only in its footer and retains UI/power 
   assert.equal(await page.locator('[data-command-label]').evaluateAll(ns=>ns.every(n=>n.textContent.trim())),true);
  }
  await page.evaluate(()=>setLanguage('es'));
- assert.deepEqual(await page.locator('[data-command-label]').evaluateAll(ns=>Object.fromEntries(ns.map(n=>[n.dataset.commandLabel,n.textContent]))),{'!kame':'Kame','!rasen':'Rasen','!trueno':'Trueno','!enred':'Enredadera','!coloso':'Coloso'});
+ assert.deepEqual(await page.locator('[data-command-label]').evaluateAll(ns=>Object.fromEntries(ns.map(n=>[n.dataset.commandLabel,n.textContent]))),{'!kame':'Onda','!rasen':'Esfera','!trueno':'Trueno','!enred':'Enredadera','!coloso':'Coloso'});
 });
 await check('Display settings reveal real attack names and damage numbers immediately, persist, and preserve OBS/layout preferences',async()=>{
  await page.evaluate(()=>selectArenaSettingsTab('audience',false));
@@ -875,7 +875,7 @@ await check('Every rival and mode in the chart agrees with real basic and specia
  }
  await page.evaluate(()=>setLanguage('es'));await shot('rivalries-stream');
 });
-await check('Shinobi prioritize outsiders but damage fellow Shinobi with melee and Rasen, then finish their final',async()=>{
+await check('Shinobi prioritize outsiders but damage fellow Shinobi with melee and the spinning sphere, then finish their final',async()=>{
  const result=await page.evaluate(()=>{
   gameState='COMBAT';activeMode='smash';isGamePaused=true;arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};
   const actor=new Fighter('@shinobi_a','tiktok',false,'ninja'),ally=new Fighter('@shinobi_b','tiktok',false,'ninja'),outsider=new Fighter('@outsider','tiktok',false,'titan');
