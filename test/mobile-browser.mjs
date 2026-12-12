@@ -96,11 +96,11 @@ try{
     await page.locator('[data-portable-class="ninja"]').tap();
     assert.equal(await page.locator('#arenaPortableClass').inputValue(),'ninja','the class card drives the native select');
     assert.equal(await page.locator('[data-portable-class="ninja"]').getAttribute('aria-checked'),'true');
-    assert.equal(await page.locator('[data-portable-count="32"]').getAttribute('aria-checked'),'true');
+    assert.equal(await page.locator('[data-portable-count="12"]').getAttribute('aria-checked'),'true');
     await page.locator('#arenaPortableStart').tap();
     await check('quick start includes Prota in the selected count and preserves class selection',async()=>{
         const state=await page.evaluate(()=>({state:ArenaLive.getState(),profile:ArenaPortable.getProfile(),fighters:ArenaLive.getFighters()}));
-        assert.equal(state.state.activeFighters,32);assert.equal(state.state.mode,'iso');assert.equal(state.state.paused,false);
+        assert.equal(state.state.activeFighters,12);assert.equal(state.state.mode,'iso');assert.equal(state.state.paused,false);
         assert.equal(state.state.runtime.quality,'performance');assert.equal(state.state.runtime.renderFps,60);
         assert.equal(state.fighters.filter(f=>f.isStreamer).length,1);assert.equal(state.fighters.find(f=>f.isStreamer).classKey,'ninja');
         const size=await page.locator('#arenaMobilePower').boundingBox();assert.ok(size.height>=44&&size.width>=44);
@@ -825,7 +825,7 @@ try{
     });
     await check('phone rotation keeps floating buttons and tests within the active capture',async()=>{
         await page.setViewportSize({width:844,height:390});
-        await page.evaluate(()=>{setMonitorFocus('16:9');ArenaPortable.start({count:9,join:true});renderBothScreensSimultaneously();});
+        await page.evaluate(()=>{setMonitorFocus('16:9');ArenaPortable.start({count:12,join:true});renderBothScreensSimultaneously();});
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
         assert.deepEqual(await page.evaluate(()=>[canvas16.width,canvas16.height,canvas9.width,canvas9.height]),[1280,720,1,1]);
         assert.equal(await page.locator('#touchJoystick').count(),1);
@@ -874,7 +874,7 @@ try{
         await fallback.locator('[data-portable-skin="1"]').tap();
         await fallback.locator('[data-portable-look="2"]').tap();
         await fallback.locator('#arenaPortableStart').tap();await fallback.waitForTimeout(150);
-        const state=await fallback.evaluate(()=>ArenaLive.getState());assert.equal(state.phase,'COMBAT');assert.equal(state.fighterBodies,32);assert.ok(state.simulationTick>0);
+        const state=await fallback.evaluate(()=>ArenaLive.getState());assert.equal(state.phase,'COMBAT');assert.equal(state.fighterBodies,12);assert.ok(state.simulationTick>0);
         assert.equal(await fallback.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     });
     await check('v0.58 game pause menu: continue, options and back to the title',async()=>{
