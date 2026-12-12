@@ -120,10 +120,10 @@
             const phase = Math.floor((ef.maxTimer - ef.timer) / 3);
             // The same world-height noise is shared by both cameras. Rendering never
             // advances combat randomness, even when a taller crop needs more segments.
-            const trace = () => {
+            const trace = (end = bottom) => {
                 targetCtx.beginPath(); targetCtx.moveTo(ef.x, top);
-                for (let y = top + 28; y < bottom; y += 28) targetCtx.lineTo(ef.x + Math.round(Math.sin(y * 0.17 + ef.x * 0.13 + phase * 1.7) * 17 / 4) * 4, y);
-                targetCtx.lineTo(ef.x, bottom);
+                for (let y = top + 28; y < end; y += 28) targetCtx.lineTo(ef.x + Math.round(Math.sin(y * 0.17 + ef.x * 0.13 + phase * 1.7) * 17 / 4) * 4, y);
+                targetCtx.lineTo(ef.x, end);
             };
             targetCtx.lineJoin = 'miter'; targetCtx.lineCap = 'butt';
             const bolt = Math.ceil(Math.max(progress, 0.55) * 4) / 4;
@@ -137,7 +137,10 @@
             }
             if (!busy) { trace(); targetCtx.strokeStyle = ARCADE_INK; targetCtx.lineWidth = Math.round(22 * bolt); targetCtx.stroke(); }
             trace(); targetCtx.strokeStyle = FX_PAL.gold; targetCtx.lineWidth = Math.round(14 * bolt); targetCtx.stroke();
-            if (!busy) { trace(); targetCtx.strokeStyle = FX_PAL.pale; targetCtx.lineWidth = Math.max(4, Math.round(5 * bolt)); targetCtx.stroke(); }
+            if (!busy) { trace(bottom - 14); targetCtx.strokeStyle = FX_PAL.pale; targetCtx.lineWidth = Math.max(4, Math.round(5 * bolt)); targetCtx.stroke(); }
+            // The gold tip lands exactly on the target, so the hit point reads as the bolt's body.
+            targetCtx.beginPath(); targetCtx.moveTo(ef.x, bottom - 14); targetCtx.lineTo(ef.x, bottom);
+            targetCtx.strokeStyle = FX_PAL.gold; targetCtx.lineWidth = Math.round(14 * bolt); targetCtx.stroke();
 
         } else if (ef.type === 'titanQuake') {
             // v0.60 ground slam: flat shock rings made of square blocks in ember and gold,

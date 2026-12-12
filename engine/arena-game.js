@@ -5158,17 +5158,17 @@
                 const startAngle=aimAngle===null?(f.facing===1?-.9:Math.PI-.9):aimAngle-.9;
                 const endAngle=aimAngle===null?(f.facing===1?.9:Math.PI+.9):aimAngle+.9;
                 const swingR=r*1.65,swingX=drawX+(aimAngle===null?f.facing*8:0),pal=ArenaRender.FX_PAL;
-                ArenaRender.pixelArc(targetCtx,swingX,bodyY,swingR,swingR,startAngle,endAngle,4,f.berserkTimer > 0 ? pal.gold : pal.pale,'#0b0a14');
+                ArenaRender.pixelArc(targetCtx,swingX,bodyY,swingR,swingR,startAngle,endAngle,4,f.berserkTimer > 0 ? pal.gold : pal.pale,fighters.length>64?null:'#0b0a14');
             }
 
             if (f.immunityTimer > 0) {
                 // Immunity: a dashed teal block ring that turns in steps.
                 const turn=Math.floor(animationTime/120)%4*Math.PI/16;
-                ArenaRender.pixelArc(targetCtx,drawX,bodyY,r*1.6,r*1.6,turn,turn+Math.PI*2,3,ArenaRender.FX_PAL.teal,'#0b0a14',1);
+                ArenaRender.pixelArc(targetCtx,drawX,bodyY,r*1.6,r*1.6,turn,turn+Math.PI*2,3,ArenaRender.FX_PAL.teal,fighters.length>64?null:'#0b0a14',1);
             }
             if (f.shieldTimer > 0) {
                 // Shield: a solid gold block ring with an ink edge, no translucent bubble.
-                ArenaRender.pixelArc(targetCtx,drawX,bodyY,r*1.45,r*1.45,0,Math.PI*2,3,ArenaRender.FX_PAL.gold,'#0b0a14');
+                ArenaRender.pixelArc(targetCtx,drawX,bodyY,r*1.45,r*1.45,0,Math.PI*2,3,ArenaRender.FX_PAL.gold,fighters.length>64?null:'#0b0a14');
             }
 
             // Labels, icons and bars keep the old clearance above the top of the
