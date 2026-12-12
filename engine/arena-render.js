@@ -580,7 +580,9 @@
         const parent=node.parentNode;if(!parent||parent.nodeType!==1)return;
         if(SKIP.has(parent.nodeName)||parent.closest?.('.aic,svg,[contenteditable="true"],[data-no-icons],[data-cabin-html]'))return;
         const s=node.nodeValue;const parts=splitIconText(s);if(!parts)return;
-        const doc=node.ownerDocument,frag=doc.createDocumentFragment();
+        // One wrapper keeps the run a single item inside flex or grid parents, so the
+        // layout and innerText read as one line, as the plain text did.
+        const doc=node.ownerDocument,frag=doc.createElement('span');frag.className='aic-run';
         let last=0,m;EMOJI_RE.lastIndex=0;
         while((m=EMOJI_RE.exec(s))){if(m.index>last)frag.appendChild(doc.createTextNode(s.slice(last,m.index)));const info=iconForEmoji(m[1]);frag.appendChild(info?iconMarkup(doc,m[0],info):doc.createTextNode(m[0]));last=m.index+m[0].length;}
         if(last<s.length)frag.appendChild(doc.createTextNode(s.slice(last)));
