@@ -604,7 +604,7 @@
         const holder=doc.createElement('div');holder.setAttribute('aria-hidden','true');holder.style.cssText='position:absolute;width:0;height:0;overflow:hidden';
         holder.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0">${symbols}</svg>`;doc.body.prepend(holder);
         const style=doc.createElement('style');
-        style.textContent='.aic{display:inline-block;position:relative;width:1.12em;height:1.12em;vertical-align:-.2em;line-height:1}.aic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:block}.aic[data-ic="dot"] svg{fill:currentColor;stroke:none}.aic-t{font-size:0;color:transparent;user-select:text}';
+        style.textContent='.aic{display:inline-block;position:relative;width:1.12em;height:1.12em;vertical-align:-.2em;line-height:1}.aic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;display:inline-block;vertical-align:top}.aic[data-ic="dot"] svg{fill:currentColor;stroke:none}.aic-t{font-size:0;color:transparent;user-select:text}';
         doc.head.appendChild(style);
         decorate(doc.body);
         if(typeof root.MutationObserver==='function'){
