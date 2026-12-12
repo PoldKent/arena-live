@@ -3105,6 +3105,9 @@
             lastMatchRoster=fighters.map(ArenaCore.rosterEntry);
 
             gameState = 'COMBAT';
+            // v0.69: start protection for your fighter in Jugar ahora (shown with the usual shield).
+            arenaPlayGraceUntil = arenaPlayGameActive() ? arenaSimulationTick + ARENA_PLAY_GRACE_TICKS : 0;
+            if (arenaPlayGraceUntil) for (const f of fighters) if (f.isStreamer) f.immunityTimer = Math.max(f.immunityTimer || 0, ARENA_PLAY_GRACE_TICKS);
             koSequenceActive = false;
             slowMoFactor = 1.0;
             matchTimeSeconds = matchDurationSeconds;
@@ -3559,7 +3562,8 @@
                     const a=attack.attacker,b=rival.attacker;
                     const direction=a.x===b.x?(String(a.id)<String(b.id)?-1:1):(a.x<b.x?-1:1);
                     const push=Math.max(4,ARENA_GROUND_JUMP_IMPULSE*.68*arenaCombatRules.knockback);
-                    a.vx=direction*push;b.vx=-direction*push;
+                    const pushScale=typeof arenaPlayKnockbackScale==='function'?arenaPlayKnockbackScale:()=>1;
+                    a.vx=direction*push*pushScale(a);b.vx=-direction*push*pushScale(b);
                     if(activeMode==='iso'){
                         a.vz=Math.max(a.vz||0,3);b.vz=Math.max(b.vz||0,3);
                     }else{
@@ -3814,6 +3818,16 @@
             if(!arenaPlayGameActive())return Infinity;
             let alive=0;for(const f of fighters)if(!f.eliminated)alive++;
             return alive>=9?2:alive>=6?3:Infinity;
+        }
+        // v0.69 Jugar ahora: your fighter can't be pushed out for the first 4 s of a round,
+        // and in a crowd it is pushed less, like the damage above (6+ alive: 85 %, 9+: 70 %).
+        const ARENA_PLAY_GRACE_TICKS=240;
+        let arenaPlayGraceUntil=0;
+        function arenaPlayKnockbackScale(target){
+            if(!target||!target.isStreamer||!arenaPlayGameActive())return 1;
+            if(arenaSimulationTick<arenaPlayGraceUntil)return 0;
+            const crowd=arenaPlayChaseCap();
+            return crowd===2?0.7:crowd===3?0.85:1;
         }
         function arenaPlayChaseAllowed(attacker){
             const cap=arenaPlayChaseCap();if(cap===Infinity)return true;
@@ -4127,9 +4141,10 @@
                 ? Math.max(0, Number(attacker.tapKnockbackBonus) || 0) : 0;
             const baselineImpulse = ARENA_GROUND_JUMP_IMPULSE * (special
                 ? ARENA_SPECIAL_LAUNCH_MULTIPLIER * (attacker?.activeSpecialFactor ?? 1) : 1);
-            if(arenaCombatRules.knockback>0){
+            const playPushScale = typeof arenaPlayKnockbackScale === 'function' ? arenaPlayKnockbackScale(target) : 1;
+            if(arenaCombatRules.knockback>0&&playPushScale>0){
                 const launchPower = Math.min(special ? 27 : 18,
-                    baselineImpulse * damageFactor * accumulatedFactor * criticalFactor * (1 + tapBonus))*arenaCombatRules.knockback*arenaRoundMod.knockback;
+                    baselineImpulse * damageFactor * accumulatedFactor * criticalFactor * (1 + tapBonus))*arenaCombatRules.knockback*arenaRoundMod.knockback*playPushScale;
                 const knockbackFrames = special ? 34 : 24;
                 target.knockbackTimer = Math.max(Number(target.knockbackTimer) || 0, knockbackFrames);
                 if (!target.isStreamer || arenaPlayGameActive()) target.edgeRecoveryPending = true;
@@ -4738,11 +4753,12 @@
             let focusX=centerX,focusY=centerY;
             // Jugar ahora: in a crowd the camera leans on your fighter and stops zooming out so far.
             const you=arenaPlayGameActive()&&gameState==='COMBAT'?alive.find(f=>f.isStreamer):null;
-            if(you&&alive.length>=6){focusX=centerX*.3+you.x*.7;focusY=centerY*.3+(you.y-30)*.7;targetZoom=Math.max(targetZoom,.82);}
+            // v0.69: with any number of fighters, the camera keeps you on screen, also when a hit launches you high.
+            if(you){const lean=alive.length>=6?.7:.5;focusX=centerX*(1-lean)+you.x*lean;focusY=centerY*(1-lean)+(you.y-(you.z||0)-30)*lean;if(alive.length>=6)targetZoom=Math.max(targetZoom,.82);}
             const focus=you?null:arenaCameraFocusTarget();
             if(focus){focusX=centerX*.25+focus.x*.75;focusY=centerY*.25+(focus.y-30)*.75;targetZoom=Math.max(targetZoom,Math.min(1.08,targetZoom+.32));}
             camera9x16.x += (focusX - camera9x16.x) * 0.09;
-            camera9x16.y += (Math.min(WORLD_H * 0.68, Math.max(WORLD_H * 0.45, focusY)) - camera9x16.y) * 0.09;
+            camera9x16.y += (Math.min(WORLD_H * 0.68, Math.max(you ? WORLD_H * 0.2 : WORLD_H * 0.45, focusY)) - camera9x16.y) * 0.09;
             camera9x16.zoom += (targetZoom - camera9x16.zoom) * 0.08;
         }
 
@@ -5008,6 +5024,11 @@
             const bounds=getArenaViewportBounds(viewW,viewH,camX,camY,camZoom,shake);
             drawArenaTeamRings(targetCtx,bounds,camZoom,visibleFighters);
             for (const fighter of visibleFighters)if(ArenaRender.intersects(bounds,fighter.x,fighter.y-(fighter.z||0)+(fighter.fallDrop||0),180))drawFighterOnCtx(targetCtx,fighter,animationTime);
+            // v0.69 Jugar ahora: the wide view does not move, so a gold arrow at the top edge shows where you are when a hit launches you above it.
+            if(gameState==='COMBAT'&&arenaPlayGameActive()){const you=fighters.find(f=>f.isStreamer&&!f.eliminated);
+                if(you&&you.y-(you.z||0)-you.radius*2<bounds.top){const u=Math.max(2,Math.round(3/camZoom)),x=Math.round(Math.max(bounds.left+30,Math.min(bounds.right-30,you.x))/u)*u,y=Math.round((bounds.top+6/camZoom)/u)*u;
+                    targetCtx.fillStyle='#0b0a14';for(let row=0;row<5;row++)targetCtx.fillRect(x-(row+1)*u-u,y+row*u-u,(row*2+3)*u+u*2,u*3);
+                    targetCtx.fillStyle='#ffbe0b';for(let row=0;row<5;row++)targetCtx.fillRect(x-row*u-u,y+row*u,(row*2+1)*u+u*2,u);}}
 
             // 5. Render Special Effects & Particles
             drawSpecialEffectsOnCtx(targetCtx,bounds,animationTime,actorIndex);

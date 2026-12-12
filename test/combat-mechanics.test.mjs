@@ -99,3 +99,25 @@ test('life reset cooldown and canonical tick integration stay synchronized',()=>
     assert.match(source,/attacker\.attackCooldown=attacker\.berserkTimer>0\?4:6/);
     assert.match(source,/resolveMeleeAttacks\(\);\s*\/\/ Update Smart/);
 });
+
+test('v0.69 Jugar ahora: no push on your fighter at the start, less push in a crowd, bots unchanged',()=>{
+    const fn=sourceFunction('arenaPlayKnockbackScale');
+    const run=(state,target)=>{const ctx=vm.createContext(state);vm.runInContext(fn,ctx);return ctx.arenaPlayKnockbackScale(target);};
+    const you={isStreamer:true},bot={isStreamer:false};
+    const base={arenaPlayGameActive:()=>true,arenaSimulationTick:100,arenaPlayGraceUntil:340,arenaPlayChaseCap:()=>2};
+    assert.equal(run(base,you),0);
+    assert.equal(run(base,bot),1);
+    assert.equal(run({...base,arenaSimulationTick:400},you),0.7);
+    assert.equal(run({...base,arenaSimulationTick:400,arenaPlayChaseCap:()=>3},you),0.85);
+    assert.equal(run({...base,arenaSimulationTick:400,arenaPlayChaseCap:()=>Infinity},you),1);
+    assert.equal(run({...base,arenaPlayGameActive:()=>false},you),1);
+    assert.match(source,/arenaPlayGraceUntil = arenaPlayGameActive\(\) \? arenaSimulationTick \+ ARENA_PLAY_GRACE_TICKS : 0;/);
+    assert.match(source,/arenaCombatRules\.knockback>0&&playPushScale>0/);
+    assert.match(source,/a\.vx=direction\*push\*pushScale\(a\)/);
+});
+
+test('v0.69 Jugar ahora: the camera keeps your fighter in view with any number of fighters',()=>{
+    assert.match(source,/if\(you\)\{const lean=alive\.length>=6\?\.7:\.5;/);
+    assert.match(source,/Math\.max\(you \? WORLD_H \* 0\.2 : WORLD_H \* 0\.45, focusY\)/);
+    assert.match(source,/you\.y-\(you\.z\|\|0\)-you\.radius\*2<bounds\.top/);
+});
