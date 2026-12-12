@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { chromium } from 'playwright';
+import { classicStartScript, useClassicStart } from './browser-test-env.mjs';
 
 const current = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const sources = [['current', current]];
@@ -74,6 +75,7 @@ try {
   for (const [source] of sources) {
     const page = await browser.newPage({ viewport: { width: 1720, height: 720 } });
     page.on('pageerror', error => errors.push(error.stack));
+    await page.addInitScript(classicStartScript);
     await page.addInitScript(() => {
       let seed = 4521;
       Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -89,6 +91,7 @@ try {
       await page.route(/https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)/, route => route.abort());
     }
     await page.goto(`http://127.0.0.1:${server.address().port}/?source=${source}${forceSprites?'&arenaSprites=force':''}`, { waitUntil: 'load' });
+    await useClassicStart(page);
     for (const count of [32, 64, 128]) {
       const setup = await page.evaluate(count => {
         soundEnabled = false; autoChatEnabled = false; countdownsEnabled = false;

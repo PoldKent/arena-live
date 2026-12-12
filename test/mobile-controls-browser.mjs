@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
 import {buildMobile} from '../tools/build-mobile.mjs';
+import {classicStartScript} from './browser-test-env.mjs';
 const dir=await mkdtemp(join(tmpdir(),'arena-mobile-controls-'));
 const options={headless:true,args:['--disable-gpu']};
 if(process.env.ARENA_BROWSER_EXECUTABLE)options.executablePath=process.env.ARENA_BROWSER_EXECUTABLE;
@@ -16,6 +17,7 @@ try{
  const build=await buildMobile(join(dir,'mobile.html'));
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,offline:true});
  const page=await context.newPage();page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.message);});
+ await page.addInitScript(classicStartScript);
  await page.addInitScript(()=>{const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=cb=>cb.name==='gameLoop'?0:raf(cb);});
  await page.goto(pathToFileURL(build.path).href,{waitUntil:'load'});
  await page.waitForFunction(()=>window.ArenaMobileTouch&&window.ArenaLive&&typeof document.getElementById('arenaPortableForm')?.onsubmit==='function');

@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
 import {buildMobile} from '../tools/build-mobile.mjs';
+import {classicStartScript} from './browser-test-env.mjs';
 
 const options={headless:true,args:['--disable-gpu']};
 if(process.env.ARENA_BROWSER_EXECUTABLE)options.executablePath=process.env.ARENA_BROWSER_EXECUTABLE;
@@ -20,6 +21,7 @@ const check=async(name,fn)=>{await fn();checks.push(name);console.log('PASS',nam
 try{
     const context=await browser.newContext({viewport:{width:390,height:844},screen:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,offline:true});
     const page=await context.newPage();page.on('pageerror',e=>errors.push(e.stack));page.on('request',r=>{if(/^https?:|^wss?:/.test(r.url()))network.push(r.url());});
+    await page.addInitScript(classicStartScript);
     await page.addInitScript(()=>{
         const raf=requestAnimationFrame.bind(window);
         window.requestAnimationFrame=cb=>cb.name==='gameLoop'?0:raf(cb);
@@ -79,7 +81,7 @@ try{
         await assert.doesNotReject(()=>page.waitForSelector('#arenaPortableSetup:not([hidden])'));
         assert.equal(await page.locator('#arenaPortableCount').inputValue(),'12');
         assert.equal(await page.locator('#arenaPortableResolution').inputValue(),'720');
-        assert.equal(await page.locator('#arenaPortableFps').inputValue(),'30');
+        assert.equal(await page.locator('#arenaPortableFps').inputValue(),'60');
         assert.equal(await page.evaluate(()=>ArenaLive.getState().paused),true);
         assert.equal(await page.locator('#arenaPortableTitle').textContent(),'Nueva partida');
         assert.equal(await page.locator('#arenaPortableNotice').isVisible(),true);
@@ -99,7 +101,7 @@ try{
     await check('quick start includes Prota in the selected count and preserves class selection',async()=>{
         const state=await page.evaluate(()=>({state:ArenaLive.getState(),profile:ArenaPortable.getProfile(),fighters:ArenaLive.getFighters()}));
         assert.equal(state.state.activeFighters,32);assert.equal(state.state.mode,'iso');assert.equal(state.state.paused,false);
-        assert.equal(state.state.runtime.quality,'performance');assert.equal(state.state.runtime.renderFps,30);
+        assert.equal(state.state.runtime.quality,'performance');assert.equal(state.state.runtime.renderFps,60);
         assert.equal(state.fighters.filter(f=>f.isStreamer).length,1);assert.equal(state.fighters.find(f=>f.isStreamer).classKey,'ninja');
         const size=await page.locator('#arenaMobilePower').boundingBox();assert.ok(size.height>=44&&size.width>=44);
         assert.equal(await page.locator('#arenaMobilePower').isDisabled(),true);
@@ -218,7 +220,7 @@ try{
                 return {rng:arenaCombatRandom.state(),fighters:fighters.map(f=>[f.name,f.archetypeKey,f.hp,f.energy,f.x,f.y,f.z,f.kills,f.eliminated])};};
             return [run(540,30),run(1080,60)];
         });assert.deepEqual(parity[0],parity[1]);
-        await page.evaluate(()=>{ArenaPortable.setResolution(720);setArenaRuntimeOption('renderFps',30);setArenaCombatRule('knockback',1);});
+        await page.evaluate(()=>{ArenaPortable.setResolution(720);setArenaRuntimeOption('renderFps',60);setArenaCombatRule('knockback',1);});
     });
     await check('settings retain rules, class radar and pause/resume behavior',async()=>{
         await page.evaluate(()=>{toggleSettingsModal(true);refreshArenaBalancePanel(true);});
@@ -864,6 +866,7 @@ try{
     await context.close();
     const denied=await browser.newContext({viewport:{width:360,height:740},hasTouch:true,isMobile:true,offline:true});
     const fallback=await denied.newPage();fallback.on('pageerror',e=>errors.push(e.stack));
+    await fallback.addInitScript(classicStartScript);
     await fallback.addInitScript(()=>{Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Storage denied','SecurityError');}});});
     await fallback.goto(pathToFileURL(build.path).href,{waitUntil:'load'});
     await check('still runs with blocked file storage and on a narrow phone',async()=>{
