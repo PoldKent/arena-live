@@ -1700,6 +1700,8 @@
         let particles = [];
         let confetti = [];
         let floatingTexts = [];
+        // v0.56 · Drawn effects that replace the on-stage emoji (engine/arena-render.js).
+        const arenaFx = [];
         let showCombatNumbers = false;
         let showPowerText = false;
         let showFighterNames = true;
@@ -2769,7 +2771,7 @@
             slowMoFactor = 1;
             if (gameState === 'VICTORY') gameState = 'LOBBY';
             currentWinner = null;
-            activeEffects = []; particles = []; floatingTexts = []; confetti = [];
+            activeEffects = []; particles = []; floatingTexts = []; confetti = []; arenaFx.length = 0;
             screenShake = 0; skyFlashTimer = 0;
             document.querySelectorAll('.fighter-speech-bubble').forEach(node => node.remove());
             fighters = [];
@@ -3012,7 +3014,7 @@
             gameState='LOBBY';koSequenceActive=false;slowMoFactor=1;
             currentWinner=pendingArenaResult=arenaRoundResult=arenaVictoryActor=null;
             fighters=[];totalParticipants=0;eliminationOrder=[];
-            particles.length=floatingTexts.length=activeEffects.length=0;
+            particles.length=floatingTexts.length=activeEffects.length=arenaFx.length=0;
             withArenaRosterBatch(()=>{for(const entry of roster){const f=addOrBoostFighter(entry.name,entry.platformKey,entry.isStreamer,entry.archetypeKey,true);if(f)f.coopCount=entry.coopCount;}});
             ensureMinimumLobbyRoster();
             manualSpectatorFighter=manualSpectatorIdentity?fighters.find(f=>viewerIdentityKey(f.name,f.platformKey)===manualSpectatorIdentity)||null:null;
@@ -3023,7 +3025,7 @@
             arenaRoundResult=result||ArenaCore.result(fighters,winner,{eliminations:eliminationOrder});
             pendingArenaResult=null;currentWinner=arenaRoundResult.winner;
             gameState='VICTORY';koSequenceActive=false;slowMoFactor=1;victoryCountdown=arenaEngage.victorySeconds;
-            activeEffects.length=particles.length=floatingTexts.length=0;
+            activeEffects.length=particles.length=floatingTexts.length=arenaFx.length=0;
             arenaVictoryActor=currentWinner?{...currentWinner,eliminated:false,hp:Math.max(1,currentWinner.hp),x:WORLD_W*.5,y:WORLD_H*.76,
                 vx:0,vy:0,z:0,vz:0,fallDrop:0,ringOutTimer:0,castingSkill:null,shieldTimer:0,shieldHP:0,hurtTimer:0,attackAnimTimer:0,knockbackTimer:0}:null;
             playSound('victory');
@@ -3441,7 +3443,11 @@
                     if(target.eliminated||!canFighterAttack(attack.attacker,target))continue;
                     applyDamage(target,attack.damage,attack.attacker,attack.isCrit,'normal',aim);
                     attack.attacker.energy=Math.min(100,attack.attacker.energy+14);
-                    playSound('hit');
+                    // v0.56 · Hits from the same fighter less than a second apart build a combo;
+                    // the sound climbs with it. Sound only: the fight itself never reads this.
+                    const hitAt=Date.now(),a=attack.attacker;
+                    a.comboHits=hitAt-(a.comboAt||0)<900?(a.comboHits||0)+1:0;a.comboAt=hitAt;
+                    playSound('hit',{combo:a.comboHits});
                 }
             }
         }
@@ -4519,6 +4525,7 @@
                 if (ft.life > 0) floatingTexts[liveTexts++] = ft;
             }
             floatingTexts.length = liveTexts;
+            if (typeof ArenaFx !== 'undefined') ArenaFx.step(arenaFx);
 
             let liveEffects = 0;
             for (const effect of activeEffects) {
@@ -4948,9 +4955,12 @@
             drawArenaSpotlights(targetCtx,bounds,camZoom,animationTime);
             drawArenaChampionCrown(targetCtx,bounds,camZoom);
 
+            if (typeof ArenaFx !== 'undefined') ArenaFx.draw(targetCtx, arenaFx, bounds);
             // 7. Floating Combat Texts
             for (const ft of floatingTexts) {
                 if(!ArenaRender.intersects(bounds,ft.x,ft.y,220))continue;
+                // A lone effect icon is shown as its drawn effect instead (v0.56).
+                if(ft.fx&&ft.text===ft.iconText)continue;
                 targetCtx.save();
                 targetCtx.font = `800 ${ft.size}px 'Inter', sans-serif`;
                 targetCtx.textAlign = 'center';
@@ -5202,7 +5212,8 @@
 
             const pixelPose = getArenaFighterPixelPose(f, animationTime);
             const pixelDrawn = ArenaRender.drawPixelFighter && ArenaRender.drawPixelFighter(targetCtx, {x:drawX, y:drawY + r, r,
-                archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing:f.facing, streamer:f.isStreamer});
+                archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing:f.facing, streamer:f.isStreamer,
+                skin:typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0});
             if (!pixelDrawn) {
             const tailWave = Math.sin(animationTime * 0.01 + f.walkCycle) * 4.5;
             targetCtx.strokeStyle = f.headband;
@@ -5347,6 +5358,16 @@
             });
         }
 
+        // Where each drawn effect sits relative to the text it replaces.
+        const ARENA_FX_OFFSET = Object.freeze({doublejump:39, hit:22, crit:22, shield:22, heal:20, power:24, ko:22, rejoin:30, blocked:12, sparkle:20, streak:22});
+        function arenaFxForText(iconText, lower, size) {
+            if (typeof ArenaIcons === 'undefined' || typeof ArenaFx === 'undefined') return null;
+            if (/eliminado|ring out|fuera de la arena|ca[ií]da al abismo/i.test(lower)) return 'ko';
+            const icon = ArenaIcons.iconForEmoji(iconText);
+            if (!icon) return null;
+            if (icon.name === 'burst') return (/cr[ií]tic|critical/i.test(lower) || size >= 16) ? 'crit' : 'hit';
+            return ArenaFx.FX_FOR_ICON[icon.name] || null;
+        }
         function spawnFloatingText(x, y, text, color = '#ffffff', size = 13, kindHint = null) {
             // On-stage text is intentionally minimal: visual effects + optional numbers/power labels only.
             const raw = String(text ?? '');
@@ -5417,7 +5438,9 @@
             const visible = (kind === 'number' && showCombatNumbers) || (kind === 'power' && showPowerText);
             label = visible ? labelText : iconText;
             if (floatingTexts.length >= MAX_FLOATING_TEXTS) floatingTexts.splice(0, floatingTexts.length - MAX_FLOATING_TEXTS + 1);
-            floatingTexts.push({ x, y, text: label, labelText, iconText, color, size: kind === 'effect' ? Math.min(size, 18) : size, life: 48, kind });
+            const fx = typeof ArenaFx !== 'undefined' && typeof arenaFxForText === 'function' ? arenaFxForText(iconText, lower, size) : null;
+            if (fx) ArenaFx.spawn(arenaFx, fx, x, y + (ARENA_FX_OFFSET[fx] || 20));
+            floatingTexts.push({ x, y, text: label, labelText, iconText, color, size: kind === 'effect' ? Math.min(size, 18) : size, life: 48, kind, fx });
         }
 
         /*************************************************************************
@@ -7183,7 +7206,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.55';
+        const ARENA_RELEASE_VERSION = '0.56';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -8695,6 +8718,15 @@
             return index;
         }
         function arenaRankName(index){return (arenaProgressText('ranks')||[])[index]||'';}
+        // v0.56 · Skins come with rank: Novato wears skin 1, Bronce unlocks 2, Plata 3,
+        // Oro and Leyenda 4. The newest unlocked skin is worn automatically.
+        const ARENA_SKIN_COUNT=4;
+        function arenaSkinForRank(index){return Math.max(0,Math.min(ARENA_SKIN_COUNT-1,Math.floor(Number(index)||0)));}
+        function arenaFighterSkin(f){
+            if(!f||f.isStreamer||!arenaEngage.ranks)return 0;
+            const profile=viewerProfiles.get(arenaFighterIdentity(f));
+            return arenaSkinForRank(arenaRankIndex(profile?.minutes));
+        }
         function arenaFighterIdentity(f){
             let id=arenaIdentityCache.get(f);
             if(!id){id=viewerIdentityKey(f.name,f.platformKey||'tiktok');arenaIdentityCache.set(f,id);}
@@ -9329,7 +9361,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.55.0',
+            version: '0.56.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

@@ -1,3 +1,14 @@
+## v0.56.0 — Skins por rango, efectos e íconos propios, sonido más emocionante (2026-12-11)
+
+El espectador ve su progreso en el luchador, y la pantalla deja de depender de los emojis del teléfono o la computadora. Todo es original: ningún personaje, ícono ni sonido está copiado.
+
+- **4 skins por clase, ganadas por rango:** Novato usa el aspecto clásico, Bronce el segundo, Plata el tercero y Oro o Leyenda el cuarto. Guerrero: Clásico, Aura dorada, Élite y Rival. Shinobi: Clásico, Zorro, Sombra y Renegado. Titán: Clásico, Roca, Acorazado y Explorador. Rayo: Clásico, Brasa, Escarcha y Noche. Espíritu: Clásico, Campeón, Fuego y Sombra. El streamer conserva su dorado con corona, y con los rangos apagados todos usan el clásico.
+- **Efectos propios en combate:** el doble salto, los golpes, los críticos, el escudo, la curación, los poderes, el K.O., el regreso a la arena, el bloqueo y las rachas se ven como partículas y destellos dibujados por el juego, no como emojis.
+- **Íconos propios en menús e interfaz:** 78 íconos de línea reemplazan a los emojis en botones, paneles, etiquetas y textos sobre la arena, y se ven igual en cualquier dispositivo. El texto de fondo no cambia, así que la búsqueda y los lectores de pantalla siguen funcionando.
+- **Sonido más emocionante:** los golpes seguidos del mismo luchador suben de tono hasta una octava, con un remate a los 5 y 10 golpes. Críticos, K.O., cuenta atrás, victoria, evento de hype, coloso, trueno y láser suman golpe grave y público, y hay una reverberación suave de estadio.
+- Los cuadros de los luchadores se siguen dibujando una vez y se guardan en memoria, ahora hasta 1600 para que entren las skins.
+- La versión móvil puede pesar hasta 800.000 bytes (antes 750.000), porque los íconos y las skins viajan dentro del archivo.
+
 ## v0.55.0 — Sonido y música nuevos (2026-12-11)
 
 Todos los sonidos y la música de Arena Live son nuevos y se crean en el momento con el navegador, sin archivos de audio. Toman el estilo de los juegos de pelea y del anime de acción sin copiar ninguna melodía, voz ni efecto, así que en un LIVE no hay nada que una plataforma pueda silenciar por derechos de autor.
