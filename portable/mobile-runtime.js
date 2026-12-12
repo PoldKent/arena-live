@@ -35,6 +35,7 @@ function arenaMobileRuntimeDefaults(saved) {
         arenaRuntime={...arenaRuntime,quality:'performance',renderFps:30};
     }
 }
+const ARENA_GAME_SHEETS=['arenaGameTitle','arenaGamePause','arenaGameOptions','arenaGameRoster','arenaGameResult'];
 function arenaPortableRemember(){try{localStorage.setItem(ARENA_PORTABLE_KEY,JSON.stringify(arenaPortableProfile));}catch(_){}}
 function arenaPortableSyncModeControls(){
     const mode=arenaPortableProfile.mode;
@@ -81,7 +82,7 @@ function arenaPortableSetMode(mode,{remember=true,updateGame=true}={}){
     const streamerTools=arenaPortableProfile.streamerTools||mode===ARENA_MOBILE_MODES.DIRECTOR;
     arenaPortableProfile={...arenaPortableProfile,mode,join:mode===ARENA_MOBILE_MODES.PLAYER,streamerTools};
     if(typeof arenaGameApplyShell==='function'&&streamerTools&&document.documentElement.classList.contains('arena-mobile-game')){
-        for(const id of ['arenaGameTitle','arenaGamePause','arenaGameOptions']){const n=document.getElementById(id);if(n)n.hidden=true;}
+        for(const id of ARENA_GAME_SHEETS){const n=document.getElementById(id);if(n)n.hidden=true;}
         clearInterval(arenaGameTitleTimer);arenaGameTitleTimer=null;arenaGameApplyShell();
     }
     if(typeof arenaMobileSwitchLayout==='function')arenaMobileSwitchLayout();
@@ -145,8 +146,8 @@ function arenaPortableSyncPickers(){
 }
 function arenaPortableDrawClassPortraits(){
     if(typeof ArenaRender==='undefined'||!ArenaRender.drawFighterArt)return;
-    document.querySelectorAll('#arenaPortableSetup [data-portable-class] canvas').forEach(canvas=>{
-        const key=canvas.closest('[data-portable-class]').dataset.portableClass,a=ARCHETYPES.find(item=>item.key===key);
+    document.querySelectorAll('#arenaPortableSetup [data-portable-class] canvas,#arenaGameRoster [data-game-class] canvas').forEach(canvas=>{
+        const card=canvas.parentElement,key=card.dataset.portableClass||card.dataset.gameClass,a=ARCHETYPES.find(item=>item.key===key);
         const ctx=canvas.getContext('2d');if(!ctx||!a)return;
         ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();
         // v0.57: the taller fighters are fitted to the card, feet near the bottom edge.
@@ -187,7 +188,7 @@ function arenaPortableStart({count=32,classKey='kame',mode,join,touchMode}={}) {
     arenaPortableProfile={...arenaPortableProfile,count:requested,classKey,mode:selectedMode,join,touchMode:join&&['touch','joystick'].includes(touchMode)?touchMode:arenaPortableProfile.touchMode};arenaPortableRemember();
     if(isSettingsOpen)toggleSettingsModal(false);
     arenaProtaSkin=arenaPortableProfile.skin;
-    if(typeof arenaGameShowTitle==='function'){arenaGameMatchStarted=true;arenaGameShowTitle(false);arenaGameShowPause(false);arenaGameShowOptions(false);}
+    if(typeof arenaGameShowTitle==='function'){arenaGameMatchStarted=true;arenaGameShowTitle(false);arenaGameShowPause(false);arenaGameShowOptions(false);arenaGameShowResult(null);}
     openLobby(true);applyPlayerCountPreset(actual-(join?1:0));
     if(join){document.getElementById('protagonistClassSelect').value=classKey;if(!streamerManualControl)toggleStreamerManualControl();joinAsStreamer();}
     else if(streamerManualControl)toggleStreamerManualControl();
@@ -325,6 +326,7 @@ async function arenaPortableToggleFullscreen(){
 function arenaMobileCurrentOverlay(){
     // v0.58 game menus sit above everything else, so Android Back closes them first.
     if(document.getElementById('arenaGameOptions')?.hidden===false)return 'game-options';
+    if(document.getElementById('arenaGameRoster')?.hidden===false)return 'game-roster';
     if(document.getElementById('arenaGamePause')?.hidden===false)return 'game-pause';
     const dialog=document.getElementById('arenaPortableSetup');
     if(dialog&&!dialog.hidden)return 'setup';
@@ -358,6 +360,7 @@ function arenaMobileCloseTopPanel(){
     const details=menu&&!menu.hidden?menu.querySelector('.arena-mobile-match-menu[open]'):null;
     if(details){details.open=false;return 'submenu';}
     if(document.getElementById('arenaGameOptions')?.hidden===false){arenaGameShowOptions(false);return 'game-options';}
+    if(document.getElementById('arenaGameRoster')?.hidden===false){arenaGameShowRoster(false);return 'game-roster';}
     if(document.getElementById('arenaGamePause')?.hidden===false){arenaGameLeavePause();return 'game-pause';}
     const dialog=document.getElementById('arenaPortableSetup');
     if(dialog&&!dialog.hidden){arenaGameClosePortableSetup();return 'setup';}
@@ -521,7 +524,7 @@ function installArenaPortableFloatingUI(){
 // Desktop and OBS never load this file, so they keep working exactly as before.
 let arenaGameMatchStarted=false,arenaGamePausedByMenu=false,arenaGameTitleTimer=null,arenaGameTitleFrame=0;
 function arenaGameMode(){return !arenaPortableProfile.streamerTools;}
-function arenaGameSheetsOpen(){return ['arenaGameTitle','arenaGamePause','arenaGameOptions'].some(id=>{const n=document.getElementById(id);return n&&!n.hidden;});}
+function arenaGameSheetsOpen(){return ARENA_GAME_SHEETS.some(id=>{const n=document.getElementById(id);return n&&!n.hidden;});}
 function arenaGameApplyShell(){
     const game=arenaGameMode(),root=document.documentElement;
     root.classList.toggle('arena-mobile-game',game);
@@ -558,6 +561,42 @@ function arenaGameLeavePause(){
     arenaGameShowPause(false);arenaGameShowOptions(false);
     if(isGamePaused)arenaGameSetPaused(false);
 }
+// v0.61: the fighters screen. Picking a card sets the class used by Jugar and Revancha.
+const ARENA_GAME_POWER_TEXT={kame:['Onda de energía','Una onda recta que golpea a todos los que tiene delante.'],ninja:['Esfera giratoria','Una esfera que gira y golpea al rival más cercano.'],titan:['Terremoto','Golpea el suelo y sacude a los que están cerca.'],trueno:['Relámpago','Hace caer rayos sobre los rivales cercanos.'],esmeralda:['Enredaderas','Una enredadera que salta de un rival a otro.']};
+function arenaGameShowRoster(show){
+    const sheet=document.getElementById('arenaGameRoster');if(!sheet)return;
+    sheet.hidden=!show;
+    if(show){arenaGameSyncRoster();arenaPortableDrawClassPortraits();sheet.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});}
+    arenaGameApplyShell();requestAnimationFrame(arenaMobileSyncOverlayNavigation);
+    if(!show&&!document.getElementById('arenaGameTitle')?.hidden)document.getElementById('arenaGameFighters')?.focus({preventScroll:true});
+}
+function arenaGameSyncRoster(){document.querySelectorAll('#arenaGameRoster [data-game-class]').forEach(card=>card.setAttribute('aria-pressed',String(card.dataset.gameClass===arenaPortableProfile.classKey)));}
+function arenaGameSetClass(key){
+    if(!Object.hasOwn(CLASS_COMMANDS,key))return false;
+    arenaPortableProfile={...arenaPortableProfile,classKey:key};arenaPortableRemember();
+    const select=document.getElementById('arenaPortableClass');if(select&&!select.disabled){select.value=key;arenaPortableSyncPickers();}
+    arenaGameSyncRoster();arenaGameDrawSkins();arenaGameDrawTitle();return true;
+}
+// v0.61: in the game the match ends on a result screen instead of the LIVE lobby.
+let arenaGameLastResult=null;
+function arenaGameShowResult(result){
+    const sheet=document.getElementById('arenaGameResult');if(!sheet)return;
+    arenaGameLastResult=result||null;sheet.hidden=!result;
+    if(result){
+        const standings=result.standings||[],index=standings.findIndex(f=>f.isStreamer),me=standings[index],won=!!(result.winner&&result.winner.isStreamer);
+        const title=result.draw?'EMPATE':won?'¡GANASTE!':index>=0?'QUEDASTE '+(index+1)+'.º':'FIN DE LA PARTIDA';
+        const line=result.winner&&!won?'Ganó '+getFighterDisplayName(result.winner)+' · '+getFighterClassTitle(result.winner):result.draw?'Nadie quedó en pie.':'Fuiste el último en pie.';
+        sheet.dataset.outcome=won?'win':result.draw?'draw':'lose';
+        document.getElementById('arenaGameResultTitle').textContent=title;
+        document.getElementById('arenaGameResultLine').textContent=line;
+        document.getElementById('arenaGameResultPlace').textContent=index>=0?(index+1)+'.º':'—';
+        document.getElementById('arenaGameResultKills').textContent=me?String(me.kills||0):'0';
+        document.getElementById('arenaGameResultDamage').textContent=me?String(Math.round(me.damageDealt||0)):'0';
+        document.getElementById('arenaGameResultRematch')?.focus({preventScroll:true});
+    }
+    arenaGameApplyShell();
+}
+function arenaGameOnResult(result){arenaGameLastResult=result||null;if(arenaGameMode()&&!arenaPortableSetupOpen)arenaGameShowResult(result);}
 function arenaGameDrawTitle(){
     const canvas=document.getElementById('arenaGameTitleArt');if(!canvas||typeof ArenaRender==='undefined')return;
     const box=canvas.getBoundingClientRect(),w=Math.max(160,Math.round(box.width||innerWidth)),h=Math.max(240,Math.round(box.height||innerHeight));
@@ -566,8 +605,9 @@ function arenaGameDrawTitle(){
     ctx.imageSmoothingEnabled=false;
     if(!ArenaRender.paintPixelBackdrop||!ArenaRender.paintPixelBackdrop(ctx,w,h,'LOBBY')){ctx.fillStyle='#16141e';ctx.fillRect(0,0,w,h);}
     // The world is 960 wide; fit the stage to the phone and stand three fighters on it.
-    const zoom=Math.min(w/520,h/560),groundY=430;
-    ctx.save();ctx.translate(w/2,h*.74);ctx.scale(zoom,zoom);ctx.translate(-480,-groundY);
+    // v0.61: the fighters stand above the menu; on a short landscape phone the menu sits on the right.
+    const wide=matchMedia('(orientation:landscape) and (max-height:559px)').matches,zoom=Math.min(w/520,h/560),groundY=430;
+    ctx.save();ctx.translate(wide?w*.34:w/2,h*(wide?.86:.62));ctx.scale(zoom,zoom);ctx.translate(-480,-groundY);
     ArenaRender.paintPixelStage?.(ctx,250,groundY,460,'LOBBY');
     arenaGameTitleFrame=(arenaGameTitleFrame+1)%6;
     const cast=[{archetype:'ninja',skin:1,x:388,r:23,facing:1},{archetype:'esmeralda',skin:3,x:572,r:23,facing:-1},{archetype:arenaPortableProfile.classKey,skin:arenaPortableProfile.skin,x:480,r:29,facing:1}];
@@ -611,7 +651,7 @@ function arenaPortableSetStreamerTools(enabled,{remember=true}={}){
     if(on){
         // Back to the streamer layout as it was: no title, no game menus, normal pause button.
         const wasPaused=!document.getElementById('arenaGamePause')?.hidden&&arenaGamePausedByMenu;
-        for(const id of ['arenaGameTitle','arenaGamePause','arenaGameOptions']){const n=document.getElementById(id);if(n)n.hidden=true;}
+        for(const id of ARENA_GAME_SHEETS){const n=document.getElementById(id);if(n)n.hidden=true;}
         clearInterval(arenaGameTitleTimer);arenaGameTitleTimer=null;
         if(wasPaused&&!arenaPortableSetupOpen)arenaGameSetPaused(false);
     }
@@ -625,29 +665,31 @@ function arenaGameClosePortableSetup(){
     // Before the first match, closing the setup goes back to the title instead of an empty lobby.
     if(arenaGameMode()&&!arenaGameMatchStarted){arenaGameShowTitle(true);return;}
     arenaPortableClose();
+    if(arenaGameMode()&&gameState==='VICTORY'&&arenaGameLastResult)arenaGameShowResult(arenaGameLastResult);
 }
 // Game-shell styles live here so the shared phone stylesheet stays within its size budget.
 const ARENA_GAME_CSS=`html.arena-mobile-game.arena-mobile-offline body :is(#arenaMobileModeShortcut,#arenaMobileTestsShortcut,#arenaMobileProtaShortcut,#arenaMobileMatchShortcut,#arenaMobileMoreBtn,#arenaPortableToggleGuide,#arenaMobileTestFab,#arenaMobileQuickPanel,#arenaPortableTestDrawer,#arenaPortableModeOptions,#arenaPortableNotice,#arenaAudienceGuide9,#arenaAudienceGuide16),
 html.arena-mobile-game #arenaPortableSetup .arena-portable-kicker,
 html.arena-mobile-game.arena-mobile-offline #arenaMobileFloating :is(#arenaMobileModeShortcut,#arenaMobileTestsShortcut,#arenaMobileProtaShortcut,#arenaMobileMatchShortcut,#arenaMobileMoreBtn,#arenaPortableToggleGuide){display:none!important}
-#arenaGameTitle,#arenaGamePause,#arenaGameOptions{--g-ink:#0d0b12;--g-gold:#e8b04a;--g-gold-lit:#ffd98a;--g-ember:#e2603a;--g-teal:#5fd8c4;position:fixed;inset:0;z-index:1700;font-family:"Jersey 15",system-ui,sans-serif;color:#efe6d2}
+#arenaGameTitle,#arenaGamePause,#arenaGameOptions,#arenaGameRoster,#arenaGameResult{--g-ink:#0d0b12;--g-gold:#e8b04a;--g-gold-lit:#ffd98a;--g-ember:#e2603a;--g-teal:#5fd8c4;position:fixed;inset:0;z-index:1700;font-family:"Jersey 15",system-ui,sans-serif;color:#efe6d2}
 #arenaGameTitle:not([hidden]){display:flex;flex-direction:column;align-items:center;background:#16141e;padding:max(14px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom))}
-#arenaGamePause:not([hidden]),#arenaGameOptions:not([hidden]){display:flex;align-items:center;justify-content:center;padding:16px;background:#0b0a10c4}
+#arenaGamePause:not([hidden]),#arenaGameOptions:not([hidden]),#arenaGameRoster:not([hidden]),#arenaGameResult:not([hidden]){display:flex;align-items:center;justify-content:center;padding:16px;background:#0b0a10c4}
 #arenaGameOptions{z-index:1750}
-#arenaGameTitle[hidden],#arenaGamePause[hidden],#arenaGameOptions[hidden]{display:none!important}
+#arenaGameResult:not([hidden]){background:#0b0a1066}
+#arenaGameTitle[hidden],#arenaGamePause[hidden],#arenaGameOptions[hidden],#arenaGameRoster[hidden],#arenaGameResult[hidden]{display:none!important}
 #arenaGameTitleArt{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;z-index:0}
 .arena-game-logo,.arena-game-menu,.arena-game-version{position:relative;z-index:1}
 .arena-game-logo{margin-top:8vh;text-align:center;line-height:.8}
 .arena-game-logo b{display:block;font:400 min(24vw,120px)/.82 "Jersey 15",system-ui,sans-serif;color:var(--g-gold-lit);letter-spacing:.02em;text-shadow:.04em .05em 0 var(--g-ember),.08em .1em 0 var(--g-ink)}
-.arena-game-logo i{display:block;margin-top:10px;font:400 min(6vw,28px)/1 "Jersey 15",system-ui,sans-serif;font-style:normal;color:var(--g-teal);letter-spacing:.2em;text-shadow:2px 2px 0 var(--g-ink)}
+.arena-game-logo i{display:block;margin-top:10px;font:400 min(6vw,28px)/1 "Jersey 15",system-ui,sans-serif;font-style:normal;color:var(--g-gold);letter-spacing:.2em;text-shadow:2px 2px 0 var(--g-ink)}
 .arena-game-menu{margin-top:auto;margin-bottom:6vh;display:grid;gap:12px;width:min(74vw,340px)}
 .arena-game-version{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));font-size:16px;color:#ffffff88}
-.arena-game-btn{display:block;width:100%;min-height:48px;padding:8px 10px 6px;border:3px solid var(--g-ink);border-radius:0;background:linear-gradient(180deg,#3d3850,#2f2b3d);color:#efe6d2;font:400 26px/1 "Jersey 15",system-ui,sans-serif;letter-spacing:.04em;box-shadow:inset 0 2px 0 #ffffff18,0 4px 0 var(--g-ink);cursor:pointer;touch-action:manipulation}
+.arena-game-btn{display:block;width:100%;min-height:48px;padding:8px 10px 6px;border:3px solid var(--g-ink);border-radius:0;background:#2f2b3d;color:#efe6d2;font:400 26px/1 "Jersey 15",system-ui,sans-serif;letter-spacing:.04em;box-shadow:inset 0 2px 0 #ffffff18,0 4px 0 var(--g-ink);cursor:pointer;touch-action:manipulation}
 .arena-game-btn:active{transform:translateY(3px);box-shadow:inset 0 2px 0 #ffffff18,0 1px 0 var(--g-ink)}
 .arena-game-btn:focus-visible,.arena-game-seg button:focus-visible{outline:3px solid var(--g-gold-lit);outline-offset:2px}
-.arena-game-btn.is-go{background:linear-gradient(180deg,#ff9a6a,#e2603a 55%,#a83a22);color:#fff;font-size:34px;-webkit-text-stroke:1px var(--g-ink);paint-order:stroke fill}
+.arena-game-btn.is-go{background:var(--g-ember);color:#fff4d6;font-size:34px;-webkit-text-stroke:1px var(--g-ink);paint-order:stroke fill}
 .arena-game-btn.is-quiet{background:#1f1c29;color:#cfc5ad}
-.arena-game-sheet{display:grid;gap:12px;width:min(92vw,380px);max-height:calc(100dvh - 32px);overflow-y:auto;padding:16px;background:linear-gradient(180deg,#24212f,#16141e);border:3px solid var(--g-ink);outline:2px solid var(--g-gold);box-shadow:0 8px 0 var(--g-ink)}
+.arena-game-sheet{display:grid;gap:12px;width:min(92vw,380px);max-height:calc(100dvh - 32px);overflow-y:auto;padding:16px;background:#1d1a27;border:3px solid var(--g-ink);outline:2px solid var(--g-gold);box-shadow:0 8px 0 var(--g-ink)}
 .arena-game-sheet h2{margin:0 0 4px;text-align:center;font:400 40px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-gold-lit);letter-spacing:.06em;text-shadow:2px 2px 0 var(--g-ink)}
 .arena-game-row{display:grid;grid-template-columns:96px 1fr;align-items:center;gap:10px;font-size:22px}
 .arena-game-row input[type=range]{width:100%;accent-color:var(--g-gold);min-height:32px}
@@ -656,14 +698,30 @@ html.arena-mobile-game.arena-mobile-offline #arenaMobileFloating :is(#arenaMobil
 .arena-game-seg button{flex:1;min-height:40px;border:2px solid var(--g-ink);background:#2f2b3d;color:#cfc5ad;font:400 19px/1 "Jersey 15",system-ui,sans-serif;cursor:pointer}
 .arena-game-seg button[aria-pressed="true"]{background:var(--g-gold);color:#1a1206}
 .arena-game-streamer{display:flex;gap:10px;align-items:flex-start;padding:10px;border:2px dashed #4a4358;cursor:pointer}
-.arena-game-streamer input{width:24px;height:24px;margin-top:2px;accent-color:var(--g-teal);flex:none}
-.arena-game-streamer b{display:block;font-size:22px;font-weight:400;color:var(--g-teal)}
+.arena-game-streamer input{width:24px;height:24px;margin-top:2px;accent-color:var(--g-gold);flex:none}
+.arena-game-streamer b{display:block;font-size:22px;font-weight:400;color:var(--g-gold-lit)}
 .arena-game-streamer small{display:block;font:13px/1.35 system-ui,sans-serif;color:#b3a991}
 #arenaPortableSetup .arena-portable-skins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
-#arenaPortableSetup .arena-portable-skins button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;padding:4px 2px;border:2px solid #4a4358;border-radius:8px;background:#1a1823;color:#efe6d2;cursor:pointer}
+#arenaPortableSetup .arena-portable-skins button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;padding:4px 2px;border:2px solid #4a4358;border-radius:0;background:#1a1823;color:#efe6d2;cursor:pointer}
 #arenaPortableSetup .arena-portable-skins button.is-selected{border-color:#e8b04a;background:#2f2b3d}
 #arenaPortableSetup .arena-portable-skins canvas{width:48px;height:48px;image-rendering:pixelated}
 #arenaPortableSetup .arena-portable-skins b{font:400 15px/1 "Jersey 15",system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.arena-game-cards{display:grid;gap:6px}
+.arena-game-card{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;padding:6px;border:2px solid var(--g-ink);background:#2f2b3d;color:#efe6d2;text-align:left;cursor:pointer;box-shadow:0 3px 0 var(--g-ink)}
+.arena-game-card[aria-pressed="true"]{outline:2px solid var(--g-gold);background:#3d3850}
+.arena-game-card canvas{width:56px;height:56px;image-rendering:pixelated;background:#16141e}
+.arena-game-card b{display:block;font:400 24px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-gold-lit)}
+.arena-game-card i{display:block;font:400 17px/1.1 "Jersey 15",system-ui,sans-serif;font-style:normal;color:var(--g-ember)}
+.arena-game-card small{display:block;font:12px/1.3 Inter,system-ui,sans-serif;color:#b3a991}
+#arenaGameResult h2{font-size:52px}
+#arenaGameResult[data-outcome="win"] h2{color:var(--g-gold-lit);text-shadow:3px 3px 0 var(--g-ember)}
+#arenaGameResultLine{margin:0;text-align:center;font:14px/1.3 Inter,system-ui,sans-serif;color:#b3a991}
+.arena-game-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.arena-game-stats div{padding:6px 4px 4px;border:2px solid var(--g-ink);background:#16141e;text-align:center}
+.arena-game-stats b{display:block;font:400 30px/1 "Jersey 15",system-ui,sans-serif;color:#efe6d2}
+.arena-game-stats small{font:400 15px/1 "Jersey 15",system-ui,sans-serif;color:#b3a991;letter-spacing:.1em}
+@media (orientation:landscape) and (max-height:559px){#arenaGameTitle:not([hidden]){flex-direction:row;justify-content:flex-end;align-items:center;gap:4vw}.arena-game-logo{margin:0 auto 0 4vw}.arena-game-logo b{font-size:min(17vh,96px)}.arena-game-menu{margin:0 4vw 0 0;width:min(40vw,320px);gap:8px}.arena-game-btn{min-height:42px;font-size:22px}.arena-game-btn.is-go{font-size:28px}}
+html.arena-mobile-game.arena-mobile-offline body :is(#victoryOverlay16,#victoryOverlay9,.arena-hud-community),html.arena-mobile-game #arenaPortableSetup .arena-portable-class code{display:none!important}
 html.arena-game-sheet-open #touchControlDock,html.arena-game-sheet-open #arenaMobileActionLayer{visibility:hidden!important}
 html.arena-mobile-game.arena-mobile-offline body :is(#arenaLiveTicker16,#arenaLiveTicker9,#arenaHypeBar16,#arenaHypeBar9,#arenaTopStats,#arenaRail,#arenaViewBar,#arenaDockLeft,#arenaDockRight,#arenaDockBottom,#arenaDockFloat,#arenaLeftResizer,#arenaRightResizer,#arenaStreamLeftColumn,#arenaDualOperatorDock,#audienceSimulatorPanel,#arenaTopBarInner>.hidden.md\\:flex){display:none!important}
 html.arena-mobile-game.arena-mobile-offline body>main#arenaWorkspace{grid-template-columns:0 minmax(0,1fr) 0!important;column-gap:0!important}
@@ -697,15 +755,25 @@ function arenaGameInstall(){
         +'<label class="arena-game-row"><span>Idioma</span><select id="arenaGameLanguage">'+lang.map(code=>'<option value="'+code+'">'+escapeHTML((typeof LANGUAGE_LABELS==='object'&&LANGUAGE_LABELS[code])||code)+'</option>').join('')+'</select></label>'
         +'<label class="arena-game-streamer"><input type="checkbox" id="arenaGameStreamer"><span><b>Modo espectador</b><small>Para aprender a jugar como espectador: comandos y chat simulados, como en un LIVE, sin transmitir nada.</small></span></label>'
         +'<button type="button" id="arenaGameOptionsClose" class="arena-game-btn is-go">Listo</button></div>';
+    const roster=document.createElement('section');roster.id='arenaGameRoster';roster.hidden=true;roster.setAttribute('role','dialog');roster.setAttribute('aria-modal','true');roster.setAttribute('aria-labelledby','arenaGameRosterTitle');roster.setAttribute('data-no-translate','');
+    roster.innerHTML='<div class="arena-game-sheet"><h2 id="arenaGameRosterTitle">Luchadores</h2><div class="arena-game-cards">'+Object.keys(CLASS_COMMANDS).map(key=>'<button type="button" class="arena-game-card" data-game-class="'+key+'" aria-pressed="false"><canvas width="96" height="96" aria-hidden="true"></canvas><span><b>'+escapeHTML(localizedClassName(key))+'</b><i>'+ARENA_GAME_POWER_TEXT[key][0]+'</i><small>'+ARENA_GAME_POWER_TEXT[key][1]+'</small></span></button>').join('')+'</div><button type="button" id="arenaGameRosterClose" class="arena-game-btn is-go">Listo</button></div>';
+    const result=document.createElement('section');result.id='arenaGameResult';result.hidden=true;result.setAttribute('role','dialog');result.setAttribute('aria-labelledby','arenaGameResultTitle');result.setAttribute('data-no-translate','');
+    result.innerHTML='<div class="arena-game-sheet"><h2 id="arenaGameResultTitle"></h2><p id="arenaGameResultLine"></p><div class="arena-game-stats"><div><b id="arenaGameResultPlace"></b><small>PUESTO</small></div><div><b id="arenaGameResultKills"></b><small>K.O.</small></div><div><b id="arenaGameResultDamage"></b><small>DAÑO</small></div></div><button type="button" id="arenaGameResultRematch" class="arena-game-btn is-go">Revancha</button><button type="button" id="arenaGameResultChange" class="arena-game-btn">Cambiar luchador</button><button type="button" id="arenaGameResultExit" class="arena-game-btn is-quiet">Salir al inicio</button></div>';
     const spectating=document.createElement('div');spectating.id='arenaGameSpectating';spectating.setAttribute('role','status');spectating.setAttribute('data-no-translate','');spectating.textContent='ESPECTANDO';
-    document.body.append(title,pause,options,spectating);
+    document.body.append(title,pause,options,roster,result,spectating);
     document.body.classList.toggle('touch-device',('ontouchstart' in window)||(navigator.maxTouchPoints||0)>0||matchMedia('(pointer: coarse)').matches);
     const play=()=>{arenaGameShowTitle(false);if(!arenaPortableSetupOpen)arenaPortableOpen();};
     document.getElementById('arenaGamePlay').onclick=play;
-    document.getElementById('arenaGameFighters').onclick=()=>{play();document.querySelector('#arenaPortableSetup [data-portable-class].is-selected')?.focus({preventScroll:true});};
+    document.getElementById('arenaGameFighters').onclick=()=>arenaGameShowRoster(true);
+    roster.querySelectorAll('[data-game-class]').forEach(card=>card.onclick=()=>arenaGameSetClass(card.dataset.gameClass));
+    document.getElementById('arenaGameRosterClose').onclick=()=>arenaGameShowRoster(false);
+    const rematch=()=>{arenaGameShowPause(false);arenaGameShowResult(null);const p=arenaPortableProfile;arenaPortableStart({count:p.count,classKey:p.classKey,mode:ARENA_MOBILE_MODES.PLAYER,touchMode:p.touchMode});};
+    document.getElementById('arenaGameResultRematch').onclick=rematch;
+    document.getElementById('arenaGameResultChange').onclick=()=>{arenaGameShowResult(null);arenaGameLastResult=null;arenaPortableOpen();};
+    document.getElementById('arenaGameResultExit').onclick=()=>{arenaGameShowResult(null);arenaGameMatchStarted=false;arenaPortableOpen();arenaGameShowTitle(true);};
     document.getElementById('arenaGameOptionsBtn').onclick=()=>arenaGameShowOptions(true);
     document.getElementById('arenaGameResume').onclick=arenaGameLeavePause;
-    document.getElementById('arenaGameRematch').onclick=()=>{arenaGameShowPause(false);const p=arenaPortableProfile;arenaPortableStart({count:p.count,classKey:p.classKey,mode:ARENA_MOBILE_MODES.PLAYER,touchMode:p.touchMode});};
+    document.getElementById('arenaGameRematch').onclick=rematch;
     document.getElementById('arenaGameChange').onclick=()=>{arenaGameLeavePause();arenaPortableOpen();};
     document.getElementById('arenaGamePauseOptions').onclick=()=>arenaGameShowOptions(true);
     document.getElementById('arenaGameExit').onclick=()=>{arenaGameLeavePause();arenaGameMatchStarted=false;arenaPortableOpen();arenaGameShowTitle(true);};
@@ -722,9 +790,9 @@ function arenaGameInstall(){
     options.querySelectorAll('[data-game-resolution]').forEach(b=>b.onclick=()=>{arenaPortableResolution(b.dataset.gameResolution);const s=document.getElementById('arenaPortableResolution');if(s)s.value=b.dataset.gameResolution;arenaGameSyncOptions();});
     document.getElementById('arenaGameLanguage').onchange=event=>{if(typeof setLanguage==='function')setLanguage(event.target.value);arenaGameSyncOptions();};
     document.getElementById('arenaGameStreamer').onchange=event=>arenaPortableSetStreamerTools(event.target.checked);
-    for(const sheet of [pause,options])sheet.addEventListener('keydown',event=>{
+    for(const sheet of [pause,options,roster])sheet.addEventListener('keydown',event=>{
         if(event.key!=='Escape')return;event.preventDefault();
-        if(sheet===options)arenaGameShowOptions(false);else arenaGameLeavePause();
+        if(sheet===options)arenaGameShowOptions(false);else if(sheet===roster)arenaGameShowRoster(false);else arenaGameLeavePause();
     });
     // The setup shows the 4 looks of the chosen class.
     const setup=document.getElementById('arenaPortableSetup');

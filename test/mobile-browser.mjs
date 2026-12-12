@@ -32,6 +32,17 @@ try{
         for(const id of ['arenaGamePlay','arenaGameFighters','arenaGameOptionsBtn'])assert.equal(await page.locator('#'+id).isVisible(),true,id);
         for(const id of ['arenaMobileModeShortcut','arenaMobileTestsShortcut','arenaMobileMatchShortcut','arenaMobileProtaShortcut','arenaMobileMoreBtn'])assert.equal(await page.locator('#'+id).isVisible(),false,id);
         assert.equal(await page.evaluate(()=>{const c=document.getElementById('arenaGameTitleArt');return c.width>100&&c.height>100;}),true);
+        const firstClass=await page.evaluate(()=>ArenaPortable.getProfile().classKey);
+        await page.locator('#arenaGameFighters').tap();
+        assert.equal(await page.locator('#arenaGameRoster').isVisible(),true);
+        assert.equal(await page.locator('#arenaGameRoster [data-game-class]').count(),5);
+        await page.locator('#arenaGameRoster [data-game-class="ninja"]').tap();
+        assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().classKey),'ninja');
+        assert.equal(await page.locator('#arenaGameRoster [data-game-class="ninja"]').getAttribute('aria-pressed'),'true');
+        await page.locator('#arenaGameRoster [data-game-class="'+firstClass+'"]').tap();
+        await page.locator('#arenaGameRosterClose').tap();
+        assert.equal(await page.locator('#arenaGameRoster').isVisible(),false);
+        assert.equal(await page.locator('#arenaGameTitle').isVisible(),true);
         await page.locator('#arenaGamePlay').tap();
         assert.equal(await page.locator('#arenaGameTitle').isVisible(),false);
         assert.equal(await page.locator('#arenaPortableSetup').isVisible(),true);
@@ -874,6 +885,17 @@ try{
         await fallback.locator('#arenaGameExit').tap();
         assert.equal(await fallback.locator('#arenaGameTitle').isVisible(),true);
         assert.equal(await fallback.locator('#arenaPortableSetup').isHidden(),false);
+    });
+    await check('v0.61 a finished match shows the game result instead of the LIVE victory screen',async()=>{
+        await fallback.locator('#arenaGamePlay').tap();
+        await fallback.locator('#arenaPortableStart').tap();await fallback.waitForTimeout(150);
+        await fallback.evaluate(()=>triggerVictoryScreen(fighters.find(f=>f.isStreamer)));
+        assert.equal(await fallback.locator('#arenaGameResult').isVisible(),true);
+        assert.equal(await fallback.locator('#arenaGameResultTitle').innerText(),'¡GANASTE!');
+        for(const id of ['victoryOverlay9','victoryOverlay16'])assert.equal(await fallback.locator('#'+id).isVisible(),false,id);
+        await fallback.locator('#arenaGameResultRematch').tap();await fallback.waitForTimeout(150);
+        assert.equal(await fallback.locator('#arenaGameResult').isVisible(),false);
+        assert.equal(await fallback.evaluate(()=>ArenaLive.getState().phase),'COMBAT');
     });
     await denied.close();assert.deepEqual(errors,[]);
     if(output)await writeFile(join(output,'mobile-validation.json'),JSON.stringify({build,checks,samples,network,errors,environment:'Chromium software rendering; touch and phone viewport emulation, not a physical phone or GPU'},null,2));

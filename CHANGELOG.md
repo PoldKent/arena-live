@@ -1,3 +1,15 @@
+## v0.61.0 — Menús, Modo espectador y capturas en pixel (2026-12-12)
+
+El menú del celular, el Modo espectador, la cabina y lo que se ve en las capturas de OBS pasan a la misma estética de pixel: colores planos de piedra, oro y fuego, esquinas cuadradas y sombras duras, sin degradados ni brillos. Las medidas, la calibración de OBS y los controles no cambian.
+
+- **Fin de partida en el juego:** al terminar una partida en el celular aparece una pantalla de resultado con tu puesto, K.O. y daño, y los botones Revancha, Cambiar luchador y Salir al inicio. Ya no aparece la pantalla de victoria del LIVE ni vuelve sola al lobby.
+- **Luchadores:** el botón Luchadores de la pantalla de inicio abre las cinco clases con su retrato, su especial y qué hace; la que eliges queda para Jugar y Revancha.
+- **Menús del juego:** botones, Pausa y Opciones con colores planos; en el celular acostado el logo va a la izquierda y el menú a la derecha.
+- **Nueva partida:** tarjetas de clase, cantidad de peleadores y botón Iniciar con colores planos, esquinas cuadradas y contorno; en el modo de juego se ocultan los comandos de chat de cada clase.
+- **Modo espectador:** barra de poderes, panel de pruebas, menú rápido, avisos y botones en la paleta del juego, con esquinas cuadradas; cada poder tiene una franja con su color.
+- **Capturas OBS:** el ticker de avisos, la barra de TAP, las votaciones, la guía y las tarjetas de lobby y victoria son planos y cuadrados; el confeti cae en cuadritos con la paleta del juego.
+- **Escenario:** el marcador del lobby, los aros de equipo y el foco sobre un jugador se dibujan con bloques de pixel; los equipos usan rojo fuego y azul acero.
+
 ## v0.60.0 — Golpes y especiales en pixel, y el celular como juego (2026-12-12)
 
 Los golpes y los especiales que quedaban con curvas lisas y neón ahora usan bloques de pixel con la paleta de piedra, oro y fuego. El modo móvil queda como un juego limpio; todo lo del LIVE sigue en el Modo espectador. El escritorio, el Modo OBS y las vistas para TikTok funcionan igual.

@@ -3050,9 +3050,10 @@
                 document.getElementById('victoryRunnersUp'+sfx).innerHTML=runnersMarkup;
                 document.getElementById('victoryCountdownText'+sfx).textContent=countdownsEnabled?`${victoryCountdown}s`:'∞';
             }
-            confetti=[];const colors=['#00f3ff','#ffbe0b','#ff007f','#4ade80','#a855f7'];
+            confetti=[];const colors=['#f5b83d','#d9482b','#5fd8c4','#86c06a','#fff4d6'];
             for(let i=0;i<85;i++)confetti.push({x:arenaVisualRandom()*WORLD_W,y:arenaVisualRandom()*WORLD_H-WORLD_H,vy:1.8+arenaVisualRandom()*2.5,vx:(arenaVisualRandom()-.5)*1.6,size:5+arenaVisualRandom()*5,color:colors[Math.floor(arenaVisualRandom()*colors.length)],angle:arenaVisualRandom()*Math.PI*2,spin:(arenaVisualRandom()-.5)*.15});
             updatePhaseUI();
+            if(typeof arenaGameOnResult==='function')arenaGameOnResult(arenaRoundResult);
         }
 
         function updatePhaseUI() {
@@ -4849,13 +4850,11 @@
                 targetCtx.save();
                 targetCtx.setTransform(targetCtx.canvas.width / viewW, 0, 0, targetCtx.canvas.height / viewH, 0, 0);
                 confetti.forEach(c => {
-                    targetCtx.save();
                     // Celebration covers each whole capture independently of its world camera.
-                    targetCtx.translate(c.x / WORLD_W * viewW, c.y / WORLD_H * viewH);
-                    targetCtx.rotate(c.angle);
+                    // v0.61: square pixel pieces that flip by narrowing, never rotated.
+                    const w = Math.max(2, Math.round(c.size * Math.abs(Math.cos(c.angle)))), h = Math.round(c.size * 0.6);
                     targetCtx.fillStyle = c.color;
-                    targetCtx.fillRect(-c.size / 2, -c.size / 2, c.size, c.size * 0.6);
-                    targetCtx.restore();
+                    targetCtx.fillRect(Math.round(c.x / WORLD_W * viewW - w / 2), Math.round(c.y / WORLD_H * viewH - h / 2), w, h);
                 });
                 targetCtx.restore();
             }
@@ -5079,12 +5078,10 @@
             if (gameState === 'LOBBY') {
                 targetCtx.save();
                 targetCtx.fillStyle = f.color + '28';
-                targetCtx.strokeStyle = f.color;
-                targetCtx.lineWidth = 2;
                 targetCtx.beginPath();
                 targetCtx.ellipse(f.x, f.y + r * 0.9, r * 1.35, r * 0.42, 0, 0, Math.PI * 2);
                 targetCtx.fill();
-                targetCtx.stroke();
+                ArenaRender.pixelArc(targetCtx, f.x, f.y + r * 0.9, r * 1.35, r * 0.42, 0, Math.PI * 2, 3, f.color, fighters.length > 64 ? null : '#0b0a14');
                 targetCtx.restore();
             } else if (f.fallDrop <= 0 && (activeMode !== 'iso' || !getIsometricArenaPosition(f).outside)) {
                 // A fighter falling off the isometric floor no longer casts a floor shadow.
@@ -6785,7 +6782,7 @@
                 });
                 for(const sfx of ['16','9']) document.getElementById('victoryCountdownText'+sfx).textContent = countdownsEnabled ? `${victoryCountdown}s` : '∞';
                 syncArenaGuidePhase();
-                if (countdownsEnabled && victoryCountdown <= 0) {
+                if (countdownsEnabled && victoryCountdown <= 0 && !(typeof arenaGameMode==='function'&&arenaGameMode())) {
                     openLobby(false);
                 }
             }
@@ -7101,7 +7098,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.60';
+        const ARENA_RELEASE_VERSION = '0.61';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -8320,18 +8317,18 @@
                 if(++drawn>8)break;
                 const alpha=Math.min(1,left/24),pulse=.5+.5*Math.sin(animationTime/110);
                 targetCtx.save();
-                targetCtx.globalAlpha=alpha;targetCtx.strokeStyle='#ffd23f';
-                targetCtx.lineWidth=3/camZoom;targetCtx.beginPath();
-                targetCtx.ellipse(x,y+f.radius*.85,f.radius*(1.45+.25*pulse),f.radius*(.5+.1*pulse),0,0,Math.PI*2);targetCtx.stroke();
-                targetCtx.globalAlpha=alpha*.65;targetCtx.lineWidth=2/camZoom;targetCtx.beginPath();
-                targetCtx.arc(x,y,f.radius*(1.3+.2*pulse),0,Math.PI*2);targetCtx.stroke();
+                const step=Math.round(pulse*3)/3,unit=Math.max(2,3/camZoom);
+                targetCtx.globalAlpha=alpha;
+                ArenaRender.pixelArc(targetCtx,x,y+f.radius*.85,f.radius*(1.45+.25*step),f.radius*(.5+.1*step),0,Math.PI*2,unit,'#f5b83d','#0b0a14');
+                targetCtx.globalAlpha=alpha*.65;
+                ArenaRender.pixelArc(targetCtx,x,y,f.radius*(1.3+.2*step),f.radius*(1.3+.2*step),0,Math.PI*2,unit,'#fff4d6',null,1);
                 const name=getFighterDisplayName(f,true);
-                targetCtx.globalAlpha=alpha;targetCtx.font=`900 ${fontPx}px Inter, sans-serif`;
+                targetCtx.globalAlpha=alpha;targetCtx.font=`400 ${fontPx*1.3}px "Jersey 15", Inter, sans-serif`;
                 targetCtx.textAlign='center';targetCtx.textBaseline='alphabetic';
                 const w=targetCtx.measureText(name).width+fontPx*.9,h=fontPx*1.35,top=y-f.radius-fontPx*3;
-                targetCtx.fillStyle='rgba(14,8,32,.92)';targetCtx.beginPath();targetCtx.roundRect(x-w/2,top,w,h,h*.3);targetCtx.fill();
-                targetCtx.lineWidth=2/camZoom;targetCtx.strokeStyle='#ffd23f';targetCtx.stroke();
-                targetCtx.fillStyle='#ffe066';targetCtx.fillText(name,x,top+h*.76);
+                const b=2/camZoom;targetCtx.fillStyle='#0b0a14';targetCtx.fillRect(x-w/2-b,top-b,w+b*2,h+b*3);
+                targetCtx.fillStyle='#f5b83d';targetCtx.fillRect(x-w/2,top,w,h);targetCtx.fillStyle='#1d1a27';targetCtx.fillRect(x-w/2+b,top+b,w-b*2,h-b*2);
+                targetCtx.fillStyle='#ffd98a';targetCtx.fillText(name,x,top+h*.76);
                 targetCtx.restore();
             }
         }
@@ -8934,7 +8931,7 @@
         }
 
         // --- Sides: scoring only (combat stays free-for-all). Real viewers keep their side all night. ---
-        const ARENA_TEAM_STYLE=Object.freeze({red:{icon:'🔴',color:'#ff4d6d'},blue:{icon:'🔵',color:'#3da5ff'}});
+        const ARENA_TEAM_STYLE=Object.freeze({red:{icon:'🔴',color:'#d9482b'},blue:{icon:'🔵',color:'#4f86c6'}});
         const ARENA_TEAM_PATTERN=/^(?:!(rojo|red|rouge|rot|vermelho|rosso|红|赤|azul|blue|bleu|blau|blu|蓝|青)|(r|a))\s*$/i;
         const ARENA_RED_WORDS=new Set(['rojo','red','rouge','rot','vermelho','rosso','红','赤','r']);
         function ensureArenaTeam(f){
@@ -8977,16 +8974,13 @@
         }
         function drawArenaTeamRings(targetCtx,bounds,camZoom,visibleFighters){
             if(!arenaEngage.teams||gameState!=='COMBAT')return;
-            targetCtx.save();targetCtx.lineWidth=2.5/camZoom;targetCtx.globalAlpha=.85;
-            for(const team of ['red','blue']){
-                targetCtx.strokeStyle=ARENA_TEAM_STYLE[team].color;targetCtx.beginPath();
-                for(const f of visibleFighters){
-                    if(f.eliminated||ensureArenaTeam(f)!==team)continue;
-                    const x=f.x,y=f.y+(f.fallDrop||0)+f.radius*.9;
-                    if(!ArenaRender.intersects(bounds,x,y,80))continue;
-                    targetCtx.moveTo(x+f.radius*1.15,y);targetCtx.ellipse(x,y,f.radius*1.15,f.radius*.38,0,0,Math.PI*2);
-                }
-                targetCtx.stroke();
+            // v0.61: team rings are dashed pixel rings, no ink outline so 128 fighters stay cheap.
+            targetCtx.save();targetCtx.globalAlpha=.9;const unit=Math.max(2,3/camZoom);
+            for(const f of visibleFighters){
+                if(f.eliminated)continue;
+                const x=f.x,y=f.y+(f.fallDrop||0)+f.radius*.9;
+                if(!ArenaRender.intersects(bounds,x,y,80))continue;
+                ArenaRender.pixelArc(targetCtx,x,y,f.radius*1.15,f.radius*.38,0,Math.PI*2,unit,ARENA_TEAM_STYLE[ensureArenaTeam(f)].color,null,1);
             }
             targetCtx.restore();
         }
@@ -9260,7 +9254,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.60.0',
+            version: '0.61.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

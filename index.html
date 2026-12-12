@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v0.60 — TikTok LIVE</title>
+    <title>Arena Live v0.61 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=0.60">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=0.61">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
@@ -431,7 +431,7 @@
 #viewport16x9 .arena-audience-guide,#viewport9x16 .arena-audience-guide{
  position:relative;inset:auto;bottom:auto;z-index:12;flex:none;pointer-events:none;width:100%;
  margin:0 0 5px;padding:7px 10px 9px;border:0;border-bottom:1px solid #37667d;border-radius:0;
- background:linear-gradient(180deg,rgba(4,14,28,.98),rgba(5,18,32,.93));box-shadow:0 5px 18px #0003;
+ background:rgba(22,20,30,.97);box-shadow:0 4px 0 #0d0b12;
  color:#f1fdff;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:Inter,system-ui,sans-serif;
 }
 #viewport16x9 .arena-guide-call,#viewport9x16 .arena-guide-call{
@@ -469,7 +469,7 @@
 .arena-onboarding-card{display:flex;flex-direction:column;align-items:center;
  gap:clamp(min(5px,0.68cqw),.85cqw,12px);width:100%;max-width:100%;min-width:0;
  padding:clamp(min(15px,2.03cqw),2cqw,29px);border:2px solid #3cc1c7a8;border-radius:18px;
- background:linear-gradient(145deg,rgba(6,23,39,.985),rgba(3,12,27,.985));
+ background:rgba(29,26,39,.985);
  box-shadow:0 14px 42px #000b,0 0 27px #22d3ee19;
  text-align:center;color:white;font:650 clamp(min(13px,1.76cqw),1.8cqw,25px)/1.35 Inter,system-ui,sans-serif
 }
@@ -507,7 +507,7 @@
  justify-content:center!important;align-items:center!important;aspect-ratio:9 / var(--arena-vertical-frame-height,21)!important;
  overflow:hidden!important;border:0!important;border-radius:6px!important;
  box-sizing:border-box!important;
- background:linear-gradient(#102539 0%,#050c18 19%,#050c18 81%,#102539 100%)!important
+ background:#0b0a10!important
 }
 #broadcastStageSection:fullscreen #card-9x16.arena-stream-921 #viewport9x16{
  margin:auto 0!important;flex:none!important;aspect-ratio:9/16!important;max-width:100%!important
@@ -521,7 +521,7 @@
 @media(max-width:767px) and (orientation:portrait){
  #card-9x16.arena-phone-fit{position:relative;align-self:center;flex:none!important;
  overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center;
- background:linear-gradient(#071524,#030914 16%,#030914 84%,#071524);
+ background:#0b0a10;
  border:1px solid #bd6d9b44;border-radius:12px;box-shadow:0 7px 24px #0008}
  #card-9x16.arena-phone-fit #viewport9x16{margin:auto 0!important;flex:none!important}
 }
@@ -529,7 +529,7 @@
 /* Broadcast HUD: real 16:9 life bars, readable from a streaming preview. */
 #viewport16x9 #hud1v1Bars16{width:86%!important;max-width:1480px!important;padding:12px 20px!important;
  margin-inline:auto!important;border:2px solid var(--arcade-gold)!important;border-radius:10px!important;
- background:linear-gradient(180deg,rgba(11,10,20,.95),rgba(36,14,40,.92))!important;box-shadow:0 0 0 2px var(--arcade-ink),0 5px 0 var(--arcade-ink);}
+ background:rgba(29,26,39,.96)!important;box-shadow:0 0 0 2px var(--arcade-ink),0 5px 0 var(--arcade-ink);}
 #viewport16x9 #hud1v1Bars16 .grid-cols-11{gap:clamp(min(12px,1.62cqw),1.4cqw,24px)!important;}
 #viewport16x9 #hud1v1Bars16 div:has(> #p1Bar1v1_16),
 #viewport16x9 #hud1v1Bars16 div:has(> #p2Bar1v1_16){
@@ -580,7 +580,7 @@
 .arena-victory-card{display:flex;flex-direction:column;align-items:center;gap:9px;width:100%;min-width:0;
  padding:clamp(min(16px,2.16cqw),2.1cqw,31px);box-sizing:border-box;text-align:center;color:white;
  border:2px solid rgba(251,191,36,.85);border-radius:20px;
- background:linear-gradient(155deg,rgba(13,26,42,.98),rgba(5,12,27,.985));
+ background:rgba(52,34,26,.98);
  box-shadow:0 15px 60px #000c,0 0 34px #ffbe0b33;font-family:Inter,system-ui,sans-serif;}
 .arena-victory-kicker{margin:0;color:#ffc86e;font-size:clamp(min(11px,1.49cqw),1.15cqw,18px);
  line-height:1.3;letter-spacing:.1em;font-weight:900;}
@@ -1235,7 +1235,7 @@ html:not(.arena-mobile-offline) #broadcastStageSection:not(:fullscreen) #card-16
 /* v0.45 arcade HUD: styles only, inside the two captures. Boxes OBS crops do not move. */
 :root{--arcade-ink:#0d0b12;--arcade-gold:#e8b04a;--arcade-pink:#e2603a;--arcade-cyan:#5fd8c4;--arcade-head:"Jersey 15",Impact,"Arial Black",sans-serif}
 #viewport16x9 .arena-audience-guide,#viewport9x16 .arena-audience-guide{
- background:linear-gradient(180deg,rgba(11,10,20,.97),rgba(30,16,52,.94));border-bottom:3px solid var(--arcade-ink);box-shadow:0 3px 0 var(--arcade-gold),0 8px 18px #0006}
+ background:rgba(29,26,39,.97);border-bottom:3px solid var(--arcade-ink);box-shadow:0 3px 0 var(--arcade-gold),0 8px 0 #0006}
 #viewport16x9 .arena-guide-call,#viewport9x16 .arena-guide-call{
  font-family:var(--arcade-head);font-weight:400;letter-spacing:.04em;color:#fff;
  -webkit-text-stroke:.06em var(--arcade-ink);paint-order:stroke fill;text-shadow:.07em .07em 0 var(--arcade-ink)}
@@ -1244,19 +1244,19 @@ html:not(.arena-mobile-offline) #broadcastStageSection:not(:fullscreen) #card-16
 #viewport16x9 .hud-glass,#viewport9x16 .hud-glass{background:rgba(11,10,20,.9)!important;border:2px solid var(--arcade-ink)!important;box-shadow:0 0 0 1px #ffffff1f,0 3px 0 var(--arcade-ink)}
 #viewport16x9 [id^="hudModeTitle"],#viewport9x16 [id^="hudModeTitle"]{font-family:var(--arcade-head)!important;font-weight:400!important;font-size:1.15em!important;letter-spacing:.06em!important;color:var(--arcade-gold)!important}
 /* Fighting-game health bars for duels (sizes live in the broadcast HUD rules above). */
-[id^="p1Bar1v1_"],[id^="p2Bar1v1_"]{border-radius:0!important;background:linear-gradient(180deg,#fff3a3 0,#e8b04a 45%,#f59e0b 100%)!important;box-shadow:inset 0 -3px 0 #0003}
-#hud1v1Bars9{border:2px solid var(--arcade-gold)!important;background:linear-gradient(180deg,rgba(11,10,20,.95),rgba(36,14,40,.92))!important}
+[id^="p1Bar1v1_"],[id^="p2Bar1v1_"]{border-radius:0!important;background:#e8b04a!important;box-shadow:inset 0 -3px 0 #0003}
+#hud1v1Bars9{border:2px solid var(--arcade-gold)!important;background:rgba(29,26,39,.96)!important}
 #viewport16x9 .font-display,#viewport9x16 .font-display{font-family:"Jersey 15",Impact,"Arial Black",sans-serif!important;font-weight:400!important;letter-spacing:.05em}
 /* K.O. feed as arcade call-outs. */
 [id^="killFeed"]>div{background:var(--arcade-ink)!important;border:2px solid var(--arcade-pink)!important;border-radius:4px!important;transform:skewX(-8deg);font-weight:800!important;color:#fff!important}
 /* Lobby and victory cards. */
 .arena-onboarding-card{border:3px solid var(--arcade-ink);border-radius:14px;outline:2px solid var(--arcade-cyan);outline-offset:-6px;
- background:linear-gradient(160deg,rgba(29,17,71,.97),rgba(11,10,20,.97));box-shadow:0 7px 0 var(--arcade-ink),0 16px 40px #000a}
+ background:rgba(29,26,39,.97);box-shadow:0 7px 0 var(--arcade-ink)}
 .arena-onboarding-card h2{font-family:var(--arcade-head);font-weight:400;font-size:1.65em;letter-spacing:.05em;color:#fff;-webkit-text-stroke:.05em var(--arcade-ink);paint-order:stroke fill;text-shadow:.06em .06em 0 var(--arcade-pink)}
 .arena-onboarding-kicker{color:var(--arcade-gold)}
 .arena-onboarding-sub strong{color:var(--arcade-gold)!important}
 .arena-victory-card{border:3px solid var(--arcade-ink);border-radius:14px;outline:2px solid var(--arcade-gold);outline-offset:-6px;
- background:linear-gradient(160deg,rgba(59,26,5,.96),rgba(11,10,20,.97));box-shadow:0 7px 0 var(--arcade-ink),0 16px 50px #000c}
+ background:rgba(52,34,26,.97);box-shadow:0 7px 0 var(--arcade-ink)}
 .arena-victory-heading,.arena-victory-name{font-family:var(--arcade-head);font-weight:400;letter-spacing:.05em;-webkit-text-stroke:.05em var(--arcade-ink);paint-order:stroke fill}
 .arena-victory-heading{color:var(--arcade-gold);text-shadow:.06em .06em 0 #c2410c}
 .arena-victory-name{text-shadow:.06em .06em 0 var(--arcade-pink)}
@@ -1265,19 +1265,19 @@ html:not(.arena-mobile-offline) #broadcastStageSection:not(:fullscreen) #card-16
    border widths are untouched so the stage and both OBS captures never move. */
 :root{--arena-line:#3d3850;--arena-surface:#1a1823;--arena-muted:#aaa1cf}
 html,body{background:#0d0b12}
-body>header{background:linear-gradient(180deg,#24212f,#16141e)!important;border-color:#e8b04a55!important}
+body>header{background:#1d1a27!important;border-color:#e8b04a55!important}
 .arena-brand-meta h1{color:#e8b04a!important;letter-spacing:2px}
 #arenaHeaderActions button,.arena-work-panel button,#arenaOperatorPopover button,.arena-settings-resume{background:#2f2b3d;border-color:#4a4358!important;color:#f1ecff}
 #arenaHeaderActions button:hover,.arena-work-panel button:hover,#arenaOperatorPopover button:hover{background:#352a6a;border-color:#e8b04a!important;color:#fff3c4}
 #arenaHeaderActions button[aria-pressed="true"],#arenaHeaderActions button[aria-expanded="true"]{border-color:#e8b04a!important;background:#4a3512;color:#ffe9a8}
 #arenaHeaderActions #btnFullscreenDual{border-color:#e2603a!important;color:#ffd0e2;background:#3a1530}
 .arena-work-panel{border-color:var(--arena-line)}
-.arena-work-panel>summary{background:linear-gradient(90deg,#241c4a,#1a1536);color:#ffe9a8;box-shadow:inset 3px 0 0 #e8b04a}
+.arena-work-panel>summary{background:#2a2636;color:#ffe9a8;box-shadow:inset 3px 0 0 #e8b04a}
 .arena-work-panel>summary::before{color:#e8b04a}
 .arena-work-panel input:not([type=checkbox]):not([type=range]),.arena-work-panel select:not(.arena-panel-dock){background:#0f0c20;border-color:#3d3850}
 .arena-toolbar-separator{background:#4a4358}
 #settingsPauseModal>div{background:#16141e!important;border-color:#e8b04a99!important;box-shadow:0 0 0 3px #0d0b12,0 18px 60px #000c!important}
-#settingsPauseModal>div>div:first-child{background:linear-gradient(90deg,#2a1d5c,#1a1338)!important;border-color:#3d3850!important}
+#settingsPauseModal>div>div:first-child{background:#2f2b3d!important;border-color:#3d3850!important}
 #settingsPauseModal [data-settings-tab][aria-selected="true"]{background:#e8b04a!important;color:#1a0f00!important;border-color:#0d0b12!important}
 #arenaOperatorPopover{background:#1a1823;border-color:#4a4358}
 
@@ -1293,7 +1293,7 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0d0b12!important
    Every button keeps its 35px height so the header, the stage and the OBS crops never move. */
 @media(min-width:768px){
  html:not(.arena-mobile-offline) #arenaHeaderActions #btnFullscreenDual{width:auto!important;min-width:0!important;flex:0 0 auto!important;padding:0 14px!important;border-radius:18px!important;
-  border:2px solid #0d0b12!important;background:linear-gradient(90deg,#e2603a,#e8b04a)!important;color:#1a0718!important;box-shadow:0 0 0 1px #e8b04a88}
+  border:2px solid #0d0b12!important;background:#e8b04a!important;color:#1a0718!important;box-shadow:0 0 0 1px #e8b04a88}
  html:not(.arena-mobile-offline) #arenaHeaderActions #arenaDualFullscreenEntryLabel{font:400 17px/1 "Jersey 15",Impact,sans-serif!important;letter-spacing:.06em;white-space:nowrap}
  html:not(.arena-mobile-offline) #arenaHeaderActions #arenaDualFullscreenEntryLabel::before{content:none!important}
  html:not(.arena-mobile-offline) #arenaHeaderActions #btnFullscreenDual[aria-pressed="true"]{background:#3a1530!important;color:#ffd0e2!important}
@@ -1303,7 +1303,7 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0d0b12!important
   width:auto!important;min-width:0!important;flex:0 0 auto!important;padding:0 11px!important;border-radius:18px!important;font:700 12.5px/1 Inter,system-ui,sans-serif!important;white-space:nowrap}
  html:not(.arena-mobile-offline) #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#arenaDualTestsToggle,#arenaFullscreenMenuBtn,#arenaViewMenuBtn,#arenaDualChatToggleBtn)::before{content:none!important}
 }
-#arenaOperatorPopover .arena-obs-cta{background:linear-gradient(90deg,#e2603a,#e8b04a)!important;color:#1a0718!important;border:2px solid #0d0b12!important;font-weight:800}
+#arenaOperatorPopover .arena-obs-cta{background:#e8b04a!important;color:#1a0718!important;border:2px solid #0d0b12!important;font-weight:800}
 
 /* ===== v0.47 Cabina: rail + one panel + both previews. Desktop preparation only;
    Modo OBS (fullscreen #broadcastStageSection) and the phone keep their own layouts. ===== */
@@ -1353,7 +1353,7 @@ html.arena-cabin .arena-cabin-card{flex-direction:column;gap:8px;padding:12px;bo
 .arena-cabin-actions button:hover,.arena-cabin-link:hover{border-color:#e8b04a}
 .arena-cabin-actions button:disabled{opacity:.4;cursor:not-allowed}
 .arena-cabin-actions #arenaCabinNew{grid-column:1/-1}
-.arena-cabin-actions .arena-cabin-primary{grid-column:1/-1;min-height:48px;border:2px solid #0d0b12;background:linear-gradient(90deg,#e2603a,#e8b04a);color:#1a0718;font:400 22px/1 "Jersey 15",Impact,sans-serif;letter-spacing:.06em}
+.arena-cabin-actions .arena-cabin-primary{grid-column:1/-1;min-height:48px;border:2px solid #0d0b12;background:#e8b04a;color:#1a0718;font:400 22px/1 "Jersey 15",Impact,sans-serif;letter-spacing:.06em}
 .arena-cabin-note{margin:0;color:#8f87b8;font-size:11.5px}
 .arena-cabin-rules{display:flex;flex-wrap:wrap;gap:6px}
 .arena-cabin-rules span,.arena-cabin-scale span{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border:1px solid #3d3850;border-radius:999px;background:#16141e;color:#e3ddfb;font:700 12px Inter,system-ui,sans-serif}
@@ -1369,7 +1369,7 @@ html.arena-cabin header .hidden.md\:flex{display:none!important}
 html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaCabinTopFight,#arenaDualRematchBtn,#arenaDualLobbyBtn,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn):not([hidden]){
  display:inline-flex!important;max-width:none!important;flex:0 0 auto!important;place-items:initial!important;align-items:center!important;justify-content:center!important;gap:6px;line-height:1!important;width:auto!important;min-width:0!important;height:35px!important;padding:0 12px!important;border-radius:10px!important;font:700 12.5px/1 Inter,system-ui,sans-serif!important;white-space:nowrap}
 html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaCabinTopFight,#arenaDualRematchBtn,#arenaDualLobbyBtn,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn)::before{content:none!important}
-html.arena-toolbar-v2 #arenaHeaderActions #arenaCabinTopFight{order:-6;border:2px solid #0d0b12!important;background:linear-gradient(90deg,#e2603a,#e8b04a)!important;color:#1a0718!important;font:400 17px/1 "Jersey 15",Impact,sans-serif!important;letter-spacing:.06em}
+html.arena-toolbar-v2 #arenaHeaderActions #arenaCabinTopFight{order:-6;border:2px solid #0d0b12!important;background:#e8b04a!important;color:#1a0718!important;font:400 17px/1 "Jersey 15",Impact,sans-serif!important;letter-spacing:.06em}
 html.arena-toolbar-v2 #arenaHeaderActions #arenaDesktopProtaBtn{padding:0 9px!important}
 html.arena-toolbar-v2 #arenaHeaderActions .ai{width:16px;height:16px}
 html.arena-toolbar-v2 #arenaHeaderActions :is(.al,#streamerJoinLabel){display:inline-block;line-height:1;padding-top:1px}
@@ -1465,8 +1465,8 @@ html.arena-cabin.arena-toolbar-v2 body #arenaHeaderActions :is(#arenaDualTestsTo
 .arena-guide-next{display:none!important}
 .arena-audience-guide[data-phase="VICTORY"] .arena-guide-call:not(.arena-guide-next){display:none!important}
 .arena-audience-guide[data-phase="VICTORY"] .arena-guide-next{display:flex!important}
-.arena-guide-next strong{color:#e8b04a!important;text-shadow:0 0 16px #e8b04a88!important}
-.arena-guide-next .arena-guide-next-time{color:#67fff0}
+.arena-guide-next strong{color:#e8b04a!important;text-shadow:.07em .07em 0 #0d0b12!important}
+.arena-guide-next .arena-guide-next-time{color:#5fd8c4}
 .arena-audience-guide[data-phase="COMBAT"] .arena-guide-explain{display:none!important}
 #viewport16x9 .arena-audience-guide[data-phase="COMBAT"],#viewport9x16 .arena-audience-guide[data-phase="COMBAT"]{padding-top:4px;padding-bottom:5px;gap:2px}
 #viewport16x9 .arena-audience-guide[data-phase="COMBAT"] .arena-guide-call{font-size:clamp(min(12px,1.62cqw),1.6cqw,25px)}
@@ -1479,59 +1479,59 @@ html.arena-cabin.arena-toolbar-v2 body #arenaHeaderActions :is(#arenaDualTestsTo
 #viewport9x16 .arena-audience-guide[data-phase="VICTORY"] .arena-guide-explain{display:none!important}
 #viewport9x16 .arena-guide-next{font-size:clamp(min(14px,4.6cqw),4.4cqw,22px)!important}
 #viewport9x16 .arena-guide-next span{width:auto!important}
-.arena-live-ticker-item{display:flex;align-items:center;gap:.42em;max-width:100%;min-width:0;padding:.34em .85em;border-radius:999px;
- background:linear-gradient(180deg,rgba(28,14,58,.96),rgba(12,8,30,.95));border:2px solid #e8b04a;color:#f8fafc;
- box-shadow:0 4px 14px #0008,0 0 18px #e8b04a33;font:800 clamp(min(11px,1.49cqw),1.45cqw,22px)/1.22 Inter,system-ui,sans-serif;
- white-space:nowrap;animation:arenaTickerIn .32s cubic-bezier(.2,.9,.3,1.25) both}
+.arena-live-ticker-item{display:flex;align-items:center;gap:.42em;max-width:100%;min-width:0;padding:.34em .85em;border-radius:0;
+ background:rgba(29,26,39,.96);border:2px solid #e8b04a;color:#efe6d2;
+ box-shadow:0 .2em 0 #0d0b12;font:800 clamp(min(11px,1.49cqw),1.45cqw,22px)/1.22 Inter,system-ui,sans-serif;
+ white-space:nowrap;animation:arenaTickerIn .32s steps(4) both}
 #viewport9x16 .arena-live-ticker-item{font-size:clamp(min(12px,4cqw),3.7cqw,18px)}
-.arena-live-ticker-item b{color:#ffe066;font-weight:950;flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.arena-live-ticker-item b{color:#ffd98a;font-weight:950;flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis}
 .arena-ticker-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .arena-ticker-icon{flex:none}
-.arena-ticker-follow{border-color:#4ade80;box-shadow:0 4px 14px #0008,0 0 18px #4ade8033}
-.arena-ticker-share{border-color:#38bdf8;box-shadow:0 4px 14px #0008,0 0 18px #38bdf833}
-.arena-ticker-subscribe{border-color:#c084fc;box-shadow:0 4px 14px #0008,0 0 18px #c084fc33}
-.arena-ticker-join{border-color:#ff5fa2;box-shadow:0 4px 14px #0008}
-.arena-ticker-welcome{border-color:#64748b;box-shadow:0 4px 14px #0008}
-@keyframes arenaTickerIn{from{opacity:0;transform:translateY(60%) scale(.9)}to{opacity:1;transform:none}}
+.arena-ticker-follow{border-color:#86c06a}
+.arena-ticker-share{border-color:#5fd8c4}
+.arena-ticker-subscribe{border-color:#a07ad8}
+.arena-ticker-join{border-color:#e2603a}
+.arena-ticker-welcome{border-color:#4a4358}
+@keyframes arenaTickerIn{from{opacity:0;transform:translateY(60%)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.arena-live-ticker-item{animation:none}}
 /* The audience sees the game, not operator buttons: the toolbar and the Round card carry them. */
 html.arena-toolbar-v2 .arena-onboarding-tools,html.arena-toolbar-v2 .arena-victory-buttons,html.arena-toolbar-v2 #btnPauseLobbyTimer16{display:none!important}
 html.arena-toolbar-v2 .arena-onboarding-rules button:not(.font-extrabold){display:none!important}
 html.arena-toolbar-v2 .arena-onboarding-rules button{pointer-events:none}
-.arena-engage-settings{display:grid;gap:8px;padding:10px;border:1px solid #3d3850;border-radius:8px;background:#140f2a}
-.arena-engage-settings h4{margin:0;color:#ffe066;font:800 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.02em}
-.arena-engage-option{display:flex;align-items:center;gap:8px;color:#e2e8f0;font:600 12px/1.3 Inter,system-ui,sans-serif;cursor:pointer}
+.arena-engage-settings{display:grid;gap:8px;padding:10px;border:1px solid #3d3850;border-radius:0;background:#1a1823}
+.arena-engage-settings h4{margin:0;color:#ffd98a;font:800 12px/1.2 Inter,system-ui,sans-serif;letter-spacing:.02em}
+.arena-engage-option{display:flex;align-items:center;gap:8px;color:#efe6d2;font:600 12px/1.3 Inter,system-ui,sans-serif;cursor:pointer}
 .arena-engage-option input{accent-color:#e8b04a;width:15px;height:15px;flex:none}
-.arena-engage-number{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#e2e8f0;font:600 12px/1.3 Inter,system-ui,sans-serif}
-.arena-engage-number input{width:64px;padding:4px 6px;border-radius:6px;border:1px solid #475569;background:#0b1220;color:#fff;font:700 12px Inter,system-ui,sans-serif;text-align:center}
-.arena-engage-help{margin:0;color:#94a3b8;font:500 11px/1.35 Inter,system-ui,sans-serif}
+.arena-engage-number{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#efe6d2;font:600 12px/1.3 Inter,system-ui,sans-serif}
+.arena-engage-number input{width:64px;padding:4px 6px;border-radius:0;border:1px solid #4a4358;background:#121019;color:#fff;font:700 12px Inter,system-ui,sans-serif;text-align:center}
+.arena-engage-help{margin:0;color:#b3a991;font:500 11px/1.35 Inter,system-ui,sans-serif}
 
 /* v0.50 · reasons to stay: tap bar, lobby vote, Top of the night, champion line */
-.arena-hype-bar{position:absolute;z-index:45;pointer-events:none;overflow:hidden;border-radius:999px;border:2px solid #ff5fa2;
- background:rgba(18,8,32,.9);box-shadow:0 4px 14px #0008,0 0 16px #ff5fa244;font-family:Inter,system-ui,sans-serif}
+.arena-hype-bar{position:absolute;z-index:45;pointer-events:none;overflow:hidden;border-radius:0;border:2px solid #0d0b12;outline:2px solid #e8b04a;outline-offset:-4px;
+ background:rgba(22,20,30,.92);box-shadow:0 3px 0 #0d0b12;font-family:Inter,system-ui,sans-serif}
 .arena-hype-bar[hidden]{display:none!important}
 #viewport16x9 .arena-hype-bar{right:1.6%;bottom:3%;width:30%;height:clamp(min(18px,2.6cqw),2.6cqw,40px)}
 #viewport9x16 .arena-hype-bar{left:4%;right:4%;bottom:1.8%;height:clamp(min(20px,6.4cqw),6.4cqw,34px)}
 #viewport9x16 .arena-live-ticker{bottom:calc(3.4% + clamp(min(20px,6.4cqw),6.4cqw,34px))}
-.arena-hype-fill{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#ff2d75,#ff9a3c,#e8b04a);transition:width .25s ease-out}
+.arena-hype-fill{position:absolute;inset:0 auto 0 0;background:#e2603a;box-shadow:inset 0 .25em 0 #f08a2a;transition:width .25s steps(4)}
 .arena-hype-label{position:relative;height:100%;display:flex;align-items:center;justify-content:center;padding:0 .7em;white-space:nowrap;overflow:hidden;
- color:#fff;font-weight:900;text-shadow:0 1px 3px #000,0 0 6px #000;font-size:clamp(min(10px,1.35cqw),1.2cqw,18px)}
+ color:#fff4d6;font-weight:900;text-shadow:.1em .1em 0 #0d0b12;font-size:clamp(min(10px,1.35cqw),1.2cqw,18px)}
 #viewport9x16 .arena-hype-label{font-size:clamp(min(11px,3.6cqw),3.4cqw,16px)}
-.arena-ticker-vote{border-color:#67fff0;box-shadow:0 4px 14px #0008,0 0 18px #67fff033}
-.arena-ticker-hype{border-color:#ff5fa2;box-shadow:0 4px 14px #0008,0 0 22px #ff5fa266}
+.arena-ticker-vote{border-color:#5fd8c4}
+.arena-ticker-hype{border-color:#e2603a}
 .arena-ticker-vote b:empty{display:none}
 .arena-lobby-vote,.arena-session-top{width:100%;margin-top:.35em;text-align:left}
 .arena-lobby-vote[hidden],.arena-session-top[hidden]{display:none!important}
-.arena-vote-head,.arena-top-head{margin:0 0 .3em;color:#67fff0;font-weight:900;font-size:.82em;letter-spacing:.03em;text-align:center}
+.arena-vote-head,.arena-top-head{margin:0 0 .3em;color:#5fd8c4;font-weight:900;font-size:.82em;letter-spacing:.03em;text-align:center}
 .arena-top-head{color:#e8b04a}
 .arena-vote-options{display:grid;grid-template-columns:1fr 1fr;gap:.4em}
 .arena-vote-option{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:.4em;padding:.3em .6em;
- border:1.5px solid #67fff088;border-radius:.6em;background:#0b1626;font-size:.8em;font-weight:800;color:#f1fdff}
-.arena-vote-option i{position:absolute;inset:0 auto 0 0;background:#67fff033;transition:width .25s}
+ border:2px solid #5fd8c488;border-radius:0;background:#16141e;font-size:.8em;font-weight:800;color:#efe6d2}
+.arena-vote-option i{position:absolute;inset:0 auto 0 0;background:#5fd8c433;transition:width .25s steps(4)}
 .arena-vote-option span,.arena-vote-option b{position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.arena-vote-option b{color:#67fff0}
+.arena-vote-option b{color:#5fd8c4}
 .arena-session-top ol{margin:0;padding:0;list-style:none;display:grid;gap:.15em;counter-reset:top}
-.arena-session-top li{display:flex;justify-content:space-between;gap:.6em;font-size:.78em;font-weight:750;color:#e2e8f0;counter-increment:top}
+.arena-session-top li{display:flex;justify-content:space-between;gap:.6em;font-size:.78em;font-weight:750;color:#efe6d2;counter-increment:top}
 .arena-session-top li::before{content:counter(top)'.';color:#e8b04a;font-weight:900;min-width:1.3em}
 .arena-session-top li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .arena-session-top li b{color:#e8b04a;white-space:nowrap}
@@ -1554,15 +1554,15 @@ html.arena-toolbar-v2 .arena-onboarding-rules button{pointer-events:none}
 .arena-engage-reset:hover{background:#3d3850}
 
 /* v0.51 · community: sides, season, HUD line */
-.arena-hud-community{margin-top:1px;color:#ffe066;font-weight:850;white-space:nowrap;letter-spacing:.01em;font-size:clamp(min(8px,1cqw),1cqw,15px)}
+.arena-hud-community{margin-top:1px;color:#ffd98a;font-weight:850;white-space:nowrap;letter-spacing:.01em;font-size:clamp(min(8px,1cqw),1cqw,15px)}
 #viewport9x16 .arena-hud-community{font-size:clamp(min(8px,2.6cqw),2.5cqw,13px)}
 .arena-hud-community[hidden]{display:none!important}
 .arena-lobby-community{grid-column:1/-1;display:grid;gap:.1em;text-align:center}
 .arena-lobby-community[hidden]{display:none!important}
-.arena-lobby-community p{margin:0;color:#e2e8f0;font-weight:800;font-size:.8em}
+.arena-lobby-community p{margin:0;color:#efe6d2;font-weight:800;font-size:.8em}
 .arena-lobby-community .arena-community-season{color:#e8b04a;font-weight:900;letter-spacing:.03em}
-.arena-ticker-team-red{border-color:#ff4d6d;box-shadow:0 4px 14px #0008,0 0 18px #ff4d6d44}
-.arena-ticker-team-blue{border-color:#3da5ff;box-shadow:0 4px 14px #0008,0 0 18px #3da5ff44}
+.arena-ticker-team-red{border-color:#d9482b}
+.arena-ticker-team-blue{border-color:#4f86c6}
 .arena-ticker-team-red b:empty,.arena-ticker-team-blue b:empty{display:none}
 /* v0.57 · Pixel fantasy look to match the shaded pixel fighters: stone panels, bronze-gold
    frames, ember and rune-teal accents, the Jersey 15 pixel font. Colours, type, corners and
@@ -1577,19 +1577,19 @@ body{color:#ece4d2}
 ::-webkit-scrollbar-track{background:#14121c}
 ::-webkit-scrollbar-thumb{background:#4a4358;border-radius:0}
 /* Pixel frames: square corners, a hard drop shadow instead of glows. */
-#viewport16x9 #hud1v1Bars16,#hud1v1Bars9{border-radius:0!important;background:linear-gradient(180deg,rgba(36,33,48,.96),rgba(20,18,28,.95))!important;
+#viewport16x9 #hud1v1Bars16,#hud1v1Bars9{border-radius:0!important;background:rgba(29,26,39,.96)!important;
  box-shadow:inset 0 0 0 2px #ffffff10,0 0 0 2px var(--px-ink),0 5px 0 var(--px-ink)!important}
 #viewport16x9 #hud1v1Bars16 div:has(> #p1Bar1v1_16),#viewport16x9 #hud1v1Bars16 div:has(> #p2Bar1v1_16){transform:none;border-radius:0!important;background:#3a0f14!important}
 [id^="p1Bar1v1_"],[id^="p2Bar1v1_"]{background:linear-gradient(180deg,#ffe39a 0,#ffe39a 30%,#e8b04a 30%,#e8b04a 70%,#b8762a 70%)!important;box-shadow:none}
 #viewport16x9 #hud1v1Bars16 .col-span-1 span,.arena-go-overlay span{text-shadow:.06em .06em 0 var(--px-ember),.1em .1em 0 var(--px-ink)}
-#viewport16x9 .arena-audience-guide,#viewport9x16 .arena-audience-guide{background:linear-gradient(180deg,rgba(26,24,35,.97),rgba(36,33,48,.95));border-bottom:3px solid var(--px-ink);box-shadow:0 3px 0 var(--px-gold),0 8px 0 #0006}
+#viewport16x9 .arena-audience-guide,#viewport9x16 .arena-audience-guide{background:rgba(29,26,39,.97);border-bottom:3px solid var(--px-ink);box-shadow:0 3px 0 var(--px-gold),0 8px 0 #0006}
 #viewport16x9 .arena-guide-call strong,#viewport9x16 .arena-guide-call strong{color:var(--px-gold-lit);text-shadow:.07em .07em 0 var(--px-ink)}
 #viewport16x9 .hud-glass,#viewport9x16 .hud-glass{background:rgba(22,20,30,.92)!important;border-color:var(--px-ink)!important;border-radius:0!important;box-shadow:inset 0 0 0 1px #e8b04a33,0 3px 0 var(--px-ink)!important}
 [id^="killFeed"]>div{transform:none;border-radius:0!important;border-color:var(--px-ember)!important;background:#16141e!important;box-shadow:0 2px 0 var(--px-ink)}
-.arena-onboarding-card,.arena-victory-card{border-radius:2px;outline-offset:-6px;box-shadow:0 7px 0 var(--px-ink),0 16px 40px #000a}
-.arena-onboarding-card{outline-color:var(--px-teal);background:linear-gradient(170deg,rgba(36,33,48,.97),rgba(17,15,24,.97))}
+.arena-onboarding-card,.arena-victory-card{border-radius:0;outline-offset:-6px;box-shadow:0 7px 0 var(--px-ink)}
+.arena-onboarding-card{outline-color:var(--px-teal);background:rgba(29,26,39,.97)}
 .arena-onboarding-card h2{text-shadow:.07em .07em 0 var(--px-ember)}
-.arena-victory-card{background:linear-gradient(170deg,rgba(66,40,28,.96),rgba(17,15,24,.97))}
+.arena-victory-card{background:rgba(52,34,26,.97)}
 .arena-victory-heading{color:var(--px-gold-lit);text-shadow:.07em .07em 0 #8a3a1c}
 .arena-victory-name{text-shadow:.07em .07em 0 var(--px-ember)}
 .arena-victory-runner{border-radius:0;border-color:var(--px-line);background:#1c1a26;color:#e6dcc6}
@@ -1600,24 +1600,24 @@ body{color:#ece4d2}
 .arena-victory-session,.arena-lobby-community .arena-community-season{color:var(--px-gold-lit)}
 .arena-hud-community{color:var(--px-gold-lit)}
 /* Desktop chrome. */
-body>header{background:linear-gradient(180deg,#24212f,#16141e)!important;border-color:#e8b04a55!important;box-shadow:0 3px 0 var(--px-ink)}
+body>header{background:#1d1a27!important;border-color:#e8b04a55!important;box-shadow:0 3px 0 var(--px-ink)}
 .arena-brand-meta h1{color:var(--px-gold)!important;font-family:var(--arcade-head);letter-spacing:1px;text-shadow:2px 2px 0 var(--px-ink)}
 #arenaHeaderActions button,.arena-work-panel button,#arenaOperatorPopover button,.arena-settings-resume{background:var(--px-stone3);border-color:var(--px-line)!important;color:#efe6d2;border-radius:0!important}
 #arenaHeaderActions button:hover,.arena-work-panel button:hover,#arenaOperatorPopover button:hover{background:#3d3850;border-color:var(--px-gold)!important;color:var(--px-gold-lit)}
 #arenaHeaderActions button[aria-pressed="true"],#arenaHeaderActions button[aria-expanded="true"]{border-color:var(--px-gold)!important;background:#4a3618;color:var(--px-gold-lit)}
 #arenaHeaderActions #btnFullscreenDual{border-color:var(--px-ember)!important;color:#ffd9c6;background:#3a1a14}
-.arena-work-panel>summary{background:linear-gradient(90deg,#2a2636,#1c1a26);color:var(--px-gold-lit);box-shadow:inset 3px 0 0 var(--px-gold);font-family:var(--arcade-head);letter-spacing:.04em;font-size:1.15em}
+.arena-work-panel>summary{background:#2a2636;color:var(--px-gold-lit);box-shadow:inset 3px 0 0 var(--px-gold);font-family:var(--arcade-head);letter-spacing:.04em;font-size:1.15em}
 .arena-work-panel>summary::before{color:var(--px-gold)}
 .arena-work-panel input:not([type=checkbox]):not([type=range]),.arena-work-panel select:not(.arena-panel-dock){background:#121019;border-color:var(--px-line)}
 .arena-toolbar-separator{background:var(--px-line)}
-#settingsPauseModal>div{background:#16141e!important;border-color:#e8b04a99!important;border-radius:2px!important;box-shadow:0 0 0 3px var(--px-ink),0 8px 0 var(--px-ink),0 18px 60px #000c!important}
-#settingsPauseModal>div>div:first-child{background:linear-gradient(90deg,#2f2b3d,#1c1a26)!important;border-color:var(--px-line)!important}
+#settingsPauseModal>div{background:#16141e!important;border-color:#e8b04a99!important;border-radius:0!important;box-shadow:0 0 0 3px var(--px-ink),0 8px 0 var(--px-ink)!important}
+#settingsPauseModal>div>div:first-child{background:#2f2b3d!important;border-color:var(--px-line)!important}
 #settingsPauseModal [data-settings-tab][aria-selected="true"]{background:var(--px-gold)!important;color:#1a1206!important;border-color:var(--px-ink)!important}
 #arenaOperatorPopover{background:var(--px-stone);border-color:var(--px-line)}
 .arena-engage-reset{border-color:var(--px-line);background:var(--px-stone3);color:var(--px-parch);border-radius:0}
 .arena-engage-reset:hover{background:#3d3850}
 @media(min-width:768px){
- html:not(.arena-mobile-offline) #arenaHeaderActions #btnFullscreenDual{border-radius:0!important;background:linear-gradient(180deg,#ffd98a,#e8b04a 55%,#c07a2a)!important;color:#1a1206!important;box-shadow:0 3px 0 var(--px-ink)}
+ html:not(.arena-mobile-offline) #arenaHeaderActions #btnFullscreenDual{border-radius:0!important;background:#e8b04a!important;color:#1a1206!important;box-shadow:0 3px 0 var(--px-ink)}
  html:not(.arena-mobile-offline) #arenaHeaderActions #btnFullscreenDual[aria-pressed="true"]{background:#3a1a14!important;color:#ffd9c6!important}
 }
 /* Shared Tailwind tones, warmed to the stone palette. */
@@ -1639,7 +1639,6 @@ html.arena-mobile-offline body #touchJoystick .touch-joystick-ring{border:3px so
 html.arena-mobile-offline body #touchJoystick .touch-joystick-ring::before,html.arena-mobile-offline body #touchJoystick .touch-joystick-ring::after{background:#e8b04a55!important}
 html.arena-mobile-offline body #touchJoystick .touch-joystick-knob{border:3px solid var(--px-ink)!important;background:var(--px-teal)!important;box-shadow:inset 0 -4px 0 #0004,inset 0 3px 0 #fff6!important}
 html.arena-mobile-offline body #touchJoystick.is-active .touch-joystick-ring{box-shadow:inset 0 0 0 2px var(--px-gold-lit),0 4px 0 var(--px-ink)!important}
-#arenaPortableSetup #arenaPortableStart{background:linear-gradient(180deg,#ffd98a,#e8b04a 55%,#c07a2a)!important;color:#1a1206!important;border-radius:0!important;box-shadow:0 4px 0 var(--px-ink)!important}
 </style>
 
 
@@ -1765,7 +1764,7 @@ html.arena-mobile-offline body #touchJoystick.is-active .touch-joystick-ring{box
         <section id="broadcastStageSection" class="w-full min-w-0 shrink-0 flex flex-col justify-between bg-[#090d18] rounded-2xl border border-slate-800/90 p-2 sm:p-3 relative overflow-hidden shadow-2xl gap-1.5">
 
             <!-- Subtle Background Grid Accent -->
-            <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#38bdf8 1px, transparent 1px); background-size: 24px 24px;"></div>
+            <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#e8b04a 1px, transparent 1px); background-size: 24px 24px;"></div>
 
             <!-- Game viewports contain no operator buttons. -->
             <div id="dualMonitorsGrid" class="dual-rig-row relative z-10 flex-1 my-auto py-1 select-none">
@@ -2514,18 +2513,18 @@ html.arena-mobile-offline body #touchJoystick.is-active .touch-joystick-ring{box
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.60 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.61 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=0.60"></script>
-    <script src="engine/arena-render.js?v=0.60"></script>
-    <script src="engine/arena-audio.js?v=0.60"></script>
-    <script src="engine/arena-settings.js?v=0.60"></script>
-    <script src="engine/arena-balance-evidence.js?v=0.60"></script>
-    <script src="engine/arena-game.js?v=0.60"></script>
+    <script src="engine/arena-core.js?v=0.61"></script>
+    <script src="engine/arena-render.js?v=0.61"></script>
+    <script src="engine/arena-audio.js?v=0.61"></script>
+    <script src="engine/arena-settings.js?v=0.61"></script>
+    <script src="engine/arena-balance-evidence.js?v=0.61"></script>
+    <script src="engine/arena-game.js?v=0.61"></script>
 </body>
 </html>
 
