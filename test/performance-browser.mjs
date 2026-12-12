@@ -439,7 +439,7 @@ try {
           const labelSprites=new Set(cachedLabels.flatMap(([, ...entries])=>entries.map(e=>e?.sprite)).filter(Boolean));
           const bodySprites=new Set([...cachedBodies.values()].map(e=>e.sprite));
           const liveTexts=new Set(Array.from({length:20},(_,i)=>'cache_live_'+i));
-          const previousPowerText=showPowerText;showPowerText=true;
+          const previousPowerText=showPowerText,previousStatusIcons=showStatusIcons;showPowerText=true;showStatusIcons=true;
           for(const text of liveTexts)spawnFloatingText(480,300,text,'#ffffff',12,'power');
           fighters[0].immunityTimer=60;fighters[0].shieldTimer=60;fighters[0].shieldHP=20;
           fighters[0].hp-=17;fighters[0].energy-=5;
@@ -471,7 +471,7 @@ try {
           } finally {
             CanvasRenderingContext2D.prototype.fillText = original;
             CanvasRenderingContext2D.prototype.drawImage=originalDraw;document.createElement=originalCreate;
-            showPowerText=previousPowerText;
+            showPowerText=previousPowerText;showStatusIcons=previousStatusIcons;
           }
         });
         textureCacheMeasurements.push(result);
@@ -479,7 +479,7 @@ try {
         assert.equal(result.players,128);
         assert.equal(result.createdCanvases,0);assert.equal(result.labelsReused,true);assert.equal(result.bodiesReused,true);
         assert.equal(result.dynamicTextCalls,40,'live floating texts must still draw on both captures');
-        assert.ok(result.statusCalls>=2,'active shield and immunity symbols must remain visible');
+        assert.ok(result.statusCalls>=2,'with status icons switched on, active shield and immunity symbols must remain visible');
         if(forceSprites)assert.equal(result.usingSprites,true,'forced coverage must exercise the sprite path');
         assert.equal(result.bodyAtlas,0,'pixel-art frames replace the old round body textures');
         assert.equal(result.pixelDraws[0],128,'every fighter body is one cached pixel-art frame on the 16:9 capture');

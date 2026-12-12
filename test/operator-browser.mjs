@@ -709,7 +709,7 @@ await check('Energy-wave beams touch either edge, flashes fill all rows, and vic
   }
   activeEffects=[];skyFlashTimer=10;skyFlashColor='#ffffff';renderWorldToViewport(ctx9,540,960,480,302.4,.64,[],{x:0,y:0});
   const flash=[ctx9.getImageData(0,0,1,1).data[0]>40,ctx9.getImageData(0,1919,1,1).data[0]>40];
-  skyFlashTimer=0;gameState='VICTORY';confetti=[{x:WORLD_W*.25,y:WORLD_H*.05,size:10,angle:0,color:'#ff00ff'},{x:WORLD_W*.75,y:WORLD_H*.95,size:10,angle:0,color:'#ff00ff'}];
+  skyFlashTimer=0;floatingTexts=[];arenaFx.length=0;gameState='VICTORY';confetti=[{x:WORLD_W*.25,y:WORLD_H*.05,size:10,angle:0,color:'#ff00ff'},{x:WORLD_W*.75,y:WORLD_H*.95,size:10,angle:0,color:'#ff00ff'}];
   renderWorldToViewport(ctx9,540,960,700,100,1.3,[],{x:0,y:0});
   const rain=[[270,96],[810,1824]].map(([x,y])=>{const p=ctx9.getImageData(x,y,1,1).data;return p[0]===255&&p[1]===0&&p[2]===255;});
   return {edges,flash,rain};
