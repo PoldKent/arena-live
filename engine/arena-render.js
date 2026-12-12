@@ -375,9 +375,11 @@ const MAT={
  yel:[50,.95,.56],ember:[12,.85,.5],fire:[28,.95,.62],ice:[192,.75,.62],frost:[205,.35,.88],magenta:[318,.75,.56],night:[262,.3,.26],
  green:[140,.5,.32],moss:[95,.35,.36],forest:[150,.4,.22],earth:[30,.18,.34],wood:[28,.5,.36],blue:[214,.6,.46],sky:[203,.45,.78],maroon:[350,.5,.28],ash:[220,.05,.38],
  wolf:[215,.12,.56],wolfL:[40,.15,.86],crowF:[250,.2,.16],beak:[42,.85,.55],rock:[30,.1,.45],lizard:[205,.55,.42],lizardD:[210,.5,.28],lizBelly:[48,.6,.8],bark:[25,.35,.3],antler:[36,.3,.72],mossG:[100,.45,.4],
- crown:[45,.95,.55],paper:[45,.25,.88],denim:[218,.35,.32],glow:[50,1,.7]};
+ crown:[45,.95,.55],paper:[45,.25,.88],denim:[218,.35,.32],glow:[50,1,.7],
+ pink:[332,.62,.62],lime:[88,.6,.5],olive:[68,.32,.34],tan:[34,.4,.55],mint:[158,.42,.62],rust:[16,.6,.4],sand:[40,.38,.7],bronze:[28,.6,.44],jade:[156,.5,.36],plum:[300,.32,.3],
+ wolfW:[210,.1,.84],rockMoss:[80,.14,.4],basalt:[12,.08,.2],birch:[40,.12,.8]};
 const RAMP={};for(const k in MAT)RAMP[k]=ramp(...MAT[k]);
-const SPEC={steel:.9,steelD:.7,iron:.6,gold:.7,goldD:.5,crown:.7,white:.15};
+const SPEC={bronze:.6,steel:.9,steelD:.7,iron:.6,gold:.7,goldD:.5,crown:.7,white:.15};
 // ---- Pixel buffer with per-pixel normals --------------------------------
 function Buf(lightX){const n=W*H;this.m=new Array(n).fill(null);this.v=new Float32Array(n);this.s=new Int16Array(n);this.o=new Array(n).fill(null);this.k=0;const L=[lightX,-.72,.62],l=Math.hypot(...L);this.L=L.map(v=>v/l);}
 Buf.prototype.put=function(x,y,mt,nx,ny,nz){if(x<0||y<0||x>=W||y>=H)return;const i=y*W+x,L=this.L,d=nx*L[0]+ny*L[1]+nz*L[2];let v=.14+.86*Math.max(0,d);const sp=SPEC[mt];if(sp){const rr=2*d*nz-L[2];v+=Math.pow(Math.max(0,rr),12)*sp;}this.m[i]=mt;this.v[i]=v;this.s[i]=this.k;this.o[i]=null;};
@@ -451,6 +453,110 @@ const CHARS={
    top:'maroon',sleeves:'short',cloak:'ember',pants:'leatherD',boots:'leather',bootH:.42,belt:'gold',wrist:'gold',weapon:'flame',attack:'swing'},
   {id:'raiz',name:'Raíz',title:'Espíritu del bosque',creatureTag:1,h:86,legK:1.16,headK:.92,sh:.95,wa:.7,hi:.8,limb:.82,skin:'bark',head:'spirit',antler:'antler',moss:'mossG',eyes:[140,255,160],claws:1,
    top:'bark',sleeves:'long',hoodCloak:null,cloak:'forest',pants:'bark',boots:'bark',bootH:.2,belt:'mossG',weapon:'sword',attack:'swing'}]};
+// v0.63 · Four outfits per fighter. Each one changes clothes, accessories and
+// colours on top of the fighter's own body, face and animations. n is the name.
+const LOOKS={
+ kai:[
+  {n:'Callejero',top:'white',sleeves:'long',jacket:'red',pants:'denim',boots:'white',bootH:.22,belt:null,sash:null,band:null,wrist:null,shades:1,pendant:'gold'},
+  {n:'Monje',top:'rust',sleeves:'none',mantle:'orange',pants:'orange',boots:'leatherD',belt:'rope',sash:null,band:null,wrist:null,wraps:'paper',pendant:'wood'},
+  {n:'Viajero',top:'cream',sleeves:'long',coat:'leather',scarf:'teal',pants:'earth',boots:'leatherD',bootH:.45,belt:'leatherD',sash:null,band:null,wrist:null,pouch:'leather',beanie:'olive'},
+  {n:'Campeón',top:'black',sleeves:'none',pauldron:'gold',pants:'crimson',boots:'black',belt:'gold',sash:'gold',band:'gold',wrist:'gold',knee:'goldD'}],
+ mara:[
+  {n:'Danza',top:'magenta',sleeves:'short',trim:null,pants:'night',kilt:'magenta',boots:'black',belt:'gold',wrist:'gold',earring:'gold',hair:{style:'ponytail',mat:'hairAuburn'}},
+  {n:'Pradera',top:'mint',trim:'cream',pants:'cream',boots:'leather',belt:'leather',wrist:null,scarf:'cream',pendant:'jade',aura:null},
+  {n:'Escolta',top:'navy',trim:'steel',vest:'steelD',pants:'navy',boots:'steelD',belt:'steel',wrist:'steel',knee:'steel',band:'steel',aura:null},
+  {n:'Reina',top:'black',sleeves:'none',trim:null,mantle:'crimson',pants:'black',boots:'goldD',belt:'gold',wrist:'gold',circlet:'gold',earring:'gold'}],
+ bruno:[
+  {n:'Ermitaño',top:'earth',sleeves:'long',hat:'rope',pants:'earth',belt:'rope',wraps:'paper',beard:'hairWhite',pouch:'leather'},
+  {n:'Barrio',top:'white',sleeves:'short',vest:'leather',pants:'denim',boots:'black',belt:'leather',wraps:null,beanie:'red',shades:1},
+  {n:'Maestro del té',top:'jade',sleeves:'long',pants:'olive',belt:'goldD',pendant:'wood',wraps:null,hair:{style:'topknot',mat:'hairGray'}},
+  {n:'Gran maestro',top:'crimson',sleeves:'none',mantle:'gold',pants:'black',belt:'gold',wraps:'gold',beard:'hairWhite',boots:'black'}],
+ lobo:[
+  {n:'Lobo de nieve',skin:'wolfW',belly:'frost',tail:'wolfW',boots:'wolfW',pants:'navy',belt:'steel',sash:null,wrist:'steel',scarf:'ice',eyes:[120,210,255]},
+  {n:'Lobo rojo',skin:'rust',belly:'cream',tail:'rust',boots:'rust',pants:'black',belt:'leather',sash:'crimson',wrist:null,band:'crimson'},
+  {n:'Lobo negro',skin:'charcoal',belly:'ash',tail:'charcoal',boots:'charcoal',pants:'dpurp',belt:'gold',sash:null,collar:'gold',knee:'iron',eyes:[200,120,255]},
+  {n:'Lobo dorado',skin:'sand',belly:'cream',tail:'sand',boots:'sand',pants:'white',mantle:'crimson',belt:'gold',wrist:'gold',sash:'gold'}],
+ rin:[
+  {n:'Sombra roja',hair:{style:'hood',mat:'crimson'},mask:'black',top:'black',vest:'crimson',pants:'black',belt:'gold',scarf:'gold',gloves:'crimson',wrapsLeg:'gold',knee:'goldD',pouch:'crimson'},
+  {n:'Bosque',hair:{style:'hood',mat:'olive'},mask:'forest',top:'olive',pants:'forest',scarf:null,mantle:'moss',wrapsLeg:'leather',gloves:'leather',belt:'leather',pouch:'leather'},
+  {n:'Sin capucha',hair:{style:'topknot',mat:'hairBlack'},mask:'charcoal',top:'charcoal',vest:'navy',pants:'navy',scarf:'white',gloves:'navy',wrapsLeg:'white',knee:'iron'},
+  {n:'Luna',hair:{style:'hood',mat:'white'},mask:'white',top:'white',cloak:'navy',pants:'sky',scarf:null,belt:'cyan',gloves:'white',wrapsLeg:'cyan',pendant:'cyan'}],
+ kitsu:[
+  {n:'Zorra roja',top:'red',vest:'black',pants:'black',belt:'gold',scarf:'gold',knee:'red',gloves:'red',hair:{style:'ponytail',mat:'hairRed'}},
+  {n:'Festival',top:'pink',kilt:'red',pants:'white',belt:'red',scarf:null,earring:'gold',hair:{style:'topknot',mat:'hairWhite'}},
+  {n:'Noche',top:'night',under:'magenta',cloak:'dpurp',pants:'night',belt:'magenta',scarf:null,gloves:'magenta',earring:'magenta',hair:{style:'ponytail',mat:'hairBlack'}},
+  {n:'Sin máscara',foxMask:null,mask:'red',top:'cream',vest:'fox',pants:'earth',belt:'leather',scarf:'fox',earring:'gold'}],
+ seki:[
+  {n:'Samurái',hat:null,hair:{style:'topknot',mat:'hairBlack'},cloak:null,top:'navy',mantle:'slate',pants:'navy',kilt:'charcoal',belt:'white'},
+  {n:'Ronin rojo',cloak:'maroon',top:'black',pants:'maroon',hat:'wood',wrapsLeg:'white',scarf:'crimson',belt:'crimson'},
+  {n:'Nómada',hat:null,hood:'sand',cloak:'sand',top:'tan',pants:'earth',scarf:'cream',pouch:'leather',wrapsLeg:'leather',mask:'sand'},
+  {n:'Señor de la guerra',hat:null,hair:{style:'long',mat:'hairSilver'},cloak:'black',top:'crimson',pauldron:'goldD',pants:'black',belt:'gold',circlet:'goldD'}],
+ cuervo:[
+  {n:'Cuervo blanco',skin:'white',wings:'white',top:'white',pants:'sky',kilt:'sky',belt:'gold',scarf:null,pendant:'gold',circlet:'gold',eyes:[230,50,60]},
+  {n:'Cuervo pirata',band:'red',scarf:'red',pants:'denim',vest:'leather',belt:'leather',pouch:'leather',earring:'gold'},
+  {n:'Cuervo de tormenta',skin:'slate',wings:'navy',top:'navy',pants:'black',scarf:'cyan',belt:'cyan',knee:'steel',eyes:[120,230,255]},
+  {n:'Cuervo real',skin:'dpurp',wings:'dpurp',top:'dpurp',mantle:'gold',pants:'black',belt:'gold',scarf:null,collar:'gold'}],
+ gorr:[
+  {n:'Gladiador',helm:'tower',armor:'bronze',top:'bronze',arm:'skinB',pants:'skinB',kilt:'leather',boots:'leather',bootH:.3,gauntlet:'bronze',cape:'crimson',belt:'leather'},
+  {n:'Hierro negro',armor:'iron',top:'iron',arm:'black',pants:'black',boots:'iron',gauntlet:'iron',cape:'black',fur:'furD',belt:'crimson',eyes:[255,80,60]},
+  {n:'Bárbaro',helm:null,hair:{style:'mohawk',mat:'hairBlack'},beard:'hairBlack',eyes:[80,60,40],armor:null,top:null,arm:null,bareChest:1,sleeves:'none',pauldron:'steel',straps:'leatherD',fur:'fur',pants:'furD',boots:'leatherD',belt:'iron',cape:null},
+  {n:'Paladín',armor:'white',top:'white',arm:'steelD',boots:'white',gauntlet:'gold',pants:'steelD',cape:'blue',mantle:'blue',kilt:'blue',belt:'gold'}],
+ petra:[
+  {n:'Herrera',top:'charcoal',tabard:'leather',pauldron:null,gauntlet:'leatherD',pants:'leatherD',boots:'iron',belt:'iron',band:'red'},
+  {n:'Cantera',top:'sand',sleeves:'short',pauldron:null,vest:'leather',gauntlet:'rock',pants:'olive',knee:'rock',band:'cream',pouch:'leather'},
+  {n:'Escudera',top:'navy',sleeves:'short',pauldron:'steel',gauntlet:'steel',pants:'navy',boots:'steel',belt:'steel',cape:'crimson'},
+  {n:'Reina de jade',top:'jade',pauldron:'gold',gauntlet:'jade',pants:'black',boots:'goldD',belt:'gold',circlet:'gold',earring:'gold',hair:{style:'ponytail',mat:'hairBlack'}}],
+ ulf:[
+  {n:'Invierno',bareChest:null,top:'navy',sleeves:'long',fur:'wolfL',pants:'leatherD',boots:'furD',belt:'leather',straps:null,beanie:'navy'},
+  {n:'Rubio',hair:{style:'braid',mat:'hairBlond'},beard:'hairBlond',fur:'furD',pants:'navy',belt:'gold',straps:'leather',wrist:'gold'},
+  {n:'Leñador',bareChest:null,top:'red',sleeves:'long',fur:null,vest:'furD',pants:'denim',boots:'leatherD',straps:'leatherD',belt:'leatherD',hair:{style:'short',mat:'hairRed'}},
+  {n:'Jefe del clan',fur:'wolf',pauldron:'iron',pants:'black',belt:'gold',straps:'gold',wrist:'gold',horns:'bone'}],
+ roca:[
+  {n:'Musgo',skin:'rockMoss',pants:'rockMoss',boots:'rockMoss',gauntlet:'rockMoss',moss:'green',kilt:'mossG',crackMat:'lime',eyes:[150,255,140]},
+  {n:'Lava',skin:'basalt',pants:'basalt',boots:'basalt',gauntlet:'basalt',moss:null,horns:'basalt',crackMat:'fire',eyes:[255,100,30]},
+  {n:'Cristal',skin:'ice',pants:'ice',boots:'ice',gauntlet:'ice',moss:'frost',crackMat:'cyan',eyes:[120,230,255]},
+  {n:'Guardián',skin:'sand',pants:'sand',boots:'sand',gauntlet:'gold',moss:null,crackMat:'gold',belt:'gold',collar:'gold',mantle:'crimson',circlet:'gold',eyes:[120,200,255]}],
+ volta:[
+  {n:'Mecánica',top:'white',jacket:null,vest:'orange',pants:'denim',boots:'leatherD',gloves:'leather',belt:'leather',pouch:'leather',goggles:'cyan'},
+  {n:'Neón',top:'black',jacket:'magenta',pants:'black',boots:'magenta',gloves:'magenta',goggles:null,shades:1,spark:'magenta',hair:{style:'mohawk',mat:'cyan'}},
+  {n:'Piloto',top:'olive',jacket:'leather',pants:'olive',boots:'black',gloves:'leather',scarf:'white',goggles:'sky'},
+  {n:'Tormenta',top:'navy',jacket:null,coat:'white',pants:'navy',boots:'white',gloves:'white',goggles:'yel',earring:'yel',scarf:'yel',spark:'cyan'}],
+ brasa:[
+  {n:'Motero',top:'black',sleeves:'long',jacket:'leatherD',studs:1,pants:'denim',boots:'black',gloves:'black',shades:1,belt:'steel'},
+  {n:'Fragua',top:null,bareChest:1,sleeves:'none',tabard:'leather',pants:'charcoal',gloves:'leatherD',band:'ember',belt:'leather'},
+  {n:'Volcán',top:'crimson',mantle:'black',pants:'crimson',boots:'black',belt:'gold',horns:'black',spark:'ember'},
+  {n:'Llama azul',top:'navy',sleeves:'long',coat:'black',pants:'black',hair:{style:'spiky',mat:'blue'},gloves:'cyan',spark:'cyan',belt:'cyan',pendant:'cyan',eyes:[120,200,255]}],
+ escarcha:[
+  {n:'Aurora',top:'mint',coat:'violet',pants:'night',boots:'violet',gloves:'mint',belt:'mint',spark:'mint',circlet:'cyan'},
+  {n:'Nieve',coat:null,top:'white',mantle:'wolfL',beanie:'sky',pants:'sky',boots:'white',gloves:'sky',scarf:'sky'},
+  {n:'Glaciar',coat:null,top:'ice',vest:'navy',kilt:'ice',pants:'navy',boots:'navy',gloves:'navy',hair:{style:'ponytail',mat:'hairWhite'},earring:'ice',pendant:'ice'},
+  {n:'Reina helada',coat:'white',top:'navy',pants:'white',cape:'ice',circlet:'frost',gloves:'white'}],
+ chispa:[
+  {n:'Desierto',skin:'sand',dark:'tan',belly:'cream',stripe:'rust',spark:'orange',saddle:'red'},
+  {n:'Selva',skin:'green',dark:'forest',belly:'lime',stripe:'yel',collar:'red'},
+  {n:'Noche',skin:'night',dark:'dpurp',belly:'magenta',stripe:'cyan',spark:'cyan',horn:'bone'},
+  {n:'Dorado',skin:'bronze',dark:'leatherD',belly:'cream',stripe:'crimson',spark:'fire',collar:'gold',horn:'gold',saddle:'crimson'}],
+ silva:[
+  {n:'Cazador',hoodCloak:null,cloak:'leather',top:'olive',vest:'leather',pants:'olive',hair:{style:'ponytail',mat:'hairBrown'},band:'green',pouch:'leather',shield:'leather'},
+  {n:'Otoño',hoodCloak:'rust',top:'orange',pants:'leatherD',shield:'rust',scarf:'cream'},
+  {n:'Druida',hoodCloak:'moss',top:'cream',kilt:'moss',pants:'earth',pendant:'wood',beard:'hairBrown',shield:'bark'},
+  {n:'Rey del bosque',hoodCloak:null,cape:'forest',top:'jade',pants:'forest',circlet:'gold',shield:'jade',belt:'gold',mantle:'goldD'}],
+ aurelio:[
+  {n:'Cruzado',top:'crimson',tabard:'white',shield:'crimson',circlet:null,hood:'steel',cape:null},
+  {n:'Duelista',mail:null,tabard:null,top:'white',vest:'maroon',pants:'black',boots:'black',belt:'leather',circlet:null,shield:null,earring:'gold',hair:{style:'long',mat:'hairBlond'}},
+  {n:'Caballero negro',helm:'tower',armor:'iron',top:'black',mail:null,tabard:null,shield:'black',pants:'charcoal',boots:'iron',gauntlet:'iron',circlet:null,cape:'maroon',eyes:[255,80,60]},
+  {n:'Emperador',top:'white',mail:'gold',tabard:'crimson',shield:'gold',cape:'crimson',fur:'wolfL',pants:'white',circlet:'gold'}],
+ ceniza:[
+  {n:'Errante',cloak:'sand',hood:'sand',top:'cream',pants:'earth',scarf:'rust',pouch:'leather',wrist:'leather',belt:'leather'},
+  {n:'Bailarina',cloak:null,top:'crimson',kilt:'orange',pants:'black',earring:'gold',pendant:'gold',band:'gold',scarf:'orange'},
+  {n:'Cenizas',cloak:'charcoal',top:'ash',pants:'charcoal',hair:{style:'ponytail',mat:'hairSilver'},belt:'iron',wrist:'iron',mask:'charcoal'},
+  {n:'Fénix',cloak:'gold',top:'crimson',mantle:'orange',pants:'crimson',circlet:'gold',belt:'gold',wrist:'gold',hair:{style:'long',mat:'hairRed'}}],
+ raiz:[
+  {n:'Abedul',skin:'birch',top:'birch',pants:'birch',boots:'birch',moss:'frost',cloak:'sky',antler:'white',eyes:[140,220,255]},
+  {n:'Otoño',moss:'orange',cloak:'rust',kilt:'orange',belt:'gold',eyes:[255,180,60]},
+  {n:'Floración',moss:'pink',cloak:'mint',belt:'pink',circlet:'pink',scarf:'mint',eyes:[255,160,220]},
+  {n:'Anciano',skin:'stoneD',top:'stoneD',pants:'stoneD',boots:'stoneD',cloak:'black',mantle:'mossG',antler:'gold',moss:'mossG',collar:'gold',eyes:[255,230,120]}]};
+
 // ---- Poses --------------------------------------------------------------
 // Angles in radians: 0 points down, positive turns toward the facing side.
 function pose(kind,state,p){const S=Math.sin(p*Math.PI*2),C=Math.cos(p*Math.PI*2);
@@ -491,6 +597,7 @@ function paint(b,c,kind,q,state,tm,streamer,P){
   cap(bs,an,.28*lim,.23*lim,boot);
   const toe=[an[0]+.78*u,an[1]+.1*u];cap([an[0]-.12*u,an[1]+.05*u],toe,.27*lim,.19*lim,boot);
   if(c.armor||c.boots==='steel'||c.boots==='steelD')ell(kn,.27*lim,.24*lim,c.boots);
+  if(c.knee)ell([kn[0]+.06*u,kn[1]],.25*lim,.22*lim,c.knee);
   return{kn,an};}
  // Arms -------------------------------------------------------------
  function armDraw(side,sA,eA,front){const sh=U(side*(front?.5:.78)*c.sh,-6.18),d1=dir(sA+q.lean),el=[sh[0]+d1[0]*1.42*u,sh[1]+d1[1]*1.42*u],d2=dir(sA+q.lean+eA),wr=[el[0]+d2[0]*1.22*u,el[1]+d2[1]*1.22*u],hand=[wr[0]+d2[0]*.32*u,wr[1]+d2[1]*.32*u];
@@ -555,9 +662,14 @@ function paint(b,c,kind,q,state,tm,streamer,P){
  if(c.hood&&!c.hair){}
  if(c.straps){const a=U(-.7*sh,-6.2),z=U(.5*wa,-4.6);cap(a,z,.1,.1,c.straps);const a2=U(.6*sh,-6.2),z2=U(-.45*wa,-4.7);cap(a2,z2,.08,.08,c.straps);}
  if(c.fur){cap(U(-.8*sh,-6.3),U(.6*sh,-6.35),.32,.26,c.fur);}
+ if(c.vest){T([[-.9*sh,-6.3],[-.78*sh,-5.5],[-.6*wa,-4.45],[-.12,-4.45],[-.06,-6.3]],c.vest,.6);T([[.3,-6.45],[.72*sh,-6.2],[.72*sh,-5.4],[.52*wa,-4.45],[.28,-4.45],[.15,-5.6]],c.vest,.6);}
+ if(c.pendant){const a=U(-.25,-6.42),m=U(.12,-5.55),z=U(.38,-6.42);b.line(a[0],a[1],m[0],m[1],c.pendant,4);b.line(m[0],m[1],z[0],z[1],c.pendant,4);b.ell(m[0],m[1]+1,1.2,1.4,c.pendant);}
+ if(c.mantle){T([[-1*sh,-6.45],[-1.02*sh+wave*.15,-5.55],[-.3,-5.25],[.35,-5.35],[.82*sh,-5.6],[.8*sh,-6.4],[.2,-6.6]],c.mantle,.55);const e=U(.05,-6.35);b.px(e[0],e[1],RAMP.gold[5]);}
+ if(c.collar){cap(U(-.3,-6.38),U(.42,-6.4),.16,.16,c.collar);}
  // Belt and sash
  if(c.belt){cap(U(-.6*wa,-4.32),U(.56*wa,-4.32),.17,.17,c.belt);if(c.sash){cap(U(-.5*wa,-4.3),U(-.9+wave*.3,-3.6),.14,.07,c.sash);cap(U(-.45*wa,-4.25),U(-.75+wave*.4,-3.4),.12,.06,c.sash);}const bk=U(.15,-4.32);if(c.belt==='leather'||c.belt==='iron'||c.belt==='gold')b.px(bk[0],bk[1],RAMP.gold[5]);}
- if(c.cracks){for(const[x1,y1,x2,y2]of[[.1,-6.1,-.1,-5.5],[-.1,-5.5,.2,-5],[-.5,-5.8,-.3,-5.2],[.4,-5.3,.3,-4.7],[-.4,-4.8,-.2,-4.3],[.35,-6,.55,-5.7]]){const a=U(x1,y1),z=U(x2,y2);b.line(a[0],a[1],z[0],z[1],'ember',5);}}
+ if(c.pouch){const p=U(-.5*wa,-4.0);ell(p,.24,.2,c.pouch);b.px(p[0],p[1]-.1*u,RAMP.gold[4]);}
+ if(c.cracks){for(const[x1,y1,x2,y2]of[[.1,-6.1,-.1,-5.5],[-.1,-5.5,.2,-5],[-.5,-5.8,-.3,-5.2],[.4,-5.3,.3,-4.7],[-.4,-4.8,-.2,-4.3],[.35,-6,.55,-5.7]]){const a=U(x1,y1),z=U(x2,y2);b.line(a[0],a[1],z[0],z[1],c.crackMat||'ember',5);}}
  if(c.moss){for(const[mx,my,r]of[[-.7*sh,-6.25,.3],[-.35*sh,-6.4,.22],[.55*sh,-6.25,.26]]){const p=U(mx,my);ell(p,r,r*.7,c.moss);b.px(p[0],p[1]+r*u*.7+1,RAMP[c.moss][2]);}}
  // Pelvis / pants top
  T([[-.62*hi,-4.2],[-.55*hi,-3.7],[0,-3.55],[.55*hi,-3.7],[.58*hi,-4.2]],pants,.6);
@@ -566,12 +678,17 @@ function paint(b,c,kind,q,state,tm,streamer,P){
  if(c.armor&&kind==='titan')for(const s of[-1,1])T([[s*.05,-4.15],[s*.62*hi,-4.1],[s*.66*hi,-3.45],[s*.12,-3.5]],c.armor,.6);
  if(c.coat)T([[.3,-4.6],[.55*wa,-4.6],[.7+wave*.1,-2.2],[.35,-2.3]],c.coat,.4);
  leg(1,q.tF,q.kF);
+ if(c.kilt){T([[-.64*hi,-4.25],[-.9*hi+wave*.12,-2.85],[-.1,-2.75],[.88*hi,-2.85],[.62*hi,-4.25]],c.kilt,.5);for(const x of[-.45,-.1,.25,.55]){const a=U(x*hi,-4),z=U(x*1.3*hi,-2.95);b.line(a[0],a[1],z[0],z[1],c.kilt,1);}}
  if(c.shield){const sc=back.hand,r=c.id==='bastion'?1.1:.72;ell([sc[0]+.45*u,sc[1]-.2*u],r*.72,r,c.shield);ell([sc[0]+.45*u,sc[1]-.2*u],r*.28,r*.32,c.id==='silva'?'goldD':'gold');}
  // Neck and head ------------------------------------------------------
  cap(U(.04,-6.25),neck,.2*(c.muscle?1.3:1),.19,c.skin);
  const hu=u*hk,[hx,hy]=hc,hr=hu*.45,hry=hu*.55;
  const headTilt=q.head||0;
- if(c.head){paintCreatureHead(b,c,hx,hy,hu,q,tm,wave);}
+ if(c.head){paintCreatureHead(b,c,hx,hy,hu,q,tm,wave);
+  if(c.band){cap([hx-.42*hu,hy-.25*hu],[hx+.36*hu,hy-.3*hu],.09,.09,c.band);cap([hx-.42*hu,hy-.22*hu],[hx-.95*hu,hy-.05*hu+wave*hu*.4],.07,.04,c.band);}
+  if(c.earring)b.px(hx-.3*hu,hy+.32*hu,RAMP[c.earring][5]);
+  if(c.circlet){const y=hy-(c.head==='spirit'?.42:.36)*hu;cap([hx-.4*hu,y],[hx+.36*hu,y-.04*hu],.08,.08,c.circlet);for(const dx of[-.28,.02,.3])b.px(hx+dx*hu,y-1,RAMP[c.circlet][5]);}
+  if(c.horns){b.cap(hx-.2*hu,hy-.4*hu,hx-.42*hu,hy-.88*hu,.12*hu,.04*hu,c.horns);b.cap(hx+.2*hu,hy-.42*hu,hx+.42*hu,hy-.88*hu,.12*hu,.04*hu,c.horns);}}
  else if(c.helm){paintHelm(b,c,hx,hy,hu,q,P);}
  else{
   b.ell(hx-.12*hu,hy+.08*hu,hr*1.02,hry,c.skin);
@@ -589,11 +706,15 @@ function paint(b,c,kind,q,state,tm,streamer,P){
    b.px(hx+.44*hu,hy+.17*hu,RAMP[c.skin][2]);b.px(hx+.4*hu,hy+.22*hu,RAMP[c.skin][1]);
    const mouthOpen=q.atk||q.charge>.4;b.px(hx+.25*hu,hy+.34*hu,mouthOpen?[110,30,40]:RAMP[c.skin][1]);b.px(hx+.33*hu,hy+.34*hu,mouthOpen?[90,20,30]:RAMP[c.skin][1]);}
   if(c.scar){b.px(e2,ey-1,[170,70,70]);b.px(e2,ey+1,[170,70,70]);b.px(e2+1,ey+2,[170,70,70]);}
+  if(c.shades&&!q.hurt){for(let x=e1-2;x<=e2+1;x++){b.px(x,ey,[14,12,24]);if(x!==e1+1)b.px(x,ey-1,[14,12,24]);}b.px(e2,ey-1,[190,225,255]);b.px(e1-1,ey-1,[150,190,230]);}
+  if(c.earring){b.px(hx-.2*hu,hy+.3*hu,RAMP[c.earring][5]);b.px(hx-.2*hu,hy+.3*hu+1,RAMP[c.earring][3]);}
   if(c.beard){b.poly([[hx-.18*hu,hy+.12*hu],[hx+.42*hu,hy+.26*hu],[hx+.36*hu,hy+.6*hu],[hx+.1*hu,hy+.72*hu],[hx-.22*hu,hy+.5*hu]],c.beard,.5);b.px(hx+.27*hu,hy+.32*hu,[90,40,40]);}
   if(c.mask){b.poly([[hx-.1*hu,hy+.12*hu],[hx+.47*hu,hy+.12*hu],[hx+.42*hu,hy+.4*hu],[hx+.12*hu,hy+.56*hu],[hx-.18*hu,hy+.45*hu]],c.mask,.5);}
   if(c.foxMask){b.poly([[hx-.05*hu,hy-.18*hu],[hx+.5*hu,hy-.1*hu],[hx+.62*hu,hy+.2*hu],[hx+.3*hu,hy+.42*hu],[hx-.05*hu,hy+.32*hu]],'white',.5);b.px(e1,ey,[200,40,40]);b.px(e2,ey,[200,40,40]);b.px(e2+1,ey+1,[200,40,40]);b.px(hx+.58*hu,hy+.2*hu,INK);b.poly([[hx-.05*hu,hy-.25*hu],[hx+.05*hu,hy-.75*hu],[hx+.22*hu,hy-.3*hu]],'white',.6);}
   if(c.goggles){cap([hx-.3*hu,hy-.32*hu],[hx+.45*hu,hy-.32*hu],.13,.13,'black');b.ell(hx+.2*hu,hy-.33*hu,.16*hu,.13*hu,c.goggles);b.ell(hx-.05*hu,hy-.33*hu,.14*hu,.13*hu,c.goggles);}
   paintHair(b,c,hx,hy,hu,q,wave,P);
+  if(c.beanie){b.poly([[hx-.64*hu,hy-.1*hu],[hx-.6*hu,hy-.55*hu],[hx-.2*hu,hy-.8*hu],[hx+.3*hu,hy-.72*hu],[hx+.55*hu,hy-.35*hu],[hx+.56*hu,hy-.18*hu]],c.beanie,.6);b.cap(hx-.66*hu,hy-.16*hu,hx+.56*hu,hy-.24*hu,.12*hu,.12*hu,c.beanie);for(let i=0;i<4;i++){const x=hx-.45*hu+i*.28*hu;b.line(x,hy-.3*hu,x+.05*hu,hy-.62*hu,c.beanie,1);}}
+  if(c.horns){b.cap(hx-.22*hu,hy-.42*hu,hx-.42*hu,hy-.92*hu,.11*hu,.04*hu,c.horns);b.cap(hx+.22*hu,hy-.45*hu,hx+.45*hu,hy-.9*hu,.11*hu,.04*hu,c.horns);}
   if(c.band){cap([hx-.42*hu,hy-.2*hu],[hx+.4*hu,hy-.26*hu],.09,.09,c.band);cap([hx-.42*hu,hy-.18*hu],[hx-.95*hu,hy-.0*hu+wave*hu*.4],.07,.04,c.band);}
   if(c.circlet){cap([hx-.42*hu,hy-.25*hu],[hx+.4*hu,hy-.3*hu],.07,.07,c.circlet);b.px(hx+.3*hu,hy-.32*hu,[120,220,255]);}
   if(c.hat){b.poly([[hx-1.05*hu,hy-.18*hu],[hx+.1*hu,hy-.95*hu],[hx+1.15*hu,hy-.25*hu],[hx+.1*hu,hy-.4*hu]],c.hat,.55);}
@@ -623,6 +744,7 @@ function paintHair(b,c,hx,hy,u,q,wave){if(!c.hair)return;const h=c.hair,m=h.mat;
   if(c.id==='volta'){b.line(hx-.2*u,hy-.7*u,hx+.1*u,hy-.95*u,'cyan',4);}return;}
  if(h.style==='slick'){b.poly([[hx-.55*u,hy+.3*u],[hx-.62*u,hy-.3*u],[hx-.25*u,hy-.6*u],[hx+.25*u,hy-.62*u],[hx+.52*u,hy-.38*u],[hx+.15*u,hy-.38*u],[hx-.3*u,hy-.15*u],[hx-.35*u,hy+.32*u],[hx-.75*u,hy+.1*u]],m,.6);return;}
  if(h.style==='mohawk'){b.poly([[hx-.75*u,hy-.1*u],[hx-.5*u,hy-.75*u],[hx-.1*u,hy-1.15*u],[hx+.25*u,hy-.95*u],[hx+.55*u,hy-.95*u],[hx+.35*u,hy-.55*u],[hx-.2*u,hy-.48*u],[hx-.5*u,hy-.2*u]],m,.6);for(let i=0;i<3;i++)b.px(hx-.2*u+i*.15*u,hy-.38*u+i,RAMP[c.skin][1]);return;}
+ if(h.style==='topknot'){b.poly([[hx-.52*u,hy+.25*u],[hx-.6*u,hy-.25*u],[hx-.22*u,hy-.55*u],[hx+.3*u,hy-.52*u],[hx+.5*u,hy-.28*u],[hx+.1*u,hy-.32*u],[hx-.28*u,hy-.12*u],[hx-.3*u,hy+.25*u]],m,.6);b.ell(hx-.12*u,hy-.72*u,.2*u,.17*u,m);b.cap(hx-.12*u,hy-.58*u,hx-.12*u,hy-.56*u,.08*u,.08*u,'red');return;}
  if(h.style==='short'){b.poly([[hx-.5*u,hy+.2*u],[hx-.58*u,hy-.25*u],[hx-.2*u,hy-.58*u],[hx+.3*u,hy-.55*u],[hx+.5*u,hy-.3*u],[hx+.38*u,hy-.2*u],[hx+.1*u,hy-.3*u],[hx-.25*u,hy-.12*u],[hx-.3*u,hy+.22*u]],m,.6);return;}
  // long, braid, ponytail share a full cap of hair with a fringe
  b.poly([[hx-.52*u,hy+.5*u],[hx-.62*u,hy-.2*u],[hx-.35*u,hy-.55*u],[hx+.15*u,hy-.62*u],[hx+.5*u,hy-.4*u],[hx+.52*u,hy-.05*u],[hx+.35*u,hy-.25*u],[hx+.22*u,hy-.08*u],[hx+.05*u,hy-.28*u],[hx-.2*u,hy-.18*u],[hx-.3*u,hy+.55*u]],m,.6);
@@ -675,22 +797,23 @@ function paintLizard(b,c,q,state,tm,P){const u=c.h/3.2,G=FEET,L=(x,y)=>[CX+x*u,G
  let prev=null;for(let i=0;i<=6;i++){const pt=B(-1.4+i*.35,-.42+(i%2?-.08:.08));if(prev)b.line(prev[0],prev[1],pt[0],pt[1],st,5);prev=pt;}
  // crest spikes
  for(let i=0;i<4;i++){const a=B(-.5+i*.35,-.44),z=B(-.62+i*.35,-.78-(i===1?.12:0));b.cap(a[0],a[1],z[0],z[1],.08*u,.03*u,st);}
+ if(c.saddle){const a=B(-.75,-.36),z=B(.35,-.4);b.cap(a[0],a[1],z[0],z[1],.24*u,.24*u,c.saddle);for(let i=0;i<4;i++){const t=B(-.7+i*.32,-.12);b.px(t[0],t[1]+1,RAMP.gold[4]);}}
  leg(-.45,0,0);leg(.7,.5,0);
  // head
- const nk=B(.95,-.35),hd=B(1.35,-.55+(idle?S*.03:0));b.cap(c1[0],c1[1],nk[0],nk[1],.38*u,.3*u,sk);b.ell(hd[0],hd[1],.42*u,.34*u,sk);
+ const nk=B(.95,-.35),hd=B(1.35,-.55+(idle?S*.03:0));b.cap(c1[0],c1[1],nk[0],nk[1],.38*u,.3*u,sk);if(c.collar){const k0=B(.82,-.62),k1=B(.92,-.05);b.cap(k0[0],k0[1],k1[0],k1[1],.12*u,.12*u,c.collar);const g=B(.98,-.1);b.px(g[0],g[1],RAMP.gold[5]);}b.ell(hd[0],hd[1],.42*u,.34*u,sk);
  const sn=[hd[0]+.55*u,hd[1]+.1*u];b.cap(hd[0]+.1*u,hd[1]+.05*u,sn[0],sn[1],.26*u,.17*u,sk);
  const fr=[hd[0]-.25*u,hd[1]-.25*u];b.cap(fr[0],fr[1],fr[0]-.55*u,fr[1]-.4*u,.12*u,.05*u,st);b.cap(fr[0],fr[1]+.15*u,fr[0]-.6*u,fr[1]-.05*u,.1*u,.04*u,st);
  const ey=Math.round(hd[1]-.1*u),ex=Math.round(hd[0]+.15*u);
  if(hurt){b.px(ex,ey,INK);b.px(ex+1,ey+1,INK);b.px(ex-1,ey+1,INK);}else{b.px(ex,ey,[255,240,120]);b.px(ex+1,ey,INK);b.px(ex,ey-1,INK);}
- b.px(sn[0]+.2*u,sn[1]-.05*u,INK);
+ b.px(sn[0]+.2*u,sn[1]-.05*u,INK);if(c.horn){b.cap(sn[0]-.05*u,sn[1]-.15*u,sn[0]+.1*u,sn[1]-.55*u,.1*u,.03*u,c.horn);}
  if(atk&&p>=.3&&p<.62){b.px(sn[0]-.1*u,sn[1]+.18*u,[110,30,40]);let x=sn[0]+.3*u,y=sn[1];for(let i=0;i<10;i++){const nx=x+2.2,ny=y+(((i*5+Math.floor(tm*13))%5)-2)*.9;b.cap(x,y,nx,ny,.8,.8,'glow');x=nx;y=ny;}}
  if(idle||run){for(let i=0;i<2;i++){const a=((Math.floor(tm*20)+i*4)%9)/9*Math.PI*2;b.px(c0[0]+.6*u+Math.cos(a)*.7*u,c0[1]+Math.sin(a)*.6*u,RAMP[st][5]);}}
  if(P&&P.streamer){b.cap(hd[0]-.25*u,hd[1]-.55*u,hd[0]+.25*u,hd[1]-.55*u,1,1,'crown');for(const dx of[-.25,0,.25])b.px(hd[0]+dx*u,hd[1]-.55*u-1.5,RAMP.crown[5]);}
 }
 
-function character(cls,skin){const list=CHARS[cls]||CHARS.kame;return list[((Math.floor(Number(skin)||0)%4)+4)%4];}
-function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false){
- const c=character(cls,skin),st=FRAMES[state]?state:'idle',n=FRAMES[st],fr=((Math.floor(frame)%n)+n)%n;
+function character(cls,skin,look=0){const list=CHARS[cls]||CHARS.kame,base=list[((Math.floor(Number(skin)||0)%4)+4)%4],k=Math.floor(Number(look)||0),v=k>0&&LOOKS[base.id]?LOOKS[base.id][(k-1)%LOOKS[base.id].length]:null;return v?Object.assign({},base,v):base;}
+function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
+ const c=character(cls,skin,look),st=FRAMES[state]?state:'idle',n=FRAMES[st],fr=((Math.floor(frame)%n)+n)%n;
  const q=pose(c.attack,st,fr/n),b=new Buf(facing<0?.6:-.6),ramps=Object.assign({},RAMP);
  ramps.glow=c.spark?ramp(MAT[c.spark][0],.95,.7):c.aura==='gold'?RAMP.glow:ramp(195,.9,.72);
  if(streamer){const acc=c.belt||c.top;if(acc)ramps[acc]=RAMP.crown;}
@@ -698,27 +821,32 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false){
  else{if(c.id==='roca'){q.sF=Math.max(-.2,Math.min(q.sF,1.45));q.sB=Math.max(-.3,Math.min(q.sB,1.4));}if(c.id==='seki'&&st==='attack'){q.sF=Math.min(q.sF,2.5);}paint(b,c,cls,q,st,fr*.13,streamer,ramps);}
  return b.pixels(facing<0,ramps);}
 
-    return{W,H,CX,FEET,FRAMES,CHARS,character,build};
+    return{W,H,CX,FEET,FRAMES,CHARS,LOOKS,character,build};
     })();
     const PX_W=PxArt.W,PX_H=PxArt.H,PX_CX=PxArt.CX,PX_FEET=PxArt.FEET,PX_ART_HEIGHT=74;
     const PX_FRAMES=PxArt.FRAMES,PX_CLASSES=Object.freeze(['kame','ninja','titan','trueno','esmeralda']),PX_SKIN_COUNT=4;
     function pixelFighterKind(archetype){return PX_CLASSES.includes(archetype)?archetype:'kame';}
     function pxSkinIndex(skin){return((Math.floor(Number(skin)||0)%PX_SKIN_COUNT)+PX_SKIN_COUNT)%PX_SKIN_COUNT;}
+    // v0.63 · Each fighter has 4 outfits (looks 1-4) besides its classic one (look 0).
+    const PX_LOOK_COUNT=4;
+    function pxLookIndex(look){const n=Math.floor(Number(look)||0);return n>=1&&n<=PX_LOOK_COUNT?n:0;}
     // Pure: returns the RGBA pixels of one frame (112×128). Used by the cache and the tests.
-    function buildPixelFighter(archetype,state='idle',frame=0,facing=1,streamer=false,skin=0){
-        return PxArt.build(pixelFighterKind(archetype),pxSkinIndex(skin),state,frame,facing<0?-1:1,!!streamer);
+    function buildPixelFighter(archetype,state='idle',frame=0,facing=1,streamer=false,skin=0,look=0){
+        return PxArt.build(pixelFighterKind(archetype),pxSkinIndex(skin),state,frame,facing<0?-1:1,!!streamer,pxLookIndex(look));
     }
     function pixelFighterSkins(archetype){return PxArt.CHARS[pixelFighterKind(archetype)].map(c=>c.name);}
-    const pixelFighterCache=new Map(),MAX_PIXEL_FIGHTER_FRAMES=1600;
-    function pixelFighterSprite(archetype,state='idle',frame=0,facing=1,streamer=false,skin=0){
+    // Outfit names of one fighter: index 0 is the classic look, 1-4 the outfits.
+    function pixelFighterLooks(archetype,skin=0){const c=PxArt.CHARS[pixelFighterKind(archetype)][pxSkinIndex(skin)];return [c.name,...(PxArt.LOOKS[c.id]||[]).map(v=>v.n)];}
+    const pixelFighterCache=new Map(),MAX_PIXEL_FIGHTER_FRAMES=2400;
+    function pixelFighterSprite(archetype,state='idle',frame=0,facing=1,streamer=false,skin=0,look=0){
         const type=pixelFighterKind(archetype),st=PX_FRAMES[state]?state:'idle',count=PX_FRAMES[st],fr=((Math.floor(frame)%count)+count)%count,f=facing<0?-1:1;
-        const sk=pxSkinIndex(skin);
-        const key=`${type}|${st}|${fr}|${f}|${streamer?1:0}|${sk}`;
+        const sk=pxSkinIndex(skin),lk=pxLookIndex(look);
+        const key=`${type}|${st}|${fr}|${f}|${streamer?1:0}|${sk}|${lk}`;
         let sprite=pixelFighterCache.get(key);if(sprite)return sprite;
         if(typeof document==='undefined'||!document.createElement)return null;
         sprite=document.createElement('canvas');sprite.width=PX_W;sprite.height=PX_H;
         const g=sprite.getContext('2d');if(!g)return null;
-        const data=g.createImageData(PX_W,PX_H);data.data.set(buildPixelFighter(type,st,fr,f,streamer,sk));g.putImageData(data,0,0);
+        const data=g.createImageData(PX_W,PX_H);data.data.set(buildPixelFighter(type,st,fr,f,streamer,sk,lk));g.putImageData(data,0,0);
         pixelFighterCache.set(key,sprite);
         if(pixelFighterCache.size>MAX_PIXEL_FIGHTER_FRAMES)pixelFighterCache.delete(pixelFighterCache.keys().next().value);
         return sprite;
@@ -727,8 +855,8 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false){
     // keeps the height the old round fighters used: 3 radii, so r=17.5 gives
     // about 0.71 world units per pixel. Taller or shorter builds keep their size.
     function pixelFighterScale(r=17.5){return r*3/PX_ART_HEIGHT;}
-    function drawPixelFighter(ctx,{x=0,y=0,r=17.5,archetype='kame',state='idle',frame=0,facing=1,streamer=false,skin=0}={}){
-        const sprite=pixelFighterSprite(archetype,state,frame,facing,streamer,skin);if(!sprite)return false;
+    function drawPixelFighter(ctx,{x=0,y=0,r=17.5,archetype='kame',state='idle',frame=0,facing=1,streamer=false,skin=0,look=0}={}){
+        const sprite=pixelFighterSprite(archetype,state,frame,facing,streamer,skin,look);if(!sprite)return false;
         const s=pixelFighterScale(r),smoothing=ctx.imageSmoothingEnabled;
         ctx.imageSmoothingEnabled=false;
         ctx.drawImage(sprite,x-PX_CX*s,y-PX_FEET*s,PX_W*s,PX_H*s);
@@ -740,8 +868,10 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false){
     // it). Labels sit above this line so a name never covers a head, and they do
     // not jump when a weapon swings up during an attack.
     const PX_TOP_ROW=Object.freeze({"kame":[40,46,55,39],"ninja":[44,45,30,39],"titan":[26,35,36,28],"trueno":[50,38,37,86],"esmeralda":[38,31,44,24]});
-    function pixelFighterHeadroom(archetype,r=17.5,skin=0){return (PX_FEET-PX_TOP_ROW[pixelFighterKind(archetype)][pxSkinIndex(skin)])*pixelFighterScale(r);}
-    const PIXEL_FIGHTER=Object.freeze({width:PX_W,height:PX_H,centerX:PX_CX,feetY:PX_FEET,artHeight:PX_ART_HEIGHT,frames:PX_FRAMES,topRow:PX_TOP_ROW});
+    // Same line for each outfit (looks 1-4) of each fighter.
+    const PX_LOOK_TOP_ROW=Object.freeze({"kame":[[40,40,40,40],[46,46,46,46],[55,55,55,55],[39,39,39,39]],"ninja":[[44,44,44,44],[45,45,45,45],[30,30,30,30],[39,39,39,39]],"titan":[[26,26,25,26],[35,35,35,35],[36,36,36,36],[28,28,28,28]],"trueno":[[50,50,50,50],[38,38,38,38],[37,37,37,37],[86,86,86,86]],"esmeralda":[[38,38,38,38],[31,31,31,31],[44,44,44,44],[24,24,24,24]]});
+    function pixelFighterHeadroom(archetype,r=17.5,skin=0,look=0){const lk=pxLookIndex(look),k=pixelFighterKind(archetype),sk=pxSkinIndex(skin);return (PX_FEET-(lk?PX_LOOK_TOP_ROW[k][sk][lk-1]:PX_TOP_ROW[k][sk]))*pixelFighterScale(r);}
+    const PIXEL_FIGHTER=Object.freeze({width:PX_W,height:PX_H,centerX:PX_CX,feetY:PX_FEET,artHeight:PX_ART_HEIGHT,frames:PX_FRAMES,topRow:PX_TOP_ROW,lookTopRow:PX_LOOK_TOP_ROW,lookCount:PX_LOOK_COUNT});
     // --- v0.57 · Pixel scenery: backdrops, floating stone stage, ledges, round floor ---
     const PxScene=(function(){
 const hex=s=>[parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)];
@@ -973,7 +1103,7 @@ return{backdrop,deck,ledge,isoFloor};
     }
     const PIXEL_SCENERY=Object.freeze({backdrop:PxScene.backdrop,deck:PxScene.deck,ledge:PxScene.ledge,isoFloor:PxScene.isoFloor});
 
-    root.ArenaRender=Object.freeze({paintPixelBackdrop,paintPixelStage,paintPixelLedge,paintPixelArenaFloor,PIXEL_SCENERY,pixelFighterSkins,PIXEL_SKIN_COUNT:PX_SKIN_COUNT,drawPixelFighter,pixelFighterHeadroom,pixelFighterSprite,buildPixelFighter,pixelFighterScale,PIXEL_FIGHTER,drawFighterArt,FIGHTER_ART_EXTENT,shade,intersects,effectVisible,drawSpecialEffects,pixelArc,pixelDisc,FX_PAL,reserveParticleSlots,drawParticles,paintCachedViewport,createDiagnostics,budgets});
+    root.ArenaRender=Object.freeze({paintPixelBackdrop,paintPixelStage,paintPixelLedge,paintPixelArenaFloor,PIXEL_SCENERY,pixelFighterSkins,pixelFighterLooks,PIXEL_SKIN_COUNT:PX_SKIN_COUNT,PIXEL_LOOK_COUNT:PX_LOOK_COUNT,drawPixelFighter,pixelFighterHeadroom,pixelFighterSprite,buildPixelFighter,pixelFighterScale,PIXEL_FIGHTER,drawFighterArt,FIGHTER_ART_EXTENT,shade,intersects,effectVisible,drawSpecialEffects,pixelArc,pixelDisc,FX_PAL,reserveParticleSlots,drawParticles,paintCachedViewport,createDiagnostics,budgets});
 })(globalThis);
 // v0.56 · Original icons (drawn for Arena Live, not taken from any icon pack) and
 // drawn combat effects. Emoji stay in the game's text as plain markers; the

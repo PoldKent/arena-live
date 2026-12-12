@@ -13,7 +13,7 @@ const arenaMobileHistoryDocument=String(performance.timeOrigin);
 let arenaPortableGuideVisible=false;
 try{arenaPortableGuideVisible=localStorage.getItem(ARENA_PORTABLE_GUIDE_KEY)==='1';}catch(_){}
 // streamerTools off (the default) makes the phone a plain game; skin is the player's chosen look.
-let arenaPortableProfile={resolution:720,count:32,classKey:'kame',mode:ARENA_MOBILE_MODES.PLAYER,join:true,touchMode:'joystick',streamerTools:false,skin:0};
+let arenaPortableProfile={resolution:720,count:32,classKey:'kame',mode:ARENA_MOBILE_MODES.PLAYER,join:true,touchMode:'joystick',streamerTools:false,skin:0,look:0};
 try {
     const saved=JSON.parse(localStorage.getItem(ARENA_PORTABLE_KEY)||'null');
     if([540,720,1080].includes(saved?.resolution))arenaPortableProfile.resolution=saved.resolution;
@@ -25,6 +25,7 @@ try {
         ? saved.mode : arenaPortableProfile.join?ARENA_MOBILE_MODES.PLAYER:ARENA_MOBILE_MODES.DIRECTOR;
     arenaPortableProfile.join=arenaPortableProfile.mode===ARENA_MOBILE_MODES.PLAYER;
     if([0,1,2,3].includes(saved?.skin))arenaPortableProfile.skin=saved.skin;
+    if([0,1,2,3,4].includes(saved?.look))arenaPortableProfile.look=saved.look;
 }catch(_){/* The game also runs when file storage is unavailable. */}
 // The phone always opens as a game, at the title screen. Modo espectador is turned on
 // from Options for the session and is not restored on the next launch, so an older
@@ -188,6 +189,7 @@ function arenaPortableStart({count=32,classKey='kame',mode,join,touchMode}={}) {
     arenaPortableProfile={...arenaPortableProfile,count:requested,classKey,mode:selectedMode,join,touchMode:join&&['touch','joystick'].includes(touchMode)?touchMode:arenaPortableProfile.touchMode};arenaPortableRemember();
     if(isSettingsOpen)toggleSettingsModal(false);
     arenaProtaSkin=arenaPortableProfile.skin;
+    if(typeof arenaProtaLook!=='undefined')arenaProtaLook=arenaPortableProfile.look;
     if(typeof arenaGameShowTitle==='function'){arenaGameMatchStarted=true;arenaGameShowTitle(false);arenaGameShowPause(false);arenaGameShowOptions(false);arenaGameShowResult(null);}
     openLobby(true);applyPlayerCountPreset(actual-(join?1:0));
     if(join){document.getElementById('protagonistClassSelect').value=classKey;if(!streamerManualControl)toggleStreamerManualControl();joinAsStreamer();}
@@ -616,8 +618,8 @@ function arenaGameDrawTitle(){
     ctx.save();ctx.translate(wide?w*.34:w/2,h*(wide?.86:.62));ctx.scale(zoom,zoom);ctx.translate(-480,-groundY);
     ArenaRender.paintPixelStage?.(ctx,250,groundY,460,'LOBBY');
     arenaGameTitleFrame=(arenaGameTitleFrame+1)%6;
-    const cast=[{archetype:'ninja',skin:1,x:388,r:23,facing:1},{archetype:'esmeralda',skin:3,x:572,r:23,facing:-1},{archetype:arenaPortableProfile.classKey,skin:arenaPortableProfile.skin,x:480,r:29,facing:1}];
-    for(const f of cast)ArenaRender.drawPixelFighter?.(ctx,{x:f.x,y:groundY,r:f.r,archetype:f.archetype,state:'idle',frame:arenaGameTitleFrame,facing:f.facing,skin:f.skin});
+    const cast=[{archetype:'ninja',skin:1,x:388,r:23,facing:1},{archetype:'esmeralda',skin:3,x:572,r:23,facing:-1},{archetype:arenaPortableProfile.classKey,skin:arenaPortableProfile.skin,look:arenaPortableProfile.look,x:480,r:29,facing:1}];
+    for(const f of cast)ArenaRender.drawPixelFighter?.(ctx,{x:f.x,y:groundY,r:f.r,archetype:f.archetype,state:'idle',frame:arenaGameTitleFrame,facing:f.facing,skin:f.skin,look:f.look||0});
     ctx.restore();
 }
 function arenaGameDrawSkins(){
@@ -632,6 +634,22 @@ function arenaGameDrawSkins(){
         ctx.clearRect(0,0,canvas.width,canvas.height);
         ArenaRender.drawPixelFighter?.(ctx,{x:canvas.width/2,y:canvas.height*.94,r:canvas.height*.2,archetype:classKey,state:'idle',frame:0,facing:1,skin});
     });
+    // v0.63: the outfits of the chosen fighter, the classic one first.
+    const looks=ArenaRender.pixelFighterLooks?ArenaRender.pixelFighterLooks(classKey,arenaPortableProfile.skin):[];
+    host.querySelectorAll('[data-portable-look]').forEach(chip=>{
+        const look=Number(chip.dataset.portableLook),on=look===arenaPortableProfile.look;
+        chip.setAttribute('aria-checked',String(on));chip.classList.toggle('is-selected',on);
+        const label=chip.querySelector('b');if(label)label.textContent=look===0?'Clásico':(looks[look]||String(look));
+        const canvas=chip.querySelector('canvas'),ctx=canvas?.getContext('2d');if(!ctx)return;
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ArenaRender.drawPixelFighter?.(ctx,{x:canvas.width/2,y:canvas.height*.94,r:canvas.height*.2,archetype:classKey,state:'idle',frame:0,facing:1,skin:arenaPortableProfile.skin,look});
+    });
+}
+function arenaGameSetLook(look){
+    const value=Number(look);if(!Number.isInteger(value)||value<0||value>4)return false;
+    arenaPortableProfile={...arenaPortableProfile,look:value};arenaPortableRemember();
+    if(typeof arenaProtaLook!=='undefined')arenaProtaLook=value;
+    arenaGameDrawSkins();return true;
 }
 function arenaGameSetSkin(skin){
     const value=Number(skin);if(!Number.isInteger(value)||value<0||value>3)return false;
@@ -708,6 +726,7 @@ html.arena-mobile-game.arena-mobile-offline #arenaMobileFloating :is(#arenaMobil
 .arena-game-streamer b{display:block;font-size:22px;font-weight:400;color:var(--g-gold-lit)}
 .arena-game-streamer small{display:block;font:13px/1.35 system-ui,sans-serif;color:#b3a991}
 #arenaPortableSetup .arena-portable-skins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+#arenaPortableSetup .arena-portable-skins.is-looks{grid-template-columns:repeat(5,minmax(0,1fr))}
 #arenaPortableSetup .arena-portable-skins button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;padding:4px 2px;border:2px solid #4a4358;border-radius:0;background:#1a1823;color:#efe6d2;cursor:pointer}
 #arenaPortableSetup .arena-portable-skins button.is-selected{border-color:#e8b04a;background:#2f2b3d}
 #arenaPortableSetup .arena-portable-skins canvas{width:48px;height:48px;image-rendering:pixelated}
@@ -812,6 +831,10 @@ function arenaGameInstall(){
         row.innerHTML=[0,1,2,3].map(i=>'<button type="button" data-portable-skin="'+i+'" role="radio" aria-checked="false"><canvas width="64" height="64" aria-hidden="true"></canvas><b></b></button>').join('');
         classes.after(row);
         row.querySelectorAll('[data-portable-skin]').forEach(chip=>chip.addEventListener('click',()=>arenaGameSetSkin(chip.dataset.portableSkin)));
+        const outfits=document.createElement('div');outfits.className='arena-portable-skins is-looks';outfits.setAttribute('role','radiogroup');outfits.setAttribute('aria-label','Traje');
+        outfits.innerHTML=[0,1,2,3,4].map(i=>'<button type="button" data-portable-look="'+i+'" role="radio" aria-checked="false"><canvas width="64" height="64" aria-hidden="true"></canvas><b></b></button>').join('');
+        row.after(outfits);
+        outfits.querySelectorAll('[data-portable-look]').forEach(chip=>chip.addEventListener('click',()=>arenaGameSetLook(chip.dataset.portableLook)));
         document.getElementById('arenaPortableClass')?.addEventListener('change',arenaGameDrawSkins);
         arenaGameDrawSkins();
     }

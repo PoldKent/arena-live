@@ -1,3 +1,11 @@
+## v0.63.0 — Trajes para cada luchador (2026-12-12)
+
+Cada uno de los 20 luchadores tiene 4 trajes propios además de su aspecto clásico. Cada traje cambia ropa y accesorios, no solo los colores: gorros, capas, chalecos, faldas, rodilleras, collares, aros, cuernos y peinados.
+
+- **En el LIVE:** un regalo viste a quien lo manda por el resto de la noche. Chispa da el traje 1, Poder el 2, Furia el 3 y Leyenda el 4. Un regalo más grande sube de traje y uno más chico nunca lo quita. Al cerrar la página se vuelve al aspecto clásico. El rango sigue eligiendo el luchador.
+- **En Jugar ahora:** debajo de los luchadores aparece una fila con el aspecto clásico y los 4 trajes del luchador elegido; el que eliges queda guardado.
+- **Nombres sobre la cabeza:** se ubican según la altura de cada traje.
+
 ## v0.62.0 — Revisión de Jugar ahora, Modo espectador y la cabina (2026-12-12)
 
 Revisión de cada botón y pantalla del juego del celular, del Modo espectador y de la cabina de stream. No se agregan funciones: se ordena lo que ya existe y se decide qué se muestra en cada modo.

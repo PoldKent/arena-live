@@ -55,6 +55,12 @@ try{
         await page.locator('[data-portable-skin="2"]').tap();
         assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().skin),2);
         await page.locator('[data-portable-skin="0"]').tap();
+        // v0.63: the outfit row shows the classic look and the 4 outfits of the chosen fighter.
+        assert.equal(await page.locator('[data-portable-look]').count(),5);
+        assert.equal(await page.locator('[data-portable-look="0"] b').innerText(),'Clásico');
+        await page.locator('[data-portable-look="3"]').tap();
+        assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().look),3);
+        await page.locator('[data-portable-look="0"]').tap();
         // Before the first match, closing the setup goes back to the title.
         await page.locator('#arenaPortableClose').tap();
         assert.equal(await page.locator('#arenaGameTitle').isVisible(),true);
@@ -863,6 +869,7 @@ try{
     await check('still runs with blocked file storage and on a narrow phone',async()=>{
         await fallback.locator('#arenaGamePlay').tap();
         await fallback.locator('[data-portable-skin="1"]').tap();
+        await fallback.locator('[data-portable-look="2"]').tap();
         await fallback.locator('#arenaPortableStart').tap();await fallback.waitForTimeout(150);
         const state=await fallback.evaluate(()=>ArenaLive.getState());assert.equal(state.phase,'COMBAT');assert.equal(state.fighterBodies,32);assert.ok(state.simulationTick>0);
         assert.equal(await fallback.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -870,6 +877,7 @@ try{
     await check('v0.58 game pause menu: continue, options and back to the title',async()=>{
         assert.equal(await fallback.evaluate(()=>ArenaPortable.getProfile().mode),'player');
         assert.equal(await fallback.evaluate(()=>arenaProtaSkin),1);
+        assert.equal(await fallback.evaluate(()=>arenaProtaLook),2);
         assert.equal(await fallback.locator('#arenaMobilePause').isVisible(),true);
         assert.equal(await fallback.locator('#arenaMobileMoreBtn').isVisible(),false);
         await fallback.locator('#arenaMobilePause').tap();

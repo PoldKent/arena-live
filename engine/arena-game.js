@@ -5142,7 +5142,8 @@
             const pixelPose = getArenaFighterPixelPose(f, animationTime);
             const pixelDrawn = ArenaRender.drawPixelFighter && ArenaRender.drawPixelFighter(targetCtx, {x:drawX, y:drawY + r, r,
                 archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing:f.facing, streamer:f.isStreamer,
-                skin:typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0});
+                skin:typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0,
+                look:typeof arenaFighterLook==='function'?arenaFighterLook(f):0});
             if (!pixelDrawn) {
             const tailWave = Math.sin(animationTime * 0.01 + f.walkCycle) * 4.5;
             targetCtx.strokeStyle = f.headband;
@@ -5196,7 +5197,7 @@
 
             // Labels, icons and bars keep the old clearance above the top of the
             // drawn body: the pixel fighter's head or, as a fallback, the ball.
-            const headTop = pixelDrawn ? drawY + r - ArenaRender.pixelFighterHeadroom(f.archetypeKey, r, typeof arenaFighterSkin === 'function' ? arenaFighterSkin(f) : 0) : drawY - r;
+            const headTop = pixelDrawn ? drawY + r - ArenaRender.pixelFighterHeadroom(f.archetypeKey, r, typeof arenaFighterSkin === 'function' ? arenaFighterSkin(f) : 0, typeof arenaFighterLook === 'function' ? arenaFighterLook(f) : 0) : drawY - r;
             if (gameState === 'COMBAT') {
                 // Three families: 🗡 class skills (charge halo), ● event boosts, ◈ passive states.
                 // Individual icons make every active non-visual modifier discoverable.
@@ -6071,6 +6072,10 @@
                 // Four tiers by coin value: Spark, Power, Fury (classic gift), Legend.
                 giftTier = arenaGiftTier(detail);
                 symbol = '💎'; color = '#fbbf24';
+                if (giveArenaNightLook(f, giftTier)) {
+                    spawnFloatingText(f.x, f.y - 58, '👕', '#fbbf24', 18);
+                    for (let n = 0; n < 14; n++) spawnParticle(f.x, f.y - 10, n % 2 ? '#fbbf24' : '#fff1c1', 3.2, 26, 0.05);
+                }
                 if (giftTier === 1) {
                     const healed = Math.max(0, Math.min(f.maxHp - f.hp, Math.round(f.maxHp * 0.15 * scale)));
                     f.hp += healed;
@@ -7130,7 +7135,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.62';
+        const ARENA_RELEASE_VERSION = '0.63';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -8655,6 +8660,28 @@
             const profile=viewerProfiles.get(arenaFighterIdentity(f));
             return arenaSkinForRank(arenaRankIndex(profile?.minutes));
         }
+        // v0.63 · Outfits: every fighter has its classic look (0) and 4 outfits (1-4).
+        // In the LIVE a gift dresses the sender for the rest of the night: Chispa gives
+        // outfit 1, Poder 2, Furia 3 and Leyenda 4. A bigger gift moves up, a smaller
+        // one never takes an outfit away, and nothing is saved after the page closes.
+        // On the phone the player picks the outfit for Prota.
+        const ARENA_LOOK_COUNT=4,ARENA_NIGHT_LOOK_LIMIT=2000;
+        const arenaNightLooks=new Map();
+        let arenaProtaLook=0;
+        function arenaFighterLook(f){
+            if(!f)return 0;
+            if(f.isStreamer)return arenaProtaLook;
+            return arenaNightLooks.get(arenaFighterIdentity(f))||0;
+        }
+        function giveArenaNightLook(f,giftTier){
+            const tier=Math.max(0,Math.min(ARENA_LOOK_COUNT,Math.floor(Number(giftTier)||0)));
+            if(!f||f.isStreamer||!tier)return false;
+            const id=arenaFighterIdentity(f),before=arenaNightLooks.get(id)||0;
+            if(tier<=before)return false;
+            arenaNightLooks.delete(id);arenaNightLooks.set(id,tier);
+            while(arenaNightLooks.size>ARENA_NIGHT_LOOK_LIMIT){const oldest=arenaNightLooks.keys().next().value;if(oldest===undefined||oldest===id)break;arenaNightLooks.delete(oldest);}
+            return true;
+        }
         function arenaFighterIdentity(f){
             let id=arenaIdentityCache.get(f);
             if(!id){id=viewerIdentityKey(f.name,f.platformKey||'tiktok');arenaIdentityCache.set(f,id);}
@@ -9286,7 +9313,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.62.0',
+            version: '0.63.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

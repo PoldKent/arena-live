@@ -25,7 +25,7 @@ test('offline mobile payload and desktop client assets are packaged',async()=>{
     const mobile=await read('mobile.html');
     assert.match(mobile,/Arena Live/);
     assert.match(mobile,/startArena/);
-    assert.ok((await stat(resolve(site,'mobile.html'))).size<=800000);
+    assert.ok((await stat(resolve(site,'mobile.html'))).size<=850000);
     const desktop=await read('desktop/index.html');
     assert.match(desktop,/arena-preview/);
     assert.match(desktop,/TikTok LIVE necesita el servidor local/);
