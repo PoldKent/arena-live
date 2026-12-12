@@ -191,6 +191,7 @@ function arenaPortableStart({count=12,classKey='kame',mode,join,touchMode}={}) {
     arenaProtaSkin=arenaPortableProfile.skin;
     if(typeof arenaProtaLook!=='undefined')arenaProtaLook=arenaPortableProfile.look;
     if(typeof arenaGameShowTitle==='function'){arenaGameMatchStarted=true;arenaGameShowTitle(false);arenaGameShowPause(false);arenaGameShowOptions(false);arenaGameShowResult(null);}
+    arenaChosenFighters=actual;
     openLobby(true);applyPlayerCountPreset(actual-(join?1:0));
     if(join){document.getElementById('protagonistClassSelect').value=classKey;if(!streamerManualControl)toggleStreamerManualControl();joinAsStreamer();}
     else if(streamerManualControl)toggleStreamerManualControl();

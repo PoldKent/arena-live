@@ -133,3 +133,10 @@ test('mobile entry decisions delegate to the canonical shared rules',()=>{
     assert.match(runtime,/const reason=arenaEntryLocked\(true\)/);
     assert.doesNotMatch(runtime,/rejoinRuleMode==='timed'&&matchTimeSeconds<=0/);
 });
+
+test('v0.68 a phone game keeps the number of fighters it chose in every round',async()=>{
+    const engine=await readFile(new URL('../engine/arena-game.js',import.meta.url),'utf8');
+    assert.match(runtime,/arenaChosenFighters=actual;\n\s*openLobby\(true\);applyPlayerCountPreset/);
+    assert.match(engine,/let arenaChosenFighters = null;/);
+    assert.match(engine,/Math\.min\(getArenaPlayerLimit\(\), arenaChosenFighters \?\? ARENA_START_DEFAULTS\.fighters\)/);
+});

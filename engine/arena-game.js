@@ -1559,6 +1559,8 @@
         const ARENA_START_DEFAULTS = Object.freeze({gamePace:0.5, autoChat:true, autoAudienceRate:0.5, socialBoost:3, fighters:12,
             // The browser checks replay the start from before v0.67, so each check keeps testing what it names.
             ...(window.arenaTestStart && typeof window.arenaTestStart === 'object' ? window.arenaTestStart : {})});
+        // v0.68: a game started on the phone keeps the number of fighters it chose (2, 4…) in every round.
+        let arenaChosenFighters = null;
         let gamePace = ARENA_START_DEFAULTS.gamePace;
         let slowMoFactor = 1.0;    // Drops to 0.22 during final K.O. sequence
         let koSequenceActive = false;
@@ -3015,8 +3017,8 @@
                 const exists = fighters.some(f => f.platformKey === seed.platformKey && f.name.toLocaleLowerCase() === seed.name.toLocaleLowerCase());
                 if (!exists) addOrBoostFighter(seed.name, seed.platformKey, false, seed.classKey, true);
             }
-            // v0.67: every round starts with 12 fighters; the bots fill whatever the audience has not.
-            const target = Math.min(getArenaPlayerLimit(), ARENA_START_DEFAULTS.fighters);
+            // v0.67: every round starts with 12 fighters (or the number chosen on the phone); the bots fill whatever the audience has not.
+            const target = Math.min(getArenaPlayerLimit(), arenaChosenFighters ?? ARENA_START_DEFAULTS.fighters);
             const platforms = ['tiktok', 'twitch', 'youtube', 'kick', 'facebook'];
             for (const [index, bot] of BOT_ROSTER.entries()) {
                 if (fighters.length >= target) break;
@@ -7301,7 +7303,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.67';
+        const ARENA_RELEASE_VERSION = '0.68';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -9496,7 +9498,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.67.0',
+            version: '0.68.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

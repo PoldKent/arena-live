@@ -1,3 +1,10 @@
+## v0.68.0 — Jugar ahora respeta cuántos luchadores elegiste (2026-12-12)
+
+Pablo eligió que el celular respete el número de luchadores de cada partida. No se agregan funciones.
+
+- **Jugar ahora y Modo espectador:** si eliges 2 o 4 luchadores, cada ronda y cada revancha siguen con ese número; antes, al volver al lobby se rellenaba hasta 12.
+- **Inicio:** 12 sigue siendo el número de inicio, y Hacer stream sigue empezando cada ronda con 12.
+
 ## v0.67.0 — Tus ajustes como inicio y 12 luchadores (2026-12-12)
 
 Los ajustes que eligió Pablo son ahora los de inicio en Hacer stream, Jugar ahora y el Modo espectador. Todo se puede seguir cambiando. No se agregan funciones.
