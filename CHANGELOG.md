@@ -1,3 +1,18 @@
+## v0.65.0 — Hacer stream ordenado y Jugar ahora con muchos luchadores (2026-12-12)
+
+Se ordena la cabina de stream y se ajusta Jugar ahora para partidas de 9 o más luchadores. No se agregan funciones.
+
+- **Tarjeta del lobby en el stream:** queda entre la franja de "¡DALE TAP TAP PARA UNIRTE!" de arriba y la barra de likes de abajo, más baja y con las reglas en una fila, así que ya no tapa las letras para unirse.
+- **Tarjeta del ganador en el stream:** más compacta y dentro del escenario; ya no cubre la barra de likes.
+- **Marco dorado:** todas las tarjetas usan el mismo borde, en el stream y en el Modo espectador del celular.
+- **Botón Prota de la cabina:** su descripción dice Prota (o MC, 主人公, 主角 según el idioma) y la clase, igual en los atajos.
+- **Prota en japonés y chino:** se llama 主人公 y 主角 en todos los textos, sin "Shujinkou" ni "Zhujiao".
+- **Aviso de ABISMO:** el letrero del borde ya no se corta fuera de la pantalla.
+- **Especial:** el botón dice "Especial recargando" en lugar de "Especial en espera".
+- **Jugar ahora con 9 o más:** como mucho 2 rivales te persiguen a la vez (3 si quedan entre 6 y 8), y te hacen menos daño cuando hay mucha gente (70% con 9 o más, 85% con 6 a 8).
+- **Ver a tu luchador:** un anillo dorado bajo tu luchador, la cámara del celular te sigue cuando quedan 6 o más, y empiezas en un lado de la arena en vez de en el centro del montón.
+- **Logo y trajes en el celular:** el nombre del logo ya no se traduce por error y los nombres de los trajes largos se leen completos.
+
 ## v0.64.0 — Nada encimado y cada texto en su idioma (2026-12-12)
 
 Revisión de lo que se encimaba en la pantalla del celular y de los textos que aparecían en otro idioma. No se agregan funciones.

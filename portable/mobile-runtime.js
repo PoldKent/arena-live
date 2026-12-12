@@ -736,6 +736,7 @@ html.arena-mobile-game.arena-mobile-offline #arenaMobileFloating :is(#arenaMobil
 #arenaPortableSetup .arena-portable-skins button.is-selected{border-color:#e8b04a;background:#2f2b3d}
 #arenaPortableSetup .arena-portable-skins canvas{width:48px;height:48px;image-rendering:pixelated}
 #arenaPortableSetup .arena-portable-skins b{font:400 15px/1 "Jersey 15",system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+#arenaPortableSetup .arena-portable-skins.is-looks b{font-size:13px;line-height:1.05;white-space:normal;overflow-wrap:anywhere;text-align:center}
 .arena-game-cards{display:grid;gap:6px}
 .arena-game-card{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;padding:6px;border:2px solid var(--g-ink);background:#2f2b3d;color:#efe6d2;text-align:left;cursor:pointer;box-shadow:0 3px 0 var(--g-ink)}
 .arena-game-card[aria-pressed="true"]{outline:2px solid var(--g-gold);background:#3d3850}
@@ -1057,7 +1058,7 @@ function arenaMobileLocalizeAll(){
     for(const root of roots){
         const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
         while((node=walker.nextNode())){
-            if(node.parentElement?.closest('script,style,textarea,code,kbd,.arena-work-panel'))continue;
+            if(node.parentElement?.closest('script,style,textarea,code,kbd,.arena-work-panel,.arena-game-logo b'))continue;
             let state=arenaMobileI18nTextSource.get(node);
             if(!state||state.output!==node.nodeValue){state={source:node.nodeValue,output:node.nodeValue};arenaMobileI18nTextSource.set(node,state);}
             const next=arenaMobileText(state.source);

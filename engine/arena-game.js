@@ -39,17 +39,17 @@
         const LANGUAGE_LABELS = { es: 'Español', en: 'English', fr: 'Français', de: 'Deutsch', zh: '中文', ja: '日本語', pt: 'Português', it: 'Italiano' };
         const PROTAGONIST_LABELS = Object.freeze({
             es: 'Prota', pt: 'Prota', it: 'Prota',
-            en: 'MC (Main Character)', fr: 'MC (Main Character)', de: 'MC (Main Character)',
-            ja: 'Shujinkou (主人公)', zh: 'Zhujiao (主角)'
+            en: 'MC (Main Character)', fr: 'MC (personnage principal)', de: 'MC (Hauptfigur)',
+            ja: '主人公', zh: '主角'
         });
-        const PROTAGONIST_SHORT_LABELS = Object.freeze({ es: 'Prota', pt: 'Prota', it: 'Prota', en: 'MC', fr: 'MC', de: 'MC', ja: 'Shujinkou', zh: 'Zhujiao' });
+        const PROTAGONIST_SHORT_LABELS = Object.freeze({ es: 'Prota', pt: 'Prota', it: 'Prota', en: 'MC', fr: 'MC', de: 'MC', ja: '主人公', zh: '主角' });
         const UI_COPY = Object.freeze({
             es: { join: 'Unirse como Prota', rejoin: 'Reingresar Prota', lobbyJoined: 'Prota inscrito', inArena: 'Prota en arena', available: 'Disponible en lobby', finalizing: 'Partida finalizando', joinTitle: 'Prota puede unirse en el lobby o durante Arena/Smash, excepto 1vs1.', ai: 'IA', manual: 'MANUAL', manualTitle: '🎮 Lo controlo yo', timerRemaining: 'Tiempo restante', timerUnlimited: 'Sin límite', joinStatus: 'Prota puede unirse con cualquier regla, excepto durante 1vs1.', specialAttack: 'ataque especial', specialAttackTitle: 'Ataque especial (R)' , "classShort": "Clase", "audio": "Audio", "playerTarget": "🎯 Jugador objetivo"},
             en: { join: 'Join as MC', rejoin: 'Rejoin MC', lobbyJoined: 'MC joined', inArena: 'MC in arena', available: 'Available in lobby', finalizing: 'Match ending', joinTitle: 'MC can join in the lobby or during Arena/Smash, except 1v1.', ai: 'AI', manual: 'MANUAL', manualTitle: '🎮 MC manual controls', timerRemaining: 'Time remaining', timerUnlimited: 'No time limit', joinStatus: 'MC can join with any rule except during 1v1.', specialAttack: 'special attack', specialAttackTitle: 'Special attack (R)' , "classShort": "Class", "audio": "Audio", "playerTarget": "🎯 Target Player"},
             fr: { join: 'Rejoindre avec MC', rejoin: 'Réintégrer avec MC', lobbyJoined: 'MC inscrit', inArena: 'MC dans l’arène', available: 'Disponible au lobby', finalizing: 'Fin du match', joinTitle: 'MC peut rejoindre depuis le lobby ou pendant tout mode de combat.', ai: 'IA', manual: 'MANUEL', manualTitle: '🎮 Commandes manuelles MC', timerRemaining: 'Temps restant', timerUnlimited: 'Sans limite', joinStatus: 'MC peut rejoindre le lobby ou le combat, quelle que soit la règle.', specialAttack: 'attaque spéciale', specialAttackTitle: 'Attaque spéciale (R)' , "classShort": "Classe", "audio": "Audio", "playerTarget": "🎯 Joueur ciblé"},
             de: { join: 'Als MC beitreten', rejoin: 'MC erneut beitreten', lobbyJoined: 'MC angemeldet', inArena: 'MC in der Arena', available: 'In der Lobby verfügbar', finalizing: 'Match endet', joinTitle: 'MC kann in der Lobby oder in jedem Kampfmodus beitreten.', ai: 'KI', manual: 'MANUELL', manualTitle: '🎮 MC-Steuerung', timerRemaining: 'Verbleibende Zeit', timerUnlimited: 'Kein Zeitlimit', joinStatus: 'MC kann unabhängig von der Regel in der Lobby oder im Kampf beitreten.', specialAttack: 'Spezialangriff', specialAttackTitle: 'Spezialangriff (R)' , "classShort": "Klasse", "audio": "Audio", "playerTarget": "🎯 Zielspieler"},
-            zh: { join: '加入 Zhujiao', rejoin: 'Zhujiao 重新加入', lobbyJoined: 'Zhujiao 已加入', inArena: 'Zhujiao 在竞技场', available: '大厅可加入', finalizing: '对局结束中', joinTitle: 'Zhujiao 可在大厅或任何战斗模式中加入。', ai: 'AI', manual: '手动', manualTitle: '🎮 Zhujiao 手动控制', timerRemaining: '剩余时间', timerUnlimited: '不限时', joinStatus: 'Zhujiao 可在大厅或战斗中加入，不受规则限制。', specialAttack: '特殊攻击', specialAttackTitle: '特殊攻击 (R)' , "classShort": "职业", "audio": "音频", "playerTarget": "🎯 目标玩家"},
-            ja: { join: 'Shujinkou として参加', rejoin: 'Shujinkou 再参加', lobbyJoined: 'Shujinkou 参加中', inArena: 'Shujinkou アリーナ参加中', available: 'ロビーで参加可能', finalizing: '試合終了処理中', joinTitle: 'Shujinkou はロビーまたはどの対戦モードでも参加できます。', ai: 'AI', manual: '手動', manualTitle: '🎮 Shujinkou 手動操作', timerRemaining: '残り時間', timerUnlimited: '時間制限なし', joinStatus: 'Shujinkou はルールに関係なくロビーまたは対戦中に参加できます。', specialAttack: '必殺技', specialAttackTitle: '必殺技 (R)' , "classShort": "クラス", "audio": "音声", "playerTarget": "🎯 対象プレイヤー"},
+            zh: { join: '加入主角', rejoin: '主角重新加入', lobbyJoined: '主角已加入', inArena: '主角在竞技场', available: '大厅可加入', finalizing: '对局结束中', joinTitle: '主角可在大厅或任何战斗模式中加入。', ai: 'AI', manual: '手动', manualTitle: '🎮 主角手动控制', timerRemaining: '剩余时间', timerUnlimited: '不限时', joinStatus: '主角可在大厅或战斗中加入，不受规则限制。', specialAttack: '特殊攻击', specialAttackTitle: '特殊攻击 (R)' , "classShort": "职业", "audio": "音频", "playerTarget": "🎯 目标玩家"},
+            ja: { join: '主人公として参加', rejoin: '主人公再参加', lobbyJoined: '主人公参加中', inArena: '主人公アリーナ参加中', available: 'ロビーで参加可能', finalizing: '試合終了処理中', joinTitle: '主人公はロビーまたはどの対戦モードでも参加できます。', ai: 'AI', manual: '手動', manualTitle: '🎮 主人公手動操作', timerRemaining: '残り時間', timerUnlimited: '時間制限なし', joinStatus: '主人公はルールに関係なくロビーまたは対戦中に参加できます。', specialAttack: '必殺技', specialAttackTitle: '必殺技 (R)' , "classShort": "クラス", "audio": "音声", "playerTarget": "🎯 対象プレイヤー"},
             pt: { join: 'Entrar como Prota', rejoin: 'Prota voltar', lobbyJoined: 'Prota inscrito', inArena: 'Prota na arena', available: 'Disponível no lobby', finalizing: 'Partida encerrando', joinTitle: 'Prota pode entrar no lobby ou durante qualquer modo de combate.', ai: 'IA', manual: 'MANUAL', manualTitle: '🎮 Controles manuais do Prota', timerRemaining: 'Tempo restante', timerUnlimited: 'Sem limite de tempo', joinStatus: 'Prota pode entrar no lobby ou durante o combate, com qualquer regra.', specialAttack: 'ataque especial', specialAttackTitle: 'Ataque especial (R)' , "classShort": "Classe", "audio": "Áudio", "playerTarget": "🎯 Jogador alvo"},
             it: { join: 'Entra come Prota', rejoin: 'Fai rientrare Prota', lobbyJoined: 'Prota registrato', inArena: 'Prota nell’arena', available: 'Disponibile nella lobby', finalizing: 'Partita in chiusura', joinTitle: 'Prota può entrare nella lobby o durante qualsiasi modalità di combattimento.', ai: 'IA', manual: 'MANUALE', manualTitle: '🎮 Comandi manuali di Prota', timerRemaining: 'Tempo rimanente', timerUnlimited: 'Nessun limite di tempo', joinStatus: 'Prota può entrare nella lobby o durante il combattimento, con qualsiasi regola.', specialAttack: 'attacco speciale', specialAttackTitle: 'Attacco speciale (R)', classShort: 'Classe', audio: 'Audio', playerTarget: '🎯 Giocatore bersaglio' }
         });
@@ -122,7 +122,10 @@
             if (typeof arenaPlayGameActive === 'function' && arenaPlayGameActive()) return PROTAGONIST_GAME_LABELS[language] || PROTAGONIST_GAME_LABELS.es;
             return PROTAGONIST_LABELS[language] || PROTAGONIST_LABELS.es;
         }
-        function protagonistShortLabel(language = currentLanguage) { return PROTAGONIST_SHORT_LABELS[language] || PROTAGONIST_SHORT_LABELS.es; }
+        function protagonistShortLabel(language = currentLanguage) {
+            if (typeof arenaPlayGameActive === 'function' && arenaPlayGameActive()) return PROTAGONIST_GAME_LABELS[language] || PROTAGONIST_GAME_LABELS.es;
+            return PROTAGONIST_SHORT_LABELS[language] || PROTAGONIST_SHORT_LABELS.es;
+        }
         function getFighterDisplayName(fighter, compact = false) {
             if (!fighter) return '';
             if (fighter.isStreamer) return compact ? protagonistShortLabel() : protagonistLabel();
@@ -326,8 +329,8 @@
             ['⚖️ 1.0x Normal','⚖️ 1.0x Normal','⚖️ 1,0x Normal','⚖️ 1,0x Normal','⚖️ 1.0倍 普通','⚖️ 1.0倍・標準'],
             ['⚡ 1.25x Rápido','⚡ 1.25x Fast','⚡ 1,25x Rapide','⚡ 1,25x Schnell','⚡ 1.25倍 快速','⚡ 1.25倍・高速'],
             ['Idioma','Language','Langue','Sprache','语言','言語'],
-            ['Control manual de Prota','MC manual controls','Commandes manuelles MC','MC-Steuerung','Zhujiao手动控制','Shujinkouの手動操作'],
-            ['🎮 Prota:','🎮 MC:','🎮 MC :','🎮 MC:','🎮 Zhujiao：','🎮 Shujinkou：'],
+            ['Control manual de Prota','MC manual controls','Commandes manuelles MC','MC-Steuerung','主角手动控制','主人公の手動操作'],
+            ['🎮 Prota:','🎮 MC:','🎮 MC :','🎮 MC:','🎮 主角：','🎮 主人公：'],
             ['⚙️ Controles LIVE','⚙️ LIVE controls','⚙️ Commandes LIVE','⚙️ LIVE-Steuerung','⚙️直播控制','⚙️ライブ操作'],
             ['Control Manual del Streamer','Streamer Manual Control','Contrôle manuel du streamer','Manuelle Streamer-Steuerung','主播手动控制','配信者の手動操作'],
             ['Mover con WASD, Espacio (Doble Salto), E (Golpe), R (Poder)','Move with WASD, Space (Double Jump), E (Attack), R (Skill)','Déplacement : WASD, Espace (double saut), E (attaque), R (pouvoir)','Bewegen mit WASD, Leertaste (Doppelsprung), E (Angriff), R (Fähigkeit)','WASD移动，空格双跳，E攻击，R技能','WASD移動、スペース二段ジャンプ、E攻撃、Rスキル'],
@@ -3072,7 +3075,8 @@
             const spawnSlots = fighters.map((f, idx) => idx);
             if (arenaPlayGameActive()) {
                 const streamerIdx = fighters.findIndex(f => f.isStreamer);
-                const middle = Math.floor((fighters.length - 1) / 2);
+                // In the round 9+ arena, slot 0 is the crowded centre and the last slots touch the abyss; start in between.
+                const middle = activeMode === 'iso' ? Math.floor(fighters.length * 0.3) : Math.floor((fighters.length - 1) / 2);
                 if (streamerIdx >= 0 && streamerIdx !== middle) { spawnSlots[streamerIdx] = middle; spawnSlots[middle] = streamerIdx; }
             }
 
@@ -3086,7 +3090,7 @@
                     f.y = groundY - f.radius;
                     f.facing = idx === 0 ? 1 : -1;
                 } else if (activeMode === 'iso') {
-                    positionFighterOnIsometricArena(f, idx, fighters.length);
+                    positionFighterOnIsometricArena(f, spawnSlots[idx], fighters.length);
                 } else {
                     const slot = spawnSlots[idx];
                     const spread = 0.22 + (slot / Math.max(1, fighters.length - 1)) * 0.56;
@@ -3762,6 +3766,19 @@
                 );
         }
 
+        // Jugar ahora: in a crowd only a few bots go after you at the same time; the rest fight each other.
+        let arenaPlayChaseTick=-1,arenaPlayChasers=new Set();
+        function arenaPlayChaseCap(){
+            if(!arenaPlayGameActive())return Infinity;
+            let alive=0;for(const f of fighters)if(!f.eliminated)alive++;
+            return alive>=9?2:alive>=6?3:Infinity;
+        }
+        function arenaPlayChaseAllowed(attacker){
+            const cap=arenaPlayChaseCap();if(cap===Infinity)return true;
+            if(arenaPlayChaseTick!==arenaSimulationTick){arenaPlayChaseTick=arenaSimulationTick;arenaPlayChasers=new Set();}
+            if(arenaPlayChasers.has(attacker.id)||arenaPlayChasers.size<cap){arenaPlayChasers.add(attacker.id);return true;}
+            return false;
+        }
         function findPreferredCombatTarget(attacker, inRange = null) {
             if (!attacker || attacker.eliminated || attacker.fallDrop > 0) return null;
             // One scan and cached policies preserve nearest ties and all default
@@ -3789,9 +3806,11 @@
                     preferredDistanceSq = distanceSq;
                 }
             }
-            if (!preferred) return closest;
             // Integer percent comparison includes the exact boundary without a square root.
-            return policy.absolute||preferredDistanceSq*10000<=closestDistanceSq*policy.distanceFactor?preferred:closest;
+            const chosen = !preferred ? closest : policy.absolute||preferredDistanceSq*10000<=closestDistanceSq*policy.distanceFactor?preferred:closest;
+            if (chosen && chosen.isStreamer && !attacker.isStreamer && typeof arenaPlayChaseAllowed === 'function' && !arenaPlayChaseAllowed(attacker))
+                return findPreferredCombatTarget(attacker, other => !other.isStreamer && (!inRange || inRange(other)));
+            return chosen;
         }
 
         function getFighterMoveSpeedMultiplier(fighter) {
@@ -3824,7 +3843,7 @@
         }
 
         const ARENA_ACTION_COPY=Object.freeze({
-            es:['Sin energía: mínimo 25','Especial en espera','Partida pausada','Poder no disponible','Cargando','Acción en cola','Acción omitida durante la pausa','Bots','Sin datos LIVE','Tiempo terminado'],
+            es:['Sin energía: mínimo 25','Especial recargando','Partida pausada','Poder no disponible','Cargando','Acción en cola','Acción omitida durante la pausa','Bots','Sin datos LIVE','Tiempo terminado'],
             en:['Not enough energy: minimum 25','Special on cooldown','Match paused','Power unavailable','Charging','Action queued','Action skipped during pause','Bots','No LIVE data','Time up'],
             fr:['Énergie insuffisante : minimum 25','Pouvoir en recharge','Partie en pause','Pouvoir indisponible','Chargement','Action en attente','Action ignorée pendant la pause','Bots','Aucune donnée LIVE','Temps écoulé'],
             de:['Zu wenig Energie: mindestens 25','Spezialangriff lädt nach','Spiel pausiert','Kraft nicht verfügbar','Lädt','Aktion vorgemerkt','Aktion während der Pause übersprungen','Bots','Keine LIVE-Daten','Zeit abgelaufen'],
@@ -4021,6 +4040,11 @@
                 : amount;
             const rivalry = getArenaClassDamageMultiplier(attacker?.archetypeKey, target.archetypeKey);
             amount = Math.max(1,Math.round(boostedAmount*arenaCombatRules.damage*arenaRoundMod.damage*rivalry));
+            // Jugar ahora: in a big crowd each hit on your fighter counts less (6+ alive: 85 %, 9+: 70 %), so it stays winnable.
+            if (target.isStreamer && attacker && !attacker.isStreamer && typeof arenaPlayChaseCap === 'function') {
+                const crowd = arenaPlayChaseCap();
+                if (crowd !== Infinity) amount = Math.max(1, Math.round(amount * (crowd === 2 ? 0.7 : 0.85)));
+            }
 
             if (target.immunityTimer > 0) amount = Math.max(1, Math.ceil(amount * 0.35));
             let absorbed = 0;
@@ -4670,7 +4694,10 @@
 
             // A gift/share/follow briefly pulls the vertical camera toward its sender.
             let focusX=centerX,focusY=centerY;
-            const focus=arenaCameraFocusTarget();
+            // Jugar ahora: in a crowd the camera leans on your fighter and stops zooming out so far.
+            const you=arenaPlayGameActive()&&gameState==='COMBAT'?alive.find(f=>f.isStreamer):null;
+            if(you&&alive.length>=6){focusX=centerX*.3+you.x*.7;focusY=centerY*.3+(you.y-30)*.7;targetZoom=Math.max(targetZoom,.82);}
+            const focus=you?null:arenaCameraFocusTarget();
             if(focus){focusX=centerX*.25+focus.x*.75;focusY=centerY*.25+(focus.y-30)*.75;targetZoom=Math.max(targetZoom,Math.min(1.08,targetZoom+.32));}
             camera9x16.x += (focusX - camera9x16.x) * 0.09;
             camera9x16.y += (Math.min(WORLD_H * 0.68, Math.max(WORLD_H * 0.45, focusY)) - camera9x16.y) * 0.09;
@@ -4819,7 +4846,10 @@
                         targetCtx.font = '400 13px "Jersey 15", "Inter", sans-serif';
                         targetCtx.fillStyle = 'rgba(255, 160, 110, 0.9)';
                         targetCtx.textAlign = i === 0 ? 'right' : 'left';
-                        targetCtx.fillText(`⚠️ ${arenaText('abyss')}`, i === 0 ? edgeX - 10 : edgeX + 10, groundY + 14);
+                        // Keep the whole word on screen when the ledge sits near the frame edge.
+                        const abyssLabel = `⚠️ ${arenaText('abyss')}`, abyssW = targetCtx.measureText(abyssLabel).width;
+                        const abyssX = i === 0 ? Math.max(edgeX - 10, abyssW + 6) : Math.min(edgeX + 10, W - abyssW - 6);
+                        targetCtx.fillText(abyssLabel, abyssX, groundY + 14);
                     });
                 }
 
@@ -5188,6 +5218,10 @@
                 targetCtx.beginPath();
                 targetCtx.ellipse(f.x, f.y + r * 0.85, r * 0.9, r * 0.32, 0, 0, Math.PI * 2);
                 targetCtx.fill();
+            }
+            // Jugar ahora: the lobby ring stays under your fighter in gold, so you find yourself in a crowd.
+            if (f.isStreamer && gameState === 'COMBAT' && f.fallDrop <= 0 && arenaPlayGameActive()) {
+                ArenaRender.pixelArc(targetCtx, f.x, f.y + r * 0.9, r * 1.45, r * 0.46, 0, Math.PI * 2, 3, '#ffbe0b', '#0b0a14');
             }
 
             if (f.castingSkill) {
@@ -7208,7 +7242,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.64';
+        const ARENA_RELEASE_VERSION = '0.65';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -7621,7 +7655,7 @@
             if(desktopProta&&desktopClass){
                 const emoji=({kame:'⚔️',ninja:'🥷',trueno:'⚡',esmeralda:'🌿',titan:'🗿'})[desktopClass.value]||'🎭';
                 if(!cabin&&desktopProta.textContent!==emoji)desktopProta.textContent=emoji;
-                desktopProta.setAttribute('aria-label','Prota · '+(desktopClass.selectedOptions[0]?.textContent||'Clase'));
+                {const tip=arenaProtaClassTip();desktopProta.title=tip;desktopProta.setAttribute('aria-label',tip);}
             }
             const audio = document.getElementById('btnQuickSound');
             if (audio) audio.setAttribute('aria-pressed',String(soundEnabled));
@@ -8225,13 +8259,18 @@
         function arenaToolbarEligible(){return !document.querySelector('meta[name="arena-portable-version"]')&&window.matchMedia('(min-width:768px)').matches;}
         function saveArenaCabin(){try{localStorage.setItem(ARENA_CABIN_KEY,JSON.stringify({rail:arenaCabin.rail,test:arenaCabin.test,collapsed:arenaCabin.collapsed,view:arenaCabin.view}));}catch(_){}}
         // Icon + text for a toolbar button; the text keeps its translated wording, without its old emoji.
+        function arenaProtaClassTip(){
+            const select=document.getElementById('protagonistClassSelect');
+            const name=(select?.selectedOptions[0]?.textContent||'').replace(/^[^\p{L}\p{N}]+/u,'').trim();
+            return protagonistShortLabel()+' · '+(name||(typeof arenaCabinText==='function'?arenaCabinText('class'):'Clase'));
+        }
         function setArenaCabinButton(node,icon,text){
             if(!node)return;
             const clean=String(text).replace(/^[^\p{L}\p{N}¡¿]+/u,'').trim()||String(text);
             const html=`${arenaCabinIcon(icon)}<span class="al">${escapeHTML(clean)}</span>`;
             // Compare with the DOM, not only the cache: Modo OBS and other refreshers rewrite these buttons.
             if(node.dataset.cabinHtml!==html||node.innerHTML!==html){node.innerHTML=html;node.dataset.cabinHtml=html;}
-            if(node.tagName==='BUTTON'&&node.id!=='arenaDualTikTokConnectBtn'&&node.title!==clean&&!node.closest('#arenaSettingsTabs,#arenaTestCenterNav')){node.title=clean;}
+            if(node.tagName==='BUTTON'&&node.id!=='arenaDualTikTokConnectBtn'&&node.id!=='arenaDesktopProtaBtn'&&node.title!==clean&&!node.closest('#arenaSettingsTabs,#arenaTestCenterNav')){node.title=clean;}
         }
         function relabelArenaCabin(){
             document.querySelectorAll('[data-cabin-label]').forEach(node=>{const text=arenaCabinText(node.dataset.cabinLabel);if(node.textContent!==text)node.textContent=text;});
@@ -8252,7 +8291,9 @@
                 const html=`${arenaCabinIcon('crown')}<span id="streamerJoinLabel">${escapeHTML(label)}</span>`;
                 if(join.dataset.cabinHtml!==html||join.innerHTML!==html){join.innerHTML=html;join.dataset.cabinHtml=html;}}
             const classBtn=document.getElementById('arenaDesktopProtaBtn'),classSelect=document.getElementById('protagonistClassSelect');
-            if(classBtn&&classSelect){const name=(classSelect.selectedOptions[0]?.textContent||'').replace(/^[^\p{L}\p{N}]+/u,'').trim();setArenaCabinButton(classBtn,'gamepad',name||arenaCabinText('class'));}
+            if(classBtn&&classSelect){const name=(classSelect.selectedOptions[0]?.textContent||'').replace(/^[^\p{L}\p{N}]+/u,'').trim();setArenaCabinButton(classBtn,'gamepad',name||arenaCabinText('class'));
+                // Two buttons say Prota: this one is the Prota's class, so its hover text and spoken label say both.
+                const tip=arenaProtaClassTip();if(classBtn.title!==tip){classBtn.title=tip;classBtn.setAttribute('aria-label',tip);}}
         }
         function refreshArenaCabinRound(){
             if(!arenaCabin.toolbar)return;
@@ -9282,7 +9323,8 @@
                 const matchShortcut=createShortcut('arenaDesktopMatchBtn','🎲','Partida');
                 const protaShortcut=createShortcut('arenaDesktopProtaBtn','🎭','Prota');
                 window.arenaRelocalizeDesktopQuick=()=>{
-                    for(const [button,label] of [[matchShortcut,'Partida'],[protaShortcut,'Prota']]){const text=localizeText(label,currentLanguage);button.title=text;button.setAttribute('aria-label',text);}
+                    {const text=localizeText('Partida',currentLanguage);matchShortcut.title=text;matchShortcut.setAttribute('aria-label',text);}
+                    {const tip=arenaProtaClassTip();protaShortcut.title=tip;protaShortcut.setAttribute('aria-label',tip);}
                 };
                 window.arenaRelocalizeDesktopQuick();
                 const matchActions=panel.querySelector('#arenaDesktopMatchActions');
@@ -9393,7 +9435,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.64.0',
+            version: '0.65.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
