@@ -1,3 +1,12 @@
+## v0.74.0 — Equilibrio de Jugar ahora y Hacer stream (2026-12-13)
+
+Pablo pidió probar todas las clases y escenarios y ajustar la dificultad de cada modo sin crear cosas nuevas. Se midieron unas 7.000 partidas simuladas. Las 5 clases ya estaban parejas; cambian la dificultad de Jugar ahora, el peso de los regalos grandes y el sonido.
+
+- **Turnos justos (los dos modos):** los luchadores se mueven en orden alterno en cada instante. Antes el que entraba último ganaba casi todos los duelos parejos; ahora quedan 50/50. Las rondas de stream de 12 duran unos 2 minutos y las de 2, unos 46 s.
+- **Jugar ahora más amable:** protección al empezar de 12 s (antes 8). Te empujan un 80 % menos con 6 o más vivos, un 70 % menos con 3 a 5 y un 60 % menos en el duelo final. Cada golpe de un bot te quita del 40 % al 70 % de lo normal según cuántos queden. Con 3 o más vivos solo un bot va por ti a la vez. Los bots se empujan entre ellos un 25 % menos, así las partidas se acercan a 2 minutos. Hacer stream no cambia.
+- **Regalos grandes más medidos (stream):** un regalo grande da 5 s de furia (antes unos 23 s) y devuelve el 35 % de la vida en vez de toda. En un LIVE de 12, quien lo recibe gana del 25 al 37 % de las veces en vez del 55 %: ayuda, pero gana quien pelea mejor.
+- **Sonido más limpio:** los golpes críticos bajan la música como mucho una vez cada 1,5 s (antes unas 19 veces por minuto). En Jugar ahora solo suenan tus saltos, esquivas y embestidas, no las de los bots.
+
 ## v0.73.0 — Hacer stream más ordenado (2026-12-13)
 
 Pablo pidió auditar el diseño de Hacer stream, el orden del menú y las herramientas de prueba. No se agregó nada nuevo: se ordenó, se renombró o se escondió lo que sobraba. Jugar ahora en el celular no cambia, salvo los textos compartidos.

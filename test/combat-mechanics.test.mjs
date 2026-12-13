@@ -100,20 +100,38 @@ test('life reset cooldown and canonical tick integration stay synchronized',()=>
     assert.match(source,/resolveMeleeAttacks\(\);\s*\/\/ Update Smart/);
 });
 
-test('v0.69 Jugar ahora: no push on your fighter at the start, less push in a crowd, bots unchanged',()=>{
+test('v0.74 Jugar ahora: no push on your fighter at the start, much less push on you, bots push each other a bit less',()=>{
     const fn=sourceFunction('arenaPlayKnockbackScale');
     const run=(state,target)=>{const ctx=vm.createContext(state);vm.runInContext(fn,ctx);return ctx.arenaPlayKnockbackScale(target);};
     const you={isStreamer:true},bot={isStreamer:false};
-    const base={arenaPlayGameActive:()=>true,arenaSimulationTick:100,arenaPlayGraceUntil:340,arenaPlayChaseCap:()=>2};
+    const base={arenaPlayGameActive:()=>true,arenaSimulationTick:100,arenaPlayGraceUntil:340,arenaPlayAliveCount:()=>12};
     assert.equal(run(base,you),0);
-    assert.equal(run(base,bot),1);
-    assert.equal(run({...base,arenaSimulationTick:600},you),0.6);
-    assert.equal(run({...base,arenaSimulationTick:600,arenaPlayChaseCap:()=>3},you),0.6);
-    assert.equal(run({...base,arenaSimulationTick:400,arenaPlayChaseCap:()=>Infinity},you),1);
+    assert.equal(run(base,bot),0.75);
+    assert.equal(run({...base,arenaSimulationTick:800},you),0.2);
+    assert.equal(run({...base,arenaSimulationTick:800,arenaPlayAliveCount:()=>4},you),0.3);
+    assert.equal(run({...base,arenaSimulationTick:800,arenaPlayAliveCount:()=>2},you),0.4);
     assert.equal(run({...base,arenaPlayGameActive:()=>false},you),1);
+    assert.equal(run({...base,arenaPlayGameActive:()=>false},bot),1);
+    assert.match(source,/const ARENA_PLAY_GRACE_TICKS=720;/);
     assert.match(source,/arenaPlayGraceUntil = arenaPlayGameActive\(\) \? arenaSimulationTick \+ ARENA_PLAY_GRACE_TICKS : 0;/);
     assert.match(source,/arenaCombatRules\.knockback>0&&playPushScale>0/);
     assert.match(source,/a\.vx=direction\*push\*pushScale\(a\)/);
+});
+
+test('v0.74 Jugar ahora: bot hits on your fighter count less the more fighters are alive',()=>{
+    const fn=sourceFunction('arenaPlayDamageScale');
+    const run=alive=>{const ctx=vm.createContext({arenaPlayAliveCount:()=>alive});vm.runInContext(fn,ctx);return ctx.arenaPlayDamageScale();};
+    assert.deepEqual([12,9,8,6,5,3,2].map(run),[0.4,0.4,0.5,0.5,0.6,0.6,0.7]);
+    assert.match(source,/amount = Math\.max\(1, Math\.round\(amount \* arenaPlayDamageScale\(\)\)\);/);
+});
+
+test('v0.74 fair turns: fighters move in alternating order each tick',()=>{
+    assert.match(source,/const arenaTickOrder=\(arenaSimulationTick&1\)\?fighters\.slice\(\)\.reverse\(\):fighters;\s*for \(const f of arenaTickOrder\) \{/);
+});
+
+test('v0.74 a big gift gives 5 s of fury and 35 % of life back, not a full heal',()=>{
+    assert.match(source,/f\.berserkTimer = Math\.max\(f\.berserkTimer, 300\);\s*f\.hp = Math\.min\(f\.maxHp, f\.hp \+ Math\.round\(f\.maxHp \* 0\.35\)\);/);
+    assert.doesNotMatch(source,/f\.hp = f\.maxHp;\s*f\.energy = 100;\s*f\.shieldTimer/);
 });
 
 test('v0.69 Jugar ahora: the camera keeps your fighter in view with any number of fighters',()=>{

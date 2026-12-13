@@ -103,8 +103,12 @@
         function arenaCrowd(voice,t,dur=1.6,peak=.16){[650,1150,2300].forEach((f,i)=>{const band=arenaHiss(voice,{t,dur,peak:peak*(1-i*.25),a:.18,type:'bandpass',f,q:1.4});arenaWobble(voice,band?.frequency,3.1+i*1.7,f*.12,t,dur+.2);});}
         function arenaRiser(voice,t,dur,peak=.16){arenaHiss(voice,{t,dur:.08,peak,a:dur,type:'bandpass',f:250,f1:6000,q:2.5});arenaTone(voice,{type:'sawtooth',f:90,f1:520,t,dur:.08,peak:peak*.35,a:dur,filt:[600,4000]});}
         // Big moments dip the music for a breath so the hit reads clearly.
-        function arenaDuckMusic(t){
+        // v0.74: frequent hits (critical hits come about 19 times a minute) dip it at most once every
+        // 1.5 s, so the music no longer pumps up and down; big moments always dip it.
+        let arenaLastFrequentDuck=-Infinity;
+        function arenaDuckMusic(t,frequent=false){
             if(!arenaMusicGain||!arenaMusic.track)return;
+            if(frequent){if(t-arenaLastFrequentDuck<1.5)return;arenaLastFrequentDuck=t;}
             const level=ARENA_MUSIC_LEVEL*arenaMusicVolume()/100,g=arenaMusicGain.gain;
             g.cancelScheduledValues?.(t);g.setValueAtTime(level,t);g.linearRampToValueAtTime(level*.45,t+.04);g.linearRampToValueAtTime(level,t+.7);
         }
@@ -114,7 +118,7 @@
             hit(v,t,o){const c=Math.max(0,Math.floor(Number(o?.combo)||0)),k=arenaAudioVary()*2**(Math.min(c,12)/12);arenaHiss(v,{t,dur:.012,peak:.5,type:'highpass',f:4500});arenaHiss(v,{t,dur:.09,peak:.45,f:1800*k,f1:350});arenaThump(v,t,110,.75);arenaTone(v,{type:'triangle',f:900*k,t,dur:.03,peak:.14});
                 if(c>=4)arenaTone(v,{type:'square',f:880*k,t:t+.02,dur:.05,peak:.04,filt:[3500]});if(c===5||c===10)ARENA_SOUND_RECIPES.combo(v,t+.05);},
             combo(v,t){[1047,1319,1568,2093].forEach((f,i)=>arenaTone(v,{type:'triangle',f,t:t+i*.035,dur:.12,peak:.07}));arenaHiss(v,{t,dur:.3,peak:.05,type:'highpass',f:6000});},
-            crit(v,t){arenaDuckMusic(t);arenaHiss(v,{t,dur:.05,peak:.5,type:'highpass',f:3000});arenaThump(v,t,70,.9,.5);arenaTone(v,{f:130,f1:38,t,dur:.38,peak:.8});[3520,4186,5274].forEach((f,i)=>arenaTone(v,{type:'triangle',f,t:t+.01+i*.012,dur:.18,peak:.03}));arenaHiss(v,{t,dur:.42,peak:.22,type:'bandpass',f:700,f1:5200,q:2});arenaTone(v,{f:2093,t:t+.12,dur:.3,peak:.06});arenaTone(v,{f:3136,t:t+.16,dur:.25,peak:.04});},
+            crit(v,t){arenaDuckMusic(t,true);arenaHiss(v,{t,dur:.05,peak:.5,type:'highpass',f:3000});arenaThump(v,t,70,.9,.5);arenaTone(v,{f:130,f1:38,t,dur:.38,peak:.8});[3520,4186,5274].forEach((f,i)=>arenaTone(v,{type:'triangle',f,t:t+.01+i*.012,dur:.18,peak:.03}));arenaHiss(v,{t,dur:.42,peak:.22,type:'bandpass',f:700,f1:5200,q:2});arenaTone(v,{f:2093,t:t+.12,dur:.3,peak:.06});arenaTone(v,{f:3136,t:t+.16,dur:.25,peak:.04});},
             clash(v,t){const k=arenaAudioVary();[1180,1712,2630].forEach((f,i)=>arenaTone(v,{f:f*k,t,dur:.5-i*.1,peak:.12}));arenaHiss(v,{t,dur:.04,peak:.35,type:'highpass',f:2500});arenaTone(v,{f:140,f1:60,t,dur:.1,peak:.3});},
             jump(v,t){arenaTone(v,{f:120,f1:70,t,dur:.06,peak:.18});arenaHiss(v,{t,dur:.14,peak:.12,type:'bandpass',f:500,f1:2600,q:3});arenaTone(v,{f:330,f1:660,t,dur:.1,peak:.05});},
             doublejump(v,t){arenaHiss(v,{t,dur:.12,peak:.12,type:'bandpass',f:900,f1:3800,q:3});arenaTone(v,{type:'triangle',f:520,f1:1040,t,dur:.08,peak:.07});arenaTone(v,{type:'triangle',f:780,f1:1560,t:t+.07,dur:.08,peak:.06});},

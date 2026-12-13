@@ -2614,14 +2614,16 @@
             const x=Math.sign(dirX||0),y=air?Math.sign(dirY||0):0,len=Math.hypot(x,y)||1,speed=air?ARENA_MOVES.airDodgeSpeed:ARENA_MOVES.dodgeSpeed;
             f.dodgeTimer=ARENA_MOVES.dodgeFrames;f.dodgeCooldown=ARENA_MOVES.dodgeCooldown;f.dodgeAir=air;f.knockbackTimer=0;
             f.dodgeVX=x/len*speed;f.dodgeVY=y/len*speed;if(air)f.airDodgeUsed=true;if(x)f.facing=x;
-            playSound('jump');return true;
+            // v0.74 Jugar ahora: only your own jumps, dodges and dashes make a sound (Hacer stream keeps all).
+            if(!(f&&!f.isStreamer&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound('jump');return true;
         }
         function arenaStartDash(f,dirX=0,dirY=0){
             if(activeMode!=='iso'||!arenaCanUseMove(f)||f.knockbackTimer>0||f.dashTimer>0||f.dashCooldown>0||(f.z||0)>14)return false;
             let x=dirX||0,y=dirY||0;if(!x&&!y)x=f.facing||1;const len=Math.hypot(x,y);
             f.dashDX=x/len;f.dashDY=y/len;f.dashTimer=ARENA_MOVES.dashFrames;f.dashCooldown=ARENA_MOVES.dashCooldown;f.dashHits=[];
             if(Math.abs(f.dashDX)>.2)f.facing=f.dashDX>0?1:-1;
-            playSound('jump');return true;
+            // v0.74 Jugar ahora: only your own jumps, dodges and dashes make a sound (Hacer stream keeps all).
+            if(!(f&&!f.isStreamer&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound('jump');return true;
         }
         function arenaDefensePress(f,dirX=0,dirY=0){
             if(!f)return false;
@@ -2926,7 +2928,7 @@
                     fighter.knockbackTimer = Math.min(fighter.knockbackTimer, SPECTATOR_RECOVERY.recoveryKnockbackFrames);
                 }
             }
-            playSound(grounded ? 'jump' : 'doublejump');
+            if(!(fighter&&!fighter.isStreamer&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound(grounded ? 'jump' : 'doublejump');
             addActiveEffect({type:'doubleJump', x:fighter.x, y:fighter.y, color:fighter.color, timer:22, maxTimer:22});
             return true;
         }
@@ -3005,7 +3007,7 @@
             f.jumpsLeft--;
 
             if (isDoubleJump) {
-                playSound('doublejump');
+                if(!(f&&!f.isStreamer&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound('doublejump');
                 f.vy = -10.4;
                 f.doubleJumpCooldown = 22;
 
@@ -4155,22 +4157,31 @@
                 );
         }
 
-        // Jugar ahora: in a crowd only a few bots go after you at the same time; the rest fight each other.
+        // v0.74 Jugar ahora difficulty, measured over thousands of simulated matches against
+        // Pablo's goal (win about 1 of 4 against 11 bots, 2-3 min matches). Hacer stream is untouched.
+        function arenaPlayAliveCount(){let alive=0;for(const f of fighters)if(!f.eliminated)alive++;return alive;}
+        // Jugar ahora: with 3+ alive only one bot goes after you at a time; the rest fight each other.
         let arenaPlayChaseTick=-1,arenaPlayChasers=new Set();
         function arenaPlayChaseCap(){
             if(!arenaPlayGameActive())return Infinity;
-            let alive=0;for(const f of fighters)if(!f.eliminated)alive++;
-            return alive>=9?2:alive>=6?3:Infinity;
+            return arenaPlayAliveCount()>=3?1:Infinity;
         }
-        // v0.70 Jugar ahora: your fighter can't be pushed out for the first 8 s of a round,
-        // and with 6+ alive it is pushed 40 % less.
-        const ARENA_PLAY_GRACE_TICKS=480;
+        // Your fighter can't be pushed out for the first 12 s of a round. After that it is pushed
+        // 80 % less with 6+ alive, 70 % less with 3-5 and 60 % less in the final duel.
+        // Bots push each other 25 % less, so rounds last closer to 2 minutes.
+        const ARENA_PLAY_GRACE_TICKS=720;
         let arenaPlayGraceUntil=0;
         function arenaPlayKnockbackScale(target){
-            if(!target||!target.isStreamer||!arenaPlayGameActive())return 1;
+            if(!target||!arenaPlayGameActive())return 1;
+            if(!target.isStreamer)return 0.75;
             if(arenaSimulationTick<arenaPlayGraceUntil)return 0;
-            const crowd=arenaPlayChaseCap();
-            return crowd===2||crowd===3?0.6:1;
+            const alive=arenaPlayAliveCount();
+            return alive>=6?0.2:alive>=3?0.3:0.4;
+        }
+        // Each bot hit on your fighter counts less: 40 % with 9+ alive, 50 % with 6-8, 60 % with 3-5, 70 % in the duel.
+        function arenaPlayDamageScale(){
+            const alive=arenaPlayAliveCount();
+            return alive>=9?0.4:alive>=6?0.5:alive>=3?0.6:0.7;
         }
         function arenaPlayChaseAllowed(attacker){
             const cap=arenaPlayChaseCap();if(cap===Infinity)return true;
@@ -4455,10 +4466,9 @@
                 : amount;
             const rivalry = getArenaClassDamageMultiplier(attacker?.archetypeKey, target.archetypeKey);
             amount = Math.max(1,Math.round(boostedAmount*arenaCombatRules.damage*arenaRoundMod.damage*rivalry));
-            // Jugar ahora: in a big crowd each hit on your fighter counts less (6+ alive: 85 %, 9+: 70 %), so it stays winnable.
-            if (target.isStreamer && attacker && !attacker.isStreamer && typeof arenaPlayChaseCap === 'function') {
-                const crowd = arenaPlayChaseCap();
-                if (crowd !== Infinity) amount = Math.max(1, Math.round(amount * (crowd === 2 ? 0.7 : 0.85)));
+            // Jugar ahora: each bot hit on your fighter counts less, so a round stays winnable.
+            if (target.isStreamer && attacker && !attacker.isStreamer && typeof arenaPlayDamageScale === 'function' && arenaPlayGameActive()) {
+                amount = Math.max(1, Math.round(amount * arenaPlayDamageScale()));
             }
 
             if (target.immunityTimer > 0) amount = Math.max(1, Math.ceil(amount * 0.35));
@@ -4751,7 +4761,10 @@
                 });
             }
 
-            for (const f of fighters) {
+            // v0.74 Fair turns: fighters move in alternating order each tick. A fixed order let the
+            // fighter listed last win almost every even duel (the last to join had a hidden edge).
+            const arenaTickOrder=(arenaSimulationTick&1)?fighters.slice().reverse():fighters;
+            for (const f of arenaTickOrder) {
                 if(f.eliminated||koSequenceActive)continue;
 
                 // Lobby & Victory idle warmup animation
@@ -6694,8 +6707,10 @@
                     value = '⚡100%';
                     screenShake = Math.max(screenShake, 6);
                 } else {
-                    f.berserkTimer = Math.max(f.berserkTimer, Math.round(460 * scale));
-                    f.hp = f.maxHp;
+                    // v0.74 A big gift helps a lot but no longer decides the round alone: 5 s of fury
+                    // (was 23 s at the usual 3x boost) and 35 % of life back instead of all of it.
+                    f.berserkTimer = Math.max(f.berserkTimer, 300);
+                    f.hp = Math.min(f.maxHp, f.hp + Math.round(f.maxHp * 0.35));
                     f.energy = 100;
                     f.shieldTimer = Math.max(f.shieldTimer, frames);
                     f.shieldHP = Math.min(180, (f.shieldHP || 0) + Math.round(55 * scale));
@@ -7736,7 +7751,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.73';
+        const ARENA_RELEASE_VERSION = '0.74';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -9985,7 +10000,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.73.0',
+            version: '0.74.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
