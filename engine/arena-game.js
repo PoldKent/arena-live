@@ -8576,9 +8576,7 @@
                     : (arenaCabin.active || section.dataset.settingsCategory===key);
                 section.hidden=(visible === false);
                 if(searching&&visible)section.open=true;
-                // Cabina: one page, everything open except the class measurements (developer data),
-                // which open only when Clases is chosen in the index.
-                if(arenaCabin.active&&!searching&&(section.dataset.settingsCategory!=='classes'||(remember&&key==='classes')))section.open=true;
+                if(arenaCabin.active&&!searching)section.open=true; // Cabina: one page, everything open.
             });
             document.querySelectorAll('[data-settings-tab]').forEach(button=>{
                 const active=button.dataset.settingsTab===key;
