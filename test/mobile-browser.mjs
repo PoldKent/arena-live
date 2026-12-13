@@ -140,7 +140,7 @@ try{
     await check('floating action dock and app menu fit without horizontal clipping',async()=>{
         await page.locator('#arenaMobileJump').waitFor({state:'visible'});
         const result=await page.evaluate(()=>{
-            const ids=['arenaMobileJump','arenaMobileAttack','arenaMobilePower','arenaMobileMoreBtn','arenaMobilePause','arenaPortableFullscreen'];
+            const ids=['arenaMobileJump','arenaMobileAttack','arenaMobilePower','arenaMobileGuard','arenaMobileMoreBtn','arenaMobilePause','arenaPortableFullscreen'];
             const rects=ids.map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.left,r.right,r.width,r.height];});
             const video=document.getElementById('viewport9x16').getBoundingClientRect();
             const shelf=document.getElementById('arenaMobileControlShelf').getBoundingClientRect();
@@ -150,7 +150,7 @@ try{
             return {rects,screen:innerWidth,top,bottom,menuInTop:document.getElementById('arenaMobileMoreBtn').parentElement.id==='arenaMobileFloating',topOutside:document.getElementById('arenaMobileFloating').parentElement.id==='arenaTopBarInner',video:{top:video.top,bottom:video.bottom,width:video.width,height:video.height},shelf:{top:shelf.top,bottom:shelf.bottom},toolbar:{bottom:toolbar.bottom}};
         });
         assert.deepEqual(result.top,['arenaMobilePause','arenaMobileMatchShortcut','arenaMobileProtaShortcut','arenaMobileMoreBtn','arenaPortableFullscreen']);
-        assert.deepEqual(result.bottom,['arenaMobileJump','arenaMobileAttack','arenaMobilePower']);
+        assert.deepEqual(result.bottom,['arenaMobileJump','arenaMobileAttack','arenaMobilePower','arenaMobileGuard']);
         assert.equal(result.menuInTop,true);assert.equal(result.topOutside,true);
         assert.ok(result.toolbar.bottom<result.video.top,JSON.stringify(result));
         assert.ok(result.shelf.top>=result.video.top+result.video.height*.62,JSON.stringify(result));
@@ -324,7 +324,7 @@ try{
         const r=await page.evaluate(()=>{
             const get=id=>document.getElementById(id).getBoundingClientRect();
             const game=get('viewport9x16'),rail=get('arenaMobileControlShelf');
-            const joy=get('touchJoystick'),power=get('arenaMobilePower'),jump=get('arenaMobileJump'),attack=get('arenaMobileAttack');
+            const joy=get('touchJoystick'),power=get('arenaMobilePower'),jump=get('arenaMobileJump'),attack=get('arenaMobileAttack'),guard=get('arenaMobileGuard');
             const toolbar=get('arenaMobileFloating');
             const header=document.querySelector('body>header').getBoundingClientRect();
             return {game:{top:game.top,bottom:game.bottom,width:game.width,height:game.height},
@@ -332,6 +332,7 @@ try{
                 power:{left:power.left,right:power.right,top:power.top,bottom:power.bottom},
                 jump:{left:jump.left,right:jump.right,top:jump.top,bottom:jump.bottom},
                 attack:{left:attack.left,right:attack.right,top:attack.top,bottom:attack.bottom},
+                guard:{left:guard.left,right:guard.right,top:guard.top,bottom:guard.bottom},
                 toolbar:{top:toolbar.top,bottom:toolbar.bottom},header:{top:header.top,bottom:header.bottom},h:innerHeight,
                 hint:getComputedStyle(document.getElementById('arenaMobileGestureGuide')).display};
         });
@@ -344,6 +345,9 @@ try{
         assert.ok(separation(r.power,r.jump)>=70,JSON.stringify(r));
         assert.ok(separation(r.attack,r.jump)>=70,JSON.stringify(r));
         assert.ok(separation(r.power,r.attack)>=70,JSON.stringify(r));
+        // v0.72 · 🛡 sits between the analog and the action cluster, clear of every button.
+        assert.ok(r.joy.right<r.guard.left&&r.guard.left<r.jump.left,JSON.stringify(r));
+        for(const other of [r.power,r.jump,r.attack])assert.ok(separation(r.guard,other)>=70,JSON.stringify(r));
         // Controls deliberately overlap the game and never reserve vertical height.
         assert.ok(r.rail.top<r.h&&r.rail.top>=0,JSON.stringify(r));
         assert.ok(r.rail.top>=r.game.top+r.game.height*.60,JSON.stringify(r));
@@ -448,7 +452,7 @@ try{
         const bounds=await page.evaluate(()=>{
             ArenaMobileTouch.setButtonSize(94);
             const parent=document.getElementById('arenaMobileControlShelf').getBoundingClientRect();
-            const buttons=['touchJoystick','arenaMobileJump','arenaMobileAttack','arenaMobilePower'];
+            const buttons=['touchJoystick','arenaMobileJump','arenaMobileAttack','arenaMobilePower','arenaMobileGuard'];
             const values=buttons.map(id=>{
                 const r=document.getElementById(id).getBoundingClientRect();
                 return {id,left:r.left,right:r.right,top:r.top,bottom:r.bottom,
@@ -698,7 +702,7 @@ try{
         });
         assert.equal(state.legacyVisible,false,JSON.stringify(state));
         assert.equal(state.layerParent,'arenaMobileControlShelf');
-        assert.deepEqual(state.children,['arenaMobileJump','arenaMobileAttack','arenaMobilePower']);
+        assert.deepEqual(state.children,['arenaMobileJump','arenaMobileAttack','arenaMobilePower','arenaMobileGuard']);
         assert.equal(state.outline,'0px');
         assert.ok(state.shelfTop>=state.game.top+state.game.height*.60,JSON.stringify(state));
     });

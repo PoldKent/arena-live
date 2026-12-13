@@ -439,7 +439,7 @@
     const PxArt=(function(){
 
 const W=112,H=128,CX=46,FEET=123;
-const FRAMES=Object.freeze({idle:6,run:8,attack:8,hurt:1});
+const FRAMES=Object.freeze({idle:6,run:8,attack:8,hurt:1,guard:2,dash:2,dizzy:4});
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const bay=(x,y)=>BAYER[(y&3)*4+(x&3)];
 const INK=[16,12,28];
@@ -652,6 +652,12 @@ function pose(kind,state,p){const S=Math.sin(p*Math.PI*2),C=Math.cos(p*Math.PI*2
   if(kind==='cast'){return{...step,lean:p<.32?-.15*e(wind):hit?.2:.2*(1-rec),sF:p<.32?.3-e(wind)*1.1:hit?1.6:1.6-rec*1.1,eF:p<.32?1.6:hit?.05:.7,sB:p<.32?.2:-.5,eB:1.2,head:0,wpn:0,atk:hit,palm:hit};}
   // blast: energy punch, both palms forward
   return{...step,lean:p<.32?-.2*e(wind):hit?.25:.25*(1-rec),sF:p<.32?-.5*e(wind)+.2:hit?1.62:1.62-rec*1.1,eF:p<.32?2:hit?0:.9,sB:p<.32?-.6:hit?1.45:1-rec*.6,eB:p<.32?2:hit?.2:1.4,head:.05,wpn:0,atk:hit,palm:hit,charge:p<.32?wind:0};}
+ // v0.72 · Guard: low stance, both forearms crossed in front of the face.
+ if(state==='guard')return{bob:.22+S*.03,lean:-.06,tF:.5,kF:.8,tB:-.45,kB:.65,sF:1.95,eF:1.95,sB:1.7,eB:2.1,head:.12,wpn:-.9};
+ // v0.72 · Dash: whole body leaning in, legs stretched, arms trailing behind.
+ if(state==='dash')return{bob:.18,lean:.45,tF:.75+S*.08,kF:.4,tB:-.48,kB:.5,sF:-.75,eF:.45,sB:-.95,eB:.55,head:.15,wpn:-.6};
+ // v0.72 · Dizzy: loose arms, head swaying after a broken guard.
+ if(state==='dizzy')return{bob:.08,lean:S*.16,tF:.25,kF:.3,tB:-.25,kB:.3,sF:.25+S*.35,eF:.45,sB:-.2-S*.35,eB:.45,head:-.22+S*.22,hurt:1,wpn:.2};
  // idle: fighting stance with breathing
  return{bob:S*.06,lean:.04,tF:.3,kF:.35,tB:-.32,kB:.25,sF:.42+S*.04,eF:1.55,sB:.3-S*.04,eB:1.5,head:0,wpn:.75};}
 // ---- Painter ------------------------------------------------------------
@@ -899,7 +905,7 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
  const q=pose(c.attack,st,fr/n),b=new Buf(facing<0?.6:-.6),ramps=Object.assign({},RAMP);
  ramps.glow=c.spark?ramp(MAT[c.spark][0],.95,.7):c.aura==='gold'?RAMP.glow:ramp(195,.9,.72);
  if(streamer){const acc=c.belt||c.top;if(acc)ramps[acc]=RAMP.crown;}
- if(c.creature==='lizard')paintLizard(b,c,Object.assign(q,{p:fr/n}),st,fr*.13,{streamer});
+ if(c.creature==='lizard')paintLizard(b,c,Object.assign(q,{p:fr/n}),({guard:'idle',dash:'run',dizzy:'hurt'})[st]||st,fr*.13,{streamer});
  else{if(c.id==='roca'){q.sF=Math.max(-.2,Math.min(q.sF,1.45));q.sB=Math.max(-.3,Math.min(q.sB,1.4));}if(c.id==='seki'&&st==='attack'){q.sF=Math.min(q.sF,2.5);}paint(b,c,cls,q,st,fr*.13,streamer,ramps);}
  return b.pixels(facing<0,ramps);}
 

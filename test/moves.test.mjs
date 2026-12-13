@@ -1,0 +1,187 @@
+// v0.72 moves: guard, counter, dodge, charged finisher, chain, launch by damage, super,
+// dash, bowling and isometric arena events, run on the real engine functions.
+import {readEngineSource} from './read-engine-source.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+
+const html = await readEngineSource();
+const source = name => {
+  const m = html.match(new RegExp(`        function ${name}\\([\\s\\S]*?\\n        }\\n`));
+  assert.ok(m, name); return m[0];
+};
+const frozen = name => {
+  const m = html.match(new RegExp(`        const ${name} = Object\\.freeze\\([\\s\\S]*?\\n        \\}\\);`));
+  assert.ok(m, name); return m[0];
+};
+const movesBlock = (() => {
+  const start = html.indexOf('        // MODULE BLOCK v0.72: MOVES.');
+  const end = html.indexOf('        function getIsometricArenaPosition(');
+  assert.ok(start > 0 && end > start, 'moves block'); return html.slice(start, end);
+})();
+
+function engine(mode = 'smash') {
+  const texts = [];
+  const e = vm.createContext({
+    gameState:'COMBAT', activeMode:mode, koSequenceActive:false, arenaSimulationTick:100, arenaSpecialCaster:null,
+    specialCastHits:new Map(), pendingMeleeAttacks:[], fighters:[], keys:{w:false,a:false,s:false,d:false,space:false,jumpPressed:false},
+    arenaRoundMod:{damage:1,knockback:1,energyRegen:1,movement:1}, arenaCombatRules:{damage:1,knockback:1,powerMode:'full'},
+    ARENA_GROUND_JUMP_IMPULSE:9.4, ARENA_SPECIAL_LAUNCH_MULTIPLIER:2, ARENA_MELEE_AIMS:['forward','up','down','upForward','downForward'],
+    STAGE_LEFT:125, STAGE_RIGHT:835, WORLD_W:960, WORLD_H:540, currentLanguage:'es', screenShake:0,
+    streamerManualControl:true, isGamePaused:false, isSettingsOpen:false, autoAttackEnabled:true,
+    arenaRandom:() => 0.5, arenaVisualRandom:() => 0.5, arenaClassPowersAllowed:() => true, arenaPlayGameActive:() => false,
+    arenaGroundBounceTargets:() => [], arenaChooseMeleeAim:() => 'forward',
+    spawnFloatingText:(x, y, text) => texts.push(String(text)), spawnParticle(){}, playSound(){}, addActiveEffect(){},
+    handleFighterKO(f){ f.hp = 0; f.eliminated = true; },
+    findPreferredCombatTarget(attacker, filter){ return e.fighters.find(o => o !== attacker && !o.eliminated && (!filter || filter(o))) || null; }
+  });
+  vm.runInContext([frozen('ISOMETRIC_ARENA'), frozen('ARENA_CLASS_RIVALRIES'), movesBlock,
+    ...['getIsometricArenaPosition','getArenaClassDamageMultiplier','canFighterAttack','getFighterAttackDamageMultiplier',
+      'arenaAttackAim','applyDamage','performMeleeAttack','resolveMeleeAttacks'].map(source)].join('\n'), e);
+  e.texts = texts;
+  e.run = code => vm.runInContext(code, e);
+  return e;
+}
+let nextId = 1;
+const fighter = (e, x, extra = {}) => {
+  const f = {id:nextId++, archetypeKey:'kame', x, y:400, z:0, vx:0, vy:0, vz:0, radius:17.5, facing:1, onGround:true,
+    hp:100, maxHp:100, damageTaken:0, damageDealt:0, baseDamage:10, critChance:0, energy:0, attackCooldown:0,
+    shieldHP:0, shieldTimer:0, immunityTimer:0, knockbackTimer:0, fallDrop:0, eliminated:false, ...extra};
+  e.fighters.push(f); return f;
+};
+
+test('a guard facing the hit blocks it and a broken guard leaves the fighter dizzy', () => {
+  const e = engine();
+  const a = fighter(e, 400), d = fighter(e, 440, {facing:-1});
+  assert.equal(e.arenaStartGuard(d, true), true);
+  e.applyDamage(d, 10, a, false, 'normal', 'forward');
+  assert.equal(d.hp, 100); assert.ok(d.guardMeter < 100);
+  // From behind, the guard does nothing.
+  const back = fighter(e, 480);
+  e.applyDamage(d, 10, back, false, 'normal', 'forward');
+  assert.equal(d.hp, 90);
+  d.guarding = true; d.guardMeter = 5;
+  e.applyDamage(d, 10, a, false, 'normal', 'forward');
+  assert.equal(d.guarding, false); assert.ok(d.dizzyTimer > 0);
+  assert.ok(e.texts.some(t => t.includes('GUARDIA ROTA')));
+});
+
+test('a perfect guard counters a basic hit and stuns the attacker', () => {
+  const e = engine();
+  const a = fighter(e, 400), d = fighter(e, 440, {facing:-1});
+  e.arenaStartGuard(d);
+  e.applyDamage(d, 10, a, false, 'normal', 'forward');
+  assert.equal(d.hp, 100);
+  assert.ok(a.hp < 100, 'the counter hits back');
+  assert.ok(a.counterStunTimer > 0);
+  assert.ok(e.texts.some(t => t.includes('CONTRA')));
+});
+
+test('a special chips through a guard without knockback', () => {
+  const e = engine();
+  const a = fighter(e, 400), d = fighter(e, 440, {facing:-1});
+  e.arenaStartGuard(d, true);
+  e.applyDamage(d, 20, a, false, 'special', 'forward');
+  assert.ok(d.hp < 100 && d.hp > 80); assert.equal(d.knockbackTimer, 0);
+});
+
+test('the first frames of a dodge let hits pass through, and an air dodge works once per jump', () => {
+  const e = engine();
+  const a = fighter(e, 400), d = fighter(e, 440);
+  assert.equal(e.arenaStartDodge(d, 1, 0), true);
+  e.applyDamage(d, 10, a, false, 'normal', 'forward');
+  assert.equal(d.hp, 100);
+  for (let i = 0; i < 20; i++) e.arenaMovesTick(d, 1);
+  e.applyDamage(d, 10, a, false, 'normal', 'forward');
+  assert.equal(d.hp, 90);
+  const air = fighter(e, 600, {onGround:false});
+  assert.equal(e.arenaStartDodge(air, 0, -1), true);
+  for (let i = 0; i < 50; i++) e.arenaMovesTick(air, 1);
+  assert.equal(e.arenaStartDodge(air, 1, 0), false, 'second air dodge refused');
+});
+
+test('hits launch farther the less life is left in Smash', () => {
+  const e = engine();
+  const a = fighter(e, 400), fresh = fighter(e, 440), hurt = fighter(e, 440, {hp:30});
+  e.applyDamage(fresh, 5, a, false, 'normal', 'forward');
+  e.applyDamage(hurt, 5, a, false, 'normal', 'forward');
+  assert.ok(hurt.vx > fresh.vx * 1.3, `${hurt.vx} vs ${fresh.vx}`);
+});
+
+test('the third hit in rhythm becomes a finisher and a charged hit launches harder', () => {
+  const e = engine('1v1');
+  const a = fighter(e, 400), d = fighter(e, 430);
+  const hit = () => { a.attackCooldown = 0; d.knockbackTimer = 0; d.x = 430; d.vx = 0;
+    assert.equal(e.performMeleeAttack(a, 'forward'), true); e.resolveMeleeAttacks(); e.run('arenaSimulationTick+=12'); };
+  hit(); const second = d.vx; hit(); hit();
+  assert.ok(e.texts.some(t => t.includes('REMATE')));
+  assert.ok(d.vx > second, 'finisher launches farther');
+  const e2 = engine();
+  const c = fighter(e2, 400), t = fighter(e2, 430), plain = fighter(e2, 900);
+  c.chargeFrames = 60; e2.arenaReleaseCharge(c, 'forward'); e2.resolveMeleeAttacks();
+  assert.ok(t.hp < 100 - 10, 'charged damage is higher than a basic');
+  assert.ok(e2.texts.some(x => x.includes('REMATE CARGADO')));
+  assert.equal(plain.hp, 100);
+});
+
+test('a dash in the isometric arena pushes the first fighter it meets once', () => {
+  const e = engine('iso');
+  const g = e.run('ISOMETRIC_ARENA');
+  const a = fighter(e, g.centerX - 60, {y:g.centerY - 15}), b = fighter(e, g.centerX - 30, {y:g.centerY - 15});
+  assert.equal(e.arenaStartDash(a, 1, 0), true);
+  for (let i = 0; i < 16; i++) e.arenaMovesTick(a, 1);
+  assert.equal(b.hp, 94); assert.ok(b.vx > 0);
+  assert.equal(e.arenaStartDash(a, 1, 0), false, 'cooldown');
+});
+
+test('a launched fighter knocks over the fighters it flies into', () => {
+  const e = engine('iso');
+  const hitter = fighter(e, 300), flying = fighter(e, 400, {vx:12, vy:0, knockbackTimer:20, lastAttacker:null}), pin = fighter(e, 420);
+  flying.lastAttacker = hitter;
+  e.arenaTryBowl(flying, pin);
+  assert.ok(pin.vx > 5 && pin.knockbackTimer >= 16); assert.equal(pin.hp, 97);
+  e.arenaTryBowl(flying, pin);
+  assert.equal(pin.hp, 97, 'once per pair');
+});
+
+test('arena events warn first, then open holes or shrink the ring, and reset outside the isometric arena', () => {
+  const e = engine('iso');
+  const g = e.run('ISOMETRIC_ARENA');
+  e.run("arenaEvent.kind='shrink';arenaEvent.warn=1;arenaEvent.timer=300;");
+  const f = fighter(e, g.centerX + g.radiusX * .9, {y:g.centerY - 17.5 * .85});
+  assert.equal(e.getIsometricArenaPosition(f).outside, false, 'still safe during the warning');
+  e.arenaUpdateEvents(1);
+  assert.equal(e.getIsometricArenaPosition(f).outside, true);
+  e.run("arenaResetEvents();arenaEvent.kind='holes';arenaEvent.warn=0;arenaEvent.timer=300;arenaEvent.holes=[{x:0,y:0,r:.15}];");
+  const center = fighter(e, g.centerX, {y:g.centerY - 17.5 * .85});
+  assert.equal(e.getIsometricArenaPosition(center).outside, true);
+  e.activeMode = 'smash'; e.arenaUpdateEvents(1);
+  assert.equal(e.run('arenaEvent.kind'), null);
+  e.activeMode = 'iso';
+  for (let i = 0; i < 18 * 60; i++) e.arenaUpdateEvents(1);
+  assert.notEqual(e.run('arenaEvent.kind'), null, 'a new event starts every 18 s');
+});
+
+test('move texts exist in all eight languages', () => {
+  const e = engine();
+  for (const lang of ['es','en','fr','de','zh','ja','pt','it']) {
+    e.currentLanguage = lang;
+    for (const key of e.run('ARENA_MOVE_WORDS')) assert.ok(e.arenaMoveText(key) && e.arenaMoveText(key) !== key, `${lang} ${key}`);
+  }
+});
+
+test('the Cómo pelear guide is translated into all eight languages',async()=>{
+    const {readFile}=await import('node:fs/promises');
+    const runtime=await readFile(new URL('../portable/mobile-runtime.js',import.meta.url),'utf8');
+    const rows=JSON.parse(runtime.match(/const ARENA_MOBILE_TRANSLATIONS=Object\.freeze\((\[[^\n]+\])\);/)[1]);
+    const keys=new Map(rows.map(row=>[row[0],row]));
+    const help=new Function('return '+runtime.match(/const ARENA_GAME_HELP=(\[[\s\S]*?\n\]);/)[1])();
+    const texts=['Cómo pelear','Con menos vida sales volando más lejos.','Defensa','Toca · defensa','Desliza y mantén · remate'];
+    for(const [section,moves] of help){texts.push(section);for(const move of moves)texts.push(...move.filter(text=>/[a-záéíóúñ]{2}/i.test(text)));}
+    for(const text of texts){
+        if(['E','R','W/S + E','F + A/D','E E E'].includes(text))continue;
+        assert.ok(keys.has(text),'Missing translation: '+text);
+        assert.ok(keys.get(text).every(value=>value.trim()),'Empty translation: '+text);
+    }
+    assert.equal(help.flatMap(([,moves])=>moves).length,12);
+});

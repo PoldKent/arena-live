@@ -53,7 +53,7 @@ try{
  await check('player editing moves controls without sending movement, jumps or specials',async()=>{
   const r=await page.evaluate(()=>{
    ArenaMobileTouch.editButtons(true);const actor=arenaMobileActor(),before=JSON.stringify({x:actor.x,y:actor.y,jumps:actor.jumpsUsed,energy:actor.energy});
-   for(const [i,id]of ['touchJoystick','arenaMobilePower','arenaMobileJump','arenaMobileAttack'].entries()){
+   for(const [i,id]of ['touchJoystick','arenaMobilePower','arenaMobileJump','arenaMobileAttack','arenaMobileGuard'].entries()){
     const node=document.getElementById(id),rect=node.getBoundingClientRect();
     for(const [type,dx]of [['pointerdown',0],['pointermove',-12],['pointerup',-12]])node.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:800+i,clientX:rect.x+rect.width/2+dx,clientY:rect.y+rect.height/2,button:0}));
    }
@@ -68,7 +68,7 @@ try{
   await page.evaluate(()=>{ArenaMobileTouch.setTouchMode('touch');ArenaPortable.setMode('director');toggleSettingsModal(true);selectArenaSettingsTab('controls',false);document.getElementById('arenaMobileArrangeSettings').closest('.arena-settings-section').open=true;});
   assert.equal(await page.locator('#arenaMobileArrange').isVisible(),true);
   await page.locator('#arenaMobileArrange').tap();
-  for(const id of ['touchJoystick','arenaMobilePower','arenaMobileJump','arenaMobileAttack'])assert.equal(await page.locator('#'+id).isVisible(),true,id);
+  for(const id of ['touchJoystick','arenaMobilePower','arenaMobileJump','arenaMobileAttack','arenaMobileGuard'])assert.equal(await page.locator('#'+id).isVisible(),true,id);
   await page.evaluate(()=>{ArenaMobileTouch.setButtonSize(60);ArenaMobileTouch.editButtons(false);});
   assert.equal(await page.locator('#arenaMobileAttack').isVisible(),false);
   const layouts=await page.evaluate(()=>ArenaMobileTouch.getLayouts());assert.deepEqual(layouts.player,savedPlayer);assert.equal(layouts.director.size,60);

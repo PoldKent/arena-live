@@ -4,9 +4,9 @@ const ARENA_MOBILE_TAP_GAP=325;
 const ARENA_MOBILE_LAYOUT_KEY='arenaLiveMobileButtonsV2';
 const ARENA_MOBILE_LAYOUT_LEGACY_KEY='arenaLiveMobileButtonsV1';
 // Two-handed Gameboy layout: analog left, power/jump/attack on a staggered right cluster.
-const arenaMobileLayoutDefaults=Object.freeze({touchJoystick:[15,50],arenaMobilePower:[60,74],arenaMobileJump:[75,22],arenaMobileAttack:[90,74]});
-const arenaMobileRC2Defaults={touchJoystick:[14,50],arenaMobilePower:[58,70],arenaMobileJump:[74,30],arenaMobileAttack:[88,70]};
-const arenaMobileLegacyDefaults={touchJoystick:[13,50],arenaMobilePower:[46,50],arenaMobileJump:[67,50],arenaMobileAttack:[89,50]};
+const arenaMobileLayoutDefaults=Object.freeze({touchJoystick:[15,50],arenaMobilePower:[60,74],arenaMobileJump:[75,22],arenaMobileAttack:[90,74],arenaMobileGuard:[45,22]});
+const arenaMobileRC2Defaults={touchJoystick:[14,50],arenaMobilePower:[58,70],arenaMobileJump:[74,30],arenaMobileAttack:[88,70],arenaMobileGuard:[-1,-1]};
+const arenaMobileLegacyDefaults={touchJoystick:[13,50],arenaMobilePower:[46,50],arenaMobileJump:[67,50],arenaMobileAttack:[89,50],arenaMobileGuard:[-1,-1]};
 let arenaMobileLayout={size:70,points:Object.fromEntries(Object.entries(arenaMobileLayoutDefaults).map(([k,v])=>[k,[...v]]))};
 let arenaMobileEditing=false;
 const ARENA_MOBILE_MODE_LAYOUT_KEY='arenaLiveMobileModeLayoutsV1';
@@ -56,8 +56,8 @@ try{
 }catch(_){}
 const ARENA_MOBILE_HOLD_MS=460;
 const ARENA_MOBILE_SWIPE_PX=34;
-const arenaMobileTouchState={pointerId:null,startX:0,startY:0,x:0,y:0,tapCount:0,lastTapAt:0,lastTapX:0,lastTapY:0,jumpRetry:null};
-const arenaMobileActionState={pointerId:null,startX:0,startY:0,x:0,y:0,startedAt:0,moved:false,special:false,hold:null,aim:'forward'};
+const arenaMobileTouchState={pointerId:null,startX:0,startY:0,x:0,y:0,startedAt:0,moved:false,tapCount:0,lastTapAt:0,lastTapX:0,lastTapY:0,jumpRetry:null};
+const arenaMobileActionState={pointerId:null,startX:0,startY:0,x:0,y:0,startedAt:0,moved:false,special:false,hold:null,aim:'forward',struck:false};
 function arenaMobileClaimTouchContact(e){const ids=window.ArenaMobileContacts||(window.ArenaMobileContacts=new Set());if(ids.has(e.pointerId))return true;if(ids.size>=5)return false;ids.add(e.pointerId);return true;}
 function arenaMobileReleaseTouchContact(e){window.ArenaMobileContacts?.delete(e.pointerId);}
 function arenaMobileCurrentAim(){return arenaAttackAim(window.ArenaMobileJoystickAim);}
@@ -171,7 +171,7 @@ function arenaMobileClearDirections(){
 }
 function arenaMobileClearHold(){const a=arenaMobileActionState;if(a.hold!==null){clearTimeout(a.hold);a.hold=null;}}
 function arenaMobileClearRetry(){if(arenaMobileTouchState.jumpRetry!==null){clearTimeout(arenaMobileTouchState.jumpRetry);arenaMobileTouchState.jumpRetry=null;}}
-function arenaMobileResetAction(){arenaMobileClearHold();const a=arenaMobileActionState;if(a.pointerId!==null)arenaMobileReleaseTouchContact({pointerId:a.pointerId});a.pointerId=null;a.moved=false;a.special=false;a.aim='forward';}
+function arenaMobileResetAction(){arenaMobileClearHold();const a=arenaMobileActionState;if(a.pointerId!==null)arenaMobileReleaseTouchContact({pointerId:a.pointerId});if(a.struck&&typeof arenaProtaAttackRelease==='function')arenaProtaAttackRelease('forward');a.pointerId=null;a.moved=false;a.special=false;a.struck=false;a.aim='forward';}
 function arenaMobileResetTouch(){
     if(arenaMobileTouchState.pointerId!==null)arenaMobileReleaseTouchContact({pointerId:arenaMobileTouchState.pointerId});
     arenaMobileTouchState.pointerId=null;arenaMobileResetAction();arenaMobileClearDirections();
@@ -219,7 +219,7 @@ function arenaMobileTouchStart(event){
     if(event.clientX-rect.left>=rect.width*.53){
         const a=arenaMobileActionState;if(a.pointerId!==null){arenaMobileReleaseTouchContact(event);return;}
         a.pointerId=event.pointerId;a.startX=a.x=event.clientX;a.startY=a.y=event.clientY;
-        a.startedAt=performance.now();a.moved=false;a.special=false;a.aim='forward';
+        a.startedAt=performance.now();a.moved=false;a.special=false;a.struck=false;a.aim='forward';
         a.hold=setTimeout(()=>{
             a.hold=null;
             if(a.pointerId===event.pointerId&&(!a.moved||a.aim!=='forward')&&arenaMobileCanControl()){
@@ -230,6 +230,7 @@ function arenaMobileTouchStart(event){
     }else{
         const st=arenaMobileTouchState;if(st.pointerId!==null){arenaMobileReleaseTouchContact(event);return;}
         st.pointerId=event.pointerId;st.startX=st.x=event.clientX;st.startY=st.y=event.clientY;
+        st.startedAt=performance.now();st.moved=false;
         arenaMobileTouchPoint(view,st.x,st.y);
     }
     try{view.setPointerCapture(event.pointerId);}catch(_){}
@@ -241,6 +242,13 @@ function arenaMobileTouchMove(event){
         const dx=a.x-a.startX,dy=a.y-a.startY;
         if(Math.hypot(dx,dy)>20)a.aim=arenaSpecialAim(arenaAimFromVector(dx,dy));
         if(Math.hypot(dx,dy)>16){a.moved=true;if(a.aim==='forward'||Math.abs(dy)>120)arenaMobileClearHold();}
+        // v0.72 · A sideways swipe hits as soon as it is long enough; keep the thumb down to charge a finisher.
+        if(!a.struck&&!a.special&&Math.hypot(dx,dy)>=ARENA_MOBILE_SWIPE_PX&&arenaAimFromVector(dx,dy)==='forward'
+            &&performance.now()-a.startedAt<=500&&arenaMobileCanControl()&&typeof arenaProtaAttackPress==='function'){
+            const fighter=arenaMobileActor();
+            if(fighter&&Math.abs(dx)>6)fighter.facing=dx>0?1:-1;
+            a.struck=true;arenaMobileClearHold();arenaProtaAttackPress('forward');arenaMobileTouchState.tapCount=0;
+        }
         return;
     }
     const st=arenaMobileTouchState;
@@ -248,6 +256,7 @@ function arenaMobileTouchMove(event){
     event.preventDefault();event.stopImmediatePropagation();
     st.x=event.clientX;st.y=event.clientY;
     const dx=st.x-st.startX,dy=st.y-st.startY,dead=13;
+    if(Math.hypot(dx,dy)>dead)st.moved=true;
     keys.a=dx< -dead;keys.d=dx>dead;
     keys.w=activeMode==='iso'&&dy< -dead;keys.s=activeMode==='iso'&&dy>dead;
     const fighter=arenaMobileActor();
@@ -259,8 +268,9 @@ function arenaMobileTouchEnd(event){
         event.preventDefault();event.stopImmediatePropagation();
         const a=arenaMobileActionState;a.x=event.clientX;a.y=event.clientY;
         const dx=a.x-a.startX,dy=a.y-a.startY,elapsed=performance.now()-a.startedAt;
-        const special=a.special,moved=a.moved,aim=a.aim;
-        arenaMobileResetAction();
+        const special=a.special,moved=a.moved,aim=a.aim,struck=a.struck;
+        a.struck=false;arenaMobileResetAction();
+        if(struck){if(typeof arenaProtaAttackRelease==='function')arenaProtaAttackRelease('forward');return;}
         if(!arenaMobileCanControl()||special)return;
         if(elapsed>=ARENA_MOBILE_HOLD_MS&&(!moved||aim!=='forward')){
             if(triggerProtagonistSpecialAttack(aim)&&navigator.vibrate)navigator.vibrate(16);
@@ -279,8 +289,11 @@ function arenaMobileTouchEnd(event){
     }
     if(arenaMobileTouchState.pointerId!==event.pointerId)return;
     event.preventDefault();event.stopImmediatePropagation();
-    arenaMobileReleaseTouchContact(event);arenaMobileTouchState.pointerId=null;arenaMobileClearDirections();
+    const st=arenaMobileTouchState,tap=!st.moved&&performance.now()-st.startedAt<240;
+    arenaMobileReleaseTouchContact(event);st.pointerId=null;arenaMobileClearDirections();
     document.querySelectorAll('.arena-mobile-contact').forEach(n=>n.hidden=true);
+    // v0.72 · A quick tap with the left thumb is Defensa: shield, then slide again at once to dodge.
+    if(tap&&arenaMobileCanControl()&&typeof arenaMobileDefenseTap==='function'){arenaMobileDefenseTap(480);if(navigator.vibrate)navigator.vibrate(10);}
 }
 function arenaMobileTouchCancel(event){
     if(arenaMobileActionState.pointerId===event.pointerId){event.stopImmediatePropagation();arenaMobileResetAction();return;}
@@ -498,7 +511,7 @@ function arenaMobileApplyLayout(){
         actionLayer.setAttribute('aria-label','Acciones táctiles del protagonista');
         shelf.appendChild(actionLayer);
     }
-    for(const id of ['arenaMobileJump','arenaMobileAttack','arenaMobilePower']){
+    for(const id of ['arenaMobileJump','arenaMobileAttack','arenaMobilePower','arenaMobileGuard']){
         const button=document.getElementById(id);
         if(button&&button.parentElement!==actionLayer)actionLayer.appendChild(button);
     }
@@ -518,14 +531,14 @@ function arenaMobileApplyLayout(){
     const radius=size/2+4;
     const points={};
     for(const [id,position] of Object.entries(arenaMobileLayout.points)){
-        if(!['touchJoystick','arenaMobilePower','arenaMobileJump','arenaMobileAttack'].includes(id))continue;
+        if(!['touchJoystick','arenaMobilePower','arenaMobileJump','arenaMobileAttack','arenaMobileGuard'].includes(id))continue;
         const x=Math.min(Math.max(radius,bounds.width*position[0]/100),Math.max(radius,bounds.width-radius));
         const y=id==='touchJoystick'
             ?controlHeight*position[1]/100 // Joystick may extend beyond the arena frame.
             :Math.min(Math.max(radius,controlHeight*position[1]/100),Math.max(radius,controlHeight-radius));
         points[id]=[x,y];
     }
-    const actions=['arenaMobilePower','arenaMobileJump','arenaMobileAttack'];
+    const actions=['arenaMobilePower','arenaMobileJump','arenaMobileAttack','arenaMobileGuard'];
     const collides=()=>actions.some((id,i)=>actions.slice(i+1).some(other=>
         points[id]&&points[other]&&Math.hypot(points[id][0]-points[other][0],points[id][1]-points[other][1])<size+7));
     if(collides()){
@@ -616,7 +629,7 @@ function arenaMobileInstallLayoutSettings(){
     const target=section?.querySelector('.arena-settings-content')||document.getElementById('settingsPanelsScroll');
     if(!target)return;
     const control=document.createElement('section');control.id='arenaMobileControlSettings';control.setAttribute('aria-label','Acomodar botones');
-    control.innerHTML='<h3>📱 Controles y distribución por modo</h3><fieldset id="arenaMobileTouchModeOptions"><legend>Elige cómo controlar al protagonista</legend><label><input type="radio" name="arenaMobileTouchMode" value="touch"> Táctil total — sin botones sobre el juego</label><label><input type="radio" name="arenaMobileTouchMode" value="joystick"> Joystick — analógico izquierdo y botones acomodables</label></fieldset><p id="arenaMobileTouchHelp">Elige un esquema de controles. Tus preferencias se guardan.</p><div id="arenaMobileArrangeSettings"><p>Mueve el analógico y los botones a posiciones cómodas. Guarda cada cambio para próximas partidas.</p><button type="button" id="arenaMobileArrange">✥ Acomodar analógico y botones</button><label for="arenaMobileSize">Tamaño de botones <output id="arenaMobileSizeValue">70 px</output></label><input id="arenaMobileSize" type="range" min="56" max="94" step="2" value="70"><button type="button" id="arenaMobileReset">↺ Restablecer posiciones</button><small>Multitáctil: hasta 5 dedos. Apunta ↑ o ↓ con el joystick y pulsa ⚔ (golpe) o ⚡ (especial). ↑ salta; 2 toques hacen doble salto.</small></div>';
+    control.innerHTML='<h3>📱 Controles y distribución por modo</h3><fieldset id="arenaMobileTouchModeOptions"><legend>Elige cómo controlar al protagonista</legend><label><input type="radio" name="arenaMobileTouchMode" value="touch"> Táctil total — sin botones sobre el juego</label><label><input type="radio" name="arenaMobileTouchMode" value="joystick"> Joystick — analógico izquierdo y botones acomodables</label></fieldset><p id="arenaMobileTouchHelp">Elige un esquema de controles. Tus preferencias se guardan.</p><div id="arenaMobileArrangeSettings"><p>Mueve el analógico y los botones a posiciones cómodas. Guarda cada cambio para próximas partidas.</p><button type="button" id="arenaMobileArrange">✥ Acomodar analógico y botones</button><label for="arenaMobileSize">Tamaño de botones <output id="arenaMobileSizeValue">70 px</output></label><input id="arenaMobileSize" type="range" min="56" max="94" step="2" value="70"><button type="button" id="arenaMobileReset">↺ Restablecer posiciones</button><small>Multitáctil: hasta 5 dedos. Apunta ↑ o ↓ con el joystick y pulsa ⚔ (golpe) o ⚡ (especial). Mantén ⚔ para un remate y 🛡 para defenderte. ↑ salta; 2 toques hacen doble salto.</small></div>';
     target.appendChild(control);
     // HUD transparency has one canonical control in Pantalla y HUD, shared
     // with desktop. Do not create or move a second opacity slider here.
@@ -648,7 +661,7 @@ function arenaMobileSyncTouchMode(){
     document.documentElement.dataset.mobileTouchMode=mode;
     document.querySelectorAll('input[name="arenaMobileTouchMode"]').forEach(input=>input.checked=input.value===mode);
     const advanced=document.getElementById('arenaMobileArrangeSettings');if(advanced)advanced.hidden=mode!=='joystick'&&arenaMobileModeKey()==='player';
-    const help=document.getElementById('arenaMobileTouchHelp');if(help)help.textContent=mode==='touch'?'Táctil total: izquierda para moverte. Derecha: toca para saltar, doble toque para doble salto; desliza en 8 direcciones (también en diagonal) para golpear, o mantén y apunta arriba/abajo para un especial vertical.':'Joystick: hasta 5 dedos simultáneos. Mueve y apunta con el analógico en 8 direcciones (también en diagonal) y pulsa ⚔ o ⚡. Tres botones ajustables sin reducir el escenario.';
+    const help=document.getElementById('arenaMobileTouchHelp');if(help)help.textContent=mode==='touch'?'Táctil total: izquierda para moverte; toca rápido a la izquierda para defenderte. Derecha: toca para saltar, doble toque para doble salto; desliza en 8 direcciones (también en diagonal) para golpear, desliza a un lado y mantén para un remate, o mantén y apunta arriba/abajo para un especial vertical.':'Joystick: hasta 5 dedos simultáneos. Mueve y apunta con el analógico en 8 direcciones (también en diagonal) y pulsa ⚔, ⚡ o 🛡. Cuatro botones ajustables sin reducir el escenario.';
     if(typeof arenaMobileApplyLayout==='function')arenaMobileApplyLayout();
 }
 function arenaMobileInstallControlDragging(){
@@ -679,15 +692,20 @@ function arenaMobileInstallControlDragging(){
     }
     // Action buttons live in the viewport but must not also trigger the legacy
     // viewport gesture listener when the user presses them.
-    for(const id of ['arenaMobileJump','arenaMobileAttack','arenaMobilePower']){
+    for(const id of ['arenaMobileJump','arenaMobileAttack','arenaMobilePower','arenaMobileGuard']){
         const action=document.getElementById(id);
         for(const type of ['pointerdown','pointerup','pointercancel'])action?.addEventListener(type,event=>event.stopPropagation());
     }
-    // Five simultaneous pointers: joystick + three buttons + arena gesture.
-    for(const [id,action] of [
+    // Five simultaneous pointers: joystick + buttons + arena gesture.
+    // v0.72 · ⚔ held charges a finisher; 🛡 held guards (with a direction it dodges).
+    const attackHeld=()=>typeof arenaProtaAttackPress==='function';
+    for(const [id,action,letGo,click] of [
         ['arenaMobileJump',()=>arenaMobileJumpTap()],
-        ['arenaMobileAttack',()=>arenaMobileMelee(arenaMobileCurrentAim())],
-        ['arenaMobilePower',()=>triggerProtagonistSpecialAttack(arenaMobileCurrentAim())]
+        ['arenaMobileAttack',()=>attackHeld()?arenaProtaAttackPress(arenaMobileCurrentAim()):arenaMobileMelee(arenaMobileCurrentAim()),
+            ()=>{if(attackHeld())arenaProtaAttackRelease(arenaMobileCurrentAim());},
+            ()=>{if(!attackHeld())return arenaMobileMelee(arenaMobileCurrentAim());const aim=arenaMobileCurrentAim();arenaProtaAttackPress(aim);arenaProtaAttackRelease(aim);}],
+        ['arenaMobilePower',()=>triggerProtagonistSpecialAttack(arenaMobileCurrentAim())],
+        ['arenaMobileGuard',()=>triggerProtagonistDefense(true),()=>triggerProtagonistDefense(false),()=>arenaMobileDefenseTap()]
     ]){
         const button=document.getElementById(id);if(!button)continue;
         button.onclick=null;
@@ -705,6 +723,7 @@ function arenaMobileInstallControlDragging(){
             if(!held.has(event.pointerId))return;
             held.delete(event.pointerId);arenaMobileReleaseTouchContact(event);
             event.preventDefault();event.stopPropagation();
+            if(!held.size)letGo?.();
         };
         button.addEventListener('pointerup',release);
         button.addEventListener('pointercancel',release);
@@ -714,9 +733,9 @@ function arenaMobileInstallControlDragging(){
                 event.preventDefault();event.stopImmediatePropagation();return;
             }
             if(arenaMobileEditing||!arenaMobileCanControl())return;
-            action();
+            (click||action)();
         },true);
-        document.addEventListener('arena-touch-disable',()=>held.clear());
+        document.addEventListener('arena-touch-disable',()=>{if(held.size){held.clear();letGo?.();}});
     }
     const done=document.createElement('button');done.id='arenaMobileEditDone';done.type='button';
     done.textContent='✓';done.title='Guardar posiciones';done.setAttribute('aria-label','Guardar posiciones');done.hidden=true;
@@ -743,11 +762,11 @@ function installArenaMobileTouch(){
     }
     // Reuse the original analog, including its existing pointer handling and dead zone.
     // The same joystick moves between the 9:16 and 16:9 previews.
-    const labels={arenaMobileJump:'↑',arenaMobileAttack:'⚔',arenaMobilePower:'✦',arenaMobileMoreBtn:'☰'};
+    const labels={arenaMobileJump:'↑',arenaMobileAttack:'⚔',arenaMobilePower:'✦',arenaMobileGuard:'🛡',arenaMobileMoreBtn:'☰'};
     for(const [id,label]of Object.entries(labels)){
         const node=document.getElementById(id);if(!node)continue;
         node.textContent=label;node.removeAttribute('data-workspace-copy');node.classList.add('arena-portable-round-control');
-        node.title=arenaMobileText({arenaMobileJump:'Saltar',arenaMobileAttack:'Golpe básico',arenaMobilePower:'Poder especial',arenaMobileMoreBtn:'Abrir menú'}[id]);
+        node.title=arenaMobileText({arenaMobileJump:'Saltar',arenaMobileAttack:'Golpe básico',arenaMobilePower:'Poder especial',arenaMobileGuard:'Defensa',arenaMobileMoreBtn:'Abrir menú'}[id]);
         node.setAttribute('aria-label',node.title);
     }
     arenaMobileLoadModeLayout();

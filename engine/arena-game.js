@@ -2230,7 +2230,9 @@
             if (!e.repeat && streamerManualControl && gameState === 'COMBAT') {
                 const streamer = fighters.find(f => f.isStreamer && !f.eliminated);
                 if (streamer) {
-                    if (k === 'e') {if (keys.a !== keys.d) streamer.facing = keys.d ? 1 : -1; performMeleeAttack(streamer,arenaKeyboardAttackAim());}
+                    // v0.72 · E hits; holding E charges a finisher that lands when you let go. F is Defensa.
+                    if (k === 'e') {if (keys.a !== keys.d) streamer.facing = keys.d ? 1 : -1; arenaProtaAttackPress(arenaKeyboardAttackAim());}
+                    if (k === 'f') triggerProtagonistDefense(true);
                     if (k === 'r') triggerProtagonistSpecialAttack(arenaKeyboardAttackAim());
                 }
             }
@@ -2243,6 +2245,8 @@
             if (k === 's' || k === 'arrowdown') keys.s = false;
             if (k === 'd' || k === 'arrowright') keys.d = false;
             if (e.code === 'Space') keys.space = false;
+            if (k === 'e' && arenaProtaChargeHeld) arenaProtaAttackRelease(arenaKeyboardAttackAim());
+            if (k === 'f' && arenaProtaGuardHeld) triggerProtagonistDefense(false);
         });
 
         function setAutoAudienceRate(value) {
@@ -2567,15 +2571,331 @@
                 && !fighter.recoveryJumpUsed && fighter.jumpsLeft > 0);
         }
 
+        // MODULE BLOCK v0.72: MOVES.
+        // One Defensa button: in the isometric arena it is a dash (embestida); in Smash and
+        // 1v1 it is a guard while held, a dodge with a direction and an air dodge in the air.
+        // Golpe held longer becomes a charged finisher; three hits in rhythm end in a finisher;
+        // in 1v1 a full energy bar casts a super. Hits launch farther the less life is left.
+        // In the isometric arena launched fighters knock others over and the arena changes.
+        // Bots and chat fighters use all of it on their own.
+        const ARENA_MOVES=Object.freeze({guardDrain:.28,guardRegen:.45,guardRegenDelay:40,guardHitCost:1.1,guardBreakFrames:96,
+            perfectFrames:8,counterStun:22,counterDamage:1.3,dodgeFrames:16,dodgeInvulnerable:12,dodgeSpeed:7.2,airDodgeSpeed:5.5,dodgeCooldown:42,
+            dashFrames:14,dashInvulnerable:8,dashSpeed:9.5,dashCooldown:48,dashShove:6,chainGap:10,chainWindow:42,chainFinisherDamage:1.5,
+            chainFinisherLaunch:1.45,chainFinisherCooldown:16,chargeMin:27,chargeMax:72,chargeDamage:1.8,chargeLaunch:1.6,chargeCooldown:20,
+            superEnergy:100,superFreeze:36,superFactor:2,bowlSpeed:5.5,bowlShare:.55,bowlDamage:3,eventEvery:18*60,eventWarn:120,eventFrames:300,
+            windForce:.09,shrinkScale:.78,holeRadius:.15});
+        let arenaLaunchBoost=1,arenaSkipKnockback=false,arenaSuperFreeze=0,arenaProtaGuardHeld=false,arenaProtaChargeHeld=false;
+        const arenaEvent={kind:null,timer:0,warn:0,clock:0,windX:0,windY:0,holes:[],scale:1};
+        function arenaProta(){return fighters.find(f=>f.isStreamer&&!f.eliminated)||null;}
+        function arenaMoveLocked(f){return !!f&&(!!f.guarding||f.dizzyTimer>0||f.dodgeTimer>0||f.dashTimer>0||f.counterStunTimer>0||f.chargeFrames>=ARENA_MOVES.chargeMin);}
+        function arenaMoveInvulnerable(f){return f.dodgeTimer>ARENA_MOVES.dodgeFrames-ARENA_MOVES.dodgeInvulnerable||f.dashTimer>ARENA_MOVES.dashFrames-ARENA_MOVES.dashInvulnerable;}
+        function arenaCanUseMove(f){return !!f&&!f.eliminated&&gameState==='COMBAT'&&!koSequenceActive&&!(f.fallDrop>0)&&!f.castingSkill&&!(f.dizzyTimer>0)&&!(f.counterStunTimer>0);}
+        function arenaStartGuard(f,automatic=false){
+            if(activeMode==='iso'||!arenaCanUseMove(f)||f.knockbackTimer>0||f.guarding||!f.onGround||f.dodgeTimer>0||f.chargeFrames>0)return false;
+            if((f.guardMeter??100)<8)return false;
+            f.guardMeter??=100;f.guarding=true;f.guardStartTick=automatic?-9999:arenaSimulationTick;f.vx*=.3;
+            return true;
+        }
+        function arenaStopGuard(f){if(f&&f.guarding){f.guarding=false;f.guardRestTick=arenaSimulationTick;}}
+        function arenaGuardBreak(f){
+            f.guarding=false;f.guardAITimer=0;f.guardMeter=35;f.guardRestTick=arenaSimulationTick;f.dizzyTimer=ARENA_MOVES.guardBreakFrames;f.vx=0;
+            spawnFloatingText(f.x,f.y-44,'💫 '+arenaMoveText('guardBreak'),'#f5b83d',16);
+            screenShake=Math.max(screenShake,7);playSound('crit');
+        }
+        function arenaStartDodge(f,dirX=0,dirY=0){
+            if(activeMode==='iso'||!arenaCanUseMove(f)||f.knockbackTimer>12||f.dodgeTimer>0||f.dodgeCooldown>0)return false;
+            const air=!f.onGround;if(air&&f.airDodgeUsed)return false;
+            arenaStopGuard(f);f.guardAITimer=0;
+            const x=Math.sign(dirX||0),y=air?Math.sign(dirY||0):0,len=Math.hypot(x,y)||1,speed=air?ARENA_MOVES.airDodgeSpeed:ARENA_MOVES.dodgeSpeed;
+            f.dodgeTimer=ARENA_MOVES.dodgeFrames;f.dodgeCooldown=ARENA_MOVES.dodgeCooldown;f.dodgeAir=air;f.knockbackTimer=0;
+            f.dodgeVX=x/len*speed;f.dodgeVY=y/len*speed;if(air)f.airDodgeUsed=true;if(x)f.facing=x;
+            playSound('jump');return true;
+        }
+        function arenaStartDash(f,dirX=0,dirY=0){
+            if(activeMode!=='iso'||!arenaCanUseMove(f)||f.knockbackTimer>0||f.dashTimer>0||f.dashCooldown>0||(f.z||0)>14)return false;
+            let x=dirX||0,y=dirY||0;if(!x&&!y)x=f.facing||1;const len=Math.hypot(x,y);
+            f.dashDX=x/len;f.dashDY=y/len;f.dashTimer=ARENA_MOVES.dashFrames;f.dashCooldown=ARENA_MOVES.dashCooldown;f.dashHits=[];
+            if(Math.abs(f.dashDX)>.2)f.facing=f.dashDX>0?1:-1;
+            playSound('jump');return true;
+        }
+        function arenaDefensePress(f,dirX=0,dirY=0){
+            if(!f)return false;
+            if(activeMode==='iso')return arenaStartDash(f,dirX,dirY);
+            if(!f.onGround||dirX)return arenaStartDodge(f,dirX,dirY);
+            return arenaStartGuard(f);
+        }
+        function arenaProtaDirection(){
+            const aim=String(window.ArenaMobileJoystickAim||'');
+            return [(keys.d?1:0)-(keys.a?1:0),keys.s?1:(keys.w||aim.startsWith('up'))?-1:0];
+        }
+        // Defensa from the keyboard (F), the 🛡 button or a still left thumb in Táctil.
+        function triggerProtagonistDefense(pressed=true){
+            arenaProtaGuardHeld=!!pressed;
+            const f=arenaProta();
+            if(!pressed){if(f)arenaStopGuard(f);return false;}
+            if(isGamePaused||isSettingsOpen||gameState!=='COMBAT'||!streamerManualControl||!f)return false;
+            const [x,y]=arenaProtaDirection();
+            return arenaDefensePress(f,x,y);
+        }
+        // Golpe: a press hits at once; held past chargeMin it charges a finisher, released on letting go.
+        function arenaProtaAttackPress(aim){
+            const f=arenaProta();if(!f||isGamePaused||isSettingsOpen||gameState!=='COMBAT'||!streamerManualControl)return false;
+            const hit=performMeleeAttack(f,aim);
+            arenaProtaChargeHeld=true;f.chargeFrames=.01;f.chargeAim=aim;return hit;
+        }
+        function arenaProtaAttackRelease(aim){
+            arenaProtaChargeHeld=false;const f=arenaProta();if(!f)return false;
+            const charged=f.chargeFrames>=ARENA_MOVES.chargeMin;
+            if(charged)arenaReleaseCharge(f,aim||f.chargeAim||'forward');
+            f.chargeFrames=0;return charged;
+        }
+        function arenaReleaseCharge(f,aim='forward'){
+            const power=Math.max(0,Math.min(1,(f.chargeFrames-ARENA_MOVES.chargeMin)/(ARENA_MOVES.chargeMax-ARENA_MOVES.chargeMin)));
+            f.chargeFrames=0;f.attackCooldown=0;
+            const damage=1+(ARENA_MOVES.chargeDamage-1)*(.6+.4*power),launch=1+(ARENA_MOVES.chargeLaunch-1)*(.6+.4*power);
+            performMeleeAttack(f,aim,{damage,launch,reach:1.25,charged:true,label:'💥 '+arenaMoveText('charged')});
+            f.attackCooldown=Math.max(f.attackCooldown||0,ARENA_MOVES.chargeCooldown);
+            addActiveEffect({type:'doubleJump',x:f.x+f.facing*f.radius*1.4,y:f.y,color:'#f5b83d',timer:14,maxTimer:14});
+            return true;
+        }
+        // A guarded hit: blocked, chipped (specials) or turned into a counter (perfect guard).
+        function arenaGuardCheck(target,attacker,special,amount){
+            if(activeMode==='iso'||!target.guarding||!attacker||attacker===target)return null;
+            const dx=attacker.x-target.x;
+            if(Math.abs(dx)>target.radius*.6&&Math.sign(dx)!==target.facing)return null;
+            if(!special&&arenaSimulationTick-(target.guardStartTick??-9999)<=ARENA_MOVES.perfectFrames){
+                arenaStopGuard(target);
+                attacker.counterStunTimer=ARENA_MOVES.counterStun;attacker.attackCooldown=Math.max(attacker.attackCooldown||0,ARENA_MOVES.counterStun);
+                attacker.chargeFrames=0;attacker.aiCharge=0;
+                spawnFloatingText(target.x,target.y-42,'✨ '+arenaMoveText('counter'),'#5fd8c4',17);
+                screenShake=Math.max(screenShake,6);playSound('clash');
+                return {blocked:true,counter:Math.max(1,Math.round(target.baseDamage*getFighterAttackDamageMultiplier(target)*ARENA_MOVES.counterDamage))};
+            }
+            target.guardMeter=(target.guardMeter??100)-amount*ARENA_MOVES.guardHitCost*(special?1.5:1);
+            target.guardRestTick=arenaSimulationTick;target.guardFlash=6;
+            target.vx=(target.x>=attacker.x?1:-1)*(special?3.5:2.2);
+            for(let i=0;i<4;i++)spawnParticle(target.x+target.facing*target.radius,target.y-6,'#5fd8c4',3,14);
+            if(target.guardMeter<=0){arenaGuardBreak(target);return special?{blocked:false,amount,noKnock:false}:{blocked:true};}
+            if(special){spawnFloatingText(target.x,target.y-30,'🛡','#5fd8c4',13);return {blocked:false,amount:Math.max(1,Math.ceil(amount*.35)),noKnock:true};}
+            playSound('blocked');
+            return {blocked:true};
+        }
+        // A launched fighter that flies into others in the isometric arena knocks them over.
+        function arenaTryBowl(f,other){
+            const speed=Math.hypot(f.vx||0,f.vy||0);
+            if(speed<ARENA_MOVES.bowlSpeed||(f.z||0)>30||(other.z||0)>30||arenaMoveInvulnerable(other))return;
+            f.bowled??=new Set();if(f.bowled.has(other.id))return;f.bowled.add(other.id);
+            const credit=f.lastAttacker&&f.lastAttacker!==other?f.lastAttacker:null;
+            if(credit&&canFighterAttack(credit,other)){
+                arenaSkipKnockback=true;try{applyDamage(other,ARENA_MOVES.bowlDamage,credit,false,'normal','forward');}finally{arenaSkipKnockback=false;}
+                if(other.eliminated)return;
+            }
+            const share=ARENA_MOVES.bowlShare;
+            other.vx=(other.vx||0)+f.vx*share;other.vy=(other.vy||0)+f.vy*share;other.vz=Math.max(other.vz||0,3);
+            other.knockbackTimer=Math.max(other.knockbackTimer||0,16);other.bowled=new Set([f.id]);other.bowlCount=0;
+            if(!other.isStreamer||arenaPlayGameActive())other.edgeRecoveryPending=true;
+            f.vx*=1-share*.5;f.vy*=1-share*.5;
+            f.bowlCount=(f.bowlCount||0)+1;
+            if(f.bowlCount>=2)spawnFloatingText(f.x,f.y-36,'🎳 '+arenaMoveText('bowling')+' ×'+f.bowlCount,'#f08a2a',15);
+            playSound('hit',{combo:Math.min(6,f.bowlCount)});
+        }
+        // Per-tick timers, held inputs and bot charges.
+        function arenaMovesTick(f,dt){
+            if(f.dodgeCooldown>0)f.dodgeCooldown=Math.max(0,f.dodgeCooldown-dt);
+            if(f.dashCooldown>0)f.dashCooldown=Math.max(0,f.dashCooldown-dt);
+            if(f.counterStunTimer>0)f.counterStunTimer=Math.max(0,f.counterStunTimer-dt);
+            if(f.guardFlash>0)f.guardFlash=Math.max(0,f.guardFlash-dt);
+            if(f.dizzyTimer>0){f.dizzyTimer=Math.max(0,f.dizzyTimer-dt);f.vx*=Math.pow(.85,dt);}
+            if(f.onGround)f.airDodgeUsed=false;
+            const manual=f.isStreamer&&streamerManualControl;
+            if(f.guardAITimer>0){f.guardAITimer=Math.max(0,f.guardAITimer-dt);if(f.guardAITimer===0)arenaStopGuard(f);}
+            if(manual&&f.guarding&&!arenaProtaGuardHeld)arenaStopGuard(f);
+            if(manual&&arenaProtaGuardHeld&&activeMode!=='iso'){
+                // Defensa + a direction is a dodge; holding Defensa still and on the ground guards.
+                const dir=(keys.d?1:0)-(keys.a?1:0);
+                if(f.guarding&&dir)arenaStartDodge(f,dir,0);
+                else if(!f.guarding&&!dir&&f.onGround&&!arenaMoveLocked(f)&&f.knockbackTimer<=0)arenaStartGuard(f,true);
+            }
+            if(f.guarding){
+                if(activeMode==='iso'||!f.onGround&&f.vy>2)arenaStopGuard(f);
+                else{f.guardMeter=(f.guardMeter??100)-ARENA_MOVES.guardDrain*dt;f.vx*=Math.pow(.7,dt);if(f.guardMeter<=0)arenaGuardBreak(f);}
+            }else if((f.guardMeter??100)<100&&arenaSimulationTick-(f.guardRestTick||0)>ARENA_MOVES.guardRegenDelay)
+                f.guardMeter=Math.min(100,(f.guardMeter??100)+ARENA_MOVES.guardRegen*dt);
+            if(f.dodgeTimer>0){
+                const k=f.dodgeTimer/ARENA_MOVES.dodgeFrames;f.vx=f.dodgeVX*(.4+.6*k);
+                if(f.dodgeAir)f.vy=f.dodgeVY?f.dodgeVY*(.4+.6*k):Math.min(f.vy,1.2);
+                f.dodgeTimer=Math.max(0,f.dodgeTimer-dt);
+            }
+            if(f.dashTimer>0){
+                const k=f.dashTimer/ARENA_MOVES.dashFrames,speed=ARENA_MOVES.dashSpeed*(.35+.65*k);
+                f.vx=f.dashDX*speed;f.vy=f.dashDY*speed*.78;f.walkCycle+=.3*dt;
+                for(const other of fighters){
+                    if(other===f||other.eliminated||other.fallDrop>0||f.dashHits.includes(other.id)||!canFighterAttack(f,other))continue;
+                    if(Math.abs(other.x-f.x)>(f.radius+other.radius)*1.1||Math.abs(other.y-f.y)>(f.radius+other.radius)*1.1)continue;
+                    f.dashHits.push(other.id);
+                    arenaLaunchBoost=.8;try{applyDamage(other,Math.round(ARENA_MOVES.dashShove*getFighterAttackDamageMultiplier(f)),f,false,'normal','forward');}finally{arenaLaunchBoost=1;}
+                }
+                f.dashTimer=Math.max(0,f.dashTimer-dt);
+            }
+            if(f.chargeFrames>0){
+                if(manual){if(arenaProtaChargeHeld)f.chargeFrames=Math.min(ARENA_MOVES.chargeMax,f.chargeFrames+dt);else f.chargeFrames=0;}
+                else if(f.aiCharge>0){f.chargeFrames+=dt;if(f.chargeFrames>=f.aiCharge){f.aiCharge=0;arenaReleaseCharge(f,f.chargeAim||'forward');}}
+                else f.chargeFrames=0;
+            }
+            if(f.knockbackTimer<=0){f.bowled=null;f.bowlCount=0;}
+            if(activeMode!=='iso'&&f.hp<f.maxHp*.35&&arenaVisualRandom()<.1)spawnParticle(f.x+(arenaVisualRandom()-.5)*f.radius,f.y-f.radius*1.6,'#6b6478',1.2,22,-.06);
+            if(activeMode==='1v1'&&f.energy>=ARENA_MOVES.superEnergy&&arenaClassPowersAllowed()){
+                if(!f.superReadyShown){f.superReadyShown=true;spawnFloatingText(f.x,f.y-58,'⚡ '+arenaMoveText('superReady'),'#f5b83d',15);}
+            }else f.superReadyShown=false;
+        }
+        // Bots and chat fighters use the moves on their own.
+        function arenaMovesAI(f,target){
+            if(f.isStreamer||!target||!autoAttackEnabled||arenaMoveLocked(f)||f.knockbackTimer>0||f.castingSkill||f.fallDrop>0)return false;
+            const dx=target.x-f.x,dy=target.y-f.y,dist=Math.hypot(dx,dy),reach=f.radius*3.15,r=arenaRandom();
+            if(activeMode==='iso'){
+                if(f.dashCooldown>0||dist<f.radius*2.2||getIsometricArenaPosition(f).radius>.72)return false;
+                if((dist>150&&r<.012)||(dist<110&&r<.005))return arenaStartDash(f,dx/dist,dy/dist);
+                return false;
+            }
+            if(!f.onGround)return false;
+            const duel=activeMode==='1v1';
+            if(target.castingSkill&&dist<220&&r<(duel?.08:.03)){f.facing=dx>=0?1:-1;if(arenaStartGuard(f)){f.guardAITimer=24+arenaRandom()*24;return true;}}
+            if(Math.abs(dx)<reach*1.2&&Math.abs(dy)<60){
+                if(r<(duel?.008:.003)){f.facing=dx>=0?1:-1;if(arenaStartGuard(f)){f.guardAITimer=18+arenaRandom()*30;return true;}}
+                if(f.hp<f.maxHp*.5&&f.dodgeCooldown<=0&&r>.996&&f.x>STAGE_LEFT+90&&f.x<STAGE_RIGHT-90)return arenaStartDodge(f,-Math.sign(dx)||-f.facing,0);
+                if(target.hp<target.maxHp*.45&&f.attackCooldown<=0&&arenaRandom()<.006){
+                    f.facing=dx>=0?1:-1;f.chargeAim=arenaChooseMeleeAim(f,target,reach);
+                    f.aiCharge=ARENA_MOVES.chargeMin+arenaRandom()*30;f.chargeFrames=.01;return true;
+                }
+            }
+            return false;
+        }
+        // Isometric arena events every ~18 s: wind, falling floor tiles or a shrinking ring.
+        const ARENA_EVENT_KINDS=['wind','holes','shrink'];
+        function arenaResetEvents(){arenaEvent.kind=null;arenaEvent.timer=0;arenaEvent.warn=0;arenaEvent.clock=0;arenaEvent.holes=[];arenaEvent.scale=1;}
+        function arenaHurryEvent(){if(activeMode==='iso'&&gameState==='COMBAT'&&!arenaEvent.kind)arenaEvent.clock=Math.max(arenaEvent.clock,ARENA_MOVES.eventEvery-90);}
+        function arenaStartEvent(){
+            const choices=ARENA_EVENT_KINDS.filter(k=>k!==arenaEvent.last);
+            const kind=choices[Math.floor(arenaRandom()*choices.length)%choices.length];
+            arenaEvent.kind=kind;arenaEvent.last=kind;arenaEvent.warn=ARENA_MOVES.eventWarn;arenaEvent.timer=ARENA_MOVES.eventFrames;arenaEvent.holes=[];arenaEvent.scale=1;
+            if(kind==='wind'){const a=arenaRandom()*Math.PI*2;arenaEvent.windX=Math.cos(a);arenaEvent.windY=Math.sin(a);}
+            if(kind==='holes'){
+                const start=arenaRandom()*Math.PI*2;
+                for(let i=0;i<3;i++){const a=start+i*Math.PI*2/3+(arenaRandom()-.5)*.6,d=.3+arenaRandom()*.38;
+                    arenaEvent.holes.push({x:Math.cos(a)*d,y:Math.sin(a)*d,r:ARENA_MOVES.holeRadius});}
+            }
+            const {centerX:cx,centerY:cy,radiusY:ry}=ISOMETRIC_ARENA;
+            spawnFloatingText(cx,cy-ry-26,{wind:'🌪 ',holes:'🕳 ',shrink:'⭕ '}[kind]+arenaMoveText(kind),'#f5b83d',20);
+            playSound('transition');
+        }
+        function arenaUpdateEvents(dt){
+            if(activeMode!=='iso'||gameState!=='COMBAT'||koSequenceActive){if(arenaEvent.kind||arenaEvent.clock)arenaResetEvents();return;}
+            if(!arenaEvent.kind){arenaEvent.clock+=dt;if(arenaEvent.clock>=ARENA_MOVES.eventEvery)arenaStartEvent();return;}
+            if(arenaEvent.warn>0){arenaEvent.warn=Math.max(0,arenaEvent.warn-dt);if(arenaEvent.warn===0&&arenaEvent.kind==='shrink')arenaEvent.scale=ARENA_MOVES.shrinkScale;return;}
+            arenaEvent.timer-=dt;
+            if(arenaEvent.kind==='wind')for(const f of fighters){
+                if(f.eliminated||f.fallDrop>0||(f.z||0)>40||f.dashTimer>0)continue;
+                f.vx+=arenaEvent.windX*ARENA_MOVES.windForce*dt;f.vy+=arenaEvent.windY*ARENA_MOVES.windForce*.78*dt;
+            }
+            if(arenaEvent.timer<=0){const kind=arenaEvent.last;arenaResetEvents();arenaEvent.last=kind;}
+        }
+        // Bots step away from a warned hole or from the ring that is about to fall.
+        function arenaEventAvoid(f){
+            if(!arenaEvent.kind||f.isStreamer||arenaEvent.kind==='wind')return null;
+            const {centerX:cx,centerY:cy,radiusX:rx,radiusY:ry}=ISOMETRIC_ARENA;
+            const nx=(f.x-cx)/rx,ny=(f.y+f.radius*.85-cy)/ry;
+            if(arenaEvent.kind==='shrink'){const d=Math.hypot(nx,ny);return d>ARENA_MOVES.shrinkScale-.08?[-nx/Math.max(.01,d),-ny/Math.max(.01,d)]:null;}
+            for(const h of arenaEvent.holes){const hx=nx-h.x,hy=ny-h.y,d=Math.hypot(hx,hy);if(d<h.r+.1)return [hx/Math.max(.01,d),hy/Math.max(.01,d)];}
+            return null;
+        }
+        function drawArenaEventOverlay(targetCtx,animationTime){
+            if(activeMode!=='iso'||gameState!=='COMBAT'||!arenaEvent.kind)return;
+            const {centerX:cx,centerY:cy,radiusX:rx,radiusY:ry}=ISOMETRIC_ARENA,u=3,warn=arenaEvent.warn>0,blink=Math.floor(animationTime/140)%2===0;
+            const pit=(x,y,ax,ay)=>{const rows=Math.max(1,Math.round(ay/u));targetCtx.fillStyle='#05060c';
+                for(let j=-rows;j<rows;j++){const t=(j+.5)/rows,w=Math.round(ax*Math.sqrt(Math.max(0,1-t*t))/u)*u;if(w>0)targetCtx.fillRect(Math.round((x-w)/u)*u,Math.round((y+j*u)/u)*u,w*2,u);}};
+            if(arenaEvent.kind==='holes')for(const h of arenaEvent.holes){
+                const x=cx+h.x*rx,y=cy+h.y*ry,ax=h.r*rx,ay=h.r*ry;
+                if(warn){if(blink)ArenaRender.pixelArc(targetCtx,x,y,ax,ay,0,Math.PI*2,u,'#d9482b','#0b0a14',1);}
+                else{pit(x,y,ax,ay);ArenaRender.pixelArc(targetCtx,x,y,ax,ay,Math.PI,Math.PI*2,u,'#5c4d3f');ArenaRender.pixelArc(targetCtx,x,y,ax,ay,0,Math.PI,u,'#8a7660');}
+            }
+            if(arenaEvent.kind==='shrink'){
+                const s=ARENA_MOVES.shrinkScale;
+                if(warn){if(blink)ArenaRender.pixelArc(targetCtx,cx,cy,rx*s,ry*s,0,Math.PI*2,u,'#d9482b','#0b0a14',1);}
+                else{targetCtx.save();targetCtx.beginPath();targetCtx.ellipse(cx,cy,rx+2,ry+2,0,0,Math.PI*2);targetCtx.ellipse(cx,cy,rx*s,ry*s,0,0,Math.PI*2);
+                    targetCtx.fillStyle='rgba(5,6,12,0.82)';targetCtx.fill('evenodd');targetCtx.restore();
+                    ArenaRender.pixelArc(targetCtx,cx,cy,rx*s,ry*s,0,Math.PI*2,u,'#d9482b','#0b0a14');}
+            }
+            if(arenaEvent.kind==='wind'&&!warn){
+                const a=targetCtx.globalAlpha;targetCtx.globalAlpha=a*.55;targetCtx.fillStyle='#fff4d6';
+                for(let i=0;i<22;i++){
+                    const span=rx*2.2,base=((i*137.5+animationTime*.25)%span),x=cx-rx*1.1+(arenaEvent.windX>=0?base:span-base),y=cy-ry*1.05+((i*61)%(ry*2.1))+arenaEvent.windY*base*.3;
+                    targetCtx.fillRect(Math.round(x/u)*u,Math.round(y/u)*u,u*(4+i%4),u);
+                }
+                targetCtx.globalAlpha=a;
+            }
+            if(warn){const t=Math.ceil(arenaEvent.warn/60);targetCtx.font='400 22px "Jersey 15",system-ui,sans-serif';targetCtx.textAlign='center';
+                targetCtx.fillStyle='#0b0a14';targetCtx.fillText(String(t),cx+2,cy-ry-2);targetCtx.fillStyle='#f5b83d';targetCtx.fillText(String(t),cx,cy-ry-4);}
+        }
+        // Fighter overlays for the new moves, in square pixel blocks like the rest of the art.
+        function drawArenaMoveOverlay(targetCtx,f,drawX,bodyY,headTop,r,animationTime,ink){
+            if(f.guarding){
+                const color=(f.guardMeter??100)<30?'#d9482b':f.guardFlash>0?'#fff4d6':'#5fd8c4',side=f.facing>=0?0:Math.PI;
+                ArenaRender.pixelArc(targetCtx,drawX,bodyY,r*1.35,r*1.7,side-Math.PI/2,side+Math.PI/2,2,color,ink);
+                const w=Math.round(r*1.6),fill=Math.round(w*Math.max(0,Math.min(100,f.guardMeter??100))/100),x=Math.round(drawX-w/2),y=Math.round(headTop-10);
+                targetCtx.fillStyle='#0b0a14';targetCtx.fillRect(x-1,y-1,w+2,5);targetCtx.fillStyle=color;targetCtx.fillRect(x,y,fill,3);
+            }
+            if(f.dizzyTimer>0)for(let k=0;k<3;k++){
+                const a=animationTime/220+k*Math.PI*2/3,x=Math.round((drawX+Math.cos(a)*r*.9)/2)*2,y=Math.round((headTop-6+Math.sin(a)*r*.25)/2)*2;
+                targetCtx.fillStyle='#0b0a14';targetCtx.fillRect(x-4,y-1,10,4);targetCtx.fillRect(x-1,y-4,4,10);
+                targetCtx.fillStyle='#f5b83d';targetCtx.fillRect(x-3,y,8,2);targetCtx.fillRect(x,y-3,2,8);
+            }
+            if(f.chargeFrames>=ARENA_MOVES.chargeMin){
+                const pct=Math.min(1,(f.chargeFrames-ARENA_MOVES.chargeMin)/(ARENA_MOVES.chargeMax-ARENA_MOVES.chargeMin)),lit=1+Math.floor(pct*3),fx=Math.round(drawX+f.facing*r*1.3);
+                for(let k=0;k<4;k++){const y=Math.round(bodyY+r*.6-k*r*.45);targetCtx.fillStyle='#0b0a14';targetCtx.fillRect(fx-4,y-4,8,8);targetCtx.fillStyle=k<lit?(pct>=1&&Math.floor(animationTime/90)%2?'#fff4d6':'#f5b83d'):'#5c4d3f';targetCtx.fillRect(fx-3,y-3,6,6);}
+            }
+        }
+        function drawArenaMoveTrail(targetCtx,f,drawX,drawY,r,pose){
+            if(!(f.dodgeTimer>0||f.dashTimer>0)||!ArenaRender.drawPixelFighter)return;
+            const vx=f.dashTimer>0?f.dashDX*ARENA_MOVES.dashSpeed:f.dodgeVX||0,vy=f.dashTimer>0?f.dashDY*ARENA_MOVES.dashSpeed*.78:(f.dodgeAir?f.dodgeVY||0:0);
+            const a=targetCtx.globalAlpha;
+            for(const [step,alpha] of [[2,.32],[4,.16]]){
+                targetCtx.globalAlpha=a*alpha;
+                ArenaRender.drawPixelFighter(targetCtx,{x:drawX-vx*step,y:drawY+r-vy*step,r,archetype:f.archetypeKey,state:pose.state,frame:pose.frame,facing:f.facing,streamer:f.isStreamer,
+                    skin:typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0,look:typeof arenaFighterLook==='function'?arenaFighterLook(f):0});
+            }
+            targetCtx.globalAlpha=a;
+        }
+        const ARENA_MOVE_WORDS=['guardBreak','counter','charged','chain','bowling','superReady','super','wind','holes','shrink','dodge'];
+        const ARENA_MOVE_COPY=Object.freeze({
+            es:['¡GUARDIA ROTA!','¡CONTRA!','¡REMATE CARGADO!','¡REMATE!','¡BOLOS!','SÚPER LISTO','¡SÚPER!','¡VIENTO!','¡DERRUMBE!','¡LA ARENA SE ACHICA!','¡ESQUIVA!'],
+            en:['GUARD BROKEN!','COUNTER!','CHARGED FINISHER!','FINISHER!','STRIKE!','SUPER READY','SUPER!','WIND!','CAVE-IN!','THE ARENA SHRINKS!','DODGE!'],
+            fr:['GARDE BRISÉE !','CONTRE !','COUP CHARGÉ !','COUP FINAL !','STRIKE !','SUPER PRÊT','SUPER !','VENT !','EFFONDREMENT !','L’ARÈNE RÉTRÉCIT !','ESQUIVE !'],
+            de:['DECKUNG GEBROCHEN!','KONTER!','AUFGELADENER SCHLAG!','FINISHER!','STRIKE!','SUPER BEREIT','SUPER!','WIND!','EINSTURZ!','DIE ARENA SCHRUMPFT!','AUSGEWICHEN!'],
+            zh:['防御被破！','反击！','蓄力终结！','终结技！','全中！','超必杀就绪','超必杀！','狂风！','塌陷！','竞技场缩小！','闪避！'],
+            ja:['ガードブレイク！','カウンター！','チャージ決め技！','決め技！','ストライク！','スーパー準備完了','スーパー！','強風！','崩落！','アリーナが縮む！','回避！'],
+            pt:['GUARDA QUEBRADA!','CONTRA-ATAQUE!','GOLPE CARREGADO!','GOLPE FINAL!','STRIKE!','SUPER PRONTO','SUPER!','VENTO!','DESMORONAMENTO!','A ARENA ENCOLHE!','ESQUIVA!'],
+            it:['GUARDIA ROTTA!','CONTRATTACCO!','COLPO CARICATO!','COLPO FINALE!','STRIKE!','SUPER PRONTO','SUPER!','VENTO!','CROLLO!','L’ARENA SI RESTRINGE!','SCHIVATA!']
+        });
+        function arenaMoveText(key){return (ARENA_MOVE_COPY[currentLanguage]||ARENA_MOVE_COPY.es)[ARENA_MOVE_WORDS.indexOf(key)]||key;}
+
         function getIsometricArenaPosition(fighter) {
             // The ellipse supports the visible foot/shadow point, not the head or jump height.
             const dx = fighter.x - ISOMETRIC_ARENA.centerX;
             const dy = fighter.y + fighter.radius * 0.85 - ISOMETRIC_ARENA.centerY;
             const radius = Math.hypot(dx / ISOMETRIC_ARENA.radiusX, dy / ISOMETRIC_ARENA.radiusY);
             const distance = Math.hypot(dx, dy);
-            const outside = radius > 1 + 1e-9; // Floating-point tolerance, less than a millionth of a pixel.
-            return {dx, dy, radius, distance, outside,
-                outsideDistance: outside ? distance * (1 - 1 / radius) : 0};
+            // v0.72 arena events: a smaller ring or open floor tiles also count as outside.
+            const event = typeof arenaEvent !== 'undefined' && arenaEvent.kind && arenaEvent.warn <= 0 ? arenaEvent : null;
+            const scale = event && event.kind === 'shrink' ? event.scale : 1;
+            const scaled = radius / scale;
+            if (scaled <= 1 + 1e-9 && event && event.kind === 'holes') {
+                const nx = dx / ISOMETRIC_ARENA.radiusX, ny = dy / ISOMETRIC_ARENA.radiusY;
+                if (event.holes.some(h => Math.hypot(nx - h.x, ny - h.y) < h.r))
+                    return {dx, dy, radius:1.02, distance, outside:true, outsideDistance:16, hole:true};
+            }
+            const outside = scaled > 1 + 1e-9; // Floating-point tolerance, less than a millionth of a pixel.
+            return {dx, dy, radius:scaled, distance, outside,
+                outsideDistance: outside ? distance * (1 - 1 / scaled) : 0};
         }
 
         function performIsometricJump(fighter, returnToArena = false) {
@@ -3507,13 +3827,13 @@
             }
             return closest.filter(Boolean);
         }
-        function performMeleeAttack(attacker,requestedAim='forward'){
+        function performMeleeAttack(attacker,requestedAim='forward',opts=null){
             if(!attacker||attacker.eliminated||attacker.fallDrop>0||gameState!=='COMBAT'
-                ||koSequenceActive||attacker.attackCooldown>0||attacker.castingSkill)return false;
+                ||koSequenceActive||attacker.attackCooldown>0||attacker.castingSkill||(typeof arenaMoveLocked==='function'&&arenaMoveLocked(attacker)))return false;
             const aim=arenaAttackAim(requestedAim);attacker.lastAttackAim=aim;
             attacker.attackCooldown=attacker.berserkTimer>0?4:6;
             attacker.attackAnimTimer=8;
-            const reach=(attacker.radius*2.75)*(attacker.berserkTimer>0?1.25:1);
+            const reach=(attacker.radius*2.75)*(attacker.berserkTimer>0?1.25:1)*(opts?.reach||1);
             const target=findPreferredCombatTarget(attacker,other=>{
                 const dx=other.x-attacker.x,dy=other.y-attacker.y;
                 const forward=activeMode==='iso'||Math.sign(dx)===attacker.facing||Math.abs(dx)<30;
@@ -3542,7 +3862,8 @@
             let damage=attacker.baseDamage*(attacker.berserkTimer>0?1.6:1);
             damage*=getFighterAttackDamageMultiplier(attacker);
             if(isCrit)damage*=1.65;
-            pendingMeleeAttacks.push({attacker,hits,damage:Math.round(damage),isCrit});
+            damage*=opts?.damage||1;
+            pendingMeleeAttacks.push({attacker,hits,damage:Math.round(damage),isCrit,launch:opts?.launch||1,label:opts?.label||'',charged:!!opts?.charged});
             return true;
         }
         function resolveMeleeAttacks(){
@@ -3590,7 +3911,25 @@
                 if(cancelled.has(attack)||attack.attacker.eliminated)continue;
                 for(const {target,aim} of attack.hits){
                     if(target.eliminated||!canFighterAttack(attack.attacker,target))continue;
-                    applyDamage(target,attack.damage,attack.attacker,attack.isCrit,'normal',aim);
+                    // v0.72 · Three hits in a row on the same rival end in a finisher (Smash and 1v1).
+                    let damage=attack.damage,launch=attack.launch||1,label=attack.label;
+                    const a0=attack.attacker,movesReady=typeof ARENA_MOVES!=='undefined';
+                    if(movesReady&&activeMode!=='iso'&&!attack.charged&&aim!=='groundBounce'){
+                        const tick=arenaSimulationTick;
+                        a0.chainCount=a0.chainTarget===target.id&&tick-(a0.chainAt||-999)<=ARENA_MOVES.chainWindow?(a0.chainCount||0)+1:1;
+                        a0.chainTarget=target.id;a0.chainAt=tick;
+                        if(a0.chainCount>=3){
+                            a0.chainCount=0;damage=Math.round(damage*ARENA_MOVES.chainFinisherDamage);launch*=ARENA_MOVES.chainFinisherLaunch;
+                            label='🔥 '+arenaMoveText('chain');a0.attackCooldown=Math.max(a0.attackCooldown||0,ARENA_MOVES.chainFinisherCooldown);
+                        }else if(activeMode==='1v1'&&!a0.isStreamer)a0.attackCooldown=Math.max(a0.attackCooldown||0,10+arenaRandom()*6);
+                    }
+                    const hpBefore=target.hp;
+                    if(movesReady)arenaLaunchBoost=launch;
+                    try{applyDamage(target,damage,attack.attacker,attack.isCrit,'normal',aim);}finally{if(movesReady)arenaLaunchBoost=1;}
+                    if(label&&target.hp<hpBefore){
+                        spawnFloatingText(a0.x,a0.y-48,label,'#f5b83d',16);
+                        screenShake=Math.max(screenShake,attack.charged?9:6);
+                    }
                     attack.attacker.energy=Math.min(100,attack.attacker.energy+14);
                     // v0.56 · Hits from the same fighter less than a second apart build a combo;
                     // the sound climbs with it. Sound only: the fight itself never reads this.
@@ -3889,7 +4228,9 @@
             if (arenaRuntime.specialSource!=='both' || !arenaClassPowersAllowed() || !autoAttackEnabled || !fighter || fighter.isStreamer || !target || fighter.eliminated
                 || fighter.castingSkill || fighter.recoveryJumpUsed || fighter.edgeRecoveryPending
                 || fighter.knockbackTimer > 0 || fighter.aiSpecialCooldown > 0
-                || fighter.energy < AI_SPECIAL_RULES.minEnergy) return false;
+                || fighter.energy < AI_SPECIAL_RULES.minEnergy
+                // v0.72 · Not while guarding or dodging; in 1v1 bots save their energy for the super.
+                || (typeof ARENA_MOVES !== 'undefined' && (arenaMoveLocked(fighter) || (activeMode === '1v1' && fighter.energy < ARENA_MOVES.superEnergy)))) return false;
             const command = CLASS_COMMANDS[fighter.archetypeKey]?.powers?.[0];
             const range = AI_SPECIAL_RULES.maxRangeByClass[fighter.archetypeKey] || 140;
             if (!command || Math.hypot(target.x - fighter.x, target.y - fighter.y) > range) return false;
@@ -3911,7 +4252,7 @@
         function arenaActionText(key){return (ARENA_ACTION_COPY[currentLanguage]||ARENA_ACTION_COPY.es)[['energy','cooldown','paused','unavailable','charging','queued','skipped','simulation','noData','timeUp'].indexOf(key)]||key;}
         function validateArenaSpecialAction(f,cmd,origin='operator'){
             if(arenaRuntime.specialSource==='none'||(arenaRuntime.specialSource==='commands'&&origin==='ai'))return {allowed:false,reason:'unavailable'};
-            if(!arenaClassPowersAllowed()||!f||f.eliminated||f.fallDrop>0||!getFighterSpecialRule(f)||SKILL_REQUIRED_CLASS[cmd]!==f.archetypeKey||gameState!=='COMBAT'||koSequenceActive||f.castingSkill)return {allowed:false,reason:'unavailable'};
+            if(!arenaClassPowersAllowed()||!f||f.eliminated||f.fallDrop>0||!getFighterSpecialRule(f)||SKILL_REQUIRED_CLASS[cmd]!==f.archetypeKey||gameState!=='COMBAT'||koSequenceActive||f.castingSkill||f.dizzyTimer>0)return {allowed:false,reason:'unavailable'};
             if(isGamePaused)return {allowed:false,reason:'paused'};
             if(arenaRuntime.specialPolicy==='fair'||origin==='ai'){
                 if(f.energy<AI_SPECIAL_RULES.minEnergy)return {allowed:false,reason:'energy'};
@@ -3924,11 +4265,19 @@
         function queueFighterSkillWindup(fighter,command,origin='operator',requestedAim='forward'){
             const cmd=getMatchedSkillCommand(command),validation=validateArenaSpecialAction(fighter,cmd,origin);
             if(!validation.allowed){if(fighter&&origin!=='ai'){announceArenaActionRejected(fighter,validation.reason);showArenaRejectionOnFighter(fighter,validation.reason,cmd);}return false;}
-            const rule=getFighterSpecialRule(fighter),spent=Math.min(45,Math.max(0,fighter.energy));
-            fighter.energy=Math.max(0,fighter.energy-spent);playSound('charge');
-            fighter.castingSkill={cmd,origin,aim:arenaSpecialAim(requestedAim),timer:rule.windup,maxTimer:rule.windup,powerFactor:Math.max(.25,spent/45)};
+            const rule=getFighterSpecialRule(fighter);
+            const movesReady=typeof ARENA_MOVES!=='undefined';
+            if(movesReady){arenaStopGuard(fighter);fighter.chargeFrames=0;fighter.aiCharge=0;}
+            // v0.72 · In 1v1 a full bar (from hits, gifts or !poder) becomes a super: double power and a short freeze.
+            const isSuper=movesReady&&activeMode==='1v1'&&fighter.energy>=ARENA_MOVES.superEnergy;
+            const spent=isSuper?ARENA_MOVES.superEnergy:Math.min(45,Math.max(0,fighter.energy));
+            fighter.energy=Math.max(0,fighter.energy-spent);playSound(isSuper?'hype':'charge');
+            fighter.castingSkill={cmd,origin,aim:arenaSpecialAim(requestedAim),timer:rule.windup,maxTimer:rule.windup,powerFactor:isSuper?ARENA_MOVES.superFactor:Math.max(.25,spent/45)};
             fighter.aiSpecialCooldown=Math.max(fighter.aiSpecialCooldown,AI_SPECIAL_RULES.cooldownFrames);
-            spawnFloatingText(fighter.x,fighter.y-48,'⚡ '+arenaActionText('charging')+' '+cmd.toUpperCase(),'#ffbe0b',16);
+            if(isSuper){
+                arenaSuperFreeze=ARENA_MOVES.superFreeze;skyFlashTimer=Math.max(skyFlashTimer,18);skyFlashColor='#f5b83d';screenShake=Math.max(screenShake,10);
+                spawnFloatingText(fighter.x,fighter.y-58,'⚡ '+arenaMoveText('super')+' '+cmd.toUpperCase(),'#f5b83d',22);
+            }else spawnFloatingText(fighter.x,fighter.y-48,'⚡ '+arenaActionText('charging')+' '+cmd.toUpperCase(),'#ffbe0b',16);
             return true;
         }
 
@@ -4081,6 +4430,12 @@
             if(target.eliminated||gameState!=='COMBAT'||koSequenceActive)return;
             if(attackType==='special'&&arenaCombatRules.powerMode==='melee')return;
             if (attacker && !canFighterAttack(attacker, target)) return;
+            const movesReady = typeof ARENA_MOVES !== 'undefined';
+            // v0.72 · The first frames of a dodge or a dash let every hit pass through.
+            if (attacker && movesReady && arenaMoveInvulnerable(target)) {
+                if (target.dodgeTextTick !== arenaSimulationTick) { target.dodgeTextTick = arenaSimulationTick; spawnFloatingText(target.x, target.y - 30, '💨', '#fff4d6', 14); }
+                return;
+            }
             if (attackType === 'special' && attacker && attacker === arenaSpecialCaster) {
                 const casters = specialCastHits.get(target.id) || new Set();
                 casters.add(attacker.id); specialCastHits.set(target.id, casters);
@@ -4103,6 +4458,19 @@
             }
 
             if (target.immunityTimer > 0) amount = Math.max(1, Math.ceil(amount * 0.35));
+            // v0.72 · A guard facing the hit blocks it, a perfect one counters, a special chips through.
+            let guardChip = false;
+            const guardResult = attacker && movesReady ? arenaGuardCheck(target, attacker, special, amount) : null;
+            if (guardResult) {
+                if (guardResult.blocked) {
+                    if (guardResult.counter && !attacker.eliminated) {
+                        target.facing = attacker.x >= target.x ? 1 : -1; target.attackAnimTimer = 8;
+                        applyDamage(attacker, guardResult.counter, target, false, 'normal', 'forward');
+                    }
+                    return;
+                }
+                amount = guardResult.amount; guardChip = !!guardResult.noKnock;
+            }
             let absorbed = 0;
             if (target.shieldTimer > 0 && target.shieldHP > 0) {
                 absorbed = Math.min(target.shieldHP, amount);
@@ -4134,7 +4502,9 @@
             const dirX = target.x >= (attacker ? attacker.x : WORLD_W * 0.5) ? 1 : -1;
             const accumulatedRatio = Math.min(1, damageBeforeHit / Math.max(1, target.maxHp));
             const damageFactor = 1 + Math.min(0.12, Math.max(0, amount - 10) * 0.003);
-            const accumulatedFactor = 1 + accumulatedRatio * 0.16;
+            // v0.72 · Smash and 1v1: the less life is left, the farther a hit launches.
+            const lostRatio = activeMode === 'iso' ? 0 : Math.min(1, Math.max(0, 1 - target.hp / Math.max(1, target.maxHp)));
+            const accumulatedFactor = activeMode === 'iso' ? 1 + accumulatedRatio * 0.16 : 1 + lostRatio * 0.75;
             const criticalFactor = isCrit ? 1.06 : 1;
             // Taps amplify only the normal push, not special attacks or base damage.
             const tapBonus = (!special && attacker && attacker.tapKnockbackTimer > 0)
@@ -4142,9 +4512,11 @@
             const baselineImpulse = ARENA_GROUND_JUMP_IMPULSE * (special
                 ? ARENA_SPECIAL_LAUNCH_MULTIPLIER * (attacker?.activeSpecialFactor ?? 1) : 1);
             const playPushScale = typeof arenaPlayKnockbackScale === 'function' ? arenaPlayKnockbackScale(target) : 1;
-            if(arenaCombatRules.knockback>0&&playPushScale>0){
-                const launchPower = Math.min(special ? 27 : 18,
-                    baselineImpulse * damageFactor * accumulatedFactor * criticalFactor * (1 + tapBonus))*arenaCombatRules.knockback*arenaRoundMod.knockback*playPushScale;
+            const launchBoost = movesReady ? arenaLaunchBoost : 1;
+            if(arenaCombatRules.knockback>0&&playPushScale>0&&!(movesReady&&arenaSkipKnockback)&&!guardChip){
+                const launchPower = Math.min((special ? 27 : 18) * (1 + lostRatio * 0.4) * Math.max(1, launchBoost),
+                    baselineImpulse * damageFactor * accumulatedFactor * criticalFactor * (1 + tapBonus) * launchBoost)*arenaCombatRules.knockback*arenaRoundMod.knockback*playPushScale;
+                if (movesReady) { arenaStopGuard(target); target.chargeFrames = 0; target.aiCharge = 0; }
                 const knockbackFrames = special ? 34 : 24;
                 target.knockbackTimer = Math.max(Number(target.knockbackTimer) || 0, knockbackFrames);
                 if (!target.isStreamer || arenaPlayGameActive()) target.edgeRecoveryPending = true;
@@ -4162,6 +4534,7 @@
                         target.onGround=false;
                     }
                 }else if(activeMode==='iso'){
+                    target.bowled=null;target.bowlCount=0;
                     const angle=Math.atan2(target.y-(attacker?attacker.y:WORLD_H*.5),target.x-(attacker?attacker.x:WORLD_W*.5));
                     target.vx=attackAim==='forward'?Math.cos(angle)*launchPower
                         :dirX*launchPower*(attackAim==='groundBounce'?.9:.25);
@@ -4172,7 +4545,7 @@
                 }else{
                     target.vx=dirX*launchPower*(attackAim==='forward'?1:attackAim==='groundBounce'?.9:.28);
                     target.vy=attackAim==='forward'
-                        ?-(special?14.5:9.2)*(1+accumulatedRatio*.12)*arenaCombatRules.knockback
+                        ?-(special?14.5:9.2)*(1+accumulatedRatio*.12+lostRatio*.4)*Math.min(1.35,launchBoost)*arenaCombatRules.knockback
                         :attackAim==='groundBounce'?-Math.min(24,launchPower*1.05)
                         :(attackAim==='up'?-1:1)*Math.min(26,launchPower*(special?1.1:1));
                     target.onGround=false;
@@ -4347,6 +4720,8 @@
 
         function updatePhysicsAndAI() {
             if(isGamePaused)return;
+            // v0.72 · A super holds the whole arena still for a moment.
+            if(typeof arenaSuperFreeze!=='undefined'&&arenaSuperFreeze>0){arenaSuperFreeze--;return;}
             // 128 simultaneous special releases can create hundreds of chat
             // records. Attach them in one DOM batch when this tick finishes.
             arenaChatTickBatchActive=true;
@@ -4400,6 +4775,7 @@
                 if (f.likeBoostTimer > 0) f.likeBoostTimer = Math.max(0, f.likeBoostTimer - 1);
                 if (f.immunityTimer > 0) f.immunityTimer = Math.max(0, f.immunityTimer - 1);
                 if (f.knockbackTimer > 0) f.knockbackTimer = Math.max(0, f.knockbackTimer - dt);
+                arenaMovesTick(f, dt);
                 if (f.aiSpecialCooldown > 0) f.aiSpecialCooldown = Math.max(0, f.aiSpecialCooldown - 1);
                 if (f.smashDropTimer > 0) f.smashDropTimer = Math.max(0, f.smashDropTimer - dt);
                 if (f.aiJumpCooldown > 0) f.aiJumpCooldown = Math.max(0, f.aiJumpCooldown - dt);
@@ -4448,6 +4824,7 @@
 
                 const maxSpeed = (f.berserkTimer > 0 ? 2.65 : 1.95)
                     * getFighterMoveSpeedMultiplier(f);
+                if (target && !passiveSpectator) arenaMovesAI(f, target);
 
                 // CASE A: ISOMETRIC 2.5D ARENA PHYSICS (9+ Players)
                 if (activeMode === 'iso') {
@@ -4456,8 +4833,8 @@
                         keys.jumpPressed = false;
                         performIsometricJump(f, true);
                     }
-                    if (f.knockbackTimer > 0 || castingAtStart || f.castingSkill) {
-                        // Respect the impulse before resuming pursuit or manual movement.
+                    if (f.knockbackTimer > 0 || castingAtStart || f.castingSkill || arenaMoveLocked(f)) {
+                        // Respect the impulse (or a dash) before resuming pursuit or manual movement.
                     } else if (f.isStreamer && streamerManualControl) {
                         let mx = 0, my = 0;
                         if (keys.a) mx -= 1;
@@ -4500,6 +4877,11 @@
                         // Off-stage jumps use radial recovery rather than platform physics.
                     }
 
+                    // v0.72 · Bots step away from a warned hole or a shrinking ring.
+                    if (!f.isStreamer && !passiveSpectator && f.knockbackTimer <= 0 && !arenaMoveLocked(f) && arenaEvent.kind) {
+                        const away = arenaEventAvoid(f);
+                        if (away) { f.vx += away[0] * 0.55 * dt; f.vy += away[1] * 0.44 * dt; }
+                    }
                     // More lateral momentum over the abyss, without extra physics loops.
                     const launchDrag = f.knockbackTimer > 0 ? 0.955 : (f.fallDrop > 0 ? 0.91 : 0.84);
                     f.vx *= Math.pow(launchDrag, dt);
@@ -4526,8 +4908,12 @@
                     // a single aerial recovery ONLY after exceeding the launch distance.
                     if ((!f.isStreamer || arenaPlayGameActive()) && !passiveSpectator) trySpectatorEdgeRecovery(f, groundY);
 
-                    if (f.knockbackTimer > 0) {
-                        // AI and joystick input must not overwrite active knockback.
+                    if (f.knockbackTimer > 0 || arenaMoveLocked(f)) {
+                        // AI and joystick input must not overwrite active knockback, a guard or a dodge.
+                        // Jump straight out of a guard.
+                        if (f.isStreamer && streamerManualControl && keys.jumpPressed && f.guarding && f.onGround) {
+                            keys.jumpPressed = false; arenaStopGuard(f); performFighterJump(f, false, false);
+                        }
                     } else if (f.isStreamer && streamerManualControl) {
                         if (keys.a) {
                             f.vx = -maxSpeed * 1.22;
@@ -4672,6 +5058,8 @@
                     const dx = f.x - other.x;
                     const dy = f.y - other.y;
                     const minSep = (f.radius + other.radius) * 0.9;
+                    // v0.72 · A launched fighter knocks over the bodies it flies into.
+                    if (activeMode === 'iso' && f.knockbackTimer > 0 && Math.abs(dx) < minSep * 1.25 && Math.abs(dy) < minSep * 1.25) arenaTryBowl(f, other);
                     // Reject distant bodies before computing a square root. Keep the
                     // original roster order and sequential separation response.
                     if (Math.abs(dx) >= minSep || Math.abs(dy) >= minSep) continue;
@@ -4685,6 +5073,7 @@
                 }
             }
 
+            arenaUpdateEvents(dt);
             resolveMeleeAttacks();
             // Update Smart 9:16 Vertical Camera (Tracks Center of Mass & Bounding Spread of Active Fighters)
             updateSmartCamera9x16();
@@ -5017,6 +5406,7 @@
             targetCtx.translate(-camX, -camY);
 
             if(!staticScenery)paintArenaCachedStage(targetCtx);
+            drawArenaEventOverlay(targetCtx, animationTime);
 
             // 4. Depth-Sort Living Fighters
             const visibleFighters=orderedFighters||(gameState==='VICTORY'?(arenaVictoryActor?[arenaVictoryActor]:[]):fighters.filter(f=>!f.eliminated).sort((a,b)=>a.y-b.y));
@@ -5240,7 +5630,11 @@
 
         // v0.54 pixel-art fighters: pick the cached animation frame for the moment.
         function getArenaFighterPixelPose(f, animationTime) {
+            if (f.dizzyTimer > 0) return {state:'dizzy', frame:Math.floor(animationTime / 150) % 4};
             if (f.hurtTimer > 0) return {state:'hurt', frame:0};
+            if (f.dodgeTimer > 0 || f.dashTimer > 0) return {state:'dash', frame:Math.floor(animationTime / 90) % 2};
+            if (f.guarding) return {state:'guard', frame:f.guardFlash > 0 ? 1 : 0};
+            if (f.chargeFrames >= ARENA_MOVES.chargeMin) return {state:'attack', frame:1 + Math.floor(animationTime / 120) % 2};
             if (f.castingSkill) {
                 const charge = 1 - f.castingSkill.timer / Math.max(1, f.castingSkill.maxTimer);
                 return {state:'attack', frame:Math.max(0, Math.min(2, Math.floor(charge * 3)))};
@@ -5309,6 +5703,7 @@
             }
 
             const pixelPose = getArenaFighterPixelPose(f, animationTime);
+            if (gameState === 'COMBAT') drawArenaMoveTrail(targetCtx, f, drawX, drawY, r, pixelPose);
             const pixelDrawn = ArenaRender.drawPixelFighter && ArenaRender.drawPixelFighter(targetCtx, {x:drawX, y:drawY + r, r,
                 archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing:f.facing, streamer:f.isStreamer,
                 skin:typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0,
@@ -5362,6 +5757,7 @@
                 // v0.66 immunity: teal sparks blink in turn around the body, no ring over it.
                 ArenaRender.pixelImmunity(targetCtx, drawX, headTop, drawY + r, r * 1.35, 2, animationTime);
             }
+            if (gameState === 'COMBAT') drawArenaMoveOverlay(targetCtx, f, drawX, bodyY, headTop, r, animationTime, markInk);
             if (f.shieldTimer > 0) {
                 // v0.66 shield: four gold shield plates turn around the body in 45° steps.
                 ArenaRender.pixelShieldPlates(targetCtx, drawX, bodyY, r * 1.5, Math.floor(animationTime / 160) % 8 * Math.PI / 4, 2, ArenaRender.FX_PAL.gold, markInk);
@@ -5715,14 +6111,14 @@
         }
 
         const KEYBOARD_HINT_COPY = Object.freeze({
-            es: {move:'mover', jump:'saltar', hit:'golpe en 8 direcciones', special:'ataque especial'},
-            en: {move:'move', jump:'jump', hit:'attack in 8 directions', special:'special attack'},
-            fr: {move:'déplacer', jump:'sauter', hit:'frapper dans 8 directions', special:'attaque spéciale'},
-            de: {move:'bewegen', jump:'springen', hit:'in 8 Richtungen schlagen', special:'Spezialangriff'},
-            zh: {move:'移动', jump:'跳跃', hit:'八方向攻击', special:'特殊攻击'},
-            ja: {move:'移動', jump:'ジャンプ', hit:'8方向攻撃', special:'必殺技'},
-            pt: {move:'mover', jump:'pular', hit:'golpear em 8 direções', special:'ataque especial'},
-            it: {move:'muoversi', jump:'saltare', hit:'colpire in 8 direzioni', special:'attacco speciale'}
+            es: {move:'mover', jump:'saltar', hit:'golpe en 8 direcciones', special:'ataque especial', guard:'defensa · mantén E: remate'},
+            en: {move:'move', jump:'jump', hit:'attack in 8 directions', special:'special attack', guard:'defend · hold E: finisher'},
+            fr: {move:'déplacer', jump:'sauter', hit:'frapper dans 8 directions', special:'attaque spéciale', guard:'défense · maintiens E : coup chargé'},
+            de: {move:'bewegen', jump:'springen', hit:'in 8 Richtungen schlagen', special:'Spezialangriff', guard:'Abwehr · E halten: Finisher'},
+            zh: {move:'移动', jump:'跳跃', hit:'八方向攻击', special:'特殊攻击', guard:'防御 · 按住 E：蓄力终结'},
+            ja: {move:'移動', jump:'ジャンプ', hit:'8方向攻撃', special:'必殺技', guard:'防御 · E長押し：ため攻撃'},
+            pt: {move:'mover', jump:'pular', hit:'golpear em 8 direções', special:'ataque especial', guard:'defesa · segure E: golpe final'},
+            it: {move:'muoversi', jump:'saltare', hit:'colpire in 8 direzioni', special:'attacco speciale', guard:'difesa · tieni E: colpo finale'}
         });
         function refreshStreamerControlLabels() {
             const btn = document.getElementById('btnStreamerControl');
@@ -5737,7 +6133,8 @@
                 ['keyboardMoveLabel', copy.move],
                 ['keyboardJumpLabel', copy.jump],
                 ['keyboardHitLabel', copy.hit],
-                ['specialAttackHintLabel', copy.special]
+                ['specialAttackHintLabel', copy.special],
+                ['keyboardGuardLabel', copy.guard]
             ]) {
                 const item = document.getElementById(id);
                 if (item) item.textContent = value;
@@ -5772,9 +6169,18 @@
             document.body.classList.toggle('touch-device', isTouchDevice());
             const canAct=streamerManualControl&&gameState==='COMBAT'&&aliveProtagonist&&!isGamePaused&&!isSettingsOpen;
             const editing=document.documentElement.classList.contains('arena-mobile-edit-controls');
-            for(const id of ['arenaMobileJump','arenaMobileAttack','arenaMobilePower']){const button=document.getElementById(id);if(button)button.disabled=!editing&&(!canAct||(id==='arenaMobilePower'&&!arenaClassPowersAllowed()));}
+            for(const id of ['arenaMobileJump','arenaMobileAttack','arenaMobilePower','arenaMobileGuard']){const button=document.getElementById(id);if(button)button.disabled=!editing&&(!canAct||(id==='arenaMobilePower'&&!arenaClassPowersAllowed()));}
             if(typeof arenaMobileRefreshSkillIcon==='function')arenaMobileRefreshSkillIcon();
             if (wasActive && !active) document.dispatchEvent(new Event('arena-touch-disable'));
+        }
+
+        // A click or quick tap on 🛡 (no held pointer): defend briefly, then let go.
+        let arenaMobileDefenseTapTimer=null;
+        function arenaMobileDefenseTap(ms=350) {
+            if(arenaProtaGuardHeld)return;
+            clearTimeout(arenaMobileDefenseTapTimer);
+            triggerProtagonistDefense(true);
+            arenaMobileDefenseTapTimer=setTimeout(()=>{arenaMobileDefenseTapTimer=null;triggerProtagonistDefense(false);},ms);
         }
 
         function arenaMobileMelee(aim='forward') {
@@ -6258,6 +6664,8 @@
             } else if (eventType === 'gift') {
                 // Four tiers by coin value: Spark, Power, Fury (classic gift), Legend.
                 giftTier = arenaGiftTier(detail);
+                // v0.72 · A big gift in the isometric arena brings the next arena event forward.
+                if (giftTier >= 3) arenaHurryEvent();
                 symbol = '💎'; color = '#fbbf24';
                 if (giveArenaNightLook(f, giftTier)) {
                     spawnFloatingText(f.x, f.y - 58, '👕', '#fbbf24', 18);
@@ -7324,7 +7732,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.71';
+        const ARENA_RELEASE_VERSION = '0.72';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -9521,7 +9929,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.71.0',
+            version: '0.72.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

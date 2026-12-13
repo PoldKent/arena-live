@@ -43,8 +43,8 @@ test('joystick can overhang the frame below the arena horizon',()=>{
     assert.match(touch,/root\.dataset\.mobileAutoSeparated='true'/);
     assert.match(css,/overflow:visible!important/);
 });
-test('player has three original click handlers and modes stay exclusive',()=>{
-    for(const name of ['arenaMobileJump','arenaMobileAttack','arenaMobilePower']){
+test('player has four action handlers and modes stay exclusive',()=>{
+    for(const name of ['arenaMobileJump','arenaMobileAttack','arenaMobilePower','arenaMobileGuard']){
         assert.ok(touch.includes("'"+name+"'"));
     }
     assert.match(css,/data-mobile-mode="director"\] #arenaMobileActionLayer\{display:none!important\}/);

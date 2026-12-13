@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v0.71 — TikTok LIVE</title>
+    <title>Arena Live v0.72 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=0.71">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=0.72">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
@@ -1087,7 +1087,7 @@ html:not(.arena-mobile-offline) #broadcastStageSection:not(:fullscreen) #card-16
 #arenaOperatorPopover select {padding:7px;background:#0b1420;border:1px solid #3c526a;border-radius:5px;max-width:100%;color:#deebf8}
 #arenaToolsNavigator {display:grid;grid-template-columns:1fr;gap:5px}
 #arenaToolsNavigator button {justify-content:flex-start}
-#arenaMobilePanelHost,#arenaHeaderActions>#arenaMobileMoreBtn,#arenaHeaderActions>#arenaMobileJump,#arenaHeaderActions>#arenaMobileAttack,#arenaHeaderActions>#arenaMobilePower {display:none}
+#arenaMobilePanelHost,#arenaHeaderActions>#arenaMobileMoreBtn,#arenaHeaderActions>#arenaMobileJump,#arenaHeaderActions>#arenaMobileAttack,#arenaHeaderActions>#arenaMobilePower,#arenaHeaderActions>#arenaMobileGuard {display:none}
 #settingsPauseModal {z-index:125;pointer-events:auto;background:#03070dbc;backdrop-filter:blur(2px)}
 #settingsPauseModal.hidden {display:none!important}
 #settingsPauseModal>div {border:1px solid #414e5f!important;border-radius:10px!important;box-shadow:0 15px 70px #0008!important;max-width:760px;max-height:92dvh}
@@ -1186,7 +1186,7 @@ html:not(.arena-mobile-offline) #broadcastStageSection:not(:fullscreen) #card-16
  #arenaDockLeft,#arenaDockRight,#arenaDockBottom,#arenaDockFloat,#arenaLeftResizer,#arenaRightResizer {display:none!important}
  #arenaHeaderActions.arena-operator-toolbar {position:fixed;bottom:0;left:0;right:0;z-index:110;height:calc(48px + env(safe-area-inset-bottom));padding:4px 5px calc(4px + env(safe-area-inset-bottom));background:#111a27;border-top:1px solid #39485b;gap:3px;overflow-x:auto;backdrop-filter:none}
  #arenaHeaderActions>button,#arenaHeaderActions>.arena-toolbar-separator {display:none!important}
- #arenaHeaderActions>button.arena-mobile-essential,#arenaHeaderActions>#arenaMobileMoreBtn,#arenaHeaderActions>#arenaMobileJump,#arenaHeaderActions>#arenaMobileAttack,#arenaHeaderActions>#arenaMobilePower {display:inline-flex!important;flex:1 0 auto;min-height:36px;padding:4px 5px!important;font-size:10px}
+ #arenaHeaderActions>button.arena-mobile-essential,#arenaHeaderActions>#arenaMobileMoreBtn,#arenaHeaderActions>#arenaMobileJump,#arenaHeaderActions>#arenaMobileAttack,#arenaHeaderActions>#arenaMobilePower,#arenaHeaderActions>#arenaMobileGuard {display:inline-flex!important;flex:1 0 auto;min-height:36px;padding:4px 5px!important;font-size:10px}
  #arenaOperatorPopover {left:5px!important;top:auto!important;bottom:calc(53px + env(safe-area-inset-bottom));width:calc(100vw - 10px)!important;max-width:none;max-height:70dvh}
  #arenaToolsNavigator {display:none}
  #arenaMobilePanelHost {display:flex;flex-direction:column;gap:5px}
@@ -1282,11 +1282,12 @@ body>header{background:#1d1a27!important;border-color:#e8b04a55!important}
 #arenaOperatorPopover{background:#1a1823;border-color:#4a4358}
 
 /* v0.45 arcade buttons on the phone: classic red / blue / gold cabinet buttons. */
-html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLayer>:is(#arenaMobileJump,#arenaMobileAttack,#arenaMobilePower){border:3px solid #0d0b12!important;box-shadow:inset 0 -5px 0 #0004,inset 0 4px 0 #fff5,0 4px 0 #0d0b12!important;font-family:"Jersey 15",Impact,sans-serif!important;color:#fff!important;text-shadow:1px 1px 0 #0d0b12}
+html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLayer>:is(#arenaMobileJump,#arenaMobileAttack,#arenaMobilePower,#arenaMobileGuard){border:3px solid #0d0b12!important;box-shadow:inset 0 -5px 0 #0004,inset 0 4px 0 #fff5,0 4px 0 #0d0b12!important;font-family:"Jersey 15",Impact,sans-serif!important;color:#fff!important;text-shadow:1px 1px 0 #0d0b12}
 html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLayer>#arenaMobileAttack{background:radial-gradient(circle at 38% 32%,#ff7a8a,#e11d48 62%)!important}
 html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLayer>#arenaMobileJump{background:radial-gradient(circle at 38% 32%,#7dd3fc,#2563eb 62%)!important}
 html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLayer>#arenaMobilePower{background:radial-gradient(circle at 38% 32%,#fff3a3,#f59e0b 62%)!important;color:#1a0f00!important;text-shadow:none}
-html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLayer>:is(#arenaMobileJump,#arenaMobileAttack,#arenaMobilePower):active{box-shadow:inset 0 3px 0 #0004,0 1px 0 #0d0b12!important}
+html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLayer>#arenaMobileGuard{background:radial-gradient(circle at 38% 32%,#c4b5a0,#5c4d3f 62%)!important}
+html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLayer>:is(#arenaMobileJump,#arenaMobileAttack,#arenaMobilePower,#arenaMobileGuard):active{box-shadow:inset 0 3px 0 #0004,0 1px 0 #0d0b12!important}
 html.arena-mobile-offline body #touchJoystick{border:3px solid #0d0b12!important;background:radial-gradient(circle,#2f2b3d 0,#1a1823 70%)!important;box-shadow:0 0 0 2px #e8b04a88!important}
 
 /* v0.45 toolbar: Modo OBS is the one big, labelled button; labels appear when there is room.
@@ -1632,10 +1633,11 @@ body>header{background:#1d1a27!important;border-color:#e8b04a55!important;box-sh
 .border-cyan-500{border-color:#3fb8a5}.border-cyan-500\/40{border-color:rgb(63 184 165/.4)}.bg-cyan-500\/20{background-color:rgb(63 184 165/.2)}
 .text-pink-200{color:#ffc9b4}.text-pink-300{color:#ffa88a}.text-pink-400{color:#f2805c}
 /* Phone controls: pixel cabinet buttons. */
-html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLayer>:is(#arenaMobileJump,#arenaMobileAttack,#arenaMobilePower){border-color:var(--px-ink)!important;box-shadow:inset 0 -5px 0 #0005,inset 0 4px 0 #fff4,0 4px 0 var(--px-ink)!important}
+html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLayer>:is(#arenaMobileJump,#arenaMobileAttack,#arenaMobilePower,#arenaMobileGuard){border-color:var(--px-ink)!important;box-shadow:inset 0 -5px 0 #0005,inset 0 4px 0 #fff4,0 4px 0 var(--px-ink)!important}
 html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLayer>#arenaMobileAttack{background:#d9482b!important}
 html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLayer>#arenaMobileJump{background:#2f9a8a!important}
 html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLayer>#arenaMobilePower{background:#d99a2e!important}
+html.arena-mobile-offline[data-mobile-mode="player"] body #arenaMobileActionLayer>#arenaMobileGuard{background:#6b5a48!important}
 /* v0.60 joystick: flat pixel ring, no square box around it. */
 html.arena-mobile-offline body #touchJoystick{border:0!important;background:none!important;box-shadow:none!important;outline:0!important}
 html.arena-mobile-offline body #touchJoystick .touch-joystick-ring{border:3px solid var(--px-ink)!important;background:#16141ecc!important;box-shadow:inset 0 0 0 2px var(--px-gold),0 4px 0 var(--px-ink)!important}
@@ -1739,7 +1741,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
             </div>
 
             <!-- Shared actions; preparation, Stream and mobile place them in their own workspace. -->
-<nav id="arenaHeaderActions" class="arena-operator-toolbar" aria-label="Controles de Arena Live" data-no-translate><button type="button" id="arenaViewMenuBtn" data-operator-menu="view" aria-expanded="false" aria-controls="arenaOperatorPopover">🖥 Vista</button><button type="button" id="arenaFullscreenMenuBtn" data-operator-menu="screen" aria-expanded="false" aria-controls="arenaOperatorPopover">⛶ Una vista</button><button type="button" id="arenaDualTestsToggle" data-operator-menu="tools" aria-expanded="false" aria-controls="arenaOperatorPopover">🧪 Pruebas</button><button type="button" id="arenaDualSettingsBtn" aria-controls="settingsPauseModal" aria-expanded="false">⚙ Ajustes</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button type="button" id="btnFullscreenDual" aria-controls="broadcastStageSection"><span id="arenaDualFullscreenEntryLabel">🎥 Modo OBS</span></button><button type="button" id="arenaDualChatToggleBtn" data-operator-menu="chat" aria-expanded="false" aria-controls="arenaOperatorPopover">💬 Chat</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button class="arena-mobile-essential" type="button" id="btnStreamerJoin" onclick="joinAsStreamer()" aria-describedby="streamerJoinStatus"><span aria-hidden="true">👑</span> <span id="streamerJoinLabel">Prota</span></button><label id="arenaProtaClassToolbar" class="arena-prota-class-control arena-mobile-essential" for="protagonistClassSelect"><span id="arenaProtaClassLabel">🎭 Prota</span><select id="protagonistClassSelect" aria-label="Clase de Prota" title="Elige la clase con la que entra Prota"><option value="kame">☄️ Guerrero</option><option value="ninja">🥷 Shinobi</option><option value="trueno">⚡ Rayo</option><option value="esmeralda">🌿 Espíritu</option><option value="titan">🗿 Titán</option></select></label><button type="button" id="btnQuickSound" onclick="toggleSound()" aria-pressed="true"><span id="quickSoundIcon" aria-hidden="true">🔊</span> <span id="arenaQuickSoundLabel">Audio</span></button><button type="button" id="arenaDualTikTokConnectBtn" aria-pressed="false" disabled>📡 TikTok</button><button class="arena-mobile-essential" type="button" id="arenaDualPauseBtn" aria-pressed="false">⏸ Pausa</button><button type="button" id="arenaDualRematchBtn">🔄 ¡Revancha!</button><button type="button" id="arenaDualLobbyBtn">🚪 Al lobby</button><span id="streamerJoinStatus" class="sr-only" aria-live="polite">Prota puede unirse en cualquier modo.</span><button type="button" id="arenaMobileJump" data-workspace-copy="jump" data-emoji="↑" onclick="triggerManualJump()" title="↑ Saltar">↑ Saltar</button><button type="button" id="arenaMobileAttack" data-workspace-copy="hit" data-emoji="⚔" onclick="arenaMobileMelee()" title="⚔ Golpe">⚔ Golpe</button><button type="button" id="arenaMobilePower" data-workspace-copy="power" data-emoji="⚡" onclick="triggerProtagonistSpecialAttack()" title="⚡ Poder">⚡ Poder</button><button type="button" id="arenaMobileMoreBtn" data-operator-menu="mobile" aria-expanded="false" aria-controls="arenaOperatorPopover">☰ Menú</button></nav>
+<nav id="arenaHeaderActions" class="arena-operator-toolbar" aria-label="Controles de Arena Live" data-no-translate><button type="button" id="arenaViewMenuBtn" data-operator-menu="view" aria-expanded="false" aria-controls="arenaOperatorPopover">🖥 Vista</button><button type="button" id="arenaFullscreenMenuBtn" data-operator-menu="screen" aria-expanded="false" aria-controls="arenaOperatorPopover">⛶ Una vista</button><button type="button" id="arenaDualTestsToggle" data-operator-menu="tools" aria-expanded="false" aria-controls="arenaOperatorPopover">🧪 Pruebas</button><button type="button" id="arenaDualSettingsBtn" aria-controls="settingsPauseModal" aria-expanded="false">⚙ Ajustes</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button type="button" id="btnFullscreenDual" aria-controls="broadcastStageSection"><span id="arenaDualFullscreenEntryLabel">🎥 Modo OBS</span></button><button type="button" id="arenaDualChatToggleBtn" data-operator-menu="chat" aria-expanded="false" aria-controls="arenaOperatorPopover">💬 Chat</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button class="arena-mobile-essential" type="button" id="btnStreamerJoin" onclick="joinAsStreamer()" aria-describedby="streamerJoinStatus"><span aria-hidden="true">👑</span> <span id="streamerJoinLabel">Prota</span></button><label id="arenaProtaClassToolbar" class="arena-prota-class-control arena-mobile-essential" for="protagonistClassSelect"><span id="arenaProtaClassLabel">🎭 Prota</span><select id="protagonistClassSelect" aria-label="Clase de Prota" title="Elige la clase con la que entra Prota"><option value="kame">☄️ Guerrero</option><option value="ninja">🥷 Shinobi</option><option value="trueno">⚡ Rayo</option><option value="esmeralda">🌿 Espíritu</option><option value="titan">🗿 Titán</option></select></label><button type="button" id="btnQuickSound" onclick="toggleSound()" aria-pressed="true"><span id="quickSoundIcon" aria-hidden="true">🔊</span> <span id="arenaQuickSoundLabel">Audio</span></button><button type="button" id="arenaDualTikTokConnectBtn" aria-pressed="false" disabled>📡 TikTok</button><button class="arena-mobile-essential" type="button" id="arenaDualPauseBtn" aria-pressed="false">⏸ Pausa</button><button type="button" id="arenaDualRematchBtn">🔄 ¡Revancha!</button><button type="button" id="arenaDualLobbyBtn">🚪 Al lobby</button><span id="streamerJoinStatus" class="sr-only" aria-live="polite">Prota puede unirse en cualquier modo.</span><button type="button" id="arenaMobileJump" data-workspace-copy="jump" data-emoji="↑" onclick="triggerManualJump()" title="↑ Saltar">↑ Saltar</button><button type="button" id="arenaMobileAttack" data-workspace-copy="hit" data-emoji="⚔" onclick="arenaMobileMelee()" title="⚔ Golpe">⚔ Golpe</button><button type="button" id="arenaMobilePower" data-workspace-copy="power" data-emoji="⚡" onclick="triggerProtagonistSpecialAttack()" title="⚡ Poder">⚡ Poder</button><button type="button" id="arenaMobileGuard" data-emoji="🛡" onclick="arenaMobileDefenseTap()" title="🛡 Defensa">🛡 Defensa</button><button type="button" id="arenaMobileMoreBtn" data-operator-menu="mobile" aria-expanded="false" aria-controls="arenaOperatorPopover">☰ Menú</button></nav>
         </div>
     </header>
 
@@ -1958,7 +1960,8 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                         <kbd class="px-1 bg-slate-900 rounded">WASD</kbd> <span id="keyboardMoveLabel">mover</span> ·
                         <kbd class="px-1 bg-slate-900 rounded">Espacio</kbd> <span id="keyboardJumpLabel">saltar</span> ·
                         <kbd class="px-1 bg-slate-900 rounded">E</kbd> <span id="keyboardHitLabel">golpe</span> ·
-                        <kbd class="px-1 bg-slate-900 rounded">R</kbd> <span id="specialAttackHintLabel">ataque especial</span>
+                        <kbd class="px-1 bg-slate-900 rounded">R</kbd> <span id="specialAttackHintLabel">ataque especial</span> ·
+                        <kbd class="px-1 bg-slate-900 rounded">F</kbd> <span id="keyboardGuardLabel">defensa · mantén E: remate</span>
                     </div>
                 </div>
 
@@ -2541,18 +2544,18 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.71 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.72 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=0.71"></script>
-    <script src="engine/arena-render.js?v=0.71"></script>
-    <script src="engine/arena-audio.js?v=0.71"></script>
-    <script src="engine/arena-settings.js?v=0.71"></script>
-    <script src="engine/arena-balance-evidence.js?v=0.71"></script>
-    <script src="engine/arena-game.js?v=0.71"></script>
+    <script src="engine/arena-core.js?v=0.72"></script>
+    <script src="engine/arena-render.js?v=0.72"></script>
+    <script src="engine/arena-audio.js?v=0.72"></script>
+    <script src="engine/arena-settings.js?v=0.72"></script>
+    <script src="engine/arena-balance-evidence.js?v=0.72"></script>
+    <script src="engine/arena-game.js?v=0.72"></script>
 </body>
 </html>
 

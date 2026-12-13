@@ -1,3 +1,14 @@
+## v0.72.0 — Movimientos nuevos para cada modo (2026-12-13)
+
+Pablo pidió que cada modo dentro de una partida tenga mecánicas más elaboradas, con la misma estética pixel, los menos botones posibles y una guía de combinaciones. Los bots y los luchadores del chat también usan los movimientos nuevos.
+
+- **Smash (de 8 a 3 en pie):** con menos vida sales volando más lejos. Mantener el golpe carga un remate que lanza más. 🛡 Defensa: quieto es escudo (bloquea golpes de frente y se gasta; si se rompe quedas mareado); con dirección es esquiva (un instante sin daño, una vez por salto en el aire).
+- **1v1:** tres golpes seguidos hacen una cadena cuyo tercer golpe es un remate; el escudo puesto justo antes del golpe hace una contra; con la energía llena el especial es un súper con pausa dramática.
+- **Isométrico (9 o más):** 🛡 con dirección es una embestida que empuja; quien sale volando tumba a los que choca (bolos); cada tanto hay un evento de arena con aviso: viento, derrumbe del suelo o arena que se achica. Los regalos grandes adelantan el siguiente evento.
+- **Controles:** un solo botón nuevo, 🛡 Defensa, en el joystick del celular, y la tecla F en la PC. En Táctil, un toque rápido a la izquierda es Defensa y deslizar a un lado y mantener carga el remate.
+- **Guía «❓ Cómo pelear»:** en la pantalla de inicio y en la pausa de Jugar ahora, con cada movimiento para el control elegido y las teclas de PC, en 8 idiomas.
+- **Sprites:** poses nuevas de escudo, esquiva y mareo con la misma estética pixel.
+
 ## v0.71.0 — Modo espectador ordenado en Jugar ahora (2026-12-13)
 
 Pablo pidió que el Modo espectador del celular no tenga opciones que no necesita. No se agregó nada nuevo: se quitó o escondió lo que sobraba. Hacer stream en la PC sigue igual.
