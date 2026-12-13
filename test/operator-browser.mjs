@@ -216,7 +216,7 @@ await check('OBS calibration keeps the established key and applies exact saved v
  await page.locator('#btnViewDual').click();assert.equal(await page.evaluate(()=>monitorFocus),'dual');assert.equal((await state()).paused,false);await page.keyboard.press('Escape');assert.equal((await state()).settingsOpen,false);await page.locator('#btnFullscreenDual').click();await page.waitForFunction(()=>document.fullscreenElement?.id==='broadcastStageSection');
 });
 await check('Stream uses its own reserved left column and contains both correctly proportioned canvases',async()=>{
- await page.waitForTimeout(150);assert.equal(await page.locator('#arenaStreamToolbarMount #arenaHeaderActions').count(),1);assert.equal(await page.locator('#arenaStreamPanelHost').isHidden(),true);
+ await page.waitForTimeout(150);assert.equal(await page.locator('#arenaStreamToolbarMount #arenaHeaderActions').count(),1);assert.equal(await page.locator('#arenaStreamPanelHost').isVisible(),true,'Modo OBS opens with the chat');assert.equal(await page.locator('#arenaPanelChat').isVisible(),true);
  const r=await rects();assert.ok(r.viewport16x9[0]>=260);assert.ok(r.viewport9x16[0]>r.viewport16x9[0]+r.viewport16x9[2]);assert.ok(r.viewport9x16[0]+r.viewport9x16[2]<=1720);
  assert.ok(Math.abs(r.viewport16x9[2]/r.viewport16x9[3]-16/9)<.01);assert.ok(Math.abs(r.viewport9x16[2]/r.viewport9x16[3]-9/16)<.01);
  const carrier=await page.evaluate(()=>{

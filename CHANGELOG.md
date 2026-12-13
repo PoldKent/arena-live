@@ -1,3 +1,11 @@
+## v0.73.0 — Hacer stream más ordenado (2026-12-13)
+
+Pablo pidió auditar el diseño de Hacer stream, el orden del menú y las herramientas de prueba. No se agregó nada nuevo: se ordenó, se renombró o se escondió lo que sobraba. Jugar ahora en el celular no cambia, salvo los textos compartidos.
+
+- **Diseño en stream:** un nombre por modo (Arena, Smash, Duelo) en el marcador, el lobby y el menú; los comandos se muestran como letras (G, S, T, Z, E, P) también en español; las dos capturas cuentan los vivos igual; el marcador se aclara cuando un luchador o un globo pasa por debajo; en 9:16 la lista de K.O. es más corta y el aviso de destronado no se corta; la victoria muestra una sola cuenta, un solo corazón y el trofeo en las dos capturas; los toques simulados llevan 🧪 para no confundirse con los de TikTok.
+- **Menú:** la tarjeta Ronda ya no repite Revancha ni Lobby de la barra; la barra tiene el mismo orden en preparación y en OBS, con Prota y su clase pegados; el Modo OBS abre con el chat y las pruebas se ven igual que fuera de OBS; Ajustes abre Clases cerrado y sin la fila de datos internos; textos en español: «Prota: manual», «Chat simulado: apagado», ritmos con ×.
+- **Herramientas de prueba:** las pestañas se llaman como sus paneles (Poderes, Público, Jugadores, Arenas, Chat simulado, TikTok LIVE) y van en el mismo orden en el menú del operador; Público muestra primero TikTok LIVE y aparte Twitch, YouTube y Facebook; Poderes no deja filas vacías ni un estado repetido; «Auto-Audiencia» y «Bots» pasan a llamarse «Chat simulado», y el chat simulado también usa las letras de clase.
+
 ## v0.72.1 — Guía «Cómo pelear» sin iconos dobles (2026-12-13)
 
 - **Guía «❓ Cómo pelear»:** cada icono táctil se veía dos veces (el dibujo pixel y el emoji al lado); ahora se ve solo el dibujo pixel.

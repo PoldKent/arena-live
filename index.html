@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v0.72 — TikTok LIVE</title>
+    <title>Arena Live v0.73 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=0.72">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=0.73">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
@@ -593,7 +593,7 @@
 .arena-victory-scoreboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;}
 .arena-victory-stat{display:flex;flex-direction:column;align-items:center;justify-content:center;
  gap:4px;min-width:0;padding:10px 4px;border-radius:9px;background:#172338;border:1px solid #425570;}
-.arena-victory-stat span{color:#aebfd3;font:850 clamp(min(11px,1.49cqw),1.18cqw,18px)/1.2 Inter,sans-serif;letter-spacing:.07em;}
+.arena-victory-stat>span{color:#aebfd3;font:850 clamp(min(11px,1.49cqw),1.18cqw,18px)/1.2 Inter,sans-serif;letter-spacing:.07em;}
 .arena-victory-stat strong{color:#ffdb83;font:400 clamp(min(21px,2.84cqw),2.4cqw,37px)/1.1 "Jersey 15",Impact,Inter,sans-serif;overflow-wrap:anywhere;}
 .arena-victory-stat:last-child strong{color:#fda4d2;}
 .arena-victory-runners{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%;}
@@ -619,7 +619,7 @@
 #viewport9x16 .arena-victory-identity{font-size:clamp(min(12px,4cqw),3.2cqw,19px);}
 #viewport9x16 .arena-victory-scoreboard{gap:4px;}
 #viewport9x16 .arena-victory-stat{padding:8px 2px;gap:3px;}
-#viewport9x16 .arena-victory-stat span{font-size:clamp(min(10px,3.33cqw),2.6cqw,16px);}
+#viewport9x16 .arena-victory-stat>span{font-size:clamp(min(10px,3.33cqw),2.6cqw,16px);}
 #viewport9x16 .arena-victory-stat strong{font-size:clamp(min(18px,6cqw),5.5cqw,29px);}
 #viewport9x16 .arena-victory-runners{grid-template-columns:1fr;gap:4px;}
 #viewport9x16 .arena-victory-runner{padding:4px 7px;font-size:clamp(min(10px,3.33cqw),2.7cqw,15px);}
@@ -984,6 +984,30 @@ body>header {position:relative!important;flex:none;padding:7px 10px!important;ba
 }
 @media(max-width:767px){#arenaDesktopQuickPanel,#arenaHeaderActions .arena-desktop-quick{display:none!important}}
 html.arena-mobile-offline #arenaDesktopQuickPanel,html.arena-mobile-offline #arenaHeaderActions .arena-desktop-quick{display:none!important}
+.arena-hud-yield{opacity:.22!important;transition:opacity .18s ease}
+/* v0.73 · Cleaner 9:16 capture: two short K.O. lines, ticker lines wrap instead of cutting. */
+#viewport9x16 #killFeed9{max-width:150px}
+#viewport9x16 #killFeed9>div{font-size:8px;padding:2px 6px}
+#viewport9x16 #killFeed9>div:nth-last-child(n+3){display:none}
+#viewport9x16 .arena-live-ticker-item{white-space:normal}
+#viewport9x16 .arena-ticker-text{overflow:visible;text-overflow:clip}
+/* v0.73 · Victory: one countdown (the guide's), no HUD over the result, trophy in both captures. */
+html :is(#viewport16x9,#viewport9x16):has(.arena-audience-guide:not([hidden])[data-phase="VICTORY"]) .hud-glass,
+html :is(#viewport16x9,#viewport9x16):has(.arena-audience-guide:not([hidden])[data-phase="VICTORY"]) .arena-victory-next{visibility:hidden}
+html #viewport16x9 .arena-victory-crown{display:block;font-size:clamp(min(20px,2.6cqw),2.2cqw,32px);line-height:1}
+/* v0.73 · Simulated taps and viewers are marked as a test: the TAP TAP bar only counts real taps. */
+#topTapsPerSec[data-metric-source="simulation"]::after,[id^="hudTapsPerSec"][data-metric-source="simulation"]::after,[id^="hudViewerCount"][data-metric-source="simulation"]::after{content:" 🧪";font-size:.75em}
+/* v0.73 · Test tools: no empty rows, one status at a time, no repeated labels or settings. */
+#arenaPowerTargetName:empty,#arenaPowerTargetClass:empty,#arenaPowerTargetState:empty,#arenaLastTestAction:empty,#arenaPowerTargetStatus:empty{display:none}
+.arena-training-identity:not(:has(:not(:empty))){display:none}
+#arenaPanelPowers:has(#arenaPowerTargetStatus:not(:empty)) #arenaLastTestAction{display:none}
+label[for="arenaScenarioSelect"]{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+label[for="autoAudienceRateSettings"],#btnAutoChatSettings,label[for="socialBoostLive"],#socialBoostLive{display:none!important}
+/* v0.73 · Each round action lives in one place: Revancha and Al lobby in the top bar,
+   Partida nueva in Ronda; the mode chips read as information, not as buttons. */
+#arenaCabinRematch,#arenaCabinLobby,#arenaSettingsRoomRow{display:none!important}
+#arenaCabinNew{grid-column:1/-1}
+html .arena-cabin-scale span{border-color:transparent;background:none;padding:2px 4px}
 /* ARENA_DESKTOP_QUICK_CSS_END */
 .arena-toolbar-separator {height:16px;flex:0 0 1px;background:#394250;margin:0 3px}
 :where(.arena-work-panel,#arenaOperatorPopover,#settingsPauseModal) :focus-visible,#arenaHeaderActions :focus-visible,.arena-dock-resizer:focus-visible {outline:2px solid #8ebddd;outline-offset:2px}
@@ -1444,13 +1468,16 @@ html.arena-toolbar-v2 #arenaStreamToolbarMount{container-type:inline-size}
 html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:5px!important;height:34px;padding:0 4px!important;overflow:hidden}
 html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions .arena-toolbar-separator{display:none!important}
 html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions>:is(button,#arenaCabinTopFight):not([hidden]){height:28px!important;min-height:28px!important;padding:0 9px!important;font-size:12px!important;border-radius:8px!important}
-html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions #btnFullscreenDual{order:-10;margin:0 4px 0 0!important;padding:0 11px!important}
+html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions #btnFullscreenDual{order:5;padding:0 11px!important}
 html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions #arenaDualFullscreenEntryLabel{font-size:15px!important}
-html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions #arenaDualTestsToggle{order:3}
-html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions #arenaDualChatToggleBtn{order:3}
+html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions :is(#arenaDualTestsToggle,#arenaDualChatToggleBtn){order:4}
 html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions :is(#btnStreamerJoin,#arenaDesktopProtaBtn,#btnFullscreenDual){margin-left:0!important;margin-right:0!important}
 html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions :is(#arenaDualTestsToggle,#arenaDualChatToggleBtn)[aria-pressed="true"],
 html.arena-toolbar-v2 #arenaStreamToolbarMount #arenaHeaderActions :is(#arenaDualTestsToggle,#arenaDualChatToggleBtn)[aria-expanded="true"]{border-color:#e8b04a!important;background:#4a3512!important;color:#ffe9a8!important}
+/* v0.73 · Same order in both modes, and Prota with its class reads as one control. */
+html.arena-toolbar-v2 body #arenaHeaderActions #btnStreamerJoin{margin-right:0!important;border-top-right-radius:0!important;border-bottom-right-radius:0!important}
+html.arena-toolbar-v2 body #arenaHeaderActions #arenaDesktopProtaBtn{margin-left:-7px!important;border-top-left-radius:0!important;border-bottom-left-radius:0!important}
+html.arena-toolbar-v2 body #arenaStreamToolbarMount #arenaHeaderActions #arenaDesktopProtaBtn{margin-left:-6px!important}
 @container (max-width:1060px){
  #arenaStreamToolbarMount #arenaHeaderActions :is(#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualRematchBtn,#arenaDualLobbyBtn,#btnStreamerJoin) :is(.al,#streamerJoinLabel){display:none}
 }
@@ -1723,7 +1750,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                         <i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i> Auto-Escala:
                     </span>
                     <div id="autoBadge-iso" class="px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all border border-transparent text-slate-400 flex items-center gap-1">
-                        <span>🏟️ Iso (9+)</span>
+                        <span>🏟️ Arena (9+)</span>
                     </div>
                     <i class="fa-solid fa-arrow-right text-[8px] text-slate-600"></i>
                     <div id="autoBadge-smash" class="px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all border border-transparent text-slate-400 flex items-center gap-1">
@@ -1731,7 +1758,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                     </div>
                     <i class="fa-solid fa-arrow-right text-[8px] text-slate-600"></i>
                     <div id="autoBadge-1v1" class="px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all border border-transparent text-slate-400 flex items-center gap-1">
-                        <span>🥊 1v1 (2)</span>
+                        <span>🥊 Duelo (2)</span>
                     </div>
                 </div>
                 <span class="text-slate-700">|</span>
@@ -1781,9 +1808,9 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
   <div id="arenaTestCenterNav">
     <button type="button" data-workspace-reveal="arenaPanelPowers">⚡ Poderes</button>
     <button type="button" data-workspace-reveal="arenaPanelSocial">❤️ Público</button>
-    <button type="button" data-workspace-reveal="arenaPanelPlayers">👥 Entrar y K.O.</button>
+    <button type="button" data-workspace-reveal="arenaPanelPlayers">👥 Jugadores</button>
     <button type="button" data-workspace-reveal="arenaPanelScenarios">🏟 Arenas</button>
-    <button type="button" data-workspace-reveal="arenaPanelSimulation">🤖 Bots</button>
+    <button type="button" data-workspace-reveal="arenaPanelSimulation">💬 Chat simulado</button>
     <button type="button" data-workspace-reveal="arenaPanelBridge">📡 TikTok LIVE</button>
   </div>
   <small>No sale en la captura de OBS.</small>
@@ -1834,7 +1861,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                                             Smash
                                         </div>
                                         <div class="hud-player-metric text-[10px] text-slate-300 flex items-center gap-2">
-                                            <span><i class="fa-solid fa-users text-cyan-400 mr-1"></i><strong id="hudFighterCount16">0</strong> Activos</span>
+                                            <span><i class="fa-solid fa-users text-cyan-400 mr-1"></i><strong id="hudFighterCount16">0</strong> Vivos</span>
                                             <span id="hudCoopBadge16" class="hidden px-1.5 py-0.2 bg-amber-500/20 text-amber-300 border border-amber-400/40 rounded text-[9px] font-bold">
                                                 +COOP BOOST
                                             </span>
@@ -2008,7 +2035,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                                             Smash
                                         </div>
                                         <div class="hud-player-metric text-[9px] text-slate-300">
-                                            <strong id="hudFighterCount9">0</strong> Jug.
+                                            <strong id="hudFighterCount9">0</strong> Vivos
                                             <span id="hudCoopBadge9" class="hidden text-amber-300 font-bold">+COOP</span>
                                         </div>
                                     </div>
@@ -2123,10 +2150,10 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
 
         <!-- AUDIENCE SIMULATOR: now independent and below both game views -->
 <div id="audienceSimulatorPanel"><details id="arenaPanelScenarios" class="arena-work-panel" data-dock="right" >
- <summary><span class="arena-panel-title" data-workspace-copy="scenario" data-emoji="🧪">🧪 scenario</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
- <div class="arena-panel-body"><label for="arenaScenarioSelect" data-workspace-copy="scenario">Arena de prueba</label><select id="arenaScenarioSelect" data-operator-keep-open title="Selecciona el escenario y pulsa Cargar para sustituir los jugadores de prueba"><option value="2">🥊 1v1 · 2</option><option value="4">⚡ Smash · 4</option><option value="9">🏟️ Arena · 9</option><option value="128">🏟️ Arena · 128</option></select><small id="arenaScenarioLimitHint" class="block text-[10px] text-slate-400"></small><button type="button" id="arenaLoadScenario" data-workspace-copy="load" title="Cargar los jugadores del escenario elegido">¡Cargar!</button></div></details><details id="arenaPanelSocial" class="arena-work-panel" data-dock="right" open>
+ <summary><span class="arena-panel-title" data-workspace-copy="scenario" data-emoji="🏟">🏟 scenario</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
+ <div class="arena-panel-body"><label for="arenaScenarioSelect" data-workspace-copy="scenario">Arena de prueba</label><select id="arenaScenarioSelect" data-operator-keep-open title="Selecciona el escenario y pulsa Cargar para sustituir los jugadores de prueba"><option value="2">🥊 Duelo · 2</option><option value="4">⚡ Smash · 4</option><option value="9">🏟️ Arena · 9</option><option value="128">🏟️ Arena · 128</option></select><small id="arenaScenarioLimitHint" class="block text-[10px] text-slate-400"></small><button type="button" id="arenaLoadScenario" data-workspace-copy="load" title="Cargar los jugadores del escenario elegido">Cargar</button></div></details><details id="arenaPanelSocial" class="arena-work-panel" data-dock="right" open>
  <summary><span class="arena-panel-title" data-workspace-copy="social" data-emoji="❤️">❤️ social</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
- <div class="arena-panel-body"><h4>Interacción</h4><div class="arena-button-grid"><button type="button" onclick="triggerSocialEvent('taps', null, 10)" title="Ráfaga de 10 taps: aumenta el empuje">❤️ Taps</button><button type="button" onclick="triggerSocialEvent('likes')" title="Aumenta daño y velocidad">♥ Me gusta</button></div><h4>Seguir y suscribir</h4><div class="arena-button-grid"><button type="button" onclick="triggerSocialEvent('follow')" title="Recupera energía">➕ Seguir</button><button type="button" onclick="triggerSocialEvent('subscribe')" title="Activa un escudo">⭐ Suscripción</button></div><h4>Compartir</h4><div class="arena-button-grid"><button type="button" onclick="triggerSocialEvent('share')" title="Recupera vida y concede inmunidad durante 10 segundos">🔄 Compartir</button></div><h4>Regalos</h4><div class="arena-button-grid"><button type="button" onclick="triggerSocialEvent('gift')" title="Activa Berserk">💎 Regalo</button><button type="button" onclick="triggerSocialEvent('bits')" title="Lanza un especial">💜 Bits</button><button type="button" onclick="triggerSocialEvent('donation')" title="Regeneración">💸 Donación</button><button type="button" onclick="triggerSocialEvent('superchat')" title="Onda de impacto">💬 Super Chat</button><button type="button" onclick="triggerSocialEvent('star')" title="Golpe crítico">🌟 Estrella</button><button type="button" onclick="triggerSocialEvent('stars')" title="Impacto">🌠 Estrellas</button></div></div></details><details id="arenaPanelPlayers" class="arena-work-panel" data-dock="right" >
+ <div class="arena-panel-body"><h4>TikTok LIVE</h4><div class="arena-button-grid"><button type="button" onclick="triggerSocialEvent('taps', null, 10)" title="Ráfaga de 10 taps: aumenta el empuje">❤️ Taps</button><button type="button" onclick="triggerSocialEvent('likes')" title="Aumenta daño y velocidad">♥ Me gusta</button><button type="button" onclick="triggerSocialEvent('follow')" title="Recupera energía">➕ Seguir</button><button type="button" onclick="triggerSocialEvent('subscribe')" title="Activa un escudo">⭐ Suscripción</button><button type="button" onclick="triggerSocialEvent('share')" title="Recupera vida y concede inmunidad durante 10 segundos">🔄 Compartir</button><button type="button" onclick="triggerSocialEvent('gift')" title="Activa Berserk">💎 Regalo</button></div><h4>Twitch, YouTube y Facebook</h4><div class="arena-button-grid"><button type="button" onclick="triggerSocialEvent('bits')" title="Lanza un especial">💜 Bits</button><button type="button" onclick="triggerSocialEvent('donation')" title="Regeneración">💸 Donación</button><button type="button" onclick="triggerSocialEvent('superchat')" title="Onda de impacto">💬 Super Chat</button><button type="button" onclick="triggerSocialEvent('star')" title="Golpe crítico">🌟 Estrella</button><button type="button" onclick="triggerSocialEvent('stars')" title="Impacto">🌠 Estrellas</button></div></div></details><details id="arenaPanelPlayers" class="arena-work-panel" data-dock="right" >
  <summary><span class="arena-panel-title" data-workspace-copy="players" data-emoji="👥">👥 players</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
  <div class="arena-panel-body"><div class="arena-button-grid"><button type="button" onclick="triggerQuickJoin()" title="Simular !jugar de un espectador">➕ Entrar</button><button type="button" onclick="simulateFallenRejoinForTest()" title="Simular !jugar de un jugador caído">🔄 Reingreso</button><button type="button" onclick="triggerBatchJoin(4)" title="👥 +4">👥 +4</button><button type="button" onclick="triggerBatchJoin(8)" title="👥 +8">👥 +8</button><button type="button" onclick="eliminateOneRivalForTest()" title="Eliminar un rival de prueba">💥 K.O.</button><button type="button" onclick="openArenaChatComposer()" title="💬 Comando">💬 Comando</button></div></div></details><details id="arenaPanelPowers" class="arena-work-panel" data-dock="right" >
  <summary><span class="arena-panel-title" data-workspace-copy="powers" data-emoji="⚡">⚡ powers</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
@@ -2141,11 +2168,11 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
 
 
                     </div></div></details><details id="arenaPanelSimulation" class="arena-work-panel" data-dock="right" >
- <summary><span class="arena-panel-title" data-workspace-copy="simulation" data-emoji="🤖">🤖 simulation</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
+ <summary><span class="arena-panel-title" data-workspace-copy="simulation" data-emoji="💬">💬 simulation</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
  <div class="arena-panel-body"><button id="btnAutoChat" onclick="toggleAutoChat()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-all">
                     <span id="autoChatDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-                    <span id="autoChatLabel">Auto-Audiencia: OFF</span>
-                </button><div><small id="autoAttackStatusLive">Los bots pelean solos.</small><button id="autoAttackToggleLive" type="button" aria-pressed="true" onclick="toggleAutoAttackLive()" class="shrink-0 rounded-lg border border-amber-500/50 bg-amber-900/60 px-3 py-2 font-extrabold text-amber-100">⚔️ Ataque ON</button></div><label for="autoAudienceRateLive">🤖 Ritmo de bots</label><select id="autoAudienceRateLive" onchange="setAutoAudienceRate(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-cyan-200">
+                    <span id="autoChatLabel">Chat simulado: apagado</span>
+                </button><div><small id="autoAttackStatusLive">Los bots pelean solos.</small><button id="autoAttackToggleLive" type="button" aria-pressed="true" onclick="toggleAutoAttackLive()" class="shrink-0 rounded-lg border border-amber-500/50 bg-amber-900/60 px-3 py-2 font-extrabold text-amber-100">⚔️ Ataque ON</button></div><label for="autoAudienceRateLive">💬 Ritmo del chat</label><select id="autoAudienceRateLive" onchange="setAutoAudienceRate(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-cyan-200">
                                 <option value="0.5">Lento · 0.5×</option><option value="1" selected>Normal · 1×</option><option value="2">Rápido · 2×</option><option value="4">Caos · 4×</option>
                             </select><label for="socialBoostLive">⚡ Fuerza del público</label><select id="socialBoostLive" onchange="setSocialBoostMultiplier(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-amber-200">
                                 <option value="0.5">Suave · 0.5×</option><option value="1" selected>Normal · 1×</option><option value="1.5">Fuerte · 1.5×</option><option value="2">Épico · 2×</option><option value="3">Máximo · 3×</option>
@@ -2198,7 +2225,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
 
                 <label class="flex items-center gap-1.5 text-[10px] text-slate-300"><input id="showSpeechBubbleToggle" type="checkbox" checked class="accent-cyan-400"> 💬 Burbuja al hablar</label>
                 <div class="flex items-center gap-1.5">
-                    <input id="chatMessageInput" type="text" maxlength="160" autocomplete="off" placeholder="Ej: !jugar, !shinobi, !esfera, !coloso..." class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
+                    <input id="chatMessageInput" type="text" maxlength="160" autocomplete="off" placeholder="Ej: !jugar, G, S, T, Z, E, P…" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400">
                     <button type="submit" onclick="event.preventDefault(); handleManualChatSubmit(event)" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs transition-all shrink-0">
                         Enviar <i class="fa-solid fa-paper-plane ml-1"></i>
                     </button>
@@ -2220,7 +2247,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                 <button type="button" id="arenaExitFullscreenBtn">⤡ Salir</button>
             </div>
 
-<div data-operator-panel="tools" hidden id="arenaDualToolsMount"><div id="arenaToolsNavigator"><button type="button" data-workspace-reveal="arenaPanelScenarios" data-workspace-copy="scenario" data-emoji="🧪">🧪 scenario</button><button type="button" data-workspace-reveal="arenaPanelSocial" data-workspace-copy="social" data-emoji="❤️">❤️ social</button><button type="button" data-workspace-reveal="arenaPanelPlayers" data-workspace-copy="players" data-emoji="👥">👥 players</button><button type="button" data-workspace-reveal="arenaPanelPowers" data-training-copy="0" data-emoji="⚡">⚡ Poderes</button><button type="button" data-workspace-reveal="arenaPanelSimulation" data-workspace-copy="simulation" data-emoji="🤖">🤖 simulation</button><button type="button" data-workspace-reveal="arenaPanelBridge" data-workspace-copy="TikTok LIVE" data-emoji="📡">📡 TikTok LIVE</button><button type="button" onclick="resetArenaWorkspaceLayout()" title="Restablece solo la distribución del modo actual; conserva la partida y calibración OBS">↺ Ordenar paneles</button></div><div id="arenaMobilePanelHost"></div></div><div data-operator-panel="mobile" hidden class="arena-operator-menu-row"><button type="button" data-forward-control="arenaViewMenuBtn" data-operator-keep-open>🖥 Vista</button><button type="button" data-forward-control="arenaFullscreenMenuBtn" data-operator-keep-open>⛶ Una vista</button><button type="button" data-forward-control="arenaDualTestsToggle" data-operator-keep-open>🧪 Pruebas</button><button type="button" data-forward-control="arenaDualSettingsBtn" data-operator-keep-open>⚙ Ajustes</button><button type="button" data-forward-control="arenaDualChatToggleBtn" data-operator-keep-open>💬 Chat</button><button type="button" data-forward-control="btnQuickSound" data-operator-keep-open>🔊 Audio</button><button type="button" data-forward-control="arenaDualTikTokConnectBtn" data-operator-keep-open>📡 TikTok</button><button type="button" data-forward-control="arenaDualRematchBtn" data-operator-keep-open>🔄 ¡Revancha!</button><button type="button" data-forward-control="arenaDualLobbyBtn" data-operator-keep-open>🚪 Al lobby</button><button type="button" data-forward-control="btnFullscreenDual" data-operator-keep-open>🎥 Modo OBS</button></div>
+<div data-operator-panel="tools" hidden id="arenaDualToolsMount"><div id="arenaToolsNavigator"><button type="button" data-workspace-reveal="arenaPanelPowers" data-training-copy="0" data-emoji="⚡">⚡ Poderes</button><button type="button" data-workspace-reveal="arenaPanelSocial" data-workspace-copy="social" data-emoji="❤️">❤️ social</button><button type="button" data-workspace-reveal="arenaPanelPlayers" data-workspace-copy="players" data-emoji="👥">👥 players</button><button type="button" data-workspace-reveal="arenaPanelScenarios" data-workspace-copy="scenario" data-emoji="🏟">🏟 scenario</button><button type="button" data-workspace-reveal="arenaPanelSimulation" data-workspace-copy="simulation" data-emoji="💬">💬 simulation</button><button type="button" data-workspace-reveal="arenaPanelBridge" data-workspace-copy="TikTok LIVE" data-emoji="📡">📡 TikTok LIVE</button><button type="button" onclick="resetArenaWorkspaceLayout()" title="Restablece solo la distribución del modo actual; conserva la partida y calibración OBS">↺ Ordenar paneles</button></div><div id="arenaMobilePanelHost"></div></div><div data-operator-panel="mobile" hidden class="arena-operator-menu-row"><button type="button" data-forward-control="arenaViewMenuBtn" data-operator-keep-open>🖥 Vista</button><button type="button" data-forward-control="arenaFullscreenMenuBtn" data-operator-keep-open>⛶ Una vista</button><button type="button" data-forward-control="arenaDualTestsToggle" data-operator-keep-open>🧪 Pruebas</button><button type="button" data-forward-control="arenaDualSettingsBtn" data-operator-keep-open>⚙ Ajustes</button><button type="button" data-forward-control="arenaDualChatToggleBtn" data-operator-keep-open>💬 Chat</button><button type="button" data-forward-control="btnQuickSound" data-operator-keep-open>🔊 Audio</button><button type="button" data-forward-control="arenaDualTikTokConnectBtn" data-operator-keep-open>📡 TikTok</button><button type="button" data-forward-control="arenaDualRematchBtn" data-operator-keep-open>🔄 ¡Revancha!</button><button type="button" data-forward-control="arenaDualLobbyBtn" data-operator-keep-open>🚪 Al lobby</button><button type="button" data-forward-control="btnFullscreenDual" data-operator-keep-open>🎥 Modo OBS</button></div>
         </div>
     </main>
 
@@ -2332,7 +2359,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                         </label>
                     </div>
 
-                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
+                    <div id="arenaSettingsRoomRow" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/80">
                         <span class="text-[11px] font-semibold text-slate-300">Sala:</span>
                         <div class="flex items-center gap-1.5">
                             <button onclick="openLobby(false);" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-cyan-950 border border-slate-700 hover:border-cyan-500/50 text-xs font-bold text-cyan-300 transition-all flex items-center gap-1.5">
@@ -2359,13 +2386,13 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                         <div class="arena-pace-options grid grid-cols-2 sm:grid-cols-4 gap-2">
                             <button type="button" id="paceBtn-0.5" aria-pressed="false" onclick="setGamePace(0.5)" class="pace-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-950 border border-slate-800 text-slate-300 text-center">🐌 0.5× Muy lento</button>
                             <button id="paceBtn-0.75" type="button" aria-pressed="true" onclick="setGamePace(0.75)" class="pace-btn px-2.5 py-2 rounded-xl text-xs font-bold transition-all bg-amber-950/80 text-amber-200 border border-amber-400 text-center">
-                                🐢 0.75x Táctico
+                                🐢 0.75× Táctico
                             </button>
                             <button id="paceBtn-1" type="button" aria-pressed="false" onclick="setGamePace(1.0)" class="pace-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-950 border border-slate-800 text-slate-300 text-center">
-                                ⚖️ 1.0x Normal
+                                ⚖️ 1.0× Normal
                             </button>
                             <button id="paceBtn-1.25" type="button" aria-pressed="false" onclick="setGamePace(1.25)" class="pace-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-950 border border-slate-800 text-slate-300 hover:text-white transition-all text-center">
-                                ⚡ 1.25x Rápido
+                                ⚡ 1.25× Rápido
                             </button>
                         </div>
                     </div>
@@ -2376,7 +2403,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                         </div>
                         <button id="btnStreamerControl" onclick="toggleStreamerManualControl()" class="px-3 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border-amber-500/40 shrink-0">
                             <i class="fa-solid fa-gamepad"></i>
-                            <span id="streamerControlLabel">Prota: MANUAL</span>
+                            <span id="streamerControlLabel">Prota: manual</span>
                         </button>
                     </div>
                 </div>
@@ -2505,7 +2532,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                         <span class="arena-context-help" title="Los ajustes de audiencia, interacciones y chat se aplican al instante; no reinician la partida." aria-label="Ayuda: ajustes en vivo">ⓘ</span>
                         <div class="flex gap-2 flex-wrap">
                             <button type="button" onclick="clearChatFeed()" class="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-[11px] font-semibold text-slate-300" title="Limpiar historial del chat"><i class="fa-solid fa-broom"></i> <span data-ui-label="clearChat">Borrar chat</span></button>
-                            <button type="button" id="btnAutoChatSettings" aria-pressed="false" onclick="toggleAutoChat()" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-[11px] font-bold text-slate-300">🤖 Auto-Audiencia: OFF</button>
+                            <button type="button" id="btnAutoChatSettings" aria-pressed="false" onclick="toggleAutoChat()" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-[11px] font-bold text-slate-300">🤖 Chat simulado: apagado</button>
                         </div>
                     </div>
                 </div>
@@ -2544,18 +2571,18 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.72 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v0.73 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=0.72"></script>
-    <script src="engine/arena-render.js?v=0.72"></script>
-    <script src="engine/arena-audio.js?v=0.72"></script>
-    <script src="engine/arena-settings.js?v=0.72"></script>
-    <script src="engine/arena-balance-evidence.js?v=0.72"></script>
-    <script src="engine/arena-game.js?v=0.72"></script>
+    <script src="engine/arena-core.js?v=0.73"></script>
+    <script src="engine/arena-render.js?v=0.73"></script>
+    <script src="engine/arena-audio.js?v=0.73"></script>
+    <script src="engine/arena-settings.js?v=0.73"></script>
+    <script src="engine/arena-balance-evidence.js?v=0.73"></script>
+    <script src="engine/arena-game.js?v=0.73"></script>
 </body>
 </html>
 

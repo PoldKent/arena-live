@@ -44,14 +44,14 @@
         });
         const PROTAGONIST_SHORT_LABELS = Object.freeze({ es: 'Prota', pt: 'Prota', it: 'Prota', en: 'MC', fr: 'MC', de: 'MC', ja: '主人公', zh: '主角' });
         const UI_COPY = Object.freeze({
-            es: { join: 'Unirse como Prota', rejoin: 'Reingresar Prota', lobbyJoined: 'Prota inscrito', inArena: 'Prota en arena', available: 'Disponible en lobby', finalizing: 'Partida finalizando', joinTitle: 'Prota puede unirse en el lobby o durante Arena/Smash, excepto 1vs1.', ai: 'IA', manual: 'MANUAL', manualTitle: '🎮 Lo controlo yo', timerRemaining: 'Tiempo restante', timerUnlimited: 'Sin límite', joinStatus: 'Prota puede unirse con cualquier regla, excepto durante 1vs1.', specialAttack: 'ataque especial', specialAttackTitle: 'Ataque especial (R)' , "classShort": "Clase", "audio": "Audio", "playerTarget": "🎯 Jugador objetivo"},
-            en: { join: 'Join as MC', rejoin: 'Rejoin MC', lobbyJoined: 'MC joined', inArena: 'MC in arena', available: 'Available in lobby', finalizing: 'Match ending', joinTitle: 'MC can join in the lobby or during Arena/Smash, except 1v1.', ai: 'AI', manual: 'MANUAL', manualTitle: '🎮 MC manual controls', timerRemaining: 'Time remaining', timerUnlimited: 'No time limit', joinStatus: 'MC can join with any rule except during 1v1.', specialAttack: 'special attack', specialAttackTitle: 'Special attack (R)' , "classShort": "Class", "audio": "Audio", "playerTarget": "🎯 Target Player"},
-            fr: { join: 'Rejoindre avec MC', rejoin: 'Réintégrer avec MC', lobbyJoined: 'MC inscrit', inArena: 'MC dans l’arène', available: 'Disponible au lobby', finalizing: 'Fin du match', joinTitle: 'MC peut rejoindre depuis le lobby ou pendant tout mode de combat.', ai: 'IA', manual: 'MANUEL', manualTitle: '🎮 Commandes manuelles MC', timerRemaining: 'Temps restant', timerUnlimited: 'Sans limite', joinStatus: 'MC peut rejoindre le lobby ou le combat, quelle que soit la règle.', specialAttack: 'attaque spéciale', specialAttackTitle: 'Attaque spéciale (R)' , "classShort": "Classe", "audio": "Audio", "playerTarget": "🎯 Joueur ciblé"},
-            de: { join: 'Als MC beitreten', rejoin: 'MC erneut beitreten', lobbyJoined: 'MC angemeldet', inArena: 'MC in der Arena', available: 'In der Lobby verfügbar', finalizing: 'Match endet', joinTitle: 'MC kann in der Lobby oder in jedem Kampfmodus beitreten.', ai: 'KI', manual: 'MANUELL', manualTitle: '🎮 MC-Steuerung', timerRemaining: 'Verbleibende Zeit', timerUnlimited: 'Kein Zeitlimit', joinStatus: 'MC kann unabhängig von der Regel in der Lobby oder im Kampf beitreten.', specialAttack: 'Spezialangriff', specialAttackTitle: 'Spezialangriff (R)' , "classShort": "Klasse", "audio": "Audio", "playerTarget": "🎯 Zielspieler"},
+            es: { join: 'Unirse como Prota', rejoin: 'Reingresar Prota', lobbyJoined: 'Prota inscrito', inArena: 'Prota en arena', available: 'Disponible en lobby', finalizing: 'Partida finalizando', joinTitle: 'Prota puede unirse en el lobby o durante Arena/Smash, excepto 1vs1.', ai: 'IA', manual: 'manual', manualTitle: '🎮 Lo controlo yo', timerRemaining: 'Tiempo restante', timerUnlimited: 'Sin límite', joinStatus: 'Prota puede unirse con cualquier regla, excepto durante 1vs1.', specialAttack: 'ataque especial', specialAttackTitle: 'Ataque especial (R)' , "classShort": "Clase", "audio": "Audio", "playerTarget": "🎯 Jugador objetivo"},
+            en: { join: 'Join as MC', rejoin: 'Rejoin MC', lobbyJoined: 'MC joined', inArena: 'MC in arena', available: 'Available in lobby', finalizing: 'Match ending', joinTitle: 'MC can join in the lobby or during Arena/Smash, except 1v1.', ai: 'AI', manual: 'manual', manualTitle: '🎮 MC manual controls', timerRemaining: 'Time remaining', timerUnlimited: 'No time limit', joinStatus: 'MC can join with any rule except during 1v1.', specialAttack: 'special attack', specialAttackTitle: 'Special attack (R)' , "classShort": "Class", "audio": "Audio", "playerTarget": "🎯 Target Player"},
+            fr: { join: 'Rejoindre avec MC', rejoin: 'Réintégrer avec MC', lobbyJoined: 'MC inscrit', inArena: 'MC dans l’arène', available: 'Disponible au lobby', finalizing: 'Fin du match', joinTitle: 'MC peut rejoindre depuis le lobby ou pendant tout mode de combat.', ai: 'IA', manual: 'manuel', manualTitle: '🎮 Commandes manuelles MC', timerRemaining: 'Temps restant', timerUnlimited: 'Sans limite', joinStatus: 'MC peut rejoindre le lobby ou le combat, quelle que soit la règle.', specialAttack: 'attaque spéciale', specialAttackTitle: 'Attaque spéciale (R)' , "classShort": "Classe", "audio": "Audio", "playerTarget": "🎯 Joueur ciblé"},
+            de: { join: 'Als MC beitreten', rejoin: 'MC erneut beitreten', lobbyJoined: 'MC angemeldet', inArena: 'MC in der Arena', available: 'In der Lobby verfügbar', finalizing: 'Match endet', joinTitle: 'MC kann in der Lobby oder in jedem Kampfmodus beitreten.', ai: 'KI', manual: 'manuell', manualTitle: '🎮 MC-Steuerung', timerRemaining: 'Verbleibende Zeit', timerUnlimited: 'Kein Zeitlimit', joinStatus: 'MC kann unabhängig von der Regel in der Lobby oder im Kampf beitreten.', specialAttack: 'Spezialangriff', specialAttackTitle: 'Spezialangriff (R)' , "classShort": "Klasse", "audio": "Audio", "playerTarget": "🎯 Zielspieler"},
             zh: { join: '加入主角', rejoin: '主角重新加入', lobbyJoined: '主角已加入', inArena: '主角在竞技场', available: '大厅可加入', finalizing: '对局结束中', joinTitle: '主角可在大厅或任何战斗模式中加入。', ai: 'AI', manual: '手动', manualTitle: '🎮 主角手动控制', timerRemaining: '剩余时间', timerUnlimited: '不限时', joinStatus: '主角可在大厅或战斗中加入，不受规则限制。', specialAttack: '特殊攻击', specialAttackTitle: '特殊攻击 (R)' , "classShort": "职业", "audio": "音频", "playerTarget": "🎯 目标玩家"},
             ja: { join: '主人公として参加', rejoin: '主人公再参加', lobbyJoined: '主人公参加中', inArena: '主人公アリーナ参加中', available: 'ロビーで参加可能', finalizing: '試合終了処理中', joinTitle: '主人公はロビーまたはどの対戦モードでも参加できます。', ai: 'AI', manual: '手動', manualTitle: '🎮 主人公手動操作', timerRemaining: '残り時間', timerUnlimited: '時間制限なし', joinStatus: '主人公はルールに関係なくロビーまたは対戦中に参加できます。', specialAttack: '必殺技', specialAttackTitle: '必殺技 (R)' , "classShort": "クラス", "audio": "音声", "playerTarget": "🎯 対象プレイヤー"},
-            pt: { join: 'Entrar como Prota', rejoin: 'Prota voltar', lobbyJoined: 'Prota inscrito', inArena: 'Prota na arena', available: 'Disponível no lobby', finalizing: 'Partida encerrando', joinTitle: 'Prota pode entrar no lobby ou durante qualquer modo de combate.', ai: 'IA', manual: 'MANUAL', manualTitle: '🎮 Controles manuais do Prota', timerRemaining: 'Tempo restante', timerUnlimited: 'Sem limite de tempo', joinStatus: 'Prota pode entrar no lobby ou durante o combate, com qualquer regra.', specialAttack: 'ataque especial', specialAttackTitle: 'Ataque especial (R)' , "classShort": "Classe", "audio": "Áudio", "playerTarget": "🎯 Jogador alvo"},
-            it: { join: 'Entra come Prota', rejoin: 'Fai rientrare Prota', lobbyJoined: 'Prota registrato', inArena: 'Prota nell’arena', available: 'Disponibile nella lobby', finalizing: 'Partita in chiusura', joinTitle: 'Prota può entrare nella lobby o durante qualsiasi modalità di combattimento.', ai: 'IA', manual: 'MANUALE', manualTitle: '🎮 Comandi manuali di Prota', timerRemaining: 'Tempo rimanente', timerUnlimited: 'Nessun limite di tempo', joinStatus: 'Prota può entrare nella lobby o durante il combattimento, con qualsiasi regola.', specialAttack: 'attacco speciale', specialAttackTitle: 'Attacco speciale (R)', classShort: 'Classe', audio: 'Audio', playerTarget: '🎯 Giocatore bersaglio' }
+            pt: { join: 'Entrar como Prota', rejoin: 'Prota voltar', lobbyJoined: 'Prota inscrito', inArena: 'Prota na arena', available: 'Disponível no lobby', finalizing: 'Partida encerrando', joinTitle: 'Prota pode entrar no lobby ou durante qualquer modo de combate.', ai: 'IA', manual: 'manual', manualTitle: '🎮 Controles manuais do Prota', timerRemaining: 'Tempo restante', timerUnlimited: 'Sem limite de tempo', joinStatus: 'Prota pode entrar no lobby ou durante o combate, com qualquer regra.', specialAttack: 'ataque especial', specialAttackTitle: 'Ataque especial (R)' , "classShort": "Classe", "audio": "Áudio", "playerTarget": "🎯 Jogador alvo"},
+            it: { join: 'Entra come Prota', rejoin: 'Fai rientrare Prota', lobbyJoined: 'Prota registrato', inArena: 'Prota nell’arena', available: 'Disponibile nella lobby', finalizing: 'Partita in chiusura', joinTitle: 'Prota può entrare nella lobby o durante qualsiasi modalità di combattimento.', ai: 'IA', manual: 'manuale', manualTitle: '🎮 Comandi manuali di Prota', timerRemaining: 'Tempo rimanente', timerUnlimited: 'Nessun limite di tempo', joinStatus: 'Prota può entrare nella lobby o durante il combattimento, con qualsiasi regola.', specialAttack: 'attacco speciale', specialAttackTitle: 'Attacco speciale (R)', classShort: 'Classe', audio: 'Audio', playerTarget: '🎯 Giocatore bersaglio' }
         });
         // Critical runtime notices are translated as complete sentences, not token-by-token.
         const RUNTIME_COPY = Object.freeze({
@@ -188,7 +188,7 @@
             ['1. Duración, Vidas y Reingreso','1. Duração, vidas e retorno','1. Durata, vite e rientro'],
             ['2. Ritmo de combate y Controles','2. Ritmo de combate e controles','2. Ritmo di combattimento e controlli'],
             ['Velocidad de Simulación (Ritmo de Pelea):','Velocidade da simulação (ritmo de combate):','Velocità simulazione (ritmo di combattimento):'],
-            ['🐢 0.75x Táctico','🐢 0,75x tático','🐢 0,75x tattico'], ['⚖️ 1.0x Normal','⚖️ 1,0x normal','⚖️ 1,0x normale'], ['⚡ 1.25x Rápido','⚡ 1,25x rápido','⚡ 1,25x veloce'],
+            ['🐢 0.75× Táctico','🐢 0,75× tático','🐢 0,75× tattico'], ['⚖️ 1.0× Normal','⚖️ 1,0× normal','⚖️ 1,0× normale'], ['⚡ 1.25× Rápido','⚡ 1,25× rápido','⚡ 1,25× veloce'],
             ['WASD · Espacio/🪽 salto · E golpe · R poder','WASD · Espaço/🪽 pulo · E golpe · R poder','WASD · Spazio/🪽 salto · E colpo · R potere'],
             ['3. Pantallas de Stream y Audio','3. Telas da transmissão e áudio','3. Schermi streaming e audio'],
             ['Disposición de Monitores (Ambos activos en simultáneo):','Layout de telas (ambas ativas ao mesmo tempo):','Layout schermi (entrambi attivi):'],
@@ -203,7 +203,7 @@
             ['+ Unir / Re-ingresar (!jugar)','+ Entrar / voltar (!jugar)','+ Entra / rientra (!jugar)'],
             ['Re-ingresar Caído (!jugar)','Trazer eliminado de volta (!jugar)','Fai rientrare eliminato (!jugar)'],
             ['Ráfaga Taps (+Crit)','Rajada de toques (+crítico)','Raffica tap (+critico)'], ['Regalo / Berserk 💎','Presente / Berserk 💎','Regalo / Berserk 💎'],
-            ['Auto-Audiencia: ON','Público automático: ON','Pubblico automatico: ON'], ['Auto-Audiencia: OFF','Público automático: OFF','Pubblico automatico: OFF'],
+            ['Chat simulado: activo','Chat simulado: ativo','Chat simulato: attivo'], ['Chat simulado: apagado','Chat simulado: desligado','Chat simulato: spento'],
             ['¡Arena Live lista! Vistas 16:9 y 9:16 sincronizadas.','Arena Live pronta! Telas 16:9 e 9:16 sincronizadas.','Arena Live pronta! Schermi 16:9 e 9:16 sincronizzati.'],
             ['🥊 ¡ÚLTIMOS 2 EN PIE! DUELO FINAL 1 VS 1','🥊 ÚLTIMOS 2! DUELO FINAL 1 VS 1','🥊 ULTIMI 2! DUELLO FINALE 1 VS 1'],
             ['Modo 1 vs 1 Duelo Final + Doble Salto activado','Modo duelo final 1 vs 1 + salto duplo ativado','Modalità duello finale 1 vs 1 + doppio salto attivo'],
@@ -289,7 +289,8 @@
             ['Especial','Special','Spécial','Spezial','必杀技','必殺技'],
             ['Simulador de Audiencia & Chat','Audience & Chat Simulator','Simulateur d’audience et de chat','Publikums- und Chat-Simulator','观众与聊天模拟器','視聴者・チャットシミュレーター'],
             ['Inscripción en Lobby y poderes en pelea','Lobby sign-up and combat powers','Inscription au lobby et pouvoirs en combat','Lobby-Anmeldung und Kampfkräfte','大厅报名与战斗技能','ロビー参加と戦斗スキル'],
-            ['Auto-Audiencia: ON','Auto-Audience: ON','Audience auto : ACTIVÉE','Auto-Publikum: EIN','自动观众：开','自動視聴者：ON'],
+            ['Chat simulado: activo','Simulated chat: on','Chat simulé : activé','Simulierter Chat: an','模拟聊天：开','模擬チャット：ON'],
+            ['Chat simulado: apagado','Simulated chat: off','Chat simulé : désactivé','Simulierter Chat: aus','模拟聊天：关','模擬チャット：OFF'],
             ['🎯 Aplicar acción a:','🎯 Apply action to:','🎯 Appliquer l’action à :','🎯 Aktion anwenden auf:','🎯 目标：','🎯 対象：'],
             ['🎲 Luchador Aleatorio','🎲 Random Fighter','🎲 Combattant aléatoire','🎲 Zufälliger Kämpfer','🎲 随机战士','🎲 ランダムな戦士'],
             ['👑 EL STREAMER (Boss)','👑 THE STREAMER (Boss)','👑 LE STREAMER (Boss)','👑 DER STREAMER (Boss)','👑 主播（Boss）','👑 配信者（ボス）'],
@@ -325,9 +326,9 @@
             ['9 vidas','9 lives','9 vies','9 Leben','9条命','ライフ9'],
             ['2. Ritmo de Combate y Controles','2. Combat Pace and Controls','2. Rythme du combat et commandes','2. Kampftempo und Steuerung','2. 战斗节奏与控制','2. 戦闘速度と操作'],
             ['Velocidad de Simulación (Ritmo de Pelea):','Simulation Speed (Combat Pace):','Vitesse de simulation (rythme du combat) :','Simulationsgeschwindigkeit (Kampftempo):','模拟速度（战斗节奏）：','シミュレーション速度（戦闘テンポ）：'],
-            ['🐢 0.75x Táctico','🐢 0.75x Tactical','🐢 0,75x Tactique','🐢 0,75x Taktisch','🐢 0.75倍 战术','🐢 0.75倍・戦術'],
-            ['⚖️ 1.0x Normal','⚖️ 1.0x Normal','⚖️ 1,0x Normal','⚖️ 1,0x Normal','⚖️ 1.0倍 普通','⚖️ 1.0倍・標準'],
-            ['⚡ 1.25x Rápido','⚡ 1.25x Fast','⚡ 1,25x Rapide','⚡ 1,25x Schnell','⚡ 1.25倍 快速','⚡ 1.25倍・高速'],
+            ['🐢 0.75× Táctico','🐢 0.75× Tactical','🐢 0,75× Tactique','🐢 0,75× Taktisch','🐢 0.75倍 战术','🐢 0.75倍・戦術'],
+            ['⚖️ 1.0× Normal','⚖️ 1.0× Normal','⚖️ 1,0× Normal','⚖️ 1,0× Normal','⚖️ 1.0倍 普通','⚖️ 1.0倍・標準'],
+            ['⚡ 1.25× Rápido','⚡ 1.25× Fast','⚡ 1,25× Rapide','⚡ 1,25× Schnell','⚡ 1.25倍 快速','⚡ 1.25倍・高速'],
             ['Idioma','Language','Langue','Sprache','语言','言語'],
             ['Control manual de Prota','MC manual controls','Commandes manuelles MC','MC-Steuerung','主角手动控制','主人公の手動操作'],
             ['🎮 Prota:','🎮 MC:','🎮 MC :','🎮 MC:','🎮 主角：','🎮 主人公：'],
@@ -569,7 +570,7 @@
             ['Joystick virtual de movimiento','Virtual movement joystick','Joystick virtuel de déplacement','Virtueller Bewegungsjoystick','虚拟移动摇杆','移動用バーチャルスティック','Joystick virtual de movimento','Joystick virtuale di movimento'],
             ['Las habilidades escritas y los eventos sociales afectan al personaje elegido; !jugar y selección de clase usan tu @','Typed skills and social events affect the selected fighter; !jugar and class selection use your @handle','Les compétences et les événements sociaux affectent le combattant choisi ; !jugar et le choix de classe utilisent votre pseudo @','Getippte Fähigkeiten und soziale Ereignisse betreffen den gewählten Kämpfer; !jugar und Klassenauswahl verwenden deinen @Namen','输入技能和社交事件会影响选中的角色；!jugar 和职业选择使用你的 @昵称','入力した技とソーシャルイベントは選択中のキャラに適用されます。!jugar とクラス選択は自分の @名を使用します','Habilidades digitadas e eventos sociais afetam o lutador escolhido; !jugar e a escolha de classe usam seu @','Le abilità digitate e gli eventi social si applicano al combattente selezionato; !jugar e la scelta della classe usano il tuo @'],
             ['Limpiar chat','Clear chat','Effacer le chat','Chat leeren','清空聊天','チャットを消去','Limpar chat','Svuota chat'],
-            ['Ej: !jugar, !shinobi, !esfera, !coloso...','E.g.: !jugar, !shinobi, !esfera, !coloso...','Ex. : !jugar, !shinobi, !esfera, !coloso...','Z. B.: !jugar, !shinobi, !esfera, !coloso...','例如：!jugar、!shinobi、!esfera、!coloso…','例：!jugar、!shinobi、!esfera、!coloso…','Ex.: !jugar, !shinobi, !esfera, !coloso...','Es.: !jugar, !shinobi, !esfera, !coloso...']
+            ['Ej: !jugar, G, S, T, Z, E, P…','E.g.: !jugar, G, S, T, Z, E, P…','Ex. : !jugar, G, S, T, Z, E, P…','Z. B.: !jugar, G, S, T, Z, E, P…','例如：!jugar、G、S、T、Z、E、P…','例：!jugar、G、S、T、Z、E、P…','Ex.: !jugar, G, S, T, Z, E, P…','Es.: !jugar, G, S, T, Z, E, P…']
         ];
         I18N_PHRASES.push(...UI_ACCESSIBILITY_PHRASES.map(row => row.slice(0, 6)));
         I18N_EXTRA_PHRASES.push(...UI_ACCESSIBILITY_PHRASES.map(row => [row[0],row[6],row[7]]));
@@ -593,7 +594,7 @@
             ['❤️ Like / Follow','❤️ Like / Follow','❤️ J’aime / Suivre','❤️ Gefällt mir / Folgen','❤️ 点赞 / 关注','❤️ いいね / フォロー','❤️ Curtir / Seguir','❤️ Mi piace / Segui'],
             ['⭐ Sub / Bits','⭐ Sub / Bits','⭐ Abonnement / Bits','⭐ Abo / Bits','⭐ 订阅 / Bits','⭐ サブスク / Bits','⭐ Inscrição / Bits','⭐ Abbonamento / Bits'],
             ['Normal · 1×','Normal · 1×','Normal · 1×','Normal · 1×','普通 · 1×','標準 · 1×','Normal · 1×','Normale · 1×'],
-            ['⚖️ 1.0x Normal','⚖️ 1.0x Normal','⚖️ 1,0x Normal','⚖️ 1,0x Normal','⚖️ 1.0x 普通','⚖️ 1.0x 標準','⚖️ 1,0x Normal','⚖️ 1,0x Normale'],
+            ['⚖️ 1.0× Normal','⚖️ 1.0× Normal','⚖️ 1,0× Normal','⚖️ 1,0× Normal','⚖️ 1.0× 普通','⚖️ 1.0× 標準','⚖️ 1,0× Normal','⚖️ 1,0× Normale'],
             ['⚡ Smash (8–3)','⚡ Smash (8–3)','⚡ Smash (8–3)','⚡ Smash (8–3)','⚡ Smash（8–3）','⚡ Smash（8–3）','⚡ Smash (8–3)','⚡ Smash (8–3)'],
             ['Dual 16:9 + 9:16','Dual 16:9 + 9:16','Double 16:9 + 9:16','Beide 16:9 + 9:16','双画面 16:9 + 9:16','両画面 16:9 + 9:16','Duplo 16:9 + 9:16','Doppio 16:9 + 9:16']
         ];
@@ -717,15 +718,16 @@
             ["💬 Burbuja al hablar","💬 Speech bubble","💬 Bulle de dialogue","💬 Sprechblase","💬 显示气泡","💬 吹き出し","💬 Balão de fala","💬 Fumetto"],
             ["⚡ Poderes","⚡ Powers","⚡ Pouvoirs","⚡ Kräfte","⚡ 技能","⚡ 必殺技","⚡ Poderes","⚡ Poteri"],
             ["❤️ Público","❤️ Audience","❤️ Public","❤️ Publikum","❤️ 观众","❤️ 視聴者","❤️ Público","❤️ Pubblico"],
-            ["👥 Entrar y K.O.","👥 Join & K.O.","👥 Entrée et K.O.","👥 Beitritt & K.O.","👥 加入与击倒","👥 参加と K.O.","👥 Entrar e K.O.","👥 Entra e K.O."],
+            ["👥 Jugadores","👥 Players","👥 Joueurs","👥 Spieler","👥 玩家","👥 プレイヤー","👥 Jogadores","👥 Giocatori"],
             ["🏟 Arenas","🏟 Arenas","🏟 Arènes","🏟 Arenen","🏟 场地","🏟 ステージ","🏟 Arenas","🏟 Arene"],
             ["No sale en la captura de OBS.","Not shown in the OBS capture.","Absent de la capture OBS.","Nicht in der OBS-Aufnahme.","不会出现在 OBS 画面中。","OBS の映像には映りません。","Não aparece na captura do OBS.","Non appare nella cattura OBS."],
             ["🧪 Arena de prueba","🧪 Test arena","🧪 Arène de test","🧪 Testarena","🧪 测试场地","🧪 テストステージ","🧪 Arena de teste","🧪 Arena di prova"],
             ["Arena de prueba","Test arena","Arène de test","Testarena","测试场地","テストステージ","Arena de teste","Arena di prova"],
-            ["🤖 Bots","🤖 Bots","🤖 Bots","🤖 Bots","🤖 机器人","🤖 ボット","🤖 Bots","🤖 Bot"],
+            ["💬 Chat simulado","💬 Simulated chat","💬 Chat simulé","💬 Simulierter Chat","💬 模拟聊天","💬 模擬チャット","💬 Chat simulado","💬 Chat simulato"],
             ["¡Cargar!","Load!","Charger !","Laden!","载入！","ロード！","Carregar!","Carica!"],
             ["Seguir y suscribir","Follow & subscribe","Suivre et s'abonner","Folgen & abonnieren","关注与订阅","フォローと登録","Seguir e assinar","Segui e iscriviti"],
             ["Regalos","Gifts","Cadeaux","Geschenke","礼物","ギフト","Presentes","Regali"],
+            ["Twitch, YouTube y Facebook","Twitch, YouTube and Facebook","Twitch, YouTube et Facebook","Twitch, YouTube und Facebook","Twitch、YouTube 和 Facebook","Twitch・YouTube・Facebook","Twitch, YouTube e Facebook","Twitch, YouTube e Facebook"],
             ["➕ Entrar","➕ Join","➕ Entrer","➕ Beitreten","➕ 加入","➕ 参加","➕ Entrar","➕ Entra"],
             ["Al azar (puede usar el poder)","Random (power-ready)","Au hasard (pouvoir prêt)","Zufällig (Kraft bereit)","随机（可用技能）","ランダム（必殺技可）","Aleatório (com poder)","Casuale (potere pronto)"],
             ["Clase","Class","Classe","Klasse","职业","クラス","Classe","Classe"],
@@ -737,7 +739,7 @@
             ["Comando","Command","Commande","Befehl","指令","コマンド","Comando","Comando"],
             ["Aún sin probar","Not tested yet","Pas encore testé","Noch nicht getestet","尚未测试","まだ未テスト","Ainda sem teste","Non ancora provato"],
             ["⚔️ Atacan solos","⚔️ Auto attack","⚔️ Attaque auto","⚔️ Auto-Angriff","⚔️ 自动攻击","⚔️ 自動攻撃","⚔️ Atacan solos","⚔️ Attacco automatico"],
-            ["🤖 Ritmo de bots","🤖 Bot pace","🤖 Rythme des bots","🤖 Bot-Tempo","🤖 机器人节奏","🤖 ボットの速さ","🤖 Ritmo dos bots","🤖 Ritmo dei bot"],
+            ["💬 Ritmo del chat","💬 Chat pace","💬 Rythme du chat","💬 Chat-Tempo","💬 聊天节奏","💬 チャットの速さ","💬 Ritmo do chat","💬 Ritmo della chat"],
             ["⚡ Fuerza del público","⚡ Audience power","⚡ Force du public","⚡ Publikumskraft","⚡ 观众力量","⚡ 視聴者パワー","⚡ Força do público","⚡ Forza del pubblico"],
             ["⏩ +15 s","⏩ +15 s","⏩ +15 s","⏩ +15 s","⏩ +15 秒","⏩ +15 秒","⏩ +15 s","⏩ +15 s"],
             ["▶ Conectar LIVE","▶ Connect LIVE","▶ Connecter LIVE","▶ LIVE verbinden","▶ 连接直播","▶ LIVE に接続","▶ Conectar LIVE","▶ Collega LIVE"],
@@ -880,7 +882,7 @@
             ["🌟 Estrella", "🌟 Star", "🌟 Étoile", "🌟 Stern", "🌟 星星", "🌟 スター", "🌟 Estrela", "🌟 Stella"],
             ["🌠 Estrellas", "🌠 Stars", "🌠 Étoiles", "🌠 Sterne", "🌠 星星雨", "🌠 スター多数", "🌠 Estrelas", "🌠 Stelle"],
             ["💬 Comando", "💬 Command", "💬 Commande", "💬 Befehl", "💬 命令", "💬 コマンド", "💬 Comando", "💬 Comando"],
-            ["Auto-Audiencia", "Auto-audience", "Public auto", "Auto-Publikum", "自动观众", "自動視聴者", "Autoaudiência", "Pubblico automatico"],
+            ["Chat simulado", "Simulated chat", "Chat simulé", "Simulierter Chat", "模拟聊天", "模擬チャット", "Chat simulado", "Chat simulato"],
             ["Ráfaga de 10 taps: aumenta el empuje", "Burst of 10 taps: more knockback", "Rafale de 10 taps : plus de recul", "10er-Tap-Serie: mehr Rückstoß", "10 次连点：增强击退", "10連タップ：ノックバック強化", "Rajada de 10 toques: mais empurrão", "Raffica di 10 tap: più spinta"],
             ["Aumenta daño y velocidad", "Boosts damage and speed", "Augmente dégâts et vitesse", "Erhöht Schaden und Tempo", "提升伤害与速度", "ダメージと速度アップ", "Aumenta dano e velocidade", "Aumenta danni e velocità"],
             ["Activa un escudo", "Activates a shield", "Active un bouclier", "Aktiviert einen Schild", "启动护盾", "シールドを発動", "Ativa um escudo", "Attiva uno scudo"],
@@ -1054,7 +1056,7 @@
             ["⚖️ Clases", "⚖️ Classes", "⚖️ Classi"],
             ["🖥 Vista", "🖥 Visualização", "🖥 Vista"],
             ["🚪 Abrir lobby", "🚪 Abrir lobby", "🚪 Apri lobby"],
-            ["Auto-Audiencia: OFF", "Autoaudiência: OFF", "Pubblico automatico: OFF"],
+            ["Chat simulado: apagado", "Chat simulado: desligado", "Chat simulato: spento"],
             ["golpear", "atacar", "colpire"],
         );
         for (const [word, t] of Object.entries({"coloso": ["Colossus", "Colosse", "Koloss", "重击", "巨撃", "Colosso", "Colosso"], "trueno": ["Thunder", "Tonnerre", "Donner", "雷电", "雷", "Trovão", "Tuono"], "enredadera": ["Vine", "Liane", "Ranke", "藤蔓", "つる", "Cipó", "Liana"], "duelo": ["Duel", "Duel", "Duell", "对决", "決闘", "Duelo", "Duello"], "básico": ["basic", "base", "Basis", "普通", "通常", "básico", "base"]})) {
@@ -1069,6 +1071,9 @@
         const I18N_EXACT_ROWS = [
             ['ARENA LIVE','ARENA LIVE','ARENA LIVE','ARENA LIVE','ARENA LIVE','ARENA LIVE','ARENA LIVE','ARENA LIVE'],
             ['Final','Final','Finale','Finale','决赛','決勝','Final','Finale'],
+            ['Duelo','Duel','Duel','Duell','决斗','デュエル','Duelo','Duello'],
+            ['🥊 Duelo (2)','🥊 Duel (2)','🥊 Duel (2)','🥊 Duell (2)','🥊 决斗 (2)','🥊 デュエル (2)','🥊 Duelo (2)','🥊 Duello (2)'],
+            ['🥊 Duelo · 2','🥊 Duel · 2','🥊 Duel · 2','🥊 Duell · 2','🥊 决斗 · 2','🥊 デュエル · 2','🥊 Duelo · 2','🥊 Duello · 2'],
             ['Menú','Menu','Menu','Menü','菜单','メニュー','Menu','Menu'],
             ['Audio','Audio','Audio','Audio','音频','オーディオ','Áudio','Audio'],
             ['Prota','MC','MC','MC','主角','主人公','Prota','Prota'],
@@ -2025,7 +2030,7 @@
             return (LOCALIZED_CHAT_COMMANDS[language] || LOCALIZED_CHAT_COMMANDS.es)[canonical] || canonical;
         }
         function localizeVisibleCommands(source, language = currentLanguage) {
-            if (language === 'es') return String(source);
+            // v0.73: Spanish chat also shows the real command (!onda, !esfera), never the engine key.
             return String(source).replace(/![\p{L}\p{N}_-]+/gu, match => {
                 const canonical = canonicalizeChatCommandText(match);
                 return localizedChatCommand(canonical, language);
@@ -3612,8 +3617,8 @@
                 activeBadge = b1v1;
                 activeBadgeClass = 'px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold transition-all bg-amber-500 text-slate-950 shadow-md shadow-amber-500/30 flex items-center gap-1';
                 modeIcon = '🥊';
-                modeTitle16 = 'Final';
-                modeTitle9 = 'Final';
+                modeTitle16 = 'Duelo';
+                modeTitle9 = 'Duelo';
             } else if (activeMode === 'smash') {
                 activeBadge = bSmash;
                 activeBadgeClass = 'px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold transition-all bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/30 flex items-center gap-1';
@@ -3644,10 +3649,8 @@
             writeArenaHudText(topHearts, String(fighters.reduce((sum, fighter) => sum + (Number(fighter.likesReceived) || 0), 0)));
             writeArenaHudText(document.getElementById('hudFighterCount16'), totalParticipants > fighters.length ? `${aliveCount}/${fighters.length} (${totalParticipants})` : `${aliveCount}/${fighters.length}`);
             writeArenaHudText(document.getElementById('topActivePlayers'), String(aliveCount));
-            const verticalCount = totalParticipants > fighters.length
-                ? `${aliveCount} vivos · ${totalParticipants} total`
-                : `${aliveCount} Vivos`;
-            writeArenaLocalizedHudText(document.getElementById('hudFighterCount9'), verticalCount);
+            // v0.73: both captures show the same count with the same label (Vivos).
+            writeArenaHudText(document.getElementById('hudFighterCount9'), totalParticipants > fighters.length ? `${aliveCount}/${fighters.length} (${totalParticipants})` : `${aliveCount}/${fighters.length}`);
 
             if (gameState === 'COMBAT') {
                 document.getElementById('hud1v1Bars16').classList.toggle('hidden', activeMode !== '1v1');
@@ -4636,7 +4639,7 @@
             } else {
                 // Update alive counters on HUD
                 document.getElementById('hudFighterCount16').textContent = `${remaining.length}/${fighters.length}`;
-                document.getElementById('hudFighterCount9').textContent = `${remaining.length} Vivos`;
+                document.getElementById('hudFighterCount9').textContent = `${remaining.length}/${fighters.length}`;
             }
 
             // A sole survivor wins immediately in every rule set (lives, timed, or free entry).
@@ -6994,7 +6997,7 @@
             arenaLastChatRejection='rate';if(!bypassRateLimit&&!allowIncomingChatMessage(username,platformKey,clean))return false;arenaLastChatRejection=null;
             if(!explicitFighter?.isStreamer)noteArenaActivity(username,platformKey);
             const lower=canonicalizeChatCommandText(clean);
-            appendChatMessage(explicitFighter?.isStreamer?getFighterDisplayName(explicitFighter):username,platformKey,lower.startsWith('!')?localizeVisibleCommands(lower,currentLanguage):clean,lower.startsWith('!')?'command':'normal');
+            appendChatMessage(explicitFighter?.isStreamer?getFighterDisplayName(explicitFighter):username,platformKey,clean.startsWith('!')?localizeVisibleCommands(lower,currentLanguage):clean,lower.startsWith('!')?'command':'normal');
             if(koSequenceActive||gameState==='VICTORY')return false;
             const teamResult=handleArenaTeamCommand(username,platformKey,clean);
             if(teamResult!==null)return teamResult;
@@ -7224,7 +7227,7 @@
                     ${plat.icon} ${plat.name}
                 </span>
                 <div class="leading-snug break-words">
-                    <strong class="text-slate-100 mr-1">${escapeHTML(username)}:</strong>
+                    <strong class="text-slate-100 mr-1">${escapeHTML(isSystemMessage ? '🏟️ Arena Live' : username)}:</strong>
                     <span class="${styleType === 'command' ? 'text-cyan-300 font-bold' : (styleType === 'gift' ? 'text-amber-300 font-bold' : 'text-slate-300')}">${escapeHTML(displayedMessage)}</span>
                 </div>
             `;
@@ -7338,15 +7341,15 @@
             if (autoChatEnabled) {
                 btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-all';
                 dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
-                label.textContent = localizeText('Auto-Audiencia: ON', currentLanguage);
+                label.textContent = localizeText('Chat simulado: activo', currentLanguage);
             } else {
                 btn.className = 'px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1.5 bg-slate-800 text-slate-400 border border-slate-700 transition-all';
                 dot.className = 'w-2 h-2 rounded-full bg-slate-500';
-                label.textContent = localizeText('Auto-Audiencia: OFF', currentLanguage);
+                label.textContent = localizeText('Chat simulado: apagado', currentLanguage);
             }
             const settingsBtn = document.getElementById('btnAutoChatSettings');
             if (settingsBtn) {
-                settingsBtn.textContent = localizeText(autoChatEnabled ? '🤖 Auto-Audiencia: ON' : '🤖 Auto-Audiencia: OFF', currentLanguage);
+                settingsBtn.textContent = '🤖 ' + localizeText(autoChatEnabled ? 'Chat simulado: activo' : 'Chat simulado: apagado', currentLanguage);
                 settingsBtn.setAttribute('aria-pressed',String(autoChatEnabled));
                 settingsBtn.className = autoChatEnabled
                     ? 'rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-2 text-[11px] font-bold text-emerald-300'
@@ -7448,8 +7451,8 @@
                 pt:['Vamos!','Boa luta!','Força!'],it:['Forza!','Che lotta!','Vai!']
             };
             if (arenaClassPowersAllowed() && arenaRandom() < 0.34 && !actor.castingSkill) {
-                const command = CLASS_COMMANDS[actor.archetypeKey]?.powers?.[0];
-                if (command) processChatCommand(actor.name, actor.platformKey || 'tiktok', command, actor, true);
+                // v0.73: simulated chat types the same letter real viewers use (P = my power).
+                if (CLASS_COMMANDS[actor.archetypeKey]) processChatCommand(actor.name, actor.platformKey || 'tiktok', 'P', actor, true);
             } else {
                 const options = messages[currentLanguage] || messages.es;
                 const text = options[Math.floor(arenaRandom() * options.length)];
@@ -7733,7 +7736,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.72';
+        const ARENA_RELEASE_VERSION = '0.73';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -7938,7 +7941,8 @@
             moveArenaDualNode('arenaHeaderActions','arenaStreamToolbarMount');
             moveArenaDualNode('arenaOperatorPopover','arenaStreamLeftColumn');
             moveArenaDualNode('settingsPauseModal','arenaStreamLeftColumn');
-            arenaDualWasFullscreen=true;arenaWorkspace.activeStream=null;
+            // v0.73: Modo OBS opens with the chat in the operator column instead of an empty column.
+            arenaDualWasFullscreen=true;arenaWorkspace.activeStream='chat';
             applyArenaWorkspaceLayout('stream');syncArenaDualUltrawideStructure();refreshArenaDualOperatorLabels();
         }
 
@@ -7950,6 +7954,7 @@
                 marker.remove();
             }
             arenaDualMovedNodes.length = 0;
+            {const center=document.getElementById('arenaTestCenter');if(center)center.hidden=false;}
             saveArenaWorkspace();
             arenaDualWasFullscreen = false;
             arenaWorkspace.activeStream=null;
@@ -8346,7 +8351,17 @@
         function filterArenaStreamPanels() {
             const active=arenaWorkspace.activeStream;
             document.getElementById('arenaStreamPanelHost').hidden=!active;
-            for(const panel of arenaWorkspace.panels)panel.hidden=active==='chat'?panel.id!=='arenaPanelChat':active==='tools'?panel.id==='arenaPanelChat':true;
+            // v0.73: Pruebas in Modo OBS looks like the normal mode: the same tab row on top
+            // and one test panel at a time, open.
+            const host=document.getElementById('arenaStreamPanelHost'),center=document.getElementById('arenaTestCenter');
+            if(active==='tools'&&center&&!arenaWorkspace.mobile){if(center.parentElement!==host){moveArenaDualNode('arenaTestCenter','arenaStreamPanelHost');}host.prepend(center);}
+            if(center&&center.parentElement===host)center.hidden=active!=='tools';
+            const test=arenaWorkspace.panels.some(panel=>panel.id===arenaWorkspace.streamTest)?arenaWorkspace.streamTest:'arenaPanelSocial';
+            for(const panel of arenaWorkspace.panels){
+                panel.hidden=active==='chat'?panel.id!=='arenaPanelChat':active==='tools'?panel.id!==test:true;
+                if(active==='tools'&&panel.id===test)panel.open=true;
+            }
+            center?.querySelectorAll('[data-workspace-reveal]').forEach(button=>button.setAttribute('aria-pressed',String(active==='tools'&&button.dataset.workspaceReveal===test)));
             document.getElementById('arenaStreamLeftTitle').textContent=active==='chat'?'💬 Chats':active==='tools'?`🧪 ${arenaWorkspaceText('tests')}`:'Operador';
         }
         function showArenaWorkspacePanels(name,trigger) {
@@ -8374,6 +8389,7 @@
             // chat is independent and retains its own scroll/state.
             if(id!=='arenaPanelChat') for(const other of arenaWorkspace.panels)
                 if(other!==panel&&other.id!=='arenaPanelChat')other.open=false;
+            if(arenaWorkspace.mode==='stream'&&id!=='arenaPanelChat')arenaWorkspace.streamTest=id;
             if(arenaWorkspace.mode==='stream'||arenaWorkspace.mobile)showArenaWorkspacePanels(id==='arenaPanelChat'?'chat':'tools',document.getElementById(id==='arenaPanelChat'?'arenaDualChatToggleBtn':'arenaDualTestsToggle'));
             else closeArenaOperatorPopover(false);
             panel.open=true;panel.scrollIntoView({block:'nearest'});
@@ -8447,14 +8463,14 @@
             });
         }
         const ARENA_WORKSPACE_WORDS={
-            es:['Pruebas','Chat de prueba','Arena de prueba','¡Cargar!','Jugador objetivo','Público','Jugadores','Poderes de clase','Bots','Mover panel','Acoplar panel','Izquierda','Derecha','Abajo','Flotante','Ordenar paneles','Menú','Saltar','Golpe','Poder','Aleatorio','Sin participantes',"Paneles","Se guarda solo.","Chats","Cada acción elige un jugador activo al azar."],
-            en:['Tests','Test chat','Test arena','Load!','Target player','Audience','Players','Class powers','Bots','Move panel','Dock panel','Left','Right','Bottom','Floating','Reset panels','Menu','Jump','Hit','Power','Random','No participants',"Panels","Saved automatically.","Chats","Each action chooses a random active player."],
-            fr:['Tests','Chat de test','Arène de test','Charger !','Joueur ciblé','Public','Joueurs','Pouvoirs de classe','Bots','Déplacer le panneau','Ancrer le panneau','Gauche','Droite','Bas','Flottant','Réinitialiser panneaux','Menu','Sauter','Frappe','Pouvoir','Aléatoire','Aucun participant',"Panneaux","Enregistré automatiquement.","Chats","Chaque action choisit un joueur actif au hasard."],
-            de:['Tests','Testchat','Testarena','Laden!','Zielspieler','Publikum','Spieler','Klassenkräfte','Bots','Panel bewegen','Panel andocken','Links','Rechts','Unten','Frei','Panels zurücksetzen','Menü','Sprung','Schlag','Kraft','Zufällig','Keine Teilnehmer',"Panels","Wird automatisch gespeichert.","Chats","Jede Aktion wählt einen zufälligen aktiven Spieler."],
-            zh:['测试','测试聊天','测试场地','载入！','目标玩家','观众','玩家','职业技能','机器人','移动面板','停靠面板','左侧','右侧','底部','浮动','重置面板','菜单','跳跃','攻击','技能','随机','暂无玩家',"面板","自动保存。","聊天","每次操作随机选择一名活跃玩家。"],
-            ja:['テスト','テストチャット','テストステージ','ロード！','対象プレイヤー','視聴者','プレイヤー','クラス能力','ボット','パネル移動','パネル配置','左','右','下','フロート','パネルを戻す','メニュー','ジャンプ','攻撃','能力','ランダム','参加者なし',"パネル","自動で保存。","チャット","操作ごとに参加中のプレイヤーをランダムに選びます。"],
-            pt:['Testes','Chat de teste','Arena de teste','Carregar!','Jogador alvo','Público','Jogadores','Poderes de classe','Bots','Mover painel','Acoplar painel','Esquerda','Direita','Abaixo','Flutuante','Reorganizar painéis','Menu','Pular','Golpe','Poder','Aleatório','Sem participantes',"Painéis","Salvo automaticamente.","Chats","Cada ação escolhe um jogador ativo aleatório."],
-            it:['Test','Chat di prova','Arena di prova','Carica!','Giocatore bersaglio','Pubblico','Giocatori','Poteri di classe','Bot','Sposta pannello','Ancora pannello','Sinistra','Destra','Sotto','Libero','Riordina pannelli','Menu','Salto','Colpo','Potere','Casuale','Nessun partecipante',"Pannelli","Salvato in automatico.","Chat","Ogni azione sceglie un giocatore attivo casuale."]
+            es:['Pruebas','Chat de prueba','Arenas','Cargar','Jugador objetivo','Público','Jugadores','Poderes','Chat simulado','Mover panel','Acoplar panel','Izquierda','Derecha','Abajo','Flotante','Ordenar paneles','Menú','Saltar','Golpe','Poder','Aleatorio','Sin participantes',"Paneles","Se guarda solo.","Chats","Cada acción elige un jugador activo al azar."],
+            en:['Tests','Test chat','Arenas','Load!','Target player','Audience','Players','Powers','Simulated chat','Move panel','Dock panel','Left','Right','Bottom','Floating','Reset panels','Menu','Jump','Hit','Power','Random','No participants',"Panels","Saved automatically.","Chats","Each action chooses a random active player."],
+            fr:['Tests','Chat de test','Arènes','Charger !','Joueur ciblé','Public','Joueurs','Pouvoirs','Chat simulé','Déplacer le panneau','Ancrer le panneau','Gauche','Droite','Bas','Flottant','Réinitialiser panneaux','Menu','Sauter','Frappe','Pouvoir','Aléatoire','Aucun participant',"Panneaux","Enregistré automatiquement.","Chats","Chaque action choisit un joueur actif au hasard."],
+            de:['Tests','Testchat','Arenen','Laden!','Zielspieler','Publikum','Spieler','Kräfte','Simulierter Chat','Panel bewegen','Panel andocken','Links','Rechts','Unten','Frei','Panels zurücksetzen','Menü','Sprung','Schlag','Kraft','Zufällig','Keine Teilnehmer',"Panels","Wird automatisch gespeichert.","Chats","Jede Aktion wählt einen zufälligen aktiven Spieler."],
+            zh:['测试','测试聊天','场地','载入！','目标玩家','观众','玩家','技能','模拟聊天','移动面板','停靠面板','左侧','右侧','底部','浮动','重置面板','菜单','跳跃','攻击','技能','随机','暂无玩家',"面板","自动保存。","聊天","每次操作随机选择一名活跃玩家。"],
+            ja:['テスト','テストチャット','ステージ','ロード！','対象プレイヤー','視聴者','プレイヤー','必殺技','模擬チャット','パネル移動','パネル配置','左','右','下','フロート','パネルを戻す','メニュー','ジャンプ','攻撃','能力','ランダム','参加者なし',"パネル","自動で保存。","チャット","操作ごとに参加中のプレイヤーをランダムに選びます。"],
+            pt:['Testes','Chat de teste','Arenas','Carregar!','Jogador alvo','Público','Jogadores','Poderes','Chat simulado','Mover painel','Acoplar painel','Esquerda','Direita','Abaixo','Flutuante','Reorganizar painéis','Menu','Pular','Golpe','Poder','Aleatório','Sem participantes',"Painéis","Salvo automaticamente.","Chats","Cada ação escolhe um jogador ativo aleatório."],
+            it:['Test','Chat di prova','Arene','Carica!','Giocatore bersaglio','Pubblico','Giocatori','Poteri','Chat simulato','Sposta pannello','Ancora pannello','Sinistra','Destra','Sotto','Libero','Riordina pannelli','Menu','Salto','Colpo','Potere','Casuale','Nessun partecipante',"Pannelli","Salvato in automatico.","Chat","Ogni azione sceglie un giocatore attivo casuale."]
         };
         const ARENA_WORKSPACE_WORD_KEYS=['tests','localChat','scenario','load','target','social','players','powers','simulation','move','dock','left','right','bottom','float','reset','menu','jump','hit','power','random','empty','panels','layoutHint','chats','randomHint'];
         function arenaWorkspaceText(key){return (ARENA_WORKSPACE_WORDS[currentLanguage]||ARENA_WORKSPACE_WORDS.es)[ARENA_WORKSPACE_WORD_KEYS.indexOf(key)]||key;}
@@ -8475,9 +8491,9 @@
         function refreshArenaTargetPanel(){
             const value=document.getElementById('targetFighterSelect')?.value||'random',target=peekArenaTestTarget();
             const prefix=value==='random'&&target?arenaTrainingText(9)+': ':'';
-            writeArenaHudText(document.getElementById('arenaPowerTargetName'),target?prefix+getFighterDisplayName(target):arenaWorkspaceText(value==='random'?'random':'empty'));
-            writeArenaHudText(document.getElementById('arenaPowerTargetClass'),target?getFighterClassTitle(target):'—');
-            writeArenaHudText(document.getElementById('arenaPowerTargetState'),target?`${target.eliminated?'K.O.':'●'} · ${Math.max(0,Math.ceil(target.hp))}/${Math.ceil(target.maxHp)} HP · ${Math.floor(target.energy)} ⚡`:'—');
+            writeArenaHudText(document.getElementById('arenaPowerTargetName'),target?prefix+getFighterDisplayName(target):(value==='random'?'':arenaWorkspaceText('empty')));
+            writeArenaHudText(document.getElementById('arenaPowerTargetClass'),target?getFighterClassTitle(target):'');
+            writeArenaHudText(document.getElementById('arenaPowerTargetState'),target?`${target.eliminated?'K.O.':'●'} · ${Math.max(0,Math.ceil(target.hp))}/${Math.ceil(target.maxHp)} HP · ${Math.floor(target.energy)} ⚡`:'');
             refreshArenaTrainingControls();
         }
 
@@ -8545,7 +8561,9 @@
                     : (arenaCabin.active || section.dataset.settingsCategory===key);
                 section.hidden=(visible === false);
                 if(searching&&visible)section.open=true;
-                if(arenaCabin.active&&!searching)section.open=true; // Cabina: one page, everything open.
+                // Cabina: one page, everything open except the class measurements (developer data),
+                // which open only when Clases is chosen in the index.
+                if(arenaCabin.active&&!searching&&(section.dataset.settingsCategory!=='classes'||(remember&&key==='classes')))section.open=true;
             });
             document.querySelectorAll('[data-settings-tab]').forEach(button=>{
                 const active=button.dataset.settingsTab===key;
@@ -9878,6 +9896,39 @@
                 format.addEventListener('change',arrange);
                 arrange();
             }
+            // v0.73 · Nothing covers a fighter in either capture: a HUD box or the guide band
+            // that a living fighter walks or jumps under fades until the fighter leaves it.
+            if(!document.querySelector('meta[name="arena-portable-version"]')){
+                const views=[['viewport16x9',960,540,false],['viewport9x16',540,960,true]];
+                const yieldHud=()=>{
+                    if(document.hidden)return;
+                    for(const [id,w,h,portrait] of views){
+                        const host=document.getElementById(id);if(!host||!host.offsetWidth)continue;
+                        const items=[...host.querySelectorAll('.arena-audience-guide,.hud-glass')].filter(n=>n.offsetWidth&&!n.closest('.hidden'));
+                        if(!items.length)continue;
+                        const box=host.getBoundingClientRect();
+                        const cam=portrait?{x:camera9x16.x,y:camera9x16.y,z:camera9x16.zoom}:{x:WORLD_W*.5,y:WORLD_H*.54,z:(gameState==='COMBAT'&&activeMode==='1v1')?1.12:1};
+                        const points=gameState==='VICTORY'?[]:fighters.filter(f=>!f.eliminated).map(f=>{
+                            const r=Math.max(14,(f.radius||20)*cam.z);
+                            const sx=w*.5+(f.x-cam.x)*cam.z,sy=h*.56+(f.y-(f.z||0)+(f.fallDrop||0)-cam.y)*cam.z;
+                            return {x:box.left+sx/w*box.width,top:box.top+(sy-r*2.4)/h*box.height,bottom:box.top+sy/h*box.height,r:r/w*box.width};
+                        });
+                        for(const node of items){
+                            const rect=node.getBoundingClientRect();
+                            const covered=points.some(p=>p.x+p.r>rect.left&&p.x-p.r<rect.right&&p.bottom>rect.top&&p.top<rect.bottom);
+                            if(node.classList.contains('arena-hud-yield')!==covered)node.classList.toggle('arena-hud-yield',covered);
+                        }
+                        // A viewer's speech bubble never sits on top of the VS card or a HUD box.
+                        const boxes=items.filter(n=>n.classList.contains('hud-glass')).map(n=>n.getBoundingClientRect());
+                        for(const bubble of host.querySelectorAll('.fighter-speech-bubble')){
+                            const b=bubble.getBoundingClientRect();
+                            const over=boxes.some(r=>b.left<r.right&&b.right>r.left&&b.top<r.bottom&&b.bottom>r.top);
+                            if(bubble.classList.contains('arena-hud-yield')!==over)bubble.classList.toggle('arena-hud-yield',over);
+                        }
+                    }
+                };
+                setInterval(yieldHud,180);
+            }
             /* ARENA_DESKTOP_QUICK_END */
             document.querySelectorAll('[data-operator-menu]').forEach(button=>button.addEventListener('click',()=>toggleArenaOperatorPopover(button.dataset.operatorMenu,button)));
             document.getElementById('arenaExitFullscreenBtn')?.addEventListener('click',()=>{if(document.fullscreenElement)void document.exitFullscreen();});
@@ -9930,7 +9981,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.72.1',
+            version: '0.73.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
