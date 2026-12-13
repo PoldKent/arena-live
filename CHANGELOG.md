@@ -1,3 +1,8 @@
+## v0.72.1 — Guía «Cómo pelear» sin iconos dobles (2026-12-13)
+
+- **Guía «❓ Cómo pelear»:** cada icono táctil se veía dos veces (el dibujo pixel y el emoji al lado); ahora se ve solo el dibujo pixel.
+- **Eventos de arena:** cada ronda nueva empieza sin viento, hoyos ni arena encogida heredados de la anterior.
+
 ## v0.72.0 — Movimientos nuevos para cada modo (2026-12-13)
 
 Pablo pidió que cada modo dentro de una partida tenga mecánicas más elaboradas, con la misma estética pixel, los menos botones posibles y una guía de combinaciones. Los bots y los luchadores del chat también usan los movimientos nuevos.

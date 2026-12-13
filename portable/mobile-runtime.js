@@ -802,7 +802,7 @@ html.arena-mobile-game.arena-mobile-offline #arenaMobileFloating :is(#arenaMobil
 .arena-game-help h3{margin:6px 0 0;font:400 24px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-teal);letter-spacing:.04em}
 .arena-game-move{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:baseline;padding:6px 8px;background:#2a2637;border:2px solid var(--g-ink)}
 .arena-game-move b{font:400 22px/1 "Jersey 15",system-ui,sans-serif;color:#efe6d2}
-.arena-game-move span{justify-self:end;text-align:right;font:600 13px/1.2 Inter,system-ui,sans-serif;color:var(--g-gold-lit)}
+.arena-game-move>span{justify-self:end;text-align:right;font:600 13px/1.2 Inter,system-ui,sans-serif;color:var(--g-gold-lit)}
 .arena-game-move kbd{grid-column:1/-1;justify-self:start;font:600 11px/1.2 Inter,system-ui,sans-serif;color:#9d94ad;background:none;padding:0}
 .arena-game-move small{grid-column:1/-1;font:12px/1.3 Inter,system-ui,sans-serif;color:#b3a991}
 .arena-game-tip{margin:4px 0 0;text-align:center;font:13px/1.3 Inter,system-ui,sans-serif;color:#cfc5ad}
