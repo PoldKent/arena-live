@@ -3413,6 +3413,7 @@
             arenaRoundRevision++;
             arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;
             pendingMeleeAttacks.length=0;specialCastHits.clear();
+            if(typeof arenaResetEvents!=='undefined')arenaResetEvents(); // a new round never inherits wind, holes or a smaller floor
             trimArenaRosterToLimit();
             currentWinner=pendingArenaResult=arenaRoundResult=arenaVictoryActor=null;
             if (fighters.length < 2) {
