@@ -1481,6 +1481,8 @@
             y: WORLD_H * 0.62,
             zoom: 1.15
         };
+        // v0.76: the 16:9 camera rests at the old framing outside the 1v1.
+        const ARENA_CAMERA16_REST={x:WORLD_W*.5,y:WORLD_H*.54,zoom:1,live:false},camera16x9={...ARENA_CAMERA16_REST};
 
         const arenaInitialSeed=Math.floor(Math.random()*4294967296)>>>0;
         const arenaCombatRandom=ArenaCore.createRandom(arenaInitialSeed);
@@ -5123,8 +5125,24 @@
             flushArenaTickChatBatch();
         }
 
+        function arenaDuelCameraActive(){return gameState==='COMBAT'&&activeMode==='1v1';}
+        function frameArenaDuelCamera(c,alive,w,h,g,hud,pad,zMin,zMax){
+            let l=1e9,r=-1e9,t=1e9;for(const f of alive){l=Math.min(l,f.x);r=Math.max(r,f.x);t=Math.min(t,f.y-(f.z||0)-95);}
+            const p=arenaScreenShake?Math.max(0,Math.min(1,(screenShake-6)/6)):0,z=Math.max(zMin,Math.min(zMax,w/(r-l+pad)))*(1+.2*p),half=w*.5/z;
+            c.x+=((half*2>=WORLD_W?WORLD_W*.5:Math.max(half,Math.min(WORLD_W-half,(l+r)*.5)))-c.x)*.14;
+            c.y+=(Math.min(WORLD_H*.79-(g-.56)*h/z,t+(.56-hud)*h/z)-c.y)*.12;c.zoom+=(z-c.zoom)*(p?.2:.1);
+        }
+        function updateArenaCamera16x9(alive){
+            const R=ARENA_CAMERA16_REST,c=camera16x9;
+            if(arenaDuelCameraActive()&&alive.length){c.live=true;return frameArenaDuelCamera(c,alive,960,540,.86,.34,330,1,1.6);}
+            if(!c.live)return;
+            for(const k of ['x','y','zoom'])c[k]+=(R[k]-c[k])*.12;
+            if(Math.abs(c.x-R.x)+Math.abs(c.y-R.y)<1&&Math.abs(c.zoom-1)<.002)Object.assign(c,R);
+        }
         function updateSmartCamera9x16() {
             const alive = fighters.filter(f => !f.eliminated);
+            updateArenaCamera16x9(alive);
+            if(arenaDuelCameraActive()&&alive.length){frameArenaDuelCamera(camera9x16,alive,540,960,.74,.25,230,.95,2);return;}
             if (alive.length === 0 || gameState === 'VICTORY') {
                 camera9x16.x += (WORLD_W * 0.5 - camera9x16.x) * 0.1;
                 camera9x16.y += (WORLD_H * 0.64 - camera9x16.y) * 0.1;
@@ -5149,8 +5167,6 @@
             let targetZoom = 540 / (spanX * 1.18);
             if (gameState === 'LOBBY') {
                 targetZoom = Math.max(0.62, Math.min(1.05, targetZoom));
-            } else if (activeMode === '1v1') {
-                targetZoom = Math.max(0.82, Math.min(1.32, targetZoom));
             } else {
                 targetZoom = Math.max(0.64, Math.min(1.18, targetZoom));
             }
@@ -5214,8 +5230,7 @@
             const animationTime = Date.now();
             // Full HD backing stores; logical camera/world coordinates remain unchanged.
             // 1. Render 16:9 Horizontal Broadcast Canvas (1920x1080)
-            const zoom16 = (gameState === 'COMBAT' && activeMode === '1v1') ? 1.12 : 1.0;
-            if (draw16) renderWorldToViewport(ctx16, 960, 540, WORLD_W * 0.5, WORLD_H * 0.54, zoom16, orderedFighters, shake, animationTime, arenaRenderFighterIndex);
+            if (draw16) renderWorldToViewport(ctx16, 960, 540, camera16x9.x, camera16x9.y, camera16x9.zoom, orderedFighters, shake, animationTime, arenaRenderFighterIndex);
 
             // 2. Render 9:16 Vertical Mobile Broadcast Canvas (1080x1920) with Smart Camera
             if (draw9) renderWorldToViewport(ctx9, 540, 960, camera9x16.x, camera9x16.y, camera9x16.zoom, orderedFighters, shake, animationTime, arenaRenderFighterIndex);
@@ -5391,7 +5406,7 @@
         function paintArenaStaticViewport(targetCtx,viewW,viewH,camX,camY,camZoom,shake) {
             // Only the fixed horizontal camera benefits. Reuse the static scene
             // through quiet frames; shake and flashes keep their original order.
-            if(targetCtx!==ctx16||shake.x||shake.y||skyFlashTimer>0)return false;
+            if(targetCtx!==ctx16||camera16x9.live||shake.x||shake.y||skyFlashTimer>0)return false;
             const platforms=activeMode==='smash'&&gameState==='COMBAT'?JSON.stringify(smashPlatforms):'';
             const key=[gameState,activeMode,fighters.length>=9,currentLanguage,arenaRenderFontRevision,camX,camY,camZoom,platforms].join(':');
             ArenaRender.paintCachedViewport(arenaStaticViewportCache,targetCtx,viewW,viewH,key,painter=>{
@@ -7070,8 +7085,7 @@
                     }
                     const view = portrait
                         ? { width: 540, height: 960, camX: camera9x16.x, camY: camera9x16.y, zoom: camera9x16.zoom }
-                        : { width: 960, height: 540, camX: WORLD_W * 0.5, camY: WORLD_H * 0.54,
-                            zoom: (gameState === 'COMBAT' && activeMode === '1v1') ? 1.12 : 1.0 };
+                        : { width: 960, height: 540, camX: camera16x9.x, camY: camera16x9.y, zoom: camera16x9.zoom };
                     const screenX = arenaLastRenderShake.x+view.width * 0.5 + (fighter.x - view.camX) * view.zoom;
                     const screenY = arenaLastRenderShake.y+view.height * 0.56 + (fighter.y-(fighter.z||0)+(fighter.fallDrop||0) - view.camY) * view.zoom - Math.max(24, (fighter.radius || 20) * view.zoom + 14);
                     bubble.style.left = `${Math.max(5, Math.min(95, screenX / view.width * 100))}%`;
@@ -7751,7 +7765,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.75';
+        const ARENA_RELEASE_VERSION = '0.76';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -9920,7 +9934,7 @@
                         const items=[...host.querySelectorAll('.arena-audience-guide,.hud-glass')].filter(n=>n.offsetWidth&&!n.closest('.hidden'));
                         if(!items.length)continue;
                         const box=host.getBoundingClientRect();
-                        const cam=portrait?{x:camera9x16.x,y:camera9x16.y,z:camera9x16.zoom}:{x:WORLD_W*.5,y:WORLD_H*.54,z:(gameState==='COMBAT'&&activeMode==='1v1')?1.12:1};
+                        const cam=portrait?{x:camera9x16.x,y:camera9x16.y,z:camera9x16.zoom}:{x:camera16x9.x,y:camera16x9.y,z:camera16x9.zoom};
                         const points=gameState==='VICTORY'?[]:fighters.filter(f=>!f.eliminated).map(f=>{
                             const r=Math.max(14,(f.radius||20)*cam.z);
                             const sx=w*.5+(f.x-cam.x)*cam.z,sy=h*.56+(f.y-(f.z||0)+(f.fallDrop||0)-cam.y)*cam.z;
@@ -9998,7 +10012,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.75.0',
+            version: '0.76.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

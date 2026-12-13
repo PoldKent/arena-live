@@ -1,3 +1,11 @@
+## v0.76.0 — Cámara del 1v1 entre Street Fighter y Marvel vs Capcom (2026-12-13)
+
+Pablo preguntó si la cámara del 1v1 podía parecerse más a Street Fighter o a Marvel vs Capcom y eligió la mezcla de los dos. Solo cambia la cámara del duelo; lobby, Smash y Arena quedan igual.
+
+- **Base Street Fighter:** durante el 1v1 el piso queda fijo abajo, la cámara se desliza de lado siguiendo a los dos, se acerca cuando están cerca y se detiene en el borde del mundo. Sube solo lo justo en los saltos altos para que nadie salga de cuadro detrás de la barra VS.
+- **Toque Marvel vs Capcom:** en golpes fuertes, remate cargado, súper y KO hay un acercón corto junto con la sacudida. Con «Sacudida de pantalla» en 0 % la cámara no se acerca.
+- **Dónde:** captura 16:9 (PC y celular en horizontal) y captura 9:16 (celular en vertical). Al salir del duelo la cámara vuelve sola al encuadre fijo de antes.
+
 ## v0.75.0 — Modo espectador de Jugar ahora sin lo que sobra (2026-12-13)
 
 Pablo pidió que, al elegir Modo espectador en el celular, no haga falta elegir luchador y que las opciones muestren solo lo que sirve para mirar. No se agregó nada nuevo: se escondió lo que sobraba.
