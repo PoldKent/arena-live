@@ -243,9 +243,14 @@ try{
                 })};
         });
         assert.deepEqual(fit,{scrollFits:true,sheetFits:true,fieldsFit:true});
+        // v0.75: Modo espectador hides the player's Controles tab; check its radios as a player.
+        const viewMode=await page.evaluate(()=>document.documentElement.dataset.mobileMode);
+        if(viewMode==='director')assert.equal(await page.locator('[data-settings-tab="controls"]').isVisible(),false);
+        await page.evaluate(()=>{document.documentElement.dataset.mobileMode='player';});
         await page.locator('[data-settings-tab="controls"]').tap();
         const radios=await page.locator('#arenaMobileTouchModeOptions input[type="radio"]').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().width));
         assert.ok(radios.length===2&&radios.every(w=>w>=15&&w<=24),JSON.stringify(radios));
+        await page.evaluate(mode=>{if(mode)document.documentElement.dataset.mobileMode=mode;},viewMode);
 
         assert.equal(await page.locator('#arenaMaxPlayers').count(),1);
         assert.ok(await page.locator('#arenaBalanceRadar').count());
