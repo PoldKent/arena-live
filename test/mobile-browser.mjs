@@ -194,9 +194,11 @@ try{
     await check('touch actions and class powers reach the command history',async()=>{
         await page.evaluate(()=>{const p=fighters.find(f=>f.isStreamer);p.energy=100;p.aiSpecialCooldown=0;
             p.x=ISOMETRIC_ARENA.centerX;p.y=ISOMETRIC_ARENA.centerY-p.radius*.85;p.vx=p.vy=p.vz=p.z=p.fallDrop=0;
-            for(const f of fighters){f.attackCooldown=200;f.aiSpecialCooldown=f===p?0:200;}document.dispatchEvent(new Event('arena-touch-disable'));updateTouchControlsVisibility();});
+            for(const f of fighters){f.attackCooldown=200;f.aiSpecialCooldown=f===p?0:200;}
+            // Simulated chat powers and arena events can hit Prota and cancel the windup; keep them out of this check.
+            autoChatEnabled=false;arenaEvent.kind=null;arenaEvent.clock=0;document.dispatchEvent(new Event('arena-touch-disable'));updateTouchControlsVisibility();});
         await page.locator('#arenaMobilePower').tap();
-        const cast=await page.evaluate(()=>{const p=fighters.find(f=>f.isStreamer),queued=!!p.castingSkill;for(let i=0;i<80;i++)updatePhysicsAndAI();return {queued,text:document.getElementById('chatFeed').textContent};});
+        const cast=await page.evaluate(()=>{const p=fighters.find(f=>f.isStreamer),queued=!!p.castingSkill;for(let i=0;i<80;i++){arenaEvent.clock=0;updatePhysicsAndAI();}autoChatEnabled=true;return {queued,text:document.getElementById('chatFeed').textContent};});
         assert.equal(cast.queued,true);assert.match(cast.text,/!esfera/);
         await page.locator('#arenaMobileJump').tap();await page.locator('#arenaMobileAttack').tap();
     });

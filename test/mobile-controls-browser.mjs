@@ -65,8 +65,10 @@ try{
  let savedPlayer;
  await check('Streamer editor remains accessible after touch-only Player mode and preserves Player layout',async()=>{
   savedPlayer=await page.evaluate(()=>ArenaMobileTouch.getLayouts().player);
-  await page.evaluate(()=>{ArenaMobileTouch.setTouchMode('touch');ArenaPortable.setMode('director');toggleSettingsModal(true);selectArenaSettingsTab('controls',false);document.getElementById('arenaMobileArrangeSettings').closest('.arena-settings-section').open=true;});
-  // v0.75: Modo espectador hides the Controls tab, so its button layout is edited directly.
+  // v0.75: Modo espectador hides the player's Controles in Ajustes; its layout is still edited with the editor.
+  await page.evaluate(()=>{ArenaMobileTouch.setTouchMode('touch');ArenaPortable.setMode('director');toggleSettingsModal(true);});
+  assert.equal(await page.locator('[data-settings-tab="controls"]').isVisible(),false);
+  assert.equal(await page.locator('#arenaMobileArrange').isVisible(),false);
   await page.evaluate(()=>{toggleSettingsModal(false);ArenaMobileTouch.editButtons(true);});
   for(const id of ['touchJoystick','arenaMobilePower','arenaMobileJump','arenaMobileAttack','arenaMobileGuard'])assert.equal(await page.locator('#'+id).isVisible(),true,id);
   await page.evaluate(()=>{ArenaMobileTouch.setButtonSize(60);ArenaMobileTouch.editButtons(false);});
