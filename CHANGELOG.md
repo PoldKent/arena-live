@@ -1,3 +1,10 @@
+## v0.75.0 — Modo espectador de Jugar ahora sin lo que sobra (2026-12-13)
+
+Pablo pidió que, al elegir Modo espectador en el celular, no haga falta elegir luchador y que las opciones muestren solo lo que sirve para mirar. No se agregó nada nuevo: se escondió lo que sobraba.
+
+- **Nueva partida:** «¿Cómo quieres jugar?» va primero. Con Modo espectador se esconden Tu luchador, Aspecto, Traje y Tu clase (antes las clases solo se ponían grises), y el texto de arriba explica el modo con la frase que ya existía para el espectador.
+- **Ajustes en Modo espectador:** se esconden la pestaña Controles (luchador, joystick y acomodar botones), «Qué ves al preparar» y «Calibración para OBS», la fila Sala (Al lobby y Reiniciar, que repetía el botón 🎲), «Descargar informe del LIVE» y «Ordenar paneles». Modo jugador y Hacer stream no cambian.
+
 ## v0.74.0 — Equilibrio de Jugar ahora y Hacer stream (2026-12-13)
 
 Pablo pidió probar todas las clases y escenarios y ajustar la dificultad de cada modo sin crear cosas nuevas. Se midieron unas 7.000 partidas simuladas. Las 5 clases ya estaban parejas; cambian la dificultad de Jugar ahora, el peso de los regalos grandes y el sonido.
