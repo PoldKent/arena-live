@@ -65,8 +65,7 @@ const ARENA_MOBILE_TEST_PREFS_KEY='arenaLiveMobileTestPanelV2';
 const arenaMobileTestState={open:false,active:'arenaPanelPowers',position:null,transparency:0,drag:null};
 try {
     const saved=JSON.parse(localStorage.getItem(ARENA_MOBILE_TEST_PREFS_KEY)||'null');
-    if(saved&&Number.isFinite(saved.transparency))
-        arenaMobileTestState.transparency=Math.min(100,Math.max(0,saved.transparency));
+    // v0.71: the transparency slider is no longer shown, so the panel always opens solid.
     if(saved?.position&&Number.isFinite(saved.position.x)&&Number.isFinite(saved.position.y))
         arenaMobileTestState.position={x:Math.min(1,Math.max(0,saved.position.x)),y:Math.min(1,Math.max(0,saved.position.y))};
 } catch (_) {}
@@ -330,7 +329,8 @@ function arenaMobileMountTestDrawer(){
     requestAnimationFrame(arenaMobilePositionTestDrawer);
 }
 function arenaMobileSelectTestPanel(id){
-    const allowed=['arenaPanelPowers','arenaPanelPlayers','arenaPanelScenarios','arenaPanelSocial','arenaPanelSimulation'];
+    // v0.71: Modo espectador shows only what a viewer does; join, K.O. and scenario loaders stay on the PC.
+    const allowed=['arenaPanelPowers','arenaPanelSocial','arenaPanelSimulation'];
     if(!allowed.includes(id))return false;
     const host=document.getElementById('arenaMobilePanelHost');
     const mount=document.getElementById('arenaPortableTestBody');
@@ -378,7 +378,7 @@ function arenaMobileInstallTestDrawer(){
     drawer.id='arenaPortableTestDrawer';drawer.hidden=true;
     drawer.setAttribute('role','region');drawer.setAttribute('aria-live','off');
     drawer.setAttribute('aria-label','Opciones del Modo espectador');
-    drawer.innerHTML='<div id="arenaPortableTestHead" title="Arrastra para mover el panel"><span>🎛 Modo espectador</span><label class="arena-tests-transparency" title="Transparencia del panel"><span>◐</span><input type="range" id="arenaPortableTestTransparency" min="0" max="100" step="5" value="0" aria-label="Transparencia del panel de pruebas"><output id="arenaPortableTransparencyValue">0%</output></label><button type="button" id="arenaPortableTestCollapse" aria-label="Minimizar panel">−</button><button type="button" id="arenaPortableTestClose" aria-label="Cerrar pruebas">×</button></div><label class="arena-portable-test-picker">Herramienta<select id="arenaPortableTestSelect"><option value="arenaPanelPowers">Jugador y comandos</option><option value="arenaPanelPlayers">Participantes y K.O.</option><option value="arenaPanelScenarios">Escenarios</option><option value="arenaPanelSocial">Interacciones</option><option value="arenaPanelSimulation">Simulación</option></select></label><div id="arenaPortableTestBody"></div>';
+    drawer.innerHTML='<div id="arenaPortableTestHead" title="Arrastra para mover el panel"><span>🎛 Modo espectador</span><label class="arena-tests-transparency" title="Transparencia del panel"><span>◐</span><input type="range" id="arenaPortableTestTransparency" min="0" max="100" step="5" value="0" aria-label="Transparencia del panel de pruebas"><output id="arenaPortableTransparencyValue">0%</output></label><button type="button" id="arenaPortableTestCollapse" aria-label="Minimizar panel">−</button><button type="button" id="arenaPortableTestClose" aria-label="Cerrar pruebas">×</button></div><label class="arena-portable-test-picker">Herramienta<select id="arenaPortableTestSelect"><option value="arenaPanelPowers">Jugador y comandos</option><option value="arenaPanelSocial">Interacciones</option><option value="arenaPanelSimulation">Simulación</option></select></label><div id="arenaPortableTestBody"></div>';
     document.body.appendChild(drawer);
     arenaMobileInstallTestDragging(drawer);
     drawer.querySelector('#arenaPortableTestSelect').addEventListener('change',event=>arenaMobileSelectTestPanel(event.target.value));
@@ -390,6 +390,9 @@ function arenaMobileInstallTestDrawer(){
         requestAnimationFrame(arenaMobilePositionTestDrawer);
     };
     // Compact tests are docked below the video, not draggable across the fight.
+    // v0.71: the same setting as Chat simulado in the game's Options, under the same name.
+    const rateLabel=document.querySelector('#arenaPanelSimulation label[for="autoAudienceRateLive"]');if(rateLabel)rateLabel.textContent='💬 Chat simulado';
+    const rateSelect=document.getElementById('autoAudienceRateLive');if(rateSelect)rateSelect.setAttribute('aria-label','Chat simulado');
     arenaMobileMountTestDrawer();
     const fab=document.createElement('button');fab.id='arenaMobileTestFab';fab.type='button';
     fab.textContent='🎛 Modo espectador';fab.title='Opciones del Modo espectador';fab.setAttribute('aria-label','Abrir opciones del Modo espectador');fab.setAttribute('aria-expanded','false');fab.hidden=true;

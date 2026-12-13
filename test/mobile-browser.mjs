@@ -51,7 +51,9 @@ try{
         assert.equal(await page.locator('#arenaGameTitle').isVisible(),false);
         assert.equal(await page.locator('#arenaPortableSetup').isVisible(),true);
         assert.equal(await page.locator('#arenaPortableNotice').isVisible(),false);
-        assert.equal(await page.locator('#arenaPortableModeOptions').isVisible(),false);
+        // v0.71: Nueva partida is the way into Modo espectador, so the choice shows in the game too.
+        assert.equal(await page.locator('#arenaPortableModeOptions').isVisible(),true);
+        assert.equal(await page.locator('input[name="arenaPortableMode"][value="player"]').isChecked(),true);
         assert.equal(await page.locator('[data-portable-skin]').count(),4);
         assert.match(await page.locator('[data-portable-count="12"]').innerText(),/Batalla/);
         await page.locator('[data-portable-skin="2"]').tap();
@@ -68,8 +70,10 @@ try{
         assert.equal(await page.locator('#arenaGameTitle').isVisible(),true);
         await page.locator('#arenaGameOptionsBtn').tap();
         assert.equal(await page.locator('#arenaGameOptions').isVisible(),true);
-        assert.equal(await page.locator('#arenaGameStreamer').isChecked(),false);
-        await page.locator('#arenaGameStreamer').check();
+        // v0.71: Options no longer has a second Modo espectador switch.
+        assert.equal(await page.locator('#arenaGameStreamer').count(),0);
+        assert.match(await page.locator('#arenaGameOptions').textContent(),/Chat simulado/);
+        await page.evaluate(()=>ArenaPortable.setStreamerTools(true));
         assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('arena-mobile-game')),false);
         assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().streamerTools),true);
         assert.equal(await page.locator('#arenaGameOptions').isVisible(),false);
@@ -145,7 +149,7 @@ try{
             const bottom=[...document.querySelectorAll('#arenaMobileActionLayer>button')].filter(n=>getComputedStyle(n).display!=='none').map(n=>n.id);
             return {rects,screen:innerWidth,top,bottom,menuInTop:document.getElementById('arenaMobileMoreBtn').parentElement.id==='arenaMobileFloating',topOutside:document.getElementById('arenaMobileFloating').parentElement.id==='arenaTopBarInner',video:{top:video.top,bottom:video.bottom,width:video.width,height:video.height},shelf:{top:shelf.top,bottom:shelf.bottom},toolbar:{bottom:toolbar.bottom}};
         });
-        assert.deepEqual(result.top,['arenaMobilePause','arenaMobileModeShortcut','arenaMobileMatchShortcut','arenaMobileProtaShortcut','arenaMobileMoreBtn','arenaPortableFullscreen']);
+        assert.deepEqual(result.top,['arenaMobilePause','arenaMobileMatchShortcut','arenaMobileProtaShortcut','arenaMobileMoreBtn','arenaPortableFullscreen']);
         assert.deepEqual(result.bottom,['arenaMobileJump','arenaMobileAttack','arenaMobilePower']);
         assert.equal(result.menuInTop,true);assert.equal(result.topOutside,true);
         assert.ok(result.toolbar.bottom<result.video.top,JSON.stringify(result));
@@ -522,8 +526,12 @@ try{
         assert.deepEqual(sheet,{border:true,scroll:true,inBody:true,onScreen:true,aboveSkills:true,videoUnchanged:true,skillsUnchanged:true,skillsVisible:true,actualOptions:true,normalPanel:true},JSON.stringify(sheet));
         if(output)await page.screenshot({path:join(output,'mobile-streamer-tests-open.png')});
         assert.equal(await page.locator('#targetFighterSelect').count(),1);
-        await page.locator('#arenaPortableTestSelect').selectOption('arenaPanelPlayers');
-        assert.equal(await page.locator('#arenaPortableTestBody #arenaPanelPlayers').count(),1);
+        // v0.71: the spectator panel keeps three tools; joins, K.O. and scenarios stay on the PC.
+        assert.deepEqual(await page.locator('#arenaPortableTestSelect option').evaluateAll(ns=>ns.map(n=>n.value)),['arenaPanelPowers','arenaPanelSocial','arenaPanelSimulation']);
+        assert.equal(await page.locator('#arenaPortableTestTransparency').isVisible(),false);
+        assert.equal(await page.locator('#arenaTargetCommandInput').isVisible(),false);
+        await page.locator('#arenaPortableTestSelect').selectOption('arenaPanelSocial');
+        assert.equal(await page.locator('#arenaPortableTestBody #arenaPanelSocial').count(),1);
         await page.locator('#arenaPortableTestSelect').selectOption('arenaPanelPowers');
         await page.locator('#arenaPortableTestCollapse').tap();
         assert.ok(await page.locator('#arenaPortableTestDrawer').evaluate(n=>n.classList.contains('is-collapsed')));
@@ -630,8 +638,11 @@ try{
         await page.keyboard.press('Escape');
         assert.equal(await page.locator('#arenaMobileQuickPanel').isVisible(),false);
         assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('arena-mobile-theater')),true);
-        await page.locator('#arenaMobileModeShortcut').tap();
+        assert.equal(await page.locator('#arenaMobileModeShortcut').isVisible(),false);
+        await page.evaluate(()=>ArenaPortable.setMode('director'));
         assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().mode),'director');
+        // v0.71: no Prota shortcut while nobody plays as Prota.
+        assert.equal(await page.locator('#arenaMobileProtaShortcut').isVisible(),false);
         await page.locator('#arenaMobileTestsShortcut').tap();
         assert.equal(await page.locator('#arenaPortableTestDrawer').isVisible(),true);
         await page.keyboard.press('Escape');

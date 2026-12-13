@@ -162,3 +162,19 @@ test('v0.69 Jugar ahora has no stream button and Hacer stream links to Jugar aho
     assert.match(engine,/getElementById\('arenaCabinPlayLink'\);if\(play\)play\.hidden=/);
     assert.match(engine,/playNow:'Jugar ahora'/);
 });
+test('v0.71 Modo espectador keeps one way in and out and only viewer tools',()=>{
+    // One way in: the game's Nueva partida can start Modo espectador; Options has no second switch.
+    assert.doesNotMatch(runtime,/id="arenaGameStreamer"/);
+    assert.doesNotMatch(runtime,/arenaPortableGameModeMenu/);
+    assert.match(runtime,/!arenaPortableProfile\.streamerTools&&mode!==ARENA_MOBILE_MODES\.DIRECTOR/);
+    assert.match(runtime,/#arenaPortableModePlayer'\)\.onclick=\(\)=>\{closeArenaOperatorPopover\(false\);arenaPortableSetStreamerTools\(false\);\}/);
+    // The mode toggle and the Prota shortcut without Prota are hidden; test-only tools are gone.
+    assert.match(runtime,/#arenaMobileFloating #arenaMobileModeShortcut,html\.arena-mobile-offline\[data-mobile-mode="director"\] body #arenaMobileFloating #arenaMobileProtaShortcut\{display:none!important\}/);
+    assert.match(runtime,/\.arena-tests-transparency,html\.arena-mobile-offline #arenaPortableTestDrawer :is\(#arenaTestClassChoice/);
+    assert.match(touch,/const allowed=\['arenaPanelPowers','arenaPanelSocial','arenaPanelSimulation'\]/);
+    assert.doesNotMatch(touch,/<option value="arenaPanelPlayers">|<option value="arenaPanelScenarios">/);
+    // The bot-power pace has one name in both places.
+    assert.match(runtime,/<span>Chat simulado<\/span>/);
+    assert.match(touch,/rateLabel\.textContent='💬 Chat simulado'/);
+    assert.doesNotMatch(runtime,/<span>Poderes de bots<\/span>/);
+});

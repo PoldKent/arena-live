@@ -1,3 +1,12 @@
+## v0.71.0 — Modo espectador ordenado en Jugar ahora (2026-12-13)
+
+Pablo pidió que el Modo espectador del celular no tenga opciones que no necesita. No se agregó nada nuevo: se quitó o escondió lo que sobraba. Hacer stream en la PC sigue igual.
+
+- **Una sola forma de entrar y salir:** se entra eligiendo «Modo espectador» en Nueva partida (ahora la elección también aparece en el juego) y se sale con «Modo jugador» en el menú ☰, que vuelve al juego. Se quitaron la casilla de Opciones, el botón 🎮 de arriba y «Volver al modo juego».
+- **Barra de arriba más corta:** en el espectador ya no aparece ⚔️ Prota, porque nadie pelea como Prota.
+- **Panel 🧪 solo con lo de un espectador:** quedan Jugador y comandos (quién lanza el poder), Interacciones y Simulación. Se quitaron Participantes y K.O., Escenarios, la barra de transparencia, «Cambiar clase para probar», la energía instantánea y el comando escrito a mano.
+- **Mismo nombre para el mismo ajuste:** «Poderes de bots» (Opciones del juego) y «Ritmo de bots» (panel del espectador) ahora se llaman «Chat simulado», porque los poderes de los bots salen del chat simulado y no de su IA.
+
 ## v0.70.0 — Protección más fuerte en Jugar ahora (2026-12-12)
 
 Pablo eligió hacer más fuerte la protección de su luchador. Solo cambia Jugar ahora; Hacer stream y los bots siguen igual.
