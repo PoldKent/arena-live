@@ -548,7 +548,8 @@ await check('Autonomous AI logs one special on release; charging, interruptions,
   setArenaCombatRule('powerMode','full');isGamePaused=true;
   return {queued,charging,released,damage,command:event?.dataset.command,caster:event?.dataset.fighterId===actor.id,interrupted,final,cancelled};
  });
- assert.deepEqual(result,{queued:true,charging:0,released:1,damage:43,command:'!kame',caster:true,interrupted:1,final:1,cancelled:true});
+ // v0.72: in 1v1 a full-energy special is the super, which hits twice as hard (43 × 2).
+ assert.deepEqual(result,{queued:true,charging:0,released:1,damage:86,command:'!kame',caster:true,interrupted:1,final:1,cancelled:true});
 });
 await check('A manual command targeting another fighter records the real caster, canonical alias and a single damage application',async()=>{
  const result=await page.evaluate(()=>{
