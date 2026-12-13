@@ -1,3 +1,13 @@
+## v0.77.0 — Dibujos para cada golpe del combo y alcance más justo (2026-12-13)
+
+Pablo preguntó si el combo podía tener dibujos propios y si se podían mejorar los hitboxes, y eligió los tres cambios. La cadena sigue siendo de 3 golpes con remate; la animación de 8 cuadros ahora cambia según el golpe.
+
+- **Dibujos:** cada clase tiene su golpe 1, golpe 2, remate, golpe hacia arriba y golpe hacia abajo, con el mismo estilo pixel de los 20 luchadores. Guerrero y Titán estrenan un golpe 1 más corto y guardan su golpe grande para el remate. El remate cargado usa el dibujo del remate y el arco se pinta dorado. En el isométrico se alternan golpe 1 y golpe 2.
+- **Alcance:** el arco del golpe llega hasta donde el golpe acierta de verdad; antes se veía más corto. Un rival más grande (furia o cooperativo) se golpea desde su borde. Por detrás solo pega a un rival casi encima.
+- **Isométrico:** los golpes van solo hacia adelante, como en Smash y 1v1.
+- **Equilibrio:** sin cambios de daño ni empuje. En 1.200 duelos y 375 arenas de bots el resultado es idéntico a la v0.76.
+- **Celular:** el archivo sin conexión quita los comentarios de línea al empaquetar y baja unos 35 KB, con margen para lo que viene.
+
 ## v0.76.0 — Cámara del 1v1 entre Street Fighter y Marvel vs Capcom (2026-12-13)
 
 Pablo preguntó si la cámara del 1v1 podía parecerse más a Street Fighter o a Marvel vs Capcom y eligió la mezcla de los dos. Solo cambia la cámara del duelo; lobby, Smash y Arena quedan igual.

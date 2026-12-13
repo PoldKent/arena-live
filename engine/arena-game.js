@@ -3841,10 +3841,13 @@
             const aim=arenaAttackAim(requestedAim);attacker.lastAttackAim=aim;
             attacker.attackCooldown=attacker.berserkTimer>0?4:6;
             attacker.attackAnimTimer=8;
-            const reach=(attacker.radius*2.75)*(attacker.berserkTimer>0?1.25:1)*(opts?.reach||1);
+            const baseReach=(attacker.radius*2.75)*(attacker.berserkTimer>0?1.25:1)*(opts?.reach||1);
+            // v0.77 · Reach counts the rival's body: a bigger rival is hit at its edge.
+            // Only a rival almost inside the attacker is hit from behind, iso included.
             const target=findPreferredCombatTarget(attacker,other=>{
                 const dx=other.x-attacker.x,dy=other.y-attacker.y;
-                const forward=activeMode==='iso'||Math.sign(dx)===attacker.facing||Math.abs(dx)<30;
+                const reach=baseReach+Math.max(0,(other.radius||17.5)-17.5);
+                const forward=Math.sign(dx)===attacker.facing||Math.abs(dx)<attacker.radius*.8;
                 if(aim==='up'||aim==='down'){
                     const vertical=aim==='up'?-dy:dy;
                     return vertical>attacker.radius*.6&&vertical<reach*1.65
@@ -3859,6 +3862,15 @@
                 return Math.hypot(dx,dy)<=reach&&forward&&Math.abs(dy)<58;
             });
             const hits=target?[{target,aim}]:[];
+            // v0.77 · Each hit of the chain has its own drawing; the server never reads it.
+            const vertical=aim==='up'||aim==='upForward'?'hitUp':aim==='down'||aim==='downForward'?'hitDown':'';
+            if(activeMode==='iso'){attacker.isoSwing=((attacker.isoSwing||0)+1)%2;attacker.attackMove=attacker.isoSwing?'hit2':'attack';}
+            else{
+                const step=opts?.charged?3:target&&attacker.chainTarget===target.id
+                    &&arenaSimulationTick-(attacker.chainAt||-999)<=(typeof ARENA_MOVES!=="undefined"?ARENA_MOVES.chainWindow:42)?(attacker.chainCount||0)+1:1;
+                attacker.attackMove=vertical||(step>=3?'hit3':step===2?'hit2':'attack');
+            }
+            const reach=baseReach;
             if(aim==='down'){
                 const bounce=arenaGroundBounceTargets(attacker,target,reach);
                 for(const other of bounce)hits.push({target:other,aim:'groundBounce'});
@@ -5672,7 +5684,7 @@
                 return {state:'attack', frame:Math.max(0, Math.min(2, Math.floor(charge * 3)))};
             }
             if (f.attackAnimTimer > 0)
-                return {state:'attack', frame:Math.max(3, Math.min(7, 3 + Math.floor((1 - f.attackAnimTimer / 8) * 5)))};
+                return {state:f.attackMove || 'attack', frame:Math.max(3, Math.min(7, 3 + Math.floor((1 - f.attackAnimTimer / 8) * 5)))};
             const presenting = gameState === 'LOBBY' || gameState === 'VICTORY';
             const moving = !presenting && (Math.abs(f.vx || 0) > 0.5 || (activeMode === 'iso' && Math.abs(f.vy || 0) > 0.5));
             if (moving) {
@@ -5777,8 +5789,9 @@
                     :diagonalAim===null?null:(f.facing===1?diagonalAim:Math.PI-diagonalAim);
                 const startAngle=aimAngle===null?(f.facing===1?-.9:Math.PI-.9):aimAngle-.9;
                 const endAngle=aimAngle===null?(f.facing===1?.9:Math.PI+.9):aimAngle+.9;
-                const swingR=r*1.65,swingX=drawX+(aimAngle===null?f.facing*8:0),pal=ArenaRender.FX_PAL;
-                ArenaRender.pixelArc(targetCtx,swingX,bodyY,swingR,swingR,startAngle,endAngle,4,f.berserkTimer > 0 ? pal.gold : pal.pale,fighters.length>64?null:'#0b0a14');
+                // v0.77 · The arc reaches as far as the hit really lands; gold on the finisher.
+                const swingR=r*2.55*(f.berserkTimer>0?1.25:1),swingX=drawX,pal=ArenaRender.FX_PAL;
+                ArenaRender.pixelArc(targetCtx,swingX,bodyY,swingR,swingR,startAngle,endAngle,4,f.berserkTimer > 0 || f.attackMove === 'hit3' ? pal.gold : pal.pale,fighters.length>64?null:'#0b0a14');
             }
 
             // Labels, icons and bars keep the old clearance above the top of the
@@ -7765,7 +7778,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.76';
+        const ARENA_RELEASE_VERSION = '0.77';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10012,7 +10025,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.76.0',
+            version: '0.77.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

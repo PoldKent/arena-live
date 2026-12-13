@@ -84,6 +84,44 @@ export function wrapMobileHtml(unpacked,version){
     return html;
 }
 
+// Lexer-aware removal of whole-line // comments from the bundled game and
+// mobile adapters. Strings, template literals and regex literals are skipped,
+// so only comment text leaves the offline copy; code and tokens stay identical.
+export function stripLineComments(src){
+    const n=src.length,drop=[],regexPrev=/[(,=:[!&|?{};+\-*%<>~^]$/,
+        keyword=/(?:^|[^\w$])(?:return|typeof|case|do|else|in|of|new|delete|void|throw|yield|await)$/;
+    let i=0,lineStart=0,tail='';
+    const quoted=(j,q)=>{j++;while(j<n&&src[j]!==q){if(src[j]==='\\')j++;j++;}return j+1;};
+    const block=j=>{const e=src.indexOf('*/',j+2);return e<0?n:e+2;};
+    function template(j){j++;while(j<n){const d=src[j];if(d==='\\'){j+=2;continue;}if(d==='`')return j+1;if(d==='$'&&src[j+1]==='{'){j=expression(j+2);continue;}j++;}return n;}
+    function expression(j){let depth=0;while(j<n){const d=src[j];
+        if(d==="'"||d==='"'){j=quoted(j,d);continue;}
+        if(d==='`'){j=template(j);continue;}
+        if(d==='/'&&src[j+1]==='*'){j=block(j);continue;}
+        if(d==='{')depth++;else if(d==='}'){if(depth===0)return j+1;depth--;}j++;}return n;}
+    while(i<n){
+        const c=src[i];
+        if(c==='\n'){lineStart=++i;continue;}
+        if(c===' '||c==='\t'||c==='\r'){i++;continue;}
+        if(c==='/'&&src[i+1]==='/'){
+            const end=src.indexOf('\n',i);
+            if(/^[ \t]*$/.test(src.slice(lineStart,i)))drop.push([lineStart,end<0?n:end+1]);
+            i=end<0?n:end;continue;
+        }
+        if(c==='/'&&src[i+1]==='*'){i=block(i);continue;}
+        if(c==="'"||c==='"'){i=quoted(i,c);tail='a';continue;}
+        if(c==='`'){i=template(i);tail='a';continue;}
+        if(c==='/'&&(tail===''||regexPrev.test(tail)||keyword.test(tail))){
+            i++;let cls=false;
+            while(i<n&&src[i]!=='\n'){const d=src[i];if(d==='\\'){i+=2;continue;}if(d==='[')cls=true;else if(d===']')cls=false;else if(d==='/'&&!cls)break;i++;}
+            i++;while(/[a-z]/i.test(src[i]||''))i++;tail='a';continue;
+        }
+        tail=(tail+c).slice(-12);i++;
+    }
+    let kept='',last=0;
+    for(const [start,end] of drop){kept+=src.slice(last,start);last=end;}
+    return kept+src.slice(last);
+}
 const root=fileURLToPath(new URL('../',import.meta.url));
 export const MOBILE_ASSETS=Object.freeze(['index.html','styles/arena-ui.css','styles/TAILWIND-LICENSE.txt',
     ...['core','render','audio','settings','balance-evidence'].map(name=>`engine/arena-${name}.js`),
@@ -131,7 +169,7 @@ export async function buildMobile(output) {
     // mobile HTML. The official PC page loads this source as a separate file.
     // Content remains identical; the portable-only adaptations are below.
     html=replaceOnce(html,`<script src="engine/arena-game.js?v=${version.split('.').slice(0,2).join('.')}"></script>`,
-        `<script data-bundled-source="engine/arena-game.js">\n${inline(omitDesktopView(files.get('engine/arena-game.js'),'/* ARENA_DESKTOP_QUICK_BEGIN */','/* ARENA_DESKTOP_QUICK_END */'))}\n</script>`);
+        `<script data-bundled-source="engine/arena-game.js">\n${inline(stripLineComments(omitDesktopView(files.get('engine/arena-game.js'),'/* ARENA_DESKTOP_QUICK_BEGIN */','/* ARENA_DESKTOP_QUICK_END */')))}\n</script>`);
     // The mobile profile is packaging and rendering only; world coordinates,
     // physics, damage, class rules and commands are copied byte for byte.
     html=html.replaceAll('(max-width:767px)','(max-width:1023px)');
@@ -144,8 +182,8 @@ export async function buildMobile(output) {
     html=replaceOnce(html,'1000/arenaRuntime.renderFps-.5','1000/(isGamePaused?5:arenaRuntime.renderFps)-.5');
     html=replaceOnce(html,"if (isGamePaused || !autoChatEnabled || gameState !== 'COMBAT' || koSequenceActive) return;",
         "if (document.hidden || arenaPortableSuspended || isGamePaused || !autoChatEnabled || gameState !== 'COMBAT' || koSequenceActive) return;");
-    html=replaceOnce(html,'            // Both captures share one depth order from the same simulation snapshot.',
-        '            arenaMobileSyncCaptures(draw16,draw9);\n            // Both captures share one depth order from the same simulation snapshot.');
+    html=replaceOnce(html,'            const orderedFighters = arenaDrawOrder;',
+        '            arenaMobileSyncCaptures(draw16,draw9);\n            const orderedFighters = arenaDrawOrder;');
     // Avoid allocating full HD backing stores even briefly on a low-memory phone.
     html=replaceOnce(html,'id="canvas16x9" width="1920" height="1080"','id="canvas16x9" width="1" height="1"');
     html=replaceOnce(html,'id="canvas9x16" width="1080" height="1920"','id="canvas9x16" width="1" height="1"');
@@ -155,7 +193,7 @@ export async function buildMobile(output) {
     html=replaceOnce(html,'id="arenaBridgeUnavailable">Para TikTok LIVE, abre la app en tu PC (npm.cmd start).',
         'id="arenaBridgeUnavailable">Archivo autónomo sin conexión a redes: los comandos y apoyos son pruebas locales.');
     html=replaceOnce(html,'</head>',`<meta name="arena-portable-version" content="${version}">\n<style id="arena-mobile-profile">\n${files.get('portable/mobile.css').replace(/\/\*[\s\S]*?\*\//g,'')}\n</style>\n</head>`);
-    html=replaceOnce(html,'</body>',`<script id="arena-mobile-build">const ARENA_PORTABLE_BUILD=Object.freeze(${JSON.stringify(build)});</script>\n<script id="arena-mobile-runtime">\n${inline(files.get('portable/mobile-runtime.js'))}\n</script>\n<script id="arena-mobile-touch">\n${inline(files.get('portable/mobile-touch.js'))}\n</script>\n</body>`);
+    html=replaceOnce(html,'</body>',`<script id="arena-mobile-build">const ARENA_PORTABLE_BUILD=Object.freeze(${JSON.stringify(build)});</script>\n<script id="arena-mobile-runtime">\n${inline(stripLineComments(files.get('portable/mobile-runtime.js')))}\n</script>\n<script id="arena-mobile-touch">\n${inline(stripLineComments(files.get('portable/mobile-touch.js')))}\n</script>\n</body>`);
     if(/<(?:script|link)\b[^>]+(?:src|href)\s*=/i.test(html))throw Error('Mobile export still has an external runtime asset');
     const target=resolve(output||resolve(root,'dist',`Arena-Live-v${version}-movil.html`));
     // Preserve the full HTML for regression tests and debugging, but publish

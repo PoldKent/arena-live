@@ -439,7 +439,7 @@
     const PxArt=(function(){
 
 const W=112,H=128,CX=46,FEET=123;
-const FRAMES=Object.freeze({idle:6,run:8,attack:8,hurt:1,guard:2,dash:2,dizzy:4});
+const FRAMES=Object.freeze({idle:6,run:8,attack:8,hurt:1,guard:2,dash:2,dizzy:4,hit2:8,hit3:8,hitUp:8,hitDown:8});
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const bay=(x,y)=>BAYER[(y&3)*4+(x&3)];
 const INK=[16,12,28];
@@ -640,11 +640,44 @@ const LOOKS={
   {n:'Anciano',skin:'stoneD',top:'stoneD',pants:'stoneD',boots:'stoneD',cloak:'black',mantle:'mossG',antler:'gold',moss:'mossG',collar:'gold',eyes:[255,230,120]}]};
 
 // ---- Poses --------------------------------------------------------------
+// v0.77 · Each hit of the chain has its own drawing: hit 1 (attack), hit 2,
+// finisher (hit3), up and down. A move keeps the class swing's wind-up and
+// timing and reaches its own key pose at the impact frames. Blast and slam
+// keep their old big swing as the finisher and get a lighter first hit.
+const MOVE_STATES=['hit2','hit3','hitUp','hitDown'];
+const MOVES={
+ blast:{attack:{sF:1.6,eF:0,sB:.45,eB:1.8,lean:.2,palm:0},
+  hit2:{tF:1.5,kF:.05,tB:-.2,kB:.2,lean:-.22,sF:.9,eF:1.7,sB:.5,eB:1.8,palm:0,bob:-.05},
+  hitUp:{sF:2.9,eF:.1,sB:.5,eB:1.8,lean:-.15,head:-.25,tF:.35,kF:.5,palm:1},
+  hitDown:{tF:.1,kF:0,tB:-1.1,kB:2.1,sF:1.3,eF:1.5,sB:.9,eB:1.6,lean:.05,palm:0}},
+ slash:{hit2:{sF:1.85,eF:.15,wpn:1.3,lean:.25,sB:-.4,eB:1.3},
+  hit3:{sF:1.57,eF:0,wpn:-.1,lean:.15,tF:.5,kF:.15,tB:-.8,kB:.25,bob:.25,sB:-.6,eB:1.2},
+  hitUp:{sF:2.95,eF:0,wpn:.2,lean:-.1,head:-.25,sB:.2,eB:1.3},
+  hitDown:{sF:.35,eF:0,wpn:.3,tF:.6,kF:1.5,tB:-.2,kB:1.6,sB:1.4,eB:1,lean:.1}},
+ slam:{attack:{sF:1.3,eF:.05,sB:.4,eB:1.6,lean:.25,both:0,wpn:-.6},
+  hit2:{sF:1.55,eF:1.35,sB:.2,eB:1.6,lean:.4,head:.1,both:0,wpn:-.6},
+  hitUp:{sF:3,eF:.1,sB:2.85,eB:.15,both:1,lean:-.15,head:-.2,wpn:0},
+  hitDown:{sF:.25,eF:0,sB:.15,eB:0,both:1,tF:.9,kF:1.6,tB:-.1,kB:1.5,lean:.15,wpn:-1.8}},
+ cast:{hit2:{tF:1.85,kF:.1,tB:.05,kB:.1,lean:-.38,sF:.3,eF:1.2,sB:-.6,eB:1,palm:0},
+  hit3:{sF:1.7,eF:0,sB:1.5,eB:.1,palm:1,lean:.25},
+  hitUp:{sF:2.9,eF:0,palm:1,lean:-.1,head:-.25,sB:.3,eB:1.2},
+  hitDown:{sF:.25,eF:0,palm:1,tF:.7,kF:1.5,tB:-.2,kB:1.6,sB:1.6,eB:.8}},
+ swing:{hit2:{sB:1.35,eB:0,sF:.2,eF:1.4,wpn:.7,lean:.35,tF:.7,kF:.2,tB:-.6,kB:.2},
+  hit3:{sF:2.5,eF:0,wpn:1.9,lean:-.12,tF:.6,kF:.2,tB:-.6,kB:.2},
+  hitUp:{sF:3,eF:0,wpn:1.6,lean:-.1,head:-.25,sB:.6,eB:1.2},
+  hitDown:{sF:.3,eF:0,wpn:1.6,tF:.6,kF:1.5,tB:-.2,kB:1.6,sB:1,eB:.6}}};
+function movePose(kind,state,p){
+ const base=pose(kind,'swing',p),key=state==='hit3'&&!(MOVES[kind]||{}).hit3?'':state,tgt=key&&(MOVES[kind]||MOVES.blast)[key];
+ if(!tgt||p<.32)return base;
+ const hit=p<.62,k=hit?1:1-(p-.62)/.38,out={...base};
+ for(const f in tgt){const v=tgt[f],b=base[f]||0;out[f]=f==='palm'||f==='both'?(hit?v:0):b+(v-b)*k;}
+ return out;}
 // Angles in radians: 0 points down, positive turns toward the facing side.
-function pose(kind,state,p){const S=Math.sin(p*Math.PI*2),C=Math.cos(p*Math.PI*2);
+function pose(kind,state,p){
+ if(state==='attack'||MOVE_STATES.includes(state))return movePose(kind,state,p);const S=Math.sin(p*Math.PI*2),C=Math.cos(p*Math.PI*2);
  if(state==='run')return{bob:-Math.abs(C)*.25+.1,lean:.2,tF:S*.75+.1,kF:S<0?1.5*-S+.2:.25,tB:-S*.75+.1,kB:S>0?1.5*S+.2:.25,sF:-S*.85+.2,eF:1.5,sB:S*.85+.2,eB:1.5,head:-.05,wpn:.9-S*.5};
  if(state==='hurt')return{bob:.05,lean:-.25,tF:.45,kF:.5,tB:-.15,kB:.3,sF:-.45,eF:1.1,sB:-.7,eB:.9,head:-.35,hurt:1,wpn:0};
- if(state==='attack'){const wind=p<.32?p/.32:0,hit=p>=.32&&p<.62?1:0,rec=p>=.62?(p-.62)/.38:0,e=x=>x*x*(3-2*x);
+ if(state==='swing'){const wind=p<.32?p/.32:0,hit=p>=.32&&p<.62?1:0,rec=p>=.62?(p-.62)/.38:0,e=x=>x*x*(3-2*x);
   const step={tF:.35+hit*.25-rec*.1,kF:.35,tB:-.35-hit*.15,kB:.35,bob:hit*.15};
   if(kind==='slash'){const sF=p<.32?.5+e(wind)*2.4:hit?2.9-(p-.32)/.3*2.3:.6+rec*.0;return{...step,lean:p<.32?-.15*e(wind):hit?.22:.22*(1-rec),sF,eF:p<.32?.5:hit?.2:.6,sB:p<.32?-.4:.25,eB:1.3,head:0,wpn:p<.32?-.4:hit?.1:-.2,atk:hit};}
   if(kind==='slam'){const up=p<.32?e(wind)*2.7:hit?2.7-(p-.32)/.3*1.9:.9-rec*.4;return{...step,tF:.4,tB:-.4,kF:.4+hit*.4,kB:.4+hit*.4,bob:hit*.35,lean:p<.32?-.18*e(wind):hit?.18:.18*(1-rec),sF:up,eF:p<.32?.25:.15,sB:up-.15,eB:.3,head:p<.32?-.1:.05,wpn:p<.32?0:-1.8,atk:hit,both:1};}
@@ -905,8 +938,8 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
  const q=pose(c.attack,st,fr/n),b=new Buf(facing<0?.6:-.6),ramps=Object.assign({},RAMP);
  ramps.glow=c.spark?ramp(MAT[c.spark][0],.95,.7):c.aura==='gold'?RAMP.glow:ramp(195,.9,.72);
  if(streamer){const acc=c.belt||c.top;if(acc)ramps[acc]=RAMP.crown;}
- if(c.creature==='lizard')paintLizard(b,c,Object.assign(q,{p:fr/n}),({guard:'idle',dash:'run',dizzy:'hurt'})[st]||st,fr*.13,{streamer});
- else{if(c.id==='roca'){q.sF=Math.max(-.2,Math.min(q.sF,1.45));q.sB=Math.max(-.3,Math.min(q.sB,1.4));}if(c.id==='seki'&&st==='attack'){q.sF=Math.min(q.sF,2.5);}paint(b,c,cls,q,st,fr*.13,streamer,ramps);}
+ if(c.creature==='lizard')paintLizard(b,c,Object.assign(q,{p:fr/n}),({guard:'idle',dash:'run',dizzy:'hurt',hit2:'attack',hit3:'attack',hitUp:'attack',hitDown:'attack'})[st]||st,fr*.13,{streamer});
+ else{if(c.id==='roca'){q.sF=Math.max(-.2,Math.min(q.sF,1.45));q.sB=Math.max(-.3,Math.min(q.sB,1.4));}const pst=MOVE_STATES.includes(st)?'attack':st;if(c.id==='ulf'&&st==='attack'){q.wpn=Math.min(q.wpn,-1.5);}if(c.id==='seki'&&pst==='attack'){q.sF=Math.min(q.sF,2.5);}paint(b,c,cls,q,pst,fr*.13,streamer,ramps);}
  return b.pixels(facing<0,ramps);}
 
     return{W,H,CX,FEET,FRAMES,CHARS,LOOKS,character,build};
