@@ -9966,7 +9966,11 @@
             },true);
             window.addEventListener('resize',positionArenaOperatorPopover);
             window.addEventListener('scroll',positionArenaOperatorPopover,true);
-            document.addEventListener('fullscreenchange',()=>{closeArenaOperatorPopover(false);refreshArenaOperatorToolbar();});
+            document.addEventListener('fullscreenchange',()=>{
+                // v0.73: entering Modo OBS already closed any popover and opened the chat; keep it.
+                if(!(arenaWorkspace.mode==='stream'&&document.fullscreenElement===document.getElementById('broadcastStageSection')))closeArenaOperatorPopover(false);
+                refreshArenaOperatorToolbar();
+            });
             refreshArenaOperatorToolbar();
         }
 
