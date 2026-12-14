@@ -1,3 +1,14 @@
+## v0.91.0 — Colgarse del borde como en Smash y un dibujo para cada golpe (2026-12-14)
+
+Pablo pidió salvarse colgándose del borde como en Smash, dibujos aéreos y un dibujo para cada golpe en cada dirección, y quitar el arco blanco que marcaba los golpes. Eligió «Sí, así».
+
+- **Colgarse del borde (Smash y 1v1):** quien cae cerca de una esquina del escenario se agarra solo y recupera sus saltos. Colgado: Salto da un salto alto, hacia el escenario o arriba sube, abajo o hacia afuera se suelta, Golpe sube golpeando y Defensa sube rodando. Abajo mientras cae deja pasar la esquina a propósito.
+- **Reglas del borde:** el primer agarre protege cerca de un segundo y los siguientes antes de tocar suelo protegen menos; a los 3 s se suelta solo. Hay un luchador por esquina: el que llega bota al que colgaba. Los bots también se cuelgan y suben. La arena grande no tiene borde.
+- **Golpes en el aire:** cada dirección tiene su dibujo: adelante, patada voladora, arriba, abajo, las dos diagonales y la patada hacia atrás. En el aire el luchador ya no se da vuelta: Golpe hacia atrás es la patada hacia atrás.
+- **Golpes en diagonal en el suelo:** arriba-adelante y abajo-adelante tienen su propio dibujo.
+- **Sin arco blanco:** en todos los modos cada golpe deja una estela del color de la clase (dorada en el remate) y una chispa donde conecta.
+- **Peso:** el archivo del celular pesa 578.001 de 850.000 bytes.
+
 ## v0.90.0 — La guía Cómo pelear usa los nombres nuevos de los botones (2026-12-14)
 
 Después de la v0.89 los botones del celular dicen Defensa, Dash, Esquiva, Doble, Cargando y Remate, pero la guía Cómo pelear seguía con Escudo y Embestida. Pablo pidió «Actualizar la guía».

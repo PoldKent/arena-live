@@ -439,7 +439,8 @@
     const PxArt=(function(){
 
 const W=112,H=128,CX=46,FEET=123;
-const FRAMES=Object.freeze({idle:6,run:8,attack:8,hurt:3,guard:2,dash:2,dizzy:4,hit2:8,hit3:8,hitUp:8,hitDown:8,jump:2,fall:2,launched:2,down:1,getup:2});
+const FRAMES=Object.freeze({idle:6,run:8,attack:8,hurt:3,guard:2,dash:2,dizzy:4,hit2:8,hit3:8,hitUp:8,hitDown:8,jump:2,fall:2,launched:2,down:1,getup:2,
+ hitUpF:8,hitDownF:8,airF:8,airN:8,airUp:8,airDown:8,airUpF:8,airDownF:8,airBack:8,hang:2,climb:3});
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const bay=(x,y)=>BAYER[(y&3)*4+(x&3)];
 const INK=[16,12,28];
@@ -644,7 +645,22 @@ const LOOKS={
 // finisher (hit3), up and down. A move keeps the class swing's wind-up and
 // timing and reaches its own key pose at the impact frames. Blast and slam
 // keep their old big swing as the finisher and get a lighter first hit.
-const MOVE_STATES=['hit2','hit3','hitUp','hitDown'],FIT_STATES=['hurt','jump','fall','launched','down','getup'];
+// v0.91 · Diagonal ground hits and the air moves (forward, neutral kick, up,
+// down, both diagonals and the back kick) have their own drawings too.
+const AIR_STATES=['airF','airN','airUp','airDown','airUpF','airDownF','airBack'];
+const MOVE_STATES=['hit2','hit3','hitUp','hitDown','hitUpF','hitDownF',...AIR_STATES],FIT_STATES=['hurt','jump','fall','launched','down','getup',...AIR_STATES];
+const AIR_TUCK={tF:1.3,kF:2,tB:.5,kB:1.8,bob:-.3};
+function diagMove(t,up){const o={...t};if(up){o.sF=(o.sF==null?2.9:o.sF)-.62;o.head=-.12;o.lean=(o.lean||0)+.12;}else{o.sF=Math.max(o.sF==null?.3:o.sF,.7)+.15;o.lean=.3;}if(o.both)o.sB=o.sF-.1;return o;}
+const MOVE_EXTRA={
+ hitUpF:M=>diagMove(M.hitUp,1),
+ hitDownF:M=>({...diagMove(M.hitDown,0),tF:.8,kF:1.1,tB:-.6,kB:.35,bob:.3,lean:.2}),
+ airF:M=>({...(M.attack||{}),...AIR_TUCK}),
+ airN:()=>({tF:1.55,kF:.1,tB:-.35,kB:1.3,lean:-.3,sF:.9,eF:1.4,sB:-.5,eB:1.2,wpn:-.4,palm:0,both:0,sm:'foot'}),
+ airUp:M=>({...M.hitUp,tF:.55,kF:1.3,tB:.1,kB:1.5}),
+ airDown:M=>({...M.hitDown,tF:.75,kF:1.25,tB:-.05,kB:1.5,bob:-.2}),
+ airUpF:M=>({...diagMove(M.hitUp,1),...AIR_TUCK}),
+ airDownF:M=>({...diagMove(M.hitDown,0),...AIR_TUCK,lean:.2}),
+ airBack:()=>({tB:-1.65,kB:.1,tF:.7,kF:1.5,lean:.38,sF:-.3,eF:1.4,sB:.4,eB:1.4,head:.1,wpn:-.6,palm:0,both:0,sm:'footB'})};
 const MOVES={
  blast:{attack:{sF:1.6,eF:0,sB:.45,eB:1.8,lean:.2,palm:0},
   hit2:{tF:1.5,kF:.05,tB:-.2,kB:.2,lean:-.22,sF:.9,eF:1.7,sB:.5,eB:1.8,palm:0,bob:-.05},
@@ -667,10 +683,11 @@ const MOVES={
   hitUp:{sF:3,eF:0,wpn:1.6,lean:-.1,head:-.25,sB:.6,eB:1.2},
   hitDown:{sF:.3,eF:0,wpn:1.6,tF:.6,kF:1.5,tB:-.2,kB:1.6,sB:1,eB:.6}}};
 function movePose(kind,state,p){
- const base=pose(kind,'swing',p),key=state==='hit3'&&!(MOVES[kind]||{}).hit3?'':state,tgt=key&&(MOVES[kind]||MOVES.blast)[key];
+ let base=pose(kind,'swing',p);if(AIR_STATES.includes(state))base={...base,...AIR_TUCK};
+ const M=MOVES[kind]||MOVES.blast,key=state==='hit3'&&!(MOVES[kind]||{}).hit3?'':state,tgt=MOVE_EXTRA[key]?MOVE_EXTRA[key](M):key&&M[key];
  if(!tgt||p<.32)return base;
  const hit=p<.62,k=hit?1:1-(p-.62)/.38,out={...base};
- for(const f in tgt){const v=tgt[f],b=base[f]||0;out[f]=f==='palm'||f==='both'?(hit?v:0):b+(v-b)*k;}
+ for(const f in tgt){const v=tgt[f],b=base[f]||0;if(f==='sm')out.sm=v;else out[f]=f==='palm'||f==='both'?(hit?v:0):b+(v-b)*k;}
  return out;}
 // Angles in radians: 0 points down, positive turns toward the facing side.
 function pose(kind,state,p){
@@ -698,6 +715,11 @@ function pose(kind,state,p){
   if(kind==='cast'){return{...step,lean:p<.32?-.15*e(wind):hit?.2:.2*(1-rec),sF:p<.32?.3-e(wind)*1.1:hit?1.6:1.6-rec*1.1,eF:p<.32?1.6:hit?.05:.7,sB:p<.32?.2:-.5,eB:1.2,head:0,wpn:0,atk:hit,palm:hit};}
   // blast: energy punch, both palms forward
   return{...step,lean:p<.32?-.2*e(wind):hit?.25:.25*(1-rec),sF:p<.32?-.5*e(wind)+.2:hit?1.62:1.62-rec*1.1,eF:p<.32?2:hit?0:.9,sB:p<.32?-.6:hit?1.45:1-rec*.6,eB:p<.32?2:hit?.2:1.4,head:.05,wpn:0,atk:hit,palm:hit,charge:p<.32?wind:0};}
+ // v0.91 · Hanging from the ledge with both hands, then pulling up, kneeling and standing.
+ if(state==='hang')return{bob:0,lean:-.08,tF:p<.5?.3:.42,kF:p<.5?.35:.5,tB:p<.5?-.15:-.05,kB:.5,sF:2.85,eF:.12,sB:2.98,eB:.08,head:-.18,wpn:-2.6};
+ if(state==='climb')return[{bob:.1,lean:.3,tF:1.5,kF:2.1,tB:.2,kB:.6,sF:2.15,eF:1.5,sB:2,eB:1.6,head:-.05,wpn:-2.2},
+  {bob:.5,lean:.3,tF:1.4,kF:2.1,tB:-.3,kB:2.2,sF:.8,eF:1.1,sB:.3,eB:1,head:.05,wpn:-2.3},
+  {bob:.25,lean:.2,tF:.6,kF:.9,tB:-.4,kB:.7,sF:.72,eF:1.95,sB:.32,eB:2.4,head:.06,wpn:-.15}][Math.min(2,Math.floor(p*3))];
  // v0.72 · Guard: low stance, both forearms crossed in front of the face.
  if(state==='guard')return{bob:.22+S*.03,lean:-.06,tF:.5,kF:.8,tB:-.45,kB:.65,sF:1.95,eF:1.95,sB:1.7,eB:2.1,head:.12,wpn:-.9};
  // v0.72 · Dash: whole body leaning in, legs stretched, arms trailing behind.
@@ -753,7 +775,8 @@ function paint(b,c,kind,q,state,tm,streamer,P){
  // Weapons ----------------------------------------------------------
  function weapon(hand,ang,type){const a=ang+(q.wpn||0)+(type==='axe'?0:Math.PI),d=[Math.sin(a),Math.cos(a)];
   // Blade runs from the fist outward; ang is the forearm direction.
-  const bd=dir(ang+Math.PI*0+(q.wpn||0));const tip=len=>[hand[0]+bd[0]*len*u,hand[1]+bd[1]*len*u];
+   const bd=dir(ang+Math.PI*0+(q.wpn||0));const tip=len=>[hand[0]+bd[0]*len*u,hand[1]+bd[1]*len*u];
+   if(b.mk)b.mk.tip=tip(type==='katana'?2.55:type==='dagger'?1.6:type==='axe'?1.8:2.45);
   const pom=[hand[0]-bd[0]*.55*u,hand[1]-bd[1]*.55*u];
   if(type==='katana'){cap(pom,hand,.1,.1,'black');const g=tip(.28);b.cap(g[0]-bd[1]*1.6,g[1]+bd[0]*1.6,g[0]+bd[1]*1.6,g[1]-bd[0]*1.6,.8,.8,'gold');cap(tip(.3),tip(2.55),.13,.06,'steel');}
   else if(type==='dagger'){const g=tip(.25);b.cap(g[0]-bd[1]*1.2,g[1]+bd[0]*1.2,g[0]+bd[1]*1.2,g[1]-bd[0]*1.2,.6,.6,'steelD');cap(tip(.3),tip(1.6),.15,.05,'steel');}
@@ -779,7 +802,7 @@ function paint(b,c,kind,q,state,tm,streamer,P){
  
  if(c.dual)weapon(back.hand,back.ang,'dagger');
  // Legs and pelvis
- leg(-1,q.tB,q.kB);
+ const legB=leg(-1,q.tB,q.kB);if(b.mk)b.mk.footB=legB.an;
  // Torso
  const T=(pts,mt,bu)=>polyU(pts,mt,bu);
  const sh=c.sh,wa=c.wa,hi=c.hi;
@@ -812,7 +835,7 @@ function paint(b,c,kind,q,state,tm,streamer,P){
  if(c.tabard)T([[-.22,-4.2],[-.28,-3.05+wave*.1],[.34,-3.05],[.3,-4.2]],c.tabard,.35);
  if(c.armor&&kind==='titan')for(const s of[-1,1])T([[s*.05,-4.15],[s*.62*hi,-4.1],[s*.66*hi,-3.45],[s*.12,-3.5]],c.armor,.6);
  if(c.coat)T([[.3,-4.6],[.55*wa,-4.6],[.7+wave*.1,-2.2],[.35,-2.3]],c.coat,.4);
- leg(1,q.tF,q.kF);
+ const legF=leg(1,q.tF,q.kF);if(b.mk)b.mk.foot=legF.an;
  if(c.kilt){T([[-.64*hi,-4.25],[-.9*hi+wave*.12,-2.85],[-.1,-2.75],[.88*hi,-2.85],[.62*hi,-4.25]],c.kilt,.5);for(const x of[-.45,-.1,.25,.55]){const a=U(x*hi,-4),z=U(x*1.3*hi,-2.95);b.line(a[0],a[1],z[0],z[1],c.kilt,1);}}
  if(c.shield){const sc=back.hand,r=c.id==='bastion'?1.1:.72;ell([sc[0]+.45*u,sc[1]-.2*u],r*.72,r,c.shield);ell([sc[0]+.45*u,sc[1]-.2*u],r*.28,r*.32,c.id==='silva'?'goldD':'gold');}
  // Neck and head ------------------------------------------------------
@@ -858,7 +881,7 @@ function paint(b,c,kind,q,state,tm,streamer,P){
  }
  if(streamer){const tY=hy-(c.head==='spirit'?1.25:c.head?.85:c.helm?1.05:c.hair&&/spiky|mohawk/.test(c.hair.style)?1.15:.85)*hu;b.cap(hx-.35*hu,tY,hx+.35*hu,tY,1,1,'crown');for(const dx of[-.35,0,.35])b.px(hx+dx*hu,tY-1.5,RAMP.crown[5]);}
  // Front arm and weapon ------------------------------------------------
- const front=armDraw(1,q.sF,q.eF,true);
+ const front=armDraw(1,q.sF,q.eF,true);if(b.mk){b.mk.hand=front.hand;delete b.mk.tip;}
  if(c.weapon&&!c.dual&&!(c.weapon==='katana'&&c.sheath&&state!=='attack'))weapon(front.hand,front.ang,c.weapon);
  if(c.dual)weapon(front.hand,front.ang,'dagger');
  if(c.weapon==='katana'&&c.sheath&&state==='attack')weapon(front.hand,front.ang,'katana');
@@ -946,6 +969,24 @@ function paintLizard(b,c,q,state,tm,P){const u=c.h/3.2,G=FEET,L=(x,y)=>[CX+x*u,G
  if(P&&P.streamer){b.cap(hd[0]-.25*u,hd[1]-.55*u,hd[0]+.25*u,hd[1]-.55*u,1,1,'crown');for(const dx of[-.25,0,.25])b.px(hd[0]+dx*u,hd[1]-.55*u-1.5,RAMP.crown[5]);}
 }
 
+// v0.91 · Hit trail: on the impact frames the weapon tip, fist or foot leaves a
+// streak in the class color from the wind-up to the hit, drawn behind the body.
+// It replaces the white arc the game used to draw over every swing.
+const SMEAR_HUE={kame:190,ninja:272,titan:352,trueno:48,esmeralda:150};
+function DryBuf(){this.tx=0;this.ty=0;this.k=0;this.bb=[1e9,-1e9,1e9,-1e9];this.mk={};}
+for(const f of['put','ell','cap','poly','px','line'])DryBuf.prototype[f]=function(){};
+function limbMarks(c,cls,q,streamer,ramps){const d=new DryBuf();paint(d,c,cls,q,'attack',0,streamer,ramps);return d.mk;}
+function smear(b,c,cls,st,fr,n,streamer,ramps){
+ if(st!=='attack'&&!MOVE_STATES.includes(st))return;const p=fr/n;if(p<.32||p>=.62)return;
+ const q1=pose(c.attack,st,p),q0={...pose(c.attack,st,.31)},mark=q1.sm||(c.weapon||c.dual?'tip':'hand'),pts=[],N=7;
+ // Upward hits sweep up from the front, so their streak starts low.
+ if(/Up/.test(st)){q0.sF=Math.min(q0.sF,st.endsWith('F')?.9:1.1);if(q0.both)q0.sB=q0.sF-.1;}
+ for(let i=0;i<=N;i++){const t=i/N,q={...q1};for(const f in q0)if(typeof q0[f]==='number'&&f!=='palm'&&f!=='both'&&f!=='atk'&&f!=='charge')q[f]=q0[f]+((typeof q1[f]==='number'?q1[f]:0)-q0[f])*t;
+  const m=limbMarks(c,cls,q,streamer,ramps),pt=m[mark]||m.hand;if(pt)pts.push([Math.max(6,Math.min(W-7,pt[0])),Math.max(6,Math.min(H-7,pt[1]))]);}
+ if(pts.length<2)return;
+ ramps.smear=st==='hit3'?RAMP.glow:ramp(SMEAR_HUE[cls]||200,.85,.62);
+ const from=p<.45?1:Math.floor(pts.length*.45);
+ for(let i=from;i<pts.length;i++){const a=pts[i-1],z=pts[i],k0=(i-1)/(pts.length-1),k1=i/(pts.length-1);b.cap(a[0],a[1],z[0],z[1],.5+k0*2.4,.5+k1*2.4,'smear');}}
 function character(cls,skin,look=0){const list=CHARS[cls]||CHARS.kame,base=list[((Math.floor(Number(skin)||0)%4)+4)%4],k=Math.floor(Number(look)||0),v=k>0&&LOOKS[base.id]?LOOKS[base.id][(k-1)%LOOKS[base.id].length]:null;return v?Object.assign({},base,v):base;}
 function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
  const c=character(cls,skin,look),st=FRAMES[state]?state:'idle',n=FRAMES[st],fr=((Math.floor(frame)%n)+n)%n;
@@ -957,7 +998,8 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
  if(FIT_STATES.includes(st)){const[x0,x1,y0,y1]=b.bb,tx=x0<2?2-x0:x1>W-3?W-3-x1:0,ty=y1>H-3?H-3-y1:y0<2?2-y0:0;if(tx||ty)b=draw(tx,ty);}
  return b.pixels(facing<0,ramps);
  function draw(tx,ty){const q=pose(c.attack,st,fr/n),b=new Buf(facing<0?.6:-.6);b.tx=tx;b.ty=ty;
- if(c.creature==='lizard')paintLizard(b,c,Object.assign(q,{p:fr/n}),({guard:'idle',dash:'run',dizzy:'hurt',hit2:'attack',hit3:'attack',hitUp:'attack',hitDown:'attack',jump:'run',fall:'run',launched:'hurt',down:'hurt',getup:'idle'})[st]||st,fr*.13,{streamer});
+ if(!c.creature)smear(b,c,cls,st,fr,n,streamer,ramps);
+ if(c.creature==='lizard')paintLizard(b,c,Object.assign(q,{p:fr/n}),({guard:'idle',dash:'run',dizzy:'hurt',hit2:'attack',hit3:'attack',hitUp:'attack',hitDown:'attack',hitUpF:'attack',hitDownF:'attack',airF:'attack',airN:'attack',airUp:'attack',airDown:'attack',airUpF:'attack',airDownF:'attack',airBack:'attack',hang:'hurt',climb:'run',jump:'run',fall:'run',launched:'hurt',down:'hurt',getup:'idle'})[st]||st,fr*.13,{streamer});
  else{if(c.id==='roca'){q.sF=Math.max(-.2,Math.min(q.sF,1.45));q.sB=Math.max(-.3,Math.min(q.sB,1.4));}const pst=MOVE_STATES.includes(st)?'attack':st;if(c.id==='ulf'&&st==='attack'){q.wpn=Math.min(q.wpn,-1.5);}if(c.id==='seki'&&pst==='attack'){q.sF=Math.min(q.sF,2.5);}paint(b,c,cls,q,pst,fr*.13,streamer,ramps);}
  return b;}}
 

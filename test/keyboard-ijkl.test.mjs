@@ -7,7 +7,7 @@ const source = await readEngineSource();
 const runtime = await readFile(new URL('../portable/mobile-runtime.js', import.meta.url), 'utf8');
 
 test('v0.82 the four fight buttons sit on IJKL: I jump, K hit, J defense, L special', () => {
-  assert.match(source, /if \(k === 'k'\) \{if \(keys\.a !== keys\.d\)[^\n]*arenaProtaAttackPress\(/);
+  assert.match(source, /if \(k === 'k'\) \{if \(keys\.a !== keys\.d[^\n]*arenaProtaAttackPress\(/);
   assert.match(source, /if \(k === 'j'\) triggerProtagonistDefense\(true\);/);
   assert.match(source, /if \(k === 'l'\) triggerProtagonistSpecialAttack\(/);
   assert.match(source, /if \(e\.code === 'Space' \|\| k === 'i'\) \{\s*if \(!keys\.space\) keys\.jumpPressed = true;/);
