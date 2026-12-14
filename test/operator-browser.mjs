@@ -725,6 +725,7 @@ await check('Energy-wave beams touch either edge, flashes fill all rows, and vic
 await check('Static Full HD layers are bounded, refresh with scene changes and never retain a power or flash',async()=>{
  const result=await page.evaluate(()=>{
   activeEffects=[];confetti=[];skyFlashTimer=0;particles=[];floatingTexts=[];activeMode='iso';gameState='COMBAT';
+  Object.assign(camera16x9,ARENA_CAMERA16_REST); // v0.95: an earlier Smash check can leave the 16:9 camera moving
   const draw=()=>renderWorldToViewport(ctx16,960,540,480,302.4,1,[],{x:0,y:0});
   draw();const first=arenaStaticViewportCache.get(ctx16),floor=arenaIsometricFloorCache;
   draw();const reused=first===arenaStaticViewportCache.get(ctx16)&&floor===arenaIsometricFloorCache;

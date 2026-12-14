@@ -370,7 +370,7 @@ try {
       });
       await check('static scenery cache survives shake and flash and measures 128 fighters without advancing combat',async()=>{
         const result=await page.evaluate(gpuMode=>{
-          gameState='LOBBY';applyPlayerCountPreset(128);startCombatFromLobby();setMonitorFocus('dual');screenShake=0;skyFlashTimer=0;
+          gameState='LOBBY';applyPlayerCountPreset(128);startCombatFromLobby();setMonitorFocus('dual');screenShake=0;skyFlashTimer=0;Object.assign(camera16x9,ARENA_CAMERA16_REST);
           const original=paintArenaStaticViewport;
           const draw=()=>{renderBothScreensSimultaneously();if(!gpuMode){ctx16.getImageData(0,0,1,1);ctx9.getImageData(0,0,1,1);}};
           const state=()=>JSON.stringify({fighters,particles,activeEffects,floatingTexts,combatSeed:arenaCombatRandom.state(),visualSeed:arenaVisualRandomSource.state()},(key,value)=>key==='lastAttacker'?value?.id||null:value);

@@ -5,6 +5,7 @@ Después de la v0.94 Pablo aclaró que no había entendido la pregunta: «la cam
 - **Hacer stream:** la captura 16:9 de la PC sigue en formato 16:9, pero en Smash usa la misma cámara que Jugar ahora: se acerca hasta 1,45× y se aleja hasta 0,7× para no perder a nadie.
 - **Sin cambios:** el duelo 1v1, la arena isométrica, la vista vertical y el orden de los lados quedan como en la v0.94.
 - **Pruebas:** `test/smash-camera.test.mjs` revisa que la 16:9 de la PC se mueva en Smash y que el duelo siga igual.
+- **Pruebas de navegador:** las dos pruebas de la capa fija de la 16:9 (`test/operator-browser.mjs` y `test/performance-browser.mjs`) ponen la cámara en reposo antes de medir, porque una prueba anterior de Smash podía dejarla en movimiento.
 
 ## v0.94.0 — Cámara de Smash que se acerca y se aleja, y cada uno empieza de su lado (2026-12-14)
 
