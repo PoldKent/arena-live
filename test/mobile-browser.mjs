@@ -198,9 +198,19 @@ try{
             // Simulated chat powers and arena events can hit Prota and cancel the windup; keep them out of this check.
             // The windup counts game time (pace × slow motion), so wait for the cast itself instead of a fixed number of frames.
             autoChatEnabled=false;arenaEvent.kind=null;arenaEvent.clock=0;document.dispatchEvent(new Event('arena-touch-disable'));updateTouchControlsVisibility();});
-        await page.locator('#arenaMobilePower').tap();
-        const cast=await page.evaluate(()=>{const p=fighters.find(f=>f.isStreamer),queued=!!p.castingSkill;for(let i=0;i<400&&p.castingSkill;i++){slowMoFactor=1;arenaEvent.clock=0;for(const f of fighters)if(f!==p)f.attackCooldown=200;updatePhysicsAndAI();}for(let i=0;i<5;i++)updatePhysicsAndAI();autoChatEnabled=true;return {queued,text:document.getElementById('chatFeed').textContent};});
-        assert.equal(cast.queued,true);assert.match(cast.text,/!esfera/);
+        // A stray hit can still cancel the windup on slow CI machines (seen on Windows), so the tap gets up to three tries;
+        // what is checked is that the touch reaches the command history, not that the first windup survives.
+        let cast;
+        for(let attempt=0;attempt<3;attempt++){
+            if(attempt)await page.evaluate(()=>{const p=fighters.find(f=>f.isStreamer);p.energy=100;p.aiSpecialCooldown=0;p.castingSkill=null;
+                p.x=ISOMETRIC_ARENA.centerX;p.y=ISOMETRIC_ARENA.centerY-p.radius*.85;p.vx=p.vy=p.vz=p.z=p.fallDrop=0;});
+            await page.locator('#arenaMobilePower').tap();
+            cast=await page.evaluate(()=>{const p=fighters.find(f=>f.isStreamer),queued=!!p.castingSkill;for(let i=0;i<400&&p.castingSkill;i++){slowMoFactor=1;arenaEvent.clock=0;for(const f of fighters)if(f!==p){f.attackCooldown=200;f.aiSpecialCooldown=200;}updatePhysicsAndAI();}for(let i=0;i<5;i++)updatePhysicsAndAI();
+                return {queued,text:document.getElementById('chatFeed').textContent,hp:p.hp,damage:p.damageTaken,fall:p.fallDrop,out:p.eliminated};});
+            if(cast.queued&&/!esfera/.test(cast.text))break;
+        }
+        await page.evaluate(()=>{autoChatEnabled=true;});
+        assert.equal(cast.queued,true);assert.match(cast.text,/!esfera/,JSON.stringify({hp:cast.hp,damage:cast.damage,fall:cast.fall,out:cast.out}));
         await page.locator('#arenaMobileJump').tap();await page.locator('#arenaMobileAttack').tap();
     });
     await check('all three game modes start from the same engine',async()=>{
