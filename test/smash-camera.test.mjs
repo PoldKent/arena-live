@@ -9,7 +9,7 @@ const constant=name=>{const m=html.match(new RegExp(`const ${name}=Object\\.free
 const engine=(state={},phone=true)=>{
   const e=vm.createContext({document:{documentElement:{classList:{contains:c=>phone&&c==='arena-mobile-offline'}}},WORLD_W:960,WORLD_H:540,STAGE_LEFT:125,STAGE_RIGHT:835,gameState:'COMBAT',activeMode:'smash',arenaScreenShake:25,screenShake:0,...state});
   vm.runInContext(constant('ARENA_DUEL')+constant('ARENA_SMASH_CAMERA')+'const ARENA_CAMERA16_REST={x:WORLD_W*.5,y:WORLD_H*.54,zoom:1,live:false},camera16x9={...ARENA_CAMERA16_REST};globalThis.cam=camera16x9;'
-    +['arenaDuelCameraActive','frameArenaDuelCamera','arenaSmashCameraActive','arenaSmashCamera16Moves','frameArenaSmashCamera','updateArenaCamera16x9'].map(source).join('\n'),e);
+    +['arenaDuelCameraActive','frameArenaDuelCamera','arenaSmashCameraActive','frameArenaSmashCamera','updateArenaCamera16x9'].map(source).join('\n'),e);
   return e;
 };
 const ground=540*.79;
@@ -46,11 +46,11 @@ test('v0.93 the duel camera is unchanged and the wide view returns to rest after
   const iso=run(engine({activeMode:'iso'}),[fighter(300),fighter(700)]);
   assert.equal(iso.live,false,'the big arena keeps its fixed wide view');
 });
-test('v0.94 Hacer stream on the PC keeps the 16:9 Smash view fixed (Pablo chose it)',()=>{
-  const c=run(engine({},false),[fighter(420),fighter(470),fighter(-100,200)]);
-  assert.deepEqual({x:c.x,y:c.y,zoom:c.zoom,live:c.live},{x:480,y:540*.54,zoom:1,live:false});
+test('v0.95 Hacer stream on the PC keeps 16:9 and follows the Smash camera (Pablo, 22:25Z)',()=>{
+  const c=run(engine({},false),[fighter(400),fighter(760),fighter(-150,200)]);
+  assert.equal(c.live,true);assert.ok(c.zoom<1,'pulls back on the PC stream too');
   const duel=run(engine({activeMode:'1v1'},false),[fighter(430),fighter(520)]);
-  assert.ok(Math.abs(duel.zoom-3.52)<.01,'the duel camera still moves on the PC');
+  assert.ok(Math.abs(duel.zoom-3.52)<.01,'the duel camera stays as it was');
 });
 test('v0.93 the vertical Smash camera keeps everyone above the phone buttons',()=>{
   const e=engine(),c={x:480,y:300,zoom:1},all=[fighter(200),fighter(760),fighter(480,120)];

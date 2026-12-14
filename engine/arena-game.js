@@ -5512,7 +5512,6 @@
         // comes closer when they fight close together and pulls back when one flies off the stage.
         const ARENA_SMASH_CAMERA=Object.freeze({zoom16:[.7,1.45,1],zoom9:[.64,1.18,.8],side:70,top:90,below:30,left:-230,right:1190,bottom:600});
         function arenaSmashCameraActive(){return gameState==='COMBAT'&&activeMode==='smash';}
-        function arenaSmashCamera16Moves(){return typeof document!=='undefined'&&!!document.documentElement?.classList.contains('arena-mobile-offline');}
         function frameArenaSmashCamera(c,alive,w,h,range){
             const S=ARENA_SMASH_CAMERA,floor=WORLD_H*.79;let l=1e9,r=-1e9,t=1e9,b=floor+S.below;
             for(const f of alive){const y=f.y-(f.z||0)+(f.fallDrop||0),rad=f.radius||17.5;
@@ -5528,8 +5527,8 @@
         function updateArenaCamera16x9(alive){
             const R=ARENA_CAMERA16_REST,c=camera16x9;
             if(arenaDuelCameraActive()&&alive.length){c.live=true;return frameArenaDuelCamera(c,alive,960,540,ARENA_DUEL.zoom,ARENA_DUEL.floor,.17);}
-            // Pablo chose to keep the 16:9 stream capture fixed in Smash: only Jugar ahora (the phone file) moves it.
-            if(arenaSmashCameraActive()&&alive.length&&arenaSmashCamera16Moves()){c.live=true;return frameArenaSmashCamera(c,alive,typeof arenaMobileView16W==='number'?arenaMobileView16W:960,540,ARENA_SMASH_CAMERA.zoom16);} // v0.93 Consola: the phone's own width
+            // v0.95 · Pablo: the 16:9 stream capture keeps its format but follows the Smash camera too.
+            if(arenaSmashCameraActive()&&alive.length){c.live=true;return frameArenaSmashCamera(c,alive,typeof arenaMobileView16W==='number'?arenaMobileView16W:960,540,ARENA_SMASH_CAMERA.zoom16);} // v0.93 Consola: the phone's own width
             if(!c.live)return;
             for(const k of ['x','y','zoom'])c[k]+=(R[k]-c[k])*.12;
             if(Math.abs(c.x-R.x)+Math.abs(c.y-R.y)<1&&Math.abs(c.zoom-1)<.002)Object.assign(c,R);
@@ -8191,7 +8190,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.94';
+        const ARENA_RELEASE_VERSION = '0.95';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10438,7 +10437,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.94.0',
+            version: '0.95.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
