@@ -4,7 +4,7 @@ import {readFile,mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-import {buildMobile,unpackMobile} from '../tools/build-mobile.mjs';
+import {buildMobile,unpackMobile,compactScript} from '../tools/build-mobile.mjs';
 import {readEngineSource} from './read-engine-source.mjs';
 
 const root=new URL('../',import.meta.url);
@@ -64,7 +64,7 @@ test('offline mobile remains complete, self-contained, under 850 KB and sourced 
         const fingerprint=createHash('sha1').update('blob '+Buffer.byteLength(source)+'\0').update(source).digest('hex');
         assert.equal(manifest.sourceBlobs[path],fingerprint,'Stale official mobile source: '+path);
         if(path.startsWith('engine/')&&!path.includes('arena-game.js'))
-            assert.ok(offline.includes(source.replace(/<\/script/gi,'<\\/script')),'Missing original engine: '+path);
+            assert.ok(offline.includes(compactScript(source.replace(/<\/script/gi,'<\\/script'))),'Missing original engine: '+path);
     }
     assert.match(offline,/arenaMobileControlShelf/);
     assert.match(offline,/arenaMobileTestsShortcut/);

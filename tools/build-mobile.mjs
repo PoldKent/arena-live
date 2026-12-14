@@ -5,73 +5,135 @@ import {dirname,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 
 
-/* Native JavaScript LZ dictionary codec. It keeps the complete engine, menus,
- * classes and assets intact while shipping a compact offline HTML. No network,
- * external scripts, lossy minification, or separate combat implementation. */
+/* v0.86 · Lossless DEFLATE codec (RFC 1951), written here in plain JavaScript.
+ * The encoder runs only while building and gives the same bytes on every
+ * machine and Node version; the decoder below travels inside the offline HTML
+ * and needs only atob and TextDecoder. It keeps the complete engine, menus,
+ * classes and assets intact: no network, external scripts or separate combat
+ * implementation. It replaced the older LZ dictionary codec, which produced a
+ * file about 30 % larger. */
 export function packMobile(input){
-    const dict=Object.create(null),created=Object.create(null),chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-    let word='',size=3,width=2,grow=2,value=0,position=0;
-    const output=[];
-    const bit=n=>{value=(value<<1)|n;if(position===5){output.push(chars[value]);position=0;value=0;}else position++};
-    const bits=(n,count)=>{for(let i=0;i<count;i++){bit(n&1);n>>>=1;}};
-    const advance=()=>{if(--grow===0){grow=2**width;width++;}};
-    const emit=token=>{
-        if(created[token]){
-            const code=token.charCodeAt(0);
-            if(code<256){bits(0,width);bits(code,8);}else{bits(1,width);bits(code,16);}
-            advance();delete created[token];
-        }else bits(dict[token],width);
-        advance();
-    };
-    for(let i=0;i<input.length;i++){
-        const char=input.charAt(i);
-        if(dict[char]===undefined){dict[char]=size++;created[char]=true;}
-        const combined=word+char;
-        if(dict[combined]!==undefined)word=combined;
-        else{emit(word);dict[combined]=size++;word=char;}
+    const data=new TextEncoder().encode(input),chain=4096,nice=258;    const n=data.length,WIN=32768,MASK=WIN-1,HB=15,HSIZE=1<<HB;
+    const head=new Int32Array(HSIZE).fill(-1),prev=new Int32Array(WIN);
+    const hash=i=>((data[i]<<10)^(data[i+1]<<5)^data[i+2])&(HSIZE-1);
+    const insert=i=>{if(i+2<n){const h=hash(i);prev[i&MASK]=head[h];head[h]=i;}};
+    const find=i=>{let best=0,dist=0;if(i+2>=n)return [0,0];
+        let p=head[hash(i)],c=chain;const max=Math.min(258,n-i);
+        while(p>=0&&i-p<=WIN&&c-->0){
+            if(data[p+best]===data[i+best]){let l=0;while(l<max&&data[p+l]===data[i+l])l++;
+                if(l>best){best=l;dist=i-p;if(l>=nice||l===max)break;}}
+            const q=prev[p&MASK];if(q>=p)break;p=q;}
+        return best>=3?[best,dist]:[0,0];};
+    // Tokens: lit (0-255) or length (3-258) with distance.
+    const tl=[],td=[];
+    let i=0;
+    while(i<n){
+        let [l,d]=find(i);
+        if(l>=3&&l<nice&&i+1<n){insert(i);const [l2,d2]=find(i+1);
+            if(l2>l){tl.push(data[i]);td.push(0);i++;l=l2;d=d2;for(let k=0;k<l;k++)insert(i+k);tl.push(l);td.push(d);i+=l;continue;}
+            for(let k=1;k<l;k++)insert(i+k);tl.push(l);td.push(d);i+=l;continue;}
+        if(l>=3){for(let k=0;k<l;k++)insert(i+k);tl.push(l);td.push(d);i+=l;}
+        else{insert(i);tl.push(data[i]);td.push(0);i++;}
     }
-    if(word)emit(word);
-    bits(2,width);
-    while(true){value<<=1;if(position===5){output.push(chars[value]);break;}position++;}
-    const data=output.join('');
-    return data+'='.repeat((4-data.length%4)%4);
+    const LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],
+        LE=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],
+        DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],
+        DE=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13],
+        ORDER=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+    const lenCode=new Uint16Array(259),distCode=new Uint8Array(32769);
+    for(let c=0;c<29;c++)for(let v=LB[c];v<(c<28?LB[c+1]:259);v++)lenCode[v]=c;
+    lenCode[258]=28;
+    for(let c=0;c<30;c++)for(let v=DB[c];v<(c<29?DB[c+1]:32769);v++)distCode[v]=c;
+    // Length-limited Huffman lengths, deterministic: ties broken by symbol.
+    const lengths=(freq,limit)=>{
+        let f=freq.slice();
+        for(;;){const nodes=[];for(let s=0;s<f.length;s++)if(f[s])nodes.push({w:f[s],s,id:s});
+            const out=new Uint8Array(f.length);
+            if(nodes.length===0)return out;
+            if(nodes.length===1){out[nodes[0].s]=1;return out;}
+            let id=f.length;const q=nodes.slice();
+            const cmp=(a,b)=>a.w-b.w||a.id-b.id;
+            q.sort(cmp);
+            while(q.length>1){const a=q.shift(),b=q.shift(),node={w:a.w+b.w,id:id++,kids:[a,b]};
+                let lo=0,hi=q.length;while(lo<hi){const m=(lo+hi)>>1;if(cmp(q[m],node)<0)lo=m+1;else hi=m;}q.splice(lo,0,node);}
+            let max=0;const walk=(nd,d)=>{if(nd.kids){walk(nd.kids[0],d+1);walk(nd.kids[1],d+1);}else{out[nd.s]=d;if(d>max)max=d;}};
+            walk(q[0],0);
+            if(max<=limit)return out;
+            f=f.map(v=>v?(v>>1)|1:0);
+        }};
+    const codes=len=>{const count=new Uint16Array(16),next=new Uint16Array(16),c=new Uint16Array(len.length);
+        for(const l of len)count[l]++;count[0]=0;let code=0;
+        for(let b=1;b<16;b++){code=(code+count[b-1])<<1;next[b]=code;}
+        for(let s=0;s<len.length;s++){const l=len[s];if(l){let v=next[l]++,r=0;for(let k=0;k<l;k++){r=(r<<1)|(v&1);v>>=1;}c[s]=r;}}
+        return c;};
+    const out=[];let acc=0,cnt=0;
+    const put=(v,b)=>{acc|=v<<cnt;cnt+=b;while(cnt>=8){out.push(acc&255);acc>>>=8;cnt-=8;}};
+    const BLOCK=1<<15;
+    for(let start=0;start<tl.length||start===0;start+=BLOCK){
+        const end=Math.min(tl.length,start+BLOCK),last=end>=tl.length;
+        const lf=new Array(286).fill(0),df=new Array(30).fill(0);
+        for(let t=start;t<end;t++){if(td[t]){lf[257+lenCode[tl[t]]]++;df[distCode[td[t]]]++;}else lf[tl[t]]++;}
+        lf[256]=1;if(!df.some(Boolean))df[0]=1;
+        const ll=lengths(lf,15),dl=lengths(df,15),lc=codes(ll),dc=codes(dl);
+        let hl=286;while(hl>257&&!ll[hl-1])hl--;let hd=30;while(hd>1&&!dl[hd-1])hd--;
+        const all=[...ll.subarray(0,hl),...dl.subarray(0,hd)],rle=[];
+        for(let k=0;k<all.length;){const v=all[k];let r=1;while(k+r<all.length&&all[k+r]===v)r++;
+            if(v===0&&r>=3){const m=Math.min(r,138);rle.push(m>=11?[18,m-11]:[17,m-3]);k+=m;}
+            else if(v!==0&&r>=4){rle.push([v]);let m=Math.min(r-1,6);rle.push([16,m-3]);k+=1+m;}
+            else{rle.push([v]);k++;}}
+        const cf=new Array(19).fill(0);for(const [s] of rle)cf[s]++;
+        const cl=lengths(cf,7),cc=codes(cl);
+        let hc=19;while(hc>4&&!cl[ORDER[hc-1]])hc--;
+        put(last?1:0,1);put(2,2);put(hl-257,5);put(hd-1,5);put(hc-4,4);
+        for(let k=0;k<hc;k++)put(cl[ORDER[k]],3);
+        for(const [s,x] of rle){put(cc[s],cl[s]);if(s===16)put(x,2);else if(s===17)put(x,3);else if(s===18)put(x,7);}
+        for(let t=start;t<end;t++){
+            if(td[t]){const L=tl[t],c=lenCode[L];put(lc[257+c],ll[257+c]);if(LE[c])put(L-LB[c],LE[c]);
+                const D=td[t],e=distCode[D];put(dc[e],dl[e]);if(DE[e])put(D-DB[e],DE[e]);}
+            else put(lc[tl[t]],ll[tl[t]]);}
+        put(lc[256],ll[256]);
+        if(last)break;
+    }
+    if(cnt)out.push(acc&255);
+    return Buffer.from(Uint8Array.from(out)).toString('base64');
 }
 export function unpackMobile(input){
-    const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-    const dictionary=[0,1,2],result=[];
-    let grow=4,size=4,width=3,word='',data={value:chars.indexOf(input.charAt(0)),position:32,index:1};
-    const read=count=>{
-        let value=0,power=1;
-        for(let i=0;i<count;i++){
-            const active=data.value&data.position;
-            data.position>>=1;
-            if(data.position===0){data.position=32;data.value=chars.indexOf(input.charAt(data.index++));}
-            if(active)value+=power;
-            power*=2;
-        }
-        return value;
-    };
-    const first=read(2);
-    let character;
-    if(first===0)character=String.fromCharCode(read(8));
-    else if(first===1)character=String.fromCharCode(read(16));
-    else return '';
-    dictionary[3]=character;word=character;result.push(character);
-    for(;;){
-        if(data.index>input.length)throw Error('Truncated mobile payload');
-        let code=read(width);
-        if(code===0){dictionary[size++]=String.fromCharCode(read(8));code=size-1;grow--;}
-        else if(code===1){dictionary[size++]=String.fromCharCode(read(16));code=size-1;grow--;}
-        else if(code===2)return result.join('');
-        if(grow===0){grow=2**width;width++;}
-        let entry;
-        if(dictionary[code])entry=dictionary[code];
-        else if(code===size)entry=word+word.charAt(0);
-        else throw Error('Invalid mobile payload');
-        result.push(entry);dictionary[size++]=word+entry.charAt(0);
-        grow--;word=entry;
-        if(grow===0){grow=2**width;width++;}
+    const src=Uint8Array.from(atob(input),c=>c.charCodeAt(0));
+    let pos=0,bit=0,cnt=0,out=new Uint8Array(src.length*4),len=0;
+    const need=n=>{while(cnt<n){bit|=src[pos++]<<cnt;cnt+=8;}const v=bit&((1<<n)-1);bit>>>=n;cnt-=n;return v;};
+    const grow=n=>{if(len+n>out.length){const o=new Uint8Array(Math.max(out.length*2,len+n));o.set(out);out=o;}};
+    const table=(lengths,n)=>{const count=new Uint16Array(16),offs=new Uint16Array(16),sym=new Uint16Array(n);
+        for(let i=0;i<n;i++)count[lengths[i]]++;count[0]=0;
+        for(let i=1;i<16;i++)offs[i]=offs[i-1]+count[i-1];
+        for(let i=0;i<n;i++)if(lengths[i])sym[offs[lengths[i]]++]=i;return [count,sym];};
+    const decode=([count,sym])=>{let code=0,first=0,index=0;
+        for(let l=1;l<16;l++){code|=need(1);const c=count[l];if(code-c<first)return sym[index+(code-first)];index+=c;first+=c;first<<=1;code<<=1;}
+        throw Error('Bad code');};
+    const LB=[3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258],
+        LE=[0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0],
+        DB=[1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577],
+        DE=[0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13],
+        ORDER=[16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+    let fixed;
+    for(let last=0;!last;){
+        last=need(1);const type=need(2);
+        if(type===0){bit=0;cnt=0;const n=src[pos]|src[pos+1]<<8;pos+=4;grow(n);out.set(src.subarray(pos,pos+n),len);pos+=n;len+=n;continue;}
+        let lit,dist;
+        if(type===1){if(!fixed){const l=new Uint8Array(288);l.fill(8,0,144);l.fill(9,144,256);l.fill(7,256,280);l.fill(8,280);fixed=[table(l,288),table(new Uint8Array(30).fill(5),30)];}[lit,dist]=fixed;}
+        else if(type===2){const nl=need(5)+257,nd=need(5)+1,nc=need(4)+4,cl=new Uint8Array(19);
+            for(let i=0;i<nc;i++)cl[ORDER[i]]=need(3);
+            const ct=table(cl,19),l=new Uint8Array(nl+nd);
+            for(let i=0;i<nl+nd;){const s=decode(ct);
+                if(s<16)l[i++]=s;else{const [v,r]=s===16?[l[i-1],3+need(2)]:s===17?[0,3+need(3)]:[0,11+need(7)];l.fill(v,i,i+r);i+=r;}}
+            lit=table(l.subarray(0,nl),nl);dist=table(l.subarray(nl),nd);}
+        else throw Error('Bad block');
+        for(;;){const s=decode(lit);
+            if(s<256){grow(1);out[len++]=s;}
+            else if(s===256)break;
+            else{const i=s-257,n=LB[i]+need(LE[i]),d=decode(dist),back=DB[d]+need(DE[d]);grow(n);
+                for(let k=0;k<n;k++,len++)out[len]=out[len-back];}}
     }
+    return new TextDecoder().decode(out.subarray(0,len));
 }
 export function wrapMobileHtml(unpacked,version){
     const packed=packMobile(unpacked);
@@ -84,13 +146,15 @@ export function wrapMobileHtml(unpacked,version){
     return html;
 }
 
-// Lexer-aware removal of whole-line // comments from the bundled game and
-// mobile adapters. Strings, template literals and regex literals are skipped,
-// so only comment text leaves the offline copy; code and tokens stay identical.
-export function stripLineComments(src){
+// Lexer-aware removal of whole-line // comments from the bundled scripts and,
+// with indent, of the spaces that start each code line. Strings, template
+// literals, block comments and regex literals are skipped, so only comment
+// text and indentation leave the offline copy; code and tokens stay identical.
+export const compactScript=src=>stripLineComments(src,{indent:true});
+export function stripLineComments(src,{indent=false}={}){
     const n=src.length,drop=[],regexPrev=/[(,=:[!&|?{};+\-*%<>~^]$/,
         keyword=/(?:^|[^\w$])(?:return|typeof|case|do|else|in|of|new|delete|void|throw|yield|await)$/;
-    let i=0,lineStart=0,tail='';
+    let i=0,lineStart=0,tail='',atStart=true;
     const quoted=(j,q)=>{j++;while(j<n&&src[j]!==q){if(src[j]==='\\')j++;j++;}return j+1;};
     const block=j=>{const e=src.indexOf('*/',j+2);return e<0?n:e+2;};
     function template(j){j++;while(j<n){const d=src[j];if(d==='\\'){j+=2;continue;}if(d==='`')return j+1;if(d==='$'&&src[j+1]==='{'){j=expression(j+2);continue;}j++;}return n;}
@@ -101,13 +165,15 @@ export function stripLineComments(src){
         if(d==='{')depth++;else if(d==='}'){if(depth===0)return j+1;depth--;}j++;}return n;}
     while(i<n){
         const c=src[i];
-        if(c==='\n'){lineStart=++i;continue;}
+        if(c==='\n'){if(indent&&atStart&&i>lineStart)drop.push([lineStart,i]);lineStart=++i;atStart=true;continue;}
         if(c===' '||c==='\t'||c==='\r'){i++;continue;}
+        const first=atStart;atStart=false;
         if(c==='/'&&src[i+1]==='/'){
             const end=src.indexOf('\n',i);
-            if(/^[ \t]*$/.test(src.slice(lineStart,i)))drop.push([lineStart,end<0?n:end+1]);
+            if(first)drop.push([lineStart,end<0?n:end+1]);
             i=end<0?n:end;continue;
         }
+        if(indent&&first&&i>lineStart)drop.push([lineStart,i]);
         if(c==='/'&&src[i+1]==='*'){i=block(i);continue;}
         if(c==="'"||c==='"'){i=quoted(i,c);tail='a';continue;}
         if(c==='`'){i=template(i);tail='a';continue;}
@@ -195,6 +261,9 @@ export async function buildMobile(output) {
     html=replaceOnce(html,'</head>',`<meta name="arena-portable-version" content="${version}">\n<style id="arena-mobile-profile">\n${files.get('portable/mobile.css').replace(/\/\*[\s\S]*?\*\//g,'')}\n</style>\n</head>`);
     html=replaceOnce(html,'</body>',`<script id="arena-mobile-build">const ARENA_PORTABLE_BUILD=Object.freeze(${JSON.stringify(build)});</script>\n<script id="arena-mobile-runtime">\n${inline(stripLineComments(files.get('portable/mobile-runtime.js')))}\n</script>\n<script id="arena-mobile-touch">\n${inline(stripLineComments(files.get('portable/mobile-touch.js')))}\n</script>\n</body>`);
     if(/<(?:script|link)\b[^>]+(?:src|href)\s*=/i.test(html))throw Error('Mobile export still has an external runtime asset');
+    // v0.86 · Every inline script loses whole-line comments and indentation
+    // only after all the exact-text adaptations above have been applied.
+    html=html.replace(/(<script\b[^>]*>)([\s\S]*?)(<\/script>)/g,(_,start,code,end)=>start+compactScript(code)+end);
     const target=resolve(output||resolve(root,'dist',`Arena-Live-v${version}-movil.html`));
     // Preserve the full HTML for regression tests and debugging, but publish
     // only the small, immediately executable, self-unpacking offline file.

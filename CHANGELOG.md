@@ -1,3 +1,13 @@
+## v0.86.0 — El archivo del celular pesa un tercio menos sin cambiar el juego (2026-12-14)
+
+El archivo del celular había llegado a 843.714 de 850.000 bytes y cada mejora nueva corría el riesgo de pasar el tope. Pablo vio las mediciones y eligió los tres recortes.
+
+- **Qué ocupaba:** casi todo es código; no hay imágenes ni audio guardados. El juego es la parte más grande, las traducciones a los ocho idiomas son unos 105.000 bytes y el sonido con la canción unos 21.000.
+- **Compresor nuevo:** el HTML del celular se comprime con DEFLATE en lugar del LZ de antes. El compresor y el descompresor están escritos en JavaScript dentro del proyecto, sin paquetes nuevos ni red, y dan los mismos bytes en cualquier equipo. El archivo se abre algo más rápido.
+- **Comentarios y sangrías:** todos los scripts del celular pierden los comentarios de línea completa y los espacios al inicio de cada línea. Los textos, las plantillas y el resto del código quedan iguales, símbolo por símbolo.
+- **La PC no cambia:** la cabina para hacer stream sigue cargando los archivos originales.
+- **Costo:** ninguno. El archivo del celular pasa de 843.774 a 566.209 bytes con el mismo tope de 850.000.
+
 ## v0.85.0 — Combos de 8 golpes en todos los modos y golpe cargado con escudo (2026-12-14)
 
 Pablo dijo que los combos de 8 eran imposibles porque los rivales rebotaban y saltaban mucho, que las interrupciones eran muy sensibles y que el golpe cargado necesitaba un poco de escudo para completarse. Vio las mediciones y una vista previa y eligió la propuesta completa.

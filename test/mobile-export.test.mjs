@@ -4,7 +4,7 @@ import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Script} from 'node:vm';
-import {buildMobile,packMobile,unpackMobile} from '../tools/build-mobile.mjs';
+import {buildMobile,packMobile,unpackMobile,compactScript} from '../tools/build-mobile.mjs';
 
 test('current release is under 850 KB, fully offline and decompresses losslessly',async()=>{
     const dir=await mkdtemp(join(tmpdir(),'arena-mobile-release-'));
@@ -47,7 +47,7 @@ test('current release is under 850 KB, fully offline and decompresses losslessly
         for(const name of ['core','render','audio','settings','balance-evidence']){
             const path='engine/arena-'+name+'.js';
             const source=(await readFile(new URL('../'+path,import.meta.url),'utf8')).replace(/\r\n?/g,'\n');
-            assert.ok(html.includes(source.replace(/<\/script/gi,'<\\/script')),path+' was not modified');
+            assert.ok(html.includes(compactScript(source.replace(/<\/script/gi,'<\\/script'))),path+' was not modified');
         }
         const [manifest]=[html.match(/<script id="arena-mobile-build">const ARENA_PORTABLE_BUILD=Object\.freeze\((\{[^;]+\})\);<\/script>/)?.[1]];
         assert.ok(manifest,'embedded source manifest');
