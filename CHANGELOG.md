@@ -1,3 +1,13 @@
+## v0.92.0 — Modo horizontal para jugar de lado y con mando (2026-12-14)
+
+Pablo pidió «el modo horizontal en el celular para los gamers». Vio dos propuestas, Consola y Mando, y eligió «Las dos».
+
+- **Consola:** con el celular de lado en Modo Jugador, la barra de arriba desaparece y quedan solo ⏸ y ⛶ pequeños en una esquina. La arena ocupa todo el alto de la pantalla: en un celular de 844×390 pasa de 593×332 a 675×380, un 30 % más grande. El joystick y los botones se ven un poco transparentes para no tapar la pelea. En celulares 16:9 sin franjas a los lados, ⏸ y ⛶ van en fila junto al panel ARENA.
+- **Pantalla completa sola en Android:** al pulsar Iniciar partida con el celular de lado, el juego entra en pantalla completa y fija la pantalla en horizontal. Safari en iPhone no lo permite a las páginas web; ahí se usa el mismo diseño sin pantalla completa.
+- **Mando:** funciona con un mando Xbox, PlayStation o genérico por Bluetooth o cable. Stick izquierdo o cruceta mueven y apuntan, A/✕ salta (dos veces para el doble), X/□ golpea y al mantenerlo carga, B/○, LB o LT defienden, Y/△, RB o RT lanzan el especial y Start pausa o continúa. Al conectarlo aparece un aviso con los botones. Mientras se usa el mando, el joystick y los botones táctiles se ocultan; al tocar la pantalla vuelven.
+- **Sin cambios:** en vertical y en Modo espectador todo queda como antes.
+- **Idiomas y peso:** el aviso del mando está en los ocho idiomas. El archivo del celular pesa 580.921 de 850.000 bytes. Los cambios están en `portable/mobile-runtime.js` y `portable/mobile-touch.js`.
+
 ## v0.91.0 — Colgarse del borde como en Smash y un dibujo para cada golpe (2026-12-14)
 
 Pablo pidió salvarse colgándose del borde como en Smash, dibujos aéreos y un dibujo para cada golpe en cada dirección, y quitar el arco blanco que marcaba los golpes. Eligió «Sí, así».

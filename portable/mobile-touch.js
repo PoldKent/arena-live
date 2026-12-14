@@ -898,11 +898,71 @@ function installArenaMobileTouch(){
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
     window.addEventListener('blur',stop);
 }
+// v0.92 · Mando: an Xbox, PlayStation or other controller (Bluetooth or cable) plays like the touch pad.
+// Stick or cross moves and aims, A/✕ jumps, X/□ hits (hold to charge), B/○ or L defends, Y/△ or R is the special,
+// Start pauses. While the controller is in use the touch buttons hide; touching the screen brings them back.
+const ARENA_MOBILE_PAD_BUTTONS=Object.freeze({jump:[0],attack:[2],guard:[1,4,6],power:[3,5,7],start:[9],up:[12],down:[13],left:[14],right:[15]});
+const arenaMobileGamepad={frame:0,held:{},moving:false,used:false,announced:false};
+function arenaMobileGamepadList(){try{return [...(navigator.getGamepads?.()||[])].filter(Boolean);}catch(_){return [];}}
+function arenaMobileGamepadUse(on){
+    arenaMobileGamepad.used=on;document.documentElement.classList.toggle('arena-mobile-gamepad',on);
+    if(on&&!arenaMobileGamepad.announced){arenaMobileGamepad.announced=true;
+        arenaPortableReport?.(arenaMobileText('🎮 Mando listo: A/✕ salta · X/□ golpe · B/○ defensa · Y/△ especial · Start pausa'));}
+}
+function arenaMobileGamepadRelease(){
+    const held=arenaMobileGamepad.held;
+    if(held.attack&&typeof arenaProtaAttackRelease==='function')arenaProtaAttackRelease(arenaMobileCurrentAim());
+    if(held.guard)triggerProtagonistDefense(false);
+    arenaMobileGamepad.held={};
+    if(arenaMobileGamepad.moving){arenaMobileGamepad.moving=false;arenaMobileClearDirections();window.ArenaMobileJoystickAim='forward';}
+}
+function arenaMobileGamepadPoll(){
+    arenaMobileGamepad.frame=0;
+    const pads=arenaMobileGamepadList();
+    if(!pads.length){arenaMobileGamepadRelease();arenaMobileGamepadUse(false);return;}
+    const down=name=>pads.some(pad=>ARENA_MOBILE_PAD_BUTTONS[name].some(i=>{const b=pad.buttons[i];return !!b&&(b.pressed||b.value>.5);}));
+    const now=Object.fromEntries(Object.keys(ARENA_MOBILE_PAD_BUTTONS).map(name=>[name,down(name)]));
+    let nx=(now.right?1:0)-(now.left?1:0),ny=(now.down?1:0)-(now.up?1:0);
+    for(const pad of pads){const x=pad.axes[0]||0,y=pad.axes[1]||0;if(Math.hypot(x,y)>Math.hypot(nx,ny)*.99&&Math.hypot(x,y)>.25){nx=x;ny=y;}}
+    const held=arenaMobileGamepad.held,pressed=name=>now[name]&&!held[name];
+    if(Object.values(now).some(Boolean)||Math.hypot(nx,ny)>.5){if(!arenaMobileGamepad.used)arenaMobileGamepadUse(true);}
+    if(pressed('start')){
+        const sheet=document.getElementById('arenaGamePause');
+        if(sheet&&!sheet.hidden)arenaGameShowPause(false);else if(arenaMobileCanControl())document.getElementById('arenaMobilePause')?.click();
+    }
+    if(!arenaMobileCanControl()){arenaMobileGamepadRelease();arenaMobileGamepad.held={...now,attack:false,guard:false};
+        arenaMobileGamepad.frame=requestAnimationFrame(arenaMobileGamepadPoll);return;}
+    const len=Math.hypot(nx,ny);
+    if(len>.32){
+        const dead=.32;arenaMobileGamepad.moving=true;
+        window.ArenaMobileJoystickAim=len<.44?'forward':arenaAimFromVector(nx,ny);
+        keys.a=nx<-dead;keys.d=nx>dead;keys.s=ny>dead;keys.w=activeMode==='iso'&&ny<-dead;
+    }else if(arenaMobileGamepad.moving){arenaMobileGamepad.moving=false;arenaMobileClearDirections();window.ArenaMobileJoystickAim='forward';}
+    const charge=typeof arenaProtaAttackPress==='function';
+    if(pressed('jump'))arenaMobileJumpTap();
+    if(pressed('attack'))charge?arenaProtaAttackPress(arenaMobileCurrentAim()):arenaMobileMelee(arenaMobileCurrentAim());
+    else if(held.attack&&!now.attack&&charge)arenaProtaAttackRelease(arenaMobileCurrentAim());
+    if(pressed('guard'))triggerProtagonistDefense(true);else if(held.guard&&!now.guard)triggerProtagonistDefense(false);
+    if(pressed('power'))triggerProtagonistSpecialAttack(arenaMobileCurrentAim());
+    arenaMobileGamepad.held=now;
+    arenaMobileGamepad.frame=requestAnimationFrame(arenaMobileGamepadPoll);
+}
+function arenaMobileInstallGamepad(){
+    if(typeof navigator.getGamepads!=='function')return;
+    const start=()=>{if(!arenaMobileGamepad.frame)arenaMobileGamepad.frame=requestAnimationFrame(arenaMobileGamepadPoll);};
+    window.addEventListener('gamepadconnected',start);
+    window.addEventListener('gamepaddisconnected',()=>{if(!arenaMobileGamepadList().length){arenaMobileGamepadRelease();arenaMobileGamepadUse(false);}});
+    document.addEventListener('pointerdown',event=>{if(arenaMobileGamepad.used&&event.pointerType==='touch')arenaMobileGamepadUse(false);},true);
+    document.addEventListener('arena-touch-disable',arenaMobileGamepadRelease);
+    if(arenaMobileGamepadList().length)start();
+}
+window.addEventListener('load',arenaMobileInstallGamepad,{once:true});
 window.addEventListener('load',installArenaMobileTouch,{once:true});
 window.ArenaMobileTouch=Object.freeze({
     openTests:arenaMobileShowTestDrawer,selectTest:arenaMobileSelectTestPanel,editButtons:arenaMobileEditButtons,setButtonSize:arenaMobileSetButtonSize,resetButtons:arenaMobileResetButtons,
     setTouchMode:arenaMobileSetTouchMode,getTouchMode(){return arenaPortableProfile.touchMode;},
     setVibration:arenaMobileSetVibration,getVibration(){return arenaMobileVibration;},
+    getGamepad(){return {used:arenaMobileGamepad.used,polling:!!arenaMobileGamepad.frame,pads:arenaMobileGamepadList().length};},
     getLayout(){return JSON.parse(JSON.stringify(arenaMobileLayout));},
     getLayouts(){return JSON.parse(JSON.stringify(arenaMobileLayouts));},switchLayout:arenaMobileSwitchLayout,copyLayout:arenaMobileCopyLayout,
     getState(){return {gestureActive:arenaMobileTouchState.pointerId!==null||arenaMobileActionState.pointerId!==null,tapCount:arenaMobileTouchState.tapCount,contacts:window.ArenaMobileContacts?.size||0,testOpen:arenaMobileTestState.open,testPanel:arenaMobileTestState.active};}
