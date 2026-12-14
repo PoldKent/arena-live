@@ -2728,9 +2728,15 @@
         }
         const arenaEvent={kind:null,timer:0,warn:0,clock:0,windX:0,windY:0,holes:[],scale:1};
         function arenaProta(){return fighters.find(f=>f.isStreamer&&!f.eliminated)||null;}
-        function arenaMoveLocked(f){return !!f&&(!!f.guarding||f.dizzyTimer>0||f.downTimer>0||f.dodgeTimer>0||f.dashTimer>0||f.counterStunTimer>0||f.chargeFrames>=ARENA_MOVES.chargeMin);}
+        // v0.85 · Combo of 8: hits 1-7 of a chain stagger the rival on the floor (it can't punch, jump,
+        // guard or walk for a moment), hit 8 is the finisher that launches. In every mode. A charged punch
+        // carries a small armor: while it glows and until it lands, the first 2 hits only scratch it.
+        const ARENA_COMBO=Object.freeze({hits:8,stun:18,push:1.6,follow:1.4,armorFrom:10,scaleFrom:4,scale:.8,armorHits:3,armorDamage:.6,clashPush:.5});
+        let arenaComboOn=true;
+        function arenaComboHits(){return arenaComboOn?ARENA_COMBO.hits:3;}
+        function arenaMoveLocked(f){return !!f&&(!!f.guarding||f.staggerTimer>0||f.dizzyTimer>0||f.downTimer>0||f.dodgeTimer>0||f.dashTimer>0||f.counterStunTimer>0||f.chargeFrames>=ARENA_MOVES.chargeMin);}
         function arenaMoveInvulnerable(f){return f.dodgeTimer>ARENA_MOVES.dodgeFrames-ARENA_MOVES.dodgeInvulnerable||f.dashTimer>ARENA_MOVES.dashFrames-ARENA_MOVES.dashInvulnerable;}
-        function arenaCanUseMove(f){return !!f&&!f.eliminated&&gameState==='COMBAT'&&!koSequenceActive&&!(f.fallDrop>0)&&!f.castingSkill&&!(f.dizzyTimer>0)&&!(f.downTimer>0)&&!(f.counterStunTimer>0);}
+        function arenaCanUseMove(f){return !!f&&!f.eliminated&&gameState==='COMBAT'&&!koSequenceActive&&!(f.fallDrop>0)&&!f.castingSkill&&!(f.staggerTimer>0)&&!(f.dizzyTimer>0)&&!(f.downTimer>0)&&!(f.counterStunTimer>0);}
         function arenaStartGuard(f,automatic=false){
             if(activeMode==='iso'||!arenaCanUseMove(f)||f.knockbackTimer>0||f.guarding||!f.onGround||f.dodgeTimer>0||f.chargeFrames>0)return false;
             if((f.guardMeter??100)<8)return false;
@@ -2784,7 +2790,7 @@
         function arenaProtaAttackPress(aim){
             const f=arenaProta();if(!f||isGamePaused||isSettingsOpen||gameState!=='COMBAT'||!streamerManualControl)return false;
             const hit=performMeleeAttack(f,aim);
-            arenaProtaChargeHeld=true;f.chargeFrames=.01;f.chargeAim=aim;return hit;
+            arenaProtaChargeHeld=true;f.chargeFrames=.01;f.chargeAim=aim;f.armorHits=0;return hit;
         }
         function arenaProtaAttackRelease(aim){
             arenaProtaChargeHeld=false;const f=arenaProta();if(!f)return false;
@@ -2796,6 +2802,7 @@
             const power=Math.max(0,Math.min(1,(f.chargeFrames-ARENA_MOVES.chargeMin)/(ARENA_MOVES.chargeMax-ARENA_MOVES.chargeMin)));
             f.chargeFrames=0;f.attackCooldown=0;
             const damage=1+(ARENA_MOVES.chargeDamage-1)*(.6+.4*power),launch=1+(ARENA_MOVES.chargeLaunch-1)*(.6+.4*power);
+            f.armorUntil=arenaSimulationTick+4;
             performMeleeAttack(f,aim,{damage,launch,reach:1.25,charged:true,label:'💥 '+arenaMoveText('charged')});
             f.attackCooldown=Math.max(f.attackCooldown||0,ARENA_MOVES.chargeCooldown);
             addActiveEffect({type:'doubleJump',x:f.x+f.facing*f.radius*1.4,y:f.y,color:'#f5b83d',timer:14,maxTimer:14});
@@ -2849,6 +2856,7 @@
             if(f.counterStunTimer>0)f.counterStunTimer=Math.max(0,f.counterStunTimer-dt);
             if(f.guardFlash>0)f.guardFlash=Math.max(0,f.guardFlash-dt);
             if(f.dizzyTimer>0){f.dizzyTimer=Math.max(0,f.dizzyTimer-dt);f.vx*=Math.pow(.85,dt);}
+            if(f.staggerTimer>0){f.staggerTimer=Math.max(0,f.staggerTimer-dt);if(f.staggerTimer===0)f.comboTaken=0;}else if(f.comboTaken)f.comboTaken=0;
             if(f.downTimer>0){f.downTimer=Math.max(0,f.downTimer-dt);f.vx*=Math.pow(.8,dt);if(!arenaDuelActive())f.downTimer=0;}
             if(f.onGround)f.airDodgeUsed=false;
             const manual=f.isStreamer&&streamerManualControl;
@@ -2909,7 +2917,7 @@
                 if(f.hp<f.maxHp*.5&&f.dodgeCooldown<=0&&r>.996&&f.x>STAGE_LEFT+90&&f.x<STAGE_RIGHT-90)return arenaStartDodge(f,-Math.sign(dx)||-f.facing,0);
                 if(target.hp<target.maxHp*.45&&f.attackCooldown<=0&&arenaRandom()<.006){
                     f.facing=dx>=0?1:-1;f.chargeAim=arenaChooseMeleeAim(f,target,reach);
-                    f.aiCharge=ARENA_MOVES.chargeMin+arenaRandom()*30;f.chargeFrames=.01;return true;
+                    f.aiCharge=ARENA_MOVES.chargeMin+arenaRandom()*30;f.chargeFrames=.01;f.armorHits=0;return true;
                 }
             }
             return false;
@@ -3009,16 +3017,16 @@
             }
             targetCtx.globalAlpha=a;
         }
-        const ARENA_MOVE_WORDS=['guardBreak','counter','charged','chain','bowling','superReady','super','wind','holes','shrink','dodge'];
+        const ARENA_MOVE_WORDS=['guardBreak','counter','charged','chain','bowling','superReady','super','wind','holes','shrink','dodge','hits'];
         const ARENA_MOVE_COPY=Object.freeze({
-            es:['¡GUARDIA ROTA!','¡CONTRA!','¡REMATE CARGADO!','¡REMATE!','¡BOLOS!','SÚPER LISTO','¡SÚPER!','¡VIENTO!','¡DERRUMBE!','¡LA ARENA SE ACHICA!','¡ESQUIVA!'],
-            en:['GUARD BROKEN!','COUNTER!','CHARGED FINISHER!','FINISHER!','STRIKE!','SUPER READY','SUPER!','WIND!','CAVE-IN!','THE ARENA SHRINKS!','DODGE!'],
-            fr:['GARDE BRISÉE !','CONTRE !','COUP CHARGÉ !','COUP FINAL !','STRIKE !','SUPER PRÊT','SUPER !','VENT !','EFFONDREMENT !','L’ARÈNE RÉTRÉCIT !','ESQUIVE !'],
-            de:['DECKUNG GEBROCHEN!','KONTER!','AUFGELADENER SCHLAG!','FINISHER!','STRIKE!','SUPER BEREIT','SUPER!','WIND!','EINSTURZ!','DIE ARENA SCHRUMPFT!','AUSGEWICHEN!'],
-            zh:['防御被破！','反击！','蓄力终结！','终结技！','全中！','超必杀就绪','超必杀！','狂风！','塌陷！','竞技场缩小！','闪避！'],
-            ja:['ガードブレイク！','カウンター！','チャージ決め技！','決め技！','ストライク！','スーパー準備完了','スーパー！','強風！','崩落！','アリーナが縮む！','回避！'],
-            pt:['GUARDA QUEBRADA!','CONTRA-ATAQUE!','GOLPE CARREGADO!','GOLPE FINAL!','STRIKE!','SUPER PRONTO','SUPER!','VENTO!','DESMORONAMENTO!','A ARENA ENCOLHE!','ESQUIVA!'],
-            it:['GUARDIA ROTTA!','CONTRATTACCO!','COLPO CARICATO!','COLPO FINALE!','STRIKE!','SUPER PRONTO','SUPER!','VENTO!','CROLLO!','L’ARENA SI RESTRINGE!','SCHIVATA!']
+            es:['¡GUARDIA ROTA!','¡CONTRA!','¡REMATE CARGADO!','¡REMATE!','¡BOLOS!','SÚPER LISTO','¡SÚPER!','¡VIENTO!','¡DERRUMBE!','¡LA ARENA SE ACHICA!','¡ESQUIVA!','GOLPES'],
+            en:['GUARD BROKEN!','COUNTER!','CHARGED FINISHER!','FINISHER!','STRIKE!','SUPER READY','SUPER!','WIND!','CAVE-IN!','THE ARENA SHRINKS!','DODGE!','HITS'],
+            fr:['GARDE BRISÉE !','CONTRE !','COUP CHARGÉ !','COUP FINAL !','STRIKE !','SUPER PRÊT','SUPER !','VENT !','EFFONDREMENT !','L’ARÈNE RÉTRÉCIT !','ESQUIVE !','COUPS'],
+            de:['DECKUNG GEBROCHEN!','KONTER!','AUFGELADENER SCHLAG!','FINISHER!','STRIKE!','SUPER BEREIT','SUPER!','WIND!','EINSTURZ!','DIE ARENA SCHRUMPFT!','AUSGEWICHEN!','TREFFER'],
+            zh:['防御被破！','反击！','蓄力终结！','终结技！','全中！','超必杀就绪','超必杀！','狂风！','塌陷！','竞技场缩小！','闪避！','连击'],
+            ja:['ガードブレイク！','カウンター！','チャージ決め技！','決め技！','ストライク！','スーパー準備完了','スーパー！','強風！','崩落！','アリーナが縮む！','回避！','ヒット'],
+            pt:['GUARDA QUEBRADA!','CONTRA-ATAQUE!','GOLPE CARREGADO!','GOLPE FINAL!','STRIKE!','SUPER PRONTO','SUPER!','VENTO!','DESMORONAMENTO!','A ARENA ENCOLHE!','ESQUIVA!','GOLPES'],
+            it:['GUARDIA ROTTA!','CONTRATTACCO!','COLPO CARICATO!','COLPO FINALE!','STRIKE!','SUPER PRONTO','SUPER!','VENTO!','CROLLO!','L’ARENA SI RESTRINGE!','SCHIVATA!','COLPI']
         });
         function arenaMoveText(key){return (ARENA_MOVE_COPY[currentLanguage]||ARENA_MOVE_COPY.es)[ARENA_MOVE_WORDS.indexOf(key)]||key;}
 
@@ -3972,6 +3980,11 @@
             }
             return closest.filter(Boolean);
         }
+        // v0.85 · "2 golpes", "3 golpes"... over the rival while a combo builds up.
+        function arenaComboLabel(attacker,target,n){
+            if(n<2||fighters.length>24)return;
+            spawnFloatingText(target.x,target.y-54,n+' '+(typeof arenaMoveText==='function'?arenaMoveText('hits'):'golpes'),n>=6?'#f5b83d':'#fff4d6',12+Math.min(6,n));
+        }
         function performMeleeAttack(attacker,requestedAim='forward',opts=null){
             if(!attacker||attacker.eliminated||attacker.fallDrop>0||gameState!=='COMBAT'
                 ||koSequenceActive||attacker.attackCooldown>0||attacker.castingSkill||(typeof arenaMoveLocked==='function'&&arenaMoveLocked(attacker)))return false;
@@ -4001,11 +4014,12 @@
             const hits=target?[{target,aim}]:[];
             // v0.77 · Each hit of the chain has its own drawing; the server never reads it.
             const vertical=aim==='up'||aim==='upForward'?'hitUp':aim==='down'||aim==='downForward'?'hitDown':'';
-            if(activeMode==='iso'){attacker.isoSwing=((attacker.isoSwing||0)+1)%2;attacker.attackMove=attacker.isoSwing?'hit2':'attack';}
+            if(activeMode==='iso'&&!(typeof arenaComboOn!=='undefined'&&arenaComboOn)){attacker.isoSwing=((attacker.isoSwing||0)+1)%2;attacker.attackMove=attacker.isoSwing?'hit2':'attack';}
             else{
                 const step=opts?.charged?3:target&&attacker.chainTarget===target.id
                     &&arenaSimulationTick-(attacker.chainAt||-999)<=(typeof ARENA_MOVES!=="undefined"?ARENA_MOVES.chainWindow:42)?(attacker.chainCount||0)+1:1;
-                attacker.attackMove=vertical||(step>=3?'hit3':step===2?'hit2':'attack');
+                const last=typeof arenaComboHits==='function'?arenaComboHits():3;
+                attacker.attackMove=vertical||(step>=last?'hit3':step%2===0?'hit2':'attack');
             }
             const reach=baseReach;
             if(aim==='down'){
@@ -4033,7 +4047,7 @@
             for(const a of pendingMeleeAttacks){
                 if((a.due??now)>now){pendingMeleeAttacks[waiting++]=a;continue;}
                 if((a.due??0)>(a.pressed??0)){
-                    const f=a.attacker;if(f.eliminated||(f.lastHitTick!=null&&f.lastHitTick>a.pressed)||f.downTimer>0)continue;
+                    const f=a.attacker;if(f.eliminated||(f.lastHitTick!=null&&f.lastHitTick>a.pressed&&!(a.charged&&arenaComboOn))||f.downTimer>0)continue;
                     a.hits=a.hits.filter(h=>h.aim!=='forward'||(!h.target.eliminated&&Math.abs(h.target.x-f.x)<=(a.reach+Math.max(0,(h.target.radius||17.5)-17.5))*1.25
                         &&(Math.sign(h.target.x-f.x)===f.facing||Math.abs(h.target.x-f.x)<f.radius*.8)&&Math.abs(h.target.y-f.y)<58));
                     if(!a.hits.length)continue;
@@ -4058,7 +4072,10 @@
                     const push=Math.max(4,ARENA_GROUND_JUMP_IMPULSE*.68*arenaCombatRules.knockback);
                     const pushScale=typeof arenaPlayKnockbackScale==='function'?arenaPlayKnockbackScale:()=>1;
                     a.vx=direction*push*pushScale(a);b.vx=-direction*push*pushScale(b);
-                    if(activeMode==='iso'){
+                    if(arenaComboOn){
+                        // v0.85 · A clash only pushes both apart a little on the floor.
+                        a.vx*=ARENA_COMBO.clashPush;b.vx*=ARENA_COMBO.clashPush;
+                    }else if(activeMode==='iso'){
                         a.vz=Math.max(a.vz||0,3);b.vz=Math.max(b.vz||0,3);
                     }else{
                         a.vy=Math.min(a.vy,-4.5);b.vy=Math.min(b.vy,-4.5);
@@ -4087,11 +4104,13 @@
                     // v0.72 · Three hits in a row on the same rival end in a finisher (Smash and 1v1).
                     let damage=attack.damage,launch=attack.launch||1,label=attack.label;
                     const a0=attack.attacker,movesReady=typeof ARENA_MOVES!=='undefined';
-                    if(movesReady&&activeMode!=='iso'&&!attack.charged&&aim!=='groundBounce'){
+                    if(movesReady&&(activeMode!=='iso'||arenaComboOn)&&!attack.charged&&aim!=='groundBounce'){
                         const tick=arenaSimulationTick;
                         a0.chainCount=a0.chainTarget===target.id&&tick-(a0.chainAt||-999)<=ARENA_MOVES.chainWindow?(a0.chainCount||0)+1:1;
                         a0.chainTarget=target.id;a0.chainAt=tick;
-                        if(a0.chainCount>=3){
+                        if(arenaComboOn&&a0.chainCount>=ARENA_COMBO.scaleFrom&&a0.chainCount<ARENA_COMBO.hits)damage=Math.max(1,Math.round(damage*ARENA_COMBO.scale));
+                        if(arenaComboOn&&a0.chainCount>=2&&a0.chainCount<ARENA_COMBO.hits)arenaComboLabel(a0,target,a0.chainCount);
+                        if(a0.chainCount>=arenaComboHits()){
                             a0.chainCount=0;damage=Math.round(damage*ARENA_MOVES.chainFinisherDamage);launch*=ARENA_MOVES.chainFinisherLaunch;
                             label='🔥 '+arenaMoveText('chain');a0.attackCooldown=Math.max(a0.attackCooldown||0,ARENA_MOVES.chainFinisherCooldown);
                         }else if(activeMode==='1v1'&&!a0.isStreamer)a0.attackCooldown=Math.max(a0.attackCooldown||0,10+arenaRandom()*6);
@@ -4219,7 +4238,7 @@
             };
             const pair = coordinates => coordinates.map(n => n.toFixed(3)).join(',');
             const polygon = fraction => snapshot.rows.map((row,index) => pair(point(index,fraction))).join(' ');
-            const series = [['special','arena-radar-special','#22d3ee'],['basic','arena-radar-basic','#cbd5e1']];
+            const series = [['special','arena-radar-special','#22d3ee','COLPI'],['basic','arena-radar-basic','#cbd5e1']];
             const description = snapshot.rows.map(row => `${localizedClassName(row.key)}: ${arenaBalanceText('basic')} ${row.base} HP; ${arenaBalanceText('special')} ${row.special} HP`).join('. ');
             chart.innerHTML = `<div class="arena-balance-legend"><span><span class="arena-balance-swatch" aria-hidden="true"></span>${escapeHTML(arenaBalanceText('basic'))}</span><span><span class="arena-balance-swatch is-special" aria-hidden="true"></span>${escapeHTML(arenaBalanceText('special'))}</span></div>
                 <svg id="arenaBalanceRadar" class="arena-balance-radar" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-labelledby="arenaBalanceRadarTitle arenaBalanceRadarDescription" data-radar-max="${max}" data-radar-named-axes="${namedAxes}">
@@ -4409,7 +4428,7 @@
         function tryAutonomousFighterSpecial(fighter, target) {
             if (arenaRuntime.specialSource!=='both' || !arenaClassPowersAllowed() || !autoAttackEnabled || !fighter || fighter.isStreamer || !target || fighter.eliminated
                 || fighter.castingSkill || fighter.recoveryJumpUsed || fighter.edgeRecoveryPending
-                || fighter.knockbackTimer > 0 || fighter.aiSpecialCooldown > 0
+                || fighter.knockbackTimer > 0 || fighter.staggerTimer > 0 || fighter.aiSpecialCooldown > 0
                 || fighter.energy < AI_SPECIAL_RULES.minEnergy
                 // v0.72 · Not while guarding or dodging; in 1v1 bots save their energy for the super.
                 || (typeof ARENA_MOVES !== 'undefined' && (arenaMoveLocked(fighter) || (activeMode === '1v1' && fighter.energy < ARENA_MOVES.superEnergy)))) return false;
@@ -4654,6 +4673,15 @@
                 }
                 amount = guardResult.amount; guardChip = !!guardResult.noKnock;
             }
+            // v0.85 · Armor of a charged punch: the hit only scratches and doesn't stop it.
+            let armored = false;
+            if (movesReady && arenaComboOn && !special && attacker && (target.chargeFrames >= ARENA_COMBO.armorFrom || (target.armorUntil || 0) >= arenaSimulationTick)
+                && (target.armorHits || 0) < ARENA_COMBO.armorHits) {
+                target.armorHits = (target.armorHits || 0) + 1; armored = true;
+                amount = Math.max(1, Math.round(amount * ARENA_COMBO.armorDamage));
+                target.guardFlash = 6;
+                spawnFloatingText(target.x, target.y - 40, '🛡', '#f5b83d', 13);
+            }
             let absorbed = 0;
             if (target.shieldTimer > 0 && target.shieldHP > 0) {
                 absorbed = Math.min(target.shieldHP, amount);
@@ -4677,7 +4705,7 @@
             const effectiveDamage=Math.min(Math.max(0,target.hp),amount);
             target.hp=Math.max(0,target.hp-amount);
             target.damageTaken = damageBeforeHit + amount;
-            target.hurtTimer = 12;
+            if (!armored) target.hurtTimer = 12;
             // v0.80 · Which of the three hit reactions to draw: head back for hits from below, else they alternate.
             target.hurtPose = attackAim==='up'||attackAim==='upForward'?1:((target.hurtPose||0)+1)%3===1?2:0;
             if(attacker)attacker.damageDealt+=effectiveDamage;
@@ -4698,7 +4726,7 @@
                 ? ARENA_SPECIAL_LAUNCH_MULTIPLIER * (attacker?.activeSpecialFactor ?? 1) : 1);
             const playPushScale = typeof arenaPlayKnockbackScale === 'function' ? arenaPlayKnockbackScale(target) : 1;
             const launchBoost = movesReady ? arenaLaunchBoost : 1;
-            if(arenaCombatRules.knockback>0&&playPushScale>0&&!(movesReady&&arenaSkipKnockback)&&!guardChip){
+            if(arenaCombatRules.knockback>0&&playPushScale>0&&!(movesReady&&arenaSkipKnockback)&&!guardChip&&!armored){
                 const launchPower = Math.min((special ? 27 : 18) * (1 + lostRatio * 0.4) * Math.max(1, launchBoost),
                     baselineImpulse * damageFactor * accumulatedFactor * criticalFactor * (1 + tapBonus) * launchBoost)*arenaCombatRules.knockback*arenaRoundMod.knockback*playPushScale;
                 if (movesReady) { arenaStopGuard(target); target.chargeFrames = 0; target.aiCharge = 0; }
@@ -4706,7 +4734,25 @@
                 target.knockbackTimer = Math.max(Number(target.knockbackTimer) || 0, knockbackFrames);
                 if (!target.isStreamer || arenaPlayGameActive()) target.edgeRecoveryPending = true;
 
-                if(diagonal){
+                // v0.85 · Combo hits 1-7, in every mode: a short push on the floor and a stagger.
+                const comboStagger=movesReady&&arenaComboOn&&!special&&launchBoost<=1&&target.hp>0&&attacker
+                    &&(activeMode==='iso'?attackAim!=='groundBounce':attackAim==='forward')&&(target.comboTaken||0)<ARENA_COMBO.hits-1;
+                if(comboStagger){
+                    const push=ARENA_COMBO.push*arenaCombatRules.knockback*Math.max(.5,playPushScale);
+                    if(activeMode==='iso'){
+                        const angle=Math.atan2(target.y-attacker.y,target.x-attacker.x);
+                        target.vx=Math.cos(angle)*push;target.vy=Math.sin(angle)*push*.78;if((target.z||0)<=0)target.vz=0;
+                    }else{target.vx=dirX*push;if(target.onGround)target.vy=0;}
+                    // The attacker steps in with the hit, so the next punch still reaches.
+                    if(!attacker.isStreamer||!arenaMoveLocked(attacker)){
+                        if(activeMode==='iso'){const a2=Math.atan2(target.y-attacker.y,target.x-attacker.x);attacker.vx=Math.cos(a2)*ARENA_COMBO.follow;attacker.vy=Math.sin(a2)*ARENA_COMBO.follow*.78;}
+                        else if(attacker.onGround)attacker.vx=dirX*ARENA_COMBO.follow;
+                    }
+                    target.knockbackTimer=Math.min(target.knockbackTimer,8);target.edgeRecoveryPending=false;
+                    const stun=arenaDuelActive()?Math.max(ARENA_DUEL.stun,ARENA_COMBO.stun):ARENA_COMBO.stun;
+                    target.hurtTimer=stun;target.staggerTimer=stun;target.comboTaken=(target.comboTaken||0)+1;
+                    target.aiCharge=0;
+                }else if(diagonal){
                     // Diagonal hits: away from the attacker plus up (launcher) or down (spike).
                     // A spike on a grounded target becomes a short skid instead of nothing.
                     const up=attackAim==='upForward';
@@ -4727,7 +4773,7 @@
                         :attackAim==='groundBounce'?-launchPower*.25:(attackAim==='up'?-1:1)*launchPower*.88;
                     target.vz=(attackAim==='forward'?Math.min(9,4.5+launchPower*.12)
                         :attackAim==='groundBounce'?Math.min(12,launchPower*.8):3.5)*arenaCombatRules.knockback;
-                }else if((typeof arenaDuelActive==='function'&&arenaDuelActive())&&attackAim==='forward'&&!special&&!isCrit&&launchBoost<=1&&target.hp>0){
+                }else if(!arenaComboOn&&(typeof arenaDuelActive==='function'&&arenaDuelActive())&&attackAim==='forward'&&!special&&!isCrit&&launchBoost<=1&&target.hp>0){
                     // v0.80 · Duel: hits 1 and 2 of a chain push the rival a short way on the floor (stagger),
                     // so the chain connects; the finisher, charged hits, criticals and specials still launch.
                     target.vx=dirX*ARENA_DUEL.push*arenaCombatRules.knockback*playPushScale;
@@ -8011,7 +8057,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.84';
+        const ARENA_RELEASE_VERSION = '0.85';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10258,7 +10304,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.84.0',
+            version: '0.85.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

@@ -58,13 +58,14 @@ test('simultaneous mutual basics clash with no mutual damage and both recoil',()
       {attacker:b,hits:[{target:a,aim:'forward'}],damage:12,isCrit:false},
       {attacker:c,hits:[{target:a,aim:'forward'}],damage:12,isCrit:false}
     ],specialCastHits:new Map(),gameState:'COMBAT',koSequenceActive:false,arenaCombatRules:{knockback:1},
-      ARENA_GROUND_JUMP_IMPULSE:9.4,activeMode:'smash',canFighterAttack:(a,b)=>a!==b,
+      ARENA_GROUND_JUMP_IMPULSE:9.4,activeMode:'smash',canFighterAttack:(a,b)=>a!==b,arenaComboOn:true,ARENA_COMBO:{clashPush:.5},
       applyDamage:(target,amount,attacker)=>damage.push([attacker.id,target.id,amount]),
       spawnFloatingText:()=>{},playSound:()=>{}});
     vm.runInContext(sourceFunction('resolveMeleeAttacks'),ctx);
     ctx.resolveMeleeAttacks(); // Define then actually invoke the isolated combat function.
     assert.deepEqual(damage,[['c','a',12]]);
     assert.ok(a.vx<0&&b.vx>0);
+    assert.ok(!(a.vy<0)&&!(b.vy<0),'v0.85: a clash no longer lifts either fighter');
     assert.equal(ctx.pendingMeleeAttacks.length,0);
 });
 test('a special beats a basic thrown at its caster in the same tick',()=>{

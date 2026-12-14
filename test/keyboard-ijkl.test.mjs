@@ -24,7 +24,7 @@ test('v0.82 the keyboard hint and the Cómo pelear guide show IJKL', () => {
   assert.match(source, /<kbd[^>]*>L<\/kbd> <span id="specialAttackHintLabel">/);
   assert.match(source, /<kbd[^>]*>J<\/kbd> <span id="keyboardGuardLabel">defensa · mantén K: remate/);
   const help = runtime.slice(runtime.indexOf('const ARENA_GAME_HELP=['), runtime.indexOf('function arenaGameBuildHelp'));
-  for (const keys of ["'I o Espacio'", "'K'", "'W/S + K'", "'Mantén K y suelta'", "'Mantén J'", "'J + A/D'", "'J justo antes del golpe'", "'L'", "'K K K'", "'L con energía llena'", "'J + dirección'"])
+  for (const keys of ["'I o Espacio'", "'K'", "'W/S + K'", "'Mantén K y suelta'", "'Mantén J'", "'J + A/D'", "'J justo antes del golpe'", "'L'", "'K ×8'", "'L con energía llena'", "'J + dirección'"])
     assert.ok(help.includes(keys), keys);
   assert.doesNotMatch(help, /'(E|R|Q)'|[' ](E|Q|R) [+y]|Mantén [EQ]|E E E/);
 });

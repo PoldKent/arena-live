@@ -1,3 +1,15 @@
+## v0.85.0 — Combos de 8 golpes en todos los modos y golpe cargado con escudo (2026-12-14)
+
+Pablo dijo que los combos de 8 eran imposibles porque los rivales rebotaban y saltaban mucho, que las interrupciones eran muy sensibles y que el golpe cargado necesitaba un poco de escudo para completarse. Vio las mediciones y una vista previa y eligió la propuesta completa.
+
+- **Qué pasaba:** la cadena real era de 3 golpes (los 8 eran dibujos del auto combo). Ninguna cadena pasaba de 3 en ningún modo. Lo que la cortaba: en el duelo, el choque de golpes que levantaba a los dos y el contraataque; en Smash, que cada golpe normal lanzaba al rival; en isométrico, rebotes y choques. Los saltos cortaban menos de 1 de cada 10 combos.
+- **Combo de 8 en todos los modos:** los golpes 1 a 7 de una cadena sobre el mismo rival lo empujan poco por el suelo y lo dejan aturdido 18 ticks (0,3 s): no puede golpear, saltar, defender, esquivar ni caminar, y no lanza especiales. El atacante avanza un paso con cada golpe. El octavo es el remate y lanza. Sobre el rival se ve «2 GOLPES», «3 GOLPES»... (no con más de 24 luchadores).
+- **Equilibrio:** los golpes 4 a 7 hacen el 80 % del daño y los críticos no lanzan a mitad del combo. Mismas reglas para bots y jugador. Un jugador de prueba que solo aprieta golpe gana 1 de cada 4 partidas en Jugar ahora (23 % con 4 luchadores, 27 % con 12).
+- **Choque más suave:** dos golpes al mismo tiempo ya no levantan a nadie; solo los separan un poco.
+- **Escudo del golpe cargado:** desde unos 0,17 s de carga, los primeros 3 golpes que recibes hacen el 60 % del daño y no cortan la carga; el cuarto sí. Al soltar, el remate tiene un instante de escudo. El cargado se completa 9 de cada 10 veces en el duelo y 6 o 7 de cada 10 en Smash e isométrico (antes 3 a 5 de cada 10).
+- **Guía «Cómo pelear»:** la cadena pasa a la sección general como combo de 8 y el remate cargado explica que aguanta 3 golpes, en los ocho idiomas.
+- **Costo:** el archivo del celular pasa a 843.714 de 850.000 bytes.
+
 ## v0.84.0 — Golpes sin sonido metálico y una canción nueva en C♯ menor (2026-12-14)
 
 Pablo dijo que todo sonaba a golpeteo metálico y que quería música más emocionante, en estilo 32 bits, con sus parámetros: C♯ menor, 4/4, 150 BPM, unos 117 compases, piano, coro, flauta, bajo, sintetizadores, marcha, palmas y batería. Escuchó dos estilos de golpe y eligió los sólidos (A) con la canción.

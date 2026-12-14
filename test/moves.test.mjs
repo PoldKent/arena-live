@@ -37,7 +37,7 @@ function engine(mode = 'smash') {
   });
   vm.runInContext([frozen('ISOMETRIC_ARENA'), frozen('ARENA_CLASS_RIVALRIES'), movesBlock,
     ...['getIsometricArenaPosition','getArenaClassDamageMultiplier','canFighterAttack','getFighterAttackDamageMultiplier',
-      'arenaAttackAim','applyDamage','performMeleeAttack','resolveMeleeAttacks'].map(source)].join('\n'), e);
+      'arenaAttackAim','applyDamage','arenaComboLabel','performMeleeAttack','resolveMeleeAttacks'].map(source)].join('\n'), e);
   e.texts = texts;
   e.run = code => vm.runInContext(code, e);
   return e;
@@ -102,20 +102,27 @@ test('the first frames of a dodge let hits pass through, and an air dodge works 
 
 test('hits launch farther the less life is left in Smash', () => {
   const e = engine();
+  // v0.85 · Combo hits 1-7 only stagger; the launch by damage applies to hits that launch.
+  e.run('arenaComboOn=false');
   const a = fighter(e, 400), fresh = fighter(e, 440), hurt = fighter(e, 440, {hp:30});
   e.applyDamage(fresh, 5, a, false, 'normal', 'forward');
   e.applyDamage(hurt, 5, a, false, 'normal', 'forward');
   assert.ok(hurt.vx > fresh.vx * 1.3, `${hurt.vx} vs ${fresh.vx}`);
 });
 
-test('the third hit in rhythm becomes a finisher and a charged hit launches harder', () => {
+test('v0.85 the eighth hit in rhythm becomes a finisher and a charged hit launches harder', () => {
   const e = engine('1v1');
   const a = fighter(e, 400), d = fighter(e, 430);
   const hit = () => { a.attackCooldown = 0; d.knockbackTimer = 0; d.x = 430; d.vx = 0;
     assert.equal(e.performMeleeAttack(a, 'forward'), true);
     // v0.80 · in the duel a hit lands after a 2-tick wind-up.
     e.resolveMeleeAttacks(); e.run('arenaSimulationTick+=2'); e.resolveMeleeAttacks(); e.run('arenaSimulationTick+=10'); };
-  hit(); const second = d.vx; hit(); hit();
+  hit(); const second = d.vx;
+  for (let i = 0; i < 6; i++) hit();
+  assert.ok(!e.texts.some(t => t.includes('REMATE')), 'no finisher before the eighth hit');
+  assert.ok(e.texts.some(t => t === '7 GOLPES'), 'the combo count shows over the rival');
+  assert.ok(d.staggerTimer > 0 && d.vy === 0, 'hits 1-7 stagger the rival on the floor');
+  hit();
   assert.ok(e.texts.some(t => t.includes('REMATE')));
   assert.ok(d.vx > second, 'finisher launches farther');
   const e2 = engine();
@@ -181,7 +188,7 @@ test('the Cómo pelear guide is translated into all eight languages',async()=>{
     const texts=['Cómo pelear','Con menos vida sales volando más lejos.','Defensa','Toca · defensa','Desliza y mantén · remate'];
     for(const [section,moves] of help){texts.push(section);for(const move of moves)texts.push(...move.filter(text=>/[a-záéíóúñ]{2}/i.test(text)));}
     for(const text of texts){
-        if(['K','L','W/S + K','J + A/D','K K K'].includes(text))continue;
+        if(['K','L','W/S + K','J + A/D','K ×8'].includes(text))continue;
         assert.ok(keys.has(text),'Missing translation: '+text);
         assert.ok(keys.get(text).every(value=>value.trim()),'Empty translation: '+text);
     }
@@ -196,7 +203,8 @@ test('v0.80 duel: a basic hit pauses the fight, staggers the rival a short step 
   assert.equal(e.run('arenaDuelSparks.length'), 1);
   assert.ok(d.vx > 0 && d.vx < 6, `short push, not a launch: ${d.vx}`);
   assert.equal(d.vy, 0, 'stays on the ground');
-  assert.equal(d.hurtTimer, 16);
+  // v0.85 · The combo stagger keeps the rival from answering until the next hit.
+  assert.equal(d.hurtTimer, 18); assert.equal(d.staggerTimer, 18);
   // Outside the duel the same hit keeps the old behaviour.
   const s = engine('smash'), a2 = fighter(s, 400), d2 = fighter(s, 430);
   s.applyDamage(d2, 10, a2, false, 'normal', 'forward');
@@ -223,4 +231,32 @@ test('v0.80 duel: a knocked-down fighter cannot be hit or act until it gets up',
   e.applyDamage(d, 10, a, false, 'normal', 'forward');
   assert.equal(d.hp, 100);
   assert.equal(e.arenaMoveLocked(d), true);
+});
+
+test('v0.85 combo of 8 in every mode: hits 1-7 stagger on the floor, a clash only pushes, the eighth launches', () => {
+  for (const mode of ['smash', 'iso']) {
+    const e = engine(mode);
+    const a = fighter(e, 400), d = fighter(e, 430);
+    const hit = () => { a.attackCooldown = 0; d.x = 430; d.vx = 0; d.vz = 0; d.knockbackTimer = 0;
+      assert.equal(e.performMeleeAttack(a, 'forward'), true); e.resolveMeleeAttacks(); e.run('arenaSimulationTick+=10'); };
+    for (let i = 0; i < 7; i++) {
+      hit();
+      assert.ok(d.staggerTimer > 0, `${mode} hit ${i + 1} staggers`);
+      assert.ok(d.vy >= 0 && !(d.vz > 0), `${mode} hit ${i + 1} stays on the floor`);
+      assert.equal(e.arenaCanUseMove(d), false, 'a staggered rival cannot answer');
+    }
+    hit();
+    assert.ok(d.vy < 0 || d.vz > 0 || Math.abs(d.vx) > 4, `${mode} the eighth hit launches`);
+  }
+});
+
+test('v0.85 a charged punch keeps going through 3 hits at reduced damage', () => {
+  const e = engine();
+  const a = fighter(e, 400), d = fighter(e, 430, {facing:-1});
+  d.chargeFrames = 20; d.armorHits = 0;
+  for (let i = 0; i < 3; i++) e.applyDamage(d, 10, a, false, 'normal', 'forward');
+  assert.equal(d.hp, 82, '3 hits at 60%');
+  assert.equal(d.chargeFrames, 20, 'the charge is not cut');
+  e.applyDamage(d, 10, a, false, 'normal', 'forward');
+  assert.equal(d.chargeFrames, 0, 'the fourth hit cuts it');
 });
