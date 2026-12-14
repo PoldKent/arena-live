@@ -53,3 +53,16 @@ test('v0.78 the rule is in Ajustes and in Jugar ahora, next to the visual settin
   'setCombatDisplayOption\\(b\\.dataset\\.gameDisplay','setArenaScreenShake\\(event\\.target\\.value\\)',"setArenaRuntimeOption\\('renderFps',b\\.dataset\\.gameFps\\)"])
   assert.match(runtime,new RegExp(hook),hook);
 });
+test('v0.79.1 every language of the combat rules copy has one text per word, so Ajustes never shows raw keys',()=>{
+ const block=name=>{const a=html.indexOf('const '+name);const b=html.indexOf('});',a)+1;return vm.runInNewContext('('+html.slice(html.indexOf('{',a),b)+')');};
+ const words=vm.runInNewContext(html.match(/const ARENA_COMBAT_RULE_WORDS=(\[[^\]]*\])/)[1]);
+ const copy=block('ARENA_COMBAT_RULE_COPY');
+ for(const key of ['modeHeal','modeHealFull','modeHealKeep','modeHealHelp'])assert.ok(words.includes(key),key);
+ for(const [lang,texts] of Object.entries(copy)){
+  assert.equal(texts.length,words.length,lang);
+  assert.ok(texts.every(t=>typeof t==='string'&&t.trim()),lang);
+ }
+ assert.equal(copy.es[words.indexOf('modeHeal')],'Al cambiar de modo');
+ const pause=block('ARENA_SETTINGS_STATE_COPY');
+ for(const [lang,texts] of Object.entries(pause))assert.equal(texts.length,2,lang);
+});

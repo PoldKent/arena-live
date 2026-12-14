@@ -1,3 +1,7 @@
+## v0.79.1 — Textos de la regla «Al cambiar de modo» en Ajustes (2026-12-14)
+
+En la web de PC, Ajustes → Reglas mostraba la regla nueva de la v0.78 con sus nombres internos («modeHeal», «modeHealFull») en vez de «Al cambiar de modo», «Vida llena» y «Conservar vida». Los textos estaban en otra lista. Ahora están en la de las reglas, en los 8 idiomas, y una prueba revisa que cada idioma tenga un texto por regla. La regla funciona igual.
+
 ## v0.79.0 — La Defensa pasa de la tecla F a la Q (2026-12-14)
 
 Pablo pidió mover la Defensa del teclado de la F a la Q.
