@@ -3246,7 +3246,7 @@
             // before restoring combat, independently of the old duel admission lock.
             gameState='LOBBY';
             arenaRoundRevision++;
-            arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;
+            arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;if(typeof arenaDuelHitstop!=='undefined'){arenaDuelHitstop=0;arenaDuelSparks.length=0;}
             koSequenceActive = false;
             slowMoFactor = 1;
             if (gameState === 'VICTORY') gameState = 'LOBBY';
@@ -3389,7 +3389,7 @@
                 coopCount:champion.coopCount||1
             } : null;
             arenaRoundRevision++;
-            arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;
+            arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;if(typeof arenaDuelHitstop!=='undefined'){arenaDuelHitstop=0;arenaDuelSparks.length=0;}
             currentWinner=pendingArenaResult=arenaRoundResult=arenaVictoryActor=null;
             gameState = 'LOBBY';
             koSequenceActive = false;
@@ -3444,7 +3444,7 @@
 
         function startCombatFromLobby() {
             arenaRoundRevision++;
-            arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;
+            arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;if(typeof arenaDuelHitstop!=='undefined'){arenaDuelHitstop=0;arenaDuelSparks.length=0;}
             pendingMeleeAttacks.length=0;specialCastHits.clear();
             if(typeof arenaResetEvents!=='undefined')arenaResetEvents(); // a new round never inherits wind, holes or a smaller floor
             trimArenaRosterToLimit();
@@ -3511,7 +3511,7 @@
         function rematchSamePlayers() {
             const roster=(fighters.length?fighters.map(ArenaCore.rosterEntry):lastMatchRoster).slice(0,getArenaPlayerLimit());
             arenaRoundRevision++;
-            arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;
+            arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;if(typeof arenaDuelHitstop!=='undefined'){arenaDuelHitstop=0;arenaDuelSparks.length=0;}
             gameState='LOBBY';koSequenceActive=false;slowMoFactor=1;
             currentWinner=pendingArenaResult=arenaRoundResult=arenaVictoryActor=null;
             fighters=[];totalParticipants=0;eliminationOrder=[];
