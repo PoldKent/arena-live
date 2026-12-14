@@ -7,12 +7,37 @@ const ARENA_MOBILE_LAYOUT_LEGACY_KEY='arenaLiveMobileButtonsV1';
 const arenaMobileLayoutDefaults=Object.freeze({touchJoystick:[15,50],arenaMobilePower:[60,74],arenaMobileJump:[75,22],arenaMobileAttack:[90,74],arenaMobileGuard:[45,22]});
 const arenaMobileRC2Defaults={touchJoystick:[14,50],arenaMobilePower:[58,70],arenaMobileJump:[74,30],arenaMobileAttack:[88,70],arenaMobileGuard:[-1,-1]};
 const arenaMobileLegacyDefaults={touchJoystick:[13,50],arenaMobilePower:[46,50],arenaMobileJump:[67,50],arenaMobileAttack:[89,50],arenaMobileGuard:[-1,-1]};
+// v0.89 · "Arco" layout in units of a 70 px button: [distance from the left (L) or right (R) edge, top].
+// ⚔ is the biggest button in the corner; ↑, 🛡 and ✦ sit around it in a half circle.
+// A layout uses these places until the player drags a control in "Acomodar"; then it keeps their percentages.
+const ARENA_MOBILE_PAD=Object.freeze({height:2.5,zone:.46,
+    scale:{arenaMobileAttack:1.3,arenaMobileJump:1,arenaMobilePower:.92,arenaMobileGuard:.9},
+    points:{touchJoystick:['L',72,100],arenaMobileAttack:['R',64,116],arenaMobilePower:['R',156,118],arenaMobileGuard:['R',122,46],arenaMobileJump:['R',38,36]}});
+// v0.89 · Short vibration on every touch control, where the browser allows it (Android; not iPhone Safari).
+const ARENA_MOBILE_VIBRATION_KEY='arenaLiveMobileVibrationV1';
+const ARENA_MOBILE_BUZZ=Object.freeze({attack:14,jump:9,double:[12,35,12],power:[16,28,22],guard:18,stick:7,special:16,swipe:12});
+let arenaMobileVibration=true;
+try{arenaMobileVibration=localStorage.getItem(ARENA_MOBILE_VIBRATION_KEY)!=='off';}catch(_){}
+function arenaMobileCanVibrate(){return typeof navigator.vibrate==='function';}
+function arenaMobileBuzz(kind){
+    if(!arenaMobileVibration||!arenaMobileCanVibrate())return false;
+    try{return navigator.vibrate(ARENA_MOBILE_BUZZ[kind]??10);}catch(_){return false;}
+}
+function arenaMobileSetVibration(on){
+    arenaMobileVibration=!!on;
+    try{localStorage.setItem(ARENA_MOBILE_VIBRATION_KEY,on?'on':'off');}catch(_){}
+    document.querySelectorAll('[data-mobile-vibration]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mobileVibration==='on')===arenaMobileVibration)));
+    if(on)arenaMobileBuzz('attack');
+}
+function arenaMobileIsOldDefault(points){
+    return Object.entries(arenaMobileLayoutDefaults).every(([id,d])=>{const p=points?.[id];return !p||d.every((n,i)=>Math.abs(n-p[i])<0.5);});
+}
 let arenaMobileLayout={size:70,points:Object.fromEntries(Object.entries(arenaMobileLayoutDefaults).map(([k,v])=>[k,[...v]]))};
 let arenaMobileEditing=false;
 const ARENA_MOBILE_MODE_LAYOUT_KEY='arenaLiveMobileModeLayoutsV1';
 let arenaMobileLayouts={player:arenaMobileLayout,director:null};
 function arenaMobileCloneLayout(source=arenaMobileLayout){
-    return {size:source.size,points:Object.fromEntries(Object.entries(source.points).map(([id,p])=>[id,[...p]]))};
+    return {size:source.size,custom:!!source.custom,points:Object.fromEntries(Object.entries(source.points).map(([id,p])=>[id,[...p]]))};
 }
 function arenaMobileModeKey(){return arenaPortableProfile.mode===ARENA_MOBILE_MODES.DIRECTOR?'director':'player';}
 function arenaMobileLoadModeLayout(){
@@ -28,7 +53,7 @@ function arenaMobileLoadModeLayout(){
                     ?[Math.max(7,Math.min(93,p[0])),Math.max(8,Math.min(95,p[1]))]
                     :[...arenaMobileLayoutDefaults[id]];
             }
-            arenaMobileLayouts[mode]={size:Math.max(56,Math.min(94,layout.size)),points};
+            arenaMobileLayouts[mode]={size:Math.max(56,Math.min(94,layout.size)),points,custom:layout.custom===true||(layout.custom!==false&&!arenaMobileIsOldDefault(points))};
         }
     }catch(_){}
     arenaMobileLayouts.director??=arenaMobileCloneLayout(arenaMobileLayouts.player);
@@ -53,6 +78,7 @@ try{
             (!!current&&arenaMobileRC2Defaults[id].every((n,i)=>Math.abs(n-p[i])<0.5));
         if(!isOldDefault)arenaMobileLayout.points[id]=[Math.max(7,Math.min(93,p[0])),Math.max(8,Math.min(95,p[1]))];
     }
+    arenaMobileLayout.custom=!arenaMobileIsOldDefault(arenaMobileLayout.points);
 }catch(_){}
 const ARENA_MOBILE_HOLD_MS=460;
 const ARENA_MOBILE_SWIPE_PX=34;
@@ -198,8 +224,8 @@ function arenaMobileJumpTap(x=0,y=0){
     if(now-st.lastTapAt<=ARENA_MOBILE_TAP_GAP&&Math.hypot(x-st.lastTapX,y-st.lastTapY)<65)st.tapCount++;
     else st.tapCount=1;
     st.lastTapAt=now;st.lastTapX=x;st.lastTapY=y;
-    if(st.tapCount===1){triggerManualJump();if(navigator.vibrate)navigator.vibrate(8);}
-    else {st.tapCount=0;arenaMobileSecondJump();if(navigator.vibrate)navigator.vibrate([12,35,12]);}
+    if(st.tapCount===1){triggerManualJump();arenaMobileBuzz('jump');}
+    else {st.tapCount=0;arenaMobileSecondJump();arenaMobileBuzz('double');}
 }
 function arenaMobileTouchPoint(view,x,y){
     const dot=view.querySelector('.arena-mobile-contact');
@@ -224,7 +250,7 @@ function arenaMobileTouchStart(event){
             a.hold=null;
             if(a.pointerId===event.pointerId&&(!a.moved||a.aim!=='forward')&&arenaMobileCanControl()){
                 a.special=true;
-                if(triggerProtagonistSpecialAttack(a.aim)&&navigator.vibrate)navigator.vibrate(16);
+                if(triggerProtagonistSpecialAttack(a.aim))arenaMobileBuzz('special');
             }
         },ARENA_MOBILE_HOLD_MS);
     }else{
@@ -247,7 +273,7 @@ function arenaMobileTouchMove(event){
             &&performance.now()-a.startedAt<=500&&arenaMobileCanControl()&&typeof arenaProtaAttackPress==='function'){
             const fighter=arenaMobileActor();
             if(fighter&&Math.abs(dx)>6)fighter.facing=dx>0?1:-1;
-            a.struck=true;arenaMobileClearHold();arenaProtaAttackPress('forward');arenaMobileTouchState.tapCount=0;
+            a.struck=true;arenaMobileClearHold();arenaProtaAttackPress('forward');arenaMobileBuzz('swipe');arenaMobileTouchState.tapCount=0;
         }
         return;
     }
@@ -273,7 +299,7 @@ function arenaMobileTouchEnd(event){
         if(struck){if(typeof arenaProtaAttackRelease==='function')arenaProtaAttackRelease('forward');return;}
         if(!arenaMobileCanControl()||special)return;
         if(elapsed>=ARENA_MOBILE_HOLD_MS&&(!moved||aim!=='forward')){
-            if(triggerProtagonistSpecialAttack(aim)&&navigator.vibrate)navigator.vibrate(16);
+            if(triggerProtagonistSpecialAttack(aim))arenaMobileBuzz('special');
         }else if(Math.hypot(dx,dy)>=ARENA_MOBILE_SWIPE_PX&&elapsed<=500){
             const fighter=arenaMobileActor();
             if(fighter){
@@ -293,7 +319,7 @@ function arenaMobileTouchEnd(event){
     arenaMobileReleaseTouchContact(event);st.pointerId=null;arenaMobileClearDirections();
     document.querySelectorAll('.arena-mobile-contact').forEach(n=>n.hidden=true);
     // v0.72 · A quick tap with the left thumb is Defensa: shield, then slide again at once to dodge.
-    if(tap&&arenaMobileCanControl()&&typeof arenaMobileDefenseTap==='function'){arenaMobileDefenseTap(480);if(navigator.vibrate)navigator.vibrate(10);}
+    if(tap&&arenaMobileCanControl()&&typeof arenaMobileDefenseTap==='function'){arenaMobileDefenseTap(480);arenaMobileBuzz('guard');}
 }
 function arenaMobileTouchCancel(event){
     if(arenaMobileActionState.pointerId===event.pointerId){event.stopImmediatePropagation();arenaMobileResetAction();return;}
@@ -476,7 +502,8 @@ function arenaMobileRefreshSkillIcon(){
     if(!button)return;
     const [icon,fallbackName]=arenaMobileSkillIcon();
     if(button.dataset.skillIcon!==icon){
-        button.textContent=icon;
+        const slot=button.querySelector('.arena-pad-icon');
+        if(slot)slot.textContent=icon;else button.textContent=icon;
         button.dataset.skillIcon=icon;
     }
     const actor=arenaMobileActor(),command=CLASS_COMMANDS[actor?.archetypeKey]?.powers?.[0];
@@ -498,6 +525,53 @@ function arenaMobileRefreshSkillIcon(){
     if(button.getAttribute('aria-disabled')!==String(!ready))button.setAttribute('aria-disabled',String(!ready));
 }
 
+// v0.89 · Each button shows what it will do right now: its picture and its name change with the
+// stick and the fighter (🛡 Defensa → 💨 Dash with a direction, 🌀 Esquiva in the air; ↑ Salto → ⇈ Doble
+// in the air; ⚔ Golpe → 💥 Remate on the 8th hit or while charging). A small arrow shows where it aims.
+const ARENA_MOBILE_AIM_ARROWS=Object.freeze({up:'↑',down:'↓',upForward:['↖','↗'],downForward:['↙','↘']});
+let arenaMobilePadContextKey='';
+function arenaMobilePadContext(){
+    const f=typeof arenaProta==='function'?arenaProta():null,iso=typeof activeMode!=='undefined'&&activeMode==='iso';
+    const aim=typeof arenaMobileCurrentAim==='function'?arenaMobileCurrentAim():'forward';
+    const arrow=a=>{const v=ARENA_MOBILE_AIM_ARROWS[a];return Array.isArray(v)?v[(f?.facing||1)>0?1:0]:v||'';};
+    const dir=typeof arenaProtaDirection==='function'?arenaProtaDirection():[0,0];
+    const out={arenaMobileGuard:['🛡','Defensa','',true],arenaMobileJump:['↑','Salto','',true],arenaMobileAttack:['⚔','Golpe',arrow(aim),true],
+        arenaMobilePower:[null,'Especial',typeof arenaSpecialAim==='function'?arrow(arenaSpecialAim(aim)):'',true]};
+    if(!f)return out;
+    const air=!iso&&!f.onGround,moves=typeof ARENA_MOVES!=='undefined'?ARENA_MOVES:null;
+    if(iso)out.arenaMobileGuard=['💨','Dash','',!(f.dashCooldown>0)];
+    else if(air)out.arenaMobileGuard=['🌀','Esquiva','',!f.airDodgeUsed];
+    else if(dir[0]&&!f.guarding)out.arenaMobileGuard=['💨','Dash','',!(f.dodgeCooldown>0)];
+    if(air)out.arenaMobileJump=['⇈','Doble','',(f.jumpsLeft||0)>0];
+    const tick=typeof arenaSimulationTick!=='undefined'?arenaSimulationTick:0;
+    const charging=moves&&f.chargeFrames>=moves.chargeMin;
+    const finisher=moves&&typeof arenaComboHits==='function'&&(f.chainCount||0)===arenaComboHits()-1&&tick-(f.chainAt??-999)<=moves.chainWindow;
+    if(charging)out.arenaMobileAttack=['💥','Cargando',arrow(f.chargeAim||aim),true];
+    else if(finisher)out.arenaMobileAttack=['💥','Remate',arrow(aim),true];
+    return out;
+}
+function arenaMobileRefreshPadContext(){
+    const ctx=arenaMobilePadContext(),key=JSON.stringify(ctx)+(typeof currentLanguage!=='undefined'?currentLanguage:'');
+    if(key===arenaMobilePadContextKey)return;
+    arenaMobilePadContextKey=key;
+    for(const [id,[icon,label,aim,ready]] of Object.entries(ctx)){
+        const node=document.getElementById(id);if(!node)continue;
+        const text=arenaMobileText(label),slot=node.querySelector('.arena-pad-icon'),mark=node.querySelector('.arena-pad-aim');
+        if(node.dataset.padLabel!==text)node.dataset.padLabel=text;
+        node.dataset.padAction=label;
+        if(icon&&slot&&slot.textContent!==icon)slot.textContent=icon;
+        if(mark&&mark.textContent!==aim)mark.textContent=aim;
+        node.classList.toggle('is-spent',!ready);
+        if(id!=='arenaMobilePower'){node.title=text;node.setAttribute('aria-label',text);}
+    }
+}
+function arenaMobilePadContextLoop(){
+    const run=()=>{
+        if(document.body?.classList.contains('touch-controls-active')&&!document.hidden)arenaMobileRefreshPadContext();
+        requestAnimationFrame(run);
+    };
+    requestAnimationFrame(run);
+}
 function arenaMobileApplyLayout(){
     arenaMobileRefreshSkillIcon();
     const shelf=document.getElementById('arenaMobileControlShelf');
@@ -521,38 +595,39 @@ function arenaMobileApplyLayout(){
     // Keep each full hit-target visible on narrow devices, after rotation and
     // when the user increases button size. Percentages remain stored in settings.
     const desiredSize=Math.max(56,Math.min(94,arenaMobileLayout.size));
-    const size=Math.min(desiredSize,Math.max(56,Math.floor(bounds.width*.24)));
-    // The Gameboy controls require two staggered rows, not a 94px dock
-    // with 70-94px circles. Match dock height to the chosen button size.
-    const controlHeight=Math.max(144,Math.ceil(size*2.07));
+    const size=Math.min(desiredSize,Math.max(56,Math.floor(Math.min(bounds.width,560)*.24)));
+    const pad=ARENA_MOBILE_PAD,k=size/70;
+    // v0.89 · ⚔ is the biggest button; the shelf is tall enough for the chosen pad.
+    const controlHeight=Math.max(144,Math.ceil(size*pad.height));
     const root=document.documentElement;
     root.style.setProperty('--arena-mobile-button-size',size+'px');
     root.style.setProperty('--arena-mobile-player-shelf-height',controlHeight+'px');
-    const radius=size/2+4;
+    root.style.setProperty('--arena-mobile-joy-size',Math.round(116*k)+'px');
+    root.style.setProperty('--arena-mobile-pad-zone',Math.round(pad.zone*100)+'%');
+    const ids=['touchJoystick','arenaMobilePower','arenaMobileJump','arenaMobileAttack','arenaMobileGuard'];
+    const sizes=Object.fromEntries(ids.map(id=>[id,id==='touchJoystick'?Math.round(116*k):Math.round(size*(pad.scale[id]||1))]));
+    const clampPoint=(id,x,y)=>{const r=sizes[id]/2+4;return [
+        Math.min(Math.max(r,x),Math.max(r,bounds.width-r)),
+        id==='touchJoystick'?y:Math.min(Math.max(r,y),Math.max(r,controlHeight-r))];};
+    const presetPoint=id=>{const [side,dx,top]=pad.points[id];return clampPoint(id,side==='R'?bounds.width-dx*k:dx*k,top*k);};
     const points={};
-    for(const [id,position] of Object.entries(arenaMobileLayout.points)){
-        if(!['touchJoystick','arenaMobilePower','arenaMobileJump','arenaMobileAttack','arenaMobileGuard'].includes(id))continue;
-        const x=Math.min(Math.max(radius,bounds.width*position[0]/100),Math.max(radius,bounds.width-radius));
-        const y=id==='touchJoystick'
-            ?controlHeight*position[1]/100 // Joystick may extend beyond the arena frame.
-            :Math.min(Math.max(radius,controlHeight*position[1]/100),Math.max(radius,controlHeight-radius));
-        points[id]=[x,y];
+    for(const id of ids){
+        const position=arenaMobileLayout.points[id];
+        points[id]=arenaMobileLayout.custom&&position
+            ?clampPoint(id,bounds.width*position[0]/100,controlHeight*position[1]/100)
+            :presetPoint(id);
     }
     const actions=['arenaMobilePower','arenaMobileJump','arenaMobileAttack','arenaMobileGuard'];
     const collides=()=>actions.some((id,i)=>actions.slice(i+1).some(other=>
-        points[id]&&points[other]&&Math.hypot(points[id][0]-points[other][0],points[id][1]-points[other][1])<size+7));
+        Math.hypot(points[id][0]-points[other][0],points[id][1]-points[other][1])<(sizes[id]+sizes[other])/2+7));
     if(collides()){
         // A saved custom layout may have intersecting hitboxes. Keep the user's
         // saved data, but show safe positions until it is moved again in Edit.
-        for(const id of actions){
-            const p=arenaMobileLayoutDefaults[id];
-            points[id]=[
-                Math.min(Math.max(radius,bounds.width*p[0]/100),Math.max(radius,bounds.width-radius)),
-                Math.min(Math.max(radius,controlHeight*p[1]/100),Math.max(radius,controlHeight-radius))
-            ];
-        }
+        for(const id of actions)points[id]=presetPoint(id);
         root.dataset.mobileAutoSeparated='true';
     }else delete root.dataset.mobileAutoSeparated;
+    window.ArenaMobileLayoutPx={points,sizes,width:bounds.width,height:controlHeight};
+    arenaMobilePadContextKey='';arenaMobileRefreshPadContext();
     for(const [id,[x,y]] of Object.entries(points)){
         const btn=document.getElementById(id);if(!btn)continue;
         if(id==='touchJoystick'){
@@ -561,6 +636,7 @@ function arenaMobileApplyLayout(){
         }else {
             btn.style.setProperty('--mobile-x',x+'px');
             btn.style.setProperty('--mobile-y',y+'px');
+            btn.style.setProperty('--mobile-size',sizes[id]+'px');
         }
         btn.setAttribute('data-mobile-positioned','true');
         btn.setAttribute('aria-description',arenaMobileEditing?'Desliza para colocar el botón':'Posición ajustable desde Ajustes');
@@ -572,6 +648,26 @@ function arenaMobileApplyLayout(){
     if(copy)copy.textContent=arenaMobileText('Copiar a '+(arenaMobileModeKey()==='player'?'Espectador':'Jugador')+'…');
     const text=document.getElementById('arenaMobileSizeValue');
     if(text)text.textContent=size===desiredSize?size+' px':size+' px (adaptado; preferencia '+desiredSize+' px)';
+}
+// v0.89 · The joystick follows the thumb: touching anywhere in the left part of the
+// control area puts the stick under it; letting go sends it back to its place.
+function arenaMobileInstallFloatingStick(){
+    const dock=document.getElementById('touchControlDock'),stick=document.getElementById('touchJoystick');
+    if(!dock||!stick||dock.dataset.floatingStick==='1')return;
+    dock.dataset.floatingStick='1';
+    const home=()=>{stick.classList.remove('is-floating');stick.style.removeProperty('--stick-float-x');stick.style.removeProperty('--stick-float-y');};
+    dock.addEventListener('pointerdown',event=>{
+        if(event.pointerType==='mouse'||arenaMobileEditing||arenaPortableProfile.touchMode!=='joystick'||!arenaMobileCanControl())return;
+        if(stick.contains(event.target)){if(event.isTrusted)arenaMobileBuzz('stick');return;}
+        event.preventDefault();event.stopPropagation();
+        const rect=dock.getBoundingClientRect();
+        stick.style.setProperty('--stick-float-x',Math.round(event.clientX-rect.left)+'px');
+        stick.style.setProperty('--stick-float-y',Math.round(event.clientY-rect.top)+'px');
+        stick.classList.add('is-floating');arenaMobileBuzz('stick');
+        stick.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:event.pointerId,pointerType:event.pointerType,isPrimary:event.isPrimary,clientX:event.clientX,clientY:event.clientY,button:0,buttons:1}));
+    },true);
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(type,home);
+    document.addEventListener('arena-touch-disable',home);
 }
 function arenaMobileEditButtons(on=true){
     if(on&&arenaPortableProfile.touchMode!=='joystick'&&arenaMobileModeKey()==='player')return;
@@ -592,7 +688,7 @@ function arenaMobileSetButtonSize(size){
     requestAnimationFrame(arenaPortableFitMobileStage);
 }
 function arenaMobileResetButtons(){
-    arenaMobileLayout={size:70,points:Object.fromEntries(Object.entries(arenaMobileLayoutDefaults).map(([k,v])=>[k,[...v]]))};
+    arenaMobileLayout={size:70,custom:false,points:Object.fromEntries(Object.entries(arenaMobileLayoutDefaults).map(([k,v])=>[k,[...v]]))};
     arenaMobileLayouts[arenaMobileModeKey()]=arenaMobileLayout;
     arenaMobileSaveLayout();arenaMobileApplyLayout();
     requestAnimationFrame(arenaPortableFitMobileStage);
@@ -680,7 +776,13 @@ function arenaMobileInstallControlDragging(){
             const view=btn.closest('#arenaMobileControlShelf');
             if(!view)return;
             const rect=view.getBoundingClientRect();
-            const radius=arenaMobileLayout.size/2+3;
+            if(!arenaMobileLayout.custom){
+                // First drag: freeze the preset where it is shown, then move only this control.
+                const shown=window.ArenaMobileLayoutPx;
+                if(shown)for(const [key,[px,py]] of Object.entries(shown.points))arenaMobileLayout.points[key]=[Math.round(px/rect.width*1000)/10,Math.round(py/rect.height*1000)/10];
+                arenaMobileLayout.custom=true;
+            }
+            const radius=(window.ArenaMobileLayoutPx?.sizes?.[id]||arenaMobileLayout.size)/2+3;
             const x=Math.max(radius,Math.min(rect.width-radius,event.clientX-rect.left));
             const y=Math.max(radius,Math.min(rect.height-radius,event.clientY-rect.top));
             arenaMobileLayout.points[id]=[Math.round(x/rect.width*1000)/10,Math.round(y/rect.height*1000)/10];
@@ -717,12 +819,15 @@ function arenaMobileInstallControlDragging(){
             lastTouchAt=performance.now();held.add(event.pointerId);
             event.preventDefault();event.stopImmediatePropagation();
             try{button.setPointerCapture(event.pointerId);}catch(_){}
+            button.classList.add('is-pressed');
+            if(id==='arenaMobileAttack')arenaMobileBuzz('attack');else if(id==='arenaMobilePower')arenaMobileBuzz('power');else if(id==='arenaMobileGuard')arenaMobileBuzz('guard');
             action();
         });
         const release=event=>{
             if(!held.has(event.pointerId))return;
             held.delete(event.pointerId);arenaMobileReleaseTouchContact(event);
             event.preventDefault();event.stopPropagation();
+            if(!held.size)button.classList.remove('is-pressed');
             if(!held.size)letGo?.();
         };
         button.addEventListener('pointerup',release);
@@ -735,8 +840,9 @@ function arenaMobileInstallControlDragging(){
             if(arenaMobileEditing||!arenaMobileCanControl())return;
             (click||action)();
         },true);
-        document.addEventListener('arena-touch-disable',()=>{if(held.size){held.clear();letGo?.();}});
+        document.addEventListener('arena-touch-disable',()=>{button.classList.remove('is-pressed');if(held.size){held.clear();letGo?.();}});
     }
+    arenaMobileInstallFloatingStick();
     const done=document.createElement('button');done.id='arenaMobileEditDone';done.type='button';
     done.textContent='✓';done.title='Guardar posiciones';done.setAttribute('aria-label','Guardar posiciones');done.hidden=true;
     done.onclick=()=>arenaMobileEditButtons(false);
@@ -765,7 +871,10 @@ function installArenaMobileTouch(){
     const labels={arenaMobileJump:'↑',arenaMobileAttack:'⚔',arenaMobilePower:'✦',arenaMobileGuard:'🛡',arenaMobileMoreBtn:'☰'};
     for(const [id,label]of Object.entries(labels)){
         const node=document.getElementById(id);if(!node)continue;
-        node.textContent=label;node.removeAttribute('data-workspace-copy');node.classList.add('arena-portable-round-control');
+        if(id==='arenaMobileMoreBtn')node.textContent=label;
+        else node.replaceChildren(Object.assign(document.createElement('span'),{className:'arena-pad-icon',textContent:label}),
+            Object.assign(document.createElement('span'),{className:'arena-pad-aim',ariaHidden:'true'}));
+        node.removeAttribute('data-workspace-copy');node.classList.add('arena-portable-round-control');
         node.title=arenaMobileText({arenaMobileJump:'Saltar',arenaMobileAttack:'Golpe básico',arenaMobilePower:'Poder especial',arenaMobileGuard:'Defensa',arenaMobileMoreBtn:'Abrir menú'}[id]);
         node.setAttribute('aria-label',node.title);
     }
@@ -775,6 +884,7 @@ function installArenaMobileTouch(){
     arenaMobileInstallStreamerSkills();
     arenaMobileInstallControlDragging();
     setInterval(arenaMobileRefreshSkillIcon,250);
+    arenaMobilePadContextLoop();
     // Controls are recreated or relabeled when switching modes or opening tools.
     // Translate visible labels and accessible names after the originating click.
     for(const eventName of ['click','change']){
@@ -792,6 +902,7 @@ window.addEventListener('load',installArenaMobileTouch,{once:true});
 window.ArenaMobileTouch=Object.freeze({
     openTests:arenaMobileShowTestDrawer,selectTest:arenaMobileSelectTestPanel,editButtons:arenaMobileEditButtons,setButtonSize:arenaMobileSetButtonSize,resetButtons:arenaMobileResetButtons,
     setTouchMode:arenaMobileSetTouchMode,getTouchMode(){return arenaPortableProfile.touchMode;},
+    setVibration:arenaMobileSetVibration,getVibration(){return arenaMobileVibration;},
     getLayout(){return JSON.parse(JSON.stringify(arenaMobileLayout));},
     getLayouts(){return JSON.parse(JSON.stringify(arenaMobileLayouts));},switchLayout:arenaMobileSwitchLayout,copyLayout:arenaMobileCopyLayout,
     getState(){return {gestureActive:arenaMobileTouchState.pointerId!==null||arenaMobileActionState.pointerId!==null,tapCount:arenaMobileTouchState.tapCount,contacts:window.ArenaMobileContacts?.size||0,testOpen:arenaMobileTestState.open,testPanel:arenaMobileTestState.active};}

@@ -356,16 +356,16 @@ try{
         });
         assert.ok(r.toolbar.bottom<=r.game.top+2,JSON.stringify(r));
         assert.ok(r.toolbar.top>=r.header.top&&r.toolbar.bottom<=r.header.bottom+2,JSON.stringify(r));
-        assert.ok(r.joy.right<r.power.left&&r.joy.right<r.jump.left&&r.joy.right<r.attack.left,JSON.stringify(r));
-        assert.ok(r.power.left<r.jump.left&&r.jump.left<r.attack.left,JSON.stringify(r));
-        assert.ok(r.jump.top<r.power.top&&r.jump.top<r.attack.top,JSON.stringify(r));
+        for(const b of [r.power,r.jump,r.attack,r.guard])assert.ok(r.joy.right<b.left,JSON.stringify(r));
+        // v0.88 · Arco: ⚔ is the biggest button, low in the right corner; ✦ sits left of it, and ↑ and 🛡
+        // sit above, in reach of the right thumb.
+        const width=b=>b.right-b.left,mid=b=>(b.left+b.right)/2;
+        for(const b of [r.power,r.jump,r.guard])assert.ok(width(r.attack)>width(b),JSON.stringify(r));
+        assert.ok(mid(r.power)<mid(r.attack)&&mid(r.guard)<mid(r.jump),JSON.stringify(r));
+        for(const b of [r.jump,r.guard])assert.ok(b.top<r.attack.top&&b.top<r.power.top,JSON.stringify(r));
         const separation=(a,b)=>Math.hypot((a.left+a.right-b.left-b.right)/2,(a.top+a.bottom-b.top-b.bottom)/2);
-        assert.ok(separation(r.power,r.jump)>=70,JSON.stringify(r));
-        assert.ok(separation(r.attack,r.jump)>=70,JSON.stringify(r));
-        assert.ok(separation(r.power,r.attack)>=70,JSON.stringify(r));
-        // v0.72 · 🛡 sits between the analog and the action cluster, clear of every button.
-        assert.ok(r.joy.right<r.guard.left&&r.guard.left<r.jump.left,JSON.stringify(r));
-        for(const other of [r.power,r.jump,r.attack])assert.ok(separation(r.guard,other)>=70,JSON.stringify(r));
+        const all=[r.power,r.jump,r.attack,r.guard];
+        for(const [i,a] of all.entries())for(const b of all.slice(i+1))assert.ok(separation(a,b)>=70,JSON.stringify(r));
         // Controls deliberately overlap the game and never reserve vertical height.
         assert.ok(r.rail.top<r.h&&r.rail.top>=0,JSON.stringify(r));
         assert.ok(r.rail.top>=r.game.top+r.game.height*.60,JSON.stringify(r));

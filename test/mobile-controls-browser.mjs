@@ -50,6 +50,35 @@ try{
   assert.deepEqual(r.icons,['🔥','🌀','🛡️','⚡','🌿']);assert.deepEqual(r.energy,{disabled:true,state:'energy'});
   assert.deepEqual(r.cooldown,{disabled:true,state:'cooldown',remaining:'5s'});assert.equal(r.audience,true);assert.equal(r.blocked,true);
  });
+ await check('Arco: ⚔ is the biggest button, every button names what it does now and vibrates unless turned off',async()=>{
+  const r=await page.evaluate(()=>{
+   const buzz=[];navigator.vibrate=v=>{buzz.push(v);return true;};
+   const px=window.ArenaMobileLayoutPx,box=id=>document.getElementById(id).getBoundingClientRect();
+   const biggest=['arenaMobileJump','arenaMobilePower','arenaMobileGuard'].every(id=>box(id).width<box('arenaMobileAttack').width);
+   const guardRight=box('arenaMobileGuard').left>box('touchJoystick').right;
+   const read=()=>{arenaMobilePadContextKey='';arenaMobileRefreshPadContext();
+    return ['arenaMobileJump','arenaMobileAttack','arenaMobileGuard'].map(id=>{const b=document.getElementById(id);return b.dataset.padAction+' '+b.querySelector('.arena-pad-icon').textContent+b.querySelector('.arena-pad-aim').textContent;});};
+   const f=arenaMobileActor(),mode=activeMode;activeMode='1v1';f.onGround=true;keys.a=keys.d=false;window.ArenaMobileJoystickAim='forward';
+   const still=read();keys.d=true;const moving=read();keys.d=false;
+   window.ArenaMobileJoystickAim='up';const aimed=read();window.ArenaMobileJoystickAim='forward';
+   f.onGround=false;f.jumpsLeft=1;f.airDodgeUsed=false;const air=read();f.onGround=true;
+   f.chainCount=arenaComboHits()-1;f.chainAt=arenaSimulationTick;const finisher=read();f.chainCount=0;
+   activeMode='iso';const iso=read();activeMode=mode;
+   const press=id=>{const b=document.getElementById(id),q=b.getBoundingClientRect();
+    for(const type of ['pointerdown','pointerup'])b.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:950,clientX:q.x+q.width/2,clientY:q.y+q.height/2,button:0}));};
+   press('arenaMobileGuard');const on=buzz.length;
+   ArenaMobileTouch.setVibration(false);buzz.length=0;press('arenaMobileGuard');const off=buzz.length;
+   const saved=localStorage.getItem('arenaLiveMobileVibrationV1');ArenaMobileTouch.setVibration(true);
+   return {biggest,guardRight,sized:!!px,still,moving,aimed,air,finisher,iso,on,off,saved};
+  });
+  assert.equal(r.biggest,true);assert.equal(r.guardRight,true);assert.equal(r.sized,true);
+  assert.deepEqual(r.still,['Salto ↑','Golpe ⚔','Defensa 🛡']);
+  assert.deepEqual(r.moving,['Salto ↑','Golpe ⚔','Dash 💨']);
+  assert.equal(r.aimed[1],'Golpe ⚔↑');
+  assert.deepEqual(r.air,['Doble ⇈','Golpe ⚔','Esquiva 🌀']);
+  assert.equal(r.finisher[1],'Remate 💥');assert.equal(r.iso[2],'Dash 💨');
+  assert.ok(r.on>=1);assert.equal(r.off,0);assert.equal(r.saved,'off');
+ });
  await check('player editing moves controls without sending movement, jumps or specials',async()=>{
   const r=await page.evaluate(()=>{
    ArenaMobileTouch.editButtons(true);const actor=arenaMobileActor(),before=JSON.stringify({x:actor.x,y:actor.y,jumps:actor.jumpsUsed,energy:actor.energy});

@@ -1,3 +1,13 @@
+## v0.89.0 — Controles táctiles en arco, que dicen lo que hacen y vibran al tocarlos (2026-12-14)
+
+Pablo pidió reacomodar el modo táctil para que sea más fácil e intuitivo, mejorar la distribución y el diseño de los botones y agregar vibración al tocarlos. Vio tres propuestas, eligió «Arco» y pidió que cada botón cambie su dibujo y su nombre cuando cambia lo que hace, por ejemplo Defensa a Dash con una dirección.
+
+- **Arco:** el botón ⚔ Golpe es el más grande y queda bajo el pulgar derecho; Especial, Defensa y Salto lo rodean en arco, con al menos 70 px entre botones para no tocar dos a la vez. En horizontal los botones van a la esquina derecha.
+- **Joystick flotante:** aparece donde apoyas el pulgar dentro de la mitad izquierda de la pantalla, y vuelve a su lugar al soltar.
+- **Cada botón dice lo que hace ahora:** Defensa 🛡 pasa a Dash 💨 con una dirección o en isométrico y a Esquiva 🌀 en el aire; Salto ↑ pasa a Doble ⇈ en el aire; Golpe ⚔ pasa a Cargando 💥 al mantenerlo y a Remate 💥 en el último golpe del combo. Una flecha pequeña muestra hacia dónde sale el golpe o el especial. Si la acción todavía no está lista, el botón se ve gris.
+- **Vibración al tocar:** cada botón y el joystick vibran con un toque corto distinto. Se puede apagar en Opciones → «Vibrar al tocar». Safari en iPhone no permite vibrar a las páginas web, y Opciones lo avisa.
+- **Costo:** el archivo del celular pesa 570.633 de 850.000 bytes. Los cambios están en `portable/mobile-touch.js`, `portable/mobile-runtime.js` y `portable/mobile.css`.
+
 ## v0.88.0 — Música que deja espacio a los golpes y un remate de combo grave (2026-12-14)
 
 Pablo pidió revisar cómo otros juegos mezclan la música con los golpes: una intro de 60 segundos como máximo que vuelva sola al inicio, música de pelea que no choque con los puñetazos, golpes que no suenen todos fuertes cuando pelean muchos y golpes perfectos en el 1 contra 1. Escuchó las propuestas, eligió la música de pelea A (sin batería), pidió que los combos no terminen en agudos como en FighterZ o 2XKO, y dijo «Publicar».
