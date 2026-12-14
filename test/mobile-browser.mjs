@@ -860,7 +860,10 @@ try{
         await page.setViewportSize({width:844,height:390});
         await page.evaluate(()=>{setMonitorFocus('16:9');ArenaPortable.start({count:12,join:true});renderBothScreensSimultaneously();});
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-        assert.deepEqual(await page.evaluate(()=>[canvas16.width,canvas16.height,canvas9.width,canvas9.height]),[1280,720,1,1]);
+        const landscape=await page.evaluate(()=>({size:[canvas16.width,canvas16.height,canvas9.width,canvas9.height],view16:arenaMobileView16W}));
+        // v0.93: sideways the fight fills the whole screen, so the 16:9 capture widens to the screen's shape (960 to 1300 world px).
+        assert.ok(landscape.view16>=960&&landscape.view16<=1300,JSON.stringify(landscape));
+        assert.deepEqual(landscape.size,[Math.round(720*landscape.view16/540),720,1,1]);
         assert.equal(await page.locator('#touchJoystick').count(),1);
         assert.equal(await page.locator('#arenaMobileMoreBtn').isVisible(),true);
         const bar=await page.locator('#arenaMobileFloating').boundingBox();assert.ok(bar.y+bar.height<=391);

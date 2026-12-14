@@ -6,6 +6,7 @@ Después de la v0.92 Pablo pidió que, en modo Jugar ahora con el celular de lad
 - **Hasta dónde se estira:** de 16:9 a 2,4:1. Un celular 16:9 queda igual que antes.
 - **Sin cambios:** en vertical, en Modo espectador y en la PC todo queda como antes; la cámara y el mundo del juego son los mismos.
 - **Peso:** el archivo del celular pesa 581.245 de 850.000 bytes. Los cambios están en `portable/mobile-runtime.js` y `tools/build-mobile.mjs`.
+- **Prueba del celular:** `test/mobile-browser.mjs` ahora espera que la captura 16:9 de lado tenga la forma de la pantalla (720 de alto y el ancho de la vista) en lugar de 1280×720 fijo.
 
 ## v0.92.0 — Modo horizontal para jugar de lado y con mando (2026-12-14)
 
