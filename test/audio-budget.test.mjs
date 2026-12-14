@@ -34,14 +34,28 @@ test('sound stays deterministic: no Math.random anywhere in the audio engine',()
 test('music follows the game state: lobby, combat, the 1 vs 1 final, and silence on the victory screen',()=>{const f=fixture();f.run("syncArenaMusic('LOBBY','iso')");assert.equal(f.run('arenaMusic.track'),'lobby');f.run("syncArenaMusic('COMBAT','smash')");assert.equal(f.run('arenaMusic.track'),'combat');f.run("syncArenaMusic('COMBAT','1v1')");assert.equal(f.run('arenaMusic.track'),'final');f.run("syncArenaMusic('VICTORY','1v1')");assert.equal(f.run('arenaMusic.track'),null);assert.equal(f.run('arenaMusic.timer'),null);});
 test('music plays on its own volume, below the effects, and stops scheduling at zero',()=>{const f=fixture();f.run("syncArenaMusic('COMBAT','iso')");assert.ok(Math.abs(f.run('arenaMusicGain.gain.value')-.21)<1e-9);const before=f.sources.length;f.tick();assert.ok(f.sources.length>before,'combat music schedules notes');assert.equal(f.run('arenaAudioVoices.size'),0,'music never takes effect voices');f.run('arenaRuntime.musicVolume=0;refreshArenaAudioVolume();audioCtx.currentTime=10');const silent=f.sources.length;f.tick();assert.equal(f.sources.length,silent);assert.equal(f.run('arenaMusicGain.gain.value'),0);});
 test('after a hidden tab the music skips missed notes instead of playing them all at once',()=>{const f=fixture();f.run("syncArenaMusic('LOBBY','iso')");f.tick();f.run('audioCtx.currentTime=600');const steps=f.run('arenaMusic.step');f.tick();assert.ok(f.run('arenaMusic.step')-steps<=8);assert.ok(f.run('arenaMusic.next')>600);});
-test('the song: C# minor, 150 BPM, 117 bars; lobby, combat and the final loop the right parts',()=>{const f=fixture();
-  assert.equal(f.run('ARENA_SONG_BARS.length'),117);
-  assert.equal(f.run("ARENA_SONG_BARS.filter(b=>b.chord==='i').length>20"),true);
-  assert.deepEqual(f.run("JSON.stringify([arenaSongBar(ARENA_MUSIC_TRACKS.combat,0),arenaSongBar(ARENA_MUSIC_TRACKS.combat,109*16),arenaSongBar(ARENA_MUSIC_TRACKS.final,20*16+3),arenaSongBar(ARENA_MUSIC_TRACKS.lobby,16*16)])"),JSON.stringify([{bar:8,s:0},{bar:8,s:0},{bar:88,s:3},{bar:0,s:0}]));
-  assert.equal(f.run("ARENA_SONG_BARS[88].name"),'final');
+test('the song: C# minor, 150 BPM; a 36-bar lobby that loops back to its start and a 32-bar fight bed',()=>{const f=fixture();
+  assert.equal(f.run('ARENA_SONG_BARS.length'),68);
+  assert.equal(f.run("ARENA_SONG_BARS.filter(b=>b.chord==='i').length>15"),true);
+  assert.deepEqual(f.run("JSON.stringify([arenaSongBar(ARENA_MUSIC_TRACKS.combat,0),arenaSongBar(ARENA_MUSIC_TRACKS.combat,32*16),arenaSongBar(ARENA_MUSIC_TRACKS.final,20*16+3),arenaSongBar(ARENA_MUSIC_TRACKS.lobby,36*16)])"),JSON.stringify([{bar:36,s:0},{bar:36,s:0},{bar:56,s:3},{bar:0,s:0}]));
+  assert.equal(f.run("ARENA_SONG_BARS[36].name"),'pelea');
+  // the lobby's last bar is the dominant that leads back to the first chord, and 36 bars stay under 60 s
+  assert.equal(f.run("ARENA_SONG_BARS[35].chord"),'V7');assert.ok(36*16*60/150/4<=60);
+  // the fight bed has no kick, snare or clap layers under the hits
+  assert.equal(f.run("ARENA_SONG_BARS.slice(36).some(b=>/[dmn]/.test(b.layers))"),false);
   assert.match(script,/60\/150\/4/);
   // every bar of the whole song schedules without an error
-  f.run('initAudio()');const before=f.sources.length;f.run("for(let n=0;n<117*16;n++)arenaSongStep(Math.floor(n/16),n%16,n*.1,.1,1)");assert.ok(f.sources.length-before>5000);});
+  f.run('initAudio()');const before=f.sources.length;f.run("for(let n=0;n<68*16;n++)arenaSongStep(Math.floor(n/16),n%16,n*.1,.1,1)");assert.ok(f.sources.length-before>2000);});
+test('a combo never climbs: each hit of a streak sits lower and the finisher lands below 700 Hz',()=>{const f=fixture();f.run('initAudio()');
+  const tones=o=>{const start=f.nodes.length;f.run(`audioCtx.currentTime+=3;playSound('hit',${JSON.stringify(o)})`);return f.nodes.slice(start).filter(n=>n.frequency&&n.started!==undefined).map(n=>n.frequency.value);};
+  const low=tones({combo:1}),later=tones({combo:6});assert.ok(Math.max(...later)<Math.max(...low),later+' vs '+low);
+  const ender=tones({combo:7,heavy:true});assert.ok(ender.length>=6,'the finisher adds its boom and chord');assert.ok(ender.every(v=>v<700),String(ender));});
+test('impacts dip the music and a crowd of hits gets quieter; the streamer keeps the weight',()=>{const f=fixture();f.run("syncArenaMusic('COMBAT','iso')");
+  assert.ok(f.run('!!arenaMusicDuck'));f.run('audioCtx.currentTime=1;arenaImpacts=[];');
+  const gains=[];for(let i=0;i<8;i++)gains.push(f.run(`audioCtx.currentTime=1+${i}*.03;playSound('hit',{combo:0});[...arenaAudioVoices].at(-1).dest.gain.value`));
+  assert.equal(gains[0],f.run('arenaSfxGain.gain.value'));assert.ok(gains[7]<gains[3]);
+  f.run('arenaImpacts=[];for(let i=0;i<8;i++){audioCtx.currentTime=5+i*.03;playSound(\'hit\',{});}');
+  assert.ok(f.run("audioCtx.currentTime=5.3;playSound('hit',{focus:true});[...arenaAudioVoices].at(-1).dest.gain.value")>=.85);});
 test('hits carry no tinny highs: no high-pass clicks or bell partials in hit, clash or crit',()=>{const f=fixture();f.run('initAudio()');
   for(const type of ['hit','clash','crit','blocked']){const start=f.nodes.length;f.run(`audioCtx.currentTime+=3;playSound('${type}',{combo:3})`);
     const filters=f.nodes.slice(start).filter(n=>n.type==='highpass');assert.equal(filters.length,0,type);

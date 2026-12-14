@@ -1,3 +1,13 @@
+## v0.88.0 — Música que deja espacio a los golpes y un remate de combo grave (2026-12-14)
+
+Pablo pidió revisar cómo otros juegos mezclan la música con los golpes: una intro de 60 segundos como máximo que vuelva sola al inicio, música de pelea que no choque con los puñetazos, golpes que no suenen todos fuertes cuando pelean muchos y golpes perfectos en el 1 contra 1. Escuchó las propuestas, eligió la música de pelea A (sin batería), pidió que los combos no terminen en agudos como en FighterZ o 2XKO, y dijo «Publicar».
+
+- **Lobby:** 36 compases de la misma canción (57,6 s): susurros, marcha, coro, un puente de flauta y una vuelta que termina en el acorde que lleva al primer compás, así el loop no se nota.
+- **Música de pelea:** 32 compases sin bombo, redoblante ni palmas, porque los golpes son la batería: coro grave de fondo, bajo que pulsa, piano y platillos, con una subida disonante. El 1 contra 1 suma el coro y la flauta. Salen el rap con swing y el cierre largo de la canción.
+- **La música se aparta en cada golpe:** baja un instante y vuelve sola; en el remate baja más y por más tiempo.
+- **Muchos luchadores:** si suenan más de 3 golpes en medio segundo, cada nuevo suena más bajo y desde el 5.º solo con el cuerpo del golpe. Los golpes del streamer conservan su peso.
+- **1 contra 1:** golpes de tres pesos (liviano, medio desde el 4.º golpe de la racha y pesado para el remate o el golpe cargado), del lado donde está el rival. Ya no sube una nota de piano en cada golpe: cada golpe de la racha suena un poco más grave y el remate cierra con un estallido grave, un retumbo y un acorde de do♯ grave, todo por debajo de 700 Hz. El crítico también baja su coro una octava.
+
 ## v0.87.0 — Detalles del celular: sin franja vacía abajo y marcador visible en horizontal (2026-12-14)
 
 Revisión de los cuatro detalles del celular anotados el 12 de diciembre, en la v0.85 y con tamaños de teléfono reales (390×844, 412×915, 360×780 y 844×390). El borde rosado, el marcador tapado en vertical y la franja RONDA recortada ya estaban arreglados desde la v0.63. Quedaban dos cosas, y Pablo vio las capturas de antes y después y dijo «Publicar».

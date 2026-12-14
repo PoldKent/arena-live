@@ -4123,11 +4123,12 @@
                         screenShake=Math.max(screenShake,attack.charged?9:6);
                     }
                     attack.attacker.energy=Math.min(100,attack.attacker.energy+14);
-                    // v0.56 · Hits from the same fighter less than a second apart build a combo;
-                    // the sound climbs with it. Sound only: the fight itself never reads this.
+                    // v0.56 · Hits from the same fighter less than a second apart build a combo for the sound;
+                    // the fight itself never reads this. Since v0.88 the combo finisher and the charged blow sound
+                    // heavy, the hit sits on the side where the target is, and hits of the streamer keep their weight.
                     const hitAt=Date.now(),a=attack.attacker;
                     a.comboHits=hitAt-(a.comboAt||0)<900?(a.comboHits||0)+1:0;a.comboAt=hitAt;
-                    playSound('hit',{combo:a.comboHits});
+                    playSound('hit',{combo:a.comboHits,heavy:!!attack.charged||label!==attack.label,pan:Math.max(-1,Math.min(1,target.x/(typeof WORLD_W==='number'?WORLD_W:960)*2-1)),focus:!!(a.isStreamer||target.isStreamer)});
                 }
             }
         }
@@ -8057,7 +8058,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.87';
+        const ARENA_RELEASE_VERSION = '0.88';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10304,7 +10305,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.87.0',
+            version: '0.88.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
