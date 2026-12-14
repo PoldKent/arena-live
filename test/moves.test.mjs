@@ -112,7 +112,9 @@ test('the third hit in rhythm becomes a finisher and a charged hit launches hard
   const e = engine('1v1');
   const a = fighter(e, 400), d = fighter(e, 430);
   const hit = () => { a.attackCooldown = 0; d.knockbackTimer = 0; d.x = 430; d.vx = 0;
-    assert.equal(e.performMeleeAttack(a, 'forward'), true); e.resolveMeleeAttacks(); e.run('arenaSimulationTick+=12'); };
+    assert.equal(e.performMeleeAttack(a, 'forward'), true);
+    // v0.80 · in the duel a hit lands after a 2-tick wind-up.
+    e.resolveMeleeAttacks(); e.run('arenaSimulationTick+=2'); e.resolveMeleeAttacks(); e.run('arenaSimulationTick+=10'); };
   hit(); const second = d.vx; hit(); hit();
   assert.ok(e.texts.some(t => t.includes('REMATE')));
   assert.ok(d.vx > second, 'finisher launches farther');
@@ -184,4 +186,41 @@ test('the Cómo pelear guide is translated into all eight languages',async()=>{
         assert.ok(keys.get(text).every(value=>value.trim()),'Empty translation: '+text);
     }
     assert.equal(help.flatMap(([,moves])=>moves).length,12);
+});
+
+test('v0.80 duel: a basic hit pauses the fight, staggers the rival a short step and leaves a spark', () => {
+  const e = engine('1v1');
+  const a = fighter(e, 400), d = fighter(e, 430);
+  e.applyDamage(d, 10, a, false, 'normal', 'forward');
+  assert.ok(e.run('arenaDuelHitstop') >= 6, 'hit pause');
+  assert.equal(e.run('arenaDuelSparks.length'), 1);
+  assert.ok(d.vx > 0 && d.vx < 6, `short push, not a launch: ${d.vx}`);
+  assert.equal(d.vy, 0, 'stays on the ground');
+  assert.equal(d.hurtTimer, 16);
+  // Outside the duel the same hit keeps the old behaviour.
+  const s = engine('smash'), a2 = fighter(s, 400), d2 = fighter(s, 430);
+  s.applyDamage(d2, 10, a2, false, 'normal', 'forward');
+  assert.equal(s.run('arenaDuelHitstop'), 0);
+});
+
+test('v0.80 duel: a hit waits two ticks and misses if the rival stepped away or the attacker was hit first', () => {
+  const e = engine('1v1');
+  const a = fighter(e, 400), d = fighter(e, 430);
+  assert.equal(e.performMeleeAttack(a, 'forward'), true);
+  e.resolveMeleeAttacks(); assert.equal(d.hp, 100, 'not yet');
+  d.x = 600; e.run('arenaSimulationTick+=2'); e.resolveMeleeAttacks();
+  assert.equal(d.hp, 100, 'whiffs when the rival left');
+  const e2 = engine('1v1'), b = fighter(e2, 400), t = fighter(e2, 430);
+  assert.equal(e2.performMeleeAttack(b, 'forward'), true);
+  e2.run('arenaSimulationTick+=1'); b.lastHitTick = e2.run('arenaSimulationTick');
+  e2.run('arenaSimulationTick+=1'); e2.resolveMeleeAttacks();
+  assert.equal(t.hp, 100, 'a hit taken during the wind-up cancels it');
+});
+
+test('v0.80 duel: a knocked-down fighter cannot be hit or act until it gets up', () => {
+  const e = engine('1v1');
+  const a = fighter(e, 400), d = fighter(e, 430, {downTimer:20});
+  e.applyDamage(d, 10, a, false, 'normal', 'forward');
+  assert.equal(d.hp, 100);
+  assert.equal(e.arenaMoveLocked(d), true);
 });

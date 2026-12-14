@@ -439,7 +439,7 @@
     const PxArt=(function(){
 
 const W=112,H=128,CX=46,FEET=123;
-const FRAMES=Object.freeze({idle:6,run:8,attack:8,hurt:1,guard:2,dash:2,dizzy:4,hit2:8,hit3:8,hitUp:8,hitDown:8});
+const FRAMES=Object.freeze({idle:6,run:8,attack:8,hurt:3,guard:2,dash:2,dizzy:4,hit2:8,hit3:8,hitUp:8,hitDown:8,jump:2,fall:2,launched:2,down:1,getup:2});
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const bay=(x,y)=>BAYER[(y&3)*4+(x&3)];
 const INK=[16,12,28];
@@ -463,8 +463,8 @@ const MAT={
 const RAMP={};for(const k in MAT)RAMP[k]=ramp(...MAT[k]);
 const SPEC={bronze:.6,steel:.9,steelD:.7,iron:.6,gold:.7,goldD:.5,crown:.7,white:.15};
 // ---- Pixel buffer with per-pixel normals --------------------------------
-function Buf(lightX){const n=W*H;this.m=new Array(n).fill(null);this.v=new Float32Array(n);this.s=new Int16Array(n);this.o=new Array(n).fill(null);this.k=0;const L=[lightX,-.72,.62],l=Math.hypot(...L);this.L=L.map(v=>v/l);}
-Buf.prototype.put=function(x,y,mt,nx,ny,nz){if(x<0||y<0||x>=W||y>=H)return;const i=y*W+x,L=this.L,d=nx*L[0]+ny*L[1]+nz*L[2];let v=.14+.86*Math.max(0,d);const sp=SPEC[mt];if(sp){const rr=2*d*nz-L[2];v+=Math.pow(Math.max(0,rr),12)*sp;}this.m[i]=mt;this.v[i]=v;this.s[i]=this.k;this.o[i]=null;};
+function Buf(lightX){const n=W*H;this.m=new Array(n).fill(null);this.v=new Float32Array(n);this.s=new Int16Array(n);this.o=new Array(n).fill(null);this.k=0;this.tx=0;this.ty=0;this.bb=[1e9,-1e9,1e9,-1e9];const L=[lightX,-.72,.62],l=Math.hypot(...L);this.L=L.map(v=>v/l);}
+Buf.prototype.put=function(x,y,mt,nx,ny,nz){x+=this.tx;y+=this.ty;const B=this.bb;if(x<B[0])B[0]=x;if(x>B[1])B[1]=x;if(y<B[2])B[2]=y;if(y>B[3])B[3]=y;if(x<0||y<0||x>=W||y>=H)return;const i=y*W+x,L=this.L,d=nx*L[0]+ny*L[1]+nz*L[2];let v=.14+.86*Math.max(0,d);const sp=SPEC[mt];if(sp){const rr=2*d*nz-L[2];v+=Math.pow(Math.max(0,rr),12)*sp;}this.m[i]=mt;this.v[i]=v;this.s[i]=this.k;this.o[i]=null;};
 Buf.prototype.ell=function(cx,cy,rx,ry,mt){this.k++;for(let y=Math.floor(cy-ry);y<=cy+ry;y++)for(let x=Math.floor(cx-rx);x<=cx+rx;x++){const dx=(x+.5-cx)/rx,dy=(y+.5-cy)/ry,d=dx*dx+dy*dy;if(d<=1)this.put(x,y,mt,dx*.9,dy*.9,Math.sqrt(Math.max(.05,1-d*.81)));}};
 Buf.prototype.cap=function(x1,y1,x2,y2,r1,r2,mt){this.k++;const vx=x2-x1,vy=y2-y1,L2=vx*vx+vy*vy||1e-6,rm=Math.max(r1,r2);
  for(let y=Math.floor(Math.min(y1,y2)-rm);y<=Math.max(y1,y2)+rm;y++)for(let x=Math.floor(Math.min(x1,x2)-rm);x<=Math.max(x1,x2)+rm;x++){const px=x+.5,py=y+.5;let t=((px-x1)*vx+(py-y1)*vy)/L2;t=t<0?0:t>1?1:t;const rad=r1+(r2-r1)*t,dx=px-x1-vx*t,dy=py-y1-vy*t,d2=dx*dx+dy*dy;
@@ -473,9 +473,9 @@ Buf.prototype.poly=function(pts,mt,bulge=.7){this.k++;let cx=0,cy=0,x0=1e9,x1=-1
  let mr=0;for(const[a,b]of pts)mr=Math.max(mr,Math.hypot(a-cx,b-cy));
  for(let y=Math.floor(y0);y<=y1;y++)for(let x=Math.floor(x0);x<=x1;x++){const px=x+.5,py=y+.5;let ins=false;for(let i=0,j=pts.length-1;i<pts.length;j=i++){const[xi,yi]=pts[i],[xj,yj]=pts[j];if((yi>py)!==(yj>py)&&px<(xj-xi)*(py-yi)/(yj-yi)+xi)ins=!ins;}
   if(ins){const nx=(px-cx)/mr*bulge,ny=(py-cy)/mr*bulge;this.put(x,y,mt,nx,ny,Math.sqrt(Math.max(.08,1-nx*nx-ny*ny)));}}};
-Buf.prototype.px=function(x,y,c){x=Math.round(x);y=Math.round(y);if(x<0||y<0||x>=W||y>=H)return;const i=y*W+x;this.o[i]=c;if(!this.m[i]){this.m[i]='ov';this.s[i]=this.k;}};
+Buf.prototype.px=function(x,y,c){x=Math.round(x)+this.tx;y=Math.round(y)+this.ty;const B=this.bb;if(x<B[0])B[0]=x;if(x>B[1])B[1]=x;if(y<B[2])B[2]=y;if(y>B[3])B[3]=y;if(x<0||y<0||x>=W||y>=H)return;const i=y*W+x;this.o[i]=c;if(!this.m[i]){this.m[i]='ov';this.s[i]=this.k;}};
 // Paints a material line (seams, straps, trims) as part of the shape below it.
-Buf.prototype.line=function(x1,y1,x2,y2,mt,tone){const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)));for(let i=0;i<=n;i++){const x=Math.round(x1+(x2-x1)*i/n),y=Math.round(y1+(y2-y1)*i/n);if(x<0||y<0||x>=W||y>=H)continue;const j=y*W+x;if(!this.m[j])continue;this.o[j]=tone==null?null:RAMP[mt][tone];if(tone==null){this.m[j]=mt;}}};
+Buf.prototype.line=function(x1,y1,x2,y2,mt,tone){const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)));for(let i=0;i<=n;i++){const x=Math.round(x1+(x2-x1)*i/n)+this.tx,y=Math.round(y1+(y2-y1)*i/n)+this.ty;if(x<0||y<0||x>=W||y>=H)continue;const j=y*W+x;if(!this.m[j])continue;this.o[j]=tone==null?null:RAMP[mt][tone];if(tone==null){this.m[j]=mt;}}};
 Buf.prototype.pixels=function(flip,ramps){const n=W*H,img=new Uint8ClampedArray(n*4),idx=new Int8Array(n),{m,v,s,o}=this,rim=this.L[0]<0?1:-1;
  const at=(x,y)=>x<0||y<0||x>=W||y>=H?-1:y*W+x;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!m[i]||m[i]==='ov')continue;let k=Math.floor(v[i]*5.3+(bay(x,y)-.5)*.45),occ=0;
@@ -644,7 +644,7 @@ const LOOKS={
 // finisher (hit3), up and down. A move keeps the class swing's wind-up and
 // timing and reaches its own key pose at the impact frames. Blast and slam
 // keep their old big swing as the finisher and get a lighter first hit.
-const MOVE_STATES=['hit2','hit3','hitUp','hitDown'];
+const MOVE_STATES=['hit2','hit3','hitUp','hitDown'],FIT_STATES=['hurt','jump','fall','launched','down','getup'];
 const MOVES={
  blast:{attack:{sF:1.6,eF:0,sB:.45,eB:1.8,lean:.2,palm:0},
   hit2:{tF:1.5,kF:.05,tB:-.2,kB:.2,lean:-.22,sF:.9,eF:1.7,sB:.5,eB:1.8,palm:0,bob:-.05},
@@ -676,7 +676,20 @@ function movePose(kind,state,p){
 function pose(kind,state,p){
  if(state==='attack'||MOVE_STATES.includes(state))return movePose(kind,state,p);const S=Math.sin(p*Math.PI*2),C=Math.cos(p*Math.PI*2);
  if(state==='run')return{bob:-Math.abs(C)*.25+.1,lean:.2,tF:S*.75+.1,kF:S<0?1.5*-S+.2:.25,tB:-S*.75+.1,kB:S>0?1.5*S+.2:.25,sF:-S*.85+.2,eF:1.5,sB:S*.85+.2,eB:1.5,head:-.05,wpn:.9-S*.5};
- if(state==='hurt')return{bob:.05,lean:-.25,tF:.45,kF:.5,tB:-.15,kB:.3,sF:-.45,eF:1.1,sB:-.7,eB:.9,head:-.35,hurt:1,wpn:0};
+ // v0.80 · Three hit reactions: reeling, head snapped back, doubled over the belly.
+ if(state==='hurt')return[{bob:.05,lean:-.25,tF:.45,kF:.5,tB:-.15,kB:.3,sF:-.45,eF:1.1,sB:-.7,eB:.9,head:-.35,hurt:1,wpn:0},
+  {bob:.1,lean:-.42,tF:.5,kF:.35,tB:-.05,kB:.45,sF:-.3,eF:1,sB:-.5,eB:.9,head:-.6,hurt:1,wpn:-.4},
+  {bob:.05,lean:.5,tF:.22,kF:.65,tB:-.3,kB:.6,sF:.15,eF:1.9,sB:.05,eB:2,head:.3,hurt:1,wpn:-.9}][Math.min(2,Math.floor(p*3))];
+ // v0.80 · In the air: knees tucked going up, legs reaching down coming down.
+ if(state==='jump')return p<.5?{bob:-.3,lean:.12,tF:1.35,kF:2.2,tB:.55,kB:1.95,sF:1.05,eF:1.6,sB:.55,eB:1.9,head:-.05,wpn:-.2}
+  :{bob:-.2,lean:.06,tF:1.05,kF:1.6,tB:.2,kB:1.5,sF:1.4,eF:1.1,sB:.2,eB:1.6,head:0,wpn:-.1};
+ if(state==='fall')return{bob:-.05+S*.02,lean:-.04,tF:.42,kF:.55,tB:-.22,kB:.75,sF:1.55+S*.08,eF:.6,sB:-.95-S*.08,eB:.7,head:-.08,wpn:-.3};
+ // v0.80 · Launched: the whole body tips back and flies with loose limbs; rot turns legs and body together.
+ if(state==='launched'){const r=p<.5?-.85:-1.25;return{bob:0,hx:1.2,hy:-.6,lean:r,tF:r+1.25,kF:.6,tB:r+.7,kB:1,sF:2.1,eF:.35,sB:1.7,eB:.6,head:-.35,hurt:1,wpn:-.5};}
+ // v0.80 · Knocked down: lying on the back; getting up: sitting, then on one knee.
+ if(state==='down')return{bob:0,hx:.9,hy:2.55,lean:-1.5,tF:2.35,kF:1.9,tB:1.95,kB:1.2,sF:2.95,eF:.6,sB:3.15,eB:.35,head:-.1,hurt:1,wpn:-.3};
+ if(state==='getup')return p<.5?{bob:0,hx:.25,hy:1.6,lean:-.35,tF:1.8,kF:1.85,tB:1.5,kB:.9,sF:-.5,eF:.45,sB:-.7,eB:.5,head:.1,wpn:-.4}
+  :{bob:.4,hy:1.1,lean:.25,tF:1.3,kF:1.9,tB:-.2,kB:2.4,sF:.4,eF:1.2,sB:-.4,eB:.4,head:.05,wpn:.2};
  if(state==='swing'){const wind=p<.32?p/.32:0,hit=p>=.32&&p<.62?1:0,rec=p>=.62?(p-.62)/.38:0,e=x=>x*x*(3-2*x);
   const step={tF:.35+hit*.25-rec*.1,kF:.35,tB:-.35-hit*.15,kB:.35,bob:hit*.15};
   if(kind==='slash'){const sF=p<.32?.5+e(wind)*2.4:hit?2.9-(p-.32)/.3*2.3:.6+rec*.0;return{...step,lean:p<.32?-.15*e(wind):hit?.22:.22*(1-rec),sF,eF:p<.32?.5:hit?.2:.6,sB:p<.32?-.4:.25,eB:1.3,head:0,wpn:p<.32?-.4:hit?.1:-.2,atk:hit};}
@@ -691,13 +704,14 @@ function pose(kind,state,p){
  if(state==='dash')return{bob:.18,lean:.45,tF:.75+S*.08,kF:.4,tB:-.48,kB:.5,sF:-.75,eF:.45,sB:-.95,eB:.55,head:.15,wpn:-.6};
  // v0.72 · Dizzy: loose arms, head swaying after a broken guard.
  if(state==='dizzy')return{bob:.08,lean:S*.16,tF:.25,kF:.3,tB:-.25,kB:.3,sF:.25+S*.35,eF:.45,sB:-.2-S*.35,eB:.45,head:-.22+S*.22,hurt:1,wpn:.2};
- // idle: fighting stance with breathing
- return{bob:S*.06,lean:.04,tF:.3,kF:.35,tB:-.32,kB:.25,sF:.42+S*.04,eF:1.55,sB:.3-S*.04,eB:1.5,head:0,wpn:.75};}
+ // v0.80 · Idle: a fighting guard, knees bent, front fist out at chin height and back fist by the face.
+ return{bob:.14+S*.04,lean:.12,tF:.5,kF:.55,tB:-.48,kB:.42,sF:.72+S*.04,eF:1.95,sB:.32-S*.04,eB:2.4,head:.06,wpn:-.15};}
 // ---- Painter ------------------------------------------------------------
 function paint(b,c,kind,q,state,tm,streamer,P){
  const legK=c.legK||1,hk=c.headK||1,ds=(legK-1)*3.85,u=c.h/(7.5+ds+(hk-1)*1.05),lim=c.limb,fem=c.fem?1:0;
  const hip=[0,-4.02-ds+q.bob*.4];
- const toPx=([x,y])=>[CX+x*u,FEET+y*u];
+ // v0.80 · hx/hy move the whole drawing, for poses lying on the floor or flying.
+ const ox=q.hx||0,oy=q.hy||0,toPx=([x,y])=>[CX+(x+ox)*u,FEET+(y+oy)*u];
  const U=(x,y)=>{y-=ds;const dx=x-hip[0],dy=y-hip[1],cs=Math.cos(q.lean),sn=Math.sin(q.lean);return toPx([hip[0]+dx*cs-dy*sn,hip[1]+dx*sn+dy*cs]);};
  const L=(x,y)=>toPx([x,y]);
  const cap=(a,z,r1,r2,mt)=>b.cap(a[0],a[1],z[0],z[1],r1*u,r2*u,mt);
@@ -935,12 +949,17 @@ function paintLizard(b,c,q,state,tm,P){const u=c.h/3.2,G=FEET,L=(x,y)=>[CX+x*u,G
 function character(cls,skin,look=0){const list=CHARS[cls]||CHARS.kame,base=list[((Math.floor(Number(skin)||0)%4)+4)%4],k=Math.floor(Number(look)||0),v=k>0&&LOOKS[base.id]?LOOKS[base.id][(k-1)%LOOKS[base.id].length]:null;return v?Object.assign({},base,v):base;}
 function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
  const c=character(cls,skin,look),st=FRAMES[state]?state:'idle',n=FRAMES[st],fr=((Math.floor(frame)%n)+n)%n;
- const q=pose(c.attack,st,fr/n),b=new Buf(facing<0?.6:-.6),ramps=Object.assign({},RAMP);
+ const ramps=Object.assign({},RAMP);
  ramps.glow=c.spark?ramp(MAT[c.spark][0],.95,.7):c.aura==='gold'?RAMP.glow:ramp(195,.9,.72);
  if(streamer){const acc=c.belt||c.top;if(acc)ramps[acc]=RAMP.crown;}
- if(c.creature==='lizard')paintLizard(b,c,Object.assign(q,{p:fr/n}),({guard:'idle',dash:'run',dizzy:'hurt',hit2:'attack',hit3:'attack',hitUp:'attack',hitDown:'attack'})[st]||st,fr*.13,{streamer});
+ let b=draw(0,0);
+ // v0.80 · Poses that fly or lie down are moved whole to fit inside the sprite box.
+ if(FIT_STATES.includes(st)){const[x0,x1,y0,y1]=b.bb,tx=x0<2?2-x0:x1>W-3?W-3-x1:0,ty=y1>H-3?H-3-y1:y0<2?2-y0:0;if(tx||ty)b=draw(tx,ty);}
+ return b.pixels(facing<0,ramps);
+ function draw(tx,ty){const q=pose(c.attack,st,fr/n),b=new Buf(facing<0?.6:-.6);b.tx=tx;b.ty=ty;
+ if(c.creature==='lizard')paintLizard(b,c,Object.assign(q,{p:fr/n}),({guard:'idle',dash:'run',dizzy:'hurt',hit2:'attack',hit3:'attack',hitUp:'attack',hitDown:'attack',jump:'run',fall:'run',launched:'hurt',down:'hurt',getup:'idle'})[st]||st,fr*.13,{streamer});
  else{if(c.id==='roca'){q.sF=Math.max(-.2,Math.min(q.sF,1.45));q.sB=Math.max(-.3,Math.min(q.sB,1.4));}const pst=MOVE_STATES.includes(st)?'attack':st;if(c.id==='ulf'&&st==='attack'){q.wpn=Math.min(q.wpn,-1.5);}if(c.id==='seki'&&pst==='attack'){q.sF=Math.min(q.sF,2.5);}paint(b,c,cls,q,pst,fr*.13,streamer,ramps);}
- return b.pixels(facing<0,ramps);}
+ return b;}}
 
     return{W,H,CX,FEET,FRAMES,CHARS,LOOKS,character,build};
     })();
@@ -988,9 +1007,9 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
     // running, with the streamer crown (test/pixel-fighters.test.mjs re-measures
     // it). Labels sit above this line so a name never covers a head, and they do
     // not jump when a weapon swings up during an attack.
-    const PX_TOP_ROW=Object.freeze({"kame":[40,46,55,39],"ninja":[44,45,30,39],"titan":[26,35,36,28],"trueno":[50,38,37,86],"esmeralda":[38,31,44,24]});
+const PX_TOP_ROW=Object.freeze({"kame":[41,46,56,40],"ninja":[45,45,27,36],"titan":[27,35,28,28],"trueno":[51,39,38,86],"esmeralda":[34,27,39,20]});
     // Same line for each outfit (looks 1-4) of each fighter.
-    const PX_LOOK_TOP_ROW=Object.freeze({"kame":[[40,40,40,40],[46,46,46,46],[55,55,55,55],[39,39,39,39]],"ninja":[[44,44,44,44],[45,45,45,45],[30,30,30,30],[39,39,39,39]],"titan":[[26,26,25,26],[35,35,35,35],[36,36,36,36],[28,28,28,28]],"trueno":[[50,50,50,50],[38,38,38,38],[37,37,37,37],[86,86,86,86]],"esmeralda":[[38,38,38,38],[31,31,31,31],[44,44,44,44],[24,24,24,24]]});
+    const PX_LOOK_TOP_ROW=Object.freeze({"kame":[[41,41,41,41],[46,46,46,46],[56,56,56,56],[40,40,40,40]],"ninja":[[45,45,45,45],[45,45,45,45],[27,27,27,27],[36,36,36,36]],"titan":[[27,27,26,27],[35,35,35,35],[28,28,28,28],[28,28,28,28]],"trueno":[[51,51,51,51],[39,39,39,39],[38,38,38,38],[86,86,86,86]],"esmeralda":[[34,34,34,34],[27,27,27,27],[39,39,39,39],[20,20,20,20]]});
     function pixelFighterHeadroom(archetype,r=17.5,skin=0,look=0){const lk=pxLookIndex(look),k=pixelFighterKind(archetype),sk=pxSkinIndex(skin);return (PX_FEET-(lk?PX_LOOK_TOP_ROW[k][sk][lk-1]:PX_TOP_ROW[k][sk]))*pixelFighterScale(r);}
     const PIXEL_FIGHTER=Object.freeze({width:PX_W,height:PX_H,centerX:PX_CX,feetY:PX_FEET,artHeight:PX_ART_HEIGHT,frames:PX_FRAMES,topRow:PX_TOP_ROW,lookTopRow:PX_LOOK_TOP_ROW,lookCount:PX_LOOK_COUNT});
     // --- v0.57 · Pixel scenery: backdrops, floating stone stage, ledges, round floor ---

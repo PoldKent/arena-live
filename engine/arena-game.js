@@ -1842,12 +1842,16 @@
             return fighter?.isStreamer === true || fighter?.joinedByTikTok === true;
         }
         function shouldShowFighterLabel(fighter) {
+            // v0.80 · The duel's health bars at the top already show names, life and energy.
+            if (typeof arenaDuelActive === 'function' && arenaDuelActive()) return false;
             return showFighterNames && (showSimulatedFighterNames || isConfirmedArenaParticipant(fighter));
         }
         function shouldShowFighterHpBar(fighter) {
+            if (typeof arenaDuelActive === 'function' && arenaDuelActive()) return false;
             return showFighterHpBars && (showSimulatedFighterHpBars || isConfirmedArenaParticipant(fighter));
         }
         function shouldShowFighterEnergyBar(fighter) {
+            if (typeof arenaDuelActive === 'function' && arenaDuelActive()) return false;
             return showFighterEnergyBars && (showSimulatedFighterEnergyBars || isConfirmedArenaParticipant(fighter));
         }
         // Compatibility for older v0.34-v0.39 integrations that queried this predicate.
@@ -2594,11 +2598,28 @@
             superEnergy:100,superFreeze:36,superFactor:2,bowlSpeed:5.5,bowlShare:.55,bowlDamage:3,eventEvery:18*60,eventWarn:120,eventFrames:300,
             windForce:.09,shrinkScale:.78,holeRadius:.15});
         let arenaLaunchBoost=1,arenaSkipKnockback=false,arenaSuperFreeze=0,arenaProtaGuardHeld=false,arenaProtaChargeHeld=false;
+        // v0.80 · 1v1 duel in a Street Fighter style: close camera (fighters at about a third of the
+        // screen), a short freeze on every hit, hits 1 and 2 of a chain push the rival a little on the
+        // floor so the chain connects, the screen edges act as a wall, a launched fighter falls down and gets up.
+        const ARENA_DUEL=Object.freeze({zoom:3.52,zoom9:2.6,zoom9Min:1.6,floor:.86,floor9:.76,stop:6,stopBig:11,push:3.4,stun:16,
+            startup:2,down:30,getup:10,edge:70});
+        let arenaDuelHitstop=0;const arenaDuelSparks=[];
+        function arenaDuelActive(){return gameState==='COMBAT'&&activeMode==='1v1';}
+        // Two duelists never get farther apart than the close camera shows; the one moving
+        // away faster stops at the edge of the screen, like a wall.
+        function arenaDuelTether(){
+            let live=0;for(const sp of arenaDuelSparks)if(++sp.t<11)arenaDuelSparks[live++]=sp;arenaDuelSparks.length=live;
+            if(!arenaDuelActive())return;
+            let a=null,b=null;for(const f of fighters){if(f.eliminated||f.fallDrop>0)continue;if(!a)a=f;else if(!b)b=f;else return;}
+            if(!a||!b)return;if(a.x>b.x){const t=a;a=b;b=t;}
+            const max=WORLD_W/ARENA_DUEL.zoom-a.radius-b.radius-8,over=b.x-a.x-max;if(over<=0)return;
+            if(Math.abs(a.vx||0)>Math.abs(b.vx||0)){a.x+=over;a.vx=Math.max(0,a.vx||0);}else{b.x-=over;b.vx=Math.min(0,b.vx||0);}
+        }
         const arenaEvent={kind:null,timer:0,warn:0,clock:0,windX:0,windY:0,holes:[],scale:1};
         function arenaProta(){return fighters.find(f=>f.isStreamer&&!f.eliminated)||null;}
-        function arenaMoveLocked(f){return !!f&&(!!f.guarding||f.dizzyTimer>0||f.dodgeTimer>0||f.dashTimer>0||f.counterStunTimer>0||f.chargeFrames>=ARENA_MOVES.chargeMin);}
+        function arenaMoveLocked(f){return !!f&&(!!f.guarding||f.dizzyTimer>0||f.downTimer>0||f.dodgeTimer>0||f.dashTimer>0||f.counterStunTimer>0||f.chargeFrames>=ARENA_MOVES.chargeMin);}
         function arenaMoveInvulnerable(f){return f.dodgeTimer>ARENA_MOVES.dodgeFrames-ARENA_MOVES.dodgeInvulnerable||f.dashTimer>ARENA_MOVES.dashFrames-ARENA_MOVES.dashInvulnerable;}
-        function arenaCanUseMove(f){return !!f&&!f.eliminated&&gameState==='COMBAT'&&!koSequenceActive&&!(f.fallDrop>0)&&!f.castingSkill&&!(f.dizzyTimer>0)&&!(f.counterStunTimer>0);}
+        function arenaCanUseMove(f){return !!f&&!f.eliminated&&gameState==='COMBAT'&&!koSequenceActive&&!(f.fallDrop>0)&&!f.castingSkill&&!(f.dizzyTimer>0)&&!(f.downTimer>0)&&!(f.counterStunTimer>0);}
         function arenaStartGuard(f,automatic=false){
             if(activeMode==='iso'||!arenaCanUseMove(f)||f.knockbackTimer>0||f.guarding||!f.onGround||f.dodgeTimer>0||f.chargeFrames>0)return false;
             if((f.guardMeter??100)<8)return false;
@@ -2717,6 +2738,7 @@
             if(f.counterStunTimer>0)f.counterStunTimer=Math.max(0,f.counterStunTimer-dt);
             if(f.guardFlash>0)f.guardFlash=Math.max(0,f.guardFlash-dt);
             if(f.dizzyTimer>0){f.dizzyTimer=Math.max(0,f.dizzyTimer-dt);f.vx*=Math.pow(.85,dt);}
+            if(f.downTimer>0){f.downTimer=Math.max(0,f.downTimer-dt);f.vx*=Math.pow(.8,dt);if(!arenaDuelActive())f.downTimer=0;}
             if(f.onGround)f.airDodgeUsed=false;
             const manual=f.isStreamer&&streamerManualControl;
             if(f.guardAITimer>0){f.guardAITimer=Math.max(0,f.guardAITimer-dt);if(f.guardAITimer===0)arenaStopGuard(f);}
@@ -3887,11 +3909,27 @@
             damage*=getFighterAttackDamageMultiplier(attacker);
             if(isCrit)damage*=1.65;
             damage*=opts?.damage||1;
-            pendingMeleeAttacks.push({attacker,hits,damage:Math.round(damage),isCrit,launch:opts?.launch||1,label:opts?.label||'',charged:!!opts?.charged});
+            const startup=(typeof arenaDuelActive==='function'&&arenaDuelActive())?ARENA_DUEL.startup:0,pressedAt=(typeof arenaSimulationTick!=='undefined'?arenaSimulationTick:0);
+            if(startup){attacker.attackAnimTimer=8+startup;attacker.attackWindupUntil=pressedAt+startup;}
+            pendingMeleeAttacks.push({attacker,hits,damage:Math.round(damage),isCrit,launch:opts?.launch||1,label:opts?.label||'',charged:!!opts?.charged,
+                due:pressedAt+startup,reach:baseReach,pressed:pressedAt});
             return true;
         }
         function resolveMeleeAttacks(){
-            const attacks=pendingMeleeAttacks.splice(0);
+            // v0.80 · A duel hit waits for its wind-up; it misses if the rival moved out of reach
+            // and is lost if the attacker was hit first.
+            const now=(typeof arenaSimulationTick!=='undefined'?arenaSimulationTick:0),attacks=[];let waiting=0;
+            for(const a of pendingMeleeAttacks){
+                if((a.due??now)>now){pendingMeleeAttacks[waiting++]=a;continue;}
+                if((a.due??0)>(a.pressed??0)){
+                    const f=a.attacker;if(f.eliminated||(f.lastHitTick!=null&&f.lastHitTick>a.pressed)||f.downTimer>0)continue;
+                    a.hits=a.hits.filter(h=>h.aim!=='forward'||(!h.target.eliminated&&Math.abs(h.target.x-f.x)<=(a.reach+Math.max(0,(h.target.radius||17.5)-17.5))*1.25
+                        &&(Math.sign(h.target.x-f.x)===f.facing||Math.abs(h.target.x-f.x)<f.radius*.8)&&Math.abs(h.target.y-f.y)<58));
+                    if(!a.hits.length)continue;
+                }
+                attacks.push(a);
+            }
+            pendingMeleeAttacks.length=waiting;
             const specialHits=new Map(specialCastHits);specialCastHits.clear();
             if(!attacks.length||gameState!=='COMBAT'||koSequenceActive)return;
             const byAttacker=new Map(attacks.map(attack=>[attack.attacker.id,attack]));
@@ -4462,6 +4500,8 @@
         function applyDamage(target, amount, attacker, isCrit = false, attackType = 'normal',requestedAim='forward') {
             if(target.eliminated||gameState!=='COMBAT'||koSequenceActive)return;
             if(attackType==='special'&&arenaCombatRules.powerMode==='melee')return;
+            // v0.80 · Duel: a fighter lying on the floor cannot be hit until it is up.
+            if(target.downTimer>0&&(typeof arenaDuelActive==='function'&&arenaDuelActive()))return;
             if (attacker && !canFighterAttack(attacker, target)) return;
             const movesReady = typeof ARENA_MOVES !== 'undefined';
             // v0.72 · The first frames of a dodge or a dash let every hit pass through.
@@ -4527,6 +4567,8 @@
             target.hp=Math.max(0,target.hp-amount);
             target.damageTaken = damageBeforeHit + amount;
             target.hurtTimer = 12;
+            // v0.80 · Which of the three hit reactions to draw: head back for hits from below, else they alternate.
+            target.hurtPose = attackAim==='up'||attackAim==='upForward'?1:((target.hurtPose||0)+1)%3===1?2:0;
             if(attacker)attacker.damageDealt+=effectiveDamage;
 
             // Impulse reference is a ground jump (9.4). Specials get twice that.
@@ -4574,6 +4616,13 @@
                         :attackAim==='groundBounce'?-launchPower*.25:(attackAim==='up'?-1:1)*launchPower*.88;
                     target.vz=(attackAim==='forward'?Math.min(9,4.5+launchPower*.12)
                         :attackAim==='groundBounce'?Math.min(12,launchPower*.8):3.5)*arenaCombatRules.knockback;
+                }else if((typeof arenaDuelActive==='function'&&arenaDuelActive())&&attackAim==='forward'&&!special&&!isCrit&&launchBoost<=1&&target.hp>0){
+                    // v0.80 · Duel: hits 1 and 2 of a chain push the rival a short way on the floor (stagger),
+                    // so the chain connects; the finisher, charged hits, criticals and specials still launch.
+                    target.vx=dirX*ARENA_DUEL.push*arenaCombatRules.knockback*playPushScale;
+                    if(target.onGround)target.vy=0;
+                    target.knockbackTimer=Math.min(target.knockbackTimer,10);target.edgeRecoveryPending=false;
+                    target.hurtTimer=ARENA_DUEL.stun;
                 }else{
                     target.vx=dirX*launchPower*(attackAim==='forward'?1:attackAim==='groundBounce'?.9:.28);
                     target.vy=attackAim==='forward'
@@ -4581,8 +4630,14 @@
                         :attackAim==='groundBounce'?-Math.min(24,launchPower*1.05)
                         :(attackAim==='up'?-1:1)*Math.min(26,launchPower*(special?1.1:1));
                     target.onGround=false;
+                    if((typeof arenaDuelActive==='function'&&arenaDuelActive()))target.duelLaunchAt=arenaSimulationTick;
                 }
 
+            }
+            if((typeof arenaDuelActive==='function'&&arenaDuelActive())&&attacker){
+                const big=isCrit||special||launchBoost>1;
+                arenaDuelHitstop=Math.max(arenaDuelHitstop,big?ARENA_DUEL.stopBig:ARENA_DUEL.stop);
+                if(arenaDuelSparks.length<8)arenaDuelSparks.push({x:target.x-dirX*target.radius*.55,y:target.y-target.radius*.7,t:0,big});
             }
             for (let i = 0; i < (isCrit ? 20 : 7); i++) {
                 spawnParticle(target.x, target.y, isCrit ? '#ffbe0b' : target.color, isCrit ? 4.8 : 3.8, 26);
@@ -4754,6 +4809,8 @@
             if(isGamePaused)return;
             // v0.72 · A super holds the whole arena still for a moment.
             if(typeof arenaSuperFreeze!=='undefined'&&arenaSuperFreeze>0){arenaSuperFreeze--;return;}
+            // v0.80 · Duel: both fighters hold still for a few frames when a hit lands.
+            if(typeof arenaDuelHitstop!=='undefined'&&arenaDuelHitstop>0){arenaDuelHitstop--;if(arenaDuelActive())return;arenaDuelHitstop=0;}
             // 128 simultaneous special releases can create hundreds of chat
             // records. Attach them in one DOM batch when this tick finishes.
             arenaChatTickBatchActive=true;
@@ -5046,6 +5103,11 @@
                     if (f.x >= STAGE_LEFT && f.x <= STAGE_RIGHT && f.vy >= 0) {
                         if (prevY + f.radius <= groundY + 14 && f.y + f.radius >= groundY) {
                             f.y = groundY - f.radius;
+                            // v0.80 · Duel: a fighter launched by a finisher, a charged hit or a special lands on the floor and gets up.
+                            if (f.duelLaunchAt != null && arenaSimulationTick - f.duelLaunchAt < 180 && f.vy > 1 && (typeof arenaDuelActive==='function'&&arenaDuelActive())) {
+                                f.downTimer = ARENA_DUEL.down; f.vx *= .35; f.duelLaunchAt = null; arenaStopGuard(f); f.chargeFrames = 0;
+                                for (let k = 0; k < 6; k++) spawnParticle(f.x, groundY, '#c9b79a', 2.6, 18);
+                            }
                             f.vy = 0;
                             f.onGround = true;
                             f.jumpsLeft = f.maxJumps;
@@ -5109,7 +5171,8 @@
             }
 
             arenaUpdateEvents(dt);
-            resolveMeleeAttacks();
+            resolveMeleeAttacks(); // Update Smart 9:16 Vertical Camera follows; v0.80 duel tether first
+            if(typeof arenaDuelTether==='function')arenaDuelTether();
             // Update Smart 9:16 Vertical Camera (Tracks Center of Mass & Bounding Spread of Active Fighters)
             updateSmartCamera9x16();
 
@@ -5142,15 +5205,32 @@
         }
 
         function arenaDuelCameraActive(){return gameState==='COMBAT'&&activeMode==='1v1';}
-        function frameArenaDuelCamera(c,alive,w,h,g,hud,pad,zMin,zMax){
-            let l=1e9,r=-1e9,t=1e9;for(const f of alive){l=Math.min(l,f.x);r=Math.max(r,f.x);t=Math.min(t,f.y-(f.z||0)-95);}
-            const p=arenaScreenShake?Math.max(0,Math.min(1,(screenShake-6)/6)):0,z=Math.max(zMin,Math.min(zMax,w/(r-l+pad)))*(1+.2*p),half=w*.5/z;
-            c.x+=((half*2>=WORLD_W?WORLD_W*.5:Math.max(half,Math.min(WORLD_W-half,(l+r)*.5)))-c.x)*.14;
-            c.y+=(Math.min(WORLD_H*.79-(g-.56)*h/z,t+(.56-hud)*h/z)-c.y)*.12;c.zoom+=(z-c.zoom)*(p?.2:.1);
+        // v0.80 · Duel hit spark: eight pixel rays from the point of contact, bigger on strong hits.
+        const ARENA_DUEL_SPARK_PAL=['#fff7d6','#ffd166','#ff8a3d'];
+        function drawArenaDuelSparks(ctx){
+            if(!arenaDuelActive()){arenaDuelSparks.length=0;return;}
+            for(const sp of arenaDuelSparks){const k=sp.big?1.5:1,n=Math.max(0,1-sp.t/10),u=2;
+                for(let i=0;i<8;i++){const a=i*Math.PI/4+(sp.big?.2:0),len=(6+sp.t*2.2)*k*(i%2?.6:1);
+                    for(let j=0;j<3;j++){const d=len*(.45+j*.28);ctx.fillStyle=ARENA_DUEL_SPARK_PAL[Math.min(2,j+(sp.t>5?1:0))];
+                        ctx.fillRect(Math.round(sp.x+Math.cos(a)*d)-u,Math.round(sp.y+Math.sin(a)*d)-u,u*2*n+1,u*2*n+1);}}
+                const c=Math.round(5*k*n);if(c>0){ctx.fillStyle='#ffffff';ctx.fillRect(Math.round(sp.x)-c,Math.round(sp.y)-c,c*2,c*2);}}
+        }
+        // v0.80 · Street Fighter style: a fixed close zoom, the floor low on the screen, the camera
+        // slides sideways between the two fighters and rises only when a head nears the health bars (top).
+        function frameArenaDuelCamera(c,alive,w,h,zoom,g,top){
+            let l=1e9,r=-1e9,t=1e9;for(const f of alive){l=Math.min(l,f.x);r=Math.max(r,f.x);t=Math.min(t,f.y-(f.z||0)-(f.radius||17.5)*2.1);}
+            // v0.80 · A high jump opens the shot (like Marvel vs Capcom) so the floor and the rival on it stay in view.
+            const fit=Math.max(1,(g-top)*h/Math.max(1,WORLD_H*.79-t));
+            const p=arenaScreenShake?Math.max(0,Math.min(1,(screenShake-6)/6)):0,z=Math.min(zoom,fit)*(1+.08*p);
+            c.zoom+=(z-c.zoom)*(p||z<c.zoom?.25:.12);
+            const half=w*.5/c.zoom,edge=ARENA_DUEL.edge;
+            const x=Math.max(STAGE_LEFT-edge+half,Math.min(STAGE_RIGHT+edge-half,(l+r)*.5));
+            const rest=WORLD_H*.79-(g-.56)*h/c.zoom,headRoom=rest-h*.56/c.zoom+h*top/c.zoom;
+            c.x+=(x-c.x)*.18;c.y+=(Math.min(rest,rest-(headRoom-t))-c.y)*.3;
         }
         function updateArenaCamera16x9(alive){
             const R=ARENA_CAMERA16_REST,c=camera16x9;
-            if(arenaDuelCameraActive()&&alive.length){c.live=true;return frameArenaDuelCamera(c,alive,960,540,.86,.34,330,1,1.6);}
+            if(arenaDuelCameraActive()&&alive.length){c.live=true;return frameArenaDuelCamera(c,alive,960,540,ARENA_DUEL.zoom,ARENA_DUEL.floor,.17);}
             if(!c.live)return;
             for(const k of ['x','y','zoom'])c[k]+=(R[k]-c[k])*.12;
             if(Math.abs(c.x-R.x)+Math.abs(c.y-R.y)<1&&Math.abs(c.zoom-1)<.002)Object.assign(c,R);
@@ -5158,7 +5238,10 @@
         function updateSmartCamera9x16() {
             const alive = fighters.filter(f => !f.eliminated);
             updateArenaCamera16x9(alive);
-            if(arenaDuelCameraActive()&&alive.length){frameArenaDuelCamera(camera9x16,alive,540,960,.74,.25,230,.95,2);return;}
+            if(arenaDuelCameraActive()&&alive.length){
+                // The vertical capture fits both fighters across its width, as close as that allows.
+                let l=1e9,r=-1e9;for(const f of alive){l=Math.min(l,f.x);r=Math.max(r,f.x);}
+                frameArenaDuelCamera(camera9x16,alive,540,960,Math.max(ARENA_DUEL.zoom9Min,Math.min(ARENA_DUEL.zoom9,540/(r-l+150))),ARENA_DUEL.floor9,.2);return;}
             if (alive.length === 0 || gameState === 'VICTORY') {
                 camera9x16.x += (WORLD_W * 0.5 - camera9x16.x) * 0.1;
                 camera9x16.y += (WORLD_H * 0.64 - camera9x16.y) * 0.1;
@@ -5462,6 +5545,7 @@
             const bounds=getArenaViewportBounds(viewW,viewH,camX,camY,camZoom,shake);
             drawArenaTeamRings(targetCtx,bounds,camZoom,visibleFighters);
             for (const fighter of visibleFighters)if(ArenaRender.intersects(bounds,fighter.x,fighter.y-(fighter.z||0)+(fighter.fallDrop||0),180))drawFighterOnCtx(targetCtx,fighter,animationTime);
+            if(typeof arenaDuelSparks!=="undefined"&&arenaDuelSparks.length)drawArenaDuelSparks(targetCtx);
             // v0.69 Jugar ahora: the wide view does not move, so a gold arrow at the top edge shows where you are when a hit launches you above it.
             if(gameState==='COMBAT'&&arenaPlayGameActive()){const you=fighters.find(f=>f.isStreamer&&!f.eliminated);
                 if(you&&you.y-(you.z||0)-you.radius*2<bounds.top){const u=Math.max(2,Math.round(3/camZoom)),x=Math.round(Math.max(bounds.left+30,Math.min(bounds.right-30,you.x))/u)*u,y=Math.round((bounds.top+6/camZoom)/u)*u;
@@ -5679,7 +5763,12 @@
         // v0.54 pixel-art fighters: pick the cached animation frame for the moment.
         function getArenaFighterPixelPose(f, animationTime) {
             if (f.dizzyTimer > 0) return {state:'dizzy', frame:Math.floor(animationTime / 150) % 4};
-            if (f.hurtTimer > 0) return {state:'hurt', frame:0};
+            // v0.80 · Lying on the floor after a launch, then getting up.
+            if (f.downTimer > 0) return f.downTimer > ARENA_DUEL.getup ? {state:'down', frame:0} : {state:'getup', frame:f.downTimer > ARENA_DUEL.getup / 2 ? 0 : 1};
+            // The new poses are kept for small fights (up to 16), so big crowds draw as many sprites as before.
+            const rich = fighters.length <= 16, airborne = rich && gameState === 'COMBAT' && (activeMode === 'iso' ? (f.z || 0) > 6 : !f.onGround && !(f.fallDrop > 0));
+            if (airborne && f.knockbackTimer > 0 && f.hurtTimer > 0) return {state:'launched', frame:(activeMode === 'iso' ? (f.vz || 0) > 0 : (f.vy || 0) < 0) ? 0 : 1};
+            if (f.hurtTimer > 0) return {state:'hurt', frame:rich ? f.hurtPose || 0 : 0};
             if (f.dodgeTimer > 0 || f.dashTimer > 0) return {state:'dash', frame:Math.floor(animationTime / 90) % 2};
             if (f.guarding) return {state:'guard', frame:f.guardFlash > 0 ? 1 : 0};
             if (f.chargeFrames >= ARENA_MOVES.chargeMin) return {state:'attack', frame:1 + Math.floor(animationTime / 120) % 2};
@@ -5687,8 +5776,13 @@
                 const charge = 1 - f.castingSkill.timer / Math.max(1, f.castingSkill.maxTimer);
                 return {state:'attack', frame:Math.max(0, Math.min(2, Math.floor(charge * 3)))};
             }
+            // v0.80 · During the duel wind-up the drawing pulls back (frames 1-2) before the hit.
+            if (f.attackAnimTimer > 0 && f.attackWindupUntil > (typeof arenaSimulationTick!=='undefined'?arenaSimulationTick:0))
+                return {state:f.attackMove || 'attack', frame:f.attackWindupUntil - (typeof arenaSimulationTick!=='undefined'?arenaSimulationTick:0) > 1 ? 1 : 2};
             if (f.attackAnimTimer > 0)
-                return {state:f.attackMove || 'attack', frame:Math.max(3, Math.min(7, 3 + Math.floor((1 - f.attackAnimTimer / 8) * 5)))};
+                return {state:f.attackMove || 'attack', frame:Math.max(3, Math.min(7, 3 + Math.floor((1 - Math.min(8, f.attackAnimTimer) / 8) * 5)))};
+            // v0.80 · In the air: tucked going up, legs down coming down.
+            if (airborne) return {state:(activeMode === 'iso' ? (f.vz || 0) > 0 : (f.vy || 0) < 0) ? 'jump' : 'fall', frame:Math.floor(animationTime / 140) % 2};
             const presenting = gameState === 'LOBBY' || gameState === 'VICTORY';
             const moving = !presenting && (Math.abs(f.vx || 0) > 0.5 || (activeMode === 'iso' && Math.abs(f.vy || 0) > 0.5));
             if (moving) {
@@ -5700,6 +5794,8 @@
 
         function drawFighterOnCtx(targetCtx, f, animationTime = Date.now()) {
             targetCtx.save();
+            // v0.80 · The fighter that was hit trembles during the duel's freeze.
+            if (typeof arenaDuelHitstop !== 'undefined' && arenaDuelHitstop > 0 && f.hurtTimer > 0 && (typeof arenaDuelActive==='function'&&arenaDuelActive())) targetCtx.translate(arenaDuelHitstop % 2 ? 1.5 : -1.5, 0);
             if (activeMode === 'iso' && f.fallDrop > 0) {
                 // The floor occludes bodies below it, including a failed return under the rim.
                 targetCtx.beginPath();
@@ -5724,7 +5820,7 @@
                 ArenaRender.pixelShadow(targetCtx, f.x, f.y + r * 0.85, r * 0.95, r * 0.3, 2);
             }
             // Jugar ahora: gold floor corners stay under your fighter, so you find yourself in a crowd.
-            if (f.isStreamer && gameState === 'COMBAT' && f.fallDrop <= 0 && arenaPlayGameActive()) {
+            if (f.isStreamer && gameState === 'COMBAT' && f.fallDrop <= 0 && arenaPlayGameActive() && !(typeof arenaDuelActive==='function'&&arenaDuelActive())) {
                 ArenaRender.pixelFloorMark(targetCtx, f.x, f.y + r * 0.9, r * 1.45, r * 0.46, 3, '#ffbe0b', '#0b0a14');
             }
 
@@ -5785,7 +5881,8 @@
             }
             }
 
-            if (f.attackAnimTimer > 0) {
+            // v0.80 · In the duel a spark at the point of contact replaces the swing arc.
+            if (f.attackAnimTimer > 0 && !(typeof arenaDuelActive==='function'&&arenaDuelActive())) {
                 // v0.60: the swing is a pixel arc of square blocks with an ink edge,
                 // pale for a normal hit and gold in berserk, not a smooth white stroke.
                 const diagonalAim=f.lastAttackAim==='upForward'?-Math.PI/4:f.lastAttackAim==='downForward'?Math.PI/4:null;
@@ -5918,6 +6015,8 @@
             return plain;
         }
         function spawnFloatingText(x, y, text, color = '#ffffff', size = 13, kindHint = null) {
+            // v0.80 · The close duel camera would blow numbers up 3.5 times; keep them near their usual size.
+            if (typeof arenaDuelActive === 'function' && arenaDuelActive()) size = size * .64;
             // On-stage text is intentionally minimal: visual effects + optional numbers/power labels only.
             const raw = String(text ?? '');
             let label = raw;
@@ -7782,7 +7881,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.79';
+        const ARENA_RELEASE_VERSION = '0.80';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10029,7 +10128,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.79.1',
+            version: '0.80.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

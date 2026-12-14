@@ -1,3 +1,16 @@
+## v0.80.0 — Duelo al estilo Street Fighter: cámara cerca, golpes que conectan y dibujos nuevos (2026-12-14)
+
+Pablo pidió revisar los dibujos («no se sienten realistas»), los golpes que no conectan y la cámara y escala del 1v1, y eligió la propuesta 1: cámara B, golpes nuevos y dibujos nuevos. Todo cambia solo en el Duelo 1v1; Smash, isométrico y las arenas grandes quedan igual.
+
+- **Cámara B:** zoom fijo de cerca, los luchadores ocupan cerca de un tercio de la pantalla y el suelo queda abajo, como en Street Fighter. En un salto alto la toma se abre (como Marvel vs Capcom) para que el rival en el suelo siga a la vista. En 9:16 usa la misma idea con el suelo sobre los botones del celular.
+- **Los dos siempre en pantalla:** el que se aleja corriendo se detiene en el borde de la toma.
+- **Golpes que se sienten:** cada golpe pausa la pelea un instante (más en el remate), deja un destello en el punto de contacto y el que recibe tiembla. El golpe básico empuja un paso corto sin lanzar; el remate y el golpe cargado siguen lanzando.
+- **Golpes justos:** el golpe sale tras 2 cuadros de preparación con su dibujo; falla si el rival ya se alejó y se pierde si te pegan antes.
+- **Derribo:** quien cae lanzado queda en el suelo medio segundo, no recibe golpes y se levanta.
+- **Dibujos nuevos para las 5 clases y sus trajes:** guardia de pelea al estar quieto, 3 reacciones al golpe (cabeza atrás, doblado, tambaleo), salto, caída, lanzado, en el suelo y levantándose.
+- **Pantalla más limpia en el duelo:** sin nombres ni barras sobre los luchadores (ya están arriba) ni arco del golpe, y números de daño más chicos.
+- **Pruebas:** 24 duelos de bots: más golpes conectados (579 contra 383), duelos de 19 a 32 s (antes 17 a 21). Carga con 128 luchadores igual que la v0.79.1. El archivo del celular pesa 825.510 bytes.
+
 ## v0.79.1 — Textos de la regla «Al cambiar de modo» en Ajustes (2026-12-14)
 
 En la web de PC, Ajustes → Reglas mostraba la regla nueva de la v0.78 con sus nombres internos («modeHeal», «modeHealFull») en vez de «Al cambiar de modo», «Vida llena» y «Conservar vida». Los textos estaban en otra lista. Ahora están en la de las reglas, en los 8 idiomas, y una prueba revisa que cada idioma tenga un texto por regla. La regla funciona igual.
