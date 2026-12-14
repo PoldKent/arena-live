@@ -1,3 +1,17 @@
+## v0.83.0 — Segundo modo de teclado en la PC: «Direccional» (2026-12-14)
+
+Pablo pidió un segundo modo de controles donde I, J, K y L sean direcciones y hagan cosas distintas según dónde está el rival, con los botones de la v0.82 como modo «Clásico». Probó una vista previa y eligió que W apunte arriba, que Espacio salte y que la tecla contraria se decida por el rival más cercano.
+
+- **Se elige en Ajustes → Teclado** (PC) y en Opciones → Teclado (celular con teclado). El modo se guarda; por defecto sigue el Clásico.
+- **J o L hacia el rival:** golpe. Mantén y suelta para el remate; tres veces seguidas es la cadena del 1v1.
+- **La tecla contraria al rival:** defensa (escudo mientras la mantienes, esquiva con A/D, contra justo antes del golpe).
+- **I y K:** golpe arriba y abajo. W o S con J o L también apuntan arriba o abajo.
+- **Sin nadie cerca,** la tecla golpea hacia ese lado y el luchador se gira.
+- **Isométrico:** las cuatro teclas golpean hacia el rival que tengan delante y, lejos de él, hacen la embestida.
+- **Dos toques de A o D:** esquiva rápida (en isométrico, embestida con WASD).
+- **O:** especial, apuntado con W o I. **Espacio:** salto. **W:** solo apunta arriba (en isométrico mueve).
+- La ayuda de teclas bajo la vista 16:9 y la guía «Cómo pelear» muestran las teclas del modo elegido en ocho idiomas.
+
 ## v0.82.0 — Los 4 botones de pelea pasan a I, J, K y L en la PC (2026-12-14)
 
 Pablo pidió los 4 botones de pelea en I, J, K y L para pelear más cómodo en la PC: la mano izquierda mueve y apunta con WASD y la derecha pelea. Eligió I para saltar y K para golpear, y que W ya no salte sino que apunte arriba.

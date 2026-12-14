@@ -2230,6 +2230,7 @@
             }
             if (isTyping || isGamePaused || isSettingsOpen) return;
             const k = e.key.toLowerCase();
+            if (arenaKeySchemeDirectional()) { arenaDirKeyDown(e, k); return; }
             if (k === 'w' || k === 'arrowup') {
                 // v0.82 · W and ↑ only aim up (and move in isometric); I and Space jump.
                 keys.w = true;
@@ -2256,6 +2257,7 @@
 
         window.addEventListener('keyup', (e) => {
             const k = e.key.toLowerCase();
+            if (arenaKeySchemeDirectional()) { arenaDirKeyUp(e, k); return; }
             if (k === 'w' || k === 'arrowup') keys.w = false;
             if (k === 'a' || k === 'arrowleft') keys.a = false;
             if (k === 's' || k === 'arrowdown') keys.s = false;
@@ -2264,6 +2266,112 @@
             if (k === 'k' && arenaProtaChargeHeld) arenaProtaAttackRelease(arenaKeyboardAttackAim());
             if (k === 'j' && arenaProtaGuardHeld) triggerProtagonistDefense(false);
         });
+
+        // v0.83 · Two keyboard schemes on the PC. «Clásico» is v0.82 (I jump, K hit, J Defensa, L special,
+        // W/S aim). «Direccional»: I, J, K and L are up, left, down and right, and what each does depends
+        // on where the nearest rival is. Toward a rival: hit (press again to chain, hold for a finisher).
+        // Away from the nearest rival: Defensa (in isometric, a dash away). I hits up, K hits down.
+        // O is the special, aimed by the IJKL key held. W and Space jump. Two quick taps of A or D dash.
+        const ARENA_KEY_SCHEME_KEY='arenaLiveKeySchemeV1';
+        let arenaKeyScheme=(()=>{try{return localStorage.getItem(ARENA_KEY_SCHEME_KEY)==='dir'?'dir':'classic';}catch(_){return 'classic';}})();
+        const ARENA_DIR=Object.freeze({zone:220,rowY:90,tapMs:260});
+        const arenaDir={held:new Map(),taps:{}};
+        function arenaKeySchemeDirectional(){return arenaKeyScheme==='dir';}
+        function setArenaKeyScheme(value,remember=true){
+            arenaDirReleaseAll();
+            arenaKeyScheme=value==='dir'?'dir':'classic';
+            if(remember)try{localStorage.setItem(ARENA_KEY_SCHEME_KEY,arenaKeyScheme);}catch(_){}
+            document.querySelectorAll('[data-key-scheme]').forEach(b=>{const on=b.dataset.keyScheme===arenaKeyScheme;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});
+            const sel=document.getElementById('arenaKeyScheme');if(sel)sel.value=arenaKeyScheme;
+            if(typeof refreshStreamerControlLabels==='function')refreshStreamerControlLabels();
+            return arenaKeyScheme;
+        }
+        window.setArenaKeyScheme=setArenaKeyScheme;window.arenaKeySchemeValue=()=>arenaKeyScheme;
+        // Nearest fighter this one may hit; in isometric distance counts both floor axes.
+        function arenaDirNearestRival(f){
+            let best=null,bestD=Infinity;
+            for(const o of fighters){
+                if(o===f||o.eliminated||o.fallDrop>0||!canFighterAttack(f,o))continue;
+                const d=Math.hypot(o.x-f.x,(o.y-f.y)*(activeMode==='iso'?1:.6));
+                if(d<bestD){bestD=d;best=o;}
+            }
+            return best&&bestD<=ARENA_DIR.zone?best:null;
+        }
+        // Is some rival close on the side (or, in isometric, the direction) of this key?
+        function arenaDirRivalToward(f,vx,vy){
+            for(const o of fighters){
+                if(o===f||o.eliminated||o.fallDrop>0||!canFighterAttack(f,o))continue;
+                const dx=o.x-f.x,dy=o.y-f.y;
+                if(activeMode==='iso'){const d=Math.hypot(dx,dy);if(d>0&&d<=ARENA_DIR.zone&&(dx*vx+dy*vy)/d>.35)return o;}
+                else if(vx&&Math.sign(dx)===vx&&Math.abs(dx)<=ARENA_DIR.zone&&Math.abs(dy)<ARENA_DIR.rowY)return o;
+            }
+            return null;
+        }
+        const ARENA_DIR_KEYS=Object.freeze({i:[0,-1],j:[-1,0],k:[0,1],l:[1,0]});
+        function arenaDirAim(vx,vy){if(vy)return vy<0?'up':'down';if(activeMode!=='iso'){if(keys.w&&!keys.s)return 'up';if(keys.s&&!keys.w)return 'down';}return 'forward';}
+        function arenaDirPress(k){
+            const f=arenaProta(),[vx,vy]=ARENA_DIR_KEYS[k];
+            if(!f||isGamePaused||isSettingsOpen||gameState!=='COMBAT'||!streamerManualControl)return;
+            const iso=activeMode==='iso';
+            const side=iso||vx!==0;
+            if(side){
+                const toward=arenaDirRivalToward(f,vx,vy),near=arenaDirNearestRival(f);
+                const away=!toward&&near&&(iso?((near.x-f.x)*vx+(near.y-f.y)*vy)<0:Math.sign(near.x-f.x)===-vx);
+                if(away){
+                    if(iso){arenaDefensePress(f,vx,vy);arenaDir.held.set(k,'dash');return;}
+                    f.facing=Math.sign(near.x-f.x)||f.facing;
+                    arenaDir.held.set(k,'guard');triggerProtagonistDefense(true);return;
+                }
+                if(vx)f.facing=vx;
+            }else{
+                // I and K turn toward the nearest rival so an up or down hit lands on them.
+                const near=arenaDirNearestRival(f);if(near&&Math.abs(near.x-f.x)>f.radius*.5)f.facing=Math.sign(near.x-f.x);
+            }
+            arenaDir.held.set(k,'hit');arenaProtaAttackPress(arenaDirAim(vx,vy));
+        }
+        function arenaDirRelease(k){
+            const what=arenaDir.held.get(k);arenaDir.held.delete(k);
+            if(what==='hit'&&arenaProtaChargeHeld){const [vx,vy]=ARENA_DIR_KEYS[k];arenaProtaAttackRelease(arenaDirAim(vx,vy));}
+            else if(what==='guard'&&arenaProtaGuardHeld&&![...arenaDir.held.values()].includes('guard'))triggerProtagonistDefense(false);
+        }
+        function arenaDirReleaseAll(){for(const k of [...arenaDir.held.keys()])arenaDirRelease(k);}
+        // The special aims with the IJKL key held: I up, K down, else forward toward the nearest rival.
+        function arenaDirSpecial(){
+            const f=arenaProta();if(!f)return;
+            const near=arenaDirNearestRival(f);if(near&&Math.abs(near.x-f.x)>f.radius*.5)f.facing=Math.sign(near.x-f.x);
+            if(arenaDir.held.has('j')!==arenaDir.held.has('l'))f.facing=arenaDir.held.has('l')?1:-1;
+            triggerProtagonistSpecialAttack(arenaDir.held.has('i')?'up':arenaDir.held.has('k')?'down':arenaDirAim(0,0));
+        }
+        // Two quick taps of A or D (W or S too in isometric) dash that way: the quick dodge in
+        // Smash and Duelo, the embestida in isometric.
+        function arenaDirTap(k){
+            const now=performance.now(),last=arenaDir.taps[k]||0;arenaDir.taps[k]=now;
+            if(now-last>ARENA_DIR.tapMs)return;arenaDir.taps[k]=0;
+            const f=arenaProta();if(!f||isGamePaused||isSettingsOpen||gameState!=='COMBAT'||!streamerManualControl)return;
+            const v={a:[-1,0],d:[1,0],w:[0,-1],s:[0,1]}[k];
+            if(activeMode==='iso')arenaStartDash(f,v[0],v[1]);
+            else if(v[0])arenaStartDodge(f,v[0],0);
+        }
+        function arenaDirKeyDown(e,k){
+            const move={w:'w',arrowup:'w',a:'a',arrowleft:'a',s:'s',arrowdown:'s',d:'d',arrowright:'d'}[k];
+            if(move){
+                if(!e.repeat&&!keys[move])arenaDirTap(move);
+                keys[move]=true;
+                // Outside isometric W and S only aim (up or down), as in Clásico; Space jumps.
+                return;
+            }
+            if(e.code==='Space'){if(!keys.space)keys.jumpPressed=true;keys.space=true;e.preventDefault();return;}
+            if(e.repeat)return;
+            if(ARENA_DIR_KEYS[k]&&!arenaDir.held.has(k))arenaDirPress(k);
+            else if(k==='o'&&streamerManualControl&&gameState==='COMBAT')arenaDirSpecial();
+        }
+        function arenaDirKeyUp(e,k){
+            const move={w:'w',arrowup:'w',a:'a',arrowleft:'a',s:'s',arrowdown:'s',d:'d',arrowright:'d'}[k];
+            if(move){keys[move]=false;return;}
+            if(e.code==='Space'){keys.space=false;return;}
+            if(arenaDir.held.has(k))arenaDirRelease(k);
+        }
+        window.addEventListener('blur',()=>{if(arenaKeySchemeDirectional())arenaDirReleaseAll();});
 
         function setAutoAudienceRate(value) {
             const parsed = Number(value);
@@ -6272,6 +6380,16 @@
             pt: {move:'mover', jump:'pular', hit:'golpear em 8 direções', special:'ataque especial', guard:'defesa · segure K: golpe final'},
             it: {move:'muoversi', jump:'saltare', hit:'colpire in 8 direzioni', special:'attacco speciale', guard:'difesa · tieni K: colpo finale'}
         });
+        const KEYBOARD_DIR_COPY = Object.freeze({
+            es: {"move": "mover", "aim": "apuntar arriba", "space": "Espacio", "jump": "saltar", "hit": "hacia el rival golpe, al lado contrario defensa", "special": "especial", "dodge": "esquiva", "label": "Teclado", "classic": "Clásico", "dir": "Direccional", "help": "Clásico: I salto, K golpe, J defensa, L especial. Direccional: IJKL son direcciones; hacia el rival golpeas y al lado contrario te defiendes."},
+            en: {"move": "move", "aim": "aim up", "space": "Space", "jump": "jump", "hit": "toward the rival: attack, away: defend", "special": "special", "dodge": "dodge", "label": "Keyboard", "classic": "Classic", "dir": "Directional", "help": "Classic: I jump, K attack, J defend, L special. Directional: IJKL are directions; toward the rival you attack, away from it you defend."},
+            fr: {"move": "déplacer", "aim": "viser en haut", "space": "Espace", "jump": "sauter", "hit": "vers le rival : frapper, à l’opposé : défense", "special": "spécial", "dodge": "esquive", "label": "Clavier", "classic": "Classique", "dir": "Directionnel", "help": "Classique : I saut, K coup, J défense, L spécial. Directionnel : IJKL sont des directions ; vers le rival tu frappes, à l’opposé tu te défends."},
+            de: {"move": "bewegen", "aim": "nach oben zielen", "space": "Leertaste", "jump": "springen", "hit": "zum Gegner: schlagen, weg: abwehren", "special": "Spezial", "dodge": "Ausweichen", "label": "Tastatur", "classic": "Klassisch", "dir": "Richtungen", "help": "Klassisch: I Sprung, K Schlag, J Abwehr, L Spezial. Richtungen: IJKL sind Richtungen; zum Gegner schlägst du, weg vom Gegner wehrst du ab."},
+            zh: {"move": "移动", "aim": "向上瞄准", "space": "空格", "jump": "跳跃", "hit": "朝向对手：攻击，反方向：防御", "special": "特殊", "dodge": "闪避", "label": "键盘", "classic": "经典", "dir": "方向", "help": "经典：I 跳跃，K 攻击，J 防御，L 特殊。方向：IJKL 是方向键；朝对手按攻击，反方向按防御。"},
+            ja: {"move": "移動", "aim": "上を狙う", "space": "スペース", "jump": "ジャンプ", "hit": "相手の方向：攻撃、反対：防御", "special": "必殺技", "dodge": "回避", "label": "キーボード", "classic": "クラシック", "dir": "方向", "help": "クラシック：Iジャンプ、K攻撃、J防御、L必殺技。方向：IJKLは方向キー。相手の方へ押すと攻撃、反対へ押すと防御。"},
+            pt: {"move": "mover", "aim": "mirar para cima", "space": "Espaço", "jump": "pular", "hit": "na direção do rival: golpe, ao contrário: defesa", "special": "especial", "dodge": "esquiva", "label": "Teclado", "classic": "Clássico", "dir": "Direcional", "help": "Clássico: I pulo, K golpe, J defesa, L especial. Direcional: IJKL são direções; na direção do rival você golpeia e ao contrário se defende."},
+            it: {"move": "muoversi", "aim": "mirare in alto", "space": "Spazio", "jump": "saltare", "hit": "verso il rivale: colpo, all’opposto: difesa", "special": "speciale", "dodge": "schivata", "label": "Tastiera", "classic": "Classico", "dir": "Direzionale", "help": "Classico: I salto, K colpo, J difesa, L speciale. Direzionale: IJKL sono direzioni; verso il rivale colpisci, all’opposto ti difendi."}
+        });
         function refreshStreamerControlLabels() {
             const btn = document.getElementById('btnStreamerControl');
             const label = document.getElementById('streamerControlLabel');
@@ -6291,6 +6409,14 @@
                 const item = document.getElementById(id);
                 if (item) item.textContent = value;
             }
+            const dirHint = document.getElementById('keyboardHintDir'), classicHint = document.getElementById('keyboardHintClassic');
+            if (dirHint && classicHint) { dirHint.hidden = arenaKeyScheme !== 'dir'; classicHint.hidden = arenaKeyScheme === 'dir'; }
+            const schemeSelect = document.getElementById('arenaKeyScheme'); if (schemeSelect) schemeSelect.value = arenaKeyScheme;
+            const dirCopy = KEYBOARD_DIR_COPY[currentLanguage] || KEYBOARD_DIR_COPY.es;
+            for (const [id, key] of [['keyboardDirMove','move'],['keyboardDirAim','aim'],['keyboardDirSpace','space'],['keyboardDirJump','jump'],['keyboardDirHit','hit'],['keyboardDirSpecial','special'],['keyboardDirDodge','dodge'],['arenaKeySchemeLabel','label'],['arenaKeySchemeHelp','help']]) {
+                const item = document.getElementById(id); if (item) item.textContent = dirCopy[key];
+            }
+            if (schemeSelect && schemeSelect.options.length >= 2) { schemeSelect.options[0].textContent = dirCopy.classic; schemeSelect.options[1].textContent = dirCopy.dir; }
             // Never cover the broadcast or the portrait display with keyboard hints.
             // This legend is intentionally visible only below the dedicated 16:9 view.
             if (hint) hint.classList.toggle('hidden', !streamerManualControl || monitorFocus !== '16:9');
@@ -7885,7 +8011,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.82';
+        const ARENA_RELEASE_VERSION = '0.83';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10132,7 +10258,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.82.0',
+            version: '0.83.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

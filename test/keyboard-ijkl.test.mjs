@@ -28,3 +28,33 @@ test('v0.82 the keyboard hint and the Cómo pelear guide show IJKL', () => {
     assert.ok(help.includes(keys), keys);
   assert.doesNotMatch(help, /'(E|R|Q)'|[' ](E|Q|R) [+y]|Mantén [EQ]|E E E/);
 });
+
+test('v0.83 Direccional: IJKL are directions, W aims up, Space jumps, the away key guards', () => {
+  assert.match(source, /const ARENA_KEY_SCHEME_KEY='arenaLiveKeySchemeV1'/);
+  assert.match(source, /if \(arenaKeySchemeDirectional\(\)\) \{ arenaDirKeyDown\(e, k\); return; \}/);
+  assert.match(source, /if \(arenaKeySchemeDirectional\(\)\) \{ arenaDirKeyUp\(e, k\); return; \}/);
+  assert.match(source, /const ARENA_DIR_KEYS=Object\.freeze\(\{i:\[0,-1\],j:\[-1,0\],k:\[0,1\],l:\[1,0\]\}/);
+  const down = source.slice(source.indexOf('function arenaDirKeyDown'), source.indexOf('function arenaDirKeyUp'));
+  // W only aims (or walks north in isometric); Space is the one jump key.
+  assert.doesNotMatch(down, /move==='w'[^\n]*jumpPressed/);
+  assert.match(down, /e\.code==='Space'\)\{if\(!keys\.space\)keys\.jumpPressed=true/);
+  assert.match(source, /function arenaDirAim\(vx,vy\)\{[^\n]*keys\.w&&!keys\.s\)return 'up'/);
+  // The away key guards against the nearest rival; there are no alternative variants left.
+  assert.match(source, /triggerProtagonistDefense\(true\)/);
+  assert.doesNotMatch(source, /iAuto|arenaDirOptions|arenaDir\.back/);
+  // Settings: a PC select and an Opciones row on the phone, hidden on touch devices.
+  assert.match(source, /<select id="arenaKeyScheme" onchange="setArenaKeyScheme\(this\.value\)"/);
+  assert.match(runtime, /data-key-scheme="classic">Clásico<\/button><button type="button" data-key-scheme="dir">Direccional/);
+  assert.match(runtime, /body\.touch-device \.arena-game-keys\{display:none\}/);
+});
+
+test('v0.83 Direccional texts exist in eight languages', () => {
+  const block = source.slice(source.indexOf('const KEYBOARD_DIR_COPY'), source.indexOf('function refreshStreamerControlLabels'));
+  for (const lang of ['es','en','fr','de','zh','ja','pt','it']) assert.match(block, new RegExp('\\b' + lang + ': \\{"move"'), lang);
+  const rows = JSON.parse(runtime.match(/const ARENA_MOBILE_TRANSLATIONS=Object\.freeze\((\[[^\n]+\])\);/)[1]);
+  const keys = new Set(rows.map(row => row[0]));
+  const dir = runtime.match(/const ARENA_GAME_HELP_DIR=\{([^}]*)\}/)[1];
+  for (const [, value] of dir.matchAll(/:'([^']+)'/g)) assert.ok(keys.has(value), value);
+  for (const label of ['Teclado', 'Clásico', 'Direccional']) assert.ok(keys.has(label), label);
+  assert.match(dir, /'Salto':'Espacio'/);
+});
