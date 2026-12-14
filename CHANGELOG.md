@@ -1,3 +1,12 @@
+## v0.96.0 — De lado y en pantalla completa, la pelea llena la pantalla en cualquier celular (2026-12-14)
+
+Con la v0.93 ya publicada, Pablo vio que con el celular de lado y en pantalla completa el juego seguía en 16:9.
+
+- **Cualquier celular de lado:** el modo de lado solo se activaba en pantallas de hasta 540 px de alto. Ahora también se activa en cualquier celular o tablet táctil de lado, en Modo jugador, con o sin pantalla completa.
+- **Más formas de pantalla:** la vista va de 800 a 1500 de ancho (de 1,48:1 a 2,78:1), así cubre celulares con las barras del navegador a la vista y tablets. Si la pantalla es aún más ancha o más cuadrada, la pelea se ve entera con bandas en vez de estirarse.
+- **Pantalla completa:** la barra oscura de arriba ya no tapa el marcador ARENA, y se quitan el borde de 2 px y el margen de 6 px que quedaban alrededor de la pelea.
+- **Sin cambios:** en vertical, en Modo espectador y en la PC todo queda como antes. La prueba del celular acepta el nuevo rango de 800 a 1500.
+
 ## v0.95.0 — El stream 16:9 también sigue la cámara de Smash (2026-12-14)
 
 Después de la v0.94 Pablo aclaró que no había entendido la pregunta: «la camara en stream si bien se queda en formato 16:9 puede tener la dinámica de smash».
