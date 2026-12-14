@@ -1397,11 +1397,14 @@ await check('Six independent fighter HUD options and persistence',async()=>{
   const six=ids.every(id=>!!document.getElementById(id));
   const noHeavyCheckbox=!document.getElementById('showTikTokParticipantNamesOnlyToggle');
   const bot={isStreamer:false,joinedByTikTok:false},real={isStreamer:false,joinedByTikTok:true};
+  // v0.80: the duel hides overhead names and bars (its top HUD shows them), so check the options outside a duel.
+  const stateBefore=gameState;if(activeMode==='1v1')gameState='LOBBY';
   setCombatDisplayOption('names',true);setCombatDisplayOption('simulatedNames',false);
   setCombatDisplayOption('hpBars',true);setCombatDisplayOption('simulatedHpBars',true);
   setCombatDisplayOption('energyBars',true);setCombatDisplayOption('simulatedEnergyBars',false);
   const independent=!shouldShowFighterLabel(bot)&&shouldShowFighterHpBar(bot)&&
    !shouldShowFighterEnergyBar(bot)&&shouldShowFighterLabel(real)&&shouldShowFighterHpBar(real)&&shouldShowFighterEnergyBar(real);
+  gameState=stateBefore;
   const persisted=JSON.parse(localStorage.getItem(ARENA_COMBAT_DISPLAY_KEY)||'{}');
   const saved=persisted.simulatedNames===false&&persisted.simulatedHpBars===true&&persisted.simulatedEnergyBars===false;
   setCombatDisplayOption('hpBars',false);
