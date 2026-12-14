@@ -250,6 +250,9 @@ export async function buildMobile(output) {
         "if (document.hidden || arenaPortableSuspended || isGamePaused || !autoChatEnabled || gameState !== 'COMBAT' || koSequenceActive) return;");
     html=replaceOnce(html,'            const orderedFighters = arenaDrawOrder;',
         '            arenaMobileSyncCaptures(draw16,draw9);\n            const orderedFighters = arenaDrawOrder;');
+    // v0.93 · Consola: the wide capture follows the phone's own shape (arenaMobileView16W, 960 outside Consola).
+    html=replaceOnce(html,'renderWorldToViewport(ctx16, 960, 540,','renderWorldToViewport(ctx16, arenaMobileView16W, 540,');
+    html=replaceOnce(html,'{ width: 960, height: 540, camX: camera16x9.x','{ width: arenaMobileView16W, height: 540, camX: camera16x9.x');
     // Avoid allocating full HD backing stores even briefly on a low-memory phone.
     html=replaceOnce(html,'id="canvas16x9" width="1920" height="1080"','id="canvas16x9" width="1" height="1"');
     html=replaceOnce(html,'id="canvas9x16" width="1080" height="1920"','id="canvas9x16" width="1" height="1"');

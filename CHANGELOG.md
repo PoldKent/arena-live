@@ -1,3 +1,12 @@
+## v0.93.0 — De lado, la pelea ocupa toda la pantalla (2026-12-14)
+
+Después de la v0.92 Pablo pidió que, en modo Jugar ahora con el celular de lado, el juego ocupe toda la pantalla sin restringirlo.
+
+- **Sin franjas negras:** con el celular de lado en Modo Jugador, la vista de la pelea toma la forma de la pantalla en lugar de quedarse en 16:9. En un celular de 844×390 la pelea pasa de 675×380 a 844×390 y se ve más de los costados del escenario, con la arena del mismo alto. Se quitan el borde y el margen de 2 px que quedaban alrededor.
+- **Hasta dónde se estira:** de 16:9 a 2,4:1. Un celular 16:9 queda igual que antes.
+- **Sin cambios:** en vertical, en Modo espectador y en la PC todo queda como antes; la cámara y el mundo del juego son los mismos.
+- **Peso:** el archivo del celular pesa 581.245 de 850.000 bytes. Los cambios están en `portable/mobile-runtime.js` y `tools/build-mobile.mjs`.
+
 ## v0.92.0 — Modo horizontal para jugar de lado y con mando (2026-12-14)
 
 Pablo pidió «el modo horizontal en el celular para los gamers». Vio dos propuestas, Consola y Mando, y eligió «Las dos».

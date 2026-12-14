@@ -26,7 +26,7 @@ Algunos visores `content://` no permiten pantalla completa nativa, almacenamient
 - **Modo Streamer:** interfaz de dirección y pruebas con cinco habilidades originales, selector y panel móvil. Se conserva el identificador interno `director` para no romper preferencias guardadas.
 - La arena vertical mantiene proporción **9:16**. La barra superior y las habilidades tienen espacio propio; el panel de pruebas es flotante y desplazable.
 - Los botones de dirección y acción admiten ajustes de posición/tamaño. El joystick y los gestos táctiles deben probarse en el dispositivo de destino.
-- **Horizontal (v0.92):** con el celular de lado en Modo Jugador, la barra superior se reduce a ⏸ y ⛶ en una esquina y la arena ocupa todo el alto. En Android, al empezar la partida de lado entra en pantalla completa y fija la pantalla en horizontal.
+- **Horizontal (v0.92):** con el celular de lado en Modo Jugador, la barra superior se reduce a ⏸ y ⛶ en una esquina y la pelea ocupa toda la pantalla, sin franjas a los lados (v0.93). En Android, al empezar la partida de lado entra en pantalla completa y fija la pantalla en horizontal.
 - **Mando (v0.92):** un mando Xbox, PlayStation o genérico por Bluetooth o cable. Stick o cruceta mueven y apuntan, A/✕ salta, X/□ golpea (mantener carga), B/○ o L defiende, Y/△ o R lanza el especial y Start pausa. Mientras se usa, los botones táctiles se ocultan; al tocar la pantalla vuelven.
 
 La configuración móvil conserva claves y preferencias del juego principal; los valores locales pueden no persistir cuando el navegador bloquea almacenamiento.

@@ -99,8 +99,11 @@ function arenaPortableSetMode(mode,{remember=true,updateGame=true}={}){
     requestAnimationFrame(arenaPortableFitMobileStage);
     return true;
 }
+// v0.93 · Consola fills the whole screen: the wide capture takes the screen's own shape
+// (wider than 16:9 on most phones), so the battle shows more of the sides instead of black bands.
+let arenaMobileView16W=960;
 function arenaMobileSyncCaptures(draw16,draw9) {
-    const short=arenaPortableProfile.resolution,long=short*16/9;
+    const short=arenaPortableProfile.resolution,long=Math.round(short*arenaMobileView16W/540);
     for(const [canvas,ctx,w,h]of [[canvas16,ctx16,draw16?long:1,draw16?short:1],[canvas9,ctx9,draw9?short:1,draw9?long:1]]){
         if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;arenaBackgroundCache.delete(ctx);arenaStaticViewportCache.delete(ctx);}
     }
@@ -293,13 +296,15 @@ function arenaPortableFitMobileStage(){
     // Gameboy, Streamer abilities, panels, menus, and their sizes never subtract
     // any height from the game. They may overlay or extend past its 9:16 frame.
     const usable=Math.max(100,Math.floor(viewportHeight-top-(fullscreen&&!consoleView?2:0)));
+    const view16=consoleView?Math.round(Math.min(1300,Math.max(960,540*window.innerWidth/usable))):960;
+    if(view16!==arenaMobileView16W){arenaMobileView16W=view16;if(typeof renderBothScreensSimultaneously==='function')requestAnimationFrame(()=>renderBothScreensSimultaneously());}
     const next=usable+'px';
     if(root.style.getPropertyValue('--arena-mobile-video-height')!==next)
         root.style.setProperty('--arena-mobile-video-height',next);
     // v0.86: the scene sits right under the header (not centered behind it), and 16:9 fits below it.
     const grid=document.getElementById('dualMonitorsGrid'),wide=document.getElementById('viewport16x9');
     if(grid){grid.style.setProperty('padding-top',fullscreen?'0px':top+'px','important');grid.style.setProperty('align-items','flex-start','important');}
-    if(wide)for(const [k,v] of [['max-height',next],['max-width','calc('+next+'*16/9)']])fullscreen?wide.style.removeProperty(k):wide.style.setProperty(k,v,'important');
+    if(wide)for(const [k,v] of [['max-height',next],['max-width',consoleView?'100vw':'calc('+next+'*16/9)']])fullscreen?wide.style.removeProperty(k):wide.style.setProperty(k,v,'important');
     root.style.setProperty('--arena-mobile-reserved-bottom','0px');
     if(typeof arenaMobileKeepStreamerSkillsVisible==='function')arenaMobileKeepStreamerSkillsVisible();
     if(typeof arenaMobileApplyLayout==='function')arenaMobileApplyLayout();
@@ -877,7 +882,9 @@ html.arena-mobile-console.arena-mobile-offline[data-console-bar="row"] :is(body>
 html.arena-mobile-console.arena-mobile-offline[data-console-bar="row"] #arenaMobileFloating{flex-direction:row!important}
 html.arena-mobile-console.arena-mobile-offline #arenaMobileFloating button:not([hidden]):not(#arenaPortableToggleGuide){pointer-events:auto!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;opacity:.82}
 html.arena-mobile-console.arena-mobile-offline #dualMonitorsGrid[data-focus]>:is(#card-9x16,#card-16x9):is(*,:fullscreen,:not([hidden])),html.arena-mobile-console.arena-mobile-offline :is(#card-9x16,#card-16x9):is(:fullscreen,:not([hidden])){padding-top:0!important}
-html.arena-mobile-console.arena-mobile-offline :is(#card-16x9:fullscreen,.arena-mobile-theater #card-16x9) #viewport16x9:is(div){width:min(100vw,calc(100dvh*16/9))!important;max-height:100dvh!important}
+html.arena-mobile-console.arena-mobile-offline #dualMonitorsGrid #card-16x9 #viewport16x9:is(div),html.arena-mobile-console.arena-mobile-offline :is(#card-16x9:fullscreen,.arena-mobile-theater #card-16x9) #viewport16x9:is(div){width:100vw!important;height:var(--arena-mobile-video-height,100dvh)!important;max-width:100vw!important;max-height:100dvh!important;aspect-ratio:auto!important}
+html.arena-mobile-console.arena-mobile-offline #arenaWorkspace{padding:0!important}
+html.arena-mobile-console.arena-mobile-offline #dualMonitorsGrid #card-16x9 #viewport16x9:is(div){border-width:0!important;border-radius:0!important}
 html.arena-mobile-console.arena-mobile-offline :is(#arenaMobileActionLayer>button:not(.is-pressed),#touchJoystick:not(.is-active)){opacity:.78}
 html.arena-mobile-gamepad #touchControlDock,html.arena-mobile-gamepad #arenaMobileActionLayer{visibility:hidden!important}
 html.arena-mobile-console:not(.arena-no-console) #arenaPortableToast:not([hidden]){position:fixed!important;left:50%!important;right:auto!important;top:calc(8px + env(safe-area-inset-top))!important;transform:translateX(-50%);max-width:min(72vw,480px)!important;pointer-events:auto;z-index:1200}
