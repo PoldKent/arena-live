@@ -199,7 +199,7 @@ try{
             // The windup counts game time (pace × slow motion), so wait for the cast itself instead of a fixed number of frames.
             autoChatEnabled=false;arenaEvent.kind=null;arenaEvent.clock=0;document.dispatchEvent(new Event('arena-touch-disable'));updateTouchControlsVisibility();});
         await page.locator('#arenaMobilePower').tap();
-        const cast=await page.evaluate(()=>{const p=fighters.find(f=>f.isStreamer),queued=!!p.castingSkill;for(let i=0;i<400&&p.castingSkill;i++){slowMoFactor=1;arenaEvent.clock=0;updatePhysicsAndAI();}for(let i=0;i<5;i++)updatePhysicsAndAI();autoChatEnabled=true;return {queued,text:document.getElementById('chatFeed').textContent};});
+        const cast=await page.evaluate(()=>{const p=fighters.find(f=>f.isStreamer),queued=!!p.castingSkill;for(let i=0;i<400&&p.castingSkill;i++){slowMoFactor=1;arenaEvent.clock=0;for(const f of fighters)if(f!==p)f.attackCooldown=200;updatePhysicsAndAI();}for(let i=0;i<5;i++)updatePhysicsAndAI();autoChatEnabled=true;return {queued,text:document.getElementById('chatFeed').textContent};});
         assert.equal(cast.queued,true);assert.match(cast.text,/!esfera/);
         await page.locator('#arenaMobileJump').tap();await page.locator('#arenaMobileAttack').tap();
     });

@@ -382,6 +382,8 @@ await check('Health, damage, shield absorption, zero knockback, movement and pas
  const hit=await page.evaluate(()=>{
   const a=fighters[0],b=fighters[1];b.archetypeKey=a.archetypeKey; // Neutral pairing isolates the configured round multiplier.
   a.likeBoostTimer=0;b.hp=300;b.shieldHP=10;b.shieldTimer=100;b.immunityTimer=0;b.damageTaken=0;b.knockbackTimer=0;b.vx=0;b.vy=0;b.vz=0;b.edgeRecoveryPending=false;
+  // The AI may be mid-dodge, mid-dash or guarding; those moves let a hit pass through, so clear them.
+  b.dodgeTimer=0;b.dashTimer=0;b.guarding=false;
   applyDamage(b,20,a,false,'normal');return {hp:b.hp,shield:b.shieldHP,vx:b.vx,vy:b.vy,knockback:b.knockbackTimer,movement:getFighterMoveSpeedMultiplier(a)};
  });
  assert.deepEqual(hit,{hp:270,shield:0,vx:0,vy:0,knockback:0,movement:2});
