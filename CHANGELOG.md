@@ -1,3 +1,14 @@
+## v0.84.0 — Golpes sin sonido metálico y una canción nueva en C♯ menor (2026-12-14)
+
+Pablo dijo que todo sonaba a golpeteo metálico y que quería música más emocionante, en estilo 32 bits, con sus parámetros: C♯ menor, 4/4, 150 BPM, unos 117 compases, piano, coro, flauta, bajo, sintetizadores, marcha, palmas y batería. Escuchó dos estilos de golpe y eligió los sólidos (A) con la canción.
+
+- **Por qué sonaba a metal:** cada golpe llevaba un chasquido de ruido a 4,5 kHz y un pitido de 900 Hz, el choque se armaba con notas inarmónicas como una campana, el crítico sumaba notas de 3,5 a 5,3 kHz y la sala (reverb) era ruido blanco brillante.
+- **Golpes nuevos:** un puñetazo con cuerpo (un golpe grave, un manotazo opaco y un toque de nudillo), sin agudos que piquen. Los efectos pasan por un filtro suave a 7 kHz y una sala más oscura. Los combos suben las notas de la escala de C♯ menor de la canción en un piano suave.
+- **Choque, guardia, salto, crítico y KO:** el choque y el bloqueo suenan a escudo (golpe sordo y una quinta afinada, sin campana), el salto es un soplido y el crítico y el KO cierran con un acorde de coro. El GO y la fanfarria de victoria quedan en la tonalidad de la canción.
+- **Canción original «Arena en C♯ menor»:** 4/4, 150 BPM, 117 compases (3 min 7 s), sintetizada en el juego con instrumentos de estilo consola de 32 bits: piano (la mano izquierda acompaña y la derecha imita la voz en staccato), coro, flauta, bajo, sintetizador, pisadas de marcha, palmas y batería. Partes: intro con susurros, marcha, rap con swing ligero y sílabas cantadas sobre C♯ sin melodía fija, tensión disonante (re mayor y si♯ disminuido sobre C♯ en el bajo), coro, puente suave de flauta, rap, tensión, coro final y cierre.
+- **Dónde suena:** el lobby repite la intro y la marcha; el combate toca la canción desde la marcha y vuelve a ella al terminar; el 1 vs 1 final repite el coro final.
+- **Costo:** el archivo del celular pasa de unos 835 KB a unos 842 KB (841.790 de 850.000 bytes). La música arranca unos 42 a 59 sonidos por segundo, frente a 23 a 27 de la anterior.
+
 ## v0.83.0 — Segundo modo de teclado en la PC: «Direccional» (2026-12-14)
 
 Pablo pidió un segundo modo de controles donde I, J, K y L sean direcciones y hagan cosas distintas según dónde está el rival, con los botones de la v0.82 como modo «Clásico». Probó una vista previa y eligió que W apunte arriba, que Espacio salte y que la tecla contraria se decida por el rival más cercano.
