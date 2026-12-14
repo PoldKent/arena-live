@@ -860,7 +860,7 @@ await check('Every rival and mode in the chart agrees with real basic and specia
    return CLASS_KEY_ORDER.map(key=>{
     const actor=new Fighter('@rival_'+key,'tiktok',false,key),target=new Fighter('@opponent','tiktok',false,rival);
     actor.x=300;actor.y=250;actor.facing=1;actor.critChance=0;actor.activeSpecialFactor=1;actor.attackCooldown=0;target.x=330;target.y=250;target.hp=target.maxHp=10000;
-    fighters=[actor,target];isGamePaused=false;performMeleeAttack(actor);resolveMeleeAttacks();isGamePaused=true;const base=10000-target.hp;
+    fighters=[actor,target];isGamePaused=false;performMeleeAttack(actor);arenaSimulationTick+=2;resolveMeleeAttacks();isGamePaused=true;const base=10000-target.hp;
     target.hp=10000;executeFighterSkill(actor,CLASS_COMMANDS[key].powers[0]);
     return {base,special:10000-target.hp};
    });
@@ -890,7 +890,7 @@ await check('Shinobi prioritize outsiders but damage fellow Shinobi with melee a
   fighters=[actor,ally,outsider];const preferred=findPreferredCombatTarget(actor).id===outsider.id;
   executeFighterSkill(actor,'!rasen');const allySpared=ally.hp===ally.maxHp,outsiderHit=outsider.hp===outsider.maxHp-50;
   outsider.eliminated=true;const finalTarget=findPreferredCombatTarget(actor).id===ally.id;
-  isGamePaused=false;performMeleeAttack(actor);resolveMeleeAttacks();isGamePaused=true;const basic=ally.maxHp-ally.hp;
+  isGamePaused=false;performMeleeAttack(actor);arenaSimulationTick+=2;resolveMeleeAttacks();isGamePaused=true;const basic=ally.maxHp-ally.hp;
   executeFighterSkill(actor,'!rasen');const special=ally.maxHp-basic-ally.hp;
   ally.hp=1;executeFighterSkill(actor,'!rasen');
   return {preferred,allySpared,outsiderHit,finalTarget,basic,special,ended:ally.eliminated&&fighters.filter(f=>!f.eliminated).length===1};
@@ -905,7 +905,7 @@ await check('Shinobi choose a nearby Shinobi over a far outsider, preferring oth
    actor.x=300;actor.y=250;actor.facing=1;actor.critChance=0;actor.activeSpecialFactor=1;actor.attackCooldown=0;
    ally.x=330;ally.y=250;ally.hp=ally.maxHp=10000;outsider.x=outsideX;outsider.y=250;outsider.hp=outsider.maxHp=10000;
    fighters=[actor,ally,outsider];const chosen=findPreferredCombatTarget(actor);
-   isGamePaused=false;performMeleeAttack(actor);resolveMeleeAttacks();isGamePaused=true;const basic=[10000-ally.hp,10000-outsider.hp];
+   isGamePaused=false;performMeleeAttack(actor);arenaSimulationTick+=2;resolveMeleeAttacks();isGamePaused=true;const basic=[10000-ally.hp,10000-outsider.hp];
    ally.hp=outsider.hp=10000;executeFighterSkill(actor,'!rasen');
    return {mode,far:outsideX===450,chosen:chosen.id===ally.id?'shinobi':'titan',basic,special:[10000-ally.hp,10000-outsider.hp],native:ARENA_CLASS_BALANCE[mode].ninja.damage};
   }));

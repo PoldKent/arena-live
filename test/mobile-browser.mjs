@@ -395,10 +395,10 @@ try{
             actor.attackCooldown=0;actor.castingSkill=null;actor.x=460;actor.y=300;actor.facing=1;
             target.x=470;target.y=247;target.hp=target.maxHp;target.immunityTimer=0;
             target.shieldTimer=0;target.shieldHP=0;
-            const hpUp=target.hp;performMeleeAttack(actor,'up');resolveMeleeAttacks();
+            const hpUp=target.hp;performMeleeAttack(actor,'up');arenaSimulationTick+=2;resolveMeleeAttacks();
             const up={damage:hpUp-target.hp,vy:target.vy,aim:actor.lastAttackAim};
             actor.attackCooldown=0;target.x=470;target.y=353;target.hp=target.maxHp;
-            const hpDown=target.hp;performMeleeAttack(actor,'down');resolveMeleeAttacks();
+            const hpDown=target.hp;performMeleeAttack(actor,'down');arenaSimulationTick+=2;resolveMeleeAttacks();
             const down={damage:hpDown-target.hp,vy:target.vy,aim:actor.lastAttackAim};
             actor.energy=100;actor.aiSpecialCooldown=0;actor.castingSkill=null;
             const cast=triggerProtagonistSpecialAttack('down');
@@ -418,12 +418,12 @@ try{
                 actor.attackCooldown=0;actor.castingSkill=null;actor.x=460;actor.y=300;actor.facing=facing;
                 target.x=460+ox;target.y=300+oy;target.vx=0;target.vy=0;target.hp=target.maxHp;target.immunityTimer=0;
                 target.shieldTimer=0;target.shieldHP=0;target.onGround=false;
-                const hp=target.hp;performMeleeAttack(actor,aim);resolveMeleeAttacks();
+                const hp=target.hp;performMeleeAttack(actor,aim);arenaSimulationTick+=2;resolveMeleeAttacks();
                 out[name]={damage:hp-target.hp,vx:target.vx,vy:target.vy,aim:actor.lastAttackAim};
             }
             // Facing the wrong way misses: the diagonal lane follows the side the fighter faces.
             actor.attackCooldown=0;actor.facing=-1;target.x=498;target.y=262;target.hp=target.maxHp;
-            const hp=target.hp;performMeleeAttack(actor,'upForward');resolveMeleeAttacks();
+            const hp=target.hp;performMeleeAttack(actor,'upForward');arenaSimulationTick+=2;resolveMeleeAttacks();
             out.miss=hp-target.hp;
             out.vectors=[[40,-40],[-40,-40],[40,40],[-40,40],[40,-5],[3,-40],[5,40]].map(([x,y])=>arenaAimFromVector(x,y));
             out.special=['upForward','downForward','forward'].map(arenaSpecialAim);
