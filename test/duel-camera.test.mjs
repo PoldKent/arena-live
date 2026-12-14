@@ -9,7 +9,7 @@ const duelConst=html.match(/const ARENA_DUEL=Object\.freeze\(\{[^}]*\}\);/)[0];
 const engine=(state={})=>{
   const e=vm.createContext({WORLD_W:960,WORLD_H:540,STAGE_LEFT:125,STAGE_RIGHT:835,gameState:'COMBAT',activeMode:'1v1',arenaScreenShake:25,screenShake:0,...state});
   vm.runInContext(duelConst+'const ARENA_CAMERA16_REST={x:WORLD_W*.5,y:WORLD_H*.54,zoom:1,live:false},camera16x9={...ARENA_CAMERA16_REST};globalThis.cam=camera16x9;'
-    +['arenaDuelCameraActive','frameArenaDuelCamera','updateArenaCamera16x9'].map(source).join('\n'),e);
+    +['arenaDuelCameraActive','frameArenaDuelCamera','arenaSmashCameraActive','arenaSmashCamera16Moves','updateArenaCamera16x9'].map(source).join('\n'),e);
   return e;
 };
 const ground=540*.79;

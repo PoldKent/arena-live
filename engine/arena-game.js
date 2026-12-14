@@ -3937,7 +3937,10 @@
             }
 
             const groundY = WORLD_H * 0.79;
-            aliveFighters.forEach((f, idx) => {
+            // v0.93 · Smash and the duel keep the sides from the arena: whoever was further left starts further left.
+            const sideRank = new Map(aliveFighters.slice().sort((a, b) => (a.x - b.x) || (a.y - b.y)).map((f, rank) => [f, rank]));
+            aliveFighters.forEach((f, order) => {
+                const idx = toMode === 'iso' ? order : sideRank.get(f);
                 f.z = 0;
                 f.vz = 0;
                 f.ringOutTimer = 0;
@@ -3966,6 +3969,7 @@
                     f.y = groundY - f.radius - 45 - (idx % 2) * 35;
                     f.vx = 0;
                     f.vy = -6.2;
+                    f.facing = f.x <= WORLD_W * 0.5 ? 1 : -1;
                 } else if (toMode === 'iso') {
                     positionFighterOnIsometricArena(f, idx, aliveFighters.length);
                     f.vx = 0;
@@ -5504,9 +5508,28 @@
             const rest=WORLD_H*.79-(g-.56)*h/c.zoom,headRoom=rest-h*.56/c.zoom+h*top/c.zoom;
             c.x+=(x-c.x)*.18;c.y+=(Math.min(rest,rest-(headRoom-t))-c.y)*.3;
         }
+        // v0.93 · Smash camera like Super Smash: it frames every fighter with the main floor in view,
+        // comes closer when they fight close together and pulls back when one flies off the stage.
+        const ARENA_SMASH_CAMERA=Object.freeze({zoom16:[.7,1.45,1],zoom9:[.64,1.18,.8],side:70,top:90,below:30,left:-230,right:1190,bottom:600});
+        function arenaSmashCameraActive(){return gameState==='COMBAT'&&activeMode==='smash';}
+        function arenaSmashCamera16Moves(){return typeof document!=='undefined'&&!!document.documentElement?.classList.contains('arena-mobile-offline');}
+        function frameArenaSmashCamera(c,alive,w,h,range){
+            const S=ARENA_SMASH_CAMERA,floor=WORLD_H*.79;let l=1e9,r=-1e9,t=1e9,b=floor+S.below;
+            for(const f of alive){const y=f.y-(f.z||0)+(f.fallDrop||0),rad=f.radius||17.5;
+                l=Math.min(l,f.x-rad-S.side);r=Math.max(r,f.x+rad+S.side);t=Math.min(t,y-rad*2.2-S.top);b=Math.max(b,y+rad+S.below);}
+            // range: [farthest zoom, closest zoom, share of the height above the phone buttons]
+            const uh=h*range[2],z=Math.max(range[0],Math.min(range[1],w/Math.max(1,r-l),uh/Math.max(1,b-t)));
+            c.zoom+=(z-c.zoom)*(z<c.zoom?.12:.05);
+            const hw=w*.5/c.zoom,above=h*.56/c.zoom,under=(uh-h*.56)/c.zoom;
+            const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
+            const x=clamp((l+r)*.5,S.left+hw,S.right-hw),y=clamp((t+b)*.5+(above-under)*.5,-80+above,S.bottom-under);
+            c.x+=(x-c.x)*.1;c.y+=(y-c.y)*.1;
+        }
         function updateArenaCamera16x9(alive){
             const R=ARENA_CAMERA16_REST,c=camera16x9;
             if(arenaDuelCameraActive()&&alive.length){c.live=true;return frameArenaDuelCamera(c,alive,960,540,ARENA_DUEL.zoom,ARENA_DUEL.floor,.17);}
+            // Pablo chose to keep the 16:9 stream capture fixed in Smash: only Jugar ahora (the phone file) moves it.
+            if(arenaSmashCameraActive()&&alive.length&&arenaSmashCamera16Moves()){c.live=true;return frameArenaSmashCamera(c,alive,typeof arenaMobileView16W==='number'?arenaMobileView16W:960,540,ARENA_SMASH_CAMERA.zoom16);} // v0.93 Consola: the phone's own width
             if(!c.live)return;
             for(const k of ['x','y','zoom'])c[k]+=(R[k]-c[k])*.12;
             if(Math.abs(c.x-R.x)+Math.abs(c.y-R.y)<1&&Math.abs(c.zoom-1)<.002)Object.assign(c,R);
@@ -5553,6 +5576,7 @@
             // v0.69: with any number of fighters, the camera keeps you on screen, also when a hit launches you high.
             if(you){const lean=alive.length>=6?.7:.5;focusX=centerX*(1-lean)+you.x*lean;focusY=centerY*(1-lean)+(you.y-(you.z||0)-30)*lean;if(alive.length>=6)targetZoom=Math.max(targetZoom,.82);}
             const focus=you?null:arenaCameraFocusTarget();
+            if(!focus&&arenaSmashCameraActive())return frameArenaSmashCamera(camera9x16,alive,540,960,ARENA_SMASH_CAMERA.zoom9);
             if(focus){focusX=centerX*.25+focus.x*.75;focusY=centerY*.25+(focus.y-30)*.75;targetZoom=Math.max(targetZoom,Math.min(1.08,targetZoom+.32));}
             camera9x16.x += (focusX - camera9x16.x) * 0.09;
             camera9x16.y += (Math.min(WORLD_H * 0.68, Math.max(you ? WORLD_H * 0.2 : WORLD_H * 0.45, focusY)) - camera9x16.y) * 0.09;
@@ -8167,7 +8191,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.93';
+        const ARENA_RELEASE_VERSION = '0.94';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10414,7 +10438,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.93.0',
+            version: '0.94.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

@@ -1,3 +1,14 @@
+## v0.94.0 — Cámara de Smash que se acerca y se aleja, y cada uno empieza de su lado (2026-12-14)
+
+Pablo pidió que en Smash la cámara se pueda alejar como en Super Smash, sin cambiar la del 1v1, y que al pasar de la arena a Smash y al duelo cada luchador empiece del lado en que terminó, «para que sea algo con mayor sentido».
+
+- **Cámara de Smash en Jugar ahora:** encuadra a todos los luchadores vivos con el piso a la vista. Cuando pelean juntos se acerca hasta 1,45× y cuando alguien sale volando se aleja hasta 0,7× para no perderlo, hasta el límite donde un luchador puede llegar fuera del escenario. Se aleja rápido y se acerca despacio para no marear. Con el celular de lado usa el ancho real de la pantalla (v0.93).
+- **Hacer stream:** Pablo eligió «Stream 16:9 fijo»: en la PC la captura 16:9 de Smash queda fija como antes. La captura 9:16 sí usa la cámara nueva.
+- **Vertical:** la vista 9:16 (celular de pie y captura vertical del stream) hace lo mismo entre 0,64× y 1,18×, y deja a todos por encima de los botones del celular. En Smash ya no se pega a tu luchador: muestra a todos, como en Super Smash.
+- **Sin cambios:** la cámara del duelo 1v1 (v0.80) y la vista fija de la arena isométrica quedan igual. Al terminar la ronda la vista 16:9 vuelve a su encuadre de siempre.
+- **Cada uno de su lado:** al pasar de la arena a Smash los luchadores se reparten en el escenario en el mismo orden de izquierda a derecha que tenían, mirando hacia el centro. Antes salían por orden de llegada, así que tu luchador empezaba siempre a la izquierda. Al quedar 2, el que estaba más a la izquierda empieza a la izquierda y el otro a la derecha.
+- **Pruebas:** `test/smash-camera.test.mjs` revisa el acercamiento, el alejamiento, los límites, que el duelo no cambia y los lados al cambiar de modo.
+
 ## v0.93.0 — De lado, la pelea ocupa toda la pantalla (2026-12-14)
 
 Después de la v0.92 Pablo pidió que, en modo Jugar ahora con el celular de lado, el juego ocupe toda la pantalla sin restringirlo.

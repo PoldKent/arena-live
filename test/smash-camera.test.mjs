@@ -1,0 +1,81 @@
+import {readEngineSource} from './read-engine-source.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+
+const html=await readEngineSource();
+const source=name=>{const m=html.match(new RegExp(`        function ${name}\\([\\s\\S]*?\\n        }\\n`));assert.ok(m,name);return m[0];};
+const constant=name=>{const m=html.match(new RegExp(`const ${name}=Object\\.freeze\\(\\{[^;]*\\}\\);`));assert.ok(m,name);return m[0];};
+const engine=(state={},phone=true)=>{
+  const e=vm.createContext({document:{documentElement:{classList:{contains:c=>phone&&c==='arena-mobile-offline'}}},WORLD_W:960,WORLD_H:540,STAGE_LEFT:125,STAGE_RIGHT:835,gameState:'COMBAT',activeMode:'smash',arenaScreenShake:25,screenShake:0,...state});
+  vm.runInContext(constant('ARENA_DUEL')+constant('ARENA_SMASH_CAMERA')+'const ARENA_CAMERA16_REST={x:WORLD_W*.5,y:WORLD_H*.54,zoom:1,live:false},camera16x9={...ARENA_CAMERA16_REST};globalThis.cam=camera16x9;'
+    +['arenaDuelCameraActive','frameArenaDuelCamera','arenaSmashCameraActive','arenaSmashCamera16Moves','frameArenaSmashCamera','updateArenaCamera16x9'].map(source).join('\n'),e);
+  return e;
+};
+const ground=540*.79;
+const fighter=(x,y=ground-20)=>({x,y,z:0,radius:20});
+const run=(e,alive,steps=400)=>{for(let i=0;i<steps;i++)e.updateArenaCamera16x9(alive);return e.cam;};
+const sx=(c,wx,w=960)=>w*.5+(wx-c.x)*c.zoom;
+const sy=(c,wy,h=540)=>h*.56+(wy-c.y)*c.zoom;
+const inView=(c,f,w=960,h=540)=>sx(c,f.x,w)>0&&sx(c,f.x,w)<w&&sy(c,f.y-40,h)>0&&sy(c,f.y+20,h)<h;
+
+test('v0.93 Smash camera comes closer when the fighters are close together',()=>{
+  const all=[fighter(420),fighter(470),fighter(520)],c=run(engine(),all);
+  assert.equal(c.live,true);
+  assert.ok(c.zoom>1.3,'closer than the old fixed view: '+c.zoom);
+  for(const f of all)assert.ok(inView(c,f));
+  assert.ok(sy(c,ground)<540,'the floor stays in view');
+});
+test('v0.93 Smash camera pulls back to keep a fighter launched off the stage in view',()=>{
+  const all=[fighter(400),fighter(760),fighter(-150,200)],c=run(engine(),all);
+  assert.ok(c.zoom<1,'farther than the old fixed view: '+c.zoom);
+  for(const f of all)assert.ok(inView(c,f),'in view: '+f.x);
+  assert.ok(!inView({x:480,y:540*.54,zoom:1},all[2]),'the old fixed view lost that fighter');
+});
+test('v0.93 Smash camera never zooms past its limits',()=>{
+  const far=run(engine(),[fighter(-300,40),fighter(1250,560)]);
+  assert.ok(far.zoom>=.7-1e-6);
+  const near=run(engine(),[fighter(480),fighter(481)]);
+  assert.ok(near.zoom<=1.45+1e-6);
+});
+test('v0.93 the duel camera is unchanged and the wide view returns to rest after the round',()=>{
+  const e=engine({activeMode:'1v1'}),c=run(e,[fighter(430),fighter(520)]);
+  assert.ok(Math.abs(c.zoom-3.52)<.01);
+  e.gameState='VICTORY';const r=run(e,[fighter(300)]);
+  assert.deepEqual({x:r.x,y:r.y,zoom:r.zoom,live:r.live},{x:480,y:540*.54,zoom:1,live:false});
+  const iso=run(engine({activeMode:'iso'}),[fighter(300),fighter(700)]);
+  assert.equal(iso.live,false,'the big arena keeps its fixed wide view');
+});
+test('v0.94 Hacer stream on the PC keeps the 16:9 Smash view fixed (Pablo chose it)',()=>{
+  const c=run(engine({},false),[fighter(420),fighter(470),fighter(-100,200)]);
+  assert.deepEqual({x:c.x,y:c.y,zoom:c.zoom,live:c.live},{x:480,y:540*.54,zoom:1,live:false});
+  const duel=run(engine({activeMode:'1v1'},false),[fighter(430),fighter(520)]);
+  assert.ok(Math.abs(duel.zoom-3.52)<.01,'the duel camera still moves on the PC');
+});
+test('v0.93 the vertical Smash camera keeps everyone above the phone buttons',()=>{
+  const e=engine(),c={x:480,y:300,zoom:1},all=[fighter(200),fighter(760),fighter(480,120)];
+  for(let i=0;i<400;i++)e.frameArenaSmashCamera(c,all,540,960,e.ARENA_SMASH_CAMERA?.zoom9||[.64,1.18,.8]);
+  for(const f of all){assert.ok(sx(c,f.x,540)>0&&sx(c,f.x,540)<540);assert.ok(sy(c,f.y+20,960)<960*.8+2,'above the buttons');}
+  assert.match(html,/if\(!focus&&arenaSmashCameraActive\(\)\)return frameArenaSmashCamera\(camera9x16,alive,540,960,ARENA_SMASH_CAMERA\.zoom9\)/);
+});
+
+const transition=()=>{
+  const ctx=vm.createContext({WORLD_W:960,WORLD_H:540,STAGE_LEFT:125,STAGE_RIGHT:835,keys:{},screenShake:0,skyFlashTimer:0,skyFlashColor:'',koSequenceActive:true,slowMoFactor:1,
+    arenaCombatRules:{modeHeal:'keep'},playSound(){},addActiveEffect(){},showDualBanner(){},addKillFeed(){},setTimeout(){},positionFighterOnIsometricArena(){}});
+  vm.runInContext(source('triggerMidMatchModeTransition'),ctx);return ctx;
+};
+const body=(name,x,y=300)=>({name,x,y,z:0,radius:18,hp:50,maxHp:100,shieldTimer:0,shieldHP:0,facing:1});
+test('v0.93 Smash starts with everyone on the same side they were on in the arena',()=>{
+  const ctx=transition(),you=body('you',820,250),a=body('a',150),b=body('b',480,420),c=body('c',600,180);
+  ctx.triggerMidMatchModeTransition('iso','smash',[you,a,b,c]);
+  assert.deepEqual([you,a,b,c].sort((p,q)=>p.x-q.x).map(f=>f.name),['a','b','c','you']);
+  assert.equal(you.facing,-1,'the one on the right faces the middle');assert.equal(a.facing,1);
+  const ctx2=transition(),left=body('left',150),right=body('right',800);
+  ctx2.triggerMidMatchModeTransition('iso','smash',[left,right,body('m',500)]);
+  assert.ok(left.x<right.x);
+});
+test('v0.93 the duel puts the left fighter on the left and the right fighter on the right',()=>{
+  const ctx=transition(),you=body('you',700),rival=body('rival',300);
+  ctx.triggerMidMatchModeTransition('smash','1v1',[you,rival]);
+  assert.ok(rival.x<you.x);assert.equal(rival.facing,1);assert.equal(you.facing,-1);
+});
