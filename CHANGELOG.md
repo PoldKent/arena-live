@@ -1,3 +1,15 @@
+## v0.82.0 — Los 4 botones de pelea pasan a I, J, K y L en la PC (2026-12-14)
+
+Pablo pidió los 4 botones de pelea en I, J, K y L para pelear más cómodo en la PC: la mano izquierda mueve y apunta con WASD y la derecha pelea. Eligió I para saltar y K para golpear, y que W ya no salte sino que apunte arriba.
+
+- **I salto** (dos veces, doble salto). Espacio también salta.
+- **K golpe** (mantén K y suelta para el remate; W/S + K apunta arriba o abajo; K K K es la cadena del 1v1).
+- **J defensa** (escudo, esquiva con J + A/D, contra y embestida en isométrico).
+- **L especial** (con la energía llena, súper en el 1v1).
+- **W y ↑ ya no saltan:** solo apuntan arriba (y en isométrico siguen moviendo hacia arriba).
+- E, R y Q ya no hacen nada al pelear. Ninguna de I, J, K y L tenía otro uso.
+- La ayuda de teclas bajo la vista 16:9 y la guía «Cómo pelear» muestran las teclas nuevas en ocho idiomas; la guía suma una fila de Salto. Los controles del celular no cambian.
+
 ## v0.81.0 — La pelea arranca en 1×, al ritmo de un Smash (2026-12-14)
 
 Pablo pidió que la velocidad predeterminada sea 1× y que no sea demasiado rápida, sino como la de cualquier Smash. Hasta ahora el juego arrancaba en 0.5×, así que todo iba a la mitad: un salto tardaba 1,7 s en caer.

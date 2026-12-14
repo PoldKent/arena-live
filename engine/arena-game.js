@@ -2231,24 +2231,25 @@
             if (isTyping || isGamePaused || isSettingsOpen) return;
             const k = e.key.toLowerCase();
             if (k === 'w' || k === 'arrowup') {
-                if (activeMode !== 'iso' && !keys.w) keys.jumpPressed = true;
+                // v0.82 · W and ↑ only aim up (and move in isometric); I and Space jump.
                 keys.w = true;
             }
             if (k === 'a' || k === 'arrowleft') keys.a = true;
             if (k === 's' || k === 'arrowdown') keys.s = true;
             if (k === 'd' || k === 'arrowright') keys.d = true;
-            if (e.code === 'Space') {
+            if (e.code === 'Space' || k === 'i') {
                 if (!keys.space) keys.jumpPressed = true;
                 keys.space = true;
-                e.preventDefault();
+                if (e.code === 'Space') e.preventDefault();
             }
             if (!e.repeat && streamerManualControl && gameState === 'COMBAT') {
                 const streamer = fighters.find(f => f.isStreamer && !f.eliminated);
                 if (streamer) {
-                    // v0.72 · E hits; holding E charges a finisher that lands when you let go. Q is Defensa (v0.79, was F).
-                    if (k === 'e') {if (keys.a !== keys.d) streamer.facing = keys.d ? 1 : -1; arenaProtaAttackPress(arenaKeyboardAttackAim());}
-                    if (k === 'q') triggerProtagonistDefense(true);
-                    if (k === 'r') triggerProtagonistSpecialAttack(arenaKeyboardAttackAim());
+                    // v0.82 · Fight buttons on IJKL: I jumps (as does Space), K hits (hold K for a finisher that
+                    // lands when you let go), J is Defensa and L is the special (was W/Space, E, Q and R).
+                    if (k === 'k') {if (keys.a !== keys.d) streamer.facing = keys.d ? 1 : -1; arenaProtaAttackPress(arenaKeyboardAttackAim());}
+                    if (k === 'j') triggerProtagonistDefense(true);
+                    if (k === 'l') triggerProtagonistSpecialAttack(arenaKeyboardAttackAim());
                 }
             }
         });
@@ -2259,9 +2260,9 @@
             if (k === 'a' || k === 'arrowleft') keys.a = false;
             if (k === 's' || k === 'arrowdown') keys.s = false;
             if (k === 'd' || k === 'arrowright') keys.d = false;
-            if (e.code === 'Space') keys.space = false;
-            if (k === 'e' && arenaProtaChargeHeld) arenaProtaAttackRelease(arenaKeyboardAttackAim());
-            if (k === 'q' && arenaProtaGuardHeld) triggerProtagonistDefense(false);
+            if (e.code === 'Space' || k === 'i') keys.space = false;
+            if (k === 'k' && arenaProtaChargeHeld) arenaProtaAttackRelease(arenaKeyboardAttackAim());
+            if (k === 'j' && arenaProtaGuardHeld) triggerProtagonistDefense(false);
         });
 
         function setAutoAudienceRate(value) {
@@ -2662,7 +2663,7 @@
             const aim=String(window.ArenaMobileJoystickAim||'');
             return [(keys.d?1:0)-(keys.a?1:0),keys.s?1:(keys.w||aim.startsWith('up'))?-1:0];
         }
-        // Defensa from the keyboard (Q), the 🛡 button or a still left thumb in Táctil.
+        // Defensa from the keyboard (J), the 🛡 button or a still left thumb in Táctil.
         function triggerProtagonistDefense(pressed=true){
             arenaProtaGuardHeld=!!pressed;
             const f=arenaProta();
@@ -6262,14 +6263,14 @@
         }
 
         const KEYBOARD_HINT_COPY = Object.freeze({
-            es: {move:'mover', jump:'saltar', hit:'golpe en 8 direcciones', special:'ataque especial', guard:'defensa · mantén E: remate'},
-            en: {move:'move', jump:'jump', hit:'attack in 8 directions', special:'special attack', guard:'defend · hold E: finisher'},
-            fr: {move:'déplacer', jump:'sauter', hit:'frapper dans 8 directions', special:'attaque spéciale', guard:'défense · maintiens E : coup chargé'},
-            de: {move:'bewegen', jump:'springen', hit:'in 8 Richtungen schlagen', special:'Spezialangriff', guard:'Abwehr · E halten: Finisher'},
-            zh: {move:'移动', jump:'跳跃', hit:'八方向攻击', special:'特殊攻击', guard:'防御 · 按住 E：蓄力终结'},
-            ja: {move:'移動', jump:'ジャンプ', hit:'8方向攻撃', special:'必殺技', guard:'防御 · E長押し：ため攻撃'},
-            pt: {move:'mover', jump:'pular', hit:'golpear em 8 direções', special:'ataque especial', guard:'defesa · segure E: golpe final'},
-            it: {move:'muoversi', jump:'saltare', hit:'colpire in 8 direzioni', special:'attacco speciale', guard:'difesa · tieni E: colpo finale'}
+            es: {move:'mover', jump:'saltar', hit:'golpe en 8 direcciones', special:'ataque especial', guard:'defensa · mantén K: remate'},
+            en: {move:'move', jump:'jump', hit:'attack in 8 directions', special:'special attack', guard:'defend · hold K: finisher'},
+            fr: {move:'déplacer', jump:'sauter', hit:'frapper dans 8 directions', special:'attaque spéciale', guard:'défense · maintiens K : coup chargé'},
+            de: {move:'bewegen', jump:'springen', hit:'in 8 Richtungen schlagen', special:'Spezialangriff', guard:'Abwehr · K halten: Finisher'},
+            zh: {move:'移动', jump:'跳跃', hit:'八方向攻击', special:'特殊攻击', guard:'防御 · 按住 K：蓄力终结'},
+            ja: {move:'移動', jump:'ジャンプ', hit:'8方向攻撃', special:'必殺技', guard:'防御 · K長押し：ため攻撃'},
+            pt: {move:'mover', jump:'pular', hit:'golpear em 8 direções', special:'ataque especial', guard:'defesa · segure K: golpe final'},
+            it: {move:'muoversi', jump:'saltare', hit:'colpire in 8 direzioni', special:'attacco speciale', guard:'difesa · tieni K: colpo finale'}
         });
         function refreshStreamerControlLabels() {
             const btn = document.getElementById('btnStreamerControl');
@@ -7884,7 +7885,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.81';
+        const ARENA_RELEASE_VERSION = '0.82';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10131,7 +10132,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.81.0',
+            version: '0.82.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
