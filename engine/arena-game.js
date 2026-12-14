@@ -6428,14 +6428,14 @@
             it: {move:'muoversi', jump:'saltare', hit:'colpire in 8 direzioni', special:'attacco speciale', guard:'difesa · tieni K: colpo finale'}
         });
         const KEYBOARD_DIR_COPY = Object.freeze({
-            es: {"move": "mover", "aim": "apuntar arriba", "space": "Espacio", "jump": "saltar", "hit": "hacia el rival golpe, al lado contrario defensa", "special": "especial", "dodge": "esquiva", "label": "Teclado", "classic": "Clásico", "dir": "Direccional", "help": "Clásico: I salto, K golpe, J defensa, L especial. Direccional: IJKL son direcciones; hacia el rival golpeas y al lado contrario te defiendes."},
-            en: {"move": "move", "aim": "aim up", "space": "Space", "jump": "jump", "hit": "toward the rival: attack, away: defend", "special": "special", "dodge": "dodge", "label": "Keyboard", "classic": "Classic", "dir": "Directional", "help": "Classic: I jump, K attack, J defend, L special. Directional: IJKL are directions; toward the rival you attack, away from it you defend."},
-            fr: {"move": "déplacer", "aim": "viser en haut", "space": "Espace", "jump": "sauter", "hit": "vers le rival : frapper, à l’opposé : défense", "special": "spécial", "dodge": "esquive", "label": "Clavier", "classic": "Classique", "dir": "Directionnel", "help": "Classique : I saut, K coup, J défense, L spécial. Directionnel : IJKL sont des directions ; vers le rival tu frappes, à l’opposé tu te défends."},
-            de: {"move": "bewegen", "aim": "nach oben zielen", "space": "Leertaste", "jump": "springen", "hit": "zum Gegner: schlagen, weg: abwehren", "special": "Spezial", "dodge": "Ausweichen", "label": "Tastatur", "classic": "Klassisch", "dir": "Richtungen", "help": "Klassisch: I Sprung, K Schlag, J Abwehr, L Spezial. Richtungen: IJKL sind Richtungen; zum Gegner schlägst du, weg vom Gegner wehrst du ab."},
-            zh: {"move": "移动", "aim": "向上瞄准", "space": "空格", "jump": "跳跃", "hit": "朝向对手：攻击，反方向：防御", "special": "特殊", "dodge": "闪避", "label": "键盘", "classic": "经典", "dir": "方向", "help": "经典：I 跳跃，K 攻击，J 防御，L 特殊。方向：IJKL 是方向键；朝对手按攻击，反方向按防御。"},
-            ja: {"move": "移動", "aim": "上を狙う", "space": "スペース", "jump": "ジャンプ", "hit": "相手の方向：攻撃、反対：防御", "special": "必殺技", "dodge": "回避", "label": "キーボード", "classic": "クラシック", "dir": "方向", "help": "クラシック：Iジャンプ、K攻撃、J防御、L必殺技。方向：IJKLは方向キー。相手の方へ押すと攻撃、反対へ押すと防御。"},
-            pt: {"move": "mover", "aim": "mirar para cima", "space": "Espaço", "jump": "pular", "hit": "na direção do rival: golpe, ao contrário: defesa", "special": "especial", "dodge": "esquiva", "label": "Teclado", "classic": "Clássico", "dir": "Direcional", "help": "Clássico: I pulo, K golpe, J defesa, L especial. Direcional: IJKL são direções; na direção do rival você golpeia e ao contrário se defende."},
-            it: {"move": "muoversi", "aim": "mirare in alto", "space": "Spazio", "jump": "saltare", "hit": "verso il rivale: colpo, all’opposto: difesa", "special": "speciale", "dodge": "schivata", "label": "Tastiera", "classic": "Classico", "dir": "Direzionale", "help": "Classico: I salto, K colpo, J difesa, L speciale. Direzionale: IJKL sono direzioni; verso il rivale colpisci, all’opposto ti difendi."}
+            es: {"move": "mover", "aim": "apuntar arriba", "space": "Espacio", "jump": "saltar", "hit": "hacia el rival golpe, al lado contrario defensa", "special": "especial", "dodge": "dash", "label": "Teclado", "classic": "Clásico", "dir": "Direccional", "help": "Clásico: I salto, K golpe, J defensa, L especial. Direccional: IJKL son direcciones; hacia el rival golpeas y al lado contrario te defiendes."},
+            en: {"move": "move", "aim": "aim up", "space": "Space", "jump": "jump", "hit": "toward the rival: attack, away: defend", "special": "special", "dodge": "dash", "label": "Keyboard", "classic": "Classic", "dir": "Directional", "help": "Classic: I jump, K attack, J defend, L special. Directional: IJKL are directions; toward the rival you attack, away from it you defend."},
+            fr: {"move": "déplacer", "aim": "viser en haut", "space": "Espace", "jump": "sauter", "hit": "vers le rival : frapper, à l’opposé : défense", "special": "spécial", "dodge": "dash", "label": "Clavier", "classic": "Classique", "dir": "Directionnel", "help": "Classique : I saut, K coup, J défense, L spécial. Directionnel : IJKL sont des directions ; vers le rival tu frappes, à l’opposé tu te défends."},
+            de: {"move": "bewegen", "aim": "nach oben zielen", "space": "Leertaste", "jump": "springen", "hit": "zum Gegner: schlagen, weg: abwehren", "special": "Spezial", "dodge": "Dash", "label": "Tastatur", "classic": "Klassisch", "dir": "Richtungen", "help": "Klassisch: I Sprung, K Schlag, J Abwehr, L Spezial. Richtungen: IJKL sind Richtungen; zum Gegner schlägst du, weg vom Gegner wehrst du ab."},
+            zh: {"move": "移动", "aim": "向上瞄准", "space": "空格", "jump": "跳跃", "hit": "朝向对手：攻击，反方向：防御", "special": "特殊", "dodge": "冲刺", "label": "键盘", "classic": "经典", "dir": "方向", "help": "经典：I 跳跃，K 攻击，J 防御，L 特殊。方向：IJKL 是方向键；朝对手按攻击，反方向按防御。"},
+            ja: {"move": "移動", "aim": "上を狙う", "space": "スペース", "jump": "ジャンプ", "hit": "相手の方向：攻撃、反対：防御", "special": "必殺技", "dodge": "ダッシュ", "label": "キーボード", "classic": "クラシック", "dir": "方向", "help": "クラシック：Iジャンプ、K攻撃、J防御、L必殺技。方向：IJKLは方向キー。相手の方へ押すと攻撃、反対へ押すと防御。"},
+            pt: {"move": "mover", "aim": "mirar para cima", "space": "Espaço", "jump": "pular", "hit": "na direção do rival: golpe, ao contrário: defesa", "special": "especial", "dodge": "dash", "label": "Teclado", "classic": "Clássico", "dir": "Direcional", "help": "Clássico: I pulo, K golpe, J defesa, L especial. Direcional: IJKL são direções; na direção do rival você golpeia e ao contrário se defende."},
+            it: {"move": "muoversi", "aim": "mirare in alto", "space": "Spazio", "jump": "saltare", "hit": "verso il rivale: colpo, all’opposto: difesa", "special": "speciale", "dodge": "dash", "label": "Tastiera", "classic": "Classico", "dir": "Direzionale", "help": "Classico: I salto, K colpo, J difesa, L speciale. Direzionale: IJKL sono direzioni; verso il rivale colpisci, all’opposto ti difendi."}
         });
         function refreshStreamerControlLabels() {
             const btn = document.getElementById('btnStreamerControl');
@@ -8058,7 +8058,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.89';
+        const ARENA_RELEASE_VERSION = '0.90';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10305,7 +10305,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.89.0',
+            version: '0.90.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

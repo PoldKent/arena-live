@@ -1,3 +1,15 @@
+## v0.90.0 — La guía Cómo pelear usa los nombres nuevos de los botones (2026-12-14)
+
+Después de la v0.89 los botones del celular dicen Defensa, Dash, Esquiva, Doble, Cargando y Remate, pero la guía Cómo pelear seguía con Escudo y Embestida. Pablo pidió «Actualizar la guía».
+
+- **Defensa:** la fila Escudo ahora se llama Defensa, como el botón 🛡.
+- **Dash y Esquiva:** son dos filas. Dash es el paso rápido con el joystick a un lado; Esquiva es la del aire, una vez por salto.
+- **Isométrico:** Embestida pasa a llamarse Dash, como el botón en esa arena.
+- **Golpe:** la guía cuenta que ⚔ pasa a 💥 Cargando al mantenerlo, que el octavo golpe de la cadena es 💥 Remate y que una flecha en ⚔ muestra hacia dónde sale el golpe. Salto cuenta que en el aire pasa a ⇈ Doble.
+- **Especial:** dice «Toca Especial», como el botón, en lugar del dibujo ⚡.
+- **Teclado de la PC:** en el modo Direccional, el doble toque de A o D se llama «dash» en la ayuda de teclas.
+- **Idiomas:** los textos nuevos están en los ocho idiomas. El archivo del celular pesa 573.925 de 850.000 bytes.
+
 ## v0.89.0 — Controles táctiles en arco, que dicen lo que hacen y vibran al tocarlos (2026-12-14)
 
 Pablo pidió reacomodar el modo táctil para que sea más fácil e intuitivo, mejorar la distribución y el diseño de los botones y agregar vibración al tocarlos. Vio tres propuestas, eligió «Arco» y pidió que cada botón cambie su dibujo y su nombre cuando cambia lo que hace, por ejemplo Defensa a Dash con una dirección.
