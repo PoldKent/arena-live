@@ -1,3 +1,11 @@
+## v0.87.0 — Detalles del celular: sin franja vacía abajo y marcador visible en horizontal (2026-12-14)
+
+Revisión de los cuatro detalles del celular anotados el 12 de diciembre, en la v0.85 y con tamaños de teléfono reales (390×844, 412×915, 360×780 y 844×390). El borde rosado, el marcador tapado en vertical y la franja RONDA recortada ya estaban arreglados desde la v0.63. Quedaban dos cosas, y Pablo vio las capturas de antes y después y dijo «Publicar».
+
+- **Franja vacía bajo el escenario (vertical):** en teléfonos más altos que 9:16 el escenario quedaba centrado detrás de la barra de arriba, con unos 30 px vacíos arriba y unos 85 px abajo. Ahora empieza justo debajo de la barra, y en Jugar ahora el joystick y los botones bajan a ese espacio libre, así tapan menos la pelea. En el Modo espectador la barra de poderes ya ocupaba ese espacio.
+- **Marcador tapado (horizontal):** con el celular de lado, el escenario 16:9 medía todo el alto de la pantalla y su parte de arriba (marcador del modo, barras de vida del duelo) quedaba debajo de la barra. Ahora mide solo el espacio bajo la barra.
+- **Costo:** unos pocos bytes en el archivo del celular; el cambio está solo en `portable/mobile-runtime.js`.
+
 ## v0.86.0 — El archivo del celular pesa un tercio menos sin cambiar el juego (2026-12-14)
 
 El archivo del celular había llegado a 843.714 de 850.000 bytes y cada mejora nueva corría el riesgo de pasar el tope. Pablo vio las mediciones y eligió los tres recortes.

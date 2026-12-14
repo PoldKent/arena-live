@@ -277,6 +277,10 @@ function arenaPortableFitMobileStage(){
     const next=usable+'px';
     if(root.style.getPropertyValue('--arena-mobile-video-height')!==next)
         root.style.setProperty('--arena-mobile-video-height',next);
+    // v0.86: the scene sits right under the header (not centered behind it), and 16:9 fits below it.
+    const grid=document.getElementById('dualMonitorsGrid'),wide=document.getElementById('viewport16x9');
+    if(grid){grid.style.setProperty('padding-top',fullscreen?'0px':top+'px','important');grid.style.setProperty('align-items','flex-start','important');}
+    if(wide)for(const [k,v] of [['max-height',next],['max-width','calc('+next+'*16/9)']])fullscreen?wide.style.removeProperty(k):wide.style.setProperty(k,v,'important');
     root.style.setProperty('--arena-mobile-reserved-bottom','0px');
     if(typeof arenaMobileKeepStreamerSkillsVisible==='function')arenaMobileKeepStreamerSkillsVisible();
     if(typeof arenaMobileApplyLayout==='function')arenaMobileApplyLayout();
@@ -289,8 +293,9 @@ function arenaPortableFitMobileStage(){
     // reserved footer that would reduce the gameplay canvas.
     const box=video?.getBoundingClientRect();
     const fraction=arenaPortableProfile.mode===ARENA_MOBILE_MODES.DIRECTOR?.87:.73;
+    // v0.86: on phones taller than 9:16, the player's controls move into the free space under the scene.
     const candidate=box&&box.height>80
-        ?box.top+box.height*fraction
+        ?Math.max(box.top+box.height*fraction,fraction<.8&&box.bottom<viewportHeight-8?viewportHeight:0)
         :viewportHeight-shelfH*.85;
     const topPx=Math.round(Math.max(56,Math.min(viewportHeight-shelfH-8,candidate)))+'px';
     if(root.style.getPropertyValue('--arena-mobile-controls-top')!==topPx)
