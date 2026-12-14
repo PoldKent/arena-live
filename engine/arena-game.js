@@ -1563,12 +1563,14 @@
         let MAX_OPPORTUNITIES = 1; // Smash-style lives are separate from HP; the default is one life.
         let totalParticipants = 0; // Actual number of registered fighter bodies, capped at 128.
         // v0.67: Pablo's settings are the starting point in every mode; all of them can still be changed.
-        const ARENA_START_DEFAULTS = Object.freeze({gamePace:0.5, autoChat:true, autoAudienceRate:0.5, socialBoost:3, fighters:12,
+        const ARENA_START_DEFAULTS = Object.freeze({gamePace:1, autoChat:true, autoAudienceRate:0.5, socialBoost:3, fighters:12,
             // The browser checks replay the start from before v0.67, so each check keeps testing what it names.
             ...(window.arenaTestStart && typeof window.arenaTestStart === 'object' ? window.arenaTestStart : {})});
         // v0.68: a game started on the phone keeps the number of fighters it chose (2, 4…) in every round.
         let arenaChosenFighters = null;
         let gamePace = ARENA_START_DEFAULTS.gamePace;
+        // v0.81 · 1× moves, jumps and falls at a Smash pace; punches keep the rhythm they had at the old 0.5× start.
+        const ARENA_PUNCH_TEMPO = 0.5;
         let slowMoFactor = 1.0;    // Drops to 0.22 during final K.O. sequence
         let koSequenceActive = false;
 
@@ -4850,8 +4852,9 @@
                 }
 
                 // COMBAT STATE TIMERS
-                if (f.attackCooldown > 0) f.attackCooldown -= dt;
-                if (f.attackAnimTimer > 0) f.attackAnimTimer -= dt;
+                // v0.81 · Punch timers run at half the pace of movement, so 1× punches like a Smash jab, not twice as fast.
+                if (f.attackCooldown > 0) f.attackCooldown -= dt * ARENA_PUNCH_TEMPO;
+                if (f.attackAnimTimer > 0) f.attackAnimTimer -= dt * ARENA_PUNCH_TEMPO;
                 if (f.hurtTimer > 0) f.hurtTimer -= dt;
                 if (f.critBoostTimer > 0) f.critBoostTimer -= dt;
                 if (f.shieldTimer > 0) {
@@ -7881,7 +7884,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.80';
+        const ARENA_RELEASE_VERSION = '0.81';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10128,7 +10131,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.80.0',
+            version: '0.81.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

@@ -1,3 +1,12 @@
+## v0.81.0 — La pelea arranca en 1×, al ritmo de un Smash (2026-12-14)
+
+Pablo pidió que la velocidad predeterminada sea 1× y que no sea demasiado rápida, sino como la de cualquier Smash. Hasta ahora el juego arrancaba en 0.5×, así que todo iba a la mitad: un salto tardaba 1,7 s en caer.
+
+- **Empieza en 1×** en PC (Hacer stream) y en el celular (Jugar ahora). Los botones 0.5×, 0.75× y 1.25× siguen igual, y «Reglas de fábrica» vuelve a 1×.
+- **Medido contra Smash Ultimate (Mario):** a 1× un salto dura 0,87 s (Mario 0,93 s) y la caída desde lo alto 0,43 s (Mario 0,47 s). Caminar va a 1,4 cuerpos por segundo, más calmado que en Smash. La altura del salto no cambia.
+- **Golpes al ritmo de siempre:** a 1× los golpes iban el doble de rápido que a 0.5× (uno cada 0,1 s, más rápido que un jab de Smash). Ahora a 1× los golpes, su dibujo y su espera van como iban a 0.5×: uno cada 0,2 s como máximo. Los combos de 3 y el remate funcionan igual.
+- **Rondas:** en simulaciones de bots, el duelo pasa de unos 98 s a unos 72 s y las arenas de 5, 10 y 25 luchadores de 3 a 3,5 min a entre 1,5 y 2 min.
+
 ## v0.80.0 — Duelo al estilo Street Fighter: cámara cerca, golpes que conectan y dibujos nuevos (2026-12-14)
 
 Pablo pidió revisar los dibujos («no se sienten realistas»), los golpes que no conectan y la cámara y escala del 1v1, y eligió la propuesta 1: cámara B, golpes nuevos y dibujos nuevos. Todo cambia solo en el Duelo 1v1; Smash, isométrico y las arenas grandes quedan igual.
