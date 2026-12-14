@@ -7,7 +7,7 @@ Pablo dijo que todo sonaba a golpeteo metálico y que quería música más emoci
 - **Choque, guardia, salto, crítico y KO:** el choque y el bloqueo suenan a escudo (golpe sordo y una quinta afinada, sin campana), el salto es un soplido y el crítico y el KO cierran con un acorde de coro. El GO y la fanfarria de victoria quedan en la tonalidad de la canción.
 - **Canción original «Arena en C♯ menor»:** 4/4, 150 BPM, 117 compases (3 min 7 s), sintetizada en el juego con instrumentos de estilo consola de 32 bits: piano (la mano izquierda acompaña y la derecha imita la voz en staccato), coro, flauta, bajo, sintetizador, pisadas de marcha, palmas y batería. Partes: intro con susurros, marcha, rap con swing ligero y sílabas cantadas sobre C♯ sin melodía fija, tensión disonante (re mayor y si♯ disminuido sobre C♯ en el bajo), coro, puente suave de flauta, rap, tensión, coro final y cierre.
 - **Dónde suena:** el lobby repite la intro y la marcha; el combate toca la canción desde la marcha y vuelve a ella al terminar; el 1 vs 1 final repite el coro final.
-- **Costo:** el archivo del celular pasa de unos 835 KB a unos 842 KB (841.790 de 850.000 bytes). La música arranca unos 42 a 59 sonidos por segundo, frente a 23 a 27 de la anterior.
+- **Costo:** el archivo del celular pasa de unos 835 KB a unos 842 KB (841.866 de 850.000 bytes). La música arranca unos 42 a 59 sonidos por segundo, frente a 23 a 27 de la anterior.
 
 ## v0.83.0 — Segundo modo de teclado en la PC: «Direccional» (2026-12-14)
 

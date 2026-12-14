@@ -236,7 +236,7 @@
             if(has('z')){
                 // The build: clustered C#+D stabs rub against the chords, then a snare roll and a riser.
                 if(s===2||s===10)[61,62,68].forEach(m=>arenaPianoNote(v,m,t,.09,.06*d));
-                if(B.left<=2&&(B.left===1||s%2===0))arenaSnare(v,t,(.15+.25*(1-(B.left-1)/2)*(s/16+.5))*d);
+                if(B.left<=2&&(B.left===1||s%2===0))arenaSnare(v,t,(.15+.125*(3-B.left)*(s/16+.5))*d);
                 if(B.left===2&&s===0)arenaRiser(v,t,sd*30,.12*d);}
             if(has('b')){let m=null,len=sd*1.6;
                 if(has('d')){if(s%2===0)m=s%4===2?bass+12:bass;}
