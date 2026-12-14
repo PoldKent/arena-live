@@ -103,9 +103,9 @@ try {
                 return{draws,tick:arenaSimulationTick,seed:arenaCombatRandom.state(),fighters:fighters.map(f=>[f.id,f.hp,f.x,f.y,f.energy,f.eliminated])};});}finally{renderBothScreensSimultaneously=original;}
         });assert.ok(rows[0].draws<rows[1].draws*.6);assert.ok(rows[1].draws>=119);assert.equal(rows[0].tick,rows[1].tick);assert.equal(rows[0].seed,rows[1].seed);assert.deepEqual(rows[0].fighters,rows[1].fighters);
     });
-    await check('Survivors regain readable final-duel labels after a 128-player round',async()=>{
+    await check('After a 128-player round the final duel draws no overhead labels (v0.80: the duel HUD at the top names both)',async()=>{
         const rows=await page.evaluate(()=>{fixture(128);for(const f of fighters.slice(2))f.eliminated=true;evaluateArenaMode(true);setMonitorFocus('dual');const original=drawFighterLabel,rows=[];drawFighterLabel=(ctx,f,x,y,nameFont,classFont,count)=>{rows.push({portrait:ctx===ctx9,nameFont,count});return original(ctx,f,x,y,nameFont,classFont,count);};try{renderBothScreensSimultaneously();return rows;}finally{drawFighterLabel=original;}});
-        assert.equal(rows.length,4);assert.ok(rows.every(r=>r.count===2));assert.ok(rows.filter(r=>r.portrait).every(r=>r.nameFont===12));assert.ok(rows.filter(r=>!r.portrait).every(r=>r.nameFont===9));
+        assert.equal(rows.length,0);
     });
     await check('Session settings remain open, persist choices and preserve calibrated OBS geometry',async()=>{
         await page.evaluate(()=>{fixture();setArenaObsCalibration('offset',13);setArenaObsCalibration('footer',92);toggleSettingsModal(true);
