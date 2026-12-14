@@ -1,3 +1,11 @@
+## v0.79.0 — La Defensa pasa de la tecla F a la Q (2026-12-14)
+
+Pablo pidió mover la Defensa del teclado de la F a la Q.
+
+- **PC:** mantén Q para el escudo; Q + A/D esquiva, Q justo antes del golpe hace la contra y, en el isométrico, Q + dirección es la embestida. La F ya no hace nada.
+- **Textos:** la ayuda de teclas y la guía ❓ Cómo pelear muestran la Q en los ocho idiomas.
+- **Celular:** sin cambios; el botón 🛡 sigue igual.
+
 ## v0.78.0 — Ajustes visuales en Jugar ahora y vida llena al cambiar de modo (2026-12-14)
 
 Pablo pidió ajustes visuales en las opciones del celular y una regla nueva: que al cambiar cada modo todos aparezcan con toda la vida. Elegir un 1v1 o un isométrico con 32 en Modo espectador ya existía (cifras de 2 a 128 en Nueva partida).

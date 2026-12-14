@@ -2239,9 +2239,9 @@
             if (!e.repeat && streamerManualControl && gameState === 'COMBAT') {
                 const streamer = fighters.find(f => f.isStreamer && !f.eliminated);
                 if (streamer) {
-                    // v0.72 · E hits; holding E charges a finisher that lands when you let go. F is Defensa.
+                    // v0.72 · E hits; holding E charges a finisher that lands when you let go. Q is Defensa (v0.79, was F).
                     if (k === 'e') {if (keys.a !== keys.d) streamer.facing = keys.d ? 1 : -1; arenaProtaAttackPress(arenaKeyboardAttackAim());}
-                    if (k === 'f') triggerProtagonistDefense(true);
+                    if (k === 'q') triggerProtagonistDefense(true);
                     if (k === 'r') triggerProtagonistSpecialAttack(arenaKeyboardAttackAim());
                 }
             }
@@ -2255,7 +2255,7 @@
             if (k === 'd' || k === 'arrowright') keys.d = false;
             if (e.code === 'Space') keys.space = false;
             if (k === 'e' && arenaProtaChargeHeld) arenaProtaAttackRelease(arenaKeyboardAttackAim());
-            if (k === 'f' && arenaProtaGuardHeld) triggerProtagonistDefense(false);
+            if (k === 'q' && arenaProtaGuardHeld) triggerProtagonistDefense(false);
         });
 
         function setAutoAudienceRate(value) {
@@ -2639,7 +2639,7 @@
             const aim=String(window.ArenaMobileJoystickAim||'');
             return [(keys.d?1:0)-(keys.a?1:0),keys.s?1:(keys.w||aim.startsWith('up'))?-1:0];
         }
-        // Defensa from the keyboard (F), the 🛡 button or a still left thumb in Táctil.
+        // Defensa from the keyboard (Q), the 🛡 button or a still left thumb in Táctil.
         function triggerProtagonistDefense(pressed=true){
             arenaProtaGuardHeld=!!pressed;
             const f=arenaProta();
@@ -7782,7 +7782,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.78';
+        const ARENA_RELEASE_VERSION = '0.79';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10029,7 +10029,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.78.0',
+            version: '0.79.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

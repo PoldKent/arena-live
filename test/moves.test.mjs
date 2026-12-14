@@ -179,7 +179,7 @@ test('the Cómo pelear guide is translated into all eight languages',async()=>{
     const texts=['Cómo pelear','Con menos vida sales volando más lejos.','Defensa','Toca · defensa','Desliza y mantén · remate'];
     for(const [section,moves] of help){texts.push(section);for(const move of moves)texts.push(...move.filter(text=>/[a-záéíóúñ]{2}/i.test(text)));}
     for(const text of texts){
-        if(['E','R','W/S + E','F + A/D','E E E'].includes(text))continue;
+        if(['E','R','W/S + E','Q + A/D','E E E'].includes(text))continue;
         assert.ok(keys.has(text),'Missing translation: '+text);
         assert.ok(keys.get(text).every(value=>value.trim()),'Empty translation: '+text);
     }
