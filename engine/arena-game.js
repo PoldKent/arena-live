@@ -1405,14 +1405,14 @@
         let isSettingsOpen = false;
 
         const ARENA_SETTINGS_STATE_COPY=Object.freeze({
-            es:['Pausa manual activa: los ajustes conservan esta pausa.','La pelea sigue mientras ajustas.'],
-            en:['Manual pause is active. Changing settings will not resume the match.','The fight goes on while you adjust.'],
-            fr:['Pause manuelle active. Modifier les réglages ne relance pas la partie.','Le combat continue pendant les réglages.'],
-            de:['Manuelle Pause aktiv. Änderungen setzen das Spiel nicht fort.','Der Kampf läuft weiter.'],
-            zh:['已手动暂停。修改设置不会恢复比赛。','调整时战斗继续。'],
-            ja:['手動で一時停止中です。設定を変えても試合は再開しません。','調整中も試合は続く。'],
-            pt:['Pausa manual ativa. Alterar ajustes não retoma a partida.','A luta segue enquanto ajusta.'],
-            it:['Pausa manuale attiva. Le modifiche non riprendono la partita.','Lo scontro continua mentre regoli.']
+            es:['Pausa manual activa: los ajustes conservan esta pausa.','La pelea sigue mientras ajustas.','Al cambiar de modo','Vida llena','Conservar vida','Cuando la arena pasa a Smash o a Duelo, los que siguen en pie vuelven con toda la vida. Los eliminados no vuelven.'],
+            en:['Manual pause is active. Changing settings will not resume the match.','The fight goes on while you adjust.','On mode change','Full health','Keep health','When the arena switches to Smash or Duel, everyone still standing returns with full health. Eliminated fighters do not return.'],
+            fr:['Pause manuelle active. Modifier les réglages ne relance pas la partie.','Le combat continue pendant les réglages.','Au changement de mode','Vie pleine','Garder la vie','Quand l’arène passe en Smash ou en Duel, ceux encore debout reviennent avec toute leur vie. Les éliminés ne reviennent pas.'],
+            de:['Manuelle Pause aktiv. Änderungen setzen das Spiel nicht fort.','Der Kampf läuft weiter.','Beim Moduswechsel','Volles Leben','Leben behalten','Wechselt die Arena zu Smash oder Duell, kehren alle Übrigen mit vollem Leben zurück. Ausgeschiedene kehren nicht zurück.'],
+            zh:['已手动暂停。修改设置不会恢复比赛。','调整时战斗继续。','切换模式时','满血','保留生命','竞技场切换到乱斗或决斗时，仍在场上的人恢复满血。已淘汰者不会回来。'],
+            ja:['手動で一時停止中です。設定を変えても試合は再開しません。','調整中も試合は続く。','モード切替時','体力全快','体力そのまま','アリーナがスマッシュやデュエルに変わると、残っている全員が体力全快で戻ります。脱落者は戻りません。'],
+            pt:['Pausa manual ativa. Alterar ajustes não retoma a partida.','A luta segue enquanto ajusta.','Ao mudar de modo','Vida cheia','Manter vida','Quando a arena muda para Smash ou Duelo, quem segue de pé volta com toda a vida. Os eliminados não voltam.'],
+            it:['Pausa manuale attiva. Le modifiche non riprendono la partita.','Lo scontro continua mentre regoli.','Al cambio di modalità','Vita piena','Mantieni vita','Quando l’arena passa a Smash o Duello, chi è ancora in piedi torna con tutta la vita. Gli eliminati non tornano.']
         });
         function syncSettingsModalState() {
             const modal = document.getElementById('settingsPauseModal');
@@ -1704,7 +1704,7 @@
         const MAX_INDIVIDUAL_FIGHTERS = 128;
         // MODULE BLOCK: operator rules. Every admission/attack path uses these shared rules.
         const ARENA_COMBAT_RULES_KEY = 'arenaLiveCombatRulesV04';
-        const ARENA_COMBAT_RULE_DEFAULTS = Object.freeze({maxPlayers:128,classRule:'any',powerMode:'full',maxHp:360,damage:1,knockback:1,movement:0.5,energyRegen:1});
+        const ARENA_COMBAT_RULE_DEFAULTS = Object.freeze({maxPlayers:128,classRule:'any',powerMode:'full',maxHp:360,damage:1,knockback:1,movement:0.5,energyRegen:1,modeHeal:'full'});
         const ARENA_COMBAT_PARAM_LIMITS = Object.freeze({maxPlayers:[2,128,1],maxHp:[50,1000,10],damage:[0.25,3,0.25],knockback:[0,2,0.25],movement:[0.5,2,0.25],energyRegen:[0,3,0.25]});
         let arenaCombatRules = {...ARENA_COMBAT_RULE_DEFAULTS};
         let arenaUnrestrictedProtaClass = 'kame';
@@ -1717,6 +1717,7 @@
             }
             if(values.classRule==='any'||CLASS_KEY_ORDER.includes(values.classRule))result.classRule=values.classRule;
             if(['full','noSpecials','melee'].includes(values.powerMode))result.powerMode=values.powerMode;
+            if(['full','keep'].includes(values.modeHeal))result.modeHeal=values.modeHeal;
             return result;
         }
         function getArenaPlayerLimit(){return Math.min(MAX_INDIVIDUAL_FIGHTERS,arenaCombatRules.maxPlayers);}
@@ -1769,6 +1770,7 @@
             if(value===''||value==null){refreshArenaCombatRuleControls();return false;}
             if(key==='classRule'&&value!=='any'&&!CLASS_KEY_ORDER.includes(value))return false;
             if(key==='powerMode'&&!['full','noSpecials','melee'].includes(value))return false;
+            if(key==='modeHeal'&&!['full','keep'].includes(value))return false;
             if(Object.hasOwn(ARENA_COMBAT_PARAM_LIMITS,key)&&!Number.isFinite(Number(value)))return false;
             const previous=arenaCombatRules;
             arenaCombatRules=normalizeArenaCombatRules({...previous,[key]:value});
@@ -1792,7 +1794,7 @@
             pt:['Regras','Máx. jogadores (2–128)','Inclui Prota e eliminados inscritos. Reduzir durante o combate bloqueia novas entradas; a lista será reduzida no próximo lobby.','Classe da rodada','Todas as classes','Poderes','Permitidos','Sem poderes · com presentes','Só golpes','Vida máxima','Dano dos ataques','Empurrão recebido','Velocidade de movimento','Recarga passiva de energia','Aplicação imediata; a vida mantém a porcentagem. A classe única inclui Prota e testes; Todas restaura as preferências.','Regras padrão','Limite','Esta rodada supera o limite; a lista será reduzida no próximo lobby.','Poderes desativados pelas regras.','Esta rodada permite apenas','O cenário respeita o limite.','Limite completo','Só','Salvo neste navegador.'],
             it:['Regole','Max giocatori (2–128)','Include Prota e giocatori eliminati iscritti. Ridurre in combattimento blocca nuovi ingressi; la lista sarà ridotta nella prossima lobby.','Classe del round','Tutte le classi','Poteri','Consentiti','Senza poteri · con regali','Solo colpi','Salute massima','Danni degli attacchi','Spinta ricevuta','Velocità di movimento','Ricarica passiva energia','Applicazione immediata; la vita conserva la percentuale. La classe unica include Prota e test; Tutte ripristina le preferenze.','Regole predefinite','Limite','Questo round supera il limite; riduzione nella prossima lobby.','Poteri disabilitati dalle regole.','Questo round consente solo','Lo scenario rispetta il limite.','Limite raggiunto','Solo','Salvato in questo browser.']
         });
-        const ARENA_COMBAT_RULE_WORDS=['title','capacity','capacityHelp','class','allClasses','powerMode','full','noSpecials','melee','maxHp','damage','knockback','movement','energyRegen','help','reset','count','overCapacity','powersOff','classOnly','scenarioHelp','fullCapacity','only','saved'];
+        const ARENA_COMBAT_RULE_WORDS=['title','capacity','capacityHelp','class','allClasses','powerMode','full','noSpecials','melee','maxHp','damage','knockback','movement','energyRegen','help','reset','count','overCapacity','powersOff','classOnly','scenarioHelp','fullCapacity','only','saved','modeHeal','modeHealFull','modeHealKeep','modeHealHelp'];
         function arenaCombatRuleText(key){return (ARENA_COMBAT_RULE_COPY[currentLanguage]||ARENA_COMBAT_RULE_COPY.es)[ARENA_COMBAT_RULE_WORDS.indexOf(key)]||key;}
         function refreshArenaCombatRuleControls(){
             document.querySelectorAll('[data-combat-rule-copy]').forEach(node=>node.textContent=arenaCombatRuleText(node.dataset.combatRuleCopy));
@@ -3704,6 +3706,8 @@
                 f.extraRecoveryUsed = false;
                 f.edgeRecoveryPending = false;
                 f.onGround = false;
+                // v0.78 · Rule "Vida llena al cambiar de modo": survivors start the new mode with full health.
+                if (arenaCombatRules.modeHeal === 'full' && !f.eliminated) f.hp = f.maxHp;
                 f.shieldTimer = Math.max(f.shieldTimer, 95); // Brief transition protection
                 f.shieldHP = Math.min(180, (f.shieldHP || 0) + 35);
 
@@ -7778,7 +7782,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.77';
+        const ARENA_RELEASE_VERSION = '0.78';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10025,7 +10029,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.77.0',
+            version: '0.78.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

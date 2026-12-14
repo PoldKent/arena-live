@@ -1,3 +1,10 @@
+## v0.78.0 — Ajustes visuales en Jugar ahora y vida llena al cambiar de modo (2026-12-14)
+
+Pablo pidió ajustes visuales en las opciones del celular y una regla nueva: que al cambiar cada modo todos aparezcan con toda la vida. Elegir un 1v1 o un isométrico con 32 en Modo espectador ya existía (cifras de 2 a 128 en Nueva partida).
+
+- **Opciones de Jugar ahora:** sección nueva «👁 Pantalla» con ajustes que ya estaban en Ajustes → Pantalla y OBS: nombres, barras de vida, números de daño (Mostrar/Ocultar), vibración de cámara (0–100 %) y 30 o 60 FPS. Los dos lugares usan el mismo valor guardado.
+- **Regla «Al cambiar de modo»:** cuando la arena pasa del isométrico a Smash (8 vivos) o de Smash a Duelo (2 vivos), los que siguen en pie vuelven con toda la vida. Los eliminados no vuelven. Viene encendida («Vida llena») y se puede poner en «Conservar vida». Está en Ajustes → Reglas (PC y Modo espectador) y en Opciones → Combate y dificultad (Jugar ahora); «Reglas de fábrica» la vuelve a encender.
+
 ## v0.77.0 — Dibujos para cada golpe del combo y alcance más justo (2026-12-13)
 
 Pablo preguntó si el combo podía tener dibujos propios y si se podían mejorar los hitboxes, y eligió los tres cambios. La cadena sigue siendo de 3 golpes con remate; la animación de 8 cuadros ahora cambia según el golpe.
