@@ -1,3 +1,7 @@
+## v1.05.2 — Aspecto y Traje siguen al luchador elegido en Nueva partida (2026-12-15)
+
+Si tu luchador quedó guardado (por ejemplo Shinobi), al abrir Nueva partida las filas Aspecto y Traje mostraban las del Guerrero y en la pelea salías con un aspecto que no elegiste. Ahora muestran las del luchador elegido desde que se abre.
+
 ## v1.05.1 — Nueva partida marca en dorado las reglas elegidas (2026-12-15)
 
 Solo cambia cómo se ve Nueva partida; el juego funciona igual que en la v1.05.

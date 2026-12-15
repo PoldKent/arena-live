@@ -159,6 +159,8 @@ function arenaPortableSyncPickers(){
         const on=chip.dataset.portableCount===count.value;
         chip.setAttribute('aria-checked',String(on));chip.classList.toggle('is-selected',on);
     });
+    // v1.05.2: the look and outfit rows follow the class shown, also when it was set without a tap (saved choice).
+    if(host.querySelector('[data-portable-skin]'))arenaGameDrawSkins();
 }
 function arenaPortableDrawClassPortraits(){
     if(typeof ArenaRender==='undefined'||!ArenaRender.drawFighterArt)return;
