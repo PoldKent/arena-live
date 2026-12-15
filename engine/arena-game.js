@@ -1706,7 +1706,7 @@
         const MAX_INDIVIDUAL_FIGHTERS = 128;
         // MODULE BLOCK: operator rules. Every admission/attack path uses these shared rules.
         const ARENA_COMBAT_RULES_KEY = 'arenaLiveCombatRulesV04';
-        const ARENA_COMBAT_RULE_DEFAULTS = Object.freeze({maxPlayers:128,classRule:'any',powerMode:'full',maxHp:360,damage:1,knockback:1,movement:0.5,energyRegen:1,modeHeal:'full'});
+        const ARENA_COMBAT_RULE_DEFAULTS = Object.freeze({maxPlayers:128,classRule:'any',powerMode:'full',maxHp:360,damage:1,knockback:1,movement:0.5,energyRegen:1,modeHeal:'full',finisher:'auto'});
         const ARENA_COMBAT_PARAM_LIMITS = Object.freeze({maxPlayers:[2,128,1],maxHp:[50,1000,10],damage:[0.25,3,0.25],knockback:[0,2,0.25],movement:[0.5,2,0.25],energyRegen:[0,3,0.25]});
         let arenaCombatRules = {...ARENA_COMBAT_RULE_DEFAULTS};
         let arenaUnrestrictedProtaClass = 'kame';
@@ -1720,6 +1720,7 @@
             if(values.classRule==='any'||CLASS_KEY_ORDER.includes(values.classRule))result.classRule=values.classRule;
             if(['full','noSpecials','melee'].includes(values.powerMode))result.powerMode=values.powerMode;
             if(['full','keep'].includes(values.modeHeal))result.modeHeal=values.modeHeal;
+            if(['auto','smash','ko'].includes(values.finisher))result.finisher=values.finisher;
             return result;
         }
         function getArenaPlayerLimit(){return Math.min(MAX_INDIVIDUAL_FIGHTERS,arenaCombatRules.maxPlayers);}
@@ -1773,6 +1774,7 @@
             if(key==='classRule'&&value!=='any'&&!CLASS_KEY_ORDER.includes(value))return false;
             if(key==='powerMode'&&!['full','noSpecials','melee'].includes(value))return false;
             if(key==='modeHeal'&&!['full','keep'].includes(value))return false;
+            if(key==='finisher'&&!['auto','smash','ko'].includes(value))return false;
             if(Object.hasOwn(ARENA_COMBAT_PARAM_LIMITS,key)&&!Number.isFinite(Number(value)))return false;
             const previous=arenaCombatRules;
             arenaCombatRules=normalizeArenaCombatRules({...previous,[key]:value});
@@ -1787,16 +1789,16 @@
             applyArenaCombatRuleEffects(previous);
         }
         const ARENA_COMBAT_RULE_COPY = Object.freeze({
-            es:['Reglas','Máx. jugadores (2–128)','Incluye Prota y los jugadores caídos inscritos en esta ronda. Durante el combate, bajar el cupo bloquea nuevas entradas; el recorte se aplica al preparar el próximo lobby.','Clase de la ronda','Todas las clases','Poderes','Permitidos','Sin poderes · con regalos','Solo golpes','Vida máxima','Daño de los ataques','Empuje recibido','Velocidad de movimiento','Recarga pasiva de energía','Los parámetros se aplican al instante. Cambiar la vida máxima conserva su porcentaje actual. La clase única también afecta a Prota y a las pruebas, y conserva las preferencias para cuando vuelvas a Todas.','Reglas de fábrica','Cupo','Esta ronda supera el cupo; se ajustará al preparar el próximo lobby.','Poderes desactivados por las reglas de la ronda.','Esta ronda solo permite','El escenario se ajusta al cupo.','Cupo completo','Solo','Guardado en este navegador.','Al cambiar de modo','Vida llena','Conservar vida','Cuando la arena pasa a Smash o a Duelo, los que siguen en pie vuelven con toda la vida. Los eliminados no vuelven.'],
-            en:['Rules','Max players (2–128)','Includes the MC and eliminated players registered this round. Lowering capacity during combat blocks new entries; the roster is trimmed when preparing the next lobby.','Round class','All classes','Powers','Allowed','No powers · gifts on','Punches only','Maximum health','Attack damage','Received knockback','Movement speed','Passive energy recharge','Parameters apply immediately. Maximum health preserves the current percentage. A single class also applies to MC and tests; preferences return with All classes.','Default rules','Capacity','This round exceeds capacity; it will be trimmed when preparing the next lobby.','Powers are disabled by the round rules.','This round only allows','The scenario respects capacity.','Capacity reached','Only','Saved in this browser.','On mode change','Full health','Keep health','When the arena switches to Smash or Duel, everyone still standing returns with full health. Eliminated fighters do not return.'],
-            fr:['Règles','Joueurs max (2–128)','Inclut le MC et les joueurs éliminés inscrits. Réduire la capacité en combat bloque les nouvelles entrées; la liste sera réduite au prochain lobby.','Classe de la manche','Toutes les classes','Pouvoirs','Autorisés','Sans pouvoirs · cadeaux','Coups seulement','Vie maximale','Dégâts des attaques','Projection reçue','Vitesse de déplacement','Recharge passive d’énergie','Application immédiate; la vie conserve son pourcentage. La classe unique concerne aussi le MC et les tests; les préférences reviennent avec Toutes.','Règles par défaut','Capacité','Cette manche dépasse la capacité; réduction au prochain lobby.','Pouvoirs désactivés par les règles.','Cette manche autorise seulement','Le scénario respecte la capacité.','Capacité atteinte','Seulement','Enregistré dans ce navigateur.','Au changement de mode','Vie pleine','Garder la vie','Quand l’arène passe en Smash ou en Duel, ceux encore debout reviennent avec toute leur vie. Les éliminés ne reviennent pas.'],
-            de:['Regeln','Max. Spieler (2–128)','Enthält MC und ausgeschiedene Teilnehmer. Ein kleineres Limit sperrt neue Eintritte; die Liste wird in der nächsten Lobby gekürzt.','Rundenklasse','Alle Klassen','Kräfte','Erlaubt','Ohne Kräfte · mit Geschenken','Nur Schläge','Maximales Leben','Angriffsschaden','Erhaltener Rückstoß','Bewegungstempo','Passive Energieladung','Gilt sofort; der Lebensanteil bleibt erhalten. Die Klassenregel gilt auch für MC und Tests; Alle stellt die Auswahl wieder her.','Standardregeln','Limit','Diese Runde überschreitet das Limit; Kürzung in der nächsten Lobby.','Kräfte sind durch die Regeln deaktiviert.','Diese Runde erlaubt nur','Das Szenario beachtet das Limit.','Limit erreicht','Nur','In diesem Browser gespeichert.','Beim Moduswechsel','Volles Leben','Leben behalten','Wechselt die Arena zu Smash oder Duell, kehren alle Übrigen mit vollem Leben zurück. Ausgeschiedene kehren nicht zurück.'],
-            zh:['规则','最多玩家（2–128）','包括主播与本轮已淘汰玩家。战斗中降低上限会阻止新加入；下次准备大厅时才缩减名单。','本轮职业','所有职业','技能','允许','无技能 · 有礼物','仅普通攻击','最大生命值','攻击伤害','受到的击退','移动速度','被动能量恢复','立即生效，最大生命值保留当前比例。单职业也适用于主播和测试；选择所有职业可恢复偏好。','恢复默认规则','人数','本轮超出上限，下次准备大厅时缩减。','本轮规则已禁用技能。','本轮仅允许','场景遵守人数上限。','人数已满','仅','已保存在此浏览器。','切换模式时','满血','保留生命','竞技场切换到乱斗或决斗时，仍在场上的人恢复满血。已淘汰者不会回来。'],
-            ja:['ルール','最大人数（2–128）','主人公と敗退者を含みます。戦闘中の引き下げは新規参加を止め、次のロビー準備時に人数を調整します。','ラウンドのクラス','すべてのクラス','必殺技','許可','必殺技なし・ギフトあり','通常攻撃のみ','最大体力','攻撃ダメージ','受ける吹き飛ばし','移動速度','自然エネルギー回復','すぐに適用し、体力の割合を保持します。クラス指定は主人公とテストにも適用し、すべてに戻すと元の選択を復元します。','初期ルールに戻す','定員','今回は定員超過です。次のロビーで調整します。','ルールにより能力は無効です。','このラウンドは限定です','シナリオは定員に従います。','定員です','限定','このブラウザに保存。','モード切替時','体力全快','体力そのまま','アリーナがスマッシュやデュエルに変わると、残っている全員が体力全快で戻ります。脱落者は戻りません。'],
-            pt:['Regras','Máx. jogadores (2–128)','Inclui Prota e eliminados inscritos. Reduzir durante o combate bloqueia novas entradas; a lista será reduzida no próximo lobby.','Classe da rodada','Todas as classes','Poderes','Permitidos','Sem poderes · com presentes','Só golpes','Vida máxima','Dano dos ataques','Empurrão recebido','Velocidade de movimento','Recarga passiva de energia','Aplicação imediata; a vida mantém a porcentagem. A classe única inclui Prota e testes; Todas restaura as preferências.','Regras padrão','Limite','Esta rodada supera o limite; a lista será reduzida no próximo lobby.','Poderes desativados pelas regras.','Esta rodada permite apenas','O cenário respeita o limite.','Limite completo','Só','Salvo neste navegador.','Ao mudar de modo','Vida cheia','Manter vida','Quando a arena muda para Smash ou Duelo, quem segue de pé volta com toda a vida. Os eliminados não voltam.'],
-            it:['Regole','Max giocatori (2–128)','Include Prota e giocatori eliminati iscritti. Ridurre in combattimento blocca nuovi ingressi; la lista sarà ridotta nella prossima lobby.','Classe del round','Tutte le classi','Poteri','Consentiti','Senza poteri · con regali','Solo colpi','Salute massima','Danni degli attacchi','Spinta ricevuta','Velocità di movimento','Ricarica passiva energia','Applicazione immediata; la vita conserva la percentuale. La classe unica include Prota e test; Tutte ripristina le preferenze.','Regole predefinite','Limite','Questo round supera il limite; riduzione nella prossima lobby.','Poteri disabilitati dalle regole.','Questo round consente solo','Lo scenario rispetta il limite.','Limite raggiunto','Solo','Salvato in questo browser.','Al cambio di modalità','Vita piena','Mantieni vita','Quando l’arena passa a Smash o Duello, chi è ancora in piedi torna con tutta la vita. Gli eliminati non tornano.']
+            es:['Reglas','Máx. jugadores (2–128)','Incluye Prota y los jugadores caídos inscritos en esta ronda. Durante el combate, bajar el cupo bloquea nuevas entradas; el recorte se aplica al preparar el próximo lobby.','Clase de la ronda','Todas las clases','Poderes','Permitidos','Sin poderes · con regalos','Solo golpes','Vida máxima','Daño de los ataques','Empuje recibido','Velocidad de movimiento','Recarga pasiva de energía','Los parámetros se aplican al instante. Cambiar la vida máxima conserva su porcentaje actual. La clase única también afecta a Prota y a las pruebas, y conserva las preferencias para cuando vuelvas a Todas.','Reglas de fábrica','Cupo','Esta ronda supera el cupo; se ajustará al preparar el próximo lobby.','Poderes desactivados por las reglas de la ronda.','Esta ronda solo permite','El escenario se ajusta al cupo.','Cupo completo','Solo','Guardado en este navegador.','Al cambiar de modo','Vida llena','Conservar vida','Cuando la arena pasa a Smash o a Duelo, los que siguen en pie vuelven con toda la vida. Los eliminados no vuelven.','Golpe final','Automático','Volando','Noqueado','Automático: en Arena y Smash sale volando del mapa; en el 1v1 queda noqueado.'],
+            en:['Rules','Max players (2–128)','Includes the MC and eliminated players registered this round. Lowering capacity during combat blocks new entries; the roster is trimmed when preparing the next lobby.','Round class','All classes','Powers','Allowed','No powers · gifts on','Punches only','Maximum health','Attack damage','Received knockback','Movement speed','Passive energy recharge','Parameters apply immediately. Maximum health preserves the current percentage. A single class also applies to MC and tests; preferences return with All classes.','Default rules','Capacity','This round exceeds capacity; it will be trimmed when preparing the next lobby.','Powers are disabled by the round rules.','This round only allows','The scenario respects capacity.','Capacity reached','Only','Saved in this browser.','On mode change','Full health','Keep health','When the arena switches to Smash or Duel, everyone still standing returns with full health. Eliminated fighters do not return.','Final blow','Automatic','Sent flying','Knocked out','Automatic: in Arena and Smash they fly off the map; in the 1v1 they are knocked out.'],
+            fr:['Règles','Joueurs max (2–128)','Inclut le MC et les joueurs éliminés inscrits. Réduire la capacité en combat bloque les nouvelles entrées; la liste sera réduite au prochain lobby.','Classe de la manche','Toutes les classes','Pouvoirs','Autorisés','Sans pouvoirs · cadeaux','Coups seulement','Vie maximale','Dégâts des attaques','Projection reçue','Vitesse de déplacement','Recharge passive d’énergie','Application immédiate; la vie conserve son pourcentage. La classe unique concerne aussi le MC et les tests; les préférences reviennent avec Toutes.','Règles par défaut','Capacité','Cette manche dépasse la capacité; réduction au prochain lobby.','Pouvoirs désactivés par les règles.','Cette manche autorise seulement','Le scénario respecte la capacité.','Capacité atteinte','Seulement','Enregistré dans ce navigateur.','Au changement de mode','Vie pleine','Garder la vie','Quand l’arène passe en Smash ou en Duel, ceux encore debout reviennent avec toute leur vie. Les éliminés ne reviennent pas.','Coup final','Automatique','Éjecté','K.-O.','Automatique : en Arène et Smash, éjecté de la carte ; en 1v1, K.-O. au sol.'],
+            de:['Regeln','Max. Spieler (2–128)','Enthält MC und ausgeschiedene Teilnehmer. Ein kleineres Limit sperrt neue Eintritte; die Liste wird in der nächsten Lobby gekürzt.','Rundenklasse','Alle Klassen','Kräfte','Erlaubt','Ohne Kräfte · mit Geschenken','Nur Schläge','Maximales Leben','Angriffsschaden','Erhaltener Rückstoß','Bewegungstempo','Passive Energieladung','Gilt sofort; der Lebensanteil bleibt erhalten. Die Klassenregel gilt auch für MC und Tests; Alle stellt die Auswahl wieder her.','Standardregeln','Limit','Diese Runde überschreitet das Limit; Kürzung in der nächsten Lobby.','Kräfte sind durch die Regeln deaktiviert.','Diese Runde erlaubt nur','Das Szenario beachtet das Limit.','Limit erreicht','Nur','In diesem Browser gespeichert.','Beim Moduswechsel','Volles Leben','Leben behalten','Wechselt die Arena zu Smash oder Duell, kehren alle Übrigen mit vollem Leben zurück. Ausgeschiedene kehren nicht zurück.','Finaler Schlag','Automatisch','Weggeschleudert','K.o.','Automatisch: In Arena und Smash fliegt er aus der Karte, im 1v1 bleibt er K.o. liegen.'],
+            zh:['规则','最多玩家（2–128）','包括主播与本轮已淘汰玩家。战斗中降低上限会阻止新加入；下次准备大厅时才缩减名单。','本轮职业','所有职业','技能','允许','无技能 · 有礼物','仅普通攻击','最大生命值','攻击伤害','受到的击退','移动速度','被动能量恢复','立即生效，最大生命值保留当前比例。单职业也适用于主播和测试；选择所有职业可恢复偏好。','恢复默认规则','人数','本轮超出上限，下次准备大厅时缩减。','本轮规则已禁用技能。','本轮仅允许','场景遵守人数上限。','人数已满','仅','已保存在此浏览器。','切换模式时','满血','保留生命','竞技场切换到乱斗或决斗时，仍在场上的人恢复满血。已淘汰者不会回来。','最后一击','自动','击飞','击倒','自动：竞技场和 Smash 中被击飞出场；1v1 中倒地 K.O.。'],
+            ja:['ルール','最大人数（2–128）','主人公と敗退者を含みます。戦闘中の引き下げは新規参加を止め、次のロビー準備時に人数を調整します。','ラウンドのクラス','すべてのクラス','必殺技','許可','必殺技なし・ギフトあり','通常攻撃のみ','最大体力','攻撃ダメージ','受ける吹き飛ばし','移動速度','自然エネルギー回復','すぐに適用し、体力の割合を保持します。クラス指定は主人公とテストにも適用し、すべてに戻すと元の選択を復元します。','初期ルールに戻す','定員','今回は定員超過です。次のロビーで調整します。','ルールにより能力は無効です。','このラウンドは限定です','シナリオは定員に従います。','定員です','限定','このブラウザに保存。','モード切替時','体力全快','体力そのまま','アリーナがスマッシュやデュエルに変わると、残っている全員が体力全快で戻ります。脱落者は戻りません。','フィニッシュ','自動','吹っ飛ばし','ダウン','自動：アリーナと Smash では場外へ吹っ飛び、1v1 ではダウンします。'],
+            pt:['Regras','Máx. jogadores (2–128)','Inclui Prota e eliminados inscritos. Reduzir durante o combate bloqueia novas entradas; a lista será reduzida no próximo lobby.','Classe da rodada','Todas as classes','Poderes','Permitidos','Sem poderes · com presentes','Só golpes','Vida máxima','Dano dos ataques','Empurrão recebido','Velocidade de movimento','Recarga passiva de energia','Aplicação imediata; a vida mantém a porcentagem. A classe única inclui Prota e testes; Todas restaura as preferências.','Regras padrão','Limite','Esta rodada supera o limite; a lista será reduzida no próximo lobby.','Poderes desativados pelas regras.','Esta rodada permite apenas','O cenário respeita o limite.','Limite completo','Só','Salvo neste navegador.','Ao mudar de modo','Vida cheia','Manter vida','Quando a arena muda para Smash ou Duelo, quem segue de pé volta com toda a vida. Os eliminados não voltam.','Golpe final','Automático','Voando','Nocauteado','Automático: na Arena e no Smash sai voando do mapa; no 1v1 fica nocauteado.'],
+            it:['Regole','Max giocatori (2–128)','Include Prota e giocatori eliminati iscritti. Ridurre in combattimento blocca nuovi ingressi; la lista sarà ridotta nella prossima lobby.','Classe del round','Tutte le classi','Poteri','Consentiti','Senza poteri · con regali','Solo colpi','Salute massima','Danni degli attacchi','Spinta ricevuta','Velocità di movimento','Ricarica passiva energia','Applicazione immediata; la vita conserva la percentuale. La classe unica include Prota e test; Tutte ripristina le preferenze.','Regole predefinite','Limite','Questo round supera il limite; riduzione nella prossima lobby.','Poteri disabilitati dalle regole.','Questo round consente solo','Lo scenario rispetta il limite.','Limite raggiunto','Solo','Salvato in questo browser.','Al cambio di modalità','Vita piena','Mantieni vita','Quando l’arena passa a Smash o Duello, chi è ancora in piedi torna con tutta la vita. Gli eliminati non tornano.','Colpo finale','Automatico','In volo','K.O.','Automatico: in Arena e Smash vola fuori dalla mappa; nell’1v1 resta K.O.']
         });
-        const ARENA_COMBAT_RULE_WORDS=['title','capacity','capacityHelp','class','allClasses','powerMode','full','noSpecials','melee','maxHp','damage','knockback','movement','energyRegen','help','reset','count','overCapacity','powersOff','classOnly','scenarioHelp','fullCapacity','only','saved','modeHeal','modeHealFull','modeHealKeep','modeHealHelp'];
+        const ARENA_COMBAT_RULE_WORDS=['title','capacity','capacityHelp','class','allClasses','powerMode','full','noSpecials','melee','maxHp','damage','knockback','movement','energyRegen','help','reset','count','overCapacity','powersOff','classOnly','scenarioHelp','fullCapacity','only','saved','modeHeal','modeHealFull','modeHealKeep','modeHealHelp','finisher','finisherAuto','finisherSmash','finisherKo','finisherHelp'];
         function arenaCombatRuleText(key){return (ARENA_COMBAT_RULE_COPY[currentLanguage]||ARENA_COMBAT_RULE_COPY.es)[ARENA_COMBAT_RULE_WORDS.indexOf(key)]||key;}
         function refreshArenaCombatRuleControls(){
             document.querySelectorAll('[data-combat-rule-copy]').forEach(node=>node.textContent=arenaCombatRuleText(node.dataset.combatRuleCopy));
@@ -5012,14 +5014,107 @@
             if (target.hp <= 0) handleFighterKO(target, attacker);
         }
 
-        function handleFighterKO(victim, killer) {
+        // v1.04 · Golpe final. The fighter who loses the last of their life no longer vanishes on the spot.
+        // Volando: the body is sent off the map with a trail and a burst where it leaves. Noqueado: it flies
+        // back, bounces on the floor and stays down with stars. Automático: Volando in Arena and Smash,
+        // Noqueado in the 1v1. It is only a drawing: rules, returns and results work as before, and friends in
+        // Pelear juntos see it because it travels like any other effect.
+        const ARENA_KO_FLY=Object.freeze({hold:6,fly:26,burst:22}),ARENA_KO_DOWN=Object.freeze({hold:5,g:.55,vy:-8,vx:3.8,bounce:-2.8,life:120});
+        function arenaFinisherStyle(mode=activeMode){const v=arenaCombatRules.finisher;return v==='smash'||v==='ko'?v:(mode==='1v1'?'ko':'smash');}
+        function spawnArenaKoBody(victim,killer){
+            if(!victim||!(victim.radius>0))return null;
+            const style=arenaFinisherStyle(),r=victim.radius,iso=activeMode==='iso';
+            const dir=killer&&killer!==victim&&killer.x!==victim.x?(victim.x>killer.x?1:-1):(victim.facing>0?-1:1);
+            const x0=victim.x,y0=victim.y-Math.max(0,victim.z||0)+(victim.fallDrop||0)+r;
+            const fx={type:'koBody',style,x:x0,y:y0,r,dir,facing:-dir,archetype:victim.archetypeKey,streamer:!!victim.isStreamer,
+                skin:arenaFighterSkin(victim),look:arenaFighterLook(victim),color:victim.color||'#ffffff'};
+            if(style==='smash'){
+                // Up and away; fast enough to leave the whole map in the flight time.
+                const a=.72,cx=Math.cos(a)*dir,cy=-Math.sin(a);
+                const tx=cx>0?(WORLD_W+60-x0)/cx:(-60-x0)/cx,ty=(-80-y0)/cy,dist=Math.max(120,Math.min(tx,ty));
+                const s=Math.max(16,dist/ARENA_KO_FLY.fly);
+                Object.assign(fx,{vx:cx*s,vy:cy*s,ex:x0+cx*dist,ey:y0+cy*dist});
+                fx.timer=fx.maxTimer=ARENA_KO_FLY.hold+ARENA_KO_FLY.fly+ARENA_KO_FLY.burst;
+            }else{
+                // The floor the body lands on: where it stood, or the stage under it; off the stage it just falls.
+                const floor=iso?victim.y+r:(victim.onGround?y0:(x0>=STAGE_LEFT&&x0<=STAGE_RIGHT&&y0<=WORLD_H*.79?WORLD_H*.79:null));
+                Object.assign(fx,{floor,vx:dir*ARENA_KO_DOWN.vx});
+                fx.timer=fx.maxTimer=ARENA_KO_DOWN.hold+ARENA_KO_DOWN.life;
+            }
+            addActiveEffect(fx);
+            return fx;
+        }
+        // Where a Noqueado body is u ticks after the hit: one arc, one small bounce, then on the floor.
+        function arenaKoDownPath(e,u){
+            const D=ARENA_KO_DOWN,g=D.g,arc=(vy,t)=>vy*t+g*t*t/2;
+            if(e.floor==null)return {x:e.x+e.vx*u,y:e.y+arc(D.vy,u),air:true,land:-1};
+            const drop=Math.max(0,e.floor-e.y),t1=(-D.vy+Math.sqrt(D.vy*D.vy+2*g*drop))/g;
+            if(u<t1)return {x:e.x+e.vx*u,y:e.y+arc(D.vy,u),air:true,land:-1};
+            const t2=-2*D.bounce/g,x1=e.x+e.vx*t1;
+            if(u<t1+t2){const v=u-t1;return {x:x1+e.vx*.4*v,y:e.floor+arc(D.bounce,v),air:true,land:v};}
+            return {x:x1+e.vx*.4*t2,y:e.floor,air:false,land:u-t1,rest:u-t1-t2};
+        }
+        function drawArenaKoBodies(ctx,bounds){
+            if(gameState!=='COMBAT')return;
+            const rays=(x,y,size,col)=>{for(let i=0;i<8;i++){const a=i*Math.PI/4,l=size*(i%2?.6:1);for(let j=1;j<=3;j++){const d=l*j/3;ctx.fillStyle=j===3?col:'#ffffff';ctx.fillRect(Math.round(x+Math.cos(a)*d)-2,Math.round(y+Math.sin(a)*d)-2,4,4);}}};
+            const body=(e,x,feet,state,frame,rot)=>{
+                ctx.save();ctx.translate(Math.round(x),Math.round(feet-e.r*1.5));if(rot)ctx.rotate(rot);
+                ArenaRender.drawPixelFighter(ctx,{x:0,y:e.r*1.5,r:e.r,archetype:e.archetype,state,frame,facing:e.facing,streamer:e.streamer,skin:e.skin,look:e.look});
+                ctx.restore();};
+            for(const e of activeEffects){
+                if(e.type!=='koBody')continue;
+                const t=e.maxTimer-e.timer;
+                if(e.style==='smash'){
+                    const F=ARENA_KO_FLY;
+                    if(t<F.hold){body(e,e.x+(Math.ceil(t)%2?2:-2),e.y,'hurt',2,0);rays(e.x,e.y-e.r*1.5,10+t*3,'#ffd166');continue;}
+                    const u=Math.min(t-F.hold,F.fly),x=e.x+e.vx*u,y=e.y+e.vy*u,fade=t<F.hold+F.fly?1:Math.max(0,e.timer/F.burst);
+                    // Trail: short bars along the path, fading toward the start.
+                    const len=Math.hypot(x-e.x,y-e.y),steps=Math.min(fighters.length>16?10:28,Math.ceil(len/20));
+                    for(let i=1;i<=steps;i++){const k=i/steps,px=e.x+(x-e.x)*k,py=e.y-e.r*1.4+(y-e.y)*k,w=k>.7?6:4;
+                        ctx.globalAlpha=Math.ceil(k*k*fade*4)/4;if(!ctx.globalAlpha)continue;ctx.fillStyle=i%2?'#ffd166':'#ff6b3d';
+                        ctx.save();ctx.translate(Math.round(px),Math.round(py));ctx.rotate(Math.atan2(e.vy,e.vx));ctx.fillRect(-12,-w/2,24,w);ctx.restore();}
+                    ctx.globalAlpha=1;
+                    if(t<F.hold+F.fly&&ArenaRender.intersects(bounds,x,y-e.r*1.5,160))body(e,x,y,'launched',0,e.dir*u*.32);
+                    if(t>=F.hold+F.fly*.8){
+                        // Burst where the body leaves the view: stepped bands pointing back into the stage.
+                        const p=Math.min(1,(t-F.hold-F.fly*.8)/(F.burst*.35)),q=Math.max(0,e.timer/F.burst),grow=Math.min(p,q*1.6);
+                        const m=6,bx=Math.max(bounds.left+m,Math.min(bounds.right-m,e.ex)),by=Math.max(bounds.top+m,Math.min(bounds.bottom-m,e.ey));
+                        const ang=Math.atan2(e.vy,e.vx)+Math.PI,len=200*grow,wid=110*grow;
+                        ctx.save();ctx.translate(Math.round(bx),Math.round(by));ctx.rotate(ang);
+                        ['#ffffff','#ffe08a','#ff8a3d',e.color].forEach((c,i)=>{const s=1-i*.2;ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(-10,-wid*s/2);ctx.lineTo(len*s,0);ctx.lineTo(-10,wid*s/2);ctx.closePath();ctx.fill();});
+                        ctx.restore();
+                    }
+                }else{
+                    const D=ARENA_KO_DOWN;
+                    if(t<D.hold){body(e,e.x+(Math.ceil(t)%2?2:-2),e.y,'hurt',2,0);rays(e.x,e.y-e.r*1.5,10+t*3,'#ff8a3d');continue;}
+                    const p=arenaKoDownPath(e,t-D.hold);
+                    if(!ArenaRender.intersects(bounds,p.x,p.y-e.r*1.5,160))continue;
+                    // Dust where it lands and where it bounces.
+                    if(p.land>=0&&p.land<14){const a=1-p.land/14;ctx.globalAlpha=Math.ceil(a*4)/4;ctx.fillStyle='#c9b79a';
+                        for(let i=0;i<6;i++){const dx=(i-2.5)*9*(1+p.land*.08),dy=-((i*7)%5)-p.land*.6;ctx.fillRect(Math.round(p.x+dx)-2,Math.round(e.floor+dy)-2,5,5);}ctx.globalAlpha=1;}
+                    if(p.air)body(e,p.x,p.y,'launched',1,-e.dir*.25);
+                    else{
+                        const blink=e.timer<24&&Math.floor(e.timer/3)%2===0;if(blink)continue;
+                        body(e,p.x,p.y,'down',0,0);
+                        // Three stars circling over the head.
+                        const hx=p.x+e.dir*e.r*.85,hy=p.y-e.r*1.9,spin=p.rest*.12;
+                        for(let i=0;i<3;i++){const a=spin+i*2.1,sx=Math.round(hx+Math.cos(a)*e.r),sy=Math.round(hy+Math.sin(a)*e.r*.3);
+                            ctx.fillStyle='#0b0a14';ctx.fillRect(sx-4,sy-1,9,3);ctx.fillRect(sx-1,sy-4,3,9);ctx.fillStyle='#ffd23f';ctx.fillRect(sx-3,sy,7,1);ctx.fillRect(sx,sy-3,1,7);ctx.fillRect(sx-1,sy-1,3,3);}
+                    }
+                }
+            }
+        }
+
+        function handleFighterKO(victim, killer, fellOut = false) {
             if(victim.eliminated||koSequenceActive||gameState!=='COMBAT')return;
             victim.hp = 0;
             victim.eliminated = true;
             victim.castingSkill = null;
             if(victim.isStreamer)updateTouchControlsVisibility();
             eliminationOrder.push(ArenaCore.snapshot(victim));
-            playSound('ko');
+            // v1.04 · A knockout by hits leaves the body on screen (Volando or Noqueado); a fall keeps its pillar.
+            const koBody=fellOut?null:spawnArenaKoBody(victim,killer||victim.lastAttacker);
+            playSound('ko',koBody?{style:koBody.style}:undefined);
 
             const recentHit=victim.lastHitTick==null||(victim.lastHitLife===victim.lifeSerial&&arenaSimulationTick-victim.lastHitTick<=480);
             const creditKiller=recentHit?(killer||victim.lastAttacker):null;
@@ -5080,10 +5175,10 @@
             victim.playReturnAt = playBack ? arenaSimulationTick + ARENA_PLAY_RETURN_TICKS : 0;
             if (victim.isStreamer) updateTouchControlsVisibility();
 
-            for (let i = 0; i < 32; i++) {
+            for (let i = 0, n = koBody ? 14 : 32; i < n; i++) {
                 spawnParticle(victim.x, victim.y, victim.color, 5.5, 45);
             }
-            screenShake = 12;
+            screenShake = koBody ? 16 : 12;
 
             // Check how many fighters remain alive
             const remaining = fighters.filter(f => !f.eliminated);
@@ -5365,7 +5460,7 @@
                         f.castingSkill = null;
                         addActiveEffect({type:'ringOutPillar', x:Math.max(40, Math.min(W - 40, f.x)), y:f.y, color:f.color, timer:32, maxTimer:32});
                         appendChatMessage('@ArenaSystem', f.platformKey, `💥 ${getFighterDisplayName(f)} cayó al abismo.`, 'normal');
-                        handleFighterKO(f, f.lastAttacker);
+                        handleFighterKO(f, f.lastAttacker, true);
                         continue;
                     }
                     if ((!f.isStreamer || arenaPlayGameActive()) && !passiveSpectator) tryIsometricSpectatorRecovery(f);
@@ -5530,7 +5625,7 @@
                         spawnFloatingText(Math.max(90, Math.min(W - 90, f.x)), H - 45, `💥 RING OUT: ${getFighterDisplayName(f)} KO`, '#f43f5e', 17);
                         addKillFeed(`💥 ${getFighterDisplayName(f)} cayó fuera de la plataforma (KO)`);
                         f.hp = 0;
-                        handleFighterKO(f, f.lastAttacker);
+                        handleFighterKO(f, f.lastAttacker, true);
                         continue;
                     }
                 }
@@ -5943,6 +6038,7 @@
             const bounds=getArenaViewportBounds(viewW,viewH,camX,camY,camZoom,shake);
             drawArenaTeamRings(targetCtx,bounds,camZoom,visibleFighters);
             for (const fighter of visibleFighters)if(ArenaRender.intersects(bounds,fighter.x,fighter.y-(fighter.z||0)+(fighter.fallDrop||0),180))drawFighterOnCtx(targetCtx,fighter,animationTime);
+            if(activeEffects.length)drawArenaKoBodies(targetCtx,bounds);
             if(typeof arenaDuelSparks!=="undefined"&&arenaDuelSparks.length)drawArenaDuelSparks(targetCtx);
             // v0.69 Jugar ahora: the wide view does not move, so a gold arrow at the top edge shows where you are when a hit launches you above it.
             if(gameState==='COMBAT'&&arenaPlayGameActive()){const you=fighters.find(f=>f.isStreamer&&!f.eliminated);
@@ -8335,7 +8431,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.03';
+        const ARENA_RELEASE_VERSION = '1.04';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10584,7 +10680,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.03.0',
+            version: '1.04.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

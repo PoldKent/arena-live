@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.03 — TikTok LIVE</title>
+    <title>Arena Live v1.04 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.03">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.04">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
@@ -2554,6 +2554,8 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
 <label for="arenaPowerMode" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="powerMode">Poderes</span><select id="arenaPowerMode" data-combat-rule="powerMode" onchange="setArenaCombatRule('powerMode',this.value)" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="full" data-combat-rule-copy="full">Permitidos</option><option value="noSpecials" data-combat-rule-copy="noSpecials">Sin poderes · con regalos</option><option value="melee" data-combat-rule-copy="melee">Solo golpes</option></select></label>
 <label for="arenaModeHeal" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="modeHeal">Al cambiar de modo</span><select id="arenaModeHeal" data-combat-rule="modeHeal" onchange="setArenaCombatRule('modeHeal',this.value)" aria-describedby="arenaModeHealHelp" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="full" data-combat-rule-copy="modeHealFull">Vida llena</option><option value="keep" data-combat-rule-copy="modeHealKeep">Conservar vida</option></select></label>
 <p id="arenaModeHealHelp" data-combat-rule-copy="modeHealHelp" class="text-[10px] text-slate-400">Cuando la arena pasa a Smash o a Duelo, los que siguen en pie vuelven con toda la vida. Los eliminados no vuelven.</p>
+<label for="arenaFinisher" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="finisher">Golpe final</span><select id="arenaFinisher" data-combat-rule="finisher" onchange="setArenaCombatRule('finisher',this.value)" aria-describedby="arenaFinisherHelp" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="auto" data-combat-rule-copy="finisherAuto">Automático</option><option value="smash" data-combat-rule-copy="finisherSmash">Volando</option><option value="ko" data-combat-rule-copy="finisherKo">Noqueado</option></select></label>
+<p id="arenaFinisherHelp" data-combat-rule-copy="finisherHelp" class="text-[10px] text-slate-400">Automático: en Arena y Smash sale volando del mapa; en el 1v1 queda noqueado.</p>
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 min-w-0 w-full box-border" style="padding-right:18px"><label class="flex flex-col gap-1 text-[11px] text-slate-300 min-w-0" for="arenaRuleMaxHp"><span><span data-combat-rule-copy="maxHp">maxHp</span>: <output data-combat-rule-value="maxHp" id="arenaRuleMaxHpValue">360</output></span><input type="range" id="arenaRuleMaxHp" data-combat-rule="maxHp" min="50" max="1000" step="10" value="360" oninput="setArenaCombatRule('maxHp',this.value)" aria-describedby="arenaCombatRuleHelp" class="w-full min-w-0 max-w-full accent-cyan-400" /></label><label class="flex flex-col gap-1 text-[11px] text-slate-300 min-w-0" for="arenaRuleDamage"><span><span data-combat-rule-copy="damage">damage</span>: <output data-combat-rule-value="damage" id="arenaRuleDamageValue">1</output></span><input type="range" id="arenaRuleDamage" data-combat-rule="damage" min="0.25" max="3" step="0.25" value="1" oninput="setArenaCombatRule('damage',this.value)" aria-describedby="arenaCombatRuleHelp" class="w-full min-w-0 max-w-full accent-cyan-400" /></label><label class="flex flex-col gap-1 text-[11px] text-slate-300 min-w-0" for="arenaRuleKnockback"><span><span data-combat-rule-copy="knockback">knockback</span>: <output data-combat-rule-value="knockback" id="arenaRuleKnockbackValue">1</output></span><input type="range" id="arenaRuleKnockback" data-combat-rule="knockback" min="0" max="2" step="0.25" value="1" oninput="setArenaCombatRule('knockback',this.value)" aria-describedby="arenaCombatRuleHelp" class="w-full min-w-0 max-w-full accent-cyan-400" /></label><label class="flex flex-col gap-1 text-[11px] text-slate-300 min-w-0" for="arenaRuleMovement"><span><span data-combat-rule-copy="movement">movement</span>: <output data-combat-rule-value="movement" id="arenaRuleMovementValue">0.5</output></span><input type="range" id="arenaRuleMovement" data-combat-rule="movement" min="0.5" max="2" step="0.25" value="0.5" oninput="setArenaCombatRule('movement',this.value)" aria-describedby="arenaCombatRuleHelp" class="w-full min-w-0 max-w-full accent-cyan-400" /></label><label class="flex flex-col gap-1 text-[11px] text-slate-300 min-w-0" for="arenaRuleEnergyRegen"><span><span data-combat-rule-copy="energyRegen">energyRegen</span>: <output data-combat-rule-value="energyRegen" id="arenaRuleEnergyRegenValue">1</output></span><input type="range" id="arenaRuleEnergyRegen" data-combat-rule="energyRegen" min="0" max="3" step="0.25" value="1" oninput="setArenaCombatRule('energyRegen',this.value)" aria-describedby="arenaCombatRuleHelp" class="w-full min-w-0 max-w-full accent-cyan-400" /></label></div><p id="arenaCombatRuleHelp" data-combat-rule-copy="help" class="text-[10px] text-slate-400">Los parámetros se aplican al instante.</p><small class="text-[10px] text-slate-400" data-combat-rule-copy="saved">Guardado en este navegador.</small><button type="button" id="arenaResetCombatRules" onclick="resetArenaCombatRules()" data-combat-rule-copy="reset" class="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-xs">Reglas de fábrica</button></div>
                 <div id="arenaBalancePanel" data-no-translate class="bg-slate-900/75 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
                     <h3 id="arenaBalanceTitle" class="font-bold text-xs">⚖️ Equilibrio</h3>
@@ -2576,18 +2578,18 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.03 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.04 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.03"></script>
-    <script src="engine/arena-render.js?v=1.03"></script>
-    <script src="engine/arena-audio.js?v=1.03"></script>
-    <script src="engine/arena-settings.js?v=1.03"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.03"></script>
-    <script src="engine/arena-game.js?v=1.03"></script>
+    <script src="engine/arena-core.js?v=1.04"></script>
+    <script src="engine/arena-render.js?v=1.04"></script>
+    <script src="engine/arena-audio.js?v=1.04"></script>
+    <script src="engine/arena-settings.js?v=1.04"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.04"></script>
+    <script src="engine/arena-game.js?v=1.04"></script>
 </body>
 </html>
 

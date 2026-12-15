@@ -822,6 +822,7 @@ function arenaGameSyncOptions(){
     if(typeof arenaCombatRules!=='undefined'){
         pressed('data-game-powers',v=>v==='full'?arenaCombatRules.powerMode==='full':arenaCombatRules.powerMode!=='full');
         pressed('data-game-mode-heal',v=>v===arenaCombatRules.modeHeal);
+        pressed('data-game-finisher',v=>v===(arenaCombatRules.finisher||'auto'));
         if(typeof window.arenaKeySchemeValue==='function')pressed('data-key-scheme',v=>v===window.arenaKeySchemeValue());
         sheet.querySelectorAll('[data-game-rule]').forEach(input=>{if(document.activeElement!==input)input.value=String(arenaCombatRules[input.dataset.gameRule]);});
         sheet.querySelectorAll('[data-game-rule-value]').forEach(out=>{const v=arenaCombatRules[out.dataset.gameRuleValue];out.textContent=out.dataset.gameRuleValue==='maxHp'?String(v):v+'×';});
@@ -1087,7 +1088,8 @@ function arenaGameInstall(){
         // v1.02: how many fight and which rule, from the game's own rules.
         +arenaGameRulesHTML(true)
         +'<div class="arena-game-row"><span>Velocidad</span><div class="arena-game-seg">'+[[0.5,'0.5×'],[0.75,'0.75×'],[1,'1×'],[1.25,'1.25×']].map(([v,l])=>'<button type="button" data-game-pace="'+v+'">'+l+'</button>').join('')+'</div></div>'
-        +'<div class="arena-game-row"><span>Poderes</span><div class="arena-game-seg"><button type="button" data-game-powers="full">Permitidos</button><button type="button" data-game-powers="melee">Solo golpes</button></div></div></details>'
+        +'<div class="arena-game-row"><span>Poderes</span><div class="arena-game-seg"><button type="button" data-game-powers="full">Permitidos</button><button type="button" data-game-powers="melee">Solo golpes</button></div></div>'
+        +'<div class="arena-game-row"><span>Golpe final</span><div class="arena-game-seg"><button type="button" data-game-finisher="auto">Automático</button><button type="button" data-game-finisher="smash">Volando</button><button type="button" data-game-finisher="ko">Noqueado</button></div></div></details>'
         +'<details id="arenaGameTuning" class="arena-game-combat"><summary>⚖ Dificultad y bots</summary>'
         +'<div class="arena-game-row"><span>Bots</span><div class="arena-game-seg"><button type="button" data-game-attack="on">Pelean</button><button type="button" data-game-attack="off">Quietos</button></div></div>'
         +'<div class="arena-game-row"><span>Chat simulado</span><div class="arena-game-seg">'+[[0.5,'Lento'],[1,'Normal'],[2,'Rápido'],[4,'Caos']].map(([v,l])=>'<button type="button" data-game-bot-rate="'+v+'">'+l+'</button>').join('')+'</div></div>'
@@ -1143,6 +1145,7 @@ function arenaGameInstall(){
     options.querySelectorAll('[data-game-powers]').forEach(b=>b.onclick=()=>{setArenaCombatRule('powerMode',b.dataset.gamePowers);arenaGameSyncOptions();});
     options.querySelectorAll('[data-game-rule]').forEach(input=>input.oninput=()=>{setArenaCombatRule(input.dataset.gameRule,input.value);arenaGameSyncOptions();});
     options.querySelectorAll('[data-game-mode-heal]').forEach(b=>b.onclick=()=>{setArenaCombatRule('modeHeal',b.dataset.gameModeHeal);arenaGameSyncOptions();});
+    options.querySelectorAll('[data-game-finisher]').forEach(b=>b.onclick=()=>{setArenaCombatRule('finisher',b.dataset.gameFinisher);arenaGameSyncOptions();});
     options.querySelectorAll('[data-mobile-vibration]').forEach(b=>b.onclick=()=>{if(typeof arenaMobileSetVibration==='function')arenaMobileSetVibration(b.dataset.mobileVibration==='on');arenaGameSyncOptions();});
     options.querySelectorAll('[data-key-scheme]').forEach(b=>b.onclick=()=>{setArenaKeyScheme(b.dataset.keyScheme);arenaGameBuildHelp();arenaGameSyncOptions();});
     options.querySelectorAll('[data-game-display]').forEach(b=>b.onclick=()=>{setCombatDisplayOption(b.dataset.gameDisplay,b.dataset.gameShow==='on');arenaGameSyncOptions();});

@@ -167,7 +167,11 @@
             clash(v,t){const k=arenaAudioVary();arenaTone(v,{f:120,f1:70,t,dur:.15,peak:.6});arenaHiss(v,{t,dur:.08,peak:.4,f:3500,f1:600});[73,80].forEach(m=>arenaTone(v,{type:(arenaWaves.piano||'triangle'),f:arenaMidi(m)*k,t,dur:.4,peak:.07}));arenaHiss(v,{t:t+.02,dur:.22,peak:.15,type:'bandpass',f:1200,f1:400,q:1.4});},
             jump(v,t){arenaTone(v,{f:110,f1:70,t,dur:.05,peak:.18});arenaHiss(v,{t,dur:.12,peak:.14,type:'bandpass',f:400,f1:1600,q:1.5});},
             doublejump(v,t){arenaHiss(v,{t,dur:.14,peak:.13,type:'bandpass',f:700,f1:2400,q:1.5});arenaTone(v,{f:520,f1:780,t,dur:.07,peak:.04});},
-            ko(v,t){ARENA_SOUND_RECIPES.crit(v,t);arenaThump(v,t+.02,55,1,.9);arenaCrowd(v,t+.25,1.7,.15);arenaHiss(v,{t:t+.05,dur:.6,peak:.2,f:1800,f1:150});[61,64,68,73].forEach((m,i)=>arenaTone(v,{type:(arenaWaves.choir||'triangle'),f:arenaMidi(m+12),t:t+.3+i*.02,dur:1.1,peak:.035,a:.15}));},
+            ko(v,t,o={}){ARENA_SOUND_RECIPES.crit(v,t);
+                // v1.04 · Volando: a rising rush of air and a low boom where the body leaves. Noqueado: the body thuds on the floor and bounces once.
+                if(o.style==='smash'){arenaHiss(v,{t:t+.08,dur:.45,peak:.2,type:'bandpass',f:500,f1:2600,q:1.6});arenaThump(v,t+.5,48,.8,.35);arenaHiss(v,{t:t+.5,dur:.4,peak:.16,f:900,f1:120});}
+                else if(o.style==='ko'){arenaHiss(v,{t:t+.06,dur:.3,peak:.1,type:'bandpass',f:1400,f1:400,q:1.4});arenaThump(v,t+.5,70,.75,.18);arenaThump(v,t+.68,85,.35,.12);}
+                arenaThump(v,t+.02,55,1,.9);arenaCrowd(v,t+.25,1.7,.15);arenaHiss(v,{t:t+.05,dur:.6,peak:.2,f:1800,f1:150});[61,64,68,73].forEach((m,i)=>arenaTone(v,{type:(arenaWaves.choir||'triangle'),f:arenaMidi(m+12),t:t+.3+i*.02,dur:1.1,peak:.035,a:.15}));},
             charge(v,t){const o=arenaTone(v,{type:'sawtooth',f:110,f1:440,t,dur:.7,peak:.12,a:.05,filt:[400,3200]});arenaTone(v,{type:'sawtooth',f:111,f1:443,t,dur:.7,peak:.1,a:.05,filt:[400,3200]});arenaWobble(v,o.frequency,14,8,t,.8);arenaHiss(v,{t,dur:.5,peak:.1,a:.3,type:'bandpass',f:1500,f1:4000,q:4});},
             // Guerrero: a wide energy beam.
             laser(v,t){arenaDuckMusic(t);arenaThump(v,t,58,.7,.5);arenaHiss(v,{t,dur:.06,peak:.5,type:'highpass',f:2500});[82,82.6,164.5].forEach(f=>arenaTone(v,{type:'sawtooth',f,t,dur:1.1,peak:.16,a:.04,filt:[2600,500]}));arenaHiss(v,{t,dur:1.1,peak:.35,a:.04,f:3200,f1:700});arenaTone(v,{f:60,f1:40,t,dur:.6,peak:.5});},

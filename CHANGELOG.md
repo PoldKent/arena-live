@@ -1,3 +1,13 @@
+## v1.04.0 — Golpe final: sale volando o queda noqueado (2026-12-15)
+
+Pablo pidió que el golpe final «sea como en smash ultimate en vez de desaparecer al enemigo salga un super smash que lo saque del mapa… y sino como en street figuter lo haga caer noqueado», y después: «quiero poder elejir entre los 2 finales en los ajustes». Inspirado en el estilo de esos juegos, con dibujos y sonidos propios.
+
+- **Golpe final en Ajustes:** PC › Reglas y celular › Opciones › 🥊 Pelea. Tres opciones: **Automático** (por defecto: en Arena y Smash sale volando, en el 1v1 queda noqueado), **Volando** y **Noqueado**. Ayuda «i» en los 8 idiomas.
+- **Volando:** un instante de golpe con destello, el luchador sale disparado en diagonal hacia el borde del mapa con una estela y termina en un destello de colores en el borde.
+- **Noqueado:** el luchador sale despedido, cae, rebota una vez con polvo y queda tirado con estrellitas girando sobre la cabeza.
+- **Sonido:** cada final tiene su propio golpe (silbido y golpe lejano al salir volando; dos golpes secos al caer).
+- **Sin cambios de reglas:** solo cambia cómo se ve la eliminación. Caer al vacío o salir del ring se ve igual que antes. En Pelear juntos el efecto llega a los amigos.
+
 ## v1.03.0 — Nueva partida más corta y conectada con Opciones (2026-12-15)
 
 Pablo pidió auditar Nueva partida: «con tantas opciones en ajustes el menu de nueva partida se ve desactualizado y confuso… en lugar de tener 2 menus de ajustes en nueva partida haya la opcion de ir a los mismos ajustes de opciones». Eligió la opción A: corta y con un botón a Opciones.
