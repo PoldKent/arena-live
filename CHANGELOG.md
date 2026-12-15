@@ -1,3 +1,13 @@
+## v0.98.0 — Cada opción de Ajustes explica qué hace (2026-12-15)
+
+Pablo pidió que el menú de ajustes tenga descripciones que aparezcan al pasar el mouse o con un ícono pequeño con una «i», para saber qué hace cada ajuste. No cambia lo que hace ningún ajuste.
+
+- **Ícono «i»:** cada opción de Ajustes (PC y Modo espectador) y de Opciones de Jugar ahora lleva un ícono «i» pequeño junto a su nombre.
+- **En la PC:** al pasar el mouse por encima de la opción aparece su descripción en un globo; sobre el ícono aparece al instante. Los botones sueltos (Reiniciar sesión, Guardar diagnóstico, Reglas de fábrica, Restablecer, Centrar, Ordenar paneles, Borrar chat, Chat simulado, Descargar informe, Reiniciar Top) muestran su globo al pasar el mouse.
+- **En el celular:** tocar el ícono abre la descripción y tocar en otro lado la cierra. Tocar el ícono no cambia la opción.
+- **Teclado:** el ícono se alcanza con Tab, muestra la descripción y Esc la cierra.
+- **Textos:** unas 70 descripciones cortas sacadas del código, en los ocho idiomas, que cambian con el idioma elegido.
+
 ## v0.97.1 — La guía, la ayuda de teclas y el README cuentan lo que el juego hace hoy (2026-12-15)
 
 Pablo probó el mando real y dijo que funciona bien, pero que faltaba actualizar toda la información. Solo cambian textos: el juego se juega igual que en la v0.97.
