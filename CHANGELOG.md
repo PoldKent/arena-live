@@ -1,3 +1,13 @@
+## v1.01.0 — Portada nueva con pantalla completa (2026-12-15)
+
+Pablo pidió «un botón de pantalla completa en la portada en la esquina superior, mejora toda la portada».
+
+- **Pantalla completa:** botón cuadrado arriba a la derecha de la portada. Pone toda la página en pantalla completa, sin las barras del navegador, y así sigue en el menú y en la pelea. Tocarlo otra vez sale. Cambia de dibujo y de texto según el estado, en los 8 idiomas. Si el navegador no permite pantalla completa (iPhone), el botón no aparece. La pantalla completa de una sola vista dentro de la pelea sigue igual, por encima de la de la página, y al salir vuelve a la página sin barras.
+- **Menú más ordenado:** «Jugar ahora» grande, «Jugar con amigos» debajo y una fila de tres botones cuadrados con ícono: Luchadores, Opciones y Cómo pelear. «Jugar con amigos» ya no se parte en dos líneas y todos los íconos son del mismo estilo.
+- **Luchadores a la vista:** de pie, los tres luchadores están un poco más grandes y sobre el menú, ya no detrás del botón de jugar.
+- **PC y celular de lado:** el logo y los luchadores van a la izquierda y el menú a la derecha, también en la PC (antes el menú tapaba la isla y los luchadores).
+- **Volver al inicio:** si la pelea estaba en pantalla completa de una vista, al salir al inicio la portada se ve (antes quedaba oculta detrás de esa vista).
+
 ## v1.00.0 — Pelea con amigos: todos en la misma partida (2026-12-15)
 
 Pablo pidió el siguiente paso del multijugador: «que peleen juntos en la misma partida y tratemos de llegar hasta a 16 peleadores minimo 9». También dijo «no quiero pagar», así que todo usa servicios gratis.
