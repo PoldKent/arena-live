@@ -1,3 +1,13 @@
+## v1.03.0 — Nueva partida más corta y conectada con Opciones (2026-12-15)
+
+Pablo pidió auditar Nueva partida: «con tantas opciones en ajustes el menu de nueva partida se ve desactualizado y confuso… en lugar de tener 2 menus de ajustes en nueva partida haya la opcion de ir a los mismos ajustes de opciones». Eligió la opción A: corta y con un botón a Opciones.
+
+- **Mismo estilo que el resto del juego:** letra pixel, cuadros oscuros y el luchador elegido marcado en dorado.
+- **Solo lo de la partida:** modo, luchador, cuántos luchadores (1v1, 4, 8 o 12) y reglas (por vidas o por tiempo). Son los mismos botones de Opciones › Combate y guardan el mismo valor.
+- **⚙ Opciones:** abre la misma hoja de Opciones encima; al cerrarla, Nueva partida muestra lo que cambiaste.
+- **Ya no se repiten Controles y Gráficos** en Nueva partida en el modo Jugar; siguen en Opciones.
+- **32, 64 y 128 luchadores** solo aparecen en el Modo espectador.
+
 ## v1.02.2 — Opciones ordenadas por tema y en 2 columnas de lado (2026-12-15)
 
 Pablo pidió: «ese menu esta bien pero se ha saturado agrua y organiza las opciones ademas en horizonal pueden ser 2 columnas». Ninguna opción se quitó ni cambió lo que hace; solo cambia dónde está cada una.

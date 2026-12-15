@@ -140,6 +140,9 @@ function arenaPortableSyncSetupFields(){
 }
 // v0.75: Modo espectador no elige luchador ni controles; el texto de arriba explica el modo.
 function arenaPortableSetupFor(mode){
+    const host=document.getElementById('arenaPortableSetup');if(host)host.dataset.setupMode=mode;
+    const countSelect=document.getElementById('arenaPortableCount');
+    if(mode===ARENA_MOBILE_MODES.PLAYER&&arenaGameMode()&&countSelect&&Number(countSelect.value)>12){countSelect.value='12';arenaPortableSyncPickers();}
     const player=mode===ARENA_MOBILE_MODES.PLAYER,cls=document.getElementById('arenaPortableClass'),touch=document.getElementById('arenaPortableTouchOptions'),text=document.getElementById('arenaPortableDescription');
     if(cls){cls.disabled=!player||arenaCombatRules.classRule!=='any';const step=cls.closest('section');step.hidden=!player;step.style.display=player?'':'none';}
     if(touch){touch.hidden=!player;touch.style.display=player?'grid':'none';}
@@ -178,7 +181,7 @@ function arenaPortableOpen() {
     if(isSettingsOpen)toggleSettingsModal(false);
     arenaPortableClearReport();
     closeArenaOperatorPopover(false);
-    arenaPortableSyncSetupFields();
+    arenaPortableSyncSetupFields();arenaGameSyncRules(document.getElementById('arenaPortableRules'));
     document.getElementById('arenaPortableStatus').textContent='';
     let hideNotice=false;try{hideNotice=localStorage.getItem(ARENA_PORTABLE_NOTICE_KEY)==='1';}catch(_){}
     document.getElementById('arenaPortableNotice').hidden=hideNotice;
@@ -638,6 +641,7 @@ function arenaGameShowOptions(show){
     const sheet=document.getElementById('arenaGameOptions');if(!sheet)return;
     sheet.hidden=!show;if(show)arenaGameSyncOptions();arenaGameApplyShell();requestAnimationFrame(arenaMobileSyncOverlayNavigation);
     if(show)document.getElementById('arenaGameOptionsClose')?.focus({preventScroll:true});
+    else if(arenaPortableSetupOpen){arenaPortableSyncSetupFields();arenaGameSyncRules(document.getElementById('arenaPortableRules'));document.getElementById('arenaPortableOptions')?.focus({preventScroll:true});}
 }
 // v0.72: the combinations guide. Each move lists the control for the chosen scheme and the PC keys.
 const ARENA_GAME_HELP=[
@@ -1410,21 +1414,59 @@ function arenaRoomOpenInvite(){
     return true;
 }
 
+// v1.03 · Nueva partida in the game's own look. Only what this fight needs: mode, fighter, how many and rules.
+// Controls and graphics stay in Opciones (the ⚙ Opciones button opens that sheet); the old fields stay hidden
+// so the stream tools keep working. Kept here so the shared phone stylesheet stays within its size budget.
+const ARENA_SETUP_CSS=`#arenaPortableSetup{--g-ink:#0d0b12;--g-gold:#e8b04a;--g-gold-lit:#ffd98a;--g-ember:#e2603a;--g-teal:#5fd8c4}
+#arenaPortableSetup .arena-portable-actions{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:stretch;position:sticky;bottom:0;z-index:2;grid-column:1/-1;padding-top:4px;background:#1d1a27}
+#arenaPortableSetup .arena-portable-actions #arenaPortableStart{position:static;margin:0!important;grid-column:auto!important;min-height:48px!important}
+html.arena-mobile-game #arenaPortableSetup .arena-mobile-mode-choice .aic-run{display:inline-flex;align-items:center;gap:6px}
+#arenaPortableOptions{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;min-height:48px;padding:6px 14px 4px;border:3px solid var(--g-ink);border-radius:0;background:#2f2b3d;color:#efe6d2;font:400 22px/1 "Jersey 15",system-ui,sans-serif;letter-spacing:.04em;box-shadow:inset 0 2px 0 #ffffff18,0 4px 0 var(--g-ink);cursor:pointer}
+#arenaPortableOptions:active{transform:translateY(3px);box-shadow:inset 0 2px 0 #ffffff18,0 1px 0 var(--g-ink)}
+#arenaPortableOptions:focus-visible{outline:3px solid var(--g-gold-lit);outline-offset:2px}
+html:not(.arena-mobile-game) #arenaPortableSetup :is(#arenaPortableOptions,.arena-portable-rules){display:none!important}
+html:not(.arena-mobile-game) #arenaPortableSetup .arena-portable-actions{grid-template-columns:1fr}
+html.arena-mobile-game #arenaPortableSetup .arena-portable-legacy{display:none!important}
+html.arena-mobile-game #arenaPortableSetup[data-setup-mode=player] .is-crowd{display:none!important}
+html.arena-mobile-game #arenaPortableSetup[data-setup-mode=player] .arena-portable-chips{grid-template-columns:repeat(4,minmax(0,1fr))}
+html.arena-mobile-game #arenaPortableSetup .arena-portable-card{box-shadow:0 8px 0 var(--g-ink)}
+html.arena-mobile-game #arenaPortableSetup h2{text-align:left;font-size:36px!important;color:var(--g-gold-lit);-webkit-text-stroke:0;text-shadow:2px 2px 0 var(--g-ink)}
+html.arena-mobile-game #arenaPortableSetup #arenaPortableDescription{font:400 18px/1.15 "Jersey 15",system-ui,sans-serif!important;color:#cfc5ad!important;margin:0 46px 8px 0!important}
+html.arena-mobile-game #arenaPortableSetup :is(.arena-portable-step h3,#arenaPortableModeOptions legend){font-size:18px!important;letter-spacing:.08em}
+html.arena-mobile-game #arenaPortableSetup .arena-mobile-mode-choice b,html.arena-mobile-game #arenaPortableSetup .arena-portable-class b{font:400 19px/1.1 "Jersey 15",system-ui,sans-serif!important}
+html.arena-mobile-game #arenaPortableSetup .arena-mobile-mode-choice b{display:flex;align-items:center;gap:6px}
+html.arena-mobile-game #arenaPortableSetup .arena-mobile-mode-choice{min-height:44px!important}
+html.arena-mobile-game #arenaPortableSetup :is(.arena-mobile-mode-choice small,[data-portable-count] small,.arena-portable-class small){font:400 15px/1.1 "Jersey 15",system-ui,sans-serif!important;color:#cfc5ad!important}
+html.arena-mobile-game #arenaPortableSetup [data-portable-count].is-selected{background:var(--g-gold)!important;color:#1a1206!important}
+html.arena-mobile-game #arenaPortableSetup [data-portable-count].is-selected small{color:#1a1206}
+html.arena-mobile-game #arenaPortableSetup [data-portable-count] b{font-size:24px}
+#arenaPortableSetup .arena-portable-rules{display:grid;gap:6px;padding:8px;background:#16141e;border:2px solid var(--g-ink)}
+#arenaPortableSetup .arena-portable-rules .arena-game-row{grid-template-columns:84px 1fr;font:400 19px/1 "Jersey 15",system-ui,sans-serif;color:#efe6d2}
+#arenaPortableSetup .arena-portable-rules .arena-game-seg button{min-height:38px;font-size:17px;padding:0 2px}
+@media (orientation:landscape) and (max-height:559px){html.arena-mobile-game #arenaPortableSetup h2{font-size:28px!important}
+html.arena-mobile-game #arenaPortableSetup #arenaPortableDescription{display:none}
+#arenaPortableSetup .arena-portable-rules .arena-game-seg button{min-height:32px}
+#arenaPortableOptions{min-height:42px;font-size:19px}}`;
 function arenaPortableReady() {
     const host=document.createElement('section');host.id='arenaPortableSetup';host.hidden=true;
     host.setAttribute('role','dialog');host.setAttribute('aria-modal','true');host.setAttribute('aria-labelledby','arenaPortableTitle');host.setAttribute('aria-describedby','arenaPortableDescription');host.setAttribute('data-no-translate','');
     const powerNames={kame:'Onda de energía',ninja:'Esfera giratoria',titan:'Terremoto',trueno:'Relámpago',esmeralda:'Enredaderas'};
-    host.innerHTML=`<div class="arena-portable-card"><button type="button" id="arenaPortableClose" aria-label="Cerrar prueba rápida">×</button><div class="arena-portable-kicker">ARENA LIVE · MODO ESPECTADOR</div><h2 id="arenaPortableTitle">Nueva partida</h2><p id="arenaPortableDescription">Elige tu luchador, cuántos peleadores y pulsa jugar.</p><form id="arenaPortableForm" autocomplete="off"><fieldset id="arenaPortableModeOptions"><legend>¿Cómo quieres jugar?</legend><label class="arena-mobile-mode-choice"><input type="radio" name="arenaPortableMode" value="player" checked><span><b>🎮 Modo jugador</b><small>Tú peleas en la arena.</small></span></label><label class="arena-mobile-mode-choice"><input type="radio" name="arenaPortableMode" value="director"><span><b>🎛 Modo espectador</b><small>Diriges la partida y simulas el chat.</small></span></label></fieldset><section class="arena-portable-step" aria-labelledby="arenaPortableClassHeading"><h3 id="arenaPortableClassHeading">Tu luchador</h3><div class="arena-portable-classes" role="radiogroup" aria-labelledby="arenaPortableClassHeading">${Object.keys(CLASS_COMMANDS).map(key=>`<button type="button" class="arena-portable-class" data-portable-class="${key}" role="radio" aria-checked="false"><canvas width="112" height="112" aria-hidden="true"></canvas><b>${escapeHTML(localizedClassName(key))}</b><small>${powerNames[key]}</small><code>${localizedChatCommand(CLASS_COMMANDS[key].powers[0])}</code></button>`).join('')}</div><label class="arena-portable-native">Tu clase<select id="arenaPortableClass">${Object.keys(CLASS_COMMANDS).map(key=>`<option value="${key}">${escapeHTML(localizedClassName(key))}</option>`).join('')}</select></label></section><section class="arena-portable-step" aria-labelledby="arenaPortableCountHeading"><h3 id="arenaPortableCountHeading">Peleadores en la arena</h3><div class="arena-portable-chips" role="radiogroup" aria-labelledby="arenaPortableCountHeading">${ARENA_PORTABLE_COUNTS.map(n=>`<button type="button" data-portable-count="${n}" role="radio" aria-checked="false"><b>${n}</b><small>${n===2?'Duelo':n<=8?'Smash':n===12?'Batalla':'Arena'}</small></button>`).join('')}</div><label class="arena-portable-native">Peleadores<select id="arenaPortableCount">${ARENA_PORTABLE_COUNTS.map(n=>`<option value="${n}">${n} · ${n===2?'Duelo':n<=8?'Smash':n===12?'Batalla':'Arena'}</option>`).join('')}</select></label></section><fieldset id="arenaPortableTouchOptions"><legend>Controles del jugador</legend><label class="arena-mobile-mode-choice"><input type="radio" name="arenaPortableTouch" value="touch"><span><b>👆 Controles táctiles</b><small>Gestos sobre la arena.</small></span></label><label class="arena-mobile-mode-choice"><input type="radio" name="arenaPortableTouch" value="joystick" checked><span><b>🕹 Joystick y botones</b><small>Joystick y cuatro botones.</small></span></label></fieldset><details class="arena-portable-more"><summary>⚙ Gráficos y rendimiento</summary><div class="arena-portable-grid"><label>Resolución de dibujo<select id="arenaPortableResolution"><option value="540">540p · Ahorro</option><option value="720">720p · Normal</option><option value="1080">1080p · Detalle</option></select></label><label>Fluidez de dibujo<select id="arenaPortableFps"><option value="30">30 FPS · Ahorro</option><option value="60">60 FPS · Fluidez</option></select></label></div></details><output id="arenaPortableStatus" role="status"></output><button type="submit" id="arenaPortableStart">▶ Iniciar partida</button></form><aside id="arenaPortableNotice" aria-label="Sobre Arena Live"><strong>ⓘ ¿Qué es Arena Live?</strong><p>Un juego para streaming: quienes te ven se unen escribiendo en el chat, eligen clase y lanzan poderes con comandos. Aquí juegas sin conexión y el chat se simula.</p><label class="arena-portable-check"><input type="checkbox" id="arenaPortableDontShow"> No mostrar de nuevo</label></aside></div>`;
+    host.innerHTML=`<div class="arena-portable-card"><button type="button" id="arenaPortableClose" aria-label="Cerrar prueba rápida">×</button><div class="arena-portable-kicker">ARENA LIVE · MODO ESPECTADOR</div><h2 id="arenaPortableTitle">Nueva partida</h2><p id="arenaPortableDescription">Elige tu luchador, cuántos peleadores y pulsa jugar.</p><form id="arenaPortableForm" autocomplete="off"><fieldset id="arenaPortableModeOptions"><legend>¿Cómo quieres jugar?</legend><label class="arena-mobile-mode-choice"><input type="radio" name="arenaPortableMode" value="player" checked><span><b>🎮 Modo jugador</b><small>Tú peleas en la arena.</small></span></label><label class="arena-mobile-mode-choice"><input type="radio" name="arenaPortableMode" value="director"><span><b>🎛 Modo espectador</b><small>Diriges la partida y simulas el chat.</small></span></label></fieldset><section class="arena-portable-step" aria-labelledby="arenaPortableClassHeading"><h3 id="arenaPortableClassHeading">Tu luchador</h3><div class="arena-portable-classes" role="radiogroup" aria-labelledby="arenaPortableClassHeading">${Object.keys(CLASS_COMMANDS).map(key=>`<button type="button" class="arena-portable-class" data-portable-class="${key}" role="radio" aria-checked="false"><canvas width="112" height="112" aria-hidden="true"></canvas><b>${escapeHTML(localizedClassName(key))}</b><small>${powerNames[key]}</small><code>${localizedChatCommand(CLASS_COMMANDS[key].powers[0])}</code></button>`).join('')}</div><label class="arena-portable-native">Tu clase<select id="arenaPortableClass">${Object.keys(CLASS_COMMANDS).map(key=>`<option value="${key}">${escapeHTML(localizedClassName(key))}</option>`).join('')}</select></label></section><section class="arena-portable-step" aria-labelledby="arenaPortableCountHeading"><h3 id="arenaPortableCountHeading">Luchadores</h3><div class="arena-portable-chips" role="radiogroup" aria-labelledby="arenaPortableCountHeading">${ARENA_PORTABLE_COUNTS.map(n=>`<button type="button" data-portable-count="${n}" role="radio" aria-checked="false"${n>12?' class="is-crowd"':''}><b>${n===2?'1v1':n}</b><small>${n===2?'Duelo':n<=8?'Smash':n===12?'Batalla':'Arena'}</small></button>`).join('')}</div><label class="arena-portable-native">Peleadores<select id="arenaPortableCount">${ARENA_PORTABLE_COUNTS.map(n=>`<option value="${n}">${n} · ${n===2?'Duelo':n<=8?'Smash':n===12?'Batalla':'Arena'}</option>`).join('')}</select></label></section><section id="arenaPortableRules" class="arena-portable-step arena-portable-rules" aria-label="Reglas">${arenaGameRulesHTML(false)}</section><div class="arena-portable-legacy"><fieldset id="arenaPortableTouchOptions"><legend>Controles del jugador</legend><label class="arena-mobile-mode-choice"><input type="radio" name="arenaPortableTouch" value="touch"><span><b>👆 Controles táctiles</b><small>Gestos sobre la arena.</small></span></label><label class="arena-mobile-mode-choice"><input type="radio" name="arenaPortableTouch" value="joystick" checked><span><b>🕹 Joystick y botones</b><small>Joystick y cuatro botones.</small></span></label></fieldset><details class="arena-portable-more"><summary>⚙ Gráficos y rendimiento</summary><div class="arena-portable-grid"><label>Resolución de dibujo<select id="arenaPortableResolution"><option value="540">540p · Ahorro</option><option value="720">720p · Normal</option><option value="1080">1080p · Detalle</option></select></label><label>Fluidez de dibujo<select id="arenaPortableFps"><option value="30">30 FPS · Ahorro</option><option value="60">60 FPS · Fluidez</option></select></label></div></details></div><output id="arenaPortableStatus" role="status"></output><div class="arena-portable-actions"><button type="button" id="arenaPortableOptions">⚙ Opciones</button><button type="submit" id="arenaPortableStart">▶ Iniciar partida</button></div></form><aside id="arenaPortableNotice" aria-label="Sobre Arena Live"><strong>ⓘ ¿Qué es Arena Live?</strong><p>Un juego para streaming: quienes te ven se unen escribiendo en el chat, eligen clase y lanzan poderes con comandos. Aquí juegas sin conexión y el chat se simula.</p><label class="arena-portable-check"><input type="checkbox" id="arenaPortableDontShow"> No mostrar de nuevo</label></aside></div>`;
     document.body.appendChild(host);
     arenaPortableDrawClassPortraits();
     host.querySelectorAll('[data-portable-class]').forEach(card=>card.addEventListener('click',()=>{
         const select=document.getElementById('arenaPortableClass');if(select.disabled)return;
         select.value=card.dataset.portableClass;select.dispatchEvent(new Event('change',{bubbles:true}));
     }));
+    // v1.03: the count is the same one Opciones › Pelea shows, so both always agree.
     host.querySelectorAll('[data-portable-count]').forEach(chip=>chip.addEventListener('click',()=>{
         const select=document.getElementById('arenaPortableCount');
-        select.value=chip.dataset.portableCount;select.dispatchEvent(new Event('change',{bubbles:true}));
+        select.value=chip.dataset.portableCount;arenaGameSetCount(chip.dataset.portableCount);select.dispatchEvent(new Event('change',{bubbles:true}));
     }));
+    arenaGameBindRules(document.getElementById('arenaPortableRules'));
+    // v1.03: one place for settings. Controls and graphics live in Opciones; this button opens that same sheet.
+    document.getElementById('arenaPortableOptions').onclick=()=>arenaGameShowOptions(true);
+    if(!document.getElementById('arenaSetupStyle')){const style=document.createElement('style');style.id='arenaSetupStyle';style.textContent=ARENA_SETUP_CSS;document.head.appendChild(style);}
     document.getElementById('arenaPortableClass').addEventListener('change',arenaPortableSyncPickers);
     document.getElementById('arenaPortableCount').addEventListener('change',arenaPortableSyncPickers);
     document.getElementById('arenaPortableClose').onclick=arenaPortableClose;
