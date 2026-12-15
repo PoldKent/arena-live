@@ -1,3 +1,11 @@
+## v1.02.1 — Menú espectador y Cómo pelear ordenados con el celular de lado (2026-12-15)
+
+Solo cambia cómo se ve con el celular de lado; el juego funciona igual que en la v1.02.
+
+- **Panel del Modo espectador (🧪):** de lado quedaba tan bajo que casi no se veían sus opciones. Ahora usa todo el alto libre hasta la barra de poderes, es más ancho y pone «Herramienta» al lado de su lista.
+- **Ajustes desde ☰:** la barra de poderes ya no tapa la parte de abajo mientras Ajustes está abierto.
+- **Cómo pelear:** de lado la guía va en 2 columnas y se lee con la mitad de desplazamiento. Derecho sigue en 1 columna.
+
 ## v1.02.0 — Elegir 1v1, 4 u 8 luchadores y reglas por vidas o por tiempo (2026-12-15)
 
 Pablo pidió: «En los ajustes de combate debe haber la opción de jugar 1v1, 4 peleadores y también 8. Además elegir reglas por vidas o por tiempo», y aclaró que ya existía, solo había que llevarlo al menú de combate y a las opciones de Pelear juntos.
