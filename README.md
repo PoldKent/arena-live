@@ -87,6 +87,15 @@ Sirven en Jugar ahora y para el Prota de la cabina. El teclado tiene dos esquema
 
 La guía «Cómo pelear» del juego explica cada combinación según tu esquema.
 
+## App para Windows (sin instalar nada)
+
+Descarga **Arena-Live-v…-Windows-portable.exe** desde [Releases](https://github.com/PoldKent/arena-live/releases/latest) y ábrelo con doble clic. Abre la cabina para hacer stream en su propia ventana, con TikTok LIVE y las dos capturas para OBS, sin Node.js ni Git.
+
+- **OBS:** agrega **Captura de ventana** y elige **[Arena Live.exe]: Arena Live**. El juego sigue corriendo aunque la ventana quede detrás.
+- **F11** pantalla completa · **F5** recargar. La app guarda sus propios ajustes y calibración de OBS.
+- La app no tiene firma digital de pago: si Windows SmartScreen avisa, pulsa **Más información** y **Ejecutar de todas formas**.
+- Se arma con `node tools/build-desktop.mjs` (Electron, carpeta `desktop/`). GitHub Actions la arma y la abre en Windows en cada subida a `main`; la Release se publica a mano desde el flujo «App de Windows» con «publicar».
+
 ## Instalar en el PC (Windows / PowerShell)
 
 Necesitas **Node.js 20 o más nuevo** (recomendado 24) y Git.
