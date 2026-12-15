@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <b>v0.97.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
+  <b>v0.97.1</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
 </p>
 
 ---
 
-# Arena Live · v0.97.0
+# Arena Live · v0.97.1
 
 **Arena Live es un juego de combate en pixel con dos formas de jugar: en la PC haces stream y el público de tu TikTok LIVE entra a pelear con comandos de chat, taps y regalos; en el celular juegas ahora, como cualquier juego.** Las dos usan el mismo motor y la misma física.
 
@@ -53,17 +53,38 @@ Cada minuto activo da un premio sorpresa y sube de rango (Novato, Bronce, Plata,
 
 ## Qué trae
 
-- **Combate:** hasta 128 luchadores, cinco clases con golpes y poderes, golpe en 8 direcciones y caída al abismo.
-- **Movimientos por modo:** en Smash y 1v1, escudo, esquiva, contra y remate cargado; en todos los modos, combo de 8 golpes (el rival queda aturdido y el octavo lo lanza) y el golpe cargado aguanta 3 golpes; en 1v1, súper; en isométrico, embestida, bolos y eventos de arena. Con menos vida sales volando más lejos. La guía «Cómo pelear» del juego explica cada combinación.
-- **Modos y cámara:** con 9 o más vivos, arena isométrica; de 8 a 3, Smash, con una cámara que se acerca cuando pelean juntos y se aleja para no perder a quien sale volando; con 2, duelo con cámara cercana de juego de pelea. Al cambiar de modo, cada luchador empieza del lado en que estaba.
+- **Combate:** hasta 128 luchadores, cinco clases con golpes y poderes, golpe en 8 direcciones con su propio dibujo (también en el aire, con patada hacia atrás) y caída al abismo. En Smash y 1v1 cada golpe tiene retroceso y una pausa de impacto como en Super Smash: cuanto más fuerte, más dura.
+- **Movimientos por modo:** en Smash y 1v1, defensa, dash, esquiva, contra, remate cargado, salto corto (un toque rápido del salto) y colgarse del borde como en Smash, también de las 3 plataformas chicas; en todos los modos, combo de 8 golpes (el rival queda aturdido y el octavo lo lanza) y el golpe cargado aguanta 3 golpes; en 1v1, súper; en isométrico, embestida, bolos y eventos de arena. Con menos vida sales volando más lejos. La guía «Cómo pelear» del juego explica cada combinación.
+- **Modos y cámara:** con 9 o más vivos, arena isométrica; de 8 a 3, Smash, con una cámara que se acerca cuando pelean juntos y se aleja para no perder a quien sale volando, también en la captura 16:9 del stream; con 2, duelo con cámara cercana de juego de pelea. Al cambiar de modo, cada luchador empieza del lado en que estaba.
 - **20 luchadores:** 4 por clase, cada uno con su aspecto clásico y 4 trajes que cambian ropa y accesorios: 80 trajes en total.
 - **Reglas:** duelo 1v1, reingreso libre, por vidas o por tiempo, con podio y revancha.
 - **Estilo propio:** todo en pixel con paleta de piedra, oro y fuego: luchadores, golpes, especiales, escenarios con paisaje e isla de piedra, menús y letras. Sonido y música sintetizados en el juego, sin archivos de audio: golpes con cuerpo y una canción original en C♯ menor a 150 BPM con piano, coro, flauta y marcha, al estilo de las consolas de 32 bits.
-- **Jugar ahora en el celular:** pantalla de inicio, elección de luchador y traje, stick con botones o control táctil, pausa y resultado con revancha.
+- **Jugar ahora en el celular:** pantalla de inicio, elección de luchador y traje, joystick con botones o control táctil, pausa y resultado con revancha. Con el celular de lado la pelea ocupa toda la pantalla (en Android entra sola en pantalla completa) y se puede jugar con mando.
 - **Emisión:** dos capturas sincronizadas de la misma pelea, 1920×1080 y 1080×1920, más el Modo OBS.
 - **8 idiomas:** español, inglés, francés, alemán, chino, japonés, portugués e italiano.
 
 Lo nuevo de cada versión está en el [registro de cambios](CHANGELOG.md).
+
+## Controles para jugar
+
+Sirven en Jugar ahora y para el Prota de la cabina. El teclado tiene dos esquemas, Clásico y Direccional; el mando funciona en Jugar ahora (celular o navegador de la PC).
+
+| Acción | Teclado Clásico | Teclado Direccional | Mando | Celular (joystick) |
+| --- | --- | --- | --- | --- |
+| Mover y apuntar | WASD | WASD (W apunta arriba) | Stick izquierdo o cruceta | Joystick |
+| Saltar | I o Espacio | Espacio | A / ✕ | ↑ Salto |
+| Golpe | K (con W/S apunta) | J o L hacia el rival (I arriba, K abajo) | X / □ | ⚔ |
+| Remate cargado | Mantén K | Mantén hacia el rival | Mantén X / □ | Mantén ⚔ |
+| Defensa | Mantén J | Mantén la tecla contraria al rival | B / ○, LB o LT | Mantén 🛡 |
+| Dash / esquiva en el aire | J + A/D | Contraria + A/D, o dos toques de A/D | B / ○ con una dirección | 🛡 con el joystick a un lado |
+| Especial | L | O | Y / △, RB o RT | Especial |
+| Pausa | Esc o P | Esc o P | Start | ⏸ |
+
+- **Salto:** dos veces es doble salto; un toque rápido es un salto corto, a media altura.
+- **Borde:** al caer junto a una esquina te cuelgas solo. Desde ahí, Salto da un salto alto, hacia el escenario o arriba subes, Golpe sube golpeando, Defensa sube rodando y abajo o hacia afuera te sueltas.
+- **Con mando** los botones de la pantalla se esconden; al tocar la pantalla vuelven.
+
+La guía «Cómo pelear» del juego explica cada combinación según tu esquema.
 
 ## Instalar en el PC (Windows / PowerShell)
 
@@ -97,7 +118,7 @@ Si Git avisa de cambios locales, consérvalos y resuelve el conflicto; **no** us
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v0.97.0-movil.html`**, un solo archivo de menos de 850.000 bytes. Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
+Genera **`dist/Arena-Live-v0.97.1-movil.html`**, un solo archivo de menos de 850.000 bytes. Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
 
 ## Probar y mantener
 

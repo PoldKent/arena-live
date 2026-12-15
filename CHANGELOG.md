@@ -1,3 +1,14 @@
+## v0.97.1 — La guía, la ayuda de teclas y el README cuentan lo que el juego hace hoy (2026-12-15)
+
+Pablo probó el mando real y dijo que funciona bien, pero que faltaba actualizar toda la información. Solo cambian textos: el juego se juega igual que en la v0.97.
+
+- **Guía Cómo pelear:** nuevas filas para el salto corto, colgarse del borde (también de las 3 plataformas chicas en Smash) y lo que se puede hacer colgado: subir, saltar alto, subir golpeando, subir rodando o soltarse. La fila Golpe cuenta que en el aire, hacia atrás, sale una patada hacia atrás.
+- **Mando en la guía:** una sección nueva con los botones tal como están en el código: stick izquierdo o cruceta mueven y apuntan, A/✕ salta, X/□ golpea (mantener carga), B/○, LB o LT defienden (con dirección, dash; en el aire, esquiva), Y/△, RB o RT lanzan el especial y Start pausa. Dice también que los botones de la pantalla se esconden con el mando y vuelven al tocarla.
+- **Ayuda de teclas de la PC:** en Clásico y en Direccional, «saltar» ahora dice «toque corto: salto bajo».
+- **Modo espectador:** la opción Joystick y botones dice «Joystick y cuatro botones», porque son cuatro desde la v0.89.
+- **README:** tabla de controles con teclado Clásico, Direccional, mando y celular; borde, salto corto, retroceso y pausa de golpe como en Smash, cámara de Smash también en la 16:9 del stream, y el celular de lado en pantalla completa con mando.
+- **Idiomas:** los textos nuevos están en los ocho idiomas.
+
 ## v0.97.0 — Bordes en las plataformas chicas, salto corto, y retroceso y pausa de golpe como en Smash (2026-12-14)
 
 Pablo pidió poder colgarse de los bordes de las plataformas chicas, investigar mejor la física de saltos y golpes, y que los tiempos de retroceso e impacto se parezcan más a Smash. Eligió «Los dos como Smash» para retroceso y pausa.
