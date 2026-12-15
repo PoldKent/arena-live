@@ -1,3 +1,10 @@
+## v1.05.1 — Nueva partida marca en dorado las reglas elegidas (2026-12-15)
+
+Solo cambia cómo se ve Nueva partida; el juego funciona igual que en la v1.05.
+
+- **Reglas:** «Por vidas» o «Por tiempo» y las vidas o el tiempo elegidos ahora se marcan en dorado, igual que en Opciones.
+- **Luchadores:** la palabra chica bajo el número elegido (Duelo, Smash, Batalla) ya se lee sobre el dorado.
+
 ## v1.05.0 — La barra del 1v1 muestra el luchador y sus vidas (2026-12-15)
 
 Pablo pidió: «en el 1vs1 tambien debe salir el nombre del personaje en su barra no solo el del usuario... si esta en modo por vidas tambien puede salir la cantidad de stocks en la parte de la barra». Luego sumó: «ademas el nombre de su skin y personaje al lado de su clase».

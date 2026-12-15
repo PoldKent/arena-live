@@ -1441,11 +1441,13 @@ html.arena-mobile-game #arenaPortableSetup .arena-mobile-mode-choice b{display:f
 html.arena-mobile-game #arenaPortableSetup .arena-mobile-mode-choice{min-height:44px!important}
 html.arena-mobile-game #arenaPortableSetup :is(.arena-mobile-mode-choice small,[data-portable-count] small,.arena-portable-class small){font:400 15px/1.1 "Jersey 15",system-ui,sans-serif!important;color:#cfc5ad!important}
 html.arena-mobile-game #arenaPortableSetup [data-portable-count].is-selected{background:var(--g-gold)!important;color:#1a1206!important}
-html.arena-mobile-game #arenaPortableSetup [data-portable-count].is-selected small{color:#1a1206}
+html.arena-mobile-game #arenaPortableSetup [data-portable-count].is-selected small{color:#1a1206!important}
 html.arena-mobile-game #arenaPortableSetup [data-portable-count] b{font-size:24px}
 #arenaPortableSetup .arena-portable-rules{display:grid;gap:6px;padding:8px;background:#16141e;border:2px solid var(--g-ink)}
 #arenaPortableSetup .arena-portable-rules .arena-game-row{grid-template-columns:84px 1fr;font:400 19px/1 "Jersey 15",system-ui,sans-serif;color:#efe6d2}
 #arenaPortableSetup .arena-portable-rules .arena-game-seg button{min-height:38px;font-size:17px;padding:0 2px}
+#arenaPortableSetup .arena-portable-rules .arena-game-seg button{background:#2f2b3d!important;color:#cfc5ad!important;border:2px solid var(--g-ink)!important}
+#arenaPortableSetup .arena-portable-rules .arena-game-seg button[aria-pressed="true"]{background:var(--g-gold)!important;color:#1a1206!important}
 @media (orientation:landscape) and (max-height:559px){html.arena-mobile-game #arenaPortableSetup h2{font-size:28px!important}
 html.arena-mobile-game #arenaPortableSetup #arenaPortableDescription{display:none}
 #arenaPortableSetup .arena-portable-rules .arena-game-seg button{min-height:32px}
