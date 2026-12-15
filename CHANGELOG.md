@@ -1,3 +1,12 @@
+## v1.05.0 — La barra del 1v1 muestra el luchador y sus vidas (2026-12-15)
+
+Pablo pidió: «en el 1vs1 tambien debe salir el nombre del personaje en su barra no solo el del usuario... si esta en modo por vidas tambien puede salir la cantidad de stocks en la parte de la barra». Luego sumó: «ademas el nombre de su skin y personaje al lado de su clase».
+
+- **Luchador:** debajo de cada barra del duelo sale la clase del luchador con su ícono (Guerrero, Shinobi, Titán, Rayo o Espíritu). Debajo de la clase va el personaje y su traje (por ejemplo «Kitsu · Festival» o «Lobo · Clásico»). Arriba sigue el nombre del jugador. En el celular de pie y de lado, y en las vistas 16:9 y 9:16 de la PC.
+- **Vidas:** con la regla Por vidas, corazones de píxel muestran las vidas que le quedan a cada uno; las perdidas quedan en gris del lado del VS. Con más de 5 vidas sale un corazón y ×N. Por tiempo no salen corazones.
+- **Al volver:** en Jugar, quien cayó y está por volver conserva su lado de la barra y ya se ve el corazón que perdió.
+- **Arena y Smash:** sin cambios; las vidas ya se ven arriba de cada luchador (por ejemplo 1/3).
+
 ## v1.04.0 — Golpe final: sale volando o queda noqueado (2026-12-15)
 
 Pablo pidió que el golpe final «sea como en smash ultimate en vez de desaparecer al enemigo salga un super smash que lo saque del mapa… y sino como en street figuter lo haga caer noqueado», y después: «quiero poder elejir entre los 2 finales en los ajustes». Inspirado en el estilo de esos juegos, con dibujos y sonidos propios.

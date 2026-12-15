@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.04 — TikTok LIVE</title>
+    <title>Arena Live v1.05 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.04">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.05">
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
@@ -935,6 +935,21 @@ html:not(.arena-mobile-offline) #card-9x16:fullscreen .arena-fullscreen-exit-but
 #viewport9x16 #p1HpText1v1_9,#viewport9x16 #p2HpText1v1_9 {font-size:12px!important;line-height:17px!important;font-weight:800!important}
 #viewport9x16 #hud1v1Bars9 div:has(> #p1Energy1v1_9),#viewport9x16 #hud1v1Bars9 div:has(> #p2Energy1v1_9) {height:6px!important}
 #viewport9x16 #p1EnergyText1v1_9,#viewport9x16 #p2EnergyText1v1_9 {font-size:9px!important;line-height:12px!important}
+/* v1.05 · Duel bars name the fighter's class and, under Por vidas, the lives left (Smash-style stocks). */
+.arena-duel-sub{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;margin-top:2px}
+.arena-duel-who{display:flex;flex-direction:column;min-width:0}
+.arena-duel-sub>.arena-duel-who:last-child{align-items:flex-end;text-align:right}
+.arena-duel-class{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f1f5f9;font-weight:800;font-size:10px;line-height:13px;letter-spacing:.04em;text-transform:uppercase}
+.arena-duel-char{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cbd5e1;font-weight:700;font-size:9px;line-height:12px}
+.arena-duel-stocks{flex:none;display:inline-flex;align-items:center;gap:3px;white-space:nowrap;color:#fb7185;font-weight:900;font-size:11px;line-height:12px}
+.arena-duel-stocks.hidden{display:none}
+.arena-duel-stocks i{display:block;width:11px;height:10px;background:#f43f5e;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25);
+ clip-path:polygon(14.3% 0,42.9% 0,42.9% 16.7%,57.1% 16.7%,57.1% 0,85.7% 0,85.7% 16.7%,100% 16.7%,100% 50%,85.7% 50%,85.7% 66.7%,71.4% 66.7%,71.4% 83.3%,57.1% 83.3%,57.1% 100%,42.9% 100%,42.9% 83.3%,28.6% 83.3%,28.6% 66.7%,14.3% 66.7%,14.3% 50%,0 50%,0 16.7%,14.3% 16.7%)}
+.arena-duel-stocks i.is-lost{background:rgba(148,163,184,.35);box-shadow:none}
+#viewport16x9 #hud1v1Bars16 .arena-duel-class{font:400 clamp(min(14px,1.89cqw),1.65cqw,25px)/1.15 var(--arcade-head)!important;color:#fde68a;letter-spacing:.06em;-webkit-text-stroke:.04em var(--arcade-ink);paint-order:stroke fill}
+#viewport16x9 #hud1v1Bars16 .arena-duel-char{font:700 clamp(min(11px,1.49cqw),1.2cqw,18px)/1.2 Inter,system-ui,sans-serif!important}
+#viewport16x9 #hud1v1Bars16 .arena-duel-stocks{gap:clamp(min(4px,.54cqw),.45cqw,7px);font-size:clamp(min(13px,1.75cqw),1.5cqw,23px)}
+#viewport16x9 #hud1v1Bars16 .arena-duel-stocks i{width:clamp(min(14px,1.89cqw),1.6cqw,25px);height:clamp(min(12px,1.62cqw),1.37cqw,21px)}
 
 
 /* arena-workspace-v03 */
@@ -1900,6 +1915,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                                             <div id="p1Bar1v1_16" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 rounded-full transition-all duration-150" style="width: 100%"></div>
                                         </div>
                                         <div class="flex items-center gap-1"><span class="text-[8px] text-amber-300">⚡</span><div class="flex-1 h-1 bg-slate-900 rounded-full overflow-hidden"><div id="p1Energy1v1_16" class="h-full bg-amber-400 transition-all duration-150" style="width: 50%"></div></div><span id="p1EnergyText1v1_16" class="text-[8px] text-amber-200">50%</span></div>
+                                        <div class="arena-duel-sub"><span class="arena-duel-who"><span id="p1Class1v1_16" class="arena-duel-class">☄️ Guerrero</span><span id="p1Char1v1_16" class="arena-duel-char"></span></span><span id="p1Stocks1v1_16" class="arena-duel-stocks hidden"></span></div>
                                     </div>
                                     <div class="col-span-1 flex justify-center">
                                         <span class="font-display font-black text-xs text-amber-400 bg-amber-500/10 border border-amber-400/40 px-1.5 py-0.5 rounded">VS</span>
@@ -1913,6 +1929,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                                             <div id="p2Bar1v1_16" class="h-full bg-gradient-to-l from-rose-500 to-amber-500 rounded-full transition-all duration-150" style="width: 100%"></div>
                                         </div>
                                         <div class="flex items-center gap-1"><span class="text-[8px] text-cyan-300">⚡</span><div class="flex-1 h-1 bg-slate-900 rounded-full overflow-hidden flex justify-end"><div id="p2Energy1v1_16" class="h-full bg-cyan-400 transition-all duration-150" style="width: 50%"></div></div><span id="p2EnergyText1v1_16" class="text-[8px] text-cyan-200">50%</span></div>
+                                        <div class="arena-duel-sub"><span id="p2Stocks1v1_16" class="arena-duel-stocks hidden"></span><span class="arena-duel-who"><span id="p2Class1v1_16" class="arena-duel-class">⚡ Rayo</span><span id="p2Char1v1_16" class="arena-duel-char"></span></span></div>
                                     </div>
                                 </div>
                             </div>
@@ -2064,12 +2081,14 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                                         <div class="flex items-center justify-between gap-1"><div id="p1Name1v1_9" class="text-[9px] font-bold text-cyan-300 truncate">👑 Prota</div><span id="p1HpText1v1_9" class="text-[8px] text-white">180 HP</span></div>
                                         <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-700"><div id="p1Bar1v1_9" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400" style="width: 100%"></div></div>
                                         <div class="flex items-center gap-1"><span class="text-[7px] text-cyan-300">⚡</span><div class="flex-1 h-1 bg-slate-900 rounded-full overflow-hidden"><div id="p1Energy1v1_9" class="h-full bg-cyan-400" style="width: 50%"></div></div><span id="p1EnergyText1v1_9" class="text-[7px] text-cyan-200">50%</span></div>
+                                        <div class="arena-duel-sub"><span class="arena-duel-who"><span id="p1Class1v1_9" class="arena-duel-class">☄️ Guerrero</span><span id="p1Char1v1_9" class="arena-duel-char"></span></span><span id="p1Stocks1v1_9" class="arena-duel-stocks hidden"></span></div>
                                     </div>
                                     <div class="col-span-1 text-center font-display font-black text-[9px] text-amber-400">VS</div>
                                     <div class="col-span-5 text-right">
                                         <div class="flex items-center justify-between gap-1"><span id="p2HpText1v1_9" class="text-[8px] text-white">180 HP</span><div id="p2Name1v1_9" class="text-[9px] font-bold text-pink-400 truncate">@Retador</div></div>
                                         <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-700 flex justify-end"><div id="p2Bar1v1_9" class="h-full bg-gradient-to-l from-rose-500 to-amber-500" style="width: 100%"></div></div>
                                         <div class="flex items-center gap-1"><span class="text-[7px] text-pink-300">⚡</span><div class="flex-1 h-1 bg-slate-900 rounded-full overflow-hidden flex justify-end"><div id="p2Energy1v1_9" class="h-full bg-amber-400" style="width: 50%"></div></div><span id="p2EnergyText1v1_9" class="text-[7px] text-pink-200">50%</span></div>
+                                        <div class="arena-duel-sub"><span id="p2Stocks1v1_9" class="arena-duel-stocks hidden"></span><span class="arena-duel-who"><span id="p2Class1v1_9" class="arena-duel-class">⚡ Rayo</span><span id="p2Char1v1_9" class="arena-duel-char"></span></span></div>
                                     </div>
                                 </div>
                             </div>
@@ -2578,18 +2597,18 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.04 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.05 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.04"></script>
-    <script src="engine/arena-render.js?v=1.04"></script>
-    <script src="engine/arena-audio.js?v=1.04"></script>
-    <script src="engine/arena-settings.js?v=1.04"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.04"></script>
-    <script src="engine/arena-game.js?v=1.04"></script>
+    <script src="engine/arena-core.js?v=1.05"></script>
+    <script src="engine/arena-render.js?v=1.05"></script>
+    <script src="engine/arena-audio.js?v=1.05"></script>
+    <script src="engine/arena-settings.js?v=1.05"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.05"></script>
+    <script src="engine/arena-game.js?v=1.05"></script>
 </body>
 </html>
 

@@ -5800,6 +5800,48 @@
         function formatArenaFighterHp(fighter) {
             return Math.max(0, Math.ceil(fighter.hp)) + ' HP';
         }
+        // v1.05 · Lives left for one fighter under Por vidas: the current life counts until it is lost.
+        function arenaFighterLivesLeft(fighter) {
+            if (!fighter || fighter.permanentlyOut) return 0;
+            const max = fighter.maxJoins || MAX_OPPORTUNITIES, used = fighter.joinsUsed || 1;
+            return Math.max(0, Math.min(max, fighter.eliminated ? max - used : max - used + 1));
+        }
+        // The character the skin picks (Kai, Mara…) and its outfit; the classic outfit reads «Clásico».
+        function arenaFighterCharacterLabel(fighter) {
+            const render = typeof ArenaRender !== 'undefined' ? ArenaRender : null;
+            if (!render?.pixelFighterLooks) return '';
+            const skin = typeof arenaFighterSkin === 'function' ? arenaFighterSkin(fighter) : 0;
+            const look = typeof arenaFighterLook === 'function' ? arenaFighterLook(fighter) : 0;
+            const looks = render.pixelFighterLooks(fighter.archetypeKey, skin) || [];
+            if (!looks[0]) return '';
+            return `${looks[0]} · ${look > 0 && looks[look] ? looks[look] : localizeText('Clásico')}`;
+        }
+        // Under the duel bar: the fighter's class (the character) and, under Por vidas, its stocks.
+        function writeArenaDuelIdentity(side, sfx, fighter) {
+            writeArenaHudText(document.getElementById(`${side}Class1v1_${sfx}`), `${CLASS_COMMANDS[fighter.archetypeKey]?.icon || ''} ${getFighterClassTitle(fighter)}`.trim());
+            writeArenaHudText(document.getElementById(`${side}Char1v1_${sfx}`), arenaFighterCharacterLabel(fighter));
+            const stocks = document.getElementById(`${side}Stocks1v1_${sfx}`);
+            if (!stocks) return;
+            const lives = rejoinRuleMode === '3_lives';
+            if (stocks.classList.contains('hidden') === lives) stocks.classList.toggle('hidden', !lives);
+            if (!lives) return;
+            const max = fighter.maxJoins || MAX_OPPORTUNITIES, left = arenaFighterLivesLeft(fighter);
+            const key = `${side}:${max}:${left}:${currentLanguage}`;
+            if (stocks.dataset.stocks === key) return;
+            stocks.dataset.stocks = key;
+            // Pixel hearts drawn by CSS; lost ones stay grey on the side that faces the VS. Past 5 lives: one heart and ×N.
+            const shown = max > 5 ? 1 : max, hearts = [];
+            for (let i = 0; i < shown; i++) {
+                const heart = document.createElement('i');
+                const lost = max > 5 ? left === 0 : (side === 'p1' ? i >= left : i < max - left);
+                if (lost) heart.className = 'is-lost';
+                hearts.push(heart);
+            }
+            if (max > 5) hearts.push(document.createTextNode(`×${left}`));
+            stocks.replaceChildren(...hearts);
+            const label = arenaLifeCount(left);
+            if (stocks.title !== label) { stocks.title = label; stocks.setAttribute('aria-label', label); }
+        }
         function writeArenaHudWidth(node, percent) {
             const width = `${percent}%`;
             if (node && node.style.width !== width) node.style.width = width;
@@ -5837,7 +5879,8 @@
             // 3. Synchronize 1v1 Top Health Bars on Both Screens when in 1v1 Combat
             if (gameState === 'COMBAT' && activeMode === '1v1') {
                 // Only surviving fighters are valid HUD contestants; eliminated roster entries stay in history.
-                const survivors = fighters.filter(f => !f.eliminated).slice(0, 2);
+                // v1.05 · A fighter about to come back (Jugar, Por vidas or Por tiempo) keeps its side so the lost life shows.
+                const survivors = fighters.filter(f => !f.eliminated || f.playReturnAt).slice(0, 2);
                 const [p1, p2] = survivors;
                 if (p1 && p2) {
                     const p1Pct = Math.max(0, Math.min(100, Math.round((p1.hp / p1.maxHp) * 100)));
@@ -5864,6 +5907,8 @@
                         writeArenaHudWidth(p2EnergyBar, p2Energy);
                         writeArenaHudText(p1EnergyText, `${p1Energy}%`);
                         writeArenaHudText(p2EnergyText, `${p2Energy}%`);
+                        writeArenaDuelIdentity('p1', sfx, p1);
+                        writeArenaDuelIdentity('p2', sfx, p2);
                     });
                 }
             }
@@ -8431,7 +8476,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.04';
+        const ARENA_RELEASE_VERSION = '1.05';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10680,7 +10725,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.04.0',
+            version: '1.05.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
