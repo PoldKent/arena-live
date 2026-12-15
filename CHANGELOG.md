@@ -1,3 +1,12 @@
+## v1.02.2 — Opciones ordenadas por tema y en 2 columnas de lado (2026-12-15)
+
+Pablo pidió: «ese menu esta bien pero se ha saturado agrua y organiza las opciones ademas en horizonal pueden ser 2 columnas». Ninguna opción se quitó ni cambió lo que hace; solo cambia dónde está cada una.
+
+- **Grupos:** Opciones ahora tiene cinco grupos con título. «🔊 Sonido» (Volumen y Música), «🎮 Controles» (Controles, Vibrar al tocar y Teclado), «👁 Pantalla» (Gráficos, Idioma, Nombres, Barras de vida, Números de daño, Vibración de cámara y FPS), «🥊 Pelea» (Luchadores, Reglas, Vidas o Tiempo, Velocidad y Poderes) y «⚖ Dificultad y bots» (Bots, Chat simulado, Vida, Daño, Empuje, Movimiento, Al cambiar de modo y Reglas de fábrica).
+- **Abierto y cerrado:** Sonido, Controles y Pelea se ven al abrir Opciones. Pantalla y Dificultad y bots quedan cerrados hasta que los tocas, para que la hoja no se vea llena.
+- **De lado:** con el celular de lado, Opciones se ensancha y muestra dos columnas: a la izquierda Sonido, Controles y Pantalla; a la derecha Pelea y Dificultad y bots. En pantallas bajas los botones se achican un poco para que entre más sin hacer scroll.
+- **Idiomas:** los títulos nuevos de los grupos están en los 8 idiomas del juego.
+
 ## v1.02.1 — Menú espectador y Cómo pelear ordenados con el celular de lado (2026-12-15)
 
 Solo cambia cómo se ve con el celular de lado; el juego funciona igual que en la v1.02.

@@ -44,7 +44,7 @@ test('v1.02 Opciones › Combate offers 1v1, 4, 8 and 12 fighters and lives or t
     for(const n of [1,2,3,5])assert.ok(html.includes('data-game-lives="'+n+'"'));
     for(const v of [60,90,120,180])assert.ok(html.includes('data-game-time="'+v+'"'));
     assert.ok(!vm.runInContext('arenaGameRulesHTML(false)',ctx).includes('data-game-count'),'Pelear juntos keeps its own size row');
-    assert.match(runtime,/<summary>⚔ Combate y dificultad<\/summary>'\n[^\n]*\n\s*\+arenaGameRulesHTML\(true\)/);
+    assert.match(runtime,/<summary>🥊 Pelea<\/summary>'\n[^\n]*\n\s*\+arenaGameRulesHTML\(true\)/);
     assert.match(runtime,/arenaGameSyncRules\(sheet\);/);
     assert.match(runtime,/const ARENA_PORTABLE_COUNTS=\[2,4,8,12,32,64,128\];/);
     assert.match(css,/\.arena-portable-chips\{display:grid;grid-template-columns:repeat\(7,/);
@@ -74,4 +74,16 @@ test('v1.02 Pelear juntos lets the host pick 1v1, 4 or 8 and the same rules',()=
     assert.match(net,/\(n===2\?'1v1':n\)/);
     assert.match(net,/arenaGameRulesHTML\(false,t\)/);
     assert.match(net,/arenaGameBindRules\(panel\)/);
+});
+
+test('v1.02.1 Opciones is grouped by topic and uses two columns sideways',()=>{
+    const start=runtime.indexOf("options.innerHTML='"),end=runtime.indexOf("id=\"arenaGameOptionsClose\"",start);
+    const sheet=runtime.slice(start,end);
+    const order=['🔊 Sonido','🎮 Controles','👁 Pantalla','🥊 Pelea','⚖ Dificultad y bots'].map(t=>sheet.indexOf(t));
+    assert.ok(order.every(i=>i>0)&&order.every((v,i)=>!i||v>order[i-1]),'groups in order');
+    assert.equal((sheet.match(/class="arena-game-col"/g)||[]).length,2);
+    assert.ok(sheet.indexOf('class="arena-game-col"',sheet.indexOf('👁 Pantalla'))<sheet.indexOf('🥊 Pelea'),'Pelea opens the second column');
+    for(const hook of ['id="arenaGameVolume"','data-game-touch=','data-game-resolution=','id="arenaGameLanguage"','data-game-fps=','data-game-pace=','data-game-powers=','data-game-attack=','data-game-bot-rate=','data-game-rule=','data-game-mode-heal=','id="arenaGameRulesReset"'])assert.ok(sheet.includes(hook),hook);
+    assert.match(runtime,/@media \(orientation:landscape\) and \(min-aspect-ratio:5\/4\)\{#arenaGameOptions \.arena-game-sheet\{width:min\(94vw,820px\)\}#arenaGameOptions \.arena-game-cols\{grid-template-columns:1fr 1fr/);
+    for(const t of ['🔊 Sonido','🎮 Controles','🥊 Pelea','⚖ Dificultad y bots'])assert.ok(runtime.includes('["'+t+'","'),t+' translated');
 });
