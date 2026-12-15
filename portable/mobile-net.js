@@ -5,7 +5,7 @@
 // messages go through the room instead, a little slower.
 // <arena-net-core>
 const ARENA_NET=Object.freeze({ice:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}],
-    snapEvery:3,relayEvery:12,relayBytes:90000,connectMs:9000,helloMs:4000,sizes:[9,12,16],particles:80,events:220,objectChars:4000,inputMs:100});
+    snapEvery:3,relayEvery:12,relayBytes:90000,connectMs:9000,helloMs:4000,sizes:[2,4,8,9,12,16],particles:80,events:220,objectChars:4000,inputMs:100});
 // Fighter fields a friend's game never copies: it works them out itself (colours, platform) or never needs them.
 const ARENA_NET_SKIP=new Set(['platform','isStreamer','color','headband','netCtl','netKey']);
 // Buttons a friend may press on the host: 'f' takes the friend's fighter as its first argument.
@@ -238,7 +238,7 @@ function arenaNetHostStart(){
     arenaProtaSkin=profile.skin||0;if(typeof arenaProtaLook!=='undefined')arenaProtaLook=profile.look||0;
     if(typeof arenaGameShowTitle==='function'){arenaGameMatchStarted=true;arenaGameShowTitle(false);arenaGameShowPause(false);arenaGameShowOptions(false);arenaGameShowResult(null);}
     arenaRoomShow(false);
-    arenaChosenFighters=size;
+    arenaChosenFighters=size;if(typeof arenaGameRestoreRules==='function')arenaGameRestoreRules();
     openLobby(true);applyPlayerCountPreset(bots);
     const classSelect=document.getElementById('protagonistClassSelect');if(classSelect)classSelect.value=profile.classKey;
     if(!streamerManualControl)toggleStreamerManualControl();
@@ -586,13 +586,16 @@ function arenaNetRender(){
     });
     const ready=arenaNetFriendsReady().length,alone=arenaRoomList.length<=1,playing=!!arenaNetMatch&&gameState!=='LOBBY';
     if(host){
-        const sizes=ARENA_NET.sizes.map(n=>'<button type="button" data-net-size="'+n+'" aria-pressed="'+(n===arenaNetSize)+'">'+n+'</button>').join('');
+        const sizes=ARENA_NET.sizes.map(n=>'<button type="button" data-net-size="'+n+'" aria-pressed="'+(n===arenaNetSize)+'">'+(n===2?'1v1':n)+'</button>').join('');
         panel.innerHTML='<h3 class="arena-room-heading">'+t('Pelear juntos')+'</h3>'
             +'<div class="arena-net-size"><span>'+t('Luchadores en la pelea')+'</span><div class="arena-game-seg">'+sizes+'</div></div>'
             +'<p class="arena-game-note">'+t('Los lugares libres los ocupan bots.')+'</p>'
+            // v1.02: the same fight rules as Opciones › Combate; the host's game applies them for everyone.
+            +(typeof arenaGameRulesHTML==='function'?'<div class="arena-net-rules">'+arenaGameRulesHTML(false,t)+'</div>':'')
             +'<button type="button" id="arenaNetStart" class="arena-game-btn is-go">'+t(playing?'▶ Empezar otra pelea':'▶ Empezar pelea')+'</button>'
             +'<p id="arenaNetWait" class="arena-game-note"></p>';
         panel.querySelectorAll('[data-net-size]').forEach(b=>b.onclick=()=>arenaNetSetSize(b.dataset.netSize));
+        if(typeof arenaGameBindRules==='function')arenaGameBindRules(panel);
         const go=panel.querySelector('#arenaNetStart');go.disabled=!ready;go.onclick=()=>arenaNetHostStart();
         panel.querySelector('#arenaNetWait').textContent=alone?'':ready?'':t('Esperando que tus amigos se conecten…');
     }else{
@@ -603,7 +606,7 @@ function arenaNetRender(){
 }
 function arenaNetStyles(){
     const style=document.createElement('style');style.id='arena-net-style';
-    style.textContent='#arenaNetPanel{display:grid;gap:8px;margin:6px 0}#arenaNetPanel .arena-net-size{display:grid;gap:6px}#arenaNetPanel .arena-net-size>span{font:600 13px/1.2 Inter,system-ui,sans-serif;color:#d8cfb8}'
+    style.textContent='#arenaNetPanel{display:grid;gap:8px;margin:6px 0}#arenaNetPanel .arena-net-size{display:grid;gap:6px}#arenaNetPanel .arena-net-size>span{font:600 13px/1.2 Inter,system-ui,sans-serif;color:#d8cfb8}#arenaNetPanel .arena-net-rules{display:grid;gap:6px}'
         +'#arenaNetPanel [data-net-size][aria-pressed="true"]{background:#e8b04a;color:#0d0b12}#arenaNetStart:disabled{opacity:.5;cursor:not-allowed}'
         +'.arena-net-link{display:block;font:11px/1.2 Inter,system-ui,sans-serif;color:#9fd8c8}';
     document.head.appendChild(style);

@@ -3916,7 +3916,7 @@
             const aliveFighters = fighters.filter(f => !f.eliminated);
             const countForMode = gameState === 'LOBBY'
                 ? fighters.length
-                : aliveFighters.length;
+                : aliveFighters.length + arenaPlayReturning();
 
             if (countForMode <= 2) {
                 activeMode = '1v1';
@@ -5030,6 +5030,7 @@
             }
 
             // Evaluate Re-entry status according to active Rejoin Rule Mode ('3_lives' vs 'timed')
+            const playBack = arenaPlayCanReturn(victim);
             if (rejoinRuleMode === '3_lives') {
                 if (victim.joinsUsed >= MAX_OPPORTUNITIES) {
                     victim.permanentlyOut = true;
@@ -5054,7 +5055,9 @@
                     spawnFloatingText(
                         Math.max(120, Math.min(WORLD_W - 120, victim.x)),
                         Math.max(90, victim.y - 24),
-                        `❤️ ${getFighterDisplayName(victim, true)} cayó (${victim.joinsUsed}/${MAX_OPPORTUNITIES}) • ¡Dale tap tap para reingresar! (${remLives} ${remLives === 1 ? 'vida restante' : 'vidas restantes'})`,
+                        playBack
+                            ? `❤️ ${getFighterDisplayName(victim, true)} · ${remLives} ${remLives === 1 ? 'vida' : 'vidas'}`
+                            : `❤️ ${getFighterDisplayName(victim, true)} cayó (${victim.joinsUsed}/${MAX_OPPORTUNITIES}) • ¡Dale tap tap para reingresar! (${remLives} ${remLives === 1 ? 'vida restante' : 'vidas restantes'})`,
                         '#ffbe0b',
                         14
                     );
@@ -5066,12 +5069,16 @@
                 spawnFloatingText(
                     Math.max(120, Math.min(WORLD_W - 120, victim.x)),
                     Math.max(90, victim.y - 24),
-                    `♾️ ${getFighterDisplayName(victim, true)} cayó • ¡Dale tap tap para reingresar!`,
+                    playBack ? `⏱️ ${getFighterDisplayName(victim, true)} · ${arenaText('timed')}`
+                        : `♾️ ${getFighterDisplayName(victim, true)} cayó • ¡Dale tap tap para reingresar!`,
                     '#00f3ff',
                     14
                 );
                 addKillFeed(localizedKONotice(creditKiller, victim), 'ko');
             }
+
+            victim.playReturnAt = playBack ? arenaSimulationTick + ARENA_PLAY_RETURN_TICKS : 0;
+            if (victim.isStreamer) updateTouchControlsVisibility();
 
             for (let i = 0; i < 32; i++) {
                 spawnParticle(victim.x, victim.y, victim.color, 5.5, 45);
@@ -5094,7 +5101,7 @@
 
             // A sole survivor wins immediately in every rule set (lives, timed, or free entry).
             // Show the winner podium now; do not wait for a re-entry window, the clock, or a K.O. animation.
-            if (remaining.length <= 1 && !koSequenceActive) {
+            if (remaining.length <= 1 && !koSequenceActive && !arenaPlayReturning()) {
                 const winner=remaining[0]||null;
                 triggerFinalKOSequence(winner,winner?'¡'+getFighterDisplayName(winner)+' queda como último luchador en pie!':arenaResultText('help'));
             }
@@ -5181,7 +5188,7 @@
             // 128 simultaneous special releases can create hundreds of chat
             // records. Attach them in one DOM batch when this tick finishes.
             arenaChatTickBatchActive=true;
-            arenaSimulationTick++;drainArenaAudienceQueue();advanceArenaRoundClock();
+            arenaSimulationTick++;drainArenaAudienceQueue();advanceArenaRoundClock();arenaPlayReturnsTick();
             const W = WORLD_W;
             const H = WORLD_H;
             const groundY = H * 0.79;
@@ -6704,6 +6711,51 @@
             return !!(root && root.classList.contains('arena-mobile-game') && root.classList.contains('arena-mobile-offline'));
         }
 
+        // v1.02 · Jugar (and Pelear juntos on the host): whoever falls comes back by themselves when the rule allows it,
+        // with lives left under Por vidas, or while the clock runs under Por tiempo. Entrada libre stays one life here.
+        const ARENA_PLAY_RETURN_TICKS = 90;
+        function arenaPlayCanReturn(f) {
+            if (!f || gameState !== 'COMBAT' || !arenaPlayGameActive()) return false;
+            if (rejoinRuleMode === '3_lives') return !f.permanentlyOut && (f.joinsUsed || 1) < MAX_OPPORTUNITIES;
+            if (rejoinRuleMode === 'timed') return matchTimeSeconds > 0;
+            return false;
+        }
+        function arenaPlayReturning() {
+            let n = 0;
+            for (const f of fighters) if (f.eliminated && f.playReturnAt) n++;
+            return n;
+        }
+        function arenaPlayFinishIfAlone() {
+            if (gameState !== 'COMBAT' || koSequenceActive || arenaPlayReturning()) return;
+            const remaining = fighters.filter(f => !f.eliminated);
+            if (remaining.length > 1) return;
+            const winner = remaining[0] || null;
+            triggerFinalKOSequence(winner, winner ? '¡' + getFighterDisplayName(winner) + ' queda como último luchador en pie!' : arenaResultText('help'));
+        }
+        function arenaPlayReturnsTick() {
+            if (gameState !== 'COMBAT' || koSequenceActive) return;
+            let dropped = false, back = false;
+            for (const f of fighters) {
+                if (!f.eliminated || !f.playReturnAt || arenaSimulationTick < f.playReturnAt) continue;
+                f.playReturnAt = 0;
+                // The rule may have changed while this fighter waited.
+                if (!arenaPlayCanReturn(f)) { if (rejoinRuleMode === '3_lives') f.permanentlyOut = true; dropped = true; continue; }
+                back = true;
+                f.joinsUsed = (f.joinsUsed || 1) + 1;
+                ArenaCore.resetLife(f, { energy: 65, protection: true });
+                arrangeFightersForCurrentState(f);
+                for (let i = 0; i < 18; i++) spawnParticle(f.x, f.y, f.color, 4.5, 30);
+                const tag = rejoinRuleMode === '3_lives'
+                    ? (f.joinsUsed >= MAX_OPPORTUNITIES ? '🔴 ¡ÚLTIMA VIDA!' : `❤️ ${MAX_OPPORTUNITIES - f.joinsUsed + 1}`)
+                    : '⏱️';
+                spawnFloatingText(f.x, f.y - 42, `🔄 ${tag}`, '#00f3ff', 15);
+                playSound('powerup');
+                if (f.isStreamer) updateTouchControlsVisibility();
+            }
+            if (back || dropped) { evaluateArenaMode(true); refreshArenaRosterUI(); }
+            if (dropped) arenaPlayFinishIfAlone();
+        }
+
         function isTouchDevice() {
             return ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0 || window.matchMedia('(pointer: coarse)').matches;
         }
@@ -6711,7 +6763,7 @@
         function updateTouchControlsVisibility() {
             if(document.documentElement.classList.contains('arena-mobile-offline'))document.documentElement.dataset.mobilePhase=gameState;
             const aliveProtagonist = fighters.some(f => f.isStreamer && !f.eliminated);
-            if(document.documentElement.classList.contains('arena-mobile-offline'))document.documentElement.dataset.mobileProta=aliveProtagonist?'in':'out';
+            if(document.documentElement.classList.contains('arena-mobile-offline'))document.documentElement.dataset.mobileProta=aliveProtagonist?'in':(fighters.some(f=>f.isStreamer&&f.eliminated&&f.playReturnAt)?'back':'out');
             const active = isTouchDevice() && streamerManualControl && gameState === 'COMBAT' && aliveProtagonist && !isGamePaused && !isSettingsOpen;
             const wasActive = document.body.classList.contains('touch-controls-active');
             document.body.classList.toggle('touch-controls-active', active);
@@ -8283,7 +8335,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.01';
+        const ARENA_RELEASE_VERSION = '1.02';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10532,7 +10584,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.01.1',
+            version: '1.02.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

@@ -1,3 +1,14 @@
+## v1.02.0 — Elegir 1v1, 4 u 8 luchadores y reglas por vidas o por tiempo (2026-12-15)
+
+Pablo pidió: «En los ajustes de combate debe haber la opción de jugar 1v1, 4 peleadores y también 8. Además elegir reglas por vidas o por tiempo», y aclaró que ya existía, solo había que llevarlo al menú de combate y a las opciones de Pelear juntos.
+
+- **Opciones › Combate y dificultad:** arriba de todo hay tres filas nuevas. «Luchadores» con 1v1, 4, 8 y 12 (12 era el número de siempre); se aplica en la próxima pelea y también en Revancha. «Reglas» con Por vidas o Por tiempo. Debajo aparece «Vidas» (1, 2, 3 o 5) o «Tiempo» (1:00, 1:30, 2:00 o 3:00) según la regla elegida.
+- **Nueva partida:** la lista de peleadores suma el 8 (2, 4, 8, 12, 32, 64 y 128).
+- **Pelear juntos:** el anfitrión elige 1v1, 4, 8, 9, 12 o 16 luchadores, y las mismas reglas que en Opciones. La pelea de todos usa la regla del anfitrión.
+- **Las reglas ahora se notan en Jugar:** antes, en Jugar ahora nadie volvía a la arena después de caer, así que «Por vidas» no cambiaba nada. Ahora, con Por vidas, quien cae (tú, los bots y los amigos) vuelve solo al segundo y medio mientras le queden vidas, y se ve cuántas le quedan. Con Por tiempo todos vuelven mientras corre el reloj y al final gana quien sumó más. La pelea no termina mientras alguien está por volver. Mientras esperas volver se esconden tus botones.
+- **Se guardan:** el número de luchadores, las vidas y el tiempo elegidos quedan guardados en el celular para la próxima vez.
+- **PC:** los Ajustes de la PC no cambian; ahí siguen las mismas reglas de siempre.
+
 ## v1.01.1 — La sala con amigos muestra bien el globo y la corona (2026-12-15)
 
 Arreglo visual de la sala de «Jugar con amigos». Solo cambia cómo se ve; la sala y la pelea funcionan igual que en la v1.01.

@@ -56,7 +56,7 @@ test('only plain button values travel to the host',()=>{
     assert.equal(n.arenaNetCleanArgs('nope').length,0);
     assert.ok(Object.isFrozen(n.ARENA_NET_ACTIONS));
     for(const name of Object.keys(n.ARENA_NET_ACTIONS))assert.match(engine,new RegExp('function '+name+'\\('),name);
-    assert.equal(n.ARENA_NET.sizes.join(),'9,12,16');
+    assert.equal(n.ARENA_NET.sizes.join(),'2,4,8,9,12,16');
     assert.ok(n.ARENA_NET.ice.every(s=>/^stun:/.test(s.urls)),'only free STUN servers');
 });
 

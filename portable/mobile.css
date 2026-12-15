@@ -343,7 +343,7 @@ html.arena-mobile-offline.arena-settings-open #arenaMobileActionLayer,html.arena
 #arenaPortableSetup .arena-portable-class code{font:700 9px/1 ui-monospace,monospace;color:#e8b04a}
 #arenaPortableSetup .arena-portable-class.is-selected{background:#3d3850!important;outline:2px solid #e8b04a;box-shadow:0 3px 0 #0d0b12;transform:translateY(-2px)}
 #arenaPortableSetup .arena-portable-class:disabled{opacity:.35}
-#arenaPortableSetup .arena-portable-chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+#arenaPortableSetup .arena-portable-chips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 #arenaPortableSetup [data-portable-count]{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:46px;padding:3px 0!important;border:2px solid #0d0b12!important;border-radius:0!important;background:#2f2b3d!important;color:#efe6d2!important;box-shadow:0 3px 0 #0d0b12}
 #arenaPortableSetup [data-portable-count] b{font:400 20px/1 "Jersey 15",Impact,sans-serif}
 #arenaPortableSetup [data-portable-count] small{font:600 9px/1.2 Inter,system-ui,sans-serif;color:#b3a991}
@@ -372,7 +372,7 @@ html.arena-mobile-offline.arena-settings-open #arenaMobileActionLayer,html.arena
 #arenaPortableSetup #arenaPortableStatus:empty{display:none}
 @media (max-width:360px){#arenaPortableSetup .arena-portable-class small{display:none}
 #arenaPortableSetup .arena-portable-class b{font-size:9.5px}
-#arenaPortableSetup .arena-portable-chips{grid-template-columns:repeat(3,minmax(0,1fr))}
+#arenaPortableSetup .arena-portable-chips{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media (orientation:landscape) and (max-height:540px){#arenaPortableSetup .arena-portable-card{width:min(100%,760px)!important;padding:10px 14px!important}
 #arenaPortableSetup #arenaPortableForm{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
