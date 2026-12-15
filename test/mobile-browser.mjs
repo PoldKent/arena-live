@@ -974,7 +974,7 @@ try{
         await roomPage.waitForFunction(()=>document.querySelectorAll('#arenaRoomPlayers li').length===2);
         assert.equal(await roomPage.locator('#arenaRoomCode').innerText(),'TIGREROJO27');
         assert.match(await roomPage.locator('#arenaRoomLock').innerText(),/🔒/);
-        assert.match(await roomPage.locator('#arenaRoomPlayers').innerText(),/Pablo[\s\S]*Ana/);
+        assert.match(await roomPage.locator('#arenaRoomPlayers').innerText(),/👑\s*Ana[\s\S]*Pablo \(tú\)/,'the first to arrive leads the room');
         const join=await roomPage.evaluate(()=>window.__roomSent.find(m=>m.event==='phx_join'));
         assert.match(join.topic,/^realtime:arena-sala-TIGREROJO27-[0-9a-f]{16}$/);
         assert.match(await roomPage.evaluate(()=>ArenaRoom.link('TIGREROJO27')),/\?sala=TIGREROJO27&clave=hola$/);
