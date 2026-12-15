@@ -1,3 +1,14 @@
+## v0.97.0 — Bordes en las plataformas chicas, salto corto, y retroceso y pausa de golpe como en Smash (2026-12-14)
+
+Pablo pidió poder colgarse de los bordes de las plataformas chicas, investigar mejor la física de saltos y golpes, y que los tiempos de retroceso e impacto se parezcan más a Smash. Eligió «Los dos como Smash» para retroceso y pausa.
+
+- **Bordes de las plataformas:** en Smash los seis bordes de las tres plataformas chicas se pueden agarrar igual que los del escenario: colgarse, subir, atacar o rodar. Abajo (S) sigue sirviendo para dejarse caer.
+- **Saltos:** Pablo revisó que el primer salto llega a las plataformas de los lados y el segundo a la de arriba, y eligió «Como hoy y salto corto». La altura (118 px) y la caída quedan como en la v0.96. Nuevo: si sueltas el salto en los primeros 3 cuadros (0,05 s, como en Smash) sale un salto corto de unos 55 px, con teclado, mando o el botón Salto del celular. Un toque normal sigue dando el salto completo, y tocar la pantalla para saltar siempre da el completo.
+- **Retroceso (hitstun):** en Smash y en el 1v1 el tiempo sin poder actuar crece con la fuerza del golpe (1,7 cuadros por unidad de empuje, hasta 60), y nunca baja de los 24 y 34 cuadros de antes. En la arena grande queda igual.
+- **Pausa de golpe (hitlag):** cada golpe congela un instante al que pega y al que recibe, con la fórmula de Smash (6 cuadros más 0,65 por cada 1 % de daño, hasta 20), más corta con muchos luchadores. El que recibe tiembla durante la pausa. Un golpe que aprietes durante la pausa sale apenas termina. En el duelo la pausa global usa la misma fórmula.
+- **Sin el letrero ABISMO:** en Smash y en el 1v1 ya no se escribe «⚠️ ABISMO» junto a los bordes del escenario; la caída oscura ya se entiende sola. Las marcas naranjas del borde siguen.
+- **Pruebas:** `test/smash-physics.test.mjs` revisa los bordes de las plataformas, la fórmula de la pausa, que el salto sigue igual y el salto corto.
+
 ## v0.96.0 — De lado y en pantalla completa, la pelea llena la pantalla en cualquier celular (2026-12-14)
 
 Con la v0.93 ya publicada, Pablo vio que con el celular de lado y en pantalla completa el juego seguía en 16:9.

@@ -1,0 +1,83 @@
+// v0.97 Smash-like jumps, hit stun and hit pause, plus ledges on the small platforms, run on the real engine functions.
+import {readEngineSource} from './read-engine-source.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+
+const html = await readEngineSource();
+const movesBlock = (() => {
+  const start = html.indexOf('        // MODULE BLOCK v0.72: MOVES.');
+  const end = html.indexOf('        function getIsometricArenaPosition(');
+  assert.ok(start > 0 && end > start, 'moves block'); return html.slice(start, end);
+})();
+const platforms = html.match(/        const smashPlatforms = \[[\s\S]*?\];/)[0];
+
+function engine(mode = 'smash') {
+  const e = vm.createContext({
+    window:{}, gameState:'COMBAT', activeMode:mode, arenaSimulationTick:100, fighters:[],
+    keys:{w:false,a:false,s:false,d:false,space:false,jumpPressed:false}, streamerManualControl:true,
+    STAGE_LEFT:125, STAGE_RIGHT:835, WORLD_W:960, WORLD_H:540, currentLanguage:'es',
+    spawnFloatingText(){}, spawnParticle(){}, playSound(){}, addActiveEffect(){}, arenaRandom:() => .5
+  });
+  vm.runInContext(movesBlock + '\n' + platforms + '\nthis.smashPlatforms = smashPlatforms; this.ARENA_SMASH_PHYS = ARENA_SMASH_PHYS; this.arenaJumpHold = arenaJumpHold;', e);
+  return e;
+}
+const FLOOR = 540 * .79;
+
+test('the six small-platform corners can be grabbed in Smash and the hang sits under each one', () => {
+  const e = engine();
+  const list = e.arenaLedgeList();
+  assert.equal(list.length, 8, 'two stage corners plus two per platform');
+  const top = list[6];
+  assert.equal(top.plat, true);
+  const f = {id:1, x:top.x - 12, y:top.y + 12, vx:0, vy:3, radius:17.5, onGround:false, jumpsLeft:0, maxJumps:2, knockbackTimer:0, eliminated:false};
+  e.fighters.push(f);
+  assert.equal(e.arenaTryLedgeGrab(f), true);
+  assert.equal(f.ledgeAt, 6);
+  const spot = e.arenaLedgeSpot(f, -1, 6);
+  assert.ok(Math.abs(spot.x - top.x) < 10 && spot.y > top.y, 'hangs just below the platform corner');
+  // The 1v1 has no platforms, so only the stage corners exist there.
+  assert.equal(engine('duel').arenaLedgeList().length, 2);
+});
+
+test('hit pause follows the Smash formula, shrinks with a crowd and is capped', () => {
+  const e = engine();
+  const two = [{}, {}].map(x => ({...x, eliminated:false}));
+  e.fighters.push(...two);
+  assert.equal(e.arenaHitlagFrames(12), 8, 'a punch (4%) freezes for 8 frames, about 0.13 s');
+  assert.equal(e.arenaHitlagFrames(300), 20, 'never more than 20 frames');
+  for (let i = 0; i < 8; i++) e.fighters.push({eliminated:false});
+  assert.ok(e.arenaHitlagFrames(12) < 8, 'shorter with 8+ fighters so big rounds keep flowing');
+});
+
+function jumpPeak(e, vy, releaseAt = Infinity) {
+  const P = e.ARENA_SMASH_PHYS;
+  const f = {vy:-vy, y:0, knockbackTimer:0, isStreamer:true, jumpCut:releaseAt === Infinity ? 0 : P.shortWindow};
+  e.arenaJumpHold.held = true;
+  let top = 0, frames = 0;
+  while (frames < 300) {
+    if (frames === releaseAt) e.arenaJumpHold.held = false;
+    e.arenaSmashGravity(f, 1); f.y += f.vy; frames++;
+    top = Math.min(top, f.y);
+    if (f.y >= 0 && frames > 2) break;
+  }
+  return {height:-top, frames};
+}
+
+test('jumps keep the v0.96 height and fall, and a very quick tap gives a Smash-style short hop', () => {
+  const e = engine();
+  const P = e.ARENA_SMASH_PHYS;
+  assert.equal(P.jumpV, 9.4); assert.equal(P.doubleV, 10.4);
+  assert.equal(P.gUp, .36); assert.equal(P.gDown, .36);
+  const full = jumpPeak(e, P.jumpV);
+  assert.ok(full.height > 115 && full.height < 121, `full jump as today, got ${full.height}`);
+  assert.ok(full.height > (0.63 - 0.44) * 540, 'a full jump still reaches the top platform from a side one');
+  assert.equal(P.shortWindow, 3, 'only a release within 3 frames (0.05 s) shortens the jump, as in Smash');
+  const short = jumpPeak(e, P.jumpV, 1);
+  assert.ok(short.height > 0.38 * full.height && short.height < 0.55 * full.height, `short hop about half, got ${short.height}`);
+  const late = jumpPeak(e, P.jumpV, 4);
+  assert.ok(late.height > 115, 'a normal tap (released after 3 frames) is a full jump');
+  const f = {vy:20, knockbackTimer:0};
+  e.arenaSmashGravity(f, 1);
+  assert.ok(Math.abs(f.vy - 20.36) < 1e-9, 'no fall cap: the fall speeds up as before');
+});

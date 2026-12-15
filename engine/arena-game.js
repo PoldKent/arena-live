@@ -2240,6 +2240,7 @@
             if (k === 'd' || k === 'arrowright') keys.d = true;
             if (e.code === 'Space' || k === 'i') {
                 if (!keys.space) keys.jumpPressed = true;
+                if (!keys.space) arenaJumpHoldPress();
                 keys.space = true;
                 if (e.code === 'Space') e.preventDefault();
             }
@@ -2262,7 +2263,7 @@
             if (k === 'a' || k === 'arrowleft') keys.a = false;
             if (k === 's' || k === 'arrowdown') keys.s = false;
             if (k === 'd' || k === 'arrowright') keys.d = false;
-            if (e.code === 'Space' || k === 'i') keys.space = false;
+            if (e.code === 'Space' || k === 'i') { keys.space = false; arenaJumpHoldRelease(); }
             if (k === 'k' && arenaProtaChargeHeld) arenaProtaAttackRelease(arenaKeyboardAttackAim());
             if (k === 'j' && arenaProtaGuardHeld) triggerProtagonistDefense(false);
         });
@@ -2362,7 +2363,7 @@
                 // Outside isometric W and S only aim (up or down), as in Clásico; Space jumps.
                 return;
             }
-            if(e.code==='Space'){if(!keys.space)keys.jumpPressed=true;keys.space=true;e.preventDefault();return;}
+            if(e.code==='Space'){if(!keys.space)keys.jumpPressed=true;if(!keys.space)arenaJumpHoldPress();keys.space=true;e.preventDefault();return;}
             if(e.repeat)return;
             if(ARENA_DIR_KEYS[k]&&!arenaDir.held.has(k))arenaDirPress(k);
             else if(k==='o'&&streamerManualControl&&gameState==='COMBAT')arenaDirSpecial();
@@ -2370,7 +2371,7 @@
         function arenaDirKeyUp(e,k){
             const move={w:'w',arrowup:'w',a:'a',arrowleft:'a',s:'s',arrowdown:'s',d:'d',arrowright:'d'}[k];
             if(move){keys[move]=false;return;}
-            if(e.code==='Space'){keys.space=false;return;}
+            if(e.code==='Space'){keys.space=false;arenaJumpHoldRelease();return;}
             if(arenaDir.held.has(k))arenaDirRelease(k);
         }
         window.addEventListener('blur',()=>{if(arenaKeySchemeDirectional())arenaDirReleaseAll();});
@@ -2746,30 +2747,77 @@
         const ARENA_LEDGE=Object.freeze({reachX:34,above:.6,below:3.1,hang:2.55,inset:.2,hangMax:180,safe:[60,40,20],maxGrabs:4,
             climb:16,regrab:30,trumpCooldown:50,jumpVY:10.2,jumpVX:2.2,aiWaitMin:15,aiWaitSpread:30,armDelay:6});
         function arenaLedgeOn(){return gameState==='COMBAT'&&activeMode!=='iso';}
-        function arenaLedgeSpot(f,side){
-            const r=f.radius||17.5,floor=WORLD_H*.79;
-            return {x:side<0?STAGE_LEFT-r*ARENA_LEDGE.inset:STAGE_RIGHT+r*ARENA_LEDGE.inset,y:floor+r*ARENA_LEDGE.hang};
+        // v0.97 · Ledges: the two stage corners and, in Smash, the six corners of the three small platforms.
+        function arenaLedgeList(){
+            const floor=WORLD_H*.79,list=[{side:-1,x:STAGE_LEFT,y:floor},{side:1,x:STAGE_RIGHT,y:floor}];
+            if(activeMode==='smash'&&typeof smashPlatforms!=='undefined')for(const p of smashPlatforms){
+                const px=p.xPct*WORLD_W,py=p.yPct*WORLD_H,pw=p.wPct*WORLD_W;
+                list.push({side:-1,x:px,y:py,plat:true},{side:1,x:px+pw,y:py,plat:true});
+            }
+            return list;
+        }
+        function arenaLedgeAt(side,at){const list=arenaLedgeList();return list[at??(side<0?0:1)]||null;}
+        function arenaLedgeSpot(f,side,at){
+            const r=f.radius||17.5,l=arenaLedgeAt(side,at)||{x:side<0?STAGE_LEFT:STAGE_RIGHT,y:WORLD_H*.79};
+            return {x:l.x+side*r*ARENA_LEDGE.inset,y:l.y+r*ARENA_LEDGE.hang};
+        }
+        // v0.97 · Smash physics on the platforms (Smash and 1v1): the jump rises fast and falls slower with a
+        // top fall speed; a tap is a short hop, holding is a full jump; down in the air falls fast. The time a
+        // launched fighter can't act grows with the launch (Smash: 0.4 frames per knockback unit) and every hit
+        // freezes the two fighters a moment (Smash hitlag: damage x 0.65 + 6 frames, less with more fighters).
+        // Pablo chose "Como hoy y salto corto": today's heights and fall, plus a Smash-style short hop on a very quick tap (3 frames).
+        const ARENA_SMASH_PHYS=Object.freeze({gUp:.36,gDown:.36,fallCap:0,fastFall:0,fallEase:.6,jumpV:9.4,doubleV:10.4,rescueV:10.4,
+            shortCut:.65,shortWindow:3,hitstunPerPower:1.7,hitstunMax:60,lagBase:6,lagPerPct:.65,hpPerPct:3,lagMax:20,
+            lagCrowd:[1,1,1,.925,.86,.81,.775,.75],bufferFrames:16});
+        const arenaJumpHold={tracked:false,held:false,tick:-99};
+        function arenaJumpHoldPress(){arenaJumpHold.tracked=true;arenaJumpHold.held=true;arenaJumpHold.tick=arenaSimulationTick;}
+        function arenaJumpHoldRelease(){arenaJumpHold.held=false;}
+        function arenaHitlagFrames(amount){
+            const P=ARENA_SMASH_PHYS,pct=Math.max(0,Number(amount)||0)/P.hpPerPct;
+            let alive=0;for(const o of fighters)if(!o.eliminated)alive++;
+            const crowd=P.lagCrowd[Math.min(P.lagCrowd.length-1,alive)];
+            return Math.max(0,Math.floor(Math.min(P.lagMax,Math.floor(P.lagBase+pct*P.lagPerPct))*crowd));
+        }
+        // Gravity and top fall speed for one tick on the platforms.
+        function arenaSmashGravity(f,dt){
+            const P=ARENA_SMASH_PHYS,free=!(f.knockbackTimer>0),manual=!!(f.isStreamer&&streamerManualControl);
+            if(f.jumpCut>0){
+                f.jumpCut-=dt;
+                if(manual&&!arenaJumpHold.held&&f.vy<0){f.vy*=P.shortCut;f.jumpCut=0;}
+            }
+            if(f.vy>=0)f.rescueRise=false;
+            f.vy+=(free&&f.vy<0&&!f.rescueRise?P.gUp:P.gDown)*dt;
+            if(P.fallCap>0&&free&&f.vy>0){
+                const fast=manual&&keys.s;
+                const cap=fast?P.fastFall:P.fallCap;
+                if(fast&&f.vy<cap)f.vy=cap;
+                else if(f.vy>cap)f.vy=Math.max(cap,f.vy-P.fallEase*dt);
+            }
         }
         function arenaTryLedgeGrab(f){
-            if(!arenaLedgeOn()||!f||f.eliminated||f.ledgeHang||f.ledgeClimb>0||f.onGround||!(f.vy>0)||f.ledgeCooldown>0
+            if(!arenaLedgeOn()||!f||f.eliminated||f.ledgeHang||f.ledgeClimb>0||f.onGround||!(f.vy>0)||f.ledgeCooldown>0||f.smashDropTimer>0
                 ||f.knockbackTimer>6||f.fallDrop>0||f.downTimer>0||f.castingSkill||(f.ledgeGrabs||0)>=ARENA_LEDGE.maxGrabs)return false;
             // Holding down falls past the corner on purpose.
             if(f.isStreamer&&streamerManualControl&&keys.s)return false;
-            const r=f.radius||17.5,floor=WORLD_H*.79;
-            const side=f.x<=STAGE_LEFT+4&&f.x>=STAGE_LEFT-ARENA_LEDGE.reachX?-1:f.x>=STAGE_RIGHT-4&&f.x<=STAGE_RIGHT+ARENA_LEDGE.reachX?1:0;
-            if(!side||f.y<floor-r*ARENA_LEDGE.above||f.y>floor+r*ARENA_LEDGE.below)return false;
-            for(const other of fighters)if(other!==f&&!other.eliminated&&other.ledgeHang===side){
+            const r=f.radius||17.5,list=arenaLedgeList();
+            let side=0,at=-1;
+            for(let i=0;i<list.length;i++){
+                const l=list[i],out=(f.x-l.x)*l.side;
+                if(out>=-4&&out<=ARENA_LEDGE.reachX&&f.y>=l.y-r*ARENA_LEDGE.above&&f.y<=l.y+r*ARENA_LEDGE.below){side=l.side;at=i;break;}
+            }
+            if(!side)return false;
+            for(const other of fighters)if(other!==f&&!other.eliminated&&other.ledgeHang&&(other.ledgeAt??(other.ledgeHang<0?0:1))===at){
                 arenaLedgeRelease(other);other.ledgeCooldown=ARENA_LEDGE.trumpCooldown;other.vx=side*1.6;other.vy=2;other.knockbackTimer=Math.max(other.knockbackTimer||0,10);
             }
             arenaStopGuard(f);
-            const grabs=(f.ledgeGrabs||0)+1,spot=arenaLedgeSpot(f,side);
-            Object.assign(f,{ledgeHang:side,ledgeTimer:0,ledgeGrabs:grabs,ledgeSafe:ARENA_LEDGE.safe[Math.min(grabs,3)-1],ledgeArmed:false,ledgeAIWait:null,
-                x:spot.x,y:spot.y,vx:0,vy:0,facing:-side,knockbackTimer:0,chargeFrames:0,attackAnimTimer:0,dodgeTimer:0,
+            const grabs=(f.ledgeGrabs||0)+1,spot=arenaLedgeSpot(f,side,at);
+            Object.assign(f,{ledgeHang:side,ledgeAt:at,ledgeTimer:0,ledgeGrabs:grabs,ledgeSafe:ARENA_LEDGE.safe[Math.min(grabs,3)-1],ledgeArmed:false,ledgeAIWait:null,
+                x:spot.x,y:spot.y,vx:0,vy:0,facing:-side,knockbackTimer:0,chargeFrames:0,attackAnimTimer:0,dodgeTimer:0,jumpCut:0,rescueRise:false,
                 jumpsLeft:f.maxJumps??2,recoveryJumpUsed:false,extraRecoveryUsed:false,edgeRecoveryPending:false,airDodgeUsed:false});
             return true;
         }
         function arenaLedgeRelease(f,cooldown=ARENA_LEDGE.regrab){
-            if(!f)return;f.ledgeHang=0;f.ledgeTimer=0;f.ledgeSafe=0;f.ledgeCooldown=Math.max(f.ledgeCooldown||0,cooldown);
+            if(!f)return;f.ledgeHang=0;f.ledgeAt=null;f.ledgeTimer=0;f.ledgeSafe=0;f.ledgeCooldown=Math.max(f.ledgeCooldown||0,cooldown);
         }
         // act: 'jump', 'climb', 'attack' (climb with a hit), 'roll' (climb rolling in) or 'drop'.
         function arenaLedgeAction(f,act){
@@ -2779,7 +2827,7 @@
                 arenaLedgeRelease(f);f.vy=-ARENA_LEDGE.jumpVY;f.vx=-side*ARENA_LEDGE.jumpVX;f.jumpsLeft=Math.max(0,(f.maxJumps??2)-1);
                 if(!(!f.isStreamer&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound('jump');return true;
             }
-            arenaLedgeRelease(f,0);f.ledgeSafe=0;f.ledgeClimb=ARENA_LEDGE.climb;f.ledgeClimbSide=side;f.ledgeClimbAct=act==='attack'||act==='roll'?act:'climb';
+            const at=f.ledgeAt;arenaLedgeRelease(f,0);f.ledgeSafe=0;f.ledgeClimb=ARENA_LEDGE.climb;f.ledgeClimbSide=side;f.ledgeClimbAt=at;f.ledgeClimbAct=act==='attack'||act==='roll'?act:'climb';
             return true;
         }
         // Runs before the platform physics; true while the fighter hangs or climbs (physics skipped).
@@ -2788,8 +2836,8 @@
             if(f.ledgeSafe>0)f.ledgeSafe-=dt;
             if(f.onGround)f.ledgeGrabs=0;
             if(f.ledgeClimb>0){
-                const side=f.ledgeClimbSide,r=f.radius||17.5,floor=WORLD_H*.79,from=arenaLedgeSpot(f,side);
-                const toX=side<0?STAGE_LEFT+r*.9:STAGE_RIGHT-r*.9,toY=floor-r;
+                const side=f.ledgeClimbSide,r=f.radius||17.5,l=arenaLedgeAt(side,f.ledgeClimbAt)||{x:side<0?STAGE_LEFT:STAGE_RIGHT,y:WORLD_H*.79};
+                const from=arenaLedgeSpot(f,side,f.ledgeClimbAt),toX=l.x-side*r*.9,toY=l.y-r;
                 f.ledgeClimb=Math.max(0,f.ledgeClimb-dt);
                 const k=1-f.ledgeClimb/ARENA_LEDGE.climb,ky=Math.min(1,k*1.5),kx=Math.min(1,Math.max(0,(k-.3)/.5));
                 f.x=from.x+(toX-from.x)*kx;f.y=from.y+(toY-from.y)*ky;f.vx=0;f.vy=0;f.facing=-side;f.onGround=false;
@@ -2804,7 +2852,9 @@
             }
             if(!f.ledgeHang)return false;
             if(!arenaLedgeOn()||(f.knockbackTimer>0&&!(f.ledgeSafe>0))){arenaLedgeRelease(f);return false;}
-            const side=f.ledgeHang,spot=arenaLedgeSpot(f,side);
+            const side=f.ledgeHang;
+            if(f.ledgeAt!=null&&!arenaLedgeList()[f.ledgeAt]){arenaLedgeRelease(f);return false;}
+            const spot=arenaLedgeSpot(f,side,f.ledgeAt);
             f.x=spot.x;f.y=spot.y;f.vx=0;f.vy=0;f.onGround=false;f.facing=-side;f.knockbackTimer=0;
             f.ledgeTimer=(f.ledgeTimer||0)+dt;
             if(f.ledgeTimer>=ARENA_LEDGE.hangMax){arenaLedgeRelease(f,60);return false;}
@@ -3251,14 +3301,20 @@
             if (f.jumpsLeft <= 0) return false;
             f.onGround = false;
             f.jumpsLeft--;
+            const phys = typeof ARENA_SMASH_PHYS !== 'undefined' ? ARENA_SMASH_PHYS : {jumpV:9.4, doubleV:10.4, rescueV:10.4, shortWindow:0};
+            const hold = typeof arenaJumpHold !== 'undefined' ? arenaJumpHold : null;
+            const holdTracked = !!hold && hold.tracked && arenaSimulationTick - hold.tick <= 3; if (hold) hold.tracked = false;
 
             if (isDoubleJump) {
                 if(!(f&&!f.isStreamer&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound('doublejump');
-                f.vy = -10.4;
+                // v0.97 · The double jump goes as high as the ground jump; the rescue off the stage keeps its v0.96 lift.
+                const rescue = targetCenterOverride || f.x < STAGE_LEFT + 15 || f.x > STAGE_RIGHT - 15;
+                f.vy = -(rescue ? phys.rescueV : phys.doubleV);
+                f.rescueRise = rescue; f.jumpCut = 0;
                 f.doubleJumpCooldown = 22;
 
                 // If recovering from off-stage abyss, steer strongly toward the center of the arena
-                if (targetCenterOverride || f.x < STAGE_LEFT + 15 || f.x > STAGE_RIGHT - 15) {
+                if (rescue) {
                     const dirToCenter = f.x < WORLD_W * 0.5 ? 1 : -1;
                     f.vx = dirToCenter * 9.7;
                     f.facing = dirToCenter;
@@ -3280,7 +3336,10 @@
                 }
                 spawnFloatingText(f.x, f.y - 34, '🪽', '#f5b83d', 18);
             } else {
-                f.vy = -9.4;
+                f.vy = -phys.jumpV;
+                // A tap is a short hop: letting go of Salto in the first frames cuts the rise.
+                f.jumpCut = f.isStreamer && streamerManualControl && holdTracked ? phys.shortWindow : 0;
+                f.rescueRise = false;
                 f.doubleJumpCooldown = 16;
                 for (let i = 0; i < 5; i++) {
                     spawnParticle(f.x, f.y + f.radius, '#8a7660', 2.2, 14, 0.05);
@@ -4092,6 +4151,9 @@
             spawnFloatingText(target.x,target.y-54,n+' '+(typeof arenaMoveText==='function'?arenaMoveText('hits'):'golpes'),n>=6?'#f5b83d':'#fff4d6',12+Math.min(6,n));
         }
         function performMeleeAttack(attacker,requestedAim='forward',opts=null){
+            if(attacker&&attacker.isStreamer&&(attacker.hitlag>0||(attacker.hitlagAim&&attacker.attackCooldown>0))&&gameState==='COMBAT'){
+                attacker.hitlagAim=requestedAim;attacker.hitlagAimUntil=arenaSimulationTick+(attacker.hitlag||0)+ARENA_SMASH_PHYS.bufferFrames;return false;
+            }
             if(!attacker||attacker.eliminated||attacker.fallDrop>0||gameState!=='COMBAT'
                 ||koSequenceActive||attacker.attackCooldown>0||attacker.castingSkill||(typeof arenaMoveLocked==='function'&&arenaMoveLocked(attacker)))return false;
             if(attacker.ledgeHang&&typeof arenaLedgeAction==='function')return arenaLedgeAction(attacker,'attack');
@@ -4844,7 +4906,9 @@
                 const launchPower = Math.min((special ? 27 : 18) * (1 + lostRatio * 0.4) * Math.max(1, launchBoost),
                     baselineImpulse * damageFactor * accumulatedFactor * criticalFactor * (1 + tapBonus) * launchBoost)*arenaCombatRules.knockback*arenaRoundMod.knockback*playPushScale;
                 if (movesReady) { arenaStopGuard(target); target.chargeFrames = 0; target.aiCharge = 0; }
-                const knockbackFrames = special ? 34 : 24;
+                // v0.97 · Smash and 1v1: the stronger the launch, the longer the fighter can't act (never less than before).
+                const knockbackFrames = activeMode === 'iso' ? (special ? 34 : 24)
+                    : Math.min(ARENA_SMASH_PHYS.hitstunMax, Math.max(special ? 34 : 24, Math.round(launchPower * ARENA_SMASH_PHYS.hitstunPerPower)));
                 target.knockbackTimer = Math.max(Number(target.knockbackTimer) || 0, knockbackFrames);
                 if (!target.isStreamer || arenaPlayGameActive()) target.edgeRecoveryPending = true;
 
@@ -4905,11 +4969,17 @@
                 }
 
             }
+            // v0.97 · Smash hitlag: the hit freezes the fighter hit and, for a punch, the one who punched.
+            const hitlag=attacker&&!(movesReady&&arenaSkipKnockback)&&typeof arenaHitlagFrames==='function'?arenaHitlagFrames(amount):0;
             if((typeof arenaDuelActive==='function'&&arenaDuelActive())&&attacker){
                 const big=isCrit||special||launchBoost>1;
-                arenaDuelHitstop=Math.max(arenaDuelHitstop,big?ARENA_DUEL.stopBig:ARENA_DUEL.stop);
+                arenaDuelHitstop=Math.max(arenaDuelHitstop,hitlag||(big?ARENA_DUEL.stopBig:ARENA_DUEL.stop));
                 if(arenaDuelSparks.length<8)arenaDuelSparks.push({x:target.x-dirX*target.radius*.55,y:target.y-target.radius*.7,t:0,big});
-            }else if(attacker&&gameState==='COMBAT'&&typeof arenaDuelSparks!=='undefined'&&arenaDuelSparks.length<24){
+            }else if(hitlag>0){
+                target.hitlag=Math.max(target.hitlag||0,hitlag);
+                if(!special&&attacker!==target)attacker.hitlag=Math.max(attacker.hitlag||0,hitlag);
+            }
+            if(!(typeof arenaDuelActive==='function'&&arenaDuelActive())&&attacker&&gameState==='COMBAT'&&typeof arenaDuelSparks!=='undefined'&&arenaDuelSparks.length<24){
                 // v0.91 · Every mode marks a landed hit with the contact spark (the white swing arc is gone).
                 arenaDuelSparks.push({x:target.x-dirX*target.radius*.55,y:target.y-(target.z||0)-target.radius*.7,t:0,big:!!(isCrit||special)});
             }
@@ -5123,6 +5193,10 @@
                     continue;
                 }
 
+                // v0.97 · Hitlag: a fighter in a hit's freeze holds still; a punch pressed meanwhile waits for it.
+                if (f.hitlag > 0) { f.hitlag = Math.max(0, f.hitlag - dt); continue; }
+                if (f.hitlagAim && (arenaSimulationTick > f.hitlagAimUntil || f.eliminated)) f.hitlagAim = null;
+                if (f.hitlagAim && !(f.attackCooldown > 0)) { const aim = f.hitlagAim; f.hitlagAim = null; performMeleeAttack(f, aim); }
                 // COMBAT STATE TIMERS
                 // v0.81 · Punch timers run at half the pace of movement, so 1× punches like a Smash jab, not twice as fast.
                 if (f.attackCooldown > 0) f.attackCooldown -= dt * ARENA_PUNCH_TEMPO;
@@ -5340,7 +5414,7 @@
                         }
                     }
 
-                    f.vy += 0.36 * dt;
+                    arenaSmashGravity(f, dt);
                     const prevY = f.y;
                     f.x += f.vx * dt;
                     f.y += f.vy * dt;
@@ -5714,19 +5788,12 @@
 
                 // Edge Warning Beacons & Abyss Drop Indicators in Combat
                 if (gameState === 'COMBAT') {
-                    [stageL, stageR].forEach((edgeX, i) => {
+                    [stageL, stageR].forEach(edgeX => {
                         targetCtx.fillStyle = '#e2603a';
                         targetCtx.fillRect(edgeX - 4, groundY - 2, 8, 8);
                         targetCtx.fillStyle = '#ffd08a';
                         targetCtx.fillRect(edgeX - 2, groundY, 4, 4);
-
-                        targetCtx.font = '400 13px "Jersey 15", "Inter", sans-serif';
-                        targetCtx.fillStyle = 'rgba(255, 160, 110, 0.9)';
-                        targetCtx.textAlign = i === 0 ? 'right' : 'left';
-                        // Keep the whole word on screen when the ledge sits near the frame edge.
-                        const abyssLabel = `⚠️ ${arenaText('abyss')}`, abyssW = targetCtx.measureText(abyssLabel).width;
-                        const abyssX = i === 0 ? Math.max(edgeX - 10, abyssW + 6) : Math.min(edgeX + 10, W - abyssW - 6);
-                        targetCtx.fillText(abyssLabel, abyssX, groundY + 14);
+                        // v0.97: no "ABISMO" label; the dark drop already reads as a fall.
                     });
                 }
 
@@ -6098,6 +6165,7 @@
             targetCtx.save();
             // v0.80 · The fighter that was hit trembles during the duel's freeze.
             if (typeof arenaDuelHitstop !== 'undefined' && arenaDuelHitstop > 0 && f.hurtTimer > 0 && (typeof arenaDuelActive==='function'&&arenaDuelActive())) targetCtx.translate(arenaDuelHitstop % 2 ? 1.5 : -1.5, 0);
+            else if (f.hitlag > 0 && f.hurtTimer > 0) targetCtx.translate(Math.ceil(f.hitlag) % 2 ? 1.5 : -1.5, 0);
             if (activeMode === 'iso' && f.fallDrop > 0) {
                 // The floor occludes bodies below it, including a failed return under the rim.
                 targetCtx.beginPath();
@@ -8190,7 +8258,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '0.96';
+        const ARENA_RELEASE_VERSION = '0.97';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10437,7 +10505,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '0.96.0',
+            version: '0.97.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

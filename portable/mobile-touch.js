@@ -802,7 +802,7 @@ function arenaMobileInstallControlDragging(){
     // v0.72 · ⚔ held charges a finisher; 🛡 held guards (with a direction it dodges).
     const attackHeld=()=>typeof arenaProtaAttackPress==='function';
     for(const [id,action,letGo,click] of [
-        ['arenaMobileJump',()=>arenaMobileJumpTap()],
+        ['arenaMobileJump',()=>{if(typeof arenaJumpHoldPress==='function')arenaJumpHoldPress();arenaMobileJumpTap();},()=>{if(typeof arenaJumpHoldRelease==='function')arenaJumpHoldRelease();}],
         ['arenaMobileAttack',()=>attackHeld()?arenaProtaAttackPress(arenaMobileCurrentAim()):arenaMobileMelee(arenaMobileCurrentAim()),
             ()=>{if(attackHeld())arenaProtaAttackRelease(arenaMobileCurrentAim());},
             ()=>{if(!attackHeld())return arenaMobileMelee(arenaMobileCurrentAim());const aim=arenaMobileCurrentAim();arenaProtaAttackPress(aim);arenaProtaAttackRelease(aim);}],
@@ -939,7 +939,8 @@ function arenaMobileGamepadPoll(){
         keys.a=nx<-dead;keys.d=nx>dead;keys.s=ny>dead;keys.w=activeMode==='iso'&&ny<-dead;
     }else if(arenaMobileGamepad.moving){arenaMobileGamepad.moving=false;arenaMobileClearDirections();window.ArenaMobileJoystickAim='forward';}
     const charge=typeof arenaProtaAttackPress==='function';
-    if(pressed('jump'))arenaMobileJumpTap();
+    if(pressed('jump')){if(typeof arenaJumpHoldPress==='function')arenaJumpHoldPress();arenaMobileJumpTap();}
+    else if(held.jump&&!now.jump&&typeof arenaJumpHoldRelease==='function')arenaJumpHoldRelease();
     if(pressed('attack'))charge?arenaProtaAttackPress(arenaMobileCurrentAim()):arenaMobileMelee(arenaMobileCurrentAim());
     else if(held.attack&&!now.attack&&charge)arenaProtaAttackRelease(arenaMobileCurrentAim());
     if(pressed('guard'))triggerProtagonistDefense(true);else if(held.guard&&!now.guard)triggerProtagonistDefense(false);
