@@ -1,0 +1,101 @@
+name: Arena Live · App de Windows
+
+# Cada subida a main arma y prueba la app portable de Windows (queda como artefacto).
+# La Release pública solo se crea al lanzarlo a mano con "publicar" marcado.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: 'Publicar la app en Releases'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arena-live-windows-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  build:
+    name: Armar y probar la app portable
+    runs-on: windows-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            npm-shrinkwrap.json
+            desktop/package-lock.json
+      - id: version
+        shell: bash
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Instalar herramientas de empaquetado
+        working-directory: desktop
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Armar la app portable
+        run: node tools/build-desktop.mjs
+      - name: Abrir la app y comprobar que arranca
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'arena-smoke'
+          $env:ARENA_DESKTOP_SMOKE = $out
+          $app = Start-Process -FilePath 'desktop\release\win-unpacked\Arena Live.exe' -PassThru
+          $file = Join-Path $out 'smoke.json'
+          for ($i = 0; $i -lt 90 -and -not (Test-Path $file); $i++) { Start-Sleep -Seconds 1 }
+          if (-not (Test-Path $file)) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue; throw 'La app no terminó de arrancar en 90 s.' }
+          Start-Sleep -Seconds 2
+          $smoke = Get-Content $file -Raw | ConvertFrom-Json
+          Get-Content $file
+          if ($smoke.status.version -ne '${{ steps.version.outputs.version }}') { throw "Versión inesperada: $($smoke.status.version)" }
+          if ($smoke.status.game -ne 'object') { throw 'El juego no se cargó en la ventana.' }
+          if (-not $smoke.status.bridge) { throw 'Falta la conexión con TikTok en la cabina.' }
+          if ($smoke.pageErrors.Count -gt 0) { throw "Errores en la página: $($smoke.pageErrors -join ' | ')" }
+          Copy-Item (Join-Path $out '*') 'desktop\release\'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arena-live-windows
+          path: |
+            desktop/release/Arena-Live-v*-Windows-portable.exe
+            desktop/release/arena-live-windows.png
+            desktop/release/smoke.json
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publicar en Releases
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.publicar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: arena-live-windows
+          path: release
+      - name: Crear o actualizar la Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          sed "s/{{VERSION}}/${VERSION}/g" desktop/release-notes.md > notes.md
+          EXE="release/Arena-Live-v${VERSION}-Windows-portable.exe"
+          test -f "$EXE"
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            gh release upload "v${VERSION}" "$EXE" --clobber
+            gh release edit "v${VERSION}" --notes-file notes.md
+          else
+            gh release create "v${VERSION}" "$EXE" --target "${GITHUB_SHA}" \
+              --title "Arena Live v${VERSION} para Windows" --notes-file notes.md --latest
+          fi

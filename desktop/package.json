@@ -1,0 +1,42 @@
+{
+  "name": "arena-live-desktop-build",
+  "private": true,
+  "description": "Empaqueta Arena Live como app portable de Windows. Se usa desde tools/build-desktop.mjs.",
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.poldkent.arenalive",
+    "productName": "Arena Live",
+    "copyright": "PoldKent",
+    "electronVersion": "45.7.0",
+    "directories": {
+      "app": "app",
+      "output": "release"
+    },
+    "files": [
+      "main.cjs",
+      "icon.png",
+      "package.json",
+      "game/**/*"
+    ],
+    "asar": true,
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "icon.ico",
+      "signAndEditExecutable": true
+    },
+    "portable": {
+      "artifactName": "Arena-Live-Windows-portable.exe"
+    }
+  }
+}
