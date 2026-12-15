@@ -117,3 +117,13 @@ test('the game shows the friends room entry and room links open the phone game',
     assert.match(runtime,/id="arenaRoomPassword"/);
     assert.match(runtime,/id="arenaRoomDice"/);
 });
+
+test('v1.01.1 room styles reach only their own spans, not the pixel icons inside the text',()=>{
+    // The pixel icons wrap each emoji in spans (.aic-run, .aic, .aic-t). A rule on every span of the
+    // room code showed the hidden emoji next to its icon (🌐 twice), and a grid on every player span
+    // put the 👑 on its own line.
+    assert.ok(!/\.arena-room-code span\{/.test(runtime),'the link style must not reach the icon spans');
+    assert.ok(!/\.arena-room-players span\{/.test(runtime),'the name grid must not reach the icon spans');
+    assert.ok(runtime.includes('#arenaRoomLinkText{'));
+    assert.ok(runtime.includes('.arena-room-players li>span{display:grid'));
+});

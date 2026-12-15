@@ -1,3 +1,10 @@
+## v1.01.1 — La sala con amigos muestra bien el globo y la corona (2026-12-15)
+
+Arreglo visual de la sala de «Jugar con amigos». Solo cambia cómo se ve; la sala y la pelea funcionan igual que en la v1.01.
+
+- **Abierta:** el globo 🌐 de «Abierta» salía dos veces, uno arriba del otro. Ahora sale una sola vez, al lado de la palabra. Lo mismo con el candado de «Con contraseña».
+- **Corona:** la 👑 de quien creó la sala quedaba en una línea aparte, encima del nombre. Ahora va en la misma línea, antes del nombre.
+
 ## v1.01.0 — Portada nueva con pantalla completa (2026-12-15)
 
 Pablo pidió «un botón de pantalla completa en la portada en la esquina superior, mejora toda la portada».
