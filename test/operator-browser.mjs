@@ -384,11 +384,13 @@ await check('Health, damage, shield absorption, zero knockback, movement and pas
   a.likeBoostTimer=0;b.hp=300;b.shieldHP=10;b.shieldTimer=100;b.immunityTimer=0;b.damageTaken=0;b.knockbackTimer=0;b.vx=0;b.vy=0;b.vz=0;b.edgeRecoveryPending=false;
   // The AI may be mid-dodge, mid-dash or guarding; those moves let a hit pass through, so clear them.
   b.dodgeTimer=0;b.dashTimer=0;b.guarding=false;
+  // v0.97: bots can hang from the platform ledges (protected while hanging) and every hit leaves a short hit pause.
+  for(const f of [a,b]){f.ledgeSafe=0;f.ledgeClimb=0;f.ledgeHang=0;f.ledgeAt=null;f.hitlag=0;f.hitlagAim=null;f.fallDrop=0;f.downTimer=0;}
   applyDamage(b,20,a,false,'normal');return {hp:b.hp,shield:b.shieldHP,vx:b.vx,vy:b.vy,knockback:b.knockbackTimer,movement:getFighterMoveSpeedMultiplier(a)};
  });
  assert.deepEqual(hit,{hp:270,shield:0,vx:0,vy:0,knockback:0,movement:2});
  const tickEnergy=()=>page.evaluate(()=>{
-  autoAttackEnabled=false;gamePace=1;slowMoFactor=1;fighters.forEach((f,i)=>{f.x=300+i*40;f.y=400;f.z=0;f.vx=0;f.vy=0;f.knockbackTimer=0;f.hp=f.maxHp;f.castingSkill=null;f.energyRegenerationTimer=0;});
+  autoAttackEnabled=false;gamePace=1;slowMoFactor=1;fighters.forEach((f,i)=>{f.x=300+i*40;f.y=400;f.z=0;f.vx=0;f.vy=0;f.knockbackTimer=0;f.hp=f.maxHp;f.castingSkill=null;f.energyRegenerationTimer=0;f.hitlag=0;f.hitlagAim=null;});
   const f=fighters[0];f.energy=20;isGamePaused=false;updatePhysicsAndAI();isGamePaused=true;return f.energy;
  });
  assert.equal(await tickEnergy(),20);await ruleRange('energyRegen',2);assert.ok(Math.abs(await tickEnergy()-20.13)<1e-8);
