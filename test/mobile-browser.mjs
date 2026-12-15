@@ -946,7 +946,47 @@ try{
         assert.equal(await fallback.locator('#arenaGameResult').isVisible(),false);
         assert.equal(await fallback.evaluate(()=>ArenaLive.getState().phase),'COMBAT');
     });
-    await denied.close();assert.deepEqual(errors,[]);
+    await denied.close();
+    // v0.98 friends room: a stand-in server answers like Supabase Realtime, so nothing leaves the test.
+    const friends=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,offline:true});
+    const roomPage=await friends.newPage();roomPage.on('pageerror',e=>errors.push(e.stack));
+    await roomPage.addInitScript(classicStartScript);
+    await roomPage.addInitScript(()=>{
+        window.__roomSent=[];
+        window.WebSocket=class{
+            constructor(url){this.url=url;this.readyState=0;setTimeout(()=>{this.readyState=1;this.onopen?.();},5);}
+            send(text){const msg=JSON.parse(text);window.__roomSent.push(msg);
+                const reply=data=>setTimeout(()=>this.onmessage?.({data:JSON.stringify(data)}),5);
+                if(msg.event==='phx_join'){this.key=msg.payload.config.presence.key;reply({topic:msg.topic,event:'phx_reply',ref:msg.ref,payload:{status:'ok'}});}
+                if(msg.event==='presence')reply({topic:msg.topic,event:'presence_state',payload:{[this.key]:{metas:[{...msg.payload.payload,phx_ref:'me'}]},amigo:{metas:[{name:'Ana',cls:'ninja',skin:1,look:0,at:1,phx_ref:'ana'}]}}});}
+            close(){this.readyState=3;this.onclose?.();}
+        };
+    });
+    await roomPage.goto(pathToFileURL(build.path).href+'?sala=tigrerojo27&clave=hola',{waitUntil:'load'});
+    await check('v0.98 a room link opens the friends room ready to enter, with its name and password',async()=>{
+        await roomPage.waitForSelector('#arenaGameRoom:not([hidden])');
+        assert.equal(await roomPage.inputValue('#arenaRoomCodeInput'),'TIGREROJO27');
+        assert.equal(await roomPage.inputValue('#arenaRoomPassword'),'hola');
+        assert.ok((await roomPage.inputValue('#arenaRoomName')).length>0);
+        await roomPage.fill('#arenaRoomName','Pablo');
+        await roomPage.locator('#arenaRoomGo').tap();
+        await roomPage.waitForSelector('#arenaRoomInside:not([hidden])');
+        await roomPage.waitForFunction(()=>document.querySelectorAll('#arenaRoomPlayers li').length===2);
+        assert.equal(await roomPage.locator('#arenaRoomCode').innerText(),'TIGREROJO27');
+        assert.match(await roomPage.locator('#arenaRoomLock').innerText(),/🔒/);
+        assert.match(await roomPage.locator('#arenaRoomPlayers').innerText(),/Pablo[\s\S]*Ana/);
+        const join=await roomPage.evaluate(()=>window.__roomSent.find(m=>m.event==='phx_join'));
+        assert.match(join.topic,/^realtime:arena-sala-TIGREROJO27-[0-9a-f]{16}$/);
+        assert.match(await roomPage.evaluate(()=>ArenaRoom.link('TIGREROJO27')),/\?sala=TIGREROJO27&clave=hola$/);
+        assert.equal(await roomPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+        await roomPage.locator('#arenaRoomLeave').tap();
+        assert.equal(await roomPage.locator('#arenaRoomJoin').isVisible(),true);
+        assert.match(await roomPage.inputValue('#arenaRoomCodeInput'),/^[A-Z]+[1-9][0-9]$/);
+        assert.equal(await roomPage.inputValue('#arenaRoomPassword'),'');
+        await roomPage.locator('#arenaRoomClose').tap();
+        assert.match(await roomPage.locator('#arenaGameFriends').innerText(),/amigos/i);
+    });
+    await friends.close();assert.deepEqual(errors,[]);
     if(output)await writeFile(join(output,'mobile-validation.json'),JSON.stringify({build,checks,samples,network,errors,environment:'Chromium software rendering; touch and phone viewport emulation, not a physical phone or GPU'},null,2));
     console.log(JSON.stringify({checks:checks.length,errors:errors.length,networkRequests:network.length,samples},null,2));
 }finally{await browser.close();await rm(temporary,{recursive:true,force:true});}

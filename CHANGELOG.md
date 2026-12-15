@@ -1,3 +1,15 @@
+## v0.99.0 — Jugar con amigos: una sala por enlace (2026-12-15)
+
+Pablo pidió empezar el multijugador: «quiero que entrando al enlace mis amigos puedan entrar al mismo lobby conmigo». Después pidió nombre de sala al azar, con contraseña o abierta, y «todo lo menos complicado posible». Eligió Supabase con un proyecto propio, «Arena Live» (plan gratis).
+
+- **Botón «👥 Jugar con amigos»** en el menú de Jugar ahora. Una sola pantalla: tu nombre, un nombre de sala al azar (por ejemplo TIGREROJO27, con un 🎲 para cambiarlo) y una contraseña opcional. Sin contraseña la sala queda abierta. El botón «▶ Entrar a la sala» sirve para crear y para entrar: si nadie está en esa sala todavía, la creas tú.
+- **El enlace lleva todo:** «Compartir enlace» o «Copiar enlace» da `…/arena-live/?sala=NOMBRE` (y `&clave=…` si tiene contraseña). Quien lo abre entra a Jugar ahora, también en la PC, con la sala y la contraseña ya puestas; solo toca «Entrar a la sala».
+- **Se ven en la sala:** hasta 8 jugadores, cada uno con su luchador y su aspecto. El primero en llegar lleva la 👑. Si alguien cambia de luchador, los demás lo ven al momento. Si se corta la conexión, vuelve a entrar sola.
+- **Contraseña:** con otra contraseña se llega a otra sala, así que quien no la sabe no ve a nadie. Es un candado sencillo para jugar entre amigos, no para guardar secretos.
+- **Todavía no pelean juntos:** la pelea compartida es la siguiente fase. Por ahora la sala es el punto de encuentro.
+- **Cómo funciona:** usa Supabase Realtime (presencia) por WebSocket, sin guardar nada en una base de datos. Las claves del código son las públicas del proyecto.
+- **Pruebas:** `test/friends-room.test.mjs` revisa los nombres de sala, la contraseña, la lista de la sala y la conexión con un servidor de mentira. La prueba del celular abre un enlace con sala y contraseña y entra. La prueba del sitio revisa que el enlace con `?sala=` abra Jugar ahora.
+
 ## v0.98.0 — Cada opción de Ajustes explica qué hace (2026-12-15)
 
 Pablo pidió que el menú de ajustes tenga descripciones que aparezcan al pasar el mouse o con un ícono pequeño con una «i», para saber qué hace cada ajuste. No cambia lo que hace ningún ajuste.

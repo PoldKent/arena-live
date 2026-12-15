@@ -40,14 +40,17 @@ footer{display:block;margin-top:22px;font-size:13px;line-height:1.5;color:#b3a99
   const params=new URLSearchParams(location.search);
   const forced=(params.get('mode')||params.get('version')||'').toLowerCase();
   const ua=navigator.userAgent||'';
-  const mobile=forced==='mobile'||(forced!=='desktop'&&(
+  const room=/^[A-Za-z0-9]{4,20}$/.test(params.get('sala')||'');
+  const mobile=room||forced==='mobile'||(forced!=='desktop'&&(
       navigator.userAgentData?.mobile===true||
       /Android|iPhone|iPod|Windows Phone|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)||
       (navigator.maxTouchPoints>1&&matchMedia('(pointer: coarse)').matches&&innerWidth<=820)
   ));
   const target=mobile?'./mobile.html':'./desktop/';
   document.getElementById('routing').textContent='Abriendo '+(mobile?'Jugar ahora':'la cabina para hacer stream')+'…';
-  location.replace(new URL(target,location.href).href);
+  const next=new URL(target,location.href);
+  if(room)next.search='?sala='+encodeURIComponent(params.get('sala').toUpperCase())+(params.get('clave')?'&clave='+encodeURIComponent(params.get('clave')):'');
+  location.replace(next.href);
 })();
 </script></body></html>`;
 }

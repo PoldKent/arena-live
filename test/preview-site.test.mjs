@@ -35,7 +35,7 @@ test('offline mobile payload and desktop client assets are packaged',async()=>{
 });
 test('device routing actually selects Android, desktop and explicit overrides',async()=>{
     const source=(await read('index.html')).match(/<script>([\s\S]*?)<\/script>/)[1];
-    for(const [agent,search,target]of [['Android Mobile','','mobile.html'],['Desktop Chrome','','desktop/'],['Android Mobile','?mode=desktop','desktop/'],['Desktop Chrome','?mode=mobile','mobile.html']]){
+    for(const [agent,search,target]of [['Android Mobile','','mobile.html'],['Desktop Chrome','','desktop/'],['Android Mobile','?mode=desktop','desktop/'],['Desktop Chrome','?mode=mobile','mobile.html'],['Desktop Chrome','?sala=ab3cd','mobile.html?sala=AB3CD'],['Desktop Chrome','?sala=TigreRojo27&clave=hola','mobile.html?sala=TIGREROJO27&clave=hola'],['Desktop Chrome','?sala=no','desktop/']]){
         let destination;
         runInNewContext(source,{URL,URLSearchParams,navigator:{userAgent:agent,maxTouchPoints:0},innerWidth:390,
             matchMedia:()=>({matches:false}),document:{getElementById:()=>({textContent:''})},
