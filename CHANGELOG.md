@@ -1,3 +1,14 @@
+## v1.00.0 — Pelea con amigos: todos en la misma partida (2026-12-15)
+
+Pablo pidió el siguiente paso del multijugador: «que peleen juntos en la misma partida y tratemos de llegar hasta a 16 peleadores minimo 9». También dijo «no quiero pagar», así que todo usa servicios gratis.
+
+- **Empezar pelea:** en la sala, quien lleva la 👑 (el anfitrión) elige 9, 12 o 16 luchadores y toca «▶ Empezar pelea». La pelea se abre sola en el celular o la PC de cada amigo conectado. Los lugares libres los ocupan bots.
+- **Cada uno con su luchador:** cada amigo pelea con la clase, el traje y el aspecto que eligió en la sala, con sus propios botones, mando o teclado. Las mismas ayudas de Jugar valen para todos los humanos por igual, y la computadora nunca maneja a un amigo conectado.
+- **Cómo funciona:** el juego del anfitrión corre la pelea de verdad. Cada amigo le manda sus botones y dibuja lo que el anfitrión le devuelve unas 20 veces por segundo, solo con lo que cambió. Los amigos se conectan directo al anfitrión (WebRTC con servidores STUN públicos y gratis). Si la conexión directa no se puede armar en unos segundos, ese amigo sigue por la sala de Supabase, un poco más lento. No hay servidores de pago.
+- **En la sala:** junto a cada jugador se ve si está «✔ Conectado», «⏳ Conectando…», «↪ Conectado por la sala» o «✖ Sin conexión». La sala ahora admite 16 personas.
+- **Al terminar:** el anfitrión puede tocar «Revancha» y la siguiente pelea vuelve a incluir a todos los conectados. Los amigos ven su resultado y el aviso «El anfitrión empieza la próxima pelea.». Si un amigo se va, su luchador sigue peleando manejado por la computadora. Si el anfitrión se va, cada amigo vuelve a la sala.
+- **Pruebas:** `test/friends-fight.test.mjs` revisa la copia de la pelea (solo lo que cambió, referencias entre luchadores, objetos grandes que no viajan), que solo viajen botones simples al anfitrión y que solo se usen servidores STUN gratis. `test/friends-room.test.mjs` revisa el tope de 16 y los mensajes por la sala.
+
 ## v0.99.0 — Jugar con amigos: una sala por enlace (2026-12-15)
 
 Pablo pidió empezar el multijugador: «quiero que entrando al enlace mis amigos puedan entrar al mismo lobby conmigo». Después pidió nombre de sala al azar, con contraseña o abierta, y «todo lo menos complicado posible». Eligió Supabase con un proyecto propio, «Arena Live» (plan gratis).

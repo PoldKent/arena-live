@@ -37,12 +37,12 @@ test('a password leads to its own room, an open room keeps the plain name',()=>{
     assert.ok(!a.includes('hola'));
 });
 
-test('members list keeps the first arrival as host and caps at 8',()=>{
+test('members list keeps the first arrival as host and caps at 16',()=>{
     const r=room();
     const state={};
-    for(let i=0;i<10;i++)state['k'+i]={metas:[{phx_ref:'r'+i,name:'P'+i,cls:'kame',at:100+i}]};
+    for(let i=0;i<18;i++)state['k'+i]={metas:[{phx_ref:'r'+i,name:'P'+i,cls:'kame',at:100+i}]};
     const list=r.arenaRoomMembers(state);
-    assert.equal(list.length,8);
+    assert.equal(list.length,16);
     assert.equal(list[0].name,'P0');assert.equal(list[0].host,true);assert.equal(list[1].host,false);
     const next=r.arenaRoomApplyDiff(state,{leaves:{k0:{metas:[{phx_ref:'r0'}]}},joins:{k3:{metas:[{phx_ref:'r3b',name:'Nuevo',at:103}]}}});
     assert.equal(next.k0,undefined);
@@ -83,6 +83,22 @@ test('client joins the room, tracks itself, follows others and reconnects',()=>{
     FakeSocket.all[0].open();
     assert.equal(locked.locked,true);
     assert.equal(FakeSocket.all[0].sent[0].topic,'realtime:'+r.arenaRoomTopic('AB3CD','clave'));
+});
+
+test('room messages go out and come back only once joined',()=>{
+    FakeSocket.all=[];
+    const r=room(),got=[];
+    const client=r.arenaRoomClient({code:'AB3CD',me:{name:'Pablo'},Socket:FakeSocket,timers:timers(),onBroadcast:(event,payload)=>got.push([event,payload])});
+    const socket=FakeSocket.all[0];socket.open();
+    assert.equal(client.broadcast('net',{t:'hello'}),false);
+    const join=socket.sent[0];
+    assert.equal(join.payload.config.broadcast.self,false);
+    socket.push({topic:'realtime:arena-sala-AB3CD',event:'phx_reply',ref:join.ref,payload:{status:'ok'}});
+    client.broadcast('net',{to:'x',t:'hello'});
+    const out=socket.sent.at(-1);
+    assert.equal(out.event,'broadcast');assert.equal(out.payload.event,'net');assert.equal(out.payload.payload.t,'hello');
+    socket.push({topic:'realtime:arena-sala-AB3CD',event:'broadcast',payload:{type:'broadcast',event:'net',payload:{t:'offer'}}});
+    assert.deepEqual(JSON.parse(JSON.stringify(got)),[['net',{t:'offer'}]]);
 });
 
 test('a refused join is reported',()=>{

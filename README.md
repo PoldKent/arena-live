@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <b>v0.99.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
+  <b>v1.00.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
 </p>
 
 ---
 
-# Arena Live · v0.99.0
+# Arena Live · v1.00.0
 
 **Arena Live es un juego de combate en pixel con dos formas de jugar: en la PC haces stream y el público de tu TikTok LIVE entra a pelear con comandos de chat, taps y regalos; en el celular juegas ahora, como cualquier juego.** Las dos usan el mismo motor y la misma física.
 
@@ -23,6 +23,7 @@
 | **Abrir en la web** | [Abrir la cabina](https://poldkent.github.io/arena-live/desktop/) | [Jugar ahora](https://poldkent.github.io/arena-live/mobile.html) |
 | **Qué es** | Cabina del streamer con dos capturas para OBS: **16:9** y **9:16** | Juego directo: inicio, luchadores, trajes, opciones, pausa y revancha |
 | **TikTok LIVE** | Sí, con el servidor local (`npm.cmd start`) | No. El **Modo espectador**, en Opciones, simula un LIVE para practicar: ves el chat y lanzas los comandos con botones |
+| **Con amigos** | No | Sí: **👥 Jugar con amigos** abre una sala por enlace (hasta 16 personas) y todos pelean en la misma partida, con bots en los lugares libres |
 | **Sin conexión** | Vista previa en la web | Un solo archivo HTML que funciona offline |
 
 > La web es una vista previa: no se conecta a TikTok. Para transmitir en vivo, instala el juego en tu PC como se explica abajo.
@@ -118,7 +119,7 @@ Si Git avisa de cambios locales, consérvalos y resuelve el conflicto; **no** us
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v0.99.0-movil.html`**, un solo archivo de menos de 850.000 bytes. Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
+Genera **`dist/Arena-Live-v1.00.0-movil.html`**, un solo archivo de menos de 850.000 bytes. Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
 
 ## Probar y mantener
 
