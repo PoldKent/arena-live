@@ -32,4 +32,8 @@ test('Windows app has a multi-size icon and publishes only on request',()=>{
   assert.equal(pkg.build.win.icon,'icon.ico');
   assert.equal(pkg.build.win.target[0].target,'portable');
   assert.match(workflow,/if: github\.event_name == 'workflow_dispatch' && inputs\.publicar/);
+  const draft=workflow.slice(workflow.indexOf('\n  draft:'),workflow.indexOf('\n  release:'));
+  assert.match(draft,/if: github\.event_name == 'push'/);
+  assert.match(draft,/gh release create "\$TAG" "\$EXE" --draft /,'each new version waits as a draft');
+  assert.doesNotMatch(draft,/--draft=false|--latest/,'a push never publishes the app');
 });
