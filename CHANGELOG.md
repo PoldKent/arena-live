@@ -1,3 +1,7 @@
+## v1.06.0 — Pelear juntos sigue aunque el anfitrión minimice (2026-12-16)
+
+Antes, si el anfitrión minimizaba el juego o abría otra app, el navegador frenaba su pantalla y con ella la pelea: todos veían el juego congelado. Ahora el juego del anfitrión sigue la pelea por detrás (sin dibujarla) y, mientras no está, la compu maneja su luchador, igual que con un amigo que se va. Al volver, recupera el control. Si el celular del anfitrión frena todo de verdad, los amigos ven «Esperando al anfitrión…» y los luchadores se quedan quietos en vez de deslizarse. Sin servicios de pago.
+
 ## v1.05.2 — Aspecto y Traje siguen al luchador elegido en Nueva partida (2026-12-15)
 
 Si tu luchador quedó guardado (por ejemplo Shinobi), al abrir Nueva partida las filas Aspecto y Traje mostraban las del Guerrero y en la pelea salías con un aspecto que no elegiste. Ahora muestran las del luchador elegido desde que se abre.

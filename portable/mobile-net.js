@@ -277,7 +277,7 @@ function arenaNetHostEnd(){
     for(const peer of arenaNetPeers.values())arenaNetSend(peer,{t:'x'});
     arenaNetFlushRelay();
     for(const f of fighters)f.netCtl=null;
-    arenaNetMatch=null;
+    arenaNetMatch=null;arenaNetBgStop();
 }
 // The globals a friend's game needs to draw the same fight.
 const ARENA_NET_GLOBALS=Object.freeze({
@@ -304,7 +304,9 @@ function arenaNetSendSnapshot(peer,frame){
     if(g.length)msg.g=g;
     if(peer.events.length){msg.e=peer.events.splice(0);}
     peer.events.particles=0;
-    if(rows.length||msg.o||msg.g||msg.e||msg.nf)arenaNetSend(peer,msg);
+    // v1.06: an empty snapshot at least once a second, so a friend can tell a quiet moment from a stopped host.
+    const now=performance.now();
+    if(rows.length||msg.o||msg.g||msg.e||msg.nf||!(now-peer.sentAt<1000)){peer.sentAt=now;arenaNetSend(peer,msg);}
 }
 function arenaNetHostTick(){
     if(arenaNetMatch?.role!=='host')return;
@@ -413,6 +415,7 @@ function arenaNetGuestBegin(msg){
 }
 function arenaNetGuestSnapshot(msg){
     const M=arenaNetMatch,touched=arenaNetApplyRows(M.state,msg,arenaNetGuestCreate);
+    M.lastSnap=performance.now();if(M.waiting){M.waiting=false;arenaNetGuestWaiting(false);}
     if(msg.o)fighters=M.state.order.map(id=>M.state.byId.get(id));
     for(const f of touched)arenaNetGuestDress(f);
     let phase=false;
@@ -450,8 +453,10 @@ function arenaNetGuestVictory(msg){
 }
 // The friend's game between snapshots: things keep moving and fading, the camera follows.
 function arenaNetGuestStep(){
-    const dt=gamePace*slowMoFactor;
-    if(gameState==='COMBAT'&&!koSequenceActive)for(const f of fighters){
+    const dt=gamePace*slowMoFactor,M=arenaNetMatch,quiet=M.lastSnap?performance.now()-M.lastSnap:0;
+    // v1.06: if the host's game stops sending, fighters stay put instead of sliding away, and a note says why.
+    if(gameState==='COMBAT'&&quiet>ARENA_NET_BG.waitMs&&!M.waiting){M.waiting=true;arenaNetGuestWaiting(true);}
+    if(gameState==='COMBAT'&&!koSequenceActive&&quiet<ARENA_NET_BG.guessMs)for(const f of fighters){
         if(f.eliminated||f.hitlag>0||f.ledgeHang)continue;
         if(Number.isFinite(f.vx))f.x+=f.vx*dt*.85;if(Number.isFinite(f.vy)&&!f.onGround)f.y+=f.vy*dt*.85;
     }
@@ -467,7 +472,7 @@ function arenaNetGuestStep(){
 }
 function arenaNetGuestEnd(reason){
     const M=arenaNetMatch;if(M?.role!=='guest')return;
-    clearTimeout(M.inputTimer);autoChatEnabled=M.chat;arenaNetMatch=null;
+    clearTimeout(M.inputTimer);autoChatEnabled=M.chat;arenaNetMatch=null;arenaNetGuestWaiting(false);
     if(reason!=='left'){const peer=arenaNetPeers.get(arenaNetHostKey);if(peer)arenaNetSend(peer,{t:'bye'});}
     fighters=[];particles=[];floatingTexts=[];activeEffects=[];arenaFx.length=0;arenaDuelSparks.length=0;
     gameState='LOBBY';koSequenceActive=false;slowMoFactor=1;
@@ -478,7 +483,57 @@ function arenaNetGuestEnd(reason){
 function arenaNetGuestLeave(){
     const peer=arenaNetPeers.get(arenaNetHostKey);if(peer){arenaNetSend(peer,{t:'bye'});arenaNetFlushRelay();}
     const M=arenaNetMatch;if(M){clearTimeout(M.inputTimer);autoChatEnabled=M.chat;}
-    arenaNetMatch=null;fighters=[];gameState='LOBBY';updatePhaseUI();
+    arenaNetMatch=null;arenaNetGuestWaiting(false);fighters=[];gameState='LOBBY';updatePhaseUI();
+}
+
+// ---------- Host in the background ----------
+// <arena-net-background>
+// v1.06: when the host minimizes the game or opens another app, the browser stops the drawing loop, and the
+// shared fight used to stop with it for everyone. A small clock that runs apart from the page keeps the host's
+// fight going (without drawing) until the game is on screen again. Nothing leaves the players' devices.
+const ARENA_NET_BG=Object.freeze({tickMs:50,maxSteps:60,waitMs:3000,guessMs:500});
+let arenaNetBg=null;
+function arenaNetBgClock(onTick){
+    let url='';
+    try{
+        url=URL.createObjectURL(new Blob(['let t=null;onmessage=e=>{clearInterval(t);t=e.data>0?setInterval(()=>postMessage(0),e.data):null;};'],{type:'text/javascript'}));
+        const worker=new Worker(url);
+        worker.onmessage=onTick;worker.postMessage(ARENA_NET_BG.tickMs);
+        return ()=>{worker.terminate();URL.revokeObjectURL(url);};
+    }catch(_){
+        if(url)URL.revokeObjectURL(url);
+        const timer=setInterval(onTick,ARENA_NET_BG.tickMs);return ()=>clearInterval(timer);
+    }
+}
+function arenaNetBgStep(){
+    const B=arenaNetBg;if(!B)return;
+    if(arenaNetMatch?.role!=='host'||!document.hidden){arenaNetBgStop();return;}
+    const now=performance.now();B.acc+=Math.max(0,Math.min(now-B.last,1000));B.last=now;
+    if(isGamePaused){B.acc=0;return;}
+    let steps=0;
+    while(B.acc>=SIMULATION_STEP_MS&&steps<ARENA_NET_BG.maxSteps){updatePhysicsAndAI();B.acc-=SIMULATION_STEP_MS;steps++;}
+    if(steps>=ARENA_NET_BG.maxSteps)B.acc=0;
+    B.steps+=steps;
+}
+function arenaNetBgStart(){
+    if(arenaNetBg||arenaNetMatch?.role!=='host'||!document.hidden)return;
+    // While the host is away, the computer fights for the host, as it does for a friend who leaves.
+    const handed=!!streamerManualControl;if(handed)toggleStreamerManualControl();
+    arenaNetBg={last:performance.now(),acc:0,steps:0,stop:null,handed};
+    arenaNetBg.stop=arenaNetBgClock(arenaNetBgStep);
+}
+function arenaNetBgStop(){
+    const B=arenaNetBg;arenaNetBg=null;if(!B)return;
+    B.stop?.();if(B.handed&&!streamerManualControl)toggleStreamerManualControl();
+}
+function arenaNetOnVisibility(){if(document.hidden)arenaNetBgStart();else arenaNetBgStop();}
+// </arena-net-background>
+// A friend sees this only when the host's device stops the game completely (some phones do in the background).
+function arenaNetGuestWaiting(show){
+    let note=document.getElementById('arenaNetWaitHost');
+    if(!show){if(note)note.hidden=true;return;}
+    if(!note){note=document.createElement('div');note.id='arenaNetWaitHost';note.setAttribute('role','status');document.body.appendChild(note);}
+    note.textContent=arenaMobileText('⏳ Esperando al anfitrión… La pelea sigue cuando vuelva.');note.hidden=false;
 }
 
 // ---------- Wiring ----------
@@ -550,9 +605,10 @@ function arenaNetInstall(){
     if(document.readyState==='complete')hookMenus();else window.addEventListener('load',hookMenus,{once:true});
     const render=arenaRoomRender;
     arenaRoomRender=function(){const out=render.apply(this,arguments);arenaNetRender();return out;};
+    document.addEventListener('visibilitychange',arenaNetOnVisibility);
     window.addEventListener('pagehide',()=>{if(arenaNetMatch?.role==='host')arenaNetHostEnd();else if(arenaNetMatch?.role==='guest')arenaNetGuestLeave();});
     window.ArenaNet=Object.freeze({state:()=>({role:arenaNetMatch?.role||'',host:arenaNetIAmHost(),size:arenaNetSize,
-        peers:[...arenaNetPeers.values()].map(p=>({key:p.key,state:p.state})),you:arenaNetMatch?.you||null}),start:arenaNetHostStart,setSize:arenaNetSetSize});
+        peers:[...arenaNetPeers.values()].map(p=>({key:p.key,state:p.state})),you:arenaNetMatch?.you||null,background:!!arenaNetBg,backgroundSteps:arenaNetBg?.steps||0}),start:arenaNetHostStart,setSize:arenaNetSetSize});
 }
 function arenaNetSetSize(size){
     size=Number(size);if(!ARENA_NET.sizes.includes(size))return arenaNetSize;
@@ -608,7 +664,8 @@ function arenaNetStyles(){
     const style=document.createElement('style');style.id='arena-net-style';
     style.textContent='#arenaNetPanel{display:grid;gap:8px;margin:6px 0}#arenaNetPanel .arena-net-size{display:grid;gap:6px}#arenaNetPanel .arena-net-size>span{font:600 13px/1.2 Inter,system-ui,sans-serif;color:#d8cfb8}#arenaNetPanel .arena-net-rules{display:grid;gap:6px}'
         +'#arenaNetPanel [data-net-size][aria-pressed="true"]{background:#e8b04a;color:#0d0b12}#arenaNetStart:disabled{opacity:.5;cursor:not-allowed}'
-        +'.arena-net-link{display:block;font:11px/1.2 Inter,system-ui,sans-serif;color:#9fd8c8}';
+        +'.arena-net-link{display:block;font:11px/1.2 Inter,system-ui,sans-serif;color:#9fd8c8}'
+        +'#arenaNetWaitHost{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:2147483000;max-width:86vw;padding:8px 14px;border-radius:10px;background:rgba(13,11,18,.88);color:#f3e6c4;font:600 14px/1.3 Inter,system-ui,sans-serif;text-align:center;pointer-events:none}#arenaNetWaitHost[hidden]{display:none}';
     document.head.appendChild(style);
 }
 if(typeof document!=='undefined'&&typeof updatePhysicsAndAI==='function'){arenaNetStyles();arenaNetInstall();}

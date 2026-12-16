@@ -71,3 +71,34 @@ test('the host drives friends with their own controls and the phone game ships t
     assert.match(net,/updatePhysicsAndAI=function/);
     assert.doesNotMatch(net,/turn:|credential/i);
 });
+
+test('a minimized host keeps the shared fight going and hands its fighter to the computer',()=>{
+    const block=net.match(/\/\/ <arena-net-background>([\s\S]*?)\/\/ <\/arena-net-background>/)[1];
+    let clock=0,ticks=[];
+    const ctx={Math,Blob:class{},URL:{createObjectURL:()=>'blob:x',revokeObjectURL:()=>{}},
+        Worker:class{constructor(){throw Error('no workers here');}},
+        setInterval:(fn,ms)=>{ticks.push({fn,ms});return ticks.length;},clearInterval:id=>{ticks[id-1]=null;},
+        performance:{now:()=>clock},document:{hidden:false},SIMULATION_STEP_MS:1000/60,isGamePaused:false,
+        steps:0,updatePhysicsAndAI(){ctx.steps++;},streamerManualControl:true,toggleStreamerManualControl(){ctx.streamerManualControl=!ctx.streamerManualControl;},
+        arenaNetMatch:{role:'host'}};
+    runInNewContext(block+';this.api={arenaNetOnVisibility,arenaNetBgStop,get bg(){return arenaNetBg;}};',ctx);
+    const n=ctx.api,tick=ms=>{clock+=ms;for(const t of ticks)t?.fn();};
+    n.arenaNetOnVisibility();
+    assert.equal(n.bg,null,'nothing runs while the game is on screen');
+    ctx.document.hidden=true;n.arenaNetOnVisibility();
+    assert.ok(n.bg,'the background clock starts when the host hides the game');
+    assert.equal(ctx.streamerManualControl,false,'the computer fights for the host');
+    for(let i=0;i<20;i++)tick(50);
+    assert.ok(ctx.steps>=58&&ctx.steps<=60,'one second away is about 60 fight steps: '+ctx.steps);
+    const before=ctx.steps;tick(5000);
+    assert.ok(ctx.steps-before<=60,'a long gap never runs more than a second of fight at once');
+    ctx.isGamePaused=true;const paused=ctx.steps;tick(500);assert.equal(ctx.steps,paused,'a paused fight stays paused');ctx.isGamePaused=false;
+    ctx.document.hidden=false;n.arenaNetOnVisibility();
+    assert.equal(n.bg,null);assert.equal(ctx.streamerManualControl,true,'back on screen the host fights again');
+    assert.ok(ticks.every(t=>t===null),'the clock is stopped');
+    ctx.arenaNetMatch=null;ctx.document.hidden=true;n.arenaNetOnVisibility();
+    assert.equal(n.bg,null,'outside a shared fight nothing changes');
+    assert.match(net,/document\.addEventListener\('visibilitychange',arenaNetOnVisibility\)/);
+    assert.match(net,/arenaNetGuestWaiting\(true\)/);
+    assert.match(runtime,/"⏳ Esperando al anfitrión… La pelea sigue cuando vuelva\."/);
+});
