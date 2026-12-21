@@ -759,7 +759,7 @@ function arenaGameDrawTitle(){
     const sy=!wide&&menu&&menu.top>0?Math.max(h*.45,Math.min(h*.66,menu.top-box.top-10*zoom)):h*(wide?.84:.62);
     ctx.save();ctx.translate(sx,sy);ctx.scale(zoom,zoom);ctx.translate(-480,-groundY);
     ArenaRender.paintPixelStage?.(ctx,250,groundY,460,'LOBBY');
-    arenaGameTitleFrame=(arenaGameTitleFrame+1)%6;
+    arenaGameTitleFrame=(arenaGameTitleFrame+1)%12;
     const cast=[{archetype:'ninja',skin:1,x:388,r:23,facing:1},{archetype:'esmeralda',skin:3,x:572,r:23,facing:-1},{archetype:arenaPortableProfile.classKey,skin:arenaPortableProfile.skin,look:arenaPortableProfile.look,x:480,r:29,facing:1}];
     for(const f of cast)ArenaRender.drawPixelFighter?.(ctx,{x:f.x,y:groundY,r:f.r,archetype:f.archetype,state:'idle',frame:arenaGameTitleFrame,facing:f.facing,skin:f.skin,look:f.look||0});
     ctx.restore();

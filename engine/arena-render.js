@@ -439,8 +439,10 @@
     const PxArt=(function(){
 
 const W=112,H=128,CX=46,FEET=123;
-const FRAMES=Object.freeze({idle:6,run:8,attack:8,hurt:3,guard:2,dash:2,dizzy:4,hit2:8,hit3:8,hitUp:8,hitDown:8,jump:2,fall:2,launched:2,down:1,getup:2,
- hitUpF:8,hitDownF:8,airF:8,airN:8,airUp:8,airDown:8,airUpF:8,airDownF:8,airBack:8,hang:2,climb:3});
+// v1.07 · More drawings per move (Nidhogg-style smoothness): 12 for standing, running and
+// every hit, a 6-step jump with its own landing and turn, and 3 steps per hit reaction.
+const FRAMES=Object.freeze({idle:12,run:12,attack:12,hurt:9,guard:4,dash:4,dizzy:8,hit2:12,hit3:12,hitUp:12,hitDown:12,jump:6,fall:4,land:3,turn:3,launched:6,down:3,getup:5,
+ hitUpF:12,hitDownF:12,airF:12,airN:12,airUp:12,airDown:12,airUpF:12,airDownF:12,airBack:12,hang:4,climb:6});
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const bay=(x,y)=>BAYER[(y&3)*4+(x&3)];
 const INK=[16,12,28];
@@ -648,7 +650,7 @@ const LOOKS={
 // v0.91 · Diagonal ground hits and the air moves (forward, neutral kick, up,
 // down, both diagonals and the back kick) have their own drawings too.
 const AIR_STATES=['airF','airN','airUp','airDown','airUpF','airDownF','airBack'];
-const MOVE_STATES=['hit2','hit3','hitUp','hitDown','hitUpF','hitDownF',...AIR_STATES],FIT_STATES=['hurt','jump','fall','launched','down','getup',...AIR_STATES];
+const MOVE_STATES=['hit2','hit3','hitUp','hitDown','hitUpF','hitDownF',...AIR_STATES],FIT_STATES=['hurt','jump','fall','land','launched','down','getup',...AIR_STATES];
 const AIR_TUCK={tF:1.3,kF:2,tB:.5,kB:1.8,bob:-.3};
 function diagMove(t,up){const o={...t};if(up){o.sF=(o.sF==null?2.9:o.sF)-.62;o.head=-.12;o.lean=(o.lean||0)+.12;}else{o.sF=Math.max(o.sF==null?.3:o.sF,.7)+.15;o.lean=.3;}if(o.both)o.sB=o.sF-.1;return o;}
 const MOVE_EXTRA={
@@ -682,31 +684,133 @@ const MOVES={
   hit3:{sF:2.5,eF:0,wpn:1.9,lean:-.12,tF:.6,kF:.2,tB:-.6,kB:.2},
   hitUp:{sF:3,eF:0,wpn:1.6,lean:-.1,head:-.25,sB:.6,eB:1.2},
   hitDown:{sF:.3,eF:0,wpn:1.6,tF:.6,kF:1.5,tB:-.2,kB:1.6,sB:1,eB:.6}}};
+// v1.07 · Fighting styles. Guerrero, Titán and Rayo fight with fists and kicks; Shinobi and Espíritu
+// fence (en garde, lunge, cut) and finish with a kick. Each move has a wind-up and a hit pose; the
+// drawing goes rest → wind-up → hit (with a little follow-through) → back to the guard.
+const GROUND_FIX=['attack','hit2','hit3','hitUp','hitDown','hitUpF','hitDownF','hurt','guard','land','turn','dash','dizzy'];
+function groundShift(q,legK,ds){const f=(t,k)=>legK*(1.95*Math.cos(t)+1.9*Math.cos(t-k)),low=(o)=>-4.02-ds+(o.bob||0)*.4+Math.max(f(o.tF||0,o.kF||0),f(o.tB||0,o.kB||0));return low(REST)-low(q);}
+const BRAWL={
+ attack:{wind:{bob:.16,lean:.04,tF:.45,kF:.6,tB:-.5,kB:.45,sF:.85,eF:2.15,sB:.35,eB:2.3,head:.08,wpn:-.15},
+  hit:{bob:.18,lean:.24,tF:.62,kF:.6,tB:-.56,kB:.35,sF:1.62,eF:.05,sB:.42,eB:2.3,head:.12,wpn:0,sm:'hand'}},
+ hit2:{wind:{bob:.16,lean:0,tF:.5,kF:.6,tB:-.5,kB:.45,sF:.9,eF:2,sB:.2,eB:2.3,head:.06,wpn:-.15},
+  hit:{bob:.22,lean:.5,tF:.75,kF:.7,tB:-.66,kB:.2,sF:.1,eF:2.45,sB:1.15,eB:.05,head:.18,wpn:-.3,sm:'handB'}},
+ hit3:{wind:{bob:.1,lean:-.14,tF:1.65,kF:2.35,tB:-.3,kB:.25,sF:.45,eF:1.9,sB:.9,eB:1.8,head:0,wpn:-.3},
+  hit:{bob:.06,lean:-.4,tF:2.05,kF:.06,tB:-.25,kB:.12,sF:.2,eF:1.6,sB:-.6,eB:1.3,head:-.06,wpn:-.4,sm:'foot'}},
+ hitUp:{wind:{bob:.38,lean:.12,tF:.78,kF:1.15,tB:-.56,kB:.85,sF:.3,eF:1.9,sB:.4,eB:2.3,head:.12,wpn:-.2},
+  hit:{bob:-.04,lean:-.12,tF:.42,kF:.2,tB:-.45,kB:.2,sF:2.6,eF:.5,sB:.42,eB:2.2,head:-.25,wpn:.2,sm:'hand'}},
+ hitDown:{wind:{bob:.42,lean:.16,tF:.9,kF:1.6,tB:-.42,kB:1.2,sF:.6,eF:1.9,sB:.3,eB:2.2,head:.15,wpn:-.3},
+  hit:{bob:.58,lean:.26,tF:1.28,kF:.05,tB:-.12,kB:1.65,sF:.3,eF:1.4,sB:-.4,eB:1.4,head:.2,wpn:-.4,sm:'foot'}},
+ hitUpF:{wind:{bob:.3,lean:.1,tF:.7,kF:1,tB:-.55,kB:.7,sF:.5,eF:1.9,sB:.4,eB:2.3,head:.1,wpn:-.2},
+  hit:{bob:.02,lean:0,tF:.5,kF:.25,tB:-.5,kB:.2,sF:2.15,eF:.35,sB:.4,eB:2.2,head:-.12,wpn:.1,sm:'hand'}},
+ hitDownF:{wind:{bob:.25,lean:.05,tF:1.3,kF:2,tB:-.4,kB:.5,sF:.6,eF:1.9,sB:.4,eB:2.1,head:.08,wpn:-.3},
+  hit:{bob:.3,lean:.12,tF:1.05,kF:.08,tB:-.42,kB:.45,sF:.35,eF:1.6,sB:-.35,eB:1.4,head:.15,wpn:-.4,sm:'foot'}},
+ airF:{wind:{bob:-.3,lean:.05,tF:1.4,kF:2.2,tB:.35,kB:1.8,sF:1,eF:1.6,sB:.4,eB:1.8,head:0,wpn:-.3},
+  hit:{bob:-.25,lean:-.22,tF:1.6,kF:.05,tB:.55,kB:1.95,sF:.9,eF:1.6,sB:-.5,eB:1.4,head:-.05,wpn:-.3,sm:'foot'}},
+ airUp:{wind:{bob:-.3,lean:.1,tF:1.3,kF:2.2,tB:.4,kB:1.8,sF:.6,eF:1.6,sB:.3,eB:1.6,head:0,wpn:-.3},
+  hit:{bob:-.3,lean:-.45,tF:2.4,kF:.2,tB:.3,kB:1.6,sF:.3,eF:1.5,sB:-.4,eB:1.3,head:-.2,wpn:-.3,sm:'foot'}},
+ airDown:{wind:{bob:-.35,lean:0,tF:1.4,kF:2.3,tB:.6,kB:2.1,sF:1.4,eF:1.2,sB:1,eB:1.4,head:0,wpn:-.3},
+  hit:{bob:-.1,lean:.1,tF:.15,kF:0,tB:.45,kB:1.5,sF:1.6,eF:.8,sB:1.2,eB:1.1,head:.15,wpn:-.3,sm:'foot'}}};
+const FENCE={
+ attack:{wind:{bob:.22,lean:-.12,tF:.38,kF:.5,tB:-.38,kB:.55,sF:1.05,eF:1.45,sB:-.9,eB:1.6,head:.02,wpn:-.1},
+  hit:{bob:.55,lean:.16,tF:1.2,kF:1.15,tB:-1,kB:.05,sF:1.58,eF:.02,sB:-1.3,eB:1.3,head:.08,wpn:0,sm:'tip'}},
+ hit2:{wind:{bob:.16,lean:-.16,tF:.45,kF:.55,tB:-.45,kB:.45,sF:2.75,eF:.4,sB:-.7,eB:1.4,head:-.04,wpn:.3},
+  hit:{bob:.32,lean:.26,tF:.82,kF:.9,tB:-.62,kB:.28,sF:1,eF:.1,sB:-.9,eB:1.4,head:.12,wpn:.2,sm:'tip'}},
+ hit3:{wind:{bob:.1,lean:-.1,tF:1.65,kF:2.35,tB:-.3,kB:.25,sF:.2,eF:1.2,sB:.5,eB:1.8,head:0,wpn:-.6},
+  hit:{bob:.06,lean:-.34,tF:1.88,kF:.05,tB:-.28,kB:.12,sF:0,eF:1,sB:.3,eB:1.6,head:-.06,wpn:-.8,sm:'foot'}},
+ hitUp:{wind:{bob:.36,lean:.12,tF:.78,kF:1.12,tB:-.56,kB:.82,sF:.2,eF:.5,sB:-.6,eB:1.4,head:.12,wpn:.4},
+  hit:{bob:0,lean:-.1,tF:.45,kF:.25,tB:-.45,kB:.2,sF:2.9,eF:.1,sB:-.4,eB:1.3,head:-.25,wpn:.2,sm:'tip'}},
+ hitDown:{wind:{bob:.22,lean:-.12,tF:.38,kF:.5,tB:-.38,kB:.55,sF:1,eF:1.4,sB:-.9,eB:1.6,head:.02,wpn:-.1},
+  hit:{bob:.75,lean:.35,tF:1.3,kF:1.5,tB:-1.1,kB:.15,sF:1.15,eF:.05,sB:-1.2,eB:1.4,head:.2,wpn:0,sm:'tip'}},
+ hitUpF:{wind:{bob:.22,lean:-.1,tF:.4,kF:.5,tB:-.4,kB:.55,sF:.9,eF:1.3,sB:-.9,eB:1.6,head:0,wpn:0},
+  hit:{bob:.4,lean:.05,tF:1.1,kF:1,tB:-.9,kB:.1,sF:2.15,eF:.05,sB:-1.2,eB:1.3,head:-.12,wpn:0,sm:'tip'}},
+ hitDownF:{wind:{bob:.25,lean:.05,tF:1.3,kF:2,tB:-.4,kB:.5,sF:.4,eF:1.1,sB:.3,eB:1.8,head:.08,wpn:-.6},
+  hit:{bob:.3,lean:.12,tF:1.05,kF:.08,tB:-.42,kB:.45,sF:.1,eF:1,sB:.2,eB:1.6,head:.15,wpn:-.8,sm:'foot'}},
+ airF:{wind:{bob:-.3,lean:-.05,tF:1.3,kF:2.1,tB:.3,kB:1.7,sF:1,eF:1.4,sB:-.8,eB:1.5,head:0,wpn:-.1},
+  hit:{bob:-.25,lean:.1,tF:1.2,kF:1.8,tB:.2,kB:1.6,sF:1.58,eF:.02,sB:-1.2,eB:1.3,head:.05,wpn:0,sm:'tip'}},
+ airUp:{wind:{bob:-.3,lean:.1,tF:.8,kF:1.5,tB:.2,kB:1.6,sF:.3,eF:.5,sB:-.6,eB:1.4,head:.05,wpn:.4},
+  hit:{bob:-.3,lean:-.1,tF:.6,kF:1.3,tB:.1,kB:1.5,sF:3,eF:.1,sB:-.4,eB:1.3,head:-.25,wpn:.2,sm:'tip'}},
+ airDown:{wind:{bob:-.35,lean:-.05,tF:1.2,kF:2,tB:.4,kB:1.8,sF:2.4,eF:.6,sB:-.6,eB:1.4,head:-.05,wpn:.2},
+  hit:{bob:-.15,lean:.12,tF:.9,kF:1.6,tB:.2,kB:1.5,sF:.35,eF:.05,sB:-.6,eB:1.3,head:.2,wpn:0,sm:'tip'}}};
+// Class touches: Titán finishes with a two-fist hammer; Rayo strikes with open, sparking palms.
+const STYLE={blast:BRAWL,cast:BRAWL,slam:{...BRAWL,
+ hit3:{wind:{bob:.1,lean:-.22,tF:.45,kF:.5,tB:-.45,kB:.4,sF:2.8,eF:.3,sB:2.7,eB:.3,head:-.1,wpn:-.4},
+  hit:{bob:.4,lean:.45,tF:.85,kF:.95,tB:-.62,kB:.5,sF:.75,eF:.15,sB:.65,eB:.15,head:.2,wpn:-1.2,both:1,sm:'hand'}}},
+ slash:FENCE,swing:FENCE};
+const STYLE_PALM={cast:['attack','hitUp','hitUpF'],blast:[]};
+function stylePose(kind,state,p){
+ const mv=(STYLE[kind]||{})[state];if(!mv)return null;
+ const air=AIR_STATES.includes(state),start=air?{...REST,...AIR_TUCK}:REST,e=x=>x*x*(3-2*x),{wind,hit}=mv;
+ if(p<.32)return mixPose(start,wind,e(p/.32));
+ if(p<.62){const hp=(p-.32)/.3,a=Math.min(1,.85+hp*1.5),o=mixPose(wind,hit,a*(1+.06*Math.sin(hp*Math.PI)));
+  return{...o,sm:hit.sm,atk:1,both:hit.both||0,palm:(STYLE_PALM[kind]||[]).includes(state)?1:0};}
+ const r=(p-.62)/.38;return{...mixPose(hit,start,1-Math.pow(1-r,3)),sm:hit.sm};}
 function movePose(kind,state,p){
+ const sp=stylePose(kind,state,p);if(sp)return sp;
  let base=pose(kind,'swing',p);if(AIR_STATES.includes(state))base={...base,...AIR_TUCK};
  const M=MOVES[kind]||MOVES.blast,key=state==='hit3'&&!(MOVES[kind]||{}).hit3?'':state,tgt=MOVE_EXTRA[key]?MOVE_EXTRA[key](M):key&&M[key];
  if(!tgt||p<.32)return base;
- const hit=p<.62,k=hit?1:1-(p-.62)/.38,out={...base};
+ const hit=p<.62,r=hit?0:(p-.62)/.38,k=hit?1+.06*Math.sin((p-.32)/.3*Math.PI):1-r*r*(3-2*r),out={...base};
  for(const f in tgt){const v=tgt[f],b=base[f]||0;if(f==='sm')out.sm=v;else out[f]=f==='palm'||f==='both'?(hit?v:0):b+(v-b)*k;}
  return out;}
 // Angles in radians: 0 points down, positive turns toward the facing side.
+// v1.07 · Key poses blended with ease in and out, so the in-between drawings follow a curve.
+function keyLerp(K,p,n){const t=Math.min(1,p*n/Math.max(1,n-1))*(K.length-1),i=Math.min(K.length-2,Math.floor(t)),f=t-i,e=f*f*(3-2*f),a=K[i],z=K[i+1],o={};
+ for(const k in a)o[k]=a[k]+((k in z?z[k]:a[k])-a[k])*e;for(const k in z)if(!(k in a))o[k]=e<.5?0:z[k];return o;}
+function mixPose(a,z,t){const o={};for(const k in z){const v=k in a?a[k]:0;o[k]=typeof z[k]==='number'?v+(z[k]-v)*t:z[k];}return o;}
+const REST={bob:.14,lean:.12,tF:.5,kF:.55,tB:-.48,kB:.42,sF:.72,eF:1.95,sB:.32,eB:2.4,head:.06,wpn:-.15};
+const JUMP_KEYS=[{bob:-.05,lean:.05,tF:.35,kF:.15,tB:-.4,kB:.25,sF:2.1,eF:.5,sB:1.5,eB:.7,head:-.12,wpn:-.3},
+ {bob:-.3,lean:.12,tF:1.35,kF:2.2,tB:.55,kB:1.95,sF:1.05,eF:1.6,sB:.55,eB:1.9,head:-.05,wpn:-.2},
+ {bob:-.2,lean:.06,tF:1.05,kF:1.6,tB:.2,kB:1.5,sF:1.4,eF:1.1,sB:.2,eB:1.6,head:0,wpn:-.1},
+ {bob:-.05,lean:-.04,tF:.42,kF:.55,tB:-.22,kB:.75,sF:1.55,eF:.6,sB:-.95,eB:.7,head:-.08,wpn:-.3},
+ {bob:0,lean:0,tF:.25,kF:.2,tB:-.3,kB:.3,sF:1.3,eF:.4,sB:-.6,eB:.5,head:-.02,wpn:-.3}];
+const LAND_KEYS=[{bob:.5,lean:.28,tF:.85,kF:1.55,tB:-.6,kB:1.3,sF:.4,eF:.8,sB:-.5,eB:.7,head:.15,wpn:-.4},
+ {bob:.3,lean:.18,tF:.65,kF:1,tB:-.52,kB:.8,sF:.6,eF:1.5,sB:0,eB:1.8,head:.1,wpn:-.25},REST];
+const TURN_KEYS=[{bob:.2,lean:-.08,tF:.2,kF:.45,tB:-.2,kB:.45,sF:.35,eF:2.2,sB:.55,eB:2.2,head:-.04,wpn:-.4},
+ {bob:.17,lean:.03,tF:.38,kF:.5,tB:-.36,kB:.44,sF:.55,eF:2.05,sB:.42,eB:2.3,head:.02,wpn:-.25},REST];
+const HURT_PEAK=[{bob:.05,lean:-.25,tF:.45,kF:.5,tB:-.15,kB:.3,sF:-.45,eF:1.1,sB:-.7,eB:.9,head:-.35,wpn:0},
+ {bob:.1,lean:-.42,tF:.5,kF:.35,tB:-.05,kB:.45,sF:-.3,eF:1,sB:-.5,eB:.9,head:-.6,wpn:-.4},
+ {bob:.05,lean:.5,tF:.22,kF:.65,tB:-.3,kB:.6,sF:.15,eF:1.9,sB:.05,eB:2,head:.3,wpn:-.9}];
+const DOWN_POSE={bob:0,hx:.9,hy:2.55,lean:-1.5,tF:2.35,kF:1.9,tB:1.95,kB:1.2,sF:2.95,eF:.6,sB:3.15,eB:.35,head:-.1,wpn:-.3};
+const DOWN_KEYS=[{...DOWN_POSE,hy:2.2,lean:-1.35,tF:2.7,kF:1.2,tB:2.3,kB:.8,sF:2.6,eF:.9,sB:2.8,eB:.7,head:-.3},
+ {...DOWN_POSE,hy:2.62,lean:-1.55,tF:2.2,kF:2,tB:1.85,kB:1.3,head:0},DOWN_POSE];
+const GETUP_KEYS=[{...DOWN_POSE,lean:-1.3,sF:2.2,eF:.5,head:.05},
+ {bob:0,hx:.25,hy:1.6,lean:-.35,tF:1.8,kF:1.85,tB:1.5,kB:.9,sF:-.5,eF:.45,sB:-.7,eB:.5,head:.1,wpn:-.4},
+ {bob:.4,hx:0,hy:1.1,lean:.25,tF:1.3,kF:1.9,tB:-.2,kB:2.4,sF:.4,eF:1.2,sB:-.4,eB:.4,head:.05,wpn:.2},
+ {bob:.3,hx:0,hy:.3,lean:.2,tF:.8,kF:1.2,tB:-.4,kB:1.1,sF:.6,eF:1.7,sB:.1,eB:2,head:.06,wpn:0},{...REST,hx:0,hy:0}];
+const CLIMB_KEYS=[{bob:.1,lean:.3,tF:1.5,kF:2.1,tB:.2,kB:.6,sF:2.15,eF:1.5,sB:2,eB:1.6,head:-.05,wpn:-2.2},
+ {bob:.5,lean:.3,tF:1.4,kF:2.1,tB:-.3,kB:2.2,sF:.8,eF:1.1,sB:.3,eB:1,head:.05,wpn:-2.3},
+ {bob:.25,lean:.2,tF:.6,kF:.9,tB:-.4,kB:.7,sF:.72,eF:1.95,sB:.32,eB:2.4,head:.06,wpn:-.15},REST];
+const GUARD_POSE={bob:.22,lean:-.06,tF:.5,kF:.8,tB:-.45,kB:.65,sF:1.95,eF:1.95,sB:1.7,eB:2.1,head:.12,wpn:-.9};
+const DASH_KEYS=[{bob:.24,lean:.32,tF:.95,kF:.7,tB:-.3,kB:.35,sF:-.45,eF:.9,sB:-.6,eB:.9,head:.1,wpn:-.5},
+ {bob:.18,lean:.5,tF:.8,kF:.35,tB:-.55,kB:.45,sF:-.85,eF:.4,sB:-1.05,eB:.5,head:.16,wpn:-.65},
+ {bob:.16,lean:.52,tF:.7,kF:.45,tB:-.5,kB:.55,sF:-.95,eF:.5,sB:-1.1,eB:.45,head:.16,wpn:-.65},
+ {bob:.2,lean:.3,tF:.6,kF:.6,tB:-.45,kB:.5,sF:-.2,eF:1.2,sB:-.3,eB:1.3,head:.1,wpn:-.4}];
 function pose(kind,state,p){
+ const n=FRAMES[state]||1,fr=Math.round(p*n),A=p*Math.PI*2,S=Math.sin(A),C=Math.cos(A);
+ // Standing guard that breathes: knees and arms follow the chest a moment later.
+ if(state==='idle'){const S2=Math.sin(A-.7),S3=Math.sin(A-.35);return{bob:.14+S*.045,lean:.12+S*.015,tF:.5-S*.02,kF:.55+S*.04,tB:-.48,kB:.42+S*.035,sF:.72+S2*.06,eF:1.95-S2*.05,sB:.32-S2*.05,eB:2.4+S2*.04,head:.06+S3*.035,wpn:-.15+S2*.04};}
+ // Running: the planted knee gives under the weight and the forward arm bends.
+ if(state==='run')return{bob:-Math.abs(C)*.25+.1,lean:.2+Math.abs(S)*.04,tF:S*.75+.1,kF:S<0?1.5*-S+.2:.25+S*.15,tB:-S*.75+.1,kB:S>0?1.5*S+.2:.25-S*.15,sF:-S*.85+.2,eF:1.35+Math.max(0,-S)*.45,sB:S*.85+.2,eB:1.35+Math.max(0,S)*.45,head:-.05+Math.abs(C)*.04,wpn:.9-S*.5};
+ // Each hit reaction: the snap (a bit past the pose), the pose, then halfway back to the guard.
+ if(state==='hurt'){const R=HURT_PEAK[Math.min(2,Math.floor(fr/3))],k=fr%3;return{...(k===0?mixPose(REST,R,1.25):k===1?R:mixPose(REST,R,.55)),hurt:1};}
+ if(state==='jump')return keyLerp(JUMP_KEYS,p,n);
+ if(state==='land')return keyLerp(LAND_KEYS,p,n);
+ if(state==='turn')return keyLerp(TURN_KEYS,p,n);
+ // A long fall: arms paddle and the legs reach for the floor.
+ if(state==='fall')return{bob:-.05+S*.02,lean:-.04+S*.03,tF:.42-C*.08,kF:.55+C*.1,tB:-.22+C*.08,kB:.75-C*.1,sF:1.55+S*.18,eF:.6+C*.12,sB:-.95-S*.18,eB:.7-C*.1,head:-.08+S*.03,wpn:-.3};
+ // Launched: the body tips back, limbs flail; frames 0-2 going up, 3-5 coming down.
+ if(state==='launched'){const r=fr<3?-.85:-1.25,w=Math.sin((fr%3)/3*Math.PI*2);return{bob:0,hx:1.2,hy:-.6,lean:r+w*.06,tF:r+1.25+w*.12,kF:.6-w*.2,tB:r+.7-w*.12,kB:1+w*.2,sF:2.1+w*.25,eF:.35+w*.15,sB:1.7-w*.25,eB:.6-w*.15,head:-.35+w*.08,hurt:1,wpn:-.5};}
+ if(state==='down')return{...keyLerp(DOWN_KEYS,p,n),hurt:1};
+ if(state==='getup')return keyLerp(GETUP_KEYS,p,n);
+ if(state==='hang')return{bob:0,lean:-.08+S*.04,tF:.36+S*.06,kF:.42+C*.08,tB:-.1-S*.05,kB:.5-C*.06,sF:2.85,eF:.12,sB:2.98,eB:.08,head:-.18+S*.03,wpn:-2.6};
+ if(state==='climb')return keyLerp(CLIMB_KEYS,p,n);
+ // Guard: arms come up over two drawings, hold, and the last one takes the blow.
+ if(state==='guard'){if(fr<2)return mixPose(REST,GUARD_POSE,(fr+1)/3);if(fr===2)return GUARD_POSE;return{...GUARD_POSE,bob:.28,lean:-.2,head:.22,tF:.42,kF:.95,kB:.8};}
+ if(state==='dash')return keyLerp(DASH_KEYS,p,n);
+ if(state==='dizzy')return{bob:.08+Math.abs(S)*.03,lean:S*.16,tF:.25+C*.04,kF:.3,tB:-.25+C*.04,kB:.3,sF:.25+S*.35,eF:.45,sB:-.2-S*.35,eB:.45,head:-.22+Math.sin(A-.6)*.22,hurt:1,wpn:.2};
+ return poseV1(kind,state,p);}
+function poseV1(kind,state,p){
  if(state==='attack'||MOVE_STATES.includes(state))return movePose(kind,state,p);const S=Math.sin(p*Math.PI*2),C=Math.cos(p*Math.PI*2);
- if(state==='run')return{bob:-Math.abs(C)*.25+.1,lean:.2,tF:S*.75+.1,kF:S<0?1.5*-S+.2:.25,tB:-S*.75+.1,kB:S>0?1.5*S+.2:.25,sF:-S*.85+.2,eF:1.5,sB:S*.85+.2,eB:1.5,head:-.05,wpn:.9-S*.5};
- // v0.80 · Three hit reactions: reeling, head snapped back, doubled over the belly.
- if(state==='hurt')return[{bob:.05,lean:-.25,tF:.45,kF:.5,tB:-.15,kB:.3,sF:-.45,eF:1.1,sB:-.7,eB:.9,head:-.35,hurt:1,wpn:0},
-  {bob:.1,lean:-.42,tF:.5,kF:.35,tB:-.05,kB:.45,sF:-.3,eF:1,sB:-.5,eB:.9,head:-.6,hurt:1,wpn:-.4},
-  {bob:.05,lean:.5,tF:.22,kF:.65,tB:-.3,kB:.6,sF:.15,eF:1.9,sB:.05,eB:2,head:.3,hurt:1,wpn:-.9}][Math.min(2,Math.floor(p*3))];
- // v0.80 · In the air: knees tucked going up, legs reaching down coming down.
- if(state==='jump')return p<.5?{bob:-.3,lean:.12,tF:1.35,kF:2.2,tB:.55,kB:1.95,sF:1.05,eF:1.6,sB:.55,eB:1.9,head:-.05,wpn:-.2}
-  :{bob:-.2,lean:.06,tF:1.05,kF:1.6,tB:.2,kB:1.5,sF:1.4,eF:1.1,sB:.2,eB:1.6,head:0,wpn:-.1};
- if(state==='fall')return{bob:-.05+S*.02,lean:-.04,tF:.42,kF:.55,tB:-.22,kB:.75,sF:1.55+S*.08,eF:.6,sB:-.95-S*.08,eB:.7,head:-.08,wpn:-.3};
- // v0.80 · Launched: the whole body tips back and flies with loose limbs; rot turns legs and body together.
- if(state==='launched'){const r=p<.5?-.85:-1.25;return{bob:0,hx:1.2,hy:-.6,lean:r,tF:r+1.25,kF:.6,tB:r+.7,kB:1,sF:2.1,eF:.35,sB:1.7,eB:.6,head:-.35,hurt:1,wpn:-.5};}
- // v0.80 · Knocked down: lying on the back; getting up: sitting, then on one knee.
- if(state==='down')return{bob:0,hx:.9,hy:2.55,lean:-1.5,tF:2.35,kF:1.9,tB:1.95,kB:1.2,sF:2.95,eF:.6,sB:3.15,eB:.35,head:-.1,hurt:1,wpn:-.3};
- if(state==='getup')return p<.5?{bob:0,hx:.25,hy:1.6,lean:-.35,tF:1.8,kF:1.85,tB:1.5,kB:.9,sF:-.5,eF:.45,sB:-.7,eB:.5,head:.1,wpn:-.4}
-  :{bob:.4,hy:1.1,lean:.25,tF:1.3,kF:1.9,tB:-.2,kB:2.4,sF:.4,eF:1.2,sB:-.4,eB:.4,head:.05,wpn:.2};
  if(state==='swing'){const wind=p<.32?p/.32:0,hit=p>=.32&&p<.62?1:0,rec=p>=.62?(p-.62)/.38:0,e=x=>x*x*(3-2*x);
   const step={tF:.35+hit*.25-rec*.1,kF:.35,tB:-.35-hit*.15,kB:.35,bob:hit*.15};
   if(kind==='slash'){const sF=p<.32?.5+e(wind)*2.4:hit?2.9-(p-.32)/.3*2.3:.6+rec*.0;return{...step,lean:p<.32?-.15*e(wind):hit?.22:.22*(1-rec),sF,eF:p<.32?.5:hit?.2:.6,sB:p<.32?-.4:.25,eB:1.3,head:0,wpn:p<.32?-.4:hit?.1:-.2,atk:hit};}
@@ -715,25 +819,14 @@ function pose(kind,state,p){
   if(kind==='cast'){return{...step,lean:p<.32?-.15*e(wind):hit?.2:.2*(1-rec),sF:p<.32?.3-e(wind)*1.1:hit?1.6:1.6-rec*1.1,eF:p<.32?1.6:hit?.05:.7,sB:p<.32?.2:-.5,eB:1.2,head:0,wpn:0,atk:hit,palm:hit};}
   // blast: energy punch, both palms forward
   return{...step,lean:p<.32?-.2*e(wind):hit?.25:.25*(1-rec),sF:p<.32?-.5*e(wind)+.2:hit?1.62:1.62-rec*1.1,eF:p<.32?2:hit?0:.9,sB:p<.32?-.6:hit?1.45:1-rec*.6,eB:p<.32?2:hit?.2:1.4,head:.05,wpn:0,atk:hit,palm:hit,charge:p<.32?wind:0};}
- // v0.91 · Hanging from the ledge with both hands, then pulling up, kneeling and standing.
- if(state==='hang')return{bob:0,lean:-.08,tF:p<.5?.3:.42,kF:p<.5?.35:.5,tB:p<.5?-.15:-.05,kB:.5,sF:2.85,eF:.12,sB:2.98,eB:.08,head:-.18,wpn:-2.6};
- if(state==='climb')return[{bob:.1,lean:.3,tF:1.5,kF:2.1,tB:.2,kB:.6,sF:2.15,eF:1.5,sB:2,eB:1.6,head:-.05,wpn:-2.2},
-  {bob:.5,lean:.3,tF:1.4,kF:2.1,tB:-.3,kB:2.2,sF:.8,eF:1.1,sB:.3,eB:1,head:.05,wpn:-2.3},
-  {bob:.25,lean:.2,tF:.6,kF:.9,tB:-.4,kB:.7,sF:.72,eF:1.95,sB:.32,eB:2.4,head:.06,wpn:-.15}][Math.min(2,Math.floor(p*3))];
- // v0.72 · Guard: low stance, both forearms crossed in front of the face.
- if(state==='guard')return{bob:.22+S*.03,lean:-.06,tF:.5,kF:.8,tB:-.45,kB:.65,sF:1.95,eF:1.95,sB:1.7,eB:2.1,head:.12,wpn:-.9};
- // v0.72 · Dash: whole body leaning in, legs stretched, arms trailing behind.
- if(state==='dash')return{bob:.18,lean:.45,tF:.75+S*.08,kF:.4,tB:-.48,kB:.5,sF:-.75,eF:.45,sB:-.95,eB:.55,head:.15,wpn:-.6};
- // v0.72 · Dizzy: loose arms, head swaying after a broken guard.
- if(state==='dizzy')return{bob:.08,lean:S*.16,tF:.25,kF:.3,tB:-.25,kB:.3,sF:.25+S*.35,eF:.45,sB:-.2-S*.35,eB:.45,head:-.22+S*.22,hurt:1,wpn:.2};
- // v0.80 · Idle: a fighting guard, knees bent, front fist out at chin height and back fist by the face.
- return{bob:.14+S*.04,lean:.12,tF:.5,kF:.55,tB:-.48,kB:.42,sF:.72+S*.04,eF:1.95,sB:.32-S*.04,eB:2.4,head:.06,wpn:-.15};}
+ return{...REST};}
 // ---- Painter ------------------------------------------------------------
 function paint(b,c,kind,q,state,tm,streamer,P){
  const legK=c.legK||1,hk=c.headK||1,ds=(legK-1)*3.85,u=c.h/(7.5+ds+(hk-1)*1.05),lim=c.limb,fem=c.fem?1:0;
  const hip=[0,-4.02-ds+q.bob*.4];
  // v0.80 · hx/hy move the whole drawing, for poses lying on the floor or flying.
- const ox=q.hx||0,oy=q.hy||0,toPx=([x,y])=>[CX+(x+ox)*u,FEET+(y+oy)*u];
+ // v1.07 · Ground moves keep the lower foot on the floor, so no strike floats or sinks.
+ const ox=q.hx||0,oy=(q.hy||0)+(q.gnd?groundShift(q,legK,ds):0),toPx=([x,y])=>[CX+(x+ox)*u,FEET+(y+oy)*u];
  const U=(x,y)=>{y-=ds;const dx=x-hip[0],dy=y-hip[1],cs=Math.cos(q.lean),sn=Math.sin(q.lean);return toPx([hip[0]+dx*cs-dy*sn,hip[1]+dx*sn+dy*cs]);};
  const L=(x,y)=>toPx([x,y]);
  const cap=(a,z,r1,r2,mt)=>b.cap(a[0],a[1],z[0],z[1],r1*u,r2*u,mt);
@@ -798,7 +891,7 @@ function paint(b,c,kind,q,state,tm,streamer,P){
  if(c.sheath&&c.weapon==='katana'&&!q.atk&&state!=='attack'){cap(U(-.7,-4.6),U(.55,-7.5),.08,.08,'black');cap(U(.55,-7.5),U(.75,-7.95),.1,.1,'gold');}
  if(c.weapon==='axe'&&false){}
  // Back arm (with shield or second blade)
- const back=armDraw(-1,q.sB,q.eB,false);
+ const back=armDraw(-1,q.sB,q.eB,false);if(b.mk)b.mk.handB=back.hand;
  
  if(c.dual)weapon(back.hand,back.ang,'dagger');
  // Legs and pelvis
@@ -978,7 +1071,7 @@ for(const f of['put','ell','cap','poly','px','line'])DryBuf.prototype[f]=functio
 function limbMarks(c,cls,q,streamer,ramps){const d=new DryBuf();paint(d,c,cls,q,'attack',0,streamer,ramps);return d.mk;}
 function smear(b,c,cls,st,fr,n,streamer,ramps){
  if(st!=='attack'&&!MOVE_STATES.includes(st))return;const p=fr/n;if(p<.32||p>=.62)return;
- const q1=pose(c.attack,st,p),q0={...pose(c.attack,st,.31)},mark=q1.sm||(c.weapon||c.dual?'tip':'hand'),pts=[],N=7;
+ const q1=pose(c.attack,st,p),q0={...pose(c.attack,st,.31)};if(GROUND_FIX.includes(st)){q1.gnd=1;q0.gnd=1;}const mark=q1.sm||(c.weapon||c.dual?'tip':'hand'),pts=[],N=7;
  // Upward hits sweep up from the front, so their streak starts low.
  if(/Up/.test(st)){q0.sF=Math.min(q0.sF,st.endsWith('F')?.9:1.1);if(q0.both)q0.sB=q0.sF-.1;}
  for(let i=0;i<=N;i++){const t=i/N,q={...q1};for(const f in q0)if(typeof q0[f]==='number'&&f!=='palm'&&f!=='both'&&f!=='atk'&&f!=='charge')q[f]=q0[f]+((typeof q1[f]==='number'?q1[f]:0)-q0[f])*t;
@@ -996,10 +1089,12 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
  let b=draw(0,0);
  // v0.80 · Poses that fly or lie down are moved whole to fit inside the sprite box.
  if(FIT_STATES.includes(st)){const[x0,x1,y0,y1]=b.bb,tx=x0<2?2-x0:x1>W-3?W-3-x1:0,ty=y1>H-3?H-3-y1:y0<2?2-y0:0;if(tx||ty)b=draw(tx,ty);}
+ // v1.07 · A tall fighter or a long weapon that pokes out of the box on a drawing is pulled in a little.
+ if(!c.creature){let sq=0;const out=()=>{const[x0,x1,y0]=b.bb;return x0<2||x1>W-3||y0<2;};while(out()&&sq<12)b=draw(b.tx,b.ty,++sq);}
  return b.pixels(facing<0,ramps);
- function draw(tx,ty){const q=pose(c.attack,st,fr/n),b=new Buf(facing<0?.6:-.6);b.tx=tx;b.ty=ty;
+ function draw(tx,ty,sq=0){const q=pose(c.attack,st,fr/n),b=new Buf(facing<0?.6:-.6);b.tx=tx;b.ty=ty;if(sq){if(c.weapon)q.wpn=(q.wpn||0)-.2*sq;if(sq>2){const g=1-.08*(sq-2);for(const f of ['bob','lean','tF','kF','tB','kB','sF','eF','sB','eB','head'])if(typeof q[f]==='number')q[f]=REST[f]+(q[f]-REST[f])*g;}}if(GROUND_FIX.includes(st))q.gnd=1;
  if(!c.creature)smear(b,c,cls,st,fr,n,streamer,ramps);
- if(c.creature==='lizard')paintLizard(b,c,Object.assign(q,{p:fr/n}),({guard:'idle',dash:'run',dizzy:'hurt',hit2:'attack',hit3:'attack',hitUp:'attack',hitDown:'attack',hitUpF:'attack',hitDownF:'attack',airF:'attack',airN:'attack',airUp:'attack',airDown:'attack',airUpF:'attack',airDownF:'attack',airBack:'attack',hang:'hurt',climb:'run',jump:'run',fall:'run',launched:'hurt',down:'hurt',getup:'idle'})[st]||st,fr*.13,{streamer});
+ if(c.creature==='lizard')paintLizard(b,c,Object.assign(q,{p:fr/n}),({guard:'idle',dash:'run',dizzy:'hurt',hit2:'attack',hit3:'attack',hitUp:'attack',hitDown:'attack',hitUpF:'attack',hitDownF:'attack',airF:'attack',airN:'attack',airUp:'attack',airDown:'attack',airUpF:'attack',airDownF:'attack',airBack:'attack',hang:'hurt',climb:'run',jump:'run',fall:'run',land:'idle',turn:'idle',launched:'hurt',down:'hurt',getup:'idle'})[st]||st,fr*.13,{streamer});
  else{if(c.id==='roca'){q.sF=Math.max(-.2,Math.min(q.sF,1.45));q.sB=Math.max(-.3,Math.min(q.sB,1.4));}const pst=MOVE_STATES.includes(st)?'attack':st;if(c.id==='ulf'&&st==='attack'){q.wpn=Math.min(q.wpn,-1.5);}if(c.id==='seki'&&pst==='attack'){q.sF=Math.min(q.sF,2.5);}paint(b,c,cls,q,pst,fr*.13,streamer,ramps);}
  return b;}}
 
@@ -1024,7 +1119,8 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
         const type=pixelFighterKind(archetype),st=PX_FRAMES[state]?state:'idle',count=PX_FRAMES[st],fr=((Math.floor(frame)%count)+count)%count,f=facing<0?-1:1;
         const sk=pxSkinIndex(skin),lk=pxLookIndex(look);
         const key=`${type}|${st}|${fr}|${f}|${streamer?1:0}|${sk}|${lk}`;
-        let sprite=pixelFighterCache.get(key);if(sprite)return sprite;
+        // v1.07 · A sprite in use moves to the back of the line, so the cache drops the ones nobody draws any more.
+        let sprite=pixelFighterCache.get(key);if(sprite){pixelFighterCache.delete(key);pixelFighterCache.set(key,sprite);return sprite;}
         if(typeof document==='undefined'||!document.createElement)return null;
         sprite=document.createElement('canvas');sprite.width=PX_W;sprite.height=PX_H;
         const g=sprite.getContext('2d');if(!g)return null;
@@ -1049,9 +1145,9 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
     // running, with the streamer crown (test/pixel-fighters.test.mjs re-measures
     // it). Labels sit above this line so a name never covers a head, and they do
     // not jump when a weapon swings up during an attack.
-const PX_TOP_ROW=Object.freeze({"kame":[41,46,56,40],"ninja":[45,45,27,36],"titan":[27,35,28,28],"trueno":[51,39,38,86],"esmeralda":[34,27,39,20]});
+const PX_TOP_ROW=Object.freeze({"kame":[41,46,56,39],"ninja":[45,44,26,35],"titan":[27,35,28,25],"trueno":[51,38,37,86],"esmeralda":[34,27,38,19]});
     // Same line for each outfit (looks 1-4) of each fighter.
-    const PX_LOOK_TOP_ROW=Object.freeze({"kame":[[41,41,41,41],[46,46,46,46],[56,56,56,56],[40,40,40,40]],"ninja":[[45,45,45,45],[45,45,45,45],[27,27,27,27],[36,36,36,36]],"titan":[[27,27,26,27],[35,35,35,35],[28,28,28,28],[28,28,28,28]],"trueno":[[51,51,51,51],[39,39,39,39],[38,38,38,38],[86,86,86,86]],"esmeralda":[[34,34,34,34],[27,27,27,27],[39,39,39,39],[20,20,20,20]]});
+    const PX_LOOK_TOP_ROW=Object.freeze({"kame":[[41,41,41,41],[46,46,46,46],[56,56,56,56],[39,39,39,39]],"ninja":[[45,45,45,45],[44,44,44,44],[26,26,26,26],[35,35,35,35]],"titan":[[27,27,25,27],[35,35,35,35],[28,28,28,28],[25,25,25,25]],"trueno":[[51,51,51,51],[38,38,38,38],[37,37,37,37],[86,86,86,86]],"esmeralda":[[34,34,34,34],[27,27,27,27],[38,38,38,38],[19,19,19,19]]});
     function pixelFighterHeadroom(archetype,r=17.5,skin=0,look=0){const lk=pxLookIndex(look),k=pixelFighterKind(archetype),sk=pxSkinIndex(skin);return (PX_FEET-(lk?PX_LOOK_TOP_ROW[k][sk][lk-1]:PX_TOP_ROW[k][sk]))*pixelFighterScale(r);}
     const PIXEL_FIGHTER=Object.freeze({width:PX_W,height:PX_H,centerX:PX_CX,feetY:PX_FEET,artHeight:PX_ART_HEIGHT,frames:PX_FRAMES,topRow:PX_TOP_ROW,lookTopRow:PX_LOOK_TOP_ROW,lookCount:PX_LOOK_COUNT});
     // --- v0.57 · Pixel scenery: backdrops, floating stone stage, ledges, round floor ---

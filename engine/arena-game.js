@@ -5085,7 +5085,7 @@
                 const t=e.maxTimer-e.timer;
                 if(e.style==='smash'){
                     const F=ARENA_KO_FLY;
-                    if(t<F.hold){body(e,e.x+(Math.ceil(t)%2?2:-2),e.y,'hurt',2,0);rays(e.x,e.y-e.r*1.5,10+t*3,'#ffd166');continue;}
+                    if(t<F.hold){body(e,e.x+(Math.ceil(t)%2?2:-2),e.y,'hurt',7,0);rays(e.x,e.y-e.r*1.5,10+t*3,'#ffd166');continue;}
                     const u=Math.min(t-F.hold,F.fly),x=e.x+e.vx*u,y=e.y+e.vy*u,fade=t<F.hold+F.fly?1:Math.max(0,e.timer/F.burst);
                     // Trail: short bars along the path, fading toward the start.
                     const len=Math.hypot(x-e.x,y-e.y),steps=Math.min(fighters.length>16?10:28,Math.ceil(len/20));
@@ -5093,7 +5093,7 @@
                         ctx.globalAlpha=Math.ceil(k*k*fade*4)/4;if(!ctx.globalAlpha)continue;ctx.fillStyle=i%2?'#ffd166':'#ff6b3d';
                         ctx.save();ctx.translate(Math.round(px),Math.round(py));ctx.rotate(Math.atan2(e.vy,e.vx));ctx.fillRect(-12,-w/2,24,w);ctx.restore();}
                     ctx.globalAlpha=1;
-                    if(t<F.hold+F.fly&&ArenaRender.intersects(bounds,x,y-e.r*1.5,160))body(e,x,y,'launched',0,e.dir*u*.32);
+                    if(t<F.hold+F.fly&&ArenaRender.intersects(bounds,x,y-e.r*1.5,160))body(e,x,y,'launched',Math.floor(t/5)%3,e.dir*u*.32);
                     if(t>=F.hold+F.fly*.8){
                         // Burst where the body leaves the view: stepped bands pointing back into the stage.
                         const p=Math.min(1,(t-F.hold-F.fly*.8)/(F.burst*.35)),q=Math.max(0,e.timer/F.burst),grow=Math.min(p,q*1.6);
@@ -5105,16 +5105,16 @@
                     }
                 }else{
                     const D=ARENA_KO_DOWN;
-                    if(t<D.hold){body(e,e.x+(Math.ceil(t)%2?2:-2),e.y,'hurt',2,0);rays(e.x,e.y-e.r*1.5,10+t*3,'#ff8a3d');continue;}
+                    if(t<D.hold){body(e,e.x+(Math.ceil(t)%2?2:-2),e.y,'hurt',7,0);rays(e.x,e.y-e.r*1.5,10+t*3,'#ff8a3d');continue;}
                     const p=arenaKoDownPath(e,t-D.hold);
                     if(!ArenaRender.intersects(bounds,p.x,p.y-e.r*1.5,160))continue;
                     // Dust where it lands and where it bounces.
                     if(p.land>=0&&p.land<14){const a=1-p.land/14;ctx.globalAlpha=Math.ceil(a*4)/4;ctx.fillStyle='#c9b79a';
                         for(let i=0;i<6;i++){const dx=(i-2.5)*9*(1+p.land*.08),dy=-((i*7)%5)-p.land*.6;ctx.fillRect(Math.round(p.x+dx)-2,Math.round(e.floor+dy)-2,5,5);}ctx.globalAlpha=1;}
-                    if(p.air)body(e,p.x,p.y,'launched',1,-e.dir*.25);
+                    if(p.air)body(e,p.x,p.y,'launched',3+Math.floor(t/5)%3,-e.dir*.25);
                     else{
                         const blink=e.timer<24&&Math.floor(e.timer/3)%2===0;if(blink)continue;
-                        body(e,p.x,p.y,'down',0,0);
+                        body(e,p.x,p.y,'down',p.rest>8?2:p.rest>4?1:0,0);
                         // Three stars circling over the head.
                         const hx=p.x+e.dir*e.r*.85,hy=p.y-e.r*1.9,spin=p.rest*.12;
                         for(let i=0;i<3;i++){const a=spin+i*2.1,sx=Math.round(hx+Math.cos(a)*e.r),sy=Math.round(hy+Math.sin(a)*e.r*.3);
@@ -6325,38 +6325,70 @@
         }
 
         // v0.54 pixel-art fighters: pick the cached animation frame for the moment.
+        // v1.07 · What each fighter did on its last drawing, so landings, turns, guards and dashes
+        // can play their first drawings. Kept apart from the fighter so nothing new is sent to friends.
+        const arenaPixelAnimMemory = new WeakMap();
         function getArenaFighterPixelPose(f, animationTime) {
-            if (f.dizzyTimer > 0) return {state:'dizzy', frame:Math.floor(animationTime / 150) % 4};
-            // v0.80 · Lying on the floor after a launch, then getting up.
-            if (f.downTimer > 0) return f.downTimer > ARENA_DUEL.getup ? {state:'down', frame:0} : {state:'getup', frame:f.downTimer > ARENA_DUEL.getup / 2 ? 0 : 1};
+            const t = animationTime, pose = arenaFighterPixelPoseNow(f, t);
+            // Big crowds (over 16) only use every other drawing, so they keep as many cached sprites as before.
+            if (fighters.length > 16 && (pose.state === 'idle' || pose.state === 'run' || pose.state === 'attack' || /^(hit|air)/.test(pose.state))) pose.frame -= pose.frame % 2;
+            return pose;
+        }
+        function arenaFighterPixelPoseNow(f, t) {
+            let m = arenaPixelAnimMemory.get(f);
+            if (!m) { m = {air:false, facing:f.facing, landAt:-1e9, turnAt:-1e9, guard:false, guardAt:-1e9, dash:false, dashAt:-1e9}; arenaPixelAnimMemory.set(f, m); }
+            const rich = fighters.length <= 16, iso = activeMode === 'iso', combat = gameState === 'COMBAT';
+            const airborne = rich && combat && (iso ? (f.z || 0) > 6 : !f.onGround && !(f.fallDrop > 0));
+            if (m.air && !airborne && combat) m.landAt = t;
+            m.air = airborne;
+            if (f.facing !== m.facing) { if (!airborne && t - m.turnAt > 260) m.turnAt = t; m.facing = f.facing; }
+            const guarding = !!f.guarding, dashing = f.dodgeTimer > 0 || f.dashTimer > 0;
+            if (guarding && !m.guard) m.guardAt = t; m.guard = guarding;
+            if (dashing && !m.dash) m.dashAt = t; m.dash = dashing;
+            if (f.dizzyTimer > 0) return {state:'dizzy', frame:Math.floor(t / 110) % 8};
+            // v0.80 · Lying on the floor after a launch (it bounces once), then getting up in five steps.
+            if (f.downTimer > 0) {
+                if (f.downTimer > ARENA_DUEL.getup) { const lying = ARENA_DUEL.down - f.downTimer; return {state:'down', frame:lying < 4 ? 0 : lying < 8 ? 1 : 2}; }
+                return {state:'getup', frame:Math.max(0, Math.min(4, Math.floor((1 - f.downTimer / ARENA_DUEL.getup) * 5)))};
+            }
             // v0.91 · Hanging from the ledge and climbing back up.
-            if (f.ledgeHang) return {state:'hang', frame:Math.floor(animationTime / 400) % 2};
-            if (f.ledgeClimb > 0) return {state:'climb', frame:Math.min(2, Math.floor((1 - f.ledgeClimb / ARENA_LEDGE.climb) * 3))};
-            // The new poses are kept for small fights (up to 16), so big crowds draw as many sprites as before.
-            const rich = fighters.length <= 16, airborne = rich && gameState === 'COMBAT' && (activeMode === 'iso' ? (f.z || 0) > 6 : !f.onGround && !(f.fallDrop > 0));
-            if (airborne && f.knockbackTimer > 0 && f.hurtTimer > 0) return {state:'launched', frame:(activeMode === 'iso' ? (f.vz || 0) > 0 : (f.vy || 0) < 0) ? 0 : 1};
-            if (f.hurtTimer > 0) return {state:'hurt', frame:rich ? f.hurtPose || 0 : 0};
-            if (f.dodgeTimer > 0 || f.dashTimer > 0) return {state:'dash', frame:Math.floor(animationTime / 90) % 2};
-            if (f.guarding) return {state:'guard', frame:f.guardFlash > 0 ? 1 : 0};
-            if (f.chargeFrames >= ARENA_MOVES.chargeMin) return {state:'attack', frame:1 + Math.floor(animationTime / 120) % 2};
+            if (f.ledgeHang) return {state:'hang', frame:Math.floor(t / 220) % 4};
+            if (f.ledgeClimb > 0) return {state:'climb', frame:Math.max(0, Math.min(5, Math.floor((1 - f.ledgeClimb / ARENA_LEDGE.climb) * 6)))};
+            const up = iso ? (f.vz || 0) : -(f.vy || 0);
+            if (airborne && f.knockbackTimer > 0 && f.hurtTimer > 0) return {state:'launched', frame:(up > 0 ? 0 : 3) + Math.floor(t / 80) % 3};
+            // Each reaction plays its snap, its pose and the way back.
+            if (f.hurtTimer > 0) return {state:'hurt', frame:rich ? (f.hurtPose || 0) * 3 + (f.hurtTimer > 9 ? 0 : f.hurtTimer > 4 ? 1 : 2) : 1};
+            if (dashing) { const left = f.dashTimer > 0 ? f.dashTimer : f.dodgeTimer, since = t - m.dashAt; return {state:'dash', frame:since < 60 ? 0 : left <= 3 ? 3 : 1 + Math.floor(since / 70) % 2}; }
+            if (guarding) { const since = t - m.guardAt; return {state:'guard', frame:f.guardFlash > 0 ? 3 : since < 50 ? 0 : since < 100 ? 1 : 2}; }
+            if (f.chargeFrames >= ARENA_MOVES.chargeMin) return {state:'attack', frame:2 + Math.floor(t / 120) % 2};
             if (f.castingSkill) {
                 const charge = 1 - f.castingSkill.timer / Math.max(1, f.castingSkill.maxTimer);
-                return {state:'attack', frame:Math.max(0, Math.min(2, Math.floor(charge * 3)))};
+                return {state:'attack', frame:1 + Math.max(0, Math.min(2, Math.floor(charge * 3)))};
             }
-            // v0.80 · During the duel wind-up the drawing pulls back (frames 1-2) before the hit.
+            // v0.80 · During the duel wind-up the drawing pulls back (frames 2-3) before the hit.
             if (f.attackAnimTimer > 0 && f.attackWindupUntil > (typeof arenaSimulationTick!=='undefined'?arenaSimulationTick:0))
-                return {state:f.attackMove || 'attack', frame:f.attackWindupUntil - (typeof arenaSimulationTick!=='undefined'?arenaSimulationTick:0) > 1 ? 1 : 2};
+                return {state:f.attackMove || 'attack', frame:f.attackWindupUntil - (typeof arenaSimulationTick!=='undefined'?arenaSimulationTick:0) > 1 ? 2 : 3};
+            // The hit and its follow-through: drawings 4-11 over the same time as before.
             if (f.attackAnimTimer > 0)
-                return {state:f.attackMove || 'attack', frame:Math.max(3, Math.min(7, 3 + Math.floor((1 - Math.min(8, f.attackAnimTimer) / 8) * 5)))};
-            // v0.80 · In the air: tucked going up, legs down coming down.
-            if (airborne) return {state:(activeMode === 'iso' ? (f.vz || 0) > 0 : (f.vy || 0) < 0) ? 'jump' : 'fall', frame:Math.floor(animationTime / 140) % 2};
+                return {state:f.attackMove || 'attack', frame:Math.max(4, Math.min(11, 4 + Math.floor((1 - Math.min(8, f.attackAnimTimer) / 8) * 8)))};
+            // v1.07 · In the air the drawing follows the jump: push-off, tuck, top, reaching for the floor.
+            if (airborne) {
+                const J = iso ? (typeof ISOMETRIC_ARENA !== 'undefined' ? ISOMETRIC_ARENA.jumpSpeed : 6.2) : (typeof ARENA_SMASH_PHYS !== 'undefined' ? ARENA_SMASH_PHYS.jumpV : 9.4), r = up / J;
+                if (r < -1.1) return {state:'fall', frame:Math.floor(t / 120) % 4};
+                return {state:'jump', frame:r > .75 ? 0 : r > .45 ? 1 : r > .15 ? 2 : r > -.15 ? 3 : r > -.6 ? 4 : 5};
+            }
             const presenting = gameState === 'LOBBY' || gameState === 'VICTORY';
-            const moving = !presenting && (Math.abs(f.vx || 0) > 0.5 || (activeMode === 'iso' && Math.abs(f.vy || 0) > 0.5));
+            const moving = !presenting && (Math.abs(f.vx || 0) > 0.5 || (iso && Math.abs(f.vy || 0) > 0.5));
+            // v1.07 · Knees give on landing, and the body pivots when it turns around.
+            const landed = t - m.landAt;
+            if (rich && landed >= 0 && landed < (moving ? 100 : 150)) return {state:'land', frame:Math.min(2, Math.floor(landed / 50))};
+            const turned = t - m.turnAt;
+            if (rich && !presenting && turned >= 0 && turned < 135) return {state:'turn', frame:Math.min(2, Math.floor(turned / 45))};
             if (moving) {
                 const tau = Math.PI * 2, cycle = (((f.walkCycle || 0) % tau) + tau) % tau;
-                return {state:'run', frame:Math.floor(cycle / tau * 8) % 8};
+                return {state:'run', frame:Math.floor(cycle / tau * 12) % 12};
             }
-            return {state:'idle', frame:Math.floor(animationTime / 170 + (f.walkCycle || 0) * 3) % 6};
+            return {state:'idle', frame:Math.floor(t / 85 + (f.walkCycle || 0) * 3) % 12};
         }
 
         function drawFighterOnCtx(targetCtx, f, animationTime = Date.now()) {
@@ -8520,7 +8552,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.06';
+        const ARENA_RELEASE_VERSION = '1.07';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10769,7 +10801,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.06.1',
+            version: '1.07.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

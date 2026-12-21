@@ -46,7 +46,7 @@ test('each class has four named fighters and skins wrap', () => {
 });
 
 test('frames wrap, unknown classes fall back and the art keeps the old fighter height', () => {
-    assert.deepEqual(R.buildPixelFighter('titan', 'idle', 6, 1), R.buildPixelFighter('titan', 'idle', 0, 1));
+    assert.deepEqual(R.buildPixelFighter('titan', 'idle', frames.idle, 1), R.buildPixelFighter('titan', 'idle', 0, 1));
     assert.deepEqual(R.buildPixelFighter('nobody', 'idle', 0, 1), R.buildPixelFighter('kame', 'idle', 0, 1));
     assert.equal(R.pixelFighterScale(17.5) * R.PIXEL_FIGHTER.artHeight, 17.5 * 3);
 });
@@ -69,4 +69,16 @@ test('label headroom matches the highest painted row of each fighter while stand
 test('drawing without a document is a safe no-op', () => {
     assert.equal(typeof document, 'undefined');
     assert.equal(R.drawPixelFighter({drawImage(){ throw new Error('should not draw'); }}, {archetype:'kame'}), false);
+});
+
+test('v1.07: more drawings per move, with a landing and a turn, and no two jump drawings alike', () => {
+    for (const s of ['idle', 'run', 'attack', 'hit2', 'hit3', 'hitUp', 'hitDown', 'airF', 'airBack']) assert.equal(frames[s], 12, s);
+    assert.equal(frames.jump, 6); assert.equal(frames.land, 3); assert.equal(frames.turn, 3); assert.equal(frames.hurt, 9);
+    const total = Object.values(frames).reduce((a, b) => a + b, 0);
+    assert.ok(total >= 250, `only ${total} drawings`);
+    for (const s of ['jump', 'land', 'turn', 'hurt', 'getup', 'climb']) {
+        const seen = new Set();
+        for (let f = 0; f < frames[s]; f++) seen.add(Buffer.from(R.buildPixelFighter('kame', s, f, 1)).toString('base64'));
+        assert.equal(seen.size, frames[s], `${s} repeats a drawing`);
+    }
 });

@@ -1,3 +1,20 @@
+## v1.07.0 — Más cuadros, posturas más naturales y golpes propios de cada clase (2026-12-21)
+
+Pablo pidió sumar «la mayor cantidad de frames posibles» para que el movimiento se sienta más realista y fluido, con Nidhogg como inspiración, y que «se vea más natural todo el movimiento y la posición de los personajes». De Nidhogg se toma solo la idea (preparar el movimiento, terminarlo y aterrizar con peso), no su dibujo. Los dibujos se siguen armando con código, así que el archivo del celular crece unos 2 KB.
+
+- **Cuadros:** cada luchador pasa de 151 a 257 dibujos. Quieto, correr y los 14 golpes (7 en el suelo y 7 en el aire) tienen 12 cada uno, en el mismo tiempo que antes, así el combate no cambia.
+- **Salto:** en vez de 2 dibujos que se alternaban, el dibujo sigue el salto: impulso, rodillas arriba, cima y piernas buscando el piso. Al caer, las rodillas ceden en un aterrizaje de 3 cuadros.
+- **Giro:** al darse vuelta el luchador gira en 3 cuadros en vez de cambiar de lado de golpe.
+- **Golpeado:** cada una de las 3 reacciones tiene el impacto, la pose y la vuelta a la guardia.
+- **Postura:** quieto respira con las rodillas y los brazos un instante después del pecho; al correr la rodilla de apoyo cede y el brazo de adelante se dobla.
+- **Más cuadros también en:** escudo (sube los brazos y recibe el golpe), embestida, mareado, volando, en el piso (rebota una vez), levantarse en 5 pasos, colgado del borde y trepar.
+- **Golpes por clase:** luego Pablo pidió que las clases de cuerpo a cuerpo peleen con puños y patadas y las de espada con movimientos de esgrima y patadas.
+  - Guerrero, Titán y Rayo: jab, directo con la otra mano y patada alta de remate. Arriba es un gancho, abajo una barrida y en el aire patada voladora, patada hacia arriba y pisotón. El Titán remata con un martillo a dos puños y el Rayo pega con la palma abierta y chispas.
+  - Shinobi y Espíritu: en guardia, estocada a fondo, corte en diagonal y patada frontal de remate con la espada atrás. Arriba es un corte que sube, abajo una estocada baja y en el aire una estocada voladora y una puñalada hacia abajo.
+  - Cada golpe tiene preparación (se carga el puño, la rodilla o la espada), el golpe con un poco de seguimiento y la vuelta rápida a la guardia. El alcance y el daño en el juego no cambian.
+- **Pies en el piso:** en los golpes de suelo, el golpeado, el escudo, el aterrizaje y el giro, el pie de apoyo queda siempre en el piso; nada flota ni se hunde.
+- **Multitudes:** con más de 16 luchadores se usa un dibujo de cada dos, así el stream con 128 jugadores guarda la misma cantidad de dibujos que antes. Los dibujos que se usan quedan guardados y se descartan primero los que nadie usa.
+
 ## v1.06.1 — Cuatro detalles de la pelea completa (2026-12-21)
 
 Al revisar una pelea completa de la v1.05.2 salieron cuatro detalles; Pablo pidió «Arreglar los cuatro». Solo se ajusta lo que ya existía.
