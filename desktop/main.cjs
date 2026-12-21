@@ -2,17 +2,25 @@
 // Arena Live para Windows: abre la cabina de stream en su propia ventana y
 // arranca dentro de la app el mismo servidor local que `npm.cmd start`
 // (bridge/server.mjs), así que no hace falta instalar Node.js ni Git.
-const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
+// Al abrir muestra una pantalla de inicio: Jugar ahora (/mobile) o Hacer stream (/).
+const { app, BrowserWindow, Menu, dialog, net, shell } = require('electron');
+const { spawn } = require('node:child_process');
 const { createServer } = require('node:net');
 const { request } = require('node:http');
-const { mkdirSync, writeFileSync } = require('node:fs');
+const { mkdirSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
+const updater = require('./updater.cjs');
 
 const GAME_DIR = join(__dirname, 'game');
 const HOST = '127.0.0.1';
 const PREFERRED_PORT = 4173;
 const SMOKE_DIR = process.env.ARENA_DESKTOP_SMOKE || '';
+const START_PAGE = join(__dirname, 'start.html');
+const DEFAULT_TIKTOK = 'polkent.live';
+const TIKTOK_HANDLE = /^[A-Za-z0-9._]{2,24}$/;
+// Solo el .exe portable se actualiza solo (el lanzador de electron-builder pone esta variable).
+const PORTABLE_FILE = process.env.PORTABLE_EXECUTABLE_FILE || '';
 
 // El juego debe seguir corriendo aunque la ventana quede detrás de OBS
 // o de TikTok LIVE Studio, y la música no debe esperar un clic.
@@ -29,6 +37,52 @@ if (!SMOKE_DIR && !app.requestSingleInstanceLock()) {
 let mainWindow = null;
 let origin = '';
 const pageErrors = [];
+let settings = { tiktok: DEFAULT_TIKTOK };
+let tiktokPanelShown = false;
+const update = { status: 'idle', version: '', file: '', relaunch: false };
+
+function settingsFile() { return join(app.getPath('userData'), 'ajustes.json'); }
+function loadSettings() {
+  try {
+    const saved = JSON.parse(readFileSync(settingsFile(), 'utf8'));
+    if (TIKTOK_HANDLE.test(saved?.tiktok || '')) settings.tiktok = saved.tiktok;
+  } catch { /* primera vez: cuenta por defecto */ }
+}
+function saveSettings() {
+  mkdirSync(app.getPath('userData'), { recursive: true });
+  writeFileSync(settingsFile(), JSON.stringify(settings, null, 2));
+}
+function gameVersion() {
+  try { return JSON.parse(readFileSync(join(GAME_DIR, 'package.json'), 'utf8')).version; } catch { return ''; }
+}
+function showStart(win, notice = '') {
+  const query = { origin, account: settings.tiktok, version: gameVersion(), update: update.status, updateVersion: update.version };
+  if (notice) query.notice = notice;
+  return win.loadFile(START_PAGE, { query });
+}
+// Acciones de la pantalla de inicio: llegan como /__app/... y nunca salen al servidor.
+function handleAppAction(win, url) {
+  const { pathname, searchParams } = new URL(url);
+  if (pathname === '/__app/tiktok') {
+    const user = String(searchParams.get('user') || '').trim().replace(/^@+/, '');
+    if (!TIKTOK_HANDLE.test(user)) { void showStart(win, 'Ese usuario de TikTok no es válido.'); return; }
+    settings.tiktok = user;
+    saveSettings();
+    // El servidor lee la cuenta en cada conexión: no hace falta reiniciar.
+    process.env.TIKTOK_USERNAME = user;
+    void showStart(win, `Listo: se conecta @${user}. Si ya estabas conectado, pulsa Desconectar y luego Conectar LIVE.`);
+    return;
+  }
+  if (pathname === '/__app/update' && update.status === 'ready') {
+    update.relaunch = true;
+    app.quit();
+    return;
+  }
+  void showStart(win);
+}
+function isAppAction(url) {
+  try { return isLocal(url) && new URL(url).pathname.startsWith('/__app/'); } catch { return false; }
+}
 
 function portIsFree(port) {
   return new Promise(resolve => {
@@ -74,6 +128,10 @@ function isLocal(url) {
   try { return new URL(url).origin === origin; } catch { return false; }
 }
 
+function isStartPage(url) {
+  try { return url.startsWith('file:') && new URL(url).pathname.endsWith('/start.html'); } catch { return false; }
+}
+
 function openExternal(url) {
   try {
     const { protocol } = new URL(url);
@@ -110,11 +168,31 @@ function wireWindow(win) {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (event, url) => {
-    if (!isLocal(url)) { event.preventDefault(); openExternal(url); }
+    if (isAppAction(url)) { event.preventDefault(); handleAppAction(win, url); return; }
+    if (!isLocal(url) && !isStartPage(url)) { event.preventDefault(); openExternal(url); }
+  });
+  win.webContents.on('did-finish-load', () => {
+    const url = win.webContents.getURL();
+    if (!isLocal(url) || new URL(url).pathname !== '/' || tiktokPanelShown) return;
+    // La primera vez que se abre la cabina, deja a la vista el panel de TikTok LIVE.
+    tiktokPanelShown = true;
+    void win.webContents.executeJavaScript(`new Promise(done => {
+      let tries = 0;
+      const tick = () => {
+        const rail = document.querySelector('#arenaRail [data-cabin="tiktok"]');
+        const panel = document.getElementById('arenaPanelBridge');
+        if (rail && rail.offsetParent !== null) { if (rail.getAttribute('aria-pressed') !== 'true') rail.click(); done(true); return; }
+        if (panel && document.getElementById('bridge-connect') && tries > 8) { panel.hidden = false; panel.open = true; done(true); return; }
+        if (++tries > 40) { done(false); return; }
+        setTimeout(tick, 250);
+      };
+      tick();
+    })`).catch(() => {});
   });
   win.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return;
     if (input.key === 'F11') { event.preventDefault(); win.setFullScreen(!win.isFullScreen()); }
+    else if (input.key === 'F2') { event.preventDefault(); void showStart(win); }
     else if (input.key === 'F5') { event.preventDefault(); win.webContents.reload(); }
   });
   win.webContents.on('console-message', details => {
@@ -130,15 +208,69 @@ function wireWindow(win) {
   });
 }
 
+function setUpdate(status, version = update.version) {
+  update.status = status;
+  update.version = version;
+  const url = mainWindow?.webContents.getURL() || '';
+  if (isStartPage(url)) void showStart(mainWindow);
+}
+
+async function checkForUpdate() {
+  if (!PORTABLE_FILE || !app.isPackaged || SMOKE_DIR) return;
+  const fallback = join(app.getPath('temp'), 'arena-live-actualizacion');
+  for (const file of updater.leftoverUpdate(PORTABLE_FILE, fallback)) {
+    try { rmSync(file, { force: true }); } catch { /* se intenta la próxima vez */ }
+  }
+  try {
+    setUpdate('checking');
+    const latest = await updater.checkLatest(net.fetch, gameVersion());
+    if (!latest.newer) { setUpdate('latest', latest.version); return; }
+    setUpdate('downloading', latest.version);
+    update.file = await updater.download(net.fetch, latest.asset, updater.updatePath(PORTABLE_FILE, fallback));
+    setUpdate('ready', latest.version);
+  } catch (error) {
+    console.error('Actualización:', error?.message || error);
+    setUpdate('error');
+  }
+}
+
+function applyUpdateOnQuit() {
+  if (update.status !== 'ready' || !update.file || !PORTABLE_FILE) return;
+  try {
+    const script = updater.writeSwapScript(join(app.getPath('temp'), 'arena-live-actualizacion'),
+      { waitPid: process.ppid, target: PORTABLE_FILE, source: update.file, relaunch: update.relaunch });
+    updater.runSwap(spawn, script);
+  } catch (error) {
+    console.error('Actualización al cerrar:', error?.message || error);
+  }
+}
+
 async function smokeTest(win) {
-  // Solo para la prueba automática en GitHub Actions: guarda una captura y el estado y cierra.
-  await new Promise(r => setTimeout(r, 8000));
+  // Solo para la prueba automática en GitHub Actions: recorre inicio, cabina y Jugar,
+  // guarda capturas y el estado y cierra.
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const shot = async name => writeFileSync(join(SMOKE_DIR, name), (await win.webContents.capturePage()).toPNG());
   mkdirSync(SMOKE_DIR, { recursive: true });
-  const image = await win.webContents.capturePage();
-  writeFileSync(join(SMOKE_DIR, 'arena-live-windows.png'), image.toPNG());
+  await wait(1500);
+  const start = await win.webContents.executeJavaScript(
+    "({play:document.getElementById('play')?.href||'',stream:document.getElementById('stream')?.href||'',account:document.getElementById('account')?.textContent||''})");
+  await shot('arena-live-inicio.png');
+  await win.loadURL(origin + '/');
+  await wait(8000);
+  await shot('arena-live-windows.png');
   const status = await win.webContents.executeJavaScript(
-    "fetch('/api/status').then(r=>r.json()).then(s=>({title:document.title,version:s.version,state:s.state||s.phase||null,bridge:document.querySelector('script[src=\"/bridge-client.js\"]')!==null,game:typeof window.ArenaLive}))");
-  writeFileSync(join(SMOKE_DIR, 'smoke.json'), JSON.stringify({ origin, status, pageErrors }, null, 2));
+    "fetch('/api/status').then(r=>r.json()).then(s=>({title:document.title,version:s.version,account:s.account,state:s.state||s.phase||null,bridge:document.querySelector('script[src=\"/bridge-client.js\"]')!==null,tiktokPanel:(p=>!!p&&p.open===true&&!p.hidden&&p.getClientRects().length>0)(document.getElementById('arenaPanelBridge'))&&!!document.getElementById('bridge-connect'),game:typeof window.ArenaLive}))");
+  await win.loadURL(origin + '/mobile');
+  await wait(6000);
+  await shot('arena-live-jugar.png');
+  const play = await win.webContents.executeJavaScript(
+    "({title:document.title,mobile:document.documentElement.classList.contains('arena-mobile-offline'),game:typeof window.ArenaLive})");
+  let updateCheck;
+  try {
+    const latest = await updater.checkLatest(net.fetch, gameVersion());
+    updateCheck = { latest: latest.version, asset: latest.asset?.name || null, sha256: Boolean(latest.asset?.sha256), newer: latest.newer };
+  } catch (error) { updateCheck = { error: String(error?.message || error) }; }
+  writeFileSync(join(SMOKE_DIR, 'smoke.json'), JSON.stringify({ origin, start, status, play, updateCheck, pageErrors }, null, 2));
   app.exit(0);
 }
 
@@ -147,6 +279,8 @@ async function start() {
   const port = await choosePort();
   if (!port) { app.exit(1); return; }
   process.env.PORT = String(port);
+  loadSettings();
+  process.env.TIKTOK_USERNAME = settings.tiktok;
   origin = `http://${HOST}:${port}`;
   try {
     await import(pathToFileURL(join(GAME_DIR, 'bridge', 'server.mjs')).href);
@@ -158,8 +292,9 @@ async function start() {
   mainWindow = new BrowserWindow(windowOptions());
   wireWindow(mainWindow);
   app.on('browser-window-created', (_event, win) => { if (win !== mainWindow) wireWindow(win); });
-  await mainWindow.loadURL(origin + '/');
+  await showStart(mainWindow);
   if (SMOKE_DIR) void smokeTest(mainWindow);
+  else setTimeout(() => void checkForUpdate(), 5000);
 }
 
 app.on('second-instance', () => {
@@ -173,6 +308,7 @@ app.on('will-quit', event => {
   if (quitting) return;
   quitting = true;
   event.preventDefault();
+  applyUpdateOnQuit();
   // El servidor escucha SIGTERM para desconectar TikTok y cerrar sus sockets con orden.
   process.emit('SIGTERM');
   setTimeout(() => app.exit(0), 800);

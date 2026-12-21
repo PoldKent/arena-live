@@ -1,3 +1,12 @@
+## v1.07.2 — App de Windows con Jugar ahora, TikTok a la vista y actualización sola (2026-12-21)
+
+Pablo pidió que el .exe «debe poder auto actualizarse para no tener que estar bajandolo cada vez y debe tener la posibilidad de conectarse a tiktok», y contó que no le aparecía el modo Jugar en la app de su PC. Eligió seguir con «un portable sin instalador».
+
+- **Pantalla de inicio:** la app abría directo la cabina y no tenía cómo llegar a Jugar. Ahora al abrir se elige **Jugar ahora** o **Hacer stream**, igual que en la web; **F2** vuelve a esa pantalla.
+- **TikTok:** la conexión ya venía en la app, pero el panel estaba cerrado. Al entrar a la cabina queda abierto el panel TikTok con **Conectar LIVE**. La cuenta que se conecta se ve y se cambia en la pantalla de inicio, sin reiniciar: el puente lee la cuenta en cada conexión.
+- **Se actualiza sola:** al abrir, la app mira la última Release publicada, baja el .exe portable nuevo junto al viejo y revisa tamaño y SHA-256. Al cerrar, un script de PowerShell espera a que el .exe quede libre y lo reemplaza en el mismo lugar; **Actualizar ahora** además la vuelve a abrir. La v1.07.0 y la v1.07.1 no tienen esto, así que esta versión se baja a mano una última vez.
+- **Pruebas:** la prueba en Windows recorre inicio, cabina con panel TikTok y Jugar ahora; pruebas nuevas del actualizador (versiones, solo Releases publicadas de este repositorio, tamaño y huella, y en Windows el reemplazo de un .exe bloqueado).
+
 ## v1.07.1 — El auto combo nunca repite un golpe (2026-12-21)
 
 Pablo pidió: «nunca haga 2 veces exactamente el mismo golpe... apretar golpear inicia el auto combo de 3 o de 8 y cada golpe debe ser diferente en cada personaje».

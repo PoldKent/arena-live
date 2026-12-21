@@ -33,6 +33,7 @@ await rm(join(GAME,'npm-shrinkwrap.json'));
 
 await cp(join(DESKTOP,'main.cjs'),join(APP,'main.cjs'));
 await cp(join(DESKTOP,'icon.png'),join(APP,'icon.png'));
+for(const file of ['start.html','updater.cjs'])await cp(join(DESKTOP,file),join(APP,file));
 await writeFile(join(APP,'package.json'),JSON.stringify({
   name:'arena-live-desktop',
   productName:'Arena Live',

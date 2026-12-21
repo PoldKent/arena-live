@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'">
+<title>Arena Live</title>
+<style>
+[hidden]{display:none!important}
+:root{color-scheme:dark;font-family:system-ui,Arial,sans-serif}*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#16141e;color:#efe6d2;padding:22px}
+main{width:min(100%,560px);padding:clamp(20px,4vw,36px);border:3px solid #0d0b12;background:#1d1a27;box-shadow:0 6px 0 #0d0b12;text-align:center}
+img{width:72px;height:72px;image-rendering:pixelated}
+.tag{display:inline-block;padding:5px 11px;border:2px solid #e8b04a;color:#e8b04a;font-size:12px;font-weight:800;letter-spacing:.08em}
+h1{font-size:clamp(30px,7vw,46px);margin:14px 0 6px;color:#ffd98a;text-shadow:0 4px 0 #0d0b12}
+p{line-height:1.55;color:#b3a991;margin:6px 0}
+nav{display:grid;gap:12px;margin-top:20px}
+a,button{display:block;width:100%;padding:14px 18px;border:3px solid #0d0b12;background:#2f2b3d;color:#efe6d2;text-decoration:none;font:750 17px system-ui,Arial,sans-serif;box-shadow:0 4px 0 #0d0b12;cursor:pointer;text-align:center}
+a small{display:block;margin-top:4px;font-weight:500;font-size:13px;color:#b3a991}
+a.primary{background:#e2603a;color:#fff4d6}a.primary small{color:#fff4d6}
+a:hover,a:focus-visible{outline:3px solid #ffd98a;outline-offset:2px}
+section{margin-top:22px;padding:14px;border:2px solid #2563eb;background:#0c1a2a;text-align:left}
+section h2{margin:0 0 6px;font-size:15px;color:#bfdbfe}
+form{display:flex;gap:8px;margin-top:8px}
+input{flex:1;min-width:0;background:#121d2c;color:#fff;border:2px solid #64748b;padding:8px;font:600 15px system-ui,Arial,sans-serif}
+form button{width:auto;padding:8px 14px;font-size:14px;background:#164e63;border-color:#0891b2;box-shadow:none}
+#update{margin:16px 0 0;padding:10px;border:2px solid #4ade80;color:#bbf7d0;font-size:14px}
+#msg{min-height:1.4em;color:#facc15;font-size:13px}
+footer{margin-top:18px;font-size:13px;color:#b3a991}
+kbd{border:1px solid #64748b;padding:1px 5px;font:600 12px monospace}
+</style>
+</head>
+<body>
+<main>
+  <img src="icon.png" alt="">
+  <div><span class="tag" id="version">ARENA LIVE</span></div>
+  <h1>ARENA LIVE</h1>
+  <p>¿Qué quieres hacer?</p>
+  <nav>
+    <a class="primary" id="play" href="#">🎮 Jugar ahora<small>Una partida directa contra bots, con amigos o como espectador. Sin LIVE.</small></a>
+    <a id="stream" href="#">🖥️ Hacer stream<small>La cabina para tu LIVE: TikTok y las dos capturas para OBS.</small></a>
+  </nav>
+  <p id="update" role="status" aria-live="polite" hidden></p>
+  <nav id="update-now" hidden><a class="primary" href="#">⬇️ Actualizar ahora<small>Cierra la app, pone la versión nueva y la vuelve a abrir.</small></a></nav>
+  <section aria-labelledby="tiktok-title">
+    <h2 id="tiktok-title">📡 TikTok LIVE</h2>
+    <p>Cuenta que se conecta: <strong id="account">@…</strong>. En la cabina abre el panel <strong>TikTok LIVE</strong> y pulsa <strong>Conectar LIVE</strong> cuando estés en vivo.</p>
+    <form id="account-form">
+      <input id="account-input" maxlength="25" autocomplete="off" spellcheck="false" aria-label="Usuario de TikTok" placeholder="tu_usuario">
+      <button type="submit">Cambiar cuenta</button>
+    </form>
+    <div id="msg" role="status" aria-live="polite"></div>
+  </section>
+  <footer><kbd>F2</kbd> vuelve a esta pantalla · <kbd>F11</kbd> pantalla completa · <kbd>F5</kbd> recargar</footer>
+</main>
+<script>
+(function(){
+  'use strict';
+  var params=new URLSearchParams(location.search);
+  var origin=params.get('origin')||'';
+  var account=params.get('account')||'';
+  var version=params.get('version')||'';
+  if(!/^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(origin))origin='';
+  document.getElementById('version').textContent=version?'ARENA LIVE · v'+version:'ARENA LIVE';
+  document.getElementById('account').textContent='@'+account;
+  document.getElementById('account-input').value=account;
+  document.getElementById('play').href=origin+'/mobile';
+  document.getElementById('stream').href=origin+'/';
+  var updateStatus=params.get('update')||'';
+  var updateVersion=(params.get('updateVersion')||'').replace(/[^0-9.]/g,'');
+  var updateText={
+    downloading:'Bajando la versión v'+updateVersion+' en segundo plano. Puedes seguir usando la app.',
+    ready:'La versión v'+updateVersion+' está lista. Se pone sola cuando cierres Arena Live.',
+    latest:'Tienes la última versión.'
+  }[updateStatus];
+  if(updateText){var u=document.getElementById('update');u.textContent=updateText;u.hidden=false;}
+  if(updateStatus==='ready'){var n=document.getElementById('update-now');n.hidden=false;n.querySelector('a').href=origin+'/__app/update';}
+  var notice=params.get('notice');
+  if(notice)document.getElementById('msg').textContent=notice;
+  document.getElementById('account-form').addEventListener('submit',function(event){
+    event.preventDefault();
+    var value=document.getElementById('account-input').value.trim().replace(/^@+/,'');
+    if(!/^[A-Za-z0-9._]{2,24}$/.test(value)){
+      document.getElementById('msg').textContent='Escribe tu usuario de TikTok: letras, números, punto o guion bajo.';
+      return;
+    }
+    if(value===account){document.getElementById('msg').textContent='Ya es la cuenta que se conecta.';return;}
+    location.href=origin+'/__app/tiktok?user='+encodeURIComponent(value);
+  });
+})();
+</script>
+</body>
+</html>

@@ -18,6 +18,8 @@
     "files": [
       "main.cjs",
       "icon.png",
+      "start.html",
+      "updater.cjs",
       "package.json",
       "game/**/*"
     ],

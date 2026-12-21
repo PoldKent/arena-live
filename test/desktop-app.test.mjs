@@ -25,6 +25,22 @@ test('Windows app runs the same bridge server and keeps the game running behind 
   assert.match(main,/nodeIntegration: false/);
 });
 
+test('Windows app opens on a start screen with Jugar ahora, Hacer stream and TikTok',async()=>{
+  const start=await read('desktop/start.html');
+  assert.match(start,/id="play"/);assert.match(start,/origin\+'\/mobile'/);
+  assert.match(start,/id="stream"/);assert.match(start,/id="account-form"/);
+  assert.match(main,/showStart\(mainWindow\)/);assert.match(main,/'F2'/);
+  assert.match(main,/process\.env\.TIKTOK_USERNAME = settings\.tiktok/);
+  assert.match(server,/const tiktokUsername = \(\) =>/,'the bridge reads the account on every connection');
+  for(const file of ['start.html','updater.cjs']){assert.match(builder,new RegExp(file.replace('.','\\.')));assert.ok(JSON.parse(desktopPkg).build.files.includes(file),file);}
+  assert.match(workflow,/\$smoke\.play\.mobile/);assert.match(workflow,/\$smoke\.status\.tiktokPanel/);
+});
+
+test('Windows app updates itself only from published releases of this repo',()=>{
+  assert.match(main,/PORTABLE_EXECUTABLE_FILE/);
+  assert.match(main,/applyUpdateOnQuit\(\)/);
+});
+
 test('Windows app has a multi-size icon and publishes only on request',()=>{
   assert.equal(icon.readUInt16LE(2),1,'icon.ico must be an icon file');
   assert.ok(icon.readUInt16LE(4)>=5,'icon.ico needs several sizes for Windows');

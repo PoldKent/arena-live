@@ -14,7 +14,9 @@ const HOST = '127.0.0.1'; // Intentional: never expose game control endpoints to
 const PORT = Number(process.env.PORT || 4173);
 if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) throw new Error('Puerto inválido.');
 const { version: VERSION } = JSON.parse(await readFile(resolve(ROOT, 'package.json'), 'utf8'));
-const TIKTOK_USERNAME = normalizeCreatorHandle(process.env.TIKTOK_USERNAME || 'polkent.live');
+// Se lee en cada uso: la app de Windows puede cambiar la cuenta sin reiniciar el servidor.
+const tiktokUsername = () => normalizeCreatorHandle(process.env.TIKTOK_USERNAME || 'polkent.live');
+tiktokUsername();
 const ORIGIN = `http://${HOST}:${PORT}`;
 const wss = new WebSocketServer({ noServer: true, maxPayload: 8192 });
 const connectedSockets = new Set();
@@ -27,7 +29,7 @@ let liveViewerCount=null;
 
 function snapshot() {
   return {
-    type: 'status', ...liveSession.status, account: `@${TIKTOK_USERNAME}`,
+    type: 'status', ...liveSession.status, account: `@${tiktokUsername()}`,
     viewers: connectedSockets.size, localWindows: connectedSockets.size, liveViewerCount,
     capabilities:{comments:true,socialEvents:true,taps:true,shares:true,follows:true,gifts:true,subscriptions:true,audience:true}, controllerConnected: controller?.readyState === WebSocket.OPEN,
     version: VERSION
@@ -121,7 +123,7 @@ const liveSession=new LiveSession({
     const C=imported.TikTokLiveConnection||imported.default?.TikTokLiveConnection;
     if(!C)throw new Error('TikTokLiveConnection no disponible.');
     // 2.5.0 requires an options object; skip historical chat during reconnections.
-    return new C(TIKTOK_USERNAME,{processInitialData:false});
+    return new C(tiktokUsername(),{processInitialData:false});
   },
   onChat:publishChat,onLike:publishLike,onShare:publishShare,
   onSupport:publishTikTokSupport,onRoomUser:publishRoomUser,onMember:publishMember,onStatus:updateStatus
@@ -267,7 +269,7 @@ wss.on('connection', ws => {
 server.listen(PORT, HOST, () => {
   console.log(`Arena Live: ${ORIGIN}`);
   console.log(`Versión ${VERSION} · TikTok y equilibrio integrados`);
-  console.log(`TikTok: @${TIKTOK_USERNAME} (desconectado hasta que pulses Conectar)`);
+  console.log(`TikTok: @${tiktokUsername()} (desconectado hasta que pulses Conectar)`);
   console.log('El puente solo escucha en 127.0.0.1. No utiliza contraseña de TikTok.');
 });
 
