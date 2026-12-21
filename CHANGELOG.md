@@ -1,3 +1,12 @@
+## v1.07.1 — El auto combo nunca repite un golpe (2026-12-21)
+
+Pablo pidió: «nunca haga 2 veces exactamente el mismo golpe... apretar golpear inicia el auto combo de 3 o de 8 y cada golpe debe ser diferente en cada personaje».
+
+- **Golpes nuevos:** cada estilo tiene 14 golpes. Puños y patadas: jab, directo, gancho, gancho al cuerpo, codazo, rodillazo, patada frontal, patada alta, patada baja, patada lateral, patada de hacha, golpe de dos palmas y martillo a dos puños. Esgrima: estocada, estocada alta, estocada baja, corte en diagonal, corte que sube, corte horizontal, corte de revés, tajo por arriba, golpe con el pomo, salto con tajo, rodillazo, patada frontal, patada lateral y barrida.
+- **Sin repetir:** en el combo de 8 los 8 golpes son distintos, y en el de 3 también. El último siempre es un remate fuerte.
+- **Cada personaje con su orden:** los 20 luchadores tienen su propia serie, y cada combo nuevo empieza en otro punto de ella, así dos combos seguidos tampoco se ven iguales.
+- Solo cambia el dibujo: el alcance, el daño y el tiempo de cada golpe siguen igual. Los golpes hacia arriba, abajo y en el aire mantienen su dibujo propio.
+
 ## v1.07.0 — Más cuadros, posturas más naturales y golpes propios de cada clase (2026-12-21)
 
 Pablo pidió sumar «la mayor cantidad de frames posibles» para que el movimiento se sienta más realista y fluido, con Nidhogg como inspiración, y que «se vea más natural todo el movimiento y la posición de los personajes». De Nidhogg se toma solo la idea (preparar el movimiento, terminarlo y aterrizar con peso), no su dibujo. Los dibujos se siguen armando con código, así que el archivo del celular crece unos 2 KB.

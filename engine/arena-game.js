@@ -4237,7 +4237,12 @@
                 const step=opts?.charged?3:target&&attacker.chainTarget===target.id
                     &&arenaSimulationTick-(attacker.chainAt||-999)<=(typeof ARENA_MOVES!=="undefined"?ARENA_MOVES.chainWindow:42)?(attacker.chainCount||0)+1:1;
                 const last=typeof arenaComboHits==='function'?arenaComboHits():3;
-                attacker.attackMove=vertical||(air?(step>=last||step%2===0?'airN':'airF'):step>=last?'hit3':step%2===0?'hit2':'attack');
+                // v1.07 · On the ground every hit of the auto combo draws a different strike, in an order of each
+                // fighter's own, and each new combo starts at another point of it.
+                if(step===1)attacker.comboRun=(attacker.comboRun||0)+1;
+                const combo=!vertical&&!air&&typeof ArenaRender!=='undefined'&&ArenaRender.pixelFighterCombo
+                    ?ArenaRender.pixelFighterCombo(attacker.archetypeKey,typeof arenaFighterSkin==='function'?arenaFighterSkin(attacker):0,step,last,attacker.comboRun||0):'';
+                attacker.attackMove=vertical||combo||(air?(step>=last||step%2===0?'airN':'airF'):step>=last?'hit3':step%2===0?'hit2':'attack');
             }
             const reach=baseReach;
             if(aim==='down'){
@@ -10801,7 +10806,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.07.0',
+            version: '1.07.1',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

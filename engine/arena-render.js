@@ -442,6 +442,7 @@ const W=112,H=128,CX=46,FEET=123;
 // v1.07 · More drawings per move (Nidhogg-style smoothness): 12 for standing, running and
 // every hit, a 6-step jump with its own landing and turn, and 3 steps per hit reaction.
 const FRAMES=Object.freeze({idle:12,run:12,attack:12,hurt:9,guard:4,dash:4,dizzy:8,hit2:12,hit3:12,hitUp:12,hitDown:12,jump:6,fall:4,land:3,turn:3,launched:6,down:3,getup:5,
+ k0:12,k1:12,k2:12,k3:12,k4:12,k5:12,k6:12,k7:12,k8:12,k9:12,k10:12,k11:12,k12:12,k13:12,
  hitUpF:12,hitDownF:12,airF:12,airN:12,airUp:12,airDown:12,airUpF:12,airDownF:12,airBack:12,hang:4,climb:6});
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const bay=(x,y)=>BAYER[(y&3)*4+(x&3)];
@@ -650,7 +651,8 @@ const LOOKS={
 // v0.91 · Diagonal ground hits and the air moves (forward, neutral kick, up,
 // down, both diagonals and the back kick) have their own drawings too.
 const AIR_STATES=['airF','airN','airUp','airDown','airUpF','airDownF','airBack'];
-const MOVE_STATES=['hit2','hit3','hitUp','hitDown','hitUpF','hitDownF',...AIR_STATES],FIT_STATES=['hurt','jump','fall','land','launched','down','getup',...AIR_STATES];
+const COMBO_STATES=Array.from({length:14},(_,i)=>'k'+i);
+const MOVE_STATES=['hit2','hit3','hitUp','hitDown','hitUpF','hitDownF',...COMBO_STATES,...AIR_STATES],FIT_STATES=['hurt','jump','fall','land','launched','down','getup',...AIR_STATES];
 const AIR_TUCK={tF:1.3,kF:2,tB:.5,kB:1.8,bob:-.3};
 function diagMove(t,up){const o={...t};if(up){o.sF=(o.sF==null?2.9:o.sF)-.62;o.head=-.12;o.lean=(o.lean||0)+.12;}else{o.sF=Math.max(o.sF==null?.3:o.sF,.7)+.15;o.lean=.3;}if(o.both)o.sB=o.sF-.1;return o;}
 const MOVE_EXTRA={
@@ -687,7 +689,7 @@ const MOVES={
 // v1.07 · Fighting styles. Guerrero, Titán and Rayo fight with fists and kicks; Shinobi and Espíritu
 // fence (en garde, lunge, cut) and finish with a kick. Each move has a wind-up and a hit pose; the
 // drawing goes rest → wind-up → hit (with a little follow-through) → back to the guard.
-const GROUND_FIX=['attack','hit2','hit3','hitUp','hitDown','hitUpF','hitDownF','hurt','guard','land','turn','dash','dizzy'];
+const GROUND_FIX=['attack','hit2','hit3','hitUp','hitDown','hitUpF','hitDownF',...COMBO_STATES,'hurt','guard','land','turn','dash','dizzy'];
 function groundShift(q,legK,ds){const f=(t,k)=>legK*(1.95*Math.cos(t)+1.9*Math.cos(t-k)),low=(o)=>-4.02-ds+(o.bob||0)*.4+Math.max(f(o.tF||0,o.kF||0),f(o.tB||0,o.kB||0));return low(REST)-low(q);}
 const BRAWL={
  attack:{wind:{bob:.16,lean:.04,tF:.45,kF:.6,tB:-.5,kB:.45,sF:.85,eF:2.15,sB:.35,eB:2.3,head:.08,wpn:-.15},
@@ -731,12 +733,49 @@ const FENCE={
   hit:{bob:-.3,lean:-.1,tF:.6,kF:1.3,tB:.1,kB:1.5,sF:3,eF:.1,sB:-.4,eB:1.3,head:-.25,wpn:.2,sm:'tip'}},
  airDown:{wind:{bob:-.35,lean:-.05,tF:1.2,kF:2,tB:.4,kB:1.8,sF:2.4,eF:.6,sB:-.6,eB:1.4,head:-.05,wpn:.2},
   hit:{bob:-.15,lean:.12,tF:.9,kF:1.6,tB:.2,kB:1.5,sF:.35,eF:.05,sB:-.6,eB:1.3,head:.2,wpn:0,sm:'tip'}}};
+// v1.07 · Combo library: 14 strikes per style. The auto combo (3 or 8 hits) draws a different one on every
+// hit, in an order of its own for each fighter, and the next combo starts somewhere else in it.
+const W_GUARD={bob:.16,lean:.04,tF:.45,kF:.6,tB:-.5,kB:.45,sF:.85,eF:2.1,sB:.35,eB:2.3,head:.06,wpn:-.15};
+const BRAWL_LIB={k0:BRAWL.attack,k1:BRAWL.hit2,
+ k2:{wind:{...W_GUARD,lean:-.05,sF:.9,eF:1.9,wpn:-.2},hit:{bob:.22,lean:.45,tF:.68,kF:.7,tB:-.6,kB:.3,sF:1.15,eF:.75,sB:.3,eB:2.3,head:.16,wpn:0,sm:'hand'}},
+ k3:BRAWL.hitUp,
+ k4:{wind:{bob:.3,lean:.1,tF:.7,kF:1,tB:-.55,kB:.7,sF:.8,eF:2,sB:.3,eB:2.3,head:.12,wpn:-.2},hit:{bob:.42,lean:.45,tF:.85,kF:1.15,tB:-.7,kB:.5,sF:.75,eF:.1,sB:.25,eB:2.3,head:.25,wpn:0,sm:'hand'}},
+ k5:{wind:{...W_GUARD,lean:-.1,sF:.5,eF:2.5,sB:.4},hit:{bob:.3,lean:.5,tF:.9,kF:.9,tB:-.66,kB:.25,sF:1.55,eF:2.65,sB:.3,eB:2.3,head:.18,wpn:-.3,sm:'hand'}},
+ k6:{wind:{bob:.12,lean:-.05,tF:.9,kF:1.4,tB:-.4,kB:.3,sF:1.4,eF:1.8,sB:1.2,eB:1.9,head:.05,wpn:-.3},hit:{bob:0,lean:.15,tF:1.95,kF:2.5,tB:-.25,kB:.1,sF:1,eF:2.2,sB:.9,eB:2.3,head:.12,wpn:-.3,sm:'foot'}},
+ k7:{wind:{bob:.12,lean:-.1,tF:1.5,kF:2.25,tB:-.3,kB:.25,sF:.6,eF:1.9,sB:.8,eB:1.9,head:0,wpn:-.3},hit:{bob:.08,lean:-.25,tF:1.55,kF:.05,tB:-.3,kB:.12,sF:.5,eF:1.8,sB:.7,eB:1.9,head:-.04,wpn:-.3,sm:'foot'}},
+ k8:BRAWL.hit3,k9:BRAWL.hitDownF,
+ k10:{wind:{bob:.12,lean:-.3,tF:1.5,kF:2.4,tB:-.3,kB:.2,sF:.6,eF:1.9,sB:1,eB:1.8,head:-.05,wpn:-.3},hit:{bob:.1,lean:-.6,tF:1.75,kF:.03,tB:-.35,kB:.1,sF:.4,eF:1.6,sB:.9,eB:1.5,head:-.1,wpn:-.3,sm:'foot'}},
+ k11:{wind:{bob:.05,lean:-.35,tF:2.7,kF:.1,tB:-.2,kB:.1,sF:.4,eF:1.6,sB:-.5,eB:1.3,head:-.1,wpn:-.3},hit:{bob:.25,lean:.15,tF:1.25,kF:.05,tB:-.4,kB:.3,sF:.6,eF:1.7,sB:-.3,eB:1.4,head:.15,wpn:-.3,sm:'foot'}},
+ k12:{wind:{bob:.2,lean:-.15,tF:.45,kF:.55,tB:-.5,kB:.45,sF:.6,eF:2.3,sB:.5,eB:2.3,head:.02,wpn:-.3},hit:{bob:.25,lean:.35,tF:.7,kF:.65,tB:-.62,kB:.25,sF:1.25,eF:.05,sB:1.2,eB:.05,head:.15,wpn:-.3,both:1,sm:'hand'}},
+ k13:{wind:{bob:.1,lean:-.22,tF:.45,kF:.5,tB:-.45,kB:.4,sF:2.8,eF:.3,sB:2.7,eB:.3,head:-.1,wpn:-.4},hit:{bob:.4,lean:.45,tF:.85,kF:.95,tB:-.62,kB:.5,sF:.75,eF:.15,sB:.65,eB:.15,head:.2,wpn:-1.2,both:1,sm:'hand'}}};
+const SWORD_BACK={sF:.2,eF:1.2,wpn:-.6};
+const FENCE_LIB={k0:FENCE.attack,k1:FENCE.hit2,k2:FENCE.hitUp,
+ k3:{wind:{bob:.18,lean:-.2,tF:.4,kF:.5,tB:-.45,kB:.45,sF:.4,eF:1.6,sB:-.6,eB:1.4,head:0,wpn:-1.3},hit:{bob:.28,lean:.3,tF:.8,kF:.85,tB:-.6,kB:.3,sF:1.4,eF:.1,sB:-.9,eB:1.3,head:.12,wpn:.1,sm:'tip'}},
+ k4:{wind:{bob:.1,lean:-.2,tF:.4,kF:.5,tB:-.45,kB:.4,sF:3,eF:.3,sB:2.6,eB:.5,head:-.1,wpn:.2},hit:{bob:.35,lean:.3,tF:.85,kF:.95,tB:-.6,kB:.3,sF:1,eF:.05,sB:.9,eB:.4,head:.15,wpn:0,sm:'tip'}},
+ k5:FENCE.hitDown,
+ k6:{wind:FENCE.attack.wind,hit:{bob:.45,lean:.1,tF:1.1,kF:1.05,tB:-.95,kB:.05,sF:1.85,eF:.02,sB:-1.3,eB:1.3,head:-.05,wpn:0,sm:'tip'}},
+ k7:{wind:{bob:.18,lean:.1,tF:.5,kF:.6,tB:-.5,kB:.4,sF:2.2,eF:2.2,sB:-.6,eB:1.4,head:.05,wpn:-.5},hit:{bob:.25,lean:.2,tF:.75,kF:.8,tB:-.55,kB:.3,sF:1.6,eF:.1,sB:-.8,eB:1.4,head:.1,wpn:-.3,sm:'tip'}},
+ k8:{wind:{bob:.16,lean:-.1,tF:.45,kF:.55,tB:-.5,kB:.45,sF:.8,eF:2,sB:-.6,eB:1.4,head:.04,wpn:-2.4},hit:{bob:.22,lean:.4,tF:.7,kF:.7,tB:-.6,kB:.25,sF:1.3,eF:1.6,sB:-.8,eB:1.4,head:.15,wpn:-2.8,sm:'hand'}},
+ k9:FENCE.hit3,
+ k10:{wind:{...BRAWL_LIB.k10.wind,...SWORD_BACK},hit:{...BRAWL_LIB.k10.hit,sF:0,eF:1,wpn:-.8}},
+ k11:{wind:{...BRAWL_LIB.k6.wind,...SWORD_BACK},hit:{...BRAWL_LIB.k6.hit,sF:.3,eF:1.2,wpn:-.6}},
+ k12:{wind:{bob:.05,lean:-.3,tF:.6,kF:.9,tB:-.2,kB:.3,sF:3.1,eF:.1,sB:-.6,eB:1.4,head:-.15,wpn:.3},hit:{bob:.75,lean:.45,tF:1.3,kF:1.5,tB:-1.1,kB:.15,sF:1.1,eF:.05,sB:-1.3,eB:1.4,head:.25,wpn:0,sm:'tip'}},
+ k13:{wind:{...BRAWL.hitDown.wind,...SWORD_BACK},hit:{...BRAWL.hitDown.hit,sF:.2,eF:1.2,wpn:-.6}}};
 // Class touches: Titán finishes with a two-fist hammer; Rayo strikes with open, sparking palms.
-const STYLE={blast:BRAWL,cast:BRAWL,slam:{...BRAWL,
- hit3:{wind:{bob:.1,lean:-.22,tF:.45,kF:.5,tB:-.45,kB:.4,sF:2.8,eF:.3,sB:2.7,eB:.3,head:-.1,wpn:-.4},
-  hit:{bob:.4,lean:.45,tF:.85,kF:.95,tB:-.62,kB:.5,sF:.75,eF:.15,sB:.65,eB:.15,head:.2,wpn:-1.2,both:1,sm:'hand'}}},
- slash:FENCE,swing:FENCE};
-const STYLE_PALM={cast:['attack','hitUp','hitUpF'],blast:[]};
+const STYLE={blast:{...BRAWL,...BRAWL_LIB},cast:{...BRAWL,...BRAWL_LIB},slam:{...BRAWL,...BRAWL_LIB,hit3:BRAWL_LIB.k13},
+ slash:{...FENCE,...FENCE_LIB},swing:{...FENCE,...FENCE_LIB}};
+// Light strikes for hits 1-7 and finishers for the last hit, per style.
+const COMBO_POOL={brawl:{light:[0,1,2,3,4,5,6,7,9],finish:[8,10,11,12,13]},fence:{light:[0,1,2,3,5,6,7,8,11],finish:[12,9,10,4,13]}};
+function comboSeed(id){let h=2166136261;for(const ch of String(id))h=Math.imul(h^ch.charCodeAt(0),16777619);return h>>>0;}
+// The drawing for hit `step` (1-based) of a combo of `last` hits; `run` counts the fighter's combos.
+function comboMove(cls,skin=0,step=1,last=3,run=0){
+ const c=character(cls,skin),pool=COMBO_POOL[c.attack==='slash'||c.attack==='swing'?'fence':'brawl'];let h=comboSeed(c.id+'|combo');
+ const light=pool.light.slice();for(let i=light.length-1;i>0;i--){h=Math.imul(h^(h>>>15),2246822507)>>>0;const j=h%(i+1);[light[i],light[j]]=[light[j],light[i]];}
+ const fin=pool.finish.slice(),r=Math.max(0,Math.floor(run)||0);
+ if(c.attack==='slam')fin.unshift(13);
+ if(step>=last)return'k'+fin[(comboSeed(c.id)+r)%fin.length];
+ const i=Math.max(0,Math.min(light.length-1,step-1));return'k'+light[(i+r*2)%light.length];}
+const STYLE_PALM={cast:['attack','hitUp','hitUpF','k0','k1','k2','k3','k4','k12'],blast:['k12']};
 function stylePose(kind,state,p){
  const mv=(STYLE[kind]||{})[state];if(!mv)return null;
  const air=AIR_STATES.includes(state),start=air?{...REST,...AIR_TUCK}:REST,e=x=>x*x*(3-2*x),{wind,hit}=mv;
@@ -1094,11 +1133,11 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
  return b.pixels(facing<0,ramps);
  function draw(tx,ty,sq=0){const q=pose(c.attack,st,fr/n),b=new Buf(facing<0?.6:-.6);b.tx=tx;b.ty=ty;if(sq){if(c.weapon)q.wpn=(q.wpn||0)-.2*sq;if(sq>2){const g=1-.08*(sq-2);for(const f of ['bob','lean','tF','kF','tB','kB','sF','eF','sB','eB','head'])if(typeof q[f]==='number')q[f]=REST[f]+(q[f]-REST[f])*g;}}if(GROUND_FIX.includes(st))q.gnd=1;
  if(!c.creature)smear(b,c,cls,st,fr,n,streamer,ramps);
- if(c.creature==='lizard')paintLizard(b,c,Object.assign(q,{p:fr/n}),({guard:'idle',dash:'run',dizzy:'hurt',hit2:'attack',hit3:'attack',hitUp:'attack',hitDown:'attack',hitUpF:'attack',hitDownF:'attack',airF:'attack',airN:'attack',airUp:'attack',airDown:'attack',airUpF:'attack',airDownF:'attack',airBack:'attack',hang:'hurt',climb:'run',jump:'run',fall:'run',land:'idle',turn:'idle',launched:'hurt',down:'hurt',getup:'idle'})[st]||st,fr*.13,{streamer});
+ if(c.creature==='lizard')paintLizard(b,c,Object.assign(q,{p:fr/n}),({guard:'idle',dash:'run',dizzy:'hurt',hit2:'attack',hit3:'attack',hitUp:'attack',hitDown:'attack',hitUpF:'attack',hitDownF:'attack',airF:'attack',airN:'attack',airUp:'attack',airDown:'attack',airUpF:'attack',airDownF:'attack',airBack:'attack',hang:'hurt',climb:'run',jump:'run',fall:'run',land:'idle',turn:'idle',launched:'hurt',down:'hurt',getup:'idle'})[st]||(COMBO_STATES.includes(st)?'attack':st),fr*.13,{streamer});
  else{if(c.id==='roca'){q.sF=Math.max(-.2,Math.min(q.sF,1.45));q.sB=Math.max(-.3,Math.min(q.sB,1.4));}const pst=MOVE_STATES.includes(st)?'attack':st;if(c.id==='ulf'&&st==='attack'){q.wpn=Math.min(q.wpn,-1.5);}if(c.id==='seki'&&pst==='attack'){q.sF=Math.min(q.sF,2.5);}paint(b,c,cls,q,pst,fr*.13,streamer,ramps);}
  return b;}}
 
-    return{W,H,CX,FEET,FRAMES,CHARS,LOOKS,character,build};
+    return{W,H,CX,FEET,FRAMES,CHARS,LOOKS,character,build,comboMove};
     })();
     const PX_W=PxArt.W,PX_H=PxArt.H,PX_CX=PxArt.CX,PX_FEET=PxArt.FEET,PX_ART_HEIGHT=74;
     const PX_FRAMES=PxArt.FRAMES,PX_CLASSES=Object.freeze(['kame','ninja','titan','trueno','esmeralda']),PX_SKIN_COUNT=4;
@@ -1111,6 +1150,8 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
     function buildPixelFighter(archetype,state='idle',frame=0,facing=1,streamer=false,skin=0,look=0){
         return PxArt.build(pixelFighterKind(archetype),pxSkinIndex(skin),state,frame,facing<0?-1:1,!!streamer,pxLookIndex(look));
     }
+    // v1.07 · Which strike a fighter draws on hit `step` of a combo of `last` hits.
+    function pixelFighterCombo(archetype,skin=0,step=1,last=3,run=0){return PxArt.comboMove(pixelFighterKind(archetype),pxSkinIndex(skin),step,last,run);}
     function pixelFighterSkins(archetype){return PxArt.CHARS[pixelFighterKind(archetype)].map(c=>c.name);}
     // Outfit names of one fighter: index 0 is the classic look, 1-4 the outfits.
     function pixelFighterLooks(archetype,skin=0){const c=PxArt.CHARS[pixelFighterKind(archetype)][pxSkinIndex(skin)];return [c.name,...(PxArt.LOOKS[c.id]||[]).map(v=>v.n)];}
@@ -1381,7 +1422,7 @@ return{backdrop,deck,ledge,isoFloor};
     }
     const PIXEL_SCENERY=Object.freeze({backdrop:PxScene.backdrop,deck:PxScene.deck,ledge:PxScene.ledge,isoFloor:PxScene.isoFloor});
 
-    root.ArenaRender=Object.freeze({paintPixelBackdrop,paintPixelStage,paintPixelLedge,paintPixelArenaFloor,PIXEL_SCENERY,pixelFighterSkins,pixelFighterLooks,PIXEL_SKIN_COUNT:PX_SKIN_COUNT,PIXEL_LOOK_COUNT:PX_LOOK_COUNT,drawPixelFighter,pixelFighterHeadroom,pixelFighterSprite,buildPixelFighter,pixelFighterScale,PIXEL_FIGHTER,drawFighterArt,FIGHTER_ART_EXTENT,shade,intersects,effectVisible,drawSpecialEffects,pixelArc,pixelDisc,pixelShadow,pixelCorners,pixelFloorMark,pixelPedestal,pixelFocusFrame,pixelShieldPlates,pixelImmunity,pixelStatusFx,FX_PAL,reserveParticleSlots,drawParticles,paintCachedViewport,createDiagnostics,budgets});
+    root.ArenaRender=Object.freeze({paintPixelBackdrop,paintPixelStage,paintPixelLedge,paintPixelArenaFloor,PIXEL_SCENERY,pixelFighterSkins,pixelFighterLooks,pixelFighterCombo,PIXEL_SKIN_COUNT:PX_SKIN_COUNT,PIXEL_LOOK_COUNT:PX_LOOK_COUNT,drawPixelFighter,pixelFighterHeadroom,pixelFighterSprite,buildPixelFighter,pixelFighterScale,PIXEL_FIGHTER,drawFighterArt,FIGHTER_ART_EXTENT,shade,intersects,effectVisible,drawSpecialEffects,pixelArc,pixelDisc,pixelShadow,pixelCorners,pixelFloorMark,pixelPedestal,pixelFocusFrame,pixelShieldPlates,pixelImmunity,pixelStatusFx,FX_PAL,reserveParticleSlots,drawParticles,paintCachedViewport,createDiagnostics,budgets});
 })(globalThis);
 // v0.56 · Original icons (drawn for Arena Live, not taken from any icon pack) and
 // drawn combat effects. Emoji stay in the game's text as plain markers; the
