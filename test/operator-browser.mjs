@@ -535,8 +535,10 @@ await check('Autonomous AI logs one special on release; charging, interruptions,
   setArenaRuntimeOption('specialSource','both');
   gameState='LOBBY';applyPlayerCountPreset(2);startCombatFromLobby();isGamePaused=true;gamePace=1;slowMoFactor=1;autoAttackEnabled=true;
   const [actor,target]=fighters;applyFighterArchetype(actor,'kame');applyFighterArchetype(target,'kame');
-  fighters.forEach((f,i)=>{f.x=400+i*80;f.y=WORLD_H*.79-f.radius;f.z=0;f.vx=0;f.vy=0;f.knockbackTimer=0;f.attackCooldown=100000;f.aiSpecialCooldown=100000;f.energy=100;});
-  actor.aiSpecialCooldown=0;document.getElementById('chatFeed').replaceChildren();
+  fighters.forEach((f,i)=>{f.x=400+i*80;f.y=WORLD_H*.79-f.radius;f.z=0;f.vx=0;f.vy=0;f.knockbackTimer=0;f.attackCooldown=100000;f.aiSpecialCooldown=100000;f.energy=100;f.immunityTimer=0;});
+  // v1.09 · A bot with a full bar waits for a good moment; here the bar has been full for 8 s.
+  // v1.09 · Bots now guard or roll away from a super they see coming; this target stays still to measure the hit.
+  actor.aiSpecialCooldown=0;actor.superFullSince=arenaSimulationTick-480;target.dizzyTimer=100000;document.getElementById('chatFeed').replaceChildren();
   const count=()=>document.querySelectorAll('#chatFeed>[data-chat-event="special"]').length;
   isGamePaused=false;const queued=tryAutonomousFighterSpecial(actor,target),charging=count();
   isGamePaused=false;
@@ -552,8 +554,8 @@ await check('Autonomous AI logs one special on release; charging, interruptions,
   setArenaCombatRule('powerMode','full');isGamePaused=true;
   return {queued,charging,released,damage,command:event?.dataset.command,caster:event?.dataset.fighterId===actor.id,interrupted,final,cancelled};
  });
- // v0.72: in 1v1 a full-energy special is the super, which hits twice as hard (43 × 2).
- assert.deepEqual(result,{queued:true,charging:0,released:1,damage:86,command:'!kame',caster:true,interrupted:1,final:1,cancelled:true});
+ // v0.72: in 1v1 a full-energy special is the super. v1.09: it launches twice as hard but its damage is × 1.4 (41 × 1.4 = 57).
+ assert.deepEqual(result,{queued:true,charging:0,released:1,damage:57,command:'!kame',caster:true,interrupted:1,final:1,cancelled:true});
 });
 await check('A manual command targeting another fighter records the real caster, canonical alias and a single damage application',async()=>{
  const result=await page.evaluate(()=>{
@@ -571,7 +573,7 @@ await check('A manual command targeting another fighter records the real caster,
   const row=records[0];
   return {charging,pending,count:records.length,command:row?.dataset.command,caster:row?.dataset.fighterId===actor.id,name:row?.textContent.includes(getFighterDisplayName(actor)),damage:target.maxHp-target.hp,request:[...document.querySelectorAll('#chatFeed>[data-chat-kind="command"]:not([data-chat-event])')].some(n=>n.textContent.includes('!coloso'))};
  });
- assert.deepEqual(result,{charging:true,pending:0,count:1,command:'!coloso',caster:true,name:true,damage:38,request:true});
+ assert.deepEqual(result,{charging:true,pending:0,count:1,command:'!coloso',caster:true,name:true,damage:42,request:true});
 });
 await check('Direct localized aliases execute and show accepted commands; fighter names remain escaped',async()=>{
  const result=await page.evaluate(()=>{
@@ -583,7 +585,7 @@ await check('Direct localized aliases execute and show accepted commands; fighte
   const row=document.querySelector('#chatFeed>[data-chat-event="special"]');
   const result={command,logged:row?.dataset.command,localized:row?.textContent.includes('!colossus')&&row.textContent.includes('Special executed'),safe:!row?.querySelector('img'),damage:target.maxHp-target.hp};currentLanguage='es';return result;
  });
- assert.deepEqual(result,{command:'!coloso',logged:'!coloso',localized:true,safe:true,damage:38});
+ assert.deepEqual(result,{command:'!coloso',logged:'!coloso',localized:true,safe:true,damage:42});
 });
 const prepareIso=()=>page.evaluate(()=>{
  arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};gameState='LOBBY';koSequenceActive=false;isGamePaused=true;
@@ -805,7 +807,7 @@ const assertBalanceRadar=async()=>{
 await check('Balance inspection compares actual damage in all modes on a common scale without changing the match',async()=>{
  await openBalance();await page.waitForTimeout(400); // let the settings drawer finish resizing the stage
  const before=await state(),beforeRects=await rects();
- const expected={'1v1':[43,38,38,37,37],smash:[44,50,38,28,44],iso:[38,60,38,32,32]};
+ const expected={'1v1':[41,38,41,33,37],smash:[44,50,42,25,44],iso:[38,60,42,29,32]};
  for(const [mode,values] of Object.entries(expected)){
   await page.locator('#arenaBalanceMode').selectOption(mode);
   assert.deepEqual(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),values);

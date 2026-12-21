@@ -1,7 +1,7 @@
 {
   "1v1": {
     "kame": {
-      "damage": 43,
+      "damage": 41,
       "windup": 34,
       "targets": null
     },
@@ -11,12 +11,12 @@
       "targets": 1
     },
     "titan": {
-      "damage": 38,
+      "damage": 41,
       "windup": 34,
       "targets": null
     },
     "trueno": {
-      "damage": 37,
+      "damage": 33,
       "windup": 34,
       "targets": 3
     },
@@ -38,12 +38,12 @@
       "targets": 1
     },
     "titan": {
-      "damage": 38,
+      "damage": 42,
       "windup": 34,
       "targets": null
     },
     "trueno": {
-      "damage": 28,
+      "damage": 25,
       "windup": 34,
       "targets": 2
     },
@@ -65,12 +65,12 @@
       "targets": 1
     },
     "titan": {
-      "damage": 38,
+      "damage": 42,
       "windup": 34,
       "targets": 2
     },
     "trueno": {
-      "damage": 32,
+      "damage": 29,
       "windup": 34,
       "targets": 2
     },
