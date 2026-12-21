@@ -2720,7 +2720,7 @@
         // v0.80 · 1v1 duel in a Street Fighter style: close camera (fighters at about a third of the
         // screen), a short freeze on every hit, hits 1 and 2 of a chain push the rival a little on the
         // floor so the chain connects, the screen edges act as a wall, a launched fighter falls down and gets up.
-        const ARENA_DUEL=Object.freeze({zoom:3.52,zoom9:2.6,zoom9Min:1.6,floor:.86,floor9:.76,stop:6,stopBig:11,push:3.4,stun:16,
+        const ARENA_DUEL=Object.freeze({zoom:3.52,zoomJump:3,zoom9:2.35,floor:.86,floor9:.76,stop:6,stopBig:11,push:3.4,stun:16,
             startup:2,down:30,getup:10,edge:70});
         let arenaDuelHitstop=0;const arenaDuelSparks=[];
         function arenaDuelActive(){return gameState==='COMBAT'&&activeMode==='1v1';}
@@ -4701,6 +4701,7 @@
             fighter.castingSkill={cmd,origin,aim:arenaSpecialAim(requestedAim),timer:rule.windup,maxTimer:rule.windup,powerFactor:isSuper?ARENA_MOVES.superFactor:Math.max(.25,spent/45)};
             fighter.aiSpecialCooldown=Math.max(fighter.aiSpecialCooldown,AI_SPECIAL_RULES.cooldownFrames);
             if(isSuper){
+                fighter.duelSuperCam=arenaSimulationTick+rule.windup+ARENA_MOVES.superFreeze+60;// v1.08 · the 1v1 camera follows a super from the floor
                 arenaSuperFreeze=ARENA_MOVES.superFreeze;skyFlashTimer=Math.max(skyFlashTimer,18);skyFlashColor='#f5b83d';screenShake=Math.max(screenShake,10);
                 spawnFloatingText(fighter.x,fighter.y-58,'⚡ '+arenaMoveText('super')+' '+cmd.toUpperCase(),'#f5b83d',22);
             }else spawnFloatingText(fighter.x,fighter.y-48,'⚡ '+arenaActionText('charging')+' '+cmd.toUpperCase(),'#ffbe0b',16);
@@ -5728,16 +5729,50 @@
         }
         // v0.80 · Street Fighter style: a fixed close zoom, the floor low on the screen, the camera
         // slides sideways between the two fighters and rises only when a head nears the health bars (top).
-        function frameArenaDuelCamera(c,alive,w,h,zoom,g,top){
-            let l=1e9,r=-1e9,t=1e9;for(const f of alive){l=Math.min(l,f.x);r=Math.max(r,f.x);t=Math.min(t,f.y-(f.z||0)-(f.radius||17.5)*2.1);}
-            // v0.80 · A high jump opens the shot (like Marvel vs Capcom) so the floor and the rival on it stay in view.
-            const fit=Math.max(1,(g-top)*h/Math.max(1,WORLD_H*.79-t));
-            const p=arenaScreenShake?Math.max(0,Math.min(1,(screenShake-6)/6)):0,z=Math.min(zoom,fit)*(1+.08*p);
+        // v1.08 · Pablo: like Marvel vs Capcom it never pulls back to fit: 3.52 on the floor, one step back to 3
+        // while anyone is in the air. It follows the one up high; the one lower down may leave the bottom of the
+        // frame. It stops rising before the one lower down leaves when that one is doing a super (Pablo) or,
+        // in Jugar ahora, is your own fighter. A fighter fully out of the frame gets an arrow at that edge (drawArenaDuelOffscreenMarks).
+        function frameArenaDuelCamera(c,alive,w,h,zoom,g,top,jumpZoom=0){
+            let l=1e9,r=-1e9,hi=null,lo=null,air=false;
+            for(const f of alive){const rad=f.radius||17.5,head=f.y-(f.z||0)-rad*2.1,feet=f.y-(f.z||0)+rad;l=Math.min(l,f.x);r=Math.max(r,f.x);
+                if((f.z||0)>2)air=true;if(!hi||head<hi.head)hi={f,head};if(!lo||feet>lo.feet)lo={f,feet};}
+            // v1.08 · Pablo: 3.52 while both are on the floor, one step back to 3 while anyone is in the air.
+            if(air&&jumpZoom)zoom=Math.min(zoom,jumpZoom);
+            const p=arenaScreenShake?Math.max(0,Math.min(1,(screenShake-6)/6)):0,z=zoom*(1+.08*p);
             c.zoom+=(z-c.zoom)*(p||z<c.zoom?.25:.12);
-            const half=w*.5/c.zoom,edge=ARENA_DUEL.edge;
-            const x=Math.max(STAGE_LEFT-edge+half,Math.min(STAGE_RIGHT+edge-half,(l+r)*.5));
+            const half=w*.5/c.zoom,edge=ARENA_DUEL.edge,you=typeof arenaProta==='function'?arenaProta():null;
+            let mid=(l+r)*.5;
+            // v1.08 · The narrow vertical capture can't hold the duel's widest gap at its close zoom: it keeps
+            // your fighter (or the one nearer the middle of the stage) and the other one leaves by the side.
+            if(alive.length>1&&r-l>2*half-80){const a=you&&alive.includes(you)?you:alive.reduce((b,f)=>Math.abs(f.x-WORLD_W*.5)<Math.abs(b.x-WORLD_W*.5)?f:b);
+                mid=Math.max(a.x-half+40,Math.min(a.x+half-40,mid));}
+            const x=Math.max(STAGE_LEFT-edge+half,Math.min(STAGE_RIGHT+edge-half,mid));
             const rest=WORLD_H*.79-(g-.56)*h/c.zoom,headRoom=rest-h*.56/c.zoom+h*top/c.zoom;
-            c.x+=(x-c.x)*.18;c.y+=(Math.min(rest,rest-(headRoom-t))-c.y)*.3;
+            let rise=Math.max(0,headRoom-hi.head);
+            const tick=typeof arenaSimulationTick==='number'?arenaSimulationTick:0,sup=f=>(f.duelSuperCam||0)>tick;
+            if(hi.f!==lo.f&&((you&&lo.f===you)||(sup(lo.f)&&!sup(hi.f))))rise=Math.min(rise,Math.max(0,rest+h*.44/c.zoom-lo.feet-4));
+            c.x+=(x-c.x)*.18;c.y+=(rest-rise-c.y)*.3;
+        }
+        // v1.08 · The arrow shows only while a duel fighter is fully out of the frame (or its body is hidden behind
+        // the health bars): a small arrow in its own color at that edge, pointing to it, in screen pixels.
+        function drawArenaDuelOffscreenMarks(ctx,viewW,viewH,bounds,zoom){
+            if(!arenaDuelCameraActive())return;
+            const hud=(viewW<viewH?.2:.17)*viewH,u=3,m=14;
+            for(const f of fighters){
+                if(f.eliminated||f.fallDrop>0)continue;const rad=f.radius||17.5;
+                const sx=(f.x-bounds.left)*zoom,sy=(f.y-(f.z||0)-rad-bounds.top)*zoom,sr=rad*zoom;
+                let dir=null;
+                if(sy+sr*1.1<hud)dir='up';else if(sy-sr>viewH)dir='down';else if(sx+sr<0)dir='left';else if(sx-sr>viewW)dir='right';
+                if(!dir)continue;
+                const ax=Math.round(Math.max(m,Math.min(viewW-m,sx))),ay=Math.round(Math.max(hud+m,Math.min(viewH-m,sy)));
+                const x=dir==='left'?m:dir==='right'?viewW-m:ax,y=dir==='up'?hud+m:dir==='down'?viewH-m:ay;
+                ctx.save();ctx.setTransform(ctx.canvas.width/viewW,0,0,ctx.canvas.height/viewH,0,0);
+                ctx.translate(x,y);ctx.rotate({up:0,right:Math.PI/2,down:Math.PI,left:-Math.PI/2}[dir]);
+                for(const [col,grow] of [['#0b0a14',1],[f.color||'#ffbe0b',0]])
+                    {ctx.fillStyle=col;for(let row=0;row<5;row++)ctx.fillRect((-row-.5-grow)*u,(row-2-grow)*u,(row*2+1+grow*2)*u,u*(1+grow*2));}
+                ctx.restore();
+            }
         }
         // v0.93 · Smash camera like Super Smash: it frames every fighter with the main floor in view,
         // comes closer when they fight close together and pulls back when one flies off the stage.
@@ -5757,7 +5792,7 @@
         }
         function updateArenaCamera16x9(alive){
             const R=ARENA_CAMERA16_REST,c=camera16x9;
-            if(arenaDuelCameraActive()&&alive.length){c.live=true;return frameArenaDuelCamera(c,alive,960,540,ARENA_DUEL.zoom,ARENA_DUEL.floor,.17);}
+            if(arenaDuelCameraActive()&&alive.length){c.live=true;return frameArenaDuelCamera(c,alive,960,540,ARENA_DUEL.zoom,ARENA_DUEL.floor,.17,ARENA_DUEL.zoomJump);}
             // v0.95 · Pablo: the 16:9 stream capture keeps its format but follows the Smash camera too.
             if(arenaSmashCameraActive()&&alive.length){c.live=true;return frameArenaSmashCamera(c,alive,typeof arenaMobileView16W==='number'?arenaMobileView16W:960,540,ARENA_SMASH_CAMERA.zoom16);} // v0.93 Consola: the phone's own width
             if(!c.live)return;
@@ -5768,9 +5803,8 @@
             const alive = fighters.filter(f => !f.eliminated);
             updateArenaCamera16x9(alive);
             if(arenaDuelCameraActive()&&alive.length){
-                // The vertical capture fits both fighters across its width, as close as that allows.
-                let l=1e9,r=-1e9;for(const f of alive){l=Math.min(l,f.x);r=Math.max(r,f.x);}
-                frameArenaDuelCamera(camera9x16,alive,540,960,Math.max(ARENA_DUEL.zoom9Min,Math.min(ARENA_DUEL.zoom9,540/(r-l+150))),ARENA_DUEL.floor9,.2);return;}
+                // v1.08 · The vertical capture keeps one fixed close zoom too (today's closest), whatever the distance.
+                frameArenaDuelCamera(camera9x16,alive,540,960,ARENA_DUEL.zoom9,ARENA_DUEL.floor9,.2);return;}
             if (alive.length === 0 || gameState === 'VICTORY') {
                 camera9x16.x += (WORLD_W * 0.5 - camera9x16.x) * 0.1;
                 camera9x16.y += (WORLD_H * 0.64 - camera9x16.y) * 0.1;
@@ -6116,7 +6150,8 @@
             if(activeEffects.length)drawArenaKoBodies(targetCtx,bounds);
             if(typeof arenaDuelSparks!=="undefined"&&arenaDuelSparks.length)drawArenaDuelSparks(targetCtx);
             // v0.69 Jugar ahora: the wide view does not move, so a gold arrow at the top edge shows where you are when a hit launches you above it.
-            if(gameState==='COMBAT'&&arenaPlayGameActive()){const you=fighters.find(f=>f.isStreamer&&!f.eliminated);
+            drawArenaDuelOffscreenMarks(targetCtx,viewW,viewH,bounds,camZoom);
+            if(gameState==='COMBAT'&&arenaPlayGameActive()&&!arenaDuelCameraActive()){const you=fighters.find(f=>f.isStreamer&&!f.eliminated);
                 if(you&&you.y-(you.z||0)-you.radius*2<bounds.top){const u=Math.max(2,Math.round(3/camZoom)),x=Math.round(Math.max(bounds.left+30,Math.min(bounds.right-30,you.x))/u)*u,y=Math.round((bounds.top+6/camZoom)/u)*u;
                     targetCtx.fillStyle='#0b0a14';for(let row=0;row<5;row++)targetCtx.fillRect(x-(row+1)*u-u,y+row*u-u,(row*2+3)*u+u*2,u*3);
                     targetCtx.fillStyle='#ffbe0b';for(let row=0;row<5;row++)targetCtx.fillRect(x-row*u-u,y+row*u,(row*2+1)*u+u*2,u);}}
@@ -8557,7 +8592,7 @@
         let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.07';
+        const ARENA_RELEASE_VERSION = '1.08';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10806,7 +10841,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.07.2',
+            version: '1.08.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <b>v1.07.2</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
+  <b>v1.08.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
 </p>
 
 ---
 
-# Arena Live · v1.07.2
+# Arena Live · v1.08.0
 
 **Arena Live es un juego de combate en pixel con dos formas de jugar: en la PC haces stream y el público de tu TikTok LIVE entra a pelear con comandos de chat, taps y regalos; en el celular juegas ahora, como cualquier juego.** Las dos usan el mismo motor y la misma física.
 
@@ -56,7 +56,7 @@ Cada minuto activo da un premio sorpresa y sube de rango (Novato, Bronce, Plata,
 
 - **Combate:** hasta 128 luchadores, cinco clases con golpes y poderes, golpe en 8 direcciones con su propio dibujo (también en el aire, con patada hacia atrás) y caída al abismo. En Smash y 1v1 cada golpe tiene retroceso y una pausa de impacto como en Super Smash: cuanto más fuerte, más dura.
 - **Movimientos por modo:** en Smash y 1v1, defensa, dash, esquiva, contra, remate cargado, salto corto (un toque rápido del salto) y colgarse del borde como en Smash, también de las 3 plataformas chicas; en todos los modos, combo de 8 golpes (el rival queda aturdido y el octavo lo lanza) y el golpe cargado aguanta 3 golpes; en 1v1, súper; en isométrico, embestida, bolos y eventos de arena. Con menos vida sales volando más lejos. La guía «Cómo pelear» del juego explica cada combinación.
-- **Modos y cámara:** con 9 o más vivos, arena isométrica; de 8 a 3, Smash, con una cámara que se acerca cuando pelean juntos y se aleja para no perder a quien sale volando, también en la captura 16:9 del stream; con 2, duelo con cámara cercana de juego de pelea. Al cambiar de modo, cada luchador empieza del lado en que estaba.
+- **Modos y cámara:** con 9 o más vivos, arena isométrica; de 8 a 3, Smash, con una cámara que se acerca cuando pelean juntos y se aleja para no perder a quien sale volando, también en la captura 16:9 del stream; con 2, duelo con cámara de juego de pelea como Marvel vs Capcom: cerca en el piso y un paso atrás fijo al saltar, sin alejarse más; sigue al que está arriba, y si un luchador queda entero fuera del cuadro una flecha de su color en el borde muestra dónde está. Al cambiar de modo, cada luchador empieza del lado en que estaba.
 - **20 luchadores:** 4 por clase, cada uno con su aspecto clásico y 4 trajes que cambian ropa y accesorios: 80 trajes en total.
 - **Reglas:** duelo 1v1, reingreso libre, por vidas o por tiempo, con podio y revancha.
 - **Estilo propio:** todo en pixel con paleta de piedra, oro y fuego: luchadores, golpes, especiales, escenarios con paisaje e isla de piedra, menús y letras. Sonido y música sintetizados en el juego, sin archivos de audio: golpes con cuerpo y una canción original en C♯ menor a 150 BPM con piano, coro, flauta y marcha, al estilo de las consolas de 32 bits.
@@ -130,7 +130,7 @@ Si Git avisa de cambios locales, consérvalos y resuelve el conflicto; **no** us
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v1.07.2-movil.html`**, un solo archivo de menos de 850.000 bytes. Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
+Genera **`dist/Arena-Live-v1.08.0-movil.html`**, un solo archivo de menos de 850.000 bytes. Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
 
 ## Probar y mantener
 

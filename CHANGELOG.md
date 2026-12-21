@@ -1,3 +1,11 @@
+## v1.08.0 — Cámara del 1v1 como Marvel vs Capcom (2026-12-21)
+
+Pablo pidió que la cámara del 1v1 sea «como la de Marvel vs Capcom donde ya no hace zoom out», y que a veces el luchador quede fuera de pantalla «con un indicador». Solo cambia el 1v1 en combate; Arena, Smash, el lobby y los resultados siguen igual.
+
+- **Dos distancias fijas:** con los dos en el piso la cámara queda tan cerca como antes (zoom 3,52). Cuando alguien salta (salto normal o doble) da un solo paso atrás, a 3, y vuelve al caer. Ya no se aleja más para que entre todo, como en Marvel vs Capcom. En los golpes fuertes se acerca un instante, como antes (se apaga con «Vibración de cámara» en 0).
+- **Sigue al que está arriba:** la cámara sube con el que salta o sale lanzado, y el que queda en el piso puede salir por abajo. Si el que está abajo hace un súper, la cámara lo sigue a él mientras dura. En Jugar nunca pierde a tu luchador: si tú estás en el piso, la cámara deja de subir antes de que salgas y el otro sale por arriba.
+- **Cuándo sale la flecha:** solo cuando un luchador queda entero fuera del cuadro (por arriba, por abajo o por un costado) o con el cuerpo tapado por la barra de vida. Es una flecha de su color en ese borde, apunta adonde está, lo sigue a lo largo del borde y se va apenas vuelve a verse. Si solo se corta una parte (por ejemplo las piernas), no sale.
+- **Celular de pie y captura 9:16:** la cámara ya no se aleja cuando se separan; queda siempre tan cerca como el acercamiento más cercano de antes. Si se alejan más de lo que entra en la pantalla angosta, la cámara se queda con tu luchador (en el stream, con el que está más cerca del centro del escenario) y el otro sale por el costado con su flecha.
 ## v1.07.2 — App de Windows con Jugar ahora, TikTok a la vista y actualización sola (2026-12-21)
 
 Pablo pidió que el .exe «debe poder auto actualizarse para no tener que estar bajandolo cada vez y debe tener la posibilidad de conectarse a tiktok», y contó que no le aparecía el modo Jugar en la app de su PC. Eligió seguir con «un portable sin instalador».
