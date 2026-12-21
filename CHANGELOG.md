@@ -1,3 +1,12 @@
+## v1.06.1 — Cuatro detalles de la pelea completa (2026-12-21)
+
+Al revisar una pelea completa de la v1.05.2 salieron cuatro detalles; Pablo pidió «Arreglar los cuatro». Solo se ajusta lo que ya existía.
+
+- **Textos del stream en Jugar:** en la partida del celular ya no salen «¡INSCRITO (1/3)!» al empezar ni «¡Dale tap tap!» cuando alguien cae. Queda solo quién cayó y cuántas vidas le quedan. En el stream de la PC siguen igual.
+- **Avisos encimados:** el conteo de golpes («2 GOLPES», «3 GOLPES»…) reemplaza al anterior en vez de apilarse, y un aviso nuevo (por ejemplo «¡SÚPER!» o un daño) arranca una línea más arriba si iba a tapar a otro. En todos los modos.
+- **El luchador ya no se cae solo en el 1v1:** los golpes que solo empujan por el piso frenan en el borde de la plataforma, como una pared. Se sigue cayendo si camina o salta afuera, o si un golpe fuerte lo lanza por el aire.
+- **Ayuda del golpe final:** en Ajustes de la PC, la línea bajo «Golpe final» explica la opción elegida (Automático, Volando o Noqueado) en los 8 idiomas.
+
 ## v1.06.0 — Pelear juntos sigue aunque el anfitrión minimice (2026-12-16)
 
 Antes, si el anfitrión minimizaba el juego o abría otra app, el navegador frenaba su pantalla y con ella la pelea: todos veían el juego congelado. Ahora el juego del anfitrión sigue la pelea por detrás (sin dibujarla) y, mientras no está, la compu maneja su luchador, igual que con un amigo que se va. Al volver, recupera el control. Si el celular del anfitrión frena todo de verdad, los amigos ven «Esperando al anfitrión…» y los luchadores se quedan quietos en vez de deslizarse. Sin servicios de pago.
