@@ -19,7 +19,7 @@ test('v0.81 at 1× punches keep a Smash-jab rhythm: their timers run at half the
   assert.match(source, /if \(f\.hurtTimer > 0\) f\.hurtTimer -= dt;/);
   // v0.97: Smash-style gravity (heavier going up, 0.36 coming down) still scales with dt.
   assert.match(source, /arenaSmashGravity\(f, dt\);/);
-  assert.match(source, /gDown:\.36/);
+  assert.match(source, /gDown:\.46,gLaunch:\.36/);
   // A basic punch can repeat every 12 ticks at 1× (0.2 s), the same as at the old 0.5× start.
   const cooldown = Number(source.match(/attacker\.attackCooldown=attacker\.berserkTimer>0\?4:(\d+)/)[1]);
   assert.equal(cooldown / 0.5, 12);

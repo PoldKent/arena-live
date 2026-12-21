@@ -1,3 +1,19 @@
+## v1.09.0 — Pelea más parecida a Smash: vuelos, KO, aturdimiento, supers y bots (2026-12-21)
+
+Pablo pidió «equilibrar los super los empujes y el daño en general al igual que la inteligencia de los bots para que el juego sea mas divertido», que «la direccion de los ko de los rebotes y de los saltos deben ser mucho mas como los de smash», que el que sale volando no «rebotara en la pantalla» sino que se aleje, y que los golpes tengan «sierto stun dependiendo el golpe». Se midió antes y después con miles de peleas simuladas entre bots (motor real, sin navegador).
+
+- **Vuelos en diagonal:** en Smash y en el 1v1 un golpe que lanza manda al rival hacia arriba y lejos, a unos 38° (42° los especiales), y llega más lejos y más alto cuanto más vida perdió. Antes salía casi horizontal en más de la mitad de los casos.
+- **KO por los costados y por arriba:** el que sigue volando por un golpe y pasa el límite del costado o el de arriba queda KO, como al salir de la pantalla en Smash. Caer por abajo sigue siendo KO.
+- **Sin pared ni techo para el que vuela:** en el 1v1 la pared invisible de la cámara ya no frena al que sale lanzado (se aleja y lo marca la flecha de la v1.08), y el borde de arriba ya no lo detiene. Al caminar o al recibir golpes en el piso la pared sigue igual.
+- **Rebote:** un luchador lanzado con fuerza contra el piso rebota una vez antes de caer.
+- **Saltos:** misma altura que antes y salto corto igual; la caída es más rápida y tiene velocidad máxima, como en Smash. Quien vuela por un golpe cae como antes, para que los lanzamientos lleguen.
+- **Aturdimiento por golpe:** los primeros golpes de una cadena aturden poco (0,22 s) y los últimos más (hasta 0,37 s); un golpe más fuerte suma un poco. En el 1v1 nunca menos que antes en el primer golpe. Los especiales dejan el tiempo sin reacción más largo.
+- **Supers:** mandan a volar con toda su fuerza (x2) pero el daño sube solo x1,4 en vez de x2. Con la vida llena ya no sacan KO; desde la mitad de la vida perdida sí.
+- **Clases:** Trueno hace un poco menos de daño especial y Titán un poco más. Sin especiales de la IA, cada clase gana entre el 14 y el 31 % de las peleas de 4 a 12 (lo parejo es 20 %).
+- **Inicio de ronda:** todos empiezan con 3 s de la protección de siempre (los golpes cuentan 35 %), para que nadie quede fuera en los primeros segundos de una ronda llena.
+- **Bots:** se cubren cuando ven venir un golpe (no al azar), a veces a tiempo para el contraataque perfecto; se apartan de un golpe cargado y ruedan ante un súper. En Jugar usan el súper del 1v1 solos, cuando conviene: el rival perdió el 40 % de su vida, está cerca de una esquina o la barra lleva 8 s llena. En el stream, con «Solo comandos y controles», los bots siguen sin lanzar especiales solos.
+- **Duración medida (stream por defecto, bots):** duelo 58 s, rondas de 4 y 8 luchadores 1:42, de 12 luchadores 1:59.
+
 ## v1.08.0 — Cámara del 1v1 como Marvel vs Capcom (2026-12-21)
 
 Pablo pidió que la cámara del 1v1 sea «como la de Marvel vs Capcom donde ya no hace zoom out», y que a veces el luchador quede fuera de pantalla «con un indicador». Solo cambia el 1v1 en combate; Arena, Smash, el lobby y los resultados siguen igual.

@@ -204,7 +204,8 @@ test('v0.80 duel: a basic hit pauses the fight, staggers the rival a short step 
   assert.ok(d.vx > 0 && d.vx < 6, `short push, not a launch: ${d.vx}`);
   assert.equal(d.vy, 0, 'stays on the ground');
   // v0.85 · The combo stagger keeps the rival from answering until the next hit.
-  assert.equal(d.hurtTimer, 18); assert.equal(d.staggerTimer, 18);
+  // v1.09 · The stun depends on the hit; in the duel never less than ARENA_DUEL.stun (16) for the first hit.
+  assert.equal(d.hurtTimer, 16); assert.equal(d.staggerTimer, 16);
   // Outside the duel the same hit keeps the old behaviour.
   const s = engine('smash'), a2 = fighter(s, 400), d2 = fighter(s, 430);
   s.applyDamage(d2, 10, a2, false, 'normal', 'forward');
@@ -259,4 +260,47 @@ test('v0.85 a charged punch keeps going through 3 hits at reduced damage', () =>
   assert.equal(d.chargeFrames, 20, 'the charge is not cut');
   e.applyDamage(d, 10, a, false, 'normal', 'forward');
   assert.equal(d.chargeFrames, 0, 'the fourth hit cuts it');
+});
+
+// v1.09 · Pablo: supers, KO direction, bounces and jumps "mucho mas como los de smash"; a launched fighter
+// must fly away instead of bouncing on the screen, and each hit has its own stun.
+test('v1.09 a forward launch in Smash goes up and away on a diagonal that grows with the life lost', () => {
+  const e = engine('smash');
+  const a = fighter(e, 400), full = fighter(e, 430, {comboTaken:7}), hurt = fighter(e, 430, {comboTaken:7, hp:30});
+  e.applyDamage(full, 10, a, false, 'normal', 'forward'); e.applyDamage(hurt, 10, a, false, 'normal', 'forward');
+  for (const d of [full, hurt]) {
+    const deg = Math.atan2(-d.vy, d.vx) * 180 / Math.PI;
+    assert.ok(d.vx > 0 && d.vy < 0, 'up and away from the attacker');
+    assert.ok(deg > 20 && deg < 50, `diagonal, got ${deg}`);
+  }
+  assert.ok(Math.hypot(hurt.vx, hurt.vy) > Math.hypot(full.vx, full.vy) * 1.4, 'a hurt fighter flies much farther');
+  assert.ok(-hurt.vy > -full.vy * 1.5, 'and much higher');
+  assert.equal(full.floorBounced, false, 'ready to bounce once on the floor');
+});
+test('v1.09 hitstun depends on the hit: early chain hits stun briefly, later ones longer', () => {
+  const e = engine('smash');
+  const a = fighter(e, 400), first = fighter(e, 430), late = fighter(e, 430, {comboTaken:5});
+  e.applyDamage(first, 10, a, false, 'normal', 'forward'); e.applyDamage(late, 10, a, false, 'normal', 'forward');
+  assert.equal(first.staggerTimer, 13); assert.equal(late.staggerTimer, 20);
+  const heavy = fighter(e, 430, {comboTaken:5});
+  e.applyDamage(heavy, 28, a, false, 'normal', 'forward');
+  assert.ok(heavy.staggerTimer > late.staggerTimer, 'a heavier hit stuns a little longer');
+});
+test('v1.09 a super launches with its full power but adds only 40 % of it to the damage', () => {
+  const e = engine('1v1');
+  assert.equal(e.run('arenaSpecialDamageFactor({activeSpecialFactor:2})'), 1.4);
+  assert.equal(e.run('arenaSpecialDamageFactor({activeSpecialFactor:.5})'), .5);
+  assert.equal(e.run('arenaSpecialDamageFactor(null)'), 1);
+});
+test('v1.09 blast zones, no ceiling or duel wall for a flying fighter, round-start guard and smarter bots', () => {
+  assert.match(html, /const blastSide = f\.knockbackTimer > 0 && \(f\.x < STAGE_LEFT - outerReach \|\| f\.x > STAGE_RIGHT \+ outerReach\);/);
+  assert.match(html, /f\.knockbackTimer > 0 && f\.vy < 0 && f\.y \+ f\.radius < ARENA_SMASH_LAUNCH\.topLimit/);
+  assert.match(html, /if \(f\.y < f\.radius \+ 2 && !\(f\.knockbackTimer > 0\)\) \{/);
+  assert.match(html, /const flying=f=>f\.knockbackTimer>10&&!\(f\.staggerTimer>0\);/);
+  assert.match(html, /if \(f\.knockbackTimer > 0 && !f\.floorBounced && f\.vy > SL\.bounceMin\) \{/);
+  assert.match(html, /for \(const f of fighters\) f\.immunityTimer = Math\.max\(f\.immunityTimer \|\| 0, ARENA_ROUND_START_GUARD_TICKS\);/);
+  assert.match(html, /if\(target\.attackAnimTimer>0&&r<\(duel\?\.035:\.03\)\)/);
+  assert.match(html, /return lost>=\.4\|\|nearEdge\|\|arenaSimulationTick-fighter\.superFullSince>=480;/);
+  // The stream keeps "Solo comandos y controles": only Jugar lets bots use the 1v1 super on their own.
+  assert.match(html, /function arenaAiSupersInPlay\(\)\{return arenaRuntime\.specialSource==='commands'&&activeMode==='1v1'&&arenaPlayGameActive\(\);\}/);
 });

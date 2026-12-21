@@ -11,7 +11,7 @@ function engine(){
  const e=vm.createContext({gameState:'COMBAT',activeMode:'iso',koSequenceActive:false,arenaSimulationTick:0,arenaSpecialCaster:null,specialCastHits:new Map(),arenaRoundMod:{damage:1,knockback:1,energyRegen:1,movement:1},arenaCombatRules:{damage:1,knockback:0,powerMode:'full'},
   ARENA_GROUND_JUMP_IMPULSE:9.4,ARENA_SPECIAL_LAUNCH_MULTIPLIER:2,screenShake:0,
   spawnFloatingText(){},spawnParticle(){},playSound(){},handleFighterKO(f){f.hp=0;f.eliminated=true;}});
- vm.runInContext([constant('ARENA_CLASS_RIVALRIES'),...['getArenaClassDamageMultiplier','canFighterAttack','getFighterAttackDamageMultiplier','applyDamage'].map(source)].join('\n'),e);
+ vm.runInContext([constant('ARENA_CLASS_RIVALRIES'),html.match(/        const ARENA_SMASH_LAUNCH=Object\.freeze\(\{[\s\S]*?\}\);/)[0],...['getArenaClassDamageMultiplier','canFighterAttack','arenaSpecialDamageFactor','getFighterAttackDamageMultiplier','applyDamage'].map(source)].join('\n'),e);
  return e;
 }
 const fighter=(id,key)=>({id,archetypeKey:key,x:id*20,y:200,hp:1000,maxHp:1000,damageTaken:0,damageDealt:0,shieldHP:0,shieldTimer:0,immunityTimer:0});

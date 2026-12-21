@@ -64,11 +64,11 @@ function jumpPeak(e, vy, releaseAt = Infinity) {
   return {height:-top, frames};
 }
 
-test('jumps keep the v0.96 height and fall, and a very quick tap gives a Smash-style short hop', () => {
+test('jumps keep the v0.96 height, fall quicker with a top fall speed (v1.09), and a very quick tap gives a Smash-style short hop', () => {
   const e = engine();
   const P = e.ARENA_SMASH_PHYS;
   assert.equal(P.jumpV, 9.4); assert.equal(P.doubleV, 10.4);
-  assert.equal(P.gUp, .36); assert.equal(P.gDown, .36);
+  assert.equal(P.gUp, .36); assert.equal(P.gDown, .46); assert.equal(P.gLaunch, .36);
   const full = jumpPeak(e, P.jumpV);
   assert.ok(full.height > 115 && full.height < 121, `full jump as today, got ${full.height}`);
   assert.ok(full.height > (0.63 - 0.44) * 540, 'a full jump still reaches the top platform from a side one');
@@ -77,7 +77,12 @@ test('jumps keep the v0.96 height and fall, and a very quick tap gives a Smash-s
   assert.ok(short.height > 0.38 * full.height && short.height < 0.55 * full.height, `short hop about half, got ${short.height}`);
   const late = jumpPeak(e, P.jumpV, 4);
   assert.ok(late.height > 115, 'a normal tap (released after 3 frames) is a full jump');
+  // v1.09 · Pablo: jumps "mucho mas como los de smash": a free fall eases down to a top fall speed,
+  // while a fighter flying from a hit keeps the old gravity and no cap, so launches still carry.
   const f = {vy:20, knockbackTimer:0};
   e.arenaSmashGravity(f, 1);
-  assert.ok(Math.abs(f.vy - 20.36) < 1e-9, 'no fall cap: the fall speeds up as before');
+  assert.ok(f.vy < 20 && f.vy >= P.fallCap, `free fall eases to the top fall speed, got ${f.vy}`);
+  const g = {vy:20, knockbackTimer:10};
+  e.arenaSmashGravity(g, 1);
+  assert.ok(Math.abs(g.vy - 20.36) < 1e-9, 'a launched fighter keeps falling as before');
 });
