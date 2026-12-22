@@ -3805,9 +3805,6 @@
             // v0.69: start protection for your fighter in Jugar ahora (shown with the usual shield).
             arenaPlayGraceUntil = arenaPlayGameActive() ? arenaSimulationTick + ARENA_PLAY_GRACE_TICKS : 0;
             if (arenaPlayGraceUntil) for (const f of fighters) if (!!(f&&(f.isStreamer||f.netCtl))) f.immunityTimer = Math.max(f.immunityTimer || 0, ARENA_PLAY_GRACE_TICKS);
-            // v1.09 · Everyone starts the round with 3 s of the usual protection (hits count 35 %), so no one
-            // who just joined is knocked out in the first seconds of a crowded round.
-            for (const f of fighters) f.immunityTimer = Math.max(f.immunityTimer || 0, ARENA_ROUND_START_GUARD_TICKS);
             koSequenceActive = false;
             slowMoFactor = 1.0;
             matchTimeSeconds = matchDurationSeconds;
@@ -3844,6 +3841,9 @@
                 }
             });
 
+            // v1.09 · Everyone starts the round with 3 s of the usual protection (hits count 35 %), so no one
+            // who just joined is knocked out in the first seconds of a crowded round. Set after resetLife, which clears it.
+            for (const f of fighters) f.immunityTimer = Math.max(f.immunityTimer || 0, ARENA_ROUND_START_GUARD_TICKS);
             // Round hooks run after resetLife so vote energy and the tap-bar rain stick (v0.51).
             advanceArenaSeasonRound();bumpArenaReport('rounds');
             for(const f of fighters){addArenaSessionPoints(f,20,'rounds');ensureArenaTeam(f);}
@@ -10917,7 +10917,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.09.0',
+            version: '1.09.1',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

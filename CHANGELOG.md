@@ -1,3 +1,7 @@
+## v1.09.1 — La protección de 3 s al empezar la ronda ahora se aplica (2026-12-21)
+
+- **Arreglo:** en la v1.09.0 la protección de 3 s del inicio de ronda se borraba al instante, porque se ponía antes de reiniciar a cada luchador. Ahora se pone después: durante los primeros 3 s los golpes cuentan 35 %, para todos. Las simulaciones dan los mismos tiempos de ronda (duelo 1 min, rondas de 4 a 12 entre 1:39 y 2:00) y clases parejas (17 a 25 % en rondas de 4 a 12).
+
 ## v1.09.0 — Pelea más parecida a Smash: vuelos, KO, aturdimiento, supers y bots (2026-12-21)
 
 Pablo pidió «equilibrar los super los empujes y el daño en general al igual que la inteligencia de los bots para que el juego sea mas divertido», que «la direccion de los ko de los rebotes y de los saltos deben ser mucho mas como los de smash», que el que sale volando no «rebotara en la pantalla» sino que se aleje, y que los golpes tengan «sierto stun dependiendo el golpe». Se midió antes y después con miles de peleas simuladas entre bots (motor real, sin navegador).
