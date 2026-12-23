@@ -56,8 +56,6 @@ function arenaPortableSyncModeControls(){
         const button=document.getElementById('arenaPortableMode'+(key==='player'?'Player':'Director'));
         if(button){button.setAttribute('aria-pressed',String(mode===key));button.classList.toggle('is-selected',mode===key);}
     }
-    const title=document.getElementById('arenaPortableModeCurrent');
-    if(title)title.textContent=mode===ARENA_MOBILE_MODES.PLAYER?'Modo jugador':'Modo espectador';
     document.getElementById('arenaMobileMoreBtn')?.setAttribute('aria-label',arenaMobileText('Menú · '+(mode==='player'?'Modo jugador':'Modo espectador')));
     refreshArenaPortableFloatingUI();
 }
@@ -1042,7 +1040,6 @@ html.arena-mobile-game.arena-mobile-offline #pausedBadgeHeader,html.arena-game-s
 html.arena-mobile-game.arena-mobile-offline #broadcastStageSection:not(:fullscreen){background:transparent!important;border:0!important;box-shadow:none!important}
 html.arena-mobile-game.arena-mobile-offline body.touch-device #keyboardHintOverlay{display:none!important}
 html.arena-mobile-game.arena-mobile-offline #keyboardHintOverlay{border-radius:0!important;border:2px solid #0d0b12!important;background:#16141eeb!important;color:#efe6d2!important;font-family:Inter,system-ui,sans-serif!important}
-html.arena-mobile-game.arena-mobile-offline #keyboardHintOverlay :is(.fa-solid,.fa-brands){display:none!important}
 html:not([lang=es]) #arenaGameRoster small{display:none}
 #arenaGameSpectating{display:none;position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1190;padding:6px 14px 4px;background:#0d0b12d9;border:2px solid #e8b04a;color:#ffd98a;font:400 24px/1 "Jersey 15",system-ui,sans-serif;letter-spacing:.12em;cursor:pointer}
 /* v0.71 Modo espectador keeps only what a learner needs: one way to switch modes, no Prota shortcut without Prota, no test-only tools. */

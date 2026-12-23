@@ -52,4 +52,16 @@ test('OBS calibration has four selectable portrait ratios, precise signed center
   assert.match(html, /--arena-operator-footer-height/);
   assert.doesNotMatch(html, /9:16 CENTRADO · MARCO 9:21/);
 });
-
+test('the page brings its own icons: no external icon library, and a tab icon', () => {
+  assert.doesNotMatch(html, /cdnjs\.cloudflare\.com|fa-(?:solid|brands|regular)\b/);
+  assert.match(html, /<link rel="icon" type="image\/png" href="data:image\/png;base64,/);
+});
+test('links between the documents point to files that exist', async () => {
+  const root = new URL('../', import.meta.url), {existsSync, readdirSync} = await import('node:fs');
+  const pages = ['README.md', 'CHANGELOG.md', ...readdirSync(new URL('docs/', root)).filter(f => f.endsWith('.md')).map(f => 'docs/' + f)];
+  const broken = [];
+  for (const page of pages) for (const [, target] of (await readFile(new URL(page, root), 'utf8')).matchAll(/\]\(([^)#\s]+)[^)]*\)/g)) {
+    if (!/^[a-z]+:/i.test(target) && !existsSync(new URL(decodeURI(target), new URL(page, root)))) broken.push(page + ' -> ' + target);
+  }
+  assert.deepEqual(broken, []);
+});

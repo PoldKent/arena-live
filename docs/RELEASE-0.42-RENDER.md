@@ -14,14 +14,14 @@ Continúa en `main`, con el mismo motor para escritorio, TikTok/OBS y el móvil 
 
 En una comparación alternada sobre la misma escena fija de 128 peleadores, dibujando las dos capturas Full HD, la mediana pasó de **41,4 ms con el recorrido directo a 32,1 ms con la caché** (24 muestras por recorrido). Es un ensayo sin vibración ni destellos, con renderizado de software y lectura del ráster. No representa FPS garantizados ni un aumento medido en una GPU física.
 
-El [reporte de rendimiento](performance-v0.42.json) conserva también las mediciones secuenciales de 32/64/128 y las ráfagas. Esas series tienen variabilidad y 32/64 no muestran una mejora general. La comparación alternada aísla el beneficio de la capa estática; los fotogramas que la omiten conservan el trabajo original. El [ensayo sin desactivar GPU](gpu-v0.42.json) sigue identificando SwiftShader y mide envío de comandos, sin esperar a una GPU física.
+El reporte de rendimiento (en el historial de git) conserva también las mediciones secuenciales de 32/64/128 y las ráfagas. Esas series tienen variabilidad y 32/64 no muestran una mejora general. La comparación alternada aísla el beneficio de la capa estática; los fotogramas que la omiten conservan el trabajo original. El ensayo sin desactivar GPU (en el historial de git) sigue identificando SwiftShader y mide envío de comandos, sin esperar a una GPU física.
 
 ## Validación
 
 - **180** pruebas Node; **130** de escritorio; **40** móviles; **24** de rendimiento y **24** en el modo sin desactivar GPU. Las cuatro comprobaciones del paquete web también se ejecutaron y están incluidas en Node.
 - Coincidencia exacta de todos los píxeles del escenario entre caché y recorrido directo en las nueve combinaciones de modo y fase.
 - Mismo estado completo y huellas de combate que 0.41 para 32, 64 y 128 participantes y la ráfaga de poderes con empuje real. La carga incluye 128 especiales simultáneos, las dos capturas y 500 mensajes.
-- Arranque real con `npm start`, API 0.42.0 en el puerto 4173 y `/mobile` idéntico a la descarga probada. El [registro](validation-v0.42.json) identifica su tamaño y SHA-256.
+- Arranque real con `npm start`, API 0.42.0 en el puerto 4173 y `/mobile` idéntico a la descarga probada. El registro (en el historial de git) identifica su tamaño y SHA-256.
 
 La publicación web sigue dependiendo de que pasen los controles en Windows y Linux. Android físico, GPU física y una emisión real con TikTok/OBS necesitan sus dispositivos y sesión; las pruebas automatizadas no certifican esos entornos. El choque de un básico contra un especial continúa como decisión de diseño separada.
 

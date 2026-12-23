@@ -1056,6 +1056,35 @@ await check('Final winner card tracks the HUD transparency slider in 16:9 and 9:
  }
  assert.equal(result.restored,'0.85');
 });
+await check('Lobby vote and podium stay clear of the alert strip, fit their slot, and every icon exists',async()=>{
+ const r=await page.evaluate(async()=>{
+  const wait=ms=>new Promise(done=>setTimeout(done,ms));
+  const views=[['16','viewport16x9'],['9','viewport9x16']],cover=(a,b)=>Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top))*(Math.min(a.right,b.right)>Math.max(a.left,b.left)?1:0);
+  const measure=()=>views.map(([s,id])=>{
+   const view=document.getElementById(id).getBoundingClientRect(),node=[...document.querySelectorAll(`#${id} .arena-onboarding-card,#${id} .arena-victory-card`)].find(n=>n.offsetParent);
+   const card=node?.getBoundingClientRect(),items=[...document.querySelectorAll('#arenaLiveTicker'+s+' .arena-live-ticker-item')].map(n=>n.getBoundingClientRect());
+   return {view:s,card:!!card,rows:items.length,overlap:card?Math.max(0,...items.map(i=>cover(i,card))):0,inside:!!card&&card.top>=view.top-1&&card.bottom<=view.bottom+1};});
+  const before=monitorFocus;setMonitorFocus('dual');
+  setArenaEngageOption('ticker',true);setArenaEngageOption('vote',true);
+  clearArenaTicker();openLobby(true);applyPlayerCountPreset(10);isGamePaused=false;
+  const names=['@un_nombre_bastante_largo','@maria.gonzalez_2025','@luis'];for(const n of names)ArenaLive.joinOnTap({username:n});
+  const alerts=()=>{for(let i=0;i<3;i++)pushArenaTicker({icon:'🎁',name:names[i],text:'manda un regalo muy grande a la arena',priority:5,tone:'gift',ms:6000});};
+  alerts();await wait(350);const lobby=measure();
+  startCombatFromLobby();clearArenaTicker();alerts();await wait(350);const combatRows=document.querySelectorAll('#arenaLiveTicker9 .arena-live-ticker-item').length;
+  triggerVictoryScreen(fighters.find(f=>!f.eliminated));alerts();await wait(350);const victory=measure();
+  clearArenaTicker();openLobby(false);
+  const missing=[...document.querySelectorAll('svg use')].map(u=>u.getAttribute('href')).filter(h=>!h||!document.querySelector(h));
+  toggleSound();const first=document.getElementById('audioIcon').getAttribute('href');toggleSound();
+  setMonitorFocus(before);
+  return {lobby,combatRows,victory,missing,first,second:document.getElementById('audioIcon').getAttribute('href')};
+ });
+ for(const [phase,list] of [['lobby',r.lobby],['victory',r.victory]])for(const v of list){
+  assert.ok(v.card,`${phase} ${v.view}: card visible`);assert.equal(v.rows,1,`${phase} ${v.view}: one alert at a time`);
+  assert.ok(v.overlap<=1,`${phase} ${v.view}: the alert covers ${v.overlap}px of the card`);assert.ok(v.inside,`${phase} ${v.view}: card inside its view`);
+ }
+ assert.ok(r.combatRows>1,'combat keeps several alerts');
+ assert.deepEqual(r.missing,[]);assert.notEqual(r.first,r.second);
+});
 await check('LIVE engagement: gift tiers, alert strip, spotlight, camera focus, phase guide and clean capture',async()=>{
  const r=await page.evaluate(async()=>{
   const wait=ms=>new Promise(done=>setTimeout(done,ms));

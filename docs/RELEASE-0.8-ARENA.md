@@ -46,7 +46,7 @@ En Arena, **WASD** mueve sobre el plano; **Espacio** o **↑ Saltar** ejecuta el
 
 ## Validación
 
-Las pruebas y sus hashes de código se recogen en [validation-v0.8.json](validation-v0.8.json) y las mediciones en [performance-v0.8.json](performance-v0.8.json).
+Las pruebas y sus hashes de código se recogen en validation-v0.8.json (en el historial de git) y las mediciones en performance-v0.8.json (en el historial de git).
 
 - 36 comprobaciones de Node, 49 de navegador y 11 de carga aprobadas, sin fallos.
 - Node cubre apoyo y caída a distintas velocidades, el borde exacto en 72 direcciones, rescates de IA en 36 direcciones, aterrizaje desde arriba, agotamiento/profundidad, cargas y persistencia de cámara.

@@ -1,3 +1,15 @@
+## v1.10.0 — Avisos que no tapan nada y limpieza a fondo (2026-12-23)
+
+Pablo pidió «aplica todo lo pendiente ademas hazle una depuracion profunda a toda la app y al repo». El combate, el equilibrio y el Modo OBS no cambian: con las mismas semillas la simulación da el mismo resultado que la v1.09.1 y las vistas de OBS miden lo mismo en seis tamaños de pantalla.
+
+- **Arreglo:** los avisos de regalos y ascensos ya no tapan la votación del lobby ni el podio. Fuera del combate sale un aviso a la vez, en su propia franja; en combate siguen saliendo hasta tres.
+- **Lobby y podio** se achican solos si el texto no entra en su espacio (idiomas largos, pantallas chicas).
+- **Íconos propios:** la página ya no descarga la biblioteca de íconos de otro sitio. Carga más liviana y sin depender de ese servidor. La pestaña del navegador ahora tiene ícono.
+- **Código:** fuera variables, estilos, traducciones y claves repetidas que nada usaba. Los 10.949 textos salen iguales que antes en los 7 idiomas.
+- **Guías:** TikTok LIVE y OBS reescritas para la versión actual; celular y validación al día; sin enlaces rotos.
+- **Repositorio:** salen notas y datos de las v0.3 a v0.6 y el plan de la Cabina, que nada actual usaba. Siguen en el historial de git.
+- **Pruebas nuevas:** avisos y tarjetas sin choques en las dos vistas, todos los íconos existen, nada externo de íconos y ningún enlace roto entre documentos.
+
 ## v1.09.1 — La protección de 3 s al empezar la ronda ahora se aplica (2026-12-21)
 
 - **Arreglo:** en la v1.09.0 la protección de 3 s del inicio de ronda se borraba al instante, porque se ponía antes de reiniciar a cada luchador. Ahora se pone después: durante los primeros 3 s los golpes cuentan 35 %, para todos. Las simulaciones dan los mismos tiempos de ronda (duelo 1 min, rondas de 4 a 12 entre 1:39 y 2:00) y clases parejas (17 a 25 % en rondas de 4 a 12).

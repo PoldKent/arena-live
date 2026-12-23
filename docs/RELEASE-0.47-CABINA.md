@@ -1,6 +1,6 @@
 # Arena Live 0.47.0 · Cabina
 
-Fecha: 09/12/2026. Rama: `main`. Decisiones y fases: [REDISENO-CABINA.md](REDISENO-CABINA.md).
+Fecha: 09/12/2026. Rama: `main`.
 
 ## Qué cambia (escritorio, fuera del Modo OBS)
 | Zona | Antes | Ahora |

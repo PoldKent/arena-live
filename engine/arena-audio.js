@@ -306,7 +306,7 @@
             const icon = document.getElementById('audioIcon');
             const label = document.getElementById('audioStatusLabel');
             if (icon) {
-                icon.className = soundEnabled ? 'fa-solid fa-volume-high text-cyan-400' : 'fa-solid fa-volume-xmark text-slate-500';
+                icon.setAttribute('href',soundEnabled?'#ai-sound':'#ai-mute');
             }
             if (label) {
                 label.textContent = arenaText(soundEnabled ? 'soundOn' : 'soundOff');

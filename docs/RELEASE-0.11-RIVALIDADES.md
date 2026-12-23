@@ -35,10 +35,10 @@ El inspector sigue siendo de consulta. Mantiene abierto Ajustes en Stream y cons
 
 - `npm test`: **51 comprobaciones**, sin fallos. Incluye la matriz completa de 25 enfrentamientos, espejo Shinobi sin inmunidad, críticos, apoyos, carga, escudos y selección de 2 a 128 peleadores.
 - `npm run test:browser`: **60 comprobaciones**, sin errores de JavaScript. Incluye comparación de las barras con golpes y poderes reales en las 75 combinaciones clase/rival/modo, final entre Shinobi, idiomas, comandos, TikTok simulado, Full HD y OBS.
-- `npm run test:performance`: **12 comprobaciones**, sin errores; escenarios de 32/64/128, poderes y textos acotados, ambas capturas y 500 comentarios. [Mediciones](performance-v0.11.json).
+- `npm run test:performance`: **12 comprobaciones**, sin errores; escenarios de 32/64/128, poderes y textos acotados, ambas capturas y 500 comentarios. Mediciones (en el historial de git).
 - **2.400 partidas simuladas** del motor publicado: 1.000 duelos con poderes y 1.000 sin poderes, más 100 partidas por población inicial de 5, 10, 25 y 125. Veinticinco semillas de duelo con lados/orden cruzados, veinte de arena con cinco distribuciones, sin apoyos ni reingresos. Todas terminan antes de los 180 segundos simulados. Determinismo, aislamiento entre escenarios y equivalencia con/sin telemetría verificados.
 
-Los resultados cambian respecto a v0.10 porque ahora cambian las prioridades y el daño por rivalidad. No corresponde exigir ganadores idénticos a la versión anterior. [Resumen reproducible](balance-v0.11-summary.json), [partidas](balance-v0.11-matches.csv.gz) y [validación](validation-v0.11.json).
+Los resultados cambian respecto a v0.10 porque ahora cambian las prioridades y el daño por rivalidad. No corresponde exigir ganadores idénticos a la versión anterior. Resumen reproducible (en el historial de git), partidas (en el historial de git) y validación (en el historial de git).
 
 ## Equilibrio pendiente de afinar
 

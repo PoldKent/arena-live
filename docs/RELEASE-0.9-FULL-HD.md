@@ -43,7 +43,7 @@ Las capas de fondo conservan resolución nativa y se prueban los cambios de lobb
 
 ## Verificación
 
-[Resumen y hashes del motor](validation-v0.9.json) y [mediciones de carga](performance-v0.9.json).
+Resumen y hashes del motor (en el historial de git) y mediciones de carga (en el historial de git).
 
 Las pruebas verifican píxeles nativos en el borde superior y en el punto de impacto de los rayos, ambos extremos de Kame, destellos en la última fila y confeti cerca del pie de la vista vertical. También comprueban el relleno completo de los lienzos Full HD, la renovación de las capas y las funciones anteriores de interfaz, reglas, caída y OBS.
 

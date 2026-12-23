@@ -283,7 +283,7 @@ function arenaNetHostEnd(){
 const ARENA_NET_GLOBALS=Object.freeze({
     gameState:[()=>gameState,v=>{gameState=v;}],activeMode:[()=>activeMode,v=>{activeMode=v;}],
     koSequenceActive:[()=>koSequenceActive,v=>{koSequenceActive=v;}],slowMoFactor:[()=>slowMoFactor,v=>{slowMoFactor=v;}],
-    matchTimeSeconds:[()=>matchTimeSeconds,v=>{matchTimeSeconds=v;}],matchElapsedSeconds:[()=>matchElapsedSeconds,v=>{matchElapsedSeconds=v;}],
+    matchTimeSeconds:[()=>matchTimeSeconds,v=>{matchTimeSeconds=v;}],
     screenShake:[()=>screenShake,v=>{screenShake=v;}],skyFlashTimer:[()=>skyFlashTimer,v=>{skyFlashTimer=v;}],skyFlashColor:[()=>skyFlashColor,v=>{skyFlashColor=v;}],
     arenaSuperFreeze:[()=>arenaSuperFreeze,v=>{arenaSuperFreeze=v;}],arenaDuelHitstop:[()=>arenaDuelHitstop,v=>{arenaDuelHitstop=v;}],
     arenaSimulationTick:[()=>arenaSimulationTick,v=>{arenaSimulationTick=v;}],rejoinRuleMode:[()=>rejoinRuleMode,v=>{rejoinRuleMode=v;}],

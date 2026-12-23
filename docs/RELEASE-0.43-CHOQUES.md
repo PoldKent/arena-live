@@ -44,7 +44,7 @@ Se jugaron las mismas 4.800 partidas con semillas idénticas en 0.42.0 sin cambi
 | Arena de 25 | 11.5 → 12 | 27.5 → 27.5 | 15.5 → 15 | 26.5 → 25 | 19 → 20.5 |
 | Arena de 125 | 12.5 → 10.5 | 28.5 → 28.5 | 15.5 → 18.5 | 22.5 → 21.5 | 21 → 21 |
 
-En duelos de IA el choque básico-especial no llega a cambiar ningún resultado; en arenas concurridas mueve como máximo 3 puntos. Sin tiempos agotados ni errores, con determinismo y paridad comprobados. Datos: [0.43](balance-v0.43-summary.json) y [control 0.42](balance-v0.43-control-summary.json). El panel de equilibrio del juego sigue mostrando la evidencia de [0.41](balance-v0.41-summary.json).
+En duelos de IA el choque básico-especial no llega a cambiar ningún resultado; en arenas concurridas mueve como máximo 3 puntos. Sin tiempos agotados ni errores, con determinismo y paridad comprobados. Datos: 0.43 (en el historial de git) y control 0.42 (en el historial de git). El panel de equilibrio del juego sigue mostrando la evidencia de [0.41](balance-v0.41-summary.json).
 
 ## Pendiente en tu equipo
 

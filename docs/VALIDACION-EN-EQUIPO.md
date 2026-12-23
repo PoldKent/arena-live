@@ -1,6 +1,6 @@
 # Completar las pruebas en tu equipo
 
-La versión del juego es **0.51.0**. Windows y Linux en CI validan el código; el teléfono, la GPU del equipo y una sesión real de TikTok/OBS necesitan evidencia de esos entornos.
+Windows y Linux en CI validan el código; el teléfono, la GPU del equipo y una sesión real de TikTok/OBS necesitan evidencia de esos entornos.
 
 ## 1. Informe del PC
 
@@ -67,7 +67,7 @@ En el teléfono usa la [web](https://poldkent.github.io/arena-live/) o la descar
 | --- | --- |
 | Juego y audio | Primero 32 y después 128 peleadores; movimiento, golpes y audio tras activarlo con un toque |
 | Multitáctil | Mantener el joystick mientras golpeas, saltas y lanzas el poder de cada clase con energía y recarga listas |
-| Editor | Distribuciones independientes de Jugador/Streamer; arrastrar durante edición solo acomoda controles; copiar pide confirmación |
+| Editor | Distribuciones independientes de Jugador/Espectador; arrastrar durante edición solo acomoda controles; copiar pide confirmación |
 | Navegación | Girar, entrar/salir de pantalla completa y cerrar Ajustes con X o Atrás conserva la partida |
 | Persistencia | Recargar conserva perfil y distribuciones; pasar a segundo plano y volver permite continuar |
 | Visor local | Abrir el HTML desde el administrador de archivos y comparar con la web si el visor limita la ejecución o las descargas |
@@ -82,6 +82,6 @@ El estado `connected` del informe confirma solo la conexión observada. Los even
 
 ## 4. OBS en el equipo de emisión
 
-Configura ambas capturas de la misma instancia en **Modo Stream**, según [la guía dual](DUAL-OPERADOR-TIKTOK.md). Con 128 peleadores, comprueba texto, poderes y bordes de la vista vertical. Abrir herramientas o Ajustes debe conservar los rectángulos de captura y la calibración. Graba una muestra y guarda las estadísticas de OBS, incluyendo pérdidas por renderizado o codificación.
+Configura ambas capturas de la misma instancia en **Modo OBS**, según [la guía dual](DUAL-OPERADOR-TIKTOK.md). Con 128 peleadores, comprueba texto, poderes y bordes de la vista vertical. Abrir herramientas o Ajustes debe conservar los rectángulos de captura y la calibración. Graba una muestra y guarda las estadísticas de OBS, incluyendo pérdidas por renderizado o codificación.
 
 El informe mantiene las cuatro comprobaciones manuales en `pending`; no las marca como aprobadas a partir de un test automatizado. Estos resultados permitirán cerrar cada pendiente con evidencia real.

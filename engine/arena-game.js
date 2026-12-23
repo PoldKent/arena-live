@@ -156,29 +156,29 @@
             ['Arena Live — Prototipo Interactivo para Streams','Arena Live — Protótipo interativo para lives','Arena Live — Prototipo interattivo per live'],
             ['LOBBY ABIERTO','LOBBY ABERTO','LOBBY APERTO'], ['EN COMBATE','EM COMBATE','IN COMBATTIMENTO'], ['VICTORIA','VITÓRIA','VITTORIA'],
             ['⏸️ PAUSADO','⏸️ PAUSADO','⏸️ IN PAUSA'], ['Auto-Escala:','Escala automática:','Scala automatica:'], ['⚙️ Ajustes','⚙️ Configurações','⚙️ Impostazioni'],
-            ['Emisión Activa','Transmissão ativa','Diretta attiva'], ['Modo Automático:','Modo automático:','Modalità automatica:'],
+ 
             ['HORIZONTAL · Twitch / YouTube / Kick','HORIZONTAL · Twitch / YouTube / Kick','ORIZZONTALE · Twitch / YouTube / Kick'],
             ['Activos','Ativos','Attivi'], ['Auto-Inicio','Início automático','Avvio automatico'], ['Tiempo restante','Tempo restante','Tempo rimanente'],
             ['Nuevo Lobby','Novo lobby','Nuova lobby'], ['Lobby 16:9 en Vivo','Lobby 16:9 ao vivo','Lobby 16:9 dal vivo'],
-            ['¡ESCRIBE','DIGITE','SCRIVI'], ['EN EL CHAT PARA ENTRAR!','NO CHAT PARA ENTRAR!','IN CHAT PER ENTRARE!'], ['Clases:','Classes:','Classi:'],
-            ['Modo Auto por Jugadores:','Modo por número de jogadores:','Modalità per numero di giocatori:'], ['Inicio:','Início:','Inizio:'],
-            ['3 vidas','3 vidas','3 vite'], ['Por tiempo','Por tempo','A tempo'], ['Reingreso libre','Retorno livre','Rientro libero'], ['Entrada libre','Entrada livre','Ingresso libero'],
-            ['+4 Espectadores','+4 espectadores','+4 spettatori'], ['⚔️ ¡PELEAR AHORA!','⚔️ LUTAR AGORA!','⚔️ COMBATTI ORA!'],
+            ['¡ESCRIBE','DIGITE','SCRIVI'],  ['Clases:','Classes:','Classi:'],
+             ['Inicio:','Início:','Inizio:'],
+            ['3 vidas','3 vidas','3 vite'], ['Por tiempo','Por tempo','A tempo'],  ['Entrada libre','Entrada livre','Ingresso libero'],
+            ['+4 Espectadores','+4 espectadores','+4 spettatori'], 
             ['🏆 CAMPEÓN DE LA ARENA 🏆','🏆 CAMPEÃO DA ARENA 🏆','🏆 CAMPIONE DELL’ARENA 🏆'], ['Daño','Dano','Danni'], ['Apoyo','Apoio','Supporto'],
             ['Lobby en','Lobby em','Lobby tra'], ['🔥 Revancha','🔥 Revanche','🔥 Rivincita'], ['TAPS / LIKES','TOQUES / CURTIDAS','TAP / MI PIACE'],
             ['= +Energía y +Crítico','= +Energia e +Crítico','= +Energia e +Critico'], ['🔥 Poderes:','🔥 Poderes:','🔥 Poteri:'],
             ['VERTICAL · TikTok LIVE','VERTICAL · TikTok LIVE','VERTICALE · TikTok LIVE'], ['🎯 Auto-Zoom','🎯 Zoom automático','🎯 Zoom automatico'],
             ['Jug.','Jog.','Gioc.'], ['¡COMENTA','COMENTE','COMMENTA'], ['Inicia en','Começa em','Inizia tra'],
-            ['⚔️ ¡INICIAR YA!','⚔️ COMEÇAR AGORA!','⚔️ INIZIA ORA!'], ['🏆 GANADOR TIKTOK LIVE 🏆','🏆 VENCEDOR DO TIKTOK LIVE 🏆','🏆 VINCITORE TIKTOK LIVE 🏆'],
+            ['⚔️ ¡INICIAR YA!','⚔️ COMEÇAR AGORA!','⚔️ INIZIA ORA!'], 
             ['Taps = Crítico','Toques = Crítico','Tap = Critico'], ['Simulador de Audiencia & Chat','Simulador de público e chat','Simulatore pubblico e chat'],
-            ['Inscripción en Lobby y poderes en pelea','Inscrição na lobby e poderes no combate','Iscrizione in lobby e poteri in combattimento'],
-            ['🎯 Aplicar acción a:','🎯 Aplicar ação a:','🎯 Applica azione a:'], ['🎲 Luchador Aleatorio','🎲 Lutador aleatório','🎲 Combattente casuale'],
+
+ 
             ['⚡ COMANDOS DE HABILIDAD (Carga + Impacto):','⚡ COMANDOS DE HABILIDADE (Carga + Impacto):','⚡ COMANDI ABILITÀ (Carica + Impatto):'],
             ['1-Clic','Um clique','Un clic'], ['Escribe un comando 👇','Digite um comando 👇','Inserisci un comando 👇'], ['Enviar','Enviar','Invia'],
             ['Pausa y ajustes de partida','Menu de pausa e configurações','Menu pausa e impostazioni'], ['⏸️ JUEGO EN PAUSA','⏸️ JOGO PAUSADO','⏸️ GIOCO IN PAUSA'],
-            ['Cerrar menú (ESC)','Fechar (ESC)','Chiudi (ESC)'], ['Control manual de Prota','Controles manuais do Prota','Controlli manuali di Prota'],
-            ['🎮 Prota:','🎮 Prota:','🎮 Prota:'], ['⚙️ Controles LIVE','⚙️ Controles LIVE','⚙️ Controlli LIVE'],
-            ['Control Manual del Streamer','Controle manual do Prota','Controllo manuale di Prota'],
+            ['Cerrar menú (ESC)','Fechar (ESC)','Chiudi (ESC)'], 
+            ['🎮 Prota:','🎮 Prota:','🎮 Prota:'], 
+
             ['Mover','Mover','Muovi'], ['Espacio','Espaço','Spazio'], ['Saltar','Pular','Salta'], ['Golpe','Golpe','Colpo'], ['Especial','Especial','Speciale'],
             ['🏟️ ARENA ISOMÉTRICA 2.5D','🏟️ ARENA ISOMÉTRICA 2.5D','🏟️ ARENA ISOMETRICA 2.5D'],
             ['SMASH PLATAFORMAS','SMASH DE PLATAFORMAS','SMASH A PIATTAFORME'], ['1 VS 1 • DUELO FINAL','1 VS 1 • DUELO FINAL','1 VS 1 • DUELLO FINALE'],
@@ -187,17 +187,17 @@
             ['Idioma','Idioma','Lingua'],
             ['1. Duración, Vidas y Reingreso','1. Duração, vidas e retorno','1. Durata, vite e rientro'],
             ['2. Ritmo de combate y Controles','2. Ritmo de combate e controles','2. Ritmo di combattimento e controlli'],
-            ['Velocidad de Simulación (Ritmo de Pelea):','Velocidade da simulação (ritmo de combate):','Velocità simulazione (ritmo di combattimento):'],
+
             ['🐢 0.75× Táctico','🐢 0,75× tático','🐢 0,75× tattico'], ['⚖️ 1.0× Normal','⚖️ 1,0× normal','⚖️ 1,0× normale'], ['⚡ 1.25× Rápido','⚡ 1,25× rápido','⚡ 1,25× veloce'],
             ['WASD · Espacio/🪽 salto · E golpe · R poder','WASD · Espaço/🪽 pulo · E golpe · R poder','WASD · Spazio/🪽 salto · E colpo · R potere'],
-            ['3. Pantallas de Stream y Audio','3. Telas da transmissão e áudio','3. Schermi streaming e audio'],
-            ['Disposición de Monitores (Ambos activos en simultáneo):','Layout de telas (ambas ativas ao mesmo tempo):','Layout schermi (entrambi attivi):'],
+
+
             ['Dual 16:9 + 9:16','Duas telas 16:9 + 9:16','Doppio 16:9 + 9:16'], ['Solo 16:9','Apenas 16:9','Solo 16:9'], ['Solo 9:16','Apenas 9:16','Solo 9:16'],
-            ['Sonido: ON','Som: ON','Audio: ON'], ['Mostrar u ocultar chat en vivo','Mostrar/ocultar chat','Mostra/nascondi chat'],
+            ['Sonido: ON','Som: ON','Audio: ON'], 
             ['Preajustes de Cantidad de Jugadores (Auto-Escala):','Predefinições de jogadores (escala automática):','Preset numero giocatori (scalabilità automatica):'],
             ['🏟️ 9 Vivos (Iso)','🏟️ 9 vivos (Iso)','🏟️ 9 vivi (Iso)'], ['⚡ 4 Vivos (Smash)','⚡ 4 vivos (Smash)','⚡ 4 vivi (Smash)'], ['🥊 2 Vivos (1v1)','🥊 2 vivos (1v1)','🥊 2 vivi (1v1)'],
-            ['Acciones de Prueba en Vivo:','Ações de teste ao vivo:','Azioni di test dal vivo:'], ['💥 K.O. 1 Rival','💥 K.O. em 1 rival','💥 K.O. 1 rivale'],
-            ['🔄 Re-ingresar Caído','🔄 Trazer eliminado de volta','🔄 Fai rientrare eliminato'], ['⏩ -15s Reloj','⏩ -15s no relógio','⏩ -15s timer'], ['💡 Atajo rápido:','💡 Atalho rápido:','💡 Scorciatoia:'],
+             ['💥 K.O. 1 Rival','💥 K.O. em 1 rival','💥 K.O. 1 rivale'],
+             ['⏩ -15s Reloj','⏩ -15s no relógio','⏩ -15s timer'], ['💡 Atajo rápido:','💡 Atalho rápido:','💡 Scorciatoia:'],
             ['Reanudar Partida','Retomar partida','Riprendi partita'], ['⏱️ Por tiempo','⏱️ Por tempo','⏱️ A tempo'], ['🌐 Entrada libre','🌐 Entrada livre','🌐 Ingresso libero'],
             ['+ Unir Espectador (!jugar)','+ Entrar como espectador (!jugar)','+ Unisci spettatore (!jugar)'],
             ['+ Unir / Re-ingresar (!jugar)','+ Entrar / voltar (!jugar)','+ Entra / rientra (!jugar)'],
@@ -217,10 +217,10 @@
             'luchador': ['lutador','combattente'], 'luchadores': ['lutadores','combattenti'], 'espectador': ['espectador','spettatore'], 'espectadores': ['espectadores','spettatori'],
             'energía': ['energia','energia'], 'energía:': ['energia:','energia:'], 'energía y': ['energia e','energia e'], 'crítico': ['crítico','critico'], 'vidas': ['vidas','vite'], 'vida': ['vida','vita'],
             'jugador': ['jogador','giocatore'], 'jugadores': ['jogadores','giocatori'], 'partida': ['partida','partita'], 'combate': ['combate','combattimento'],
-            'ganador': ['vencedor','vincitore'], 'campeón': ['campeão','campione'], 'daño': ['dano','danni'], 'apoyo': ['apoio','supporto'],
+            'campeón': ['campeão','campione'], 'daño': ['dano','danni'], 'apoyo': ['apoio','supporto'],
             'mover': ['mover','muovere'], 'saltar': ['pular','saltare'], 'golpe': ['golpe','colpo'], 'poder': ['poder','potere'], 'poderes': ['poderes','poteri'],
             'pausa': ['pausa','pausa'], 'ajustes': ['configurações','impostazioni'], 'cerrar': ['fechar','chiudi'], 'iniciar': ['começar','iniziare'], 'inicia': ['começa','inizia'],
-            'automático': ['automático','automatico'], 'automática': ['automática','automatica'], 'restante': ['restante','rimanente'], 'activo': ['ativo','attivo'], 'activos': ['ativos','attivi'],
+            'automático': ['automático','automatico'], 'automática': ['automática','automatica'], 'restante': ['restante','rimanente'], 'activos': ['ativos','attivi'],
             'escribe': ['digite','scrivi'], 'comenta': ['comente','commenta'], 'comando': ['comando','comando'], 'comandos': ['comandos','comandi'], 'enviar': ['enviar','invia'],
             'público': ['público','pubblico'], 'audiencia': ['público','pubblico'], 'chat': ['chat','chat'], 'control': ['controle','controllo'], 'manual': ['manual','manuale'],
             'modo': ['modo','modalità'], 'tiempo': ['tempo','tempo'], 'entrada': ['entrada','ingresso'], 'libre': ['livre','libero'], 'reingresar': ['voltar','rientrare'],
@@ -238,9 +238,9 @@
             ['⏸️ PAUSADO','⏸️ PAUSED','⏸️ EN PAUSE','⏸️ PAUSIERT','⏸️ 已暂停','⏸️ 一時停止'],
             ['Auto-Escala:','Auto-scaling:','Mise à l’échelle auto :','Auto-Skalierung:','自动缩放：','自動スケール：'],
             ['⚙️ Ajustes','⚙️ Settings','⚙️ Paramètres','⚙️ Einstellungen','⚙️ 设置','⚙️ 設定'],
-            ['Emisión Activa','Stream Active','Diffusion active','Stream aktiv','直播已开启','配信中'],
-            ['Modo Automático:','Automatic Mode:','Mode automatique :','Automatikmodus:','自动模式：','自動モード：'],
-            ['⚙️ Controles LIVE','Gameplay settings; LIVE controls always available','Réglages du jeu ; commandes LIVE toujours disponibles','Gameplay-Einstellungen; LIVE-Steuerung bleibt verfügbar','游戏设置；直播控制始终可用','ゲーム設定中も配信操作は常に利用可能'],
+
+
+
             ['HORIZONTAL · Twitch / YouTube / Kick','HORIZONTAL · Twitch / YouTube / Kick','HORIZONTAL · Twitch / YouTube / Kick','HORIZONTAL · Twitch / YouTube / Kick','横屏 · Twitch / YouTube / Kick','横画面 · Twitch / YouTube / Kick'],
             ['Activos','Active','Actifs','Aktiv','存活','活動中'],
             ['Auto-Inicio','Auto-start','Démarrage auto','Autostart','自动开始','自動開始'],
@@ -248,17 +248,17 @@
             ['Nuevo Lobby','New Lobby','Nouveau lobby','Neue Lobby','新大厅','新しいロビー'],
             ['Lobby 16:9 en Vivo','16:9 Live Lobby','Lobby 16:9 en direct','16:9-Live-Lobby','16:9直播大厅','16:9ライブロビー'],
             ['¡ESCRIBE','TYPE','ÉCRIS','SCHREIBE','输入','チャットに'],
-            ['EN EL CHAT PARA ENTRAR!','IN CHAT TO JOIN!','DANS LE CHAT POUR REJOINDRE !','IN DEN CHAT ZUM BEITRETEN!','即可加入！','と入力して参加！'],
+
             ['Clases:','Classes:','Classes :','Klassen:','职业：','クラス：'],
-            ['Modo Auto por Jugadores:','Auto mode by player count:','Mode auto selon le nombre de joueurs :','Automatikmodus nach Spielerzahl:','按玩家数量自动切换：','人数に応じた自動モード：'],
+
             ['Inicio:','Start:','Début :','Start:','开始：','開始：'],
             ['3 vidas','3 lives','3 vies','3 Leben','3条命','ライフ3'],
             ['Por tiempo','Timed mode','Mode chronométré','Zeitmodus','限时模式','時間制モード'],
-            ['Reingreso libre','Free re-entry','Réentrée libre','Freier Wiedereinstieg','可自由重新加入','自由に再参加'],
+
             ['Entrada libre','Free entry','Entrée libre','Freier Eintritt','自由加入','自由参加'],
             ['+1 (!jugar)','+1 (!jugar)','+1 (!jugar)','+1 (!jugar)','+1（!jugar）','+1（!jugar）'],
             ['+4 Espectadores','+4 Viewers','+4 spectateurs','+4 Zuschauer','+4名观众','視聴者+4'],
-            ['⚔️ ¡PELEAR AHORA!','⚔️ FIGHT NOW!','⚔️ COMBATTRE !','⚔️ JETZT KÄMPFEN!','⚔️ 立即开战！','⚔️ 今すぐ戦う！'],
+
             ['🏆 CAMPEÓN DE LA ARENA 🏆','🏆 ARENA CHAMPION 🏆','🏆 CHAMPION DE L’ARÈNE 🏆','🏆 ARENA-CHAMPION 🏆','🏆 竞技场冠军 🏆','🏆 アリーナ王者 🏆'],
             ['K.O.s','KOs','K.-O.','K.-o.','击倒','KO'],
             ['Daño','Damage','Dégâts','Schaden','伤害','ダメージ'],
@@ -270,7 +270,7 @@
             ['TAPS / LIKES','TAPS / LIKES','TAPS / J’AIME','TAPS / LIKES','点赞','いいね'],
             ['= +Energía y +Crítico','= +Energy and +Critical','= +Énergie et +Critique','= +Energie und +Kritisch','= +能量和暴击','= +エネルギー・会心'],
             ['🔥 Poderes:','🔥 Powers:','🔥 Pouvoirs :','🔥 Kräfte:','🔥 技能：','🔥 技：'],
-            ['para entrar a la arena','to enter the arena','pour entrer dans l’arène','um die Arena zu betreten','即可进入竞技场','アリーナに参加'],
+
             ['VERTICAL · TikTok LIVE','VERTICAL · TikTok LIVE','VERTICAL · TikTok LIVE','VERTIKAL · TikTok LIVE','竖屏 · TikTok LIVE','縦画面 · TikTok LIVE'],
             ['🎯 Auto-Zoom','🎯 Auto-zoom','🎯 Zoom auto','🎯 Auto-Zoom','🎯 自动缩放','🎯 自動ズーム'],
             ['Jug.','Players','Joueurs','Spieler','玩家','人'],
@@ -279,20 +279,20 @@
             ['Inicia en','Starts in','Début dans','Start in','开始于','開始まで'],
             ['+ Unir Espectador (!jugar)','+ Join Viewer (!jugar)','+ Ajouter un spectateur (!jugar)','+ Zuschauer hinzufügen (!jugar)','+ 添加观众（!jugar）','+ 視聴者を追加（!jugar）'],
             ['⚔️ ¡INICIAR YA!','⚔️ START NOW!','⚔️ DÉMARRER !','⚔️ JETZT STARTEN!','⚔️ 立即开始！','⚔️ 今すぐ開始！'],
-            ['🏆 GANADOR TIKTOK LIVE 🏆','🏆 TIKTOK LIVE WINNER 🏆','🏆 GAGNANT TIKTOK LIVE 🏆','🏆 TIKTOK-LIVE-SIEGER 🏆','🏆 TikTok直播冠军 🏆','🏆 TikTokライブ勝者 🏆'],
+
             ['Taps = Crítico','Taps = Critical','Taps = Critique','Taps = Kritisch','点赞=暴击','いいね=会心'],
-            ['🎮 Control Streamer (Sincronizado en 16:9 y 9:16):','🎮 Streamer Controls (Synced in 16:9 and 9:16):','🎮 Commandes du streamer (synchronisées en 16:9 et 9:16) :','🎮 Streamer-Steuerung (synchronisiert in 16:9 und 9:16):','🎮 主播控制（16:9与9:16同步）：','🎮 配信者操作（16:9・9:16同期）：'],
+
             ['Mover','Move','Déplacer','Bewegen','移动','移動'],
             ['Espacio','Space','Espace','Leertaste','空格','スペース'],
             ['Saltar','Jump','Sauter','Springen','跳跃','ジャンプ'],
             ['Golpe','Attack','Frapper','Schlag','攻击','攻撃'],
             ['Especial','Special','Spécial','Spezial','必杀技','必殺技'],
             ['Simulador de Audiencia & Chat','Audience & Chat Simulator','Simulateur d’audience et de chat','Publikums- und Chat-Simulator','观众与聊天模拟器','視聴者・チャットシミュレーター'],
-            ['Inscripción en Lobby y poderes en pelea','Lobby sign-up and combat powers','Inscription au lobby et pouvoirs en combat','Lobby-Anmeldung und Kampfkräfte','大厅报名与战斗技能','ロビー参加と戦斗スキル'],
+
             ['Chat simulado: activo','Simulated chat: on','Chat simulé : activé','Simulierter Chat: an','模拟聊天：开','模擬チャット：ON'],
             ['Chat simulado: apagado','Simulated chat: off','Chat simulé : désactivé','Simulierter Chat: aus','模拟聊天：关','模擬チャット：OFF'],
-            ['🎯 Aplicar acción a:','🎯 Apply action to:','🎯 Appliquer l’action à :','🎯 Aktion anwenden auf:','🎯 目标：','🎯 対象：'],
-            ['🎲 Luchador Aleatorio','🎲 Random Fighter','🎲 Combattant aléatoire','🎲 Zufälliger Kämpfer','🎲 随机战士','🎲 ランダムな戦士'],
+
+
             ['👑 EL STREAMER (Boss)','👑 THE STREAMER (Boss)','👑 LE STREAMER (Boss)','👑 DER STREAMER (Boss)','👑 主播（Boss）','👑 配信者（ボス）'],
             ['+ Unir / Re-ingresar (!jugar)','+ Join / Re-enter (!jugar)','+ Rejoindre / revenir (!jugar)','+ Beitreten / zurückkehren (!jugar)','+ 加入/重返（!jugar）','+ 参加/再参加（!jugar）'],
             ['Re-ingresar Caído (!jugar)','Re-enter Eliminated Player (!jugar)','Faire revenir un joueur éliminé (!jugar)','Ausgeschiedenen zurückholen (!jugar)','让淘汰玩家重返（!jugar）','脱落プレイヤーを再参加（!jugar）'],
@@ -325,44 +325,44 @@
             ['8 vidas','8 lives','8 vies','8 Leben','8条命','ライフ8'],
             ['9 vidas','9 lives','9 vies','9 Leben','9条命','ライフ9'],
             ['2. Ritmo de Combate y Controles','2. Combat Pace and Controls','2. Rythme du combat et commandes','2. Kampftempo und Steuerung','2. 战斗节奏与控制','2. 戦闘速度と操作'],
-            ['Velocidad de Simulación (Ritmo de Pelea):','Simulation Speed (Combat Pace):','Vitesse de simulation (rythme du combat) :','Simulationsgeschwindigkeit (Kampftempo):','模拟速度（战斗节奏）：','シミュレーション速度（戦闘テンポ）：'],
+
             ['🐢 0.75× Táctico','🐢 0.75× Tactical','🐢 0,75× Tactique','🐢 0,75× Taktisch','🐢 0.75倍 战术','🐢 0.75倍・戦術'],
             ['⚖️ 1.0× Normal','⚖️ 1.0× Normal','⚖️ 1,0× Normal','⚖️ 1,0× Normal','⚖️ 1.0倍 普通','⚖️ 1.0倍・標準'],
             ['⚡ 1.25× Rápido','⚡ 1.25× Fast','⚡ 1,25× Rapide','⚡ 1,25× Schnell','⚡ 1.25倍 快速','⚡ 1.25倍・高速'],
             ['Idioma','Language','Langue','Sprache','语言','言語'],
-            ['Control manual de Prota','MC manual controls','Commandes manuelles MC','MC-Steuerung','主角手动控制','主人公の手動操作'],
+
             ['🎮 Prota:','🎮 MC:','🎮 MC :','🎮 MC:','🎮 主角：','🎮 主人公：'],
-            ['⚙️ Controles LIVE','⚙️ LIVE controls','⚙️ Commandes LIVE','⚙️ LIVE-Steuerung','⚙️直播控制','⚙️ライブ操作'],
-            ['Control Manual del Streamer','Streamer Manual Control','Contrôle manuel du streamer','Manuelle Streamer-Steuerung','主播手动控制','配信者の手動操作'],
+
+
             ['Mover con WASD, Espacio (Doble Salto), E (Golpe), R (Poder)','Move with WASD, Space (Double Jump), E (Attack), R (Skill)','Déplacement : WASD, Espace (double saut), E (attaque), R (pouvoir)','Bewegen mit WASD, Leertaste (Doppelsprung), E (Angriff), R (Fähigkeit)','WASD移动，空格双跳，E攻击，R技能','WASD移動、スペース二段ジャンプ、E攻撃、Rスキル'],
             ['Streamer: IA','Streamer: AI','Streamer : IA','Streamer: KI','主播：AI','配信者：AI'],
-            ['3. Pantallas de Stream y Audio','3. Stream Displays and Audio','3. Affichage du stream et audio','3. Stream-Anzeigen und Audio','3. 直播画面与音频','3. 配信画面と音声'],
-            ['Disposición de Monitores (Ambos activos en simultáneo):','Monitor Layout (both active simultaneously):','Disposition des écrans (les deux actifs simultanément) :','Monitorlayout (beide gleichzeitig aktiv):','画面布局（同时显示）：','画面レイアウト（同時表示）：'],
+
+
             ['Dual 16:9 + 9:16','Dual 16:9 + 9:16','Double 16:9 + 9:16','Dual 16:9 + 9:16','双画面 16:9 + 9:16','デュアル 16:9 + 9:16'],
             ['Solo 16:9','16:9 Only','16:9 seul','Nur 16:9','仅16:9','16:9のみ'],
             ['Solo 9:16','9:16 Only','9:16 seul','Nur 9:16','仅9:16','9:16のみ'],
             ['Sonido: ON','Sound: ON','Son : ACTIVÉ','Ton: EIN','声音：开','音声：ON'],
-            ['Mostrar u ocultar chat en vivo','Show/Hide Chat','Afficher/masquer le chat','Chat ein-/ausblenden','显示/隐藏聊天','チャット表示/非表示'],
+
             ['Preajustes de Cantidad de Jugadores (Auto-Escala):','Player Count Presets (Auto-scaling):','Préréglages du nombre de joueurs (échelle auto) :','Spielerzahl-Voreinstellungen (Auto-Skalierung):','玩家数量预设（自动缩放）：','プレイヤー数プリセット（自動スケール）：'],
             ['🏟️ 9 Vivos (Iso)','🏟️ 9 Players (Iso)','🏟️ 9 joueurs (Iso)','🏟️ 9 Spieler (Iso)','🏟️ 9人（等距竞技场）','🏟️ 9人（アイソメ）'],
             ['⚡ 4 Vivos (Smash)','⚡ 4 Players (Smash)','⚡ 4 joueurs (Smash)','⚡ 4 Spieler (Smash)','⚡ 4人（Smash）','⚡ 4人（Smash）'],
             ['🥊 2 Vivos (1v1)','🥊 2 Players (1v1)','🥊 2 joueurs (1v1)','🥊 2 Spieler (1v1)','🥊 2人（1对1）','🥊 2人（1対1）'],
-            ['Acciones de Prueba en Vivo:','Live Test Actions:','Actions de test en direct :','Live-Testaktionen:','实时测试操作：','ライブテスト操作：'],
+
             ['💥 K.O. 1 Rival','💥 K.O. 1 Rival','💥 K.-O. d’un rival','💥 Einen Gegner K. o.','💥 击倒1名对手','💥 相手を1人KO'],
-            ['🔄 Re-ingresar Caído','🔄 Re-enter Fallen Player','🔄 Faire revenir un joueur éliminé','🔄 Ausgeschiedenen zurückholen','🔄 让淘汰玩家重返','🔄 脱落プレイヤーを再参加'],
+
             ['⏩ -15s Reloj','⏩ -15s Timer','⏩ Chrono -15 s','⏩ Timer -15 s','⏩ 计时器-15秒','⏩ タイマー-15秒'],
             ['Atajo rápido:','Quick shortcut:','Raccourci :','Tastenkürzel:','快捷键：','ショートカット：'],
             ['Pulsa','Press','Appuyez sur','Drücke','按下','押す'],
             ['Cerrar menú (ESC)','Close (ESC)','Fermer (ESC)','Schließen (ESC)','关闭（ESC）','閉じる（ESC）'],
-            ['Streamer puede unirse siempre','Streamer can always join','Le streamer peut toujours rejoindre','Der Streamer kann jederzeit beitreten','主播可随时加入','配信者はいつでも参加可能'],
-            ['Unirse como streamer','Join as streamer','Rejoindre comme streamer','Als Streamer beitreten','以主播身份加入','配信者として参加'],
-            ['Reingresar streamer','Rejoin as streamer','Rejoindre à nouveau comme streamer','Als Streamer erneut beitreten','主播重新加入','配信者として再参加'],
-            ['Streamer en arena','Streamer in arena','Streamer dans l’arène','Streamer in der Arena','主播正在竞技场中','配信者はアリーナ参加中'],
-            ['Disponible en el lobby','Available in lobby','Disponible dans le lobby','In der Lobby verfügbar','大厅中可加入','ロビーで参加可能'],
-            ['Cambia la regla a Entrada libre para unirte como streamer.','Switch the rule to Free Entry to join as streamer.','Choisissez Entrée libre pour rejoindre comme streamer.','Wähle Freier Eintritt, um als Streamer beizutreten.','将规则切换为“自由加入”即可作为主播加入。','配信者として参加するには「自由参加」に切り替えてください。'],
+
+
+
+
+
+
             ['El streamer puede unirse desde el lobby o durante el combate, con cualquier regla.','The streamer can join from the lobby or during combat under any rule.','Le streamer peut rejoindre depuis le lobby ou pendant le combat, quelle que soit la règle.','Der Streamer kann unabhängig von der Regel aus der Lobby oder während des Kampfes beitreten.','无论采用哪种规则，主播都可以从大厅或战斗中加入。','ルールに関係なく、配信者はロビーまたは戦闘中に参加できます。'],
-            ['The streamer joined the arena.','The streamer joined the arena.','Le streamer a rejoint l’arène.','Der Streamer ist der Arena beigetreten.','主播已加入竞技场。','配信者がアリーナに参加しました。'],
-            ['The streamer rejoined the arena.','The streamer rejoined the arena.','Le streamer est revenu dans l’arène.','Der Streamer ist in die Arena zurückgekehrt.','主播已重新加入竞技场。','配信者がアリーナに再参加しました。'],
+
+
             ['Guerrero','Warrior','Guerrier','Krieger','战士','戦士'],
             ['Guerrero','Warrior','Guerrier','Krieger','战士','戦士'],
             ['Shinobi','Shinobi','Shinobi','Shinobi','忍者','忍者'],
@@ -371,20 +371,20 @@
             ['Hay reingresos ilimitados hasta que el reloj llegue a cero. El streamer también puede participar.','Unlimited re-entry is allowed until the timer reaches zero. The streamer can also participate.','Les retours sont illimités jusqu’à zéro au chronomètre. Le streamer peut également participer.','Bis der Timer null erreicht, sind Wiedereinstiege unbegrenzt. Der Streamer kann ebenfalls teilnehmen.','计时器归零前可无限重返，主播也可以参与。','タイマーがゼロになるまで何度でも再参加でき、配信者も参加できます。'],
             ['El streamer puede unirse desde el lobby o durante el combate, con cualquier regla.','The streamer can join from the lobby or during combat under any rule.','Le streamer peut rejoindre depuis le lobby ou pendant le combat, quelle que soit la règle.','Der Streamer kann unabhängig von der Regel aus der Lobby oder während des Kampfes beitreten.','无论采用哪种规则，主播都可以从大厅或战斗中加入。','ルールに関係なく、配信者はロビーまたは戦闘中に参加できます。'],
             ['para unirte (Escalado automático 1v1 ➔ Smash ➔ Isométrico)','to join (automatic scaling 1v1 ➔ Smash ➔ Isometric)','pour rejoindre (échelle auto 1v1 ➔ Smash ➔ isométrique)','zum Beitreten (automatische Skalierung 1v1 ➔ Smash ➔ Isometrisch)','即可加入（自动切换 1对1 ➔ Smash ➔ 等距模式）','参加するには（自動切替 1対1 ➔ Smash ➔ アイソメトリック）'],
-            ['para reanudar.','to resume.','pour reprendre.','zum Fortsetzen.','以继续。','再開するには。'],
-            ['en cualquier momento para abrir o cerrar este menú.','at any time to open or close this menu.','à tout moment pour ouvrir ou fermer ce menu.','jederzeit, um dieses Menü zu öffnen oder zu schließen.','随时打开或关闭此菜单。','いつでもこのメニューを開閉できます。'],
+
+
             ['⚡ Smash Plataformas + Doble Salto (Cae a 1v1 en 2 Vivos)','⚡ Smash Platforms + Double Jump (drops to 1v1 at 2 players alive)','⚡ Smash sur plateformes + double saut (passe en 1v1 à 2 joueurs vivants)','⚡ Smash-Plattformen + Doppelsprung (wechselt bei 2 Überlebenden zu 1-gegen-1)','⚡ 平台 Smash + 二段跳（剩余2人时切换至1对1）','⚡ プラットフォームSmash＋二段ジャンプ（生存者2人で1対1に移行）'],
-            ['Cambia la regla a Entrada libre para unirte como streamer.','Switch to Free Entry to join as the streamer.','Activez Entrée libre pour participer comme streamer.','Wähle Freier Eintritt, um als Streamer beizutreten.','切换为“自由加入”规则后即可作为主播加入。','配信者として参加するには「自由参加」に切り替えてください。'],
-            ['El streamer puede participar en cualquier modo de partida y regla.','The streamer can participate in any game mode and under any rule.','Le streamer peut participer à tous les modes de jeu et sous toutes les règles.','Der Streamer kann in jedem Spielmodus und unter jeder Regel teilnehmen.','主播可以参与任何游戏模式和规则。','配信者はすべてのゲームモードとルールで参加できます。'],
-            ['Control Manual del Streamer','Streamer Manual Control','Commande manuelle du streamer','Manuelle Streamer-Steuerung','主播手动控制','配信者の手動操作'],
+
+
+
             ['¡El jugador cayó! Escribe !jugar para reingresar.','The player fell! Type !jugar to re-enter.','Le joueur est tombé ! Tapez !jugar pour revenir.','Der Spieler ist gefallen! Gib !jugar ein, um wieder einzusteigen.','玩家倒下了！输入 !jugar 重返战斗。','プレイヤーが倒れました！再参加するには !jugar と入力。'],
-            ['El streamer ya está en la arena.','The streamer is already in the arena.','Le streamer est déjà dans l’arène.','Der Streamer ist bereits in der Arena.','主播已在竞技场中。','配信者はすでにアリーナにいます。'],
-            ['Espera al siguiente lobby.','Wait for the next lobby.','Attendez le prochain lobby.','Warte auf die nächste Lobby.','请等待下一个大厅。','次のロビーまでお待ちください。'],
-            ['El streamer puede unirse ahora.','The streamer can join now.','Le streamer peut rejoindre maintenant.','Der Streamer kann jetzt beitreten.','主播现在可以加入。','配信者は今すぐ参加できます。'],
+
+
+
             ['❤️ REGLA ACTIVA:','❤️ ACTIVE RULE:','❤️ RÈGLE ACTIVE :','❤️ AKTIVE REGEL:','❤️ 当前规则：','❤️ 現在のルール：'],
             ['⏱️ MODO POR TIEMPO','⏱️ TIMED MODE','⏱️ MODE CHRONOMÉTRÉ','⏱️ ZEITMODUS','⏱️ 限时模式','⏱️ 時間制モード'],
             ['🌐 ENTRADA LIBRE','🌐 FREE ENTRY','🌐 ENTRÉE LIBRE','🌐 FREIER EINTRITT','🌐 自由加入','🌐 自由参加'],
-            ['👑 UNIÓN NO DISPONIBLE','👑 STREAMER JOIN UNAVAILABLE','👑 PARTICIPATION DU STREAMER INDISPONIBLE','👑 STREAMER-BEITRITT NICHT VERFÜGBAR','👑 主播暂不可加入','👑 配信者は参加できません'],
+
             ['Cada caída consume una vida. Al agotarlas, el participante no puede reingresar hasta la siguiente partida.','Each fall costs one life. Once they run out, the player cannot re-enter until the next match.','Chaque chute coûte une vie. Une fois toutes les vies utilisées, le joueur ne peut plus revenir avant la prochaine partie.','Jeder Sturz kostet ein Leben. Sind alle Leben aufgebraucht, kann der Spieler erst im nächsten Match zurückkehren.','每次倒下会消耗一条命。生命耗尽后，玩家只能在下一场比赛重新加入。','落下すたびにライフを1つ失います。ライフが尽きると次の試合まで再参加できません。'],
             ['Los espectadores pueden entrar y reingresar. El streamer puede unirse desde el botón superior.','Viewers can join and re-enter. The streamer can join using the button above.','Les spectateurs peuvent rejoindre et revenir. Le streamer peut participer avec le bouton ci-dessus.','Zuschauer können beitreten und zurückkehren. Der Streamer kann über die Schaltfläche oben beitreten.','观众可以加入和重返。主播可使用上方按钮加入。','視聴者は参加・再参加できます。配信者は上のボタンから参加できます。'],
             ['¡El jugador cayó! Escribe ','The player fell! Type ','Le joueur est tombé ! Tapez ','Der Spieler ist gefallen! Gib ','玩家倒下了！输入 ','プレイヤーが倒れました！'],
@@ -414,23 +414,22 @@
             'pausa': ['pause','pause','Pause','暂停','一時停止'], 'pausado': ['paused','en pause','pausiert','已暂停','一時停止'],
             'partida': ['match','partie','Spiel','比赛','試合'], 'jugador': ['player','joueur','Spieler','玩家','プレイヤー'],
             'jugadores': ['players','joueurs','Spieler','玩家','プレイヤー'], 'vivos': ['alive','vivants','am Leben','存活','生存'],
-            'vida': ['life','vie','Leben','命','ライフ'], 'vidas': ['lives','vies','Leben','条命','ライフ'],
-            'reingreso': ['re-entry','réentrée','Wiedereinstieg','重新加入','再参加'], 'reingresos': ['re-entries','réentrées','Wiedereinstiege','重新加入','再参加'],
+            
             'reingresar': ['re-enter','revenir','wieder beitreten','重新加入','再参加'], 'reingresa': ['re-enters','revient','tritt wieder bei','重新加入','再参加'],
-            'caído': ['fallen','éliminé','ausgeschieden','倒下','脱落'], 'caídos': ['fallen players','joueurs éliminés','ausgeschiedene Spieler','倒下的玩家','脱落プレイヤー'],
+            'caído': ['fallen','éliminé','ausgeschieden','倒下','脱落'], 
             'eliminado': ['eliminated','éliminé','ausgeschieden','淘汰','脱落'], 'eliminada': ['eliminated','éliminée','ausgeschieden','淘汰','脱落'],
             'eliminados': ['eliminated','éliminés','ausgeschieden','淘汰','脱落'], 'tiempo': ['time','temps','Zeit','时间','時間'],
             'restante': ['remaining','restant','verbleibend','剩余','残り'], 'restantes': ['remaining','restantes','verbleibende','剩余','残り'],
-            'inicio': ['start','début','Start','开始','開始'], 'inicia': ['starts','commence','startet','开始','開始'], 'iniciar': ['start','démarrer','starten','开始','開始'],
-            'escribe': ['type','écris','schreibe','输入','入力'], 'escribir': ['type','écrire','schreiben','输入','入力'], 'comenta': ['comment','commente','kommentiere','评论','コメント'],
-            'unir': ['join','rejoindre','beitreten','加入','参加'], 'unirse': ['join','rejoindre','beitreten','加入','参加'], 'entrar': ['join','entrer','beitreten','进入','参加'],
-            'entrada': ['entry','entrée','Eintritt','加入','参加'], 'libre': ['free','libre','frei','自由','自由'], 'reloj': ['timer','chronomètre','Timer','计时器','タイマー'],
+            'inicia': ['starts','commence','startet','开始','開始'], 'iniciar': ['start','démarrer','starten','开始','開始'],
+            'escribir': ['type','écrire','schreiben','输入','入力'], 'comenta': ['comment','commente','kommentiere','评论','コメント'],
+            'unir': ['join','rejoindre','beitreten','加入','参加'], 'entrar': ['join','entrer','beitreten','进入','参加'],
+            'libre': ['free','libre','frei','自由','自由'], 
             'máxima': ['maximum','maximale','maximale','最长','最大'], 'máximo': ['maximum','maximum','Maximum','最大','最大'], 'duración': ['duration','durée','Dauer','时长','時間'],
             'rapida': ['quick','rapide','schnell','快速','クイック'], 'rápida': ['quick','rapide','schnell','快速','クイック'], 'normal': ['normal','normal','normal','普通','標準'],
-            'superviviente': ['survivor','survivant','Überlebende','幸存者','生存者'], 'campeón': ['champion','champion','Champion','冠军','王者'], 'campeona': ['champion','championne','Champion','冠军','王者'],
-            'puntuación': ['score','score','Punktzahl','得分','スコア'], 'daño': ['damage','dégâts','Schaden','伤害','ダメージ'], 'apoyo': ['support','soutien','Unterstützung','支援','サポート'],
-            'regla': ['rule','règle','Regel','规则','ルール'], 'reglas': ['rules','règles','Regeln','规则','ルール'], 'activa': ['active','active','aktiv','启用','有効'], 'activo': ['active','actif','aktiv','活动','アクティブ'],
-            'modo': ['mode','mode','Modus','模式','モード'], 'automático': ['automatic','automatique','automatisch','自动','自動'], 'automática': ['automatic','automatique','automatisch','自动','自動'],
+            'superviviente': ['survivor','survivant','Überlebende','幸存者','生存者'], 'campeona': ['champion','championne','Champion','冠军','王者'],
+            'puntuación': ['score','score','Punktzahl','得分','スコア'], 'apoyo': ['support','soutien','Unterstützung','支援','サポート'],
+            'regla': ['rule','règle','Regel','规则','ルール'], 'reglas': ['rules','règles','Regeln','规则','ルール'], 
+            'modo': ['mode','mode','Modus','模式','モード'], 'automática': ['automatic','automatique','automatisch','自动','自動'],
             'jugando': ['playing','en jeu','spielt','正在玩','プレイ中'], 'control': ['control','contrôle','Steuerung','控制','操作'], 'controles': ['controls','commandes','Steuerung','控制','操作'],
             'velocidad': ['speed','vitesse','Geschwindigkeit','速度','速度'], 'simulación': ['simulation','simulation','Simulation','模拟','シミュレーション'], 'ritmo': ['pace','rythme','Tempo','节奏','テンポ'],
             'combate': ['combat','combat','Kampf','战斗','戦闘'], 'pelea': ['fight','combat','Kampf','战斗','戦闘'], 'pantalla': ['screen','écran','Bildschirm','屏幕','画面'], 'pantallas': ['screens','écrans','Bildschirme','屏幕','画面'],
@@ -444,14 +443,14 @@
             'laboratorio': ['lab','laboratoire','Labor','实验室','ラボ'], 'pruebas': ['tests','tests','Tests','测试','テスト'], 'cantidad': ['count','nombre','Anzahl','数量','数'], 'acciones': ['actions','actions','Aktionen','操作','アクション'],
             'disposición': ['layout','disposition','Layout','布局','レイアウト'], 'ambos': ['both','les deux','beide','两者','両方'], 'activos': ['active','actifs','aktiv','活动','アクティブ'],
             'presiona': ['press','appuyez','drücke','按','押す'], 'pulsa': ['press','appuyez','drücke','按','押す'], 'atajo': ['shortcut','raccourci','Tastenkürzel','快捷键','ショートカット'],
-            'veloz': ['fast','rapide','schnell','快速','高速'], 'rápido': ['fast','rapide','schnell','快速','高速'], 'táctico': ['tactical','tactique','taktisch','战术','戦術'],
+            'veloz': ['fast','rapide','schnell','快速','高速'], 'rápido': ['fast','rapide','schnell','快速','高速'], 
             'streamer': ['streamer','streamer','Streamer','主播','配信者'], 'jefe': ['boss','chef','Boss','首领','ボス'], 'arena': ['arena','arène','Arena','竞技场','アリーナ'],
             'ganador': ['winner','gagnant','Sieger','赢家','勝者'], 'ganó': ['won','a gagné','gewann','获胜','勝利'], 'gana': ['wins','gagne','gewinnt','获胜','勝つ'],
             'cae': ['falls','tombe','fällt','掉落','落下'], 'cayó': ['fell','est tombé','fiel','倒下','落下した'], 'quedan': ['remain','restent','bleiben','剩余','残る'], 'queda': ['remains','reste','bleibt','剩余','残る'],
             'hasta': ['until','jusqu’à','bis','直到','まで'], 'terminar': ['end','finir','enden','结束','終了'], 'termine': ['ends','se termine','endet','结束','終了'], 'agotadas': ['used up','épuisées','aufgebraucht','用完','使い切った'], 'agotó': ['used up','a épuisé','hat aufgebraucht','用完','使い切った'],
             'vida restante': ['life remaining','vie restante','Leben übrig','剩余生命','残りライフ'], 'vidas restantes': ['lives remaining','vies restantes','Leben übrig','剩余生命','残りライフ'],
             'nuevo lobby': ['new lobby','nouveau lobby','neue Lobby','新大厅','新しいロビー'], 'abierto': ['open','ouvert','offen','开放','公開'], 'entrada': ['entry','entrée','Eintritt','加入','参加'],
-            'disponible': ['available','disponible','verfügbar','可用','利用可能'], 'unirse': ['join','rejoindre','beitreten','加入','参加'], 'participando': ['participating','participe','nimmt teil','参与中','参加中'],
+            'disponible': ['available','disponible','verfügbar','可用','利用可能'], 'participando': ['participating','participe','nimmt teil','参与中','参加中'],
             'arriba': ['above','ci-dessus','oben','上方','上部'], 'durante': ['during','pendant','während','期间','中'], 'ambas': ['both','les deux','beide','两个','両方'], 'sincronizadas': ['synchronized','synchronisées','synchronisiert','同步','同期'],
             'táctico': ['tactical','tactique','taktisch','战术','戦術'], 'dentro': ['inside','dans','innerhalb','内','内'], 'juego': ['game','jeu','Spiel','游戏','ゲーム'], 'listos': ['ready','prêts','bereit','准备就绪','準備完了'],
             'lista': ['ready','prête','bereit','就绪','準備完了'], 'activo': ['active','actif','aktiv','活动','アクティブ'], 'activa': ['active','active','aktiv','活动','有効'], 'encendido': ['on','activé','ein','开','オン'], 'apagado': ['off','désactivé','aus','关','オフ'],
@@ -486,14 +485,7 @@
         // Longer phrases are compiled before shorter words, in all eight languages.
         const UI_ADDITIONAL_PHRASES = [
             // Concise copy for controls and the pause menu. Whole phrases prevent hybrid-language sentences.
-            ['Configura las reglas, el ritmo, las pantallas y la audiencia.',
-             'Adjust match rules, combat pace, displays and audience.',
-             'Réglez les règles du match, le rythme, l’affichage et le public.',
-             'Passe Spielregeln, Tempo, Anzeige und Publikum an.',
-             '调整对局规则、战斗速度、画面与观众设置。',
-             '試合ルール、バトル速度、画面、視聴者設定を変更できます。',
-             'Ajuste as regras, o ritmo, as telas e o público.',
-             'Regola partita, ritmo, schermi e pubblico.'],
+
             ['Los espectadores pueden entrar y reingresar. El streamer puede unirse desde el botón superior.',
              'Viewers can join or rejoin. The streamer can use the button above.',
              'Les spectateurs peuvent entrer ou revenir. Le streamer utilise le bouton ci-dessus.',
@@ -504,23 +496,23 @@
              'Gli spettatori possono entrare o rientrare. Lo streamer usa il pulsante in alto.'],
             ['Simulador de Audiencia','Audience Simulator','Simulateur de spectateurs','Zuschauer-Simulator','观众模拟器','視聴者シミュレーター','Simulador de público','Simulatore del pubblico'],
             ['Comandos, habilidades y eventos sociales de prueba','Test commands, skills and social events','Tester les commandes, compétences et événements sociaux','Testbefehle, Fähigkeiten und soziale Ereignisse','测试指令、技能和社交事件','テスト用コマンド・スキル・ソーシャルイベント','Comandos, habilidades e eventos sociais de teste','Comandi, abilità ed eventi social di prova'],
-            ['Chat en Vivo','Live Chat','Chat en direct','Live-Chat','实时聊天','ライブチャット','Chat ao vivo','Chat dal vivo'],
-            ['Mensajes manuales y comandos','Manual messages and commands','Messages et commandes manuels','Manuelle Nachrichten und Befehle','手动消息与指令','手動メッセージとコマンド','Mensagens e comandos manuais','Messaggi e comandi manuali'],
-            ['Mostrar burbuja si escribo un mensaje normal','Show a speech bubble for normal messages','Afficher une bulle pour les messages normaux','Sprechblase bei normalen Nachrichten anzeigen','普通消息显示对话气泡','通常メッセージを吹き出しで表示','Mostrar balão para mensagens normais','Mostra fumetto per messaggi normali'],
-            ['👥 Participación y boosts sociales','👥 Participation and social boosts','👥 Participation et bonus sociaux','👥 Teilnahme und soziale Boosts','👥 参与和社交加成','👥 参加とソーシャル強化','👥 Participação e bônus sociais','👥 Partecipazione e bonus social'],
-            ['🎯 Personaje objetivo','🎯 Target fighter','🎯 Combattant ciblé','🎯 Zielkämpfer','🎯 目标角色','🎯 対象キャラクター','🎯 Personagem-alvo','🎯 Personaggio bersaglio'],
-            ['🎲 Apoyar aleatorio','🎲 Support random fighter','🎲 Soutenir un combattant aléatoire','🎲 Zufälligen Kämpfer unterstützen','🎲 随机支持角色','🎲 ランダムなキャラを支援','🎲 Apoiar lutador aleatório','🎲 Supporta combattente casuale'],
-            ['⚡ Un ataque especial por clase','⚡ One special attack per class','⚡ Une attaque spéciale par classe','⚡ Ein Spezialangriff pro Klasse','⚡ 每个职业一种特殊攻击','⚡ クラスごとに必殺技1つ','⚡ Um ataque especial por classe','⚡ Un attacco speciale per classe'],
-            ['Selecciona un luchador activo para ver qué poderes de clase tiene.','Select an active fighter to see their class abilities.','Sélectionnez un combattant actif pour voir ses compétences de classe.','Aktiven Kämpfer auswählen, um seine Klassenfähigkeiten anzuzeigen.','选择存活的角色以查看职业技能。','生存中のキャラクターを選んでクラスの技を確認。','Selecione um lutador ativo para ver as habilidades da classe.','Seleziona un combattente attivo per vedere le abilità della sua classe.'],
-            ['Cada jugador controla su clase. Los comandos se envían desde el chat y las pruebas pueden dirigirse al jugador seleccionado.','Each class has one special attack. Typed commands target the selected fighter; choose classes in the lobby.','Chaque classe a une attaque spéciale. Les commandes ciblent le combattant choisi ; la classe se choisit dans le lobby.','Jede Klasse hat einen Spezialangriff. Befehle wirken auf den gewählten Kämpfer; Klassen werden in der Lobby gewählt.','每个职业都有一种特殊攻击。输入的指令作用于选中的角色；在大厅选择职业。','各クラスに必殺技が1つあります。入力コマンドは選択したキャラに適用され、クラスはロビーで選択します。','Cada classe tem um ataque especial. Os comandos afetam o lutador selecionado; escolha a classe no lobby.','Ogni classe ha un attacco speciale. I comandi si applicano al combattente selezionato; scegli la classe nella lobby.'],
-            ['🧪 Más pruebas en vivo','🧪 More live tests','🧪 Autres tests en direct','🧪 Weitere Live-Tests','🧪 更多实时测试','🧪 追加ライブテスト','🧪 Mais testes ao vivo','🧪 Altri test dal vivo'],
+
+
+
+
+
+
+
+
+
+
             ['Eventos · jugadores · reloj','Events · players · timer','Événements · joueurs · chronomètre','Ereignisse · Spieler · Timer','事件 · 玩家 · 计时器','イベント · プレイヤー · タイマー','Eventos · jogadores · relógio','Eventi · giocatori · timer'],
             ['⚔️ Ataque ON','⚔️ Attack ON','⚔️ Attaque ON','⚔️ Angriff EIN','⚔️ 攻击开','⚔️ 攻撃オン','⚔️ Ataque ON','⚔️ Attacco ON'],
             ['⚔️ Ataque OFF','⚔️ Attack OFF','⚔️ Attaque OFF','⚔️ Angriff AUS','⚔️ 攻击关','⚔️ 攻撃オフ','⚔️ Ataque OFF','⚔️ Attacco OFF'],
-            ['👥 Jugadores y reingresos','👥 Players and re-entries','👥 Joueurs et retours','👥 Spieler und Wiedereinstieg','👥 玩家和重新加入','👥 プレイヤーと再参加','👥 Jogadores e retornos','👥 Giocatori e rientri'],
-            ['🧪 Prueba de reloj','🧪 Timer test','🧪 Test du chronomètre','🧪 Timer-Test','🧪 计时器测试','🧪 タイマーテスト','🧪 Teste de relógio','🧪 Test timer'],
-            ['🤝 Ritmo de autoaudiencia','🤝 Auto-audience pace','🤝 Rythme du public automatique','🤝 Auto-Publikumstempo','🤝 自动观众速度','🤝 自動視聴者の速度','🤝 Ritmo do público automático','🤝 Ritmo pubblico automatico'],
-            ['⚡ Potencia de eventos','⚡ Event strength','⚡ Intensité des événements','⚡ Ereignisstärke','⚡ 事件强度','⚡ イベント強度','⚡ Potência dos eventos','⚡ Potenza eventi'],
+
+
+
+
             ['Lento · 0.5×','Slow · 0.5×','Lent · 0,5×','Langsam · 0,5×','慢速 · 0.5×','低速 · 0.5×','Lento · 0,5×','Lento · 0,5×'],
             ['Rápido · 2×','Fast · 2×','Rapide · 2×','Schnell · 2×','快速 · 2×','高速 · 2×','Rápido · 2×','Veloce · 2×'],
             ['Caos · 4×','Chaos · 4×','Chaos · 4×','Chaos · 4×','混乱 · 4×','カオス · 4×','Caos · 4×','Caos · 4×'],
@@ -528,13 +520,13 @@
             ['Fuerte · 1.5×','Strong · 1.5×','Fort · 1,5×','Stark · 1,5×','强力 · 1.5×','強 · 1.5×','Forte · 1,5×','Forte · 1,5×'],
             ['Épico · 2×','Epic · 2×','Épique · 2×','Episch · 2×','史诗 · 2×','エピック · 2×','Épico · 2×','Epico · 2×'],
             ['Máximo · 3×','Maximum · 3×','Maximum · 3×','Maximum · 3×','最大 · 3×','最大 · 3×','Máximo · 3×','Massimo · 3×'],
-            ['⚠️ No hay luchadores activos. Usa !jugar o únete como streamer para crear uno.','⚠️ No active fighters. Use !jugar or join as streamer to create one.','⚠️ Aucun combattant actif. Utilisez !jugar ou rejoignez en tant que streamer.','⚠️ Keine aktiven Kämpfer. Verwende !jugar oder tritt als Streamer bei.','⚠️ 没有存活角色。使用 !jugar 或以主播身份加入。','⚠️ 生存キャラがいません。!jugar または配信者として参加してください。','⚠️ Nenhum lutador ativo. Use !jugar ou entre como streamer.','⚠️ Nessun combattente attivo. Usa !jugar o entra come streamer.'],
+
             ['Objetivo:','Target:','Cible :','Ziel:','目标：','対象：','Alvo:','Bersaglio:'],
-            ['Poder disponible:','Available skill:','Compétence disponible :','Verfügbare Fähigkeit:','可用技能：','使用可能な技：','Habilidade disponível:','Abilità disponibile:'],
+
             ['Clase:','Class:','Classe :','Klasse:','职业：','クラス：','Classe:','Classe:'],
             ['sin clase','no class','sans classe','ohne Klasse','无职业','クラスなし','sem classe','senza classe'],
             ['ninguno','none','aucun','keine','无','なし','nenhum','nessuno'],
-            ['✅ Espectador unido automáticamente','✅ Viewer joined automatically','✅ Spectateur rejoint automatiquement','✅ Zuschauer automatisch beigetreten','✅ 观众已自动加入','✅ 視聴者が自動参加しました','✅ Espectador entrou automaticamente','✅ Spettatore entrato automaticamente'],
+
             ['✏️ Personaje renombrado','✏️ Fighter renamed','✏️ Combattant renommé','✏️ Kämpfer umbenannt','✏️ 角色已更名','✏️ キャラ名を変更','✏️ Personagem renomeado','✏️ Personaggio rinominato']
         ];
         I18N_PHRASES.push(...UI_ADDITIONAL_PHRASES.map(row => row.slice(0, 6)));
@@ -563,13 +555,13 @@
 
         const UI_ACCESSIBILITY_PHRASES = [
             ['Estadísticas de audiencia','Audience statistics','Statistiques du public','Zuschauerstatistik','观众统计','視聴者統計','Estatísticas do público','Statistiche del pubblico'],
-            ['Controles rápidos de emisión','Quick broadcast controls','Commandes rapides de diffusion','Schnelle Stream-Steuerung','直播快捷控制','配信クイック操作','Controles rápidos da transmissão','Controlli rapidi della diretta'],
-            ['Editar ajustes mientras la simulación continúa','Edit settings while the simulation runs','Modifier les réglages pendant que la simulation continue','Einstellungen während laufender Simulation bearbeiten','在模拟运行时编辑设置','シミュレーション中に設定を編集','Editar ajustes enquanto a simulação continua','Modifica le impostazioni mentre la simulazione continua'],
+
+
             ['Controles táctiles flotantes','Floating touch controls','Commandes tactiles flottantes','Schwebende Touch-Steuerung','浮动触控操作','フローティングタッチ操作','Controles de toque flutuantes','Comandi touch flottanti'],
-            ['Desliza el círculo para moverte','Drag the circle to move','Faites glisser le cercle pour vous déplacer','Kreis zum Bewegen ziehen','拖动圆圈移动','円をドラッグして移動','Arraste o círculo para mover','Trascina il cerchio per muoverti'],
+
             ['Joystick virtual de movimiento','Virtual movement joystick','Joystick virtuel de déplacement','Virtueller Bewegungsjoystick','虚拟移动摇杆','移動用バーチャルスティック','Joystick virtual de movimento','Joystick virtuale di movimento'],
-            ['Las habilidades escritas y los eventos sociales afectan al personaje elegido; !jugar y selección de clase usan tu @','Typed skills and social events affect the selected fighter; !jugar and class selection use your @handle','Les compétences et les événements sociaux affectent le combattant choisi ; !jugar et le choix de classe utilisent votre pseudo @','Getippte Fähigkeiten und soziale Ereignisse betreffen den gewählten Kämpfer; !jugar und Klassenauswahl verwenden deinen @Namen','输入技能和社交事件会影响选中的角色；!jugar 和职业选择使用你的 @昵称','入力した技とソーシャルイベントは選択中のキャラに適用されます。!jugar とクラス選択は自分の @名を使用します','Habilidades digitadas e eventos sociais afetam o lutador escolhido; !jugar e a escolha de classe usam seu @','Le abilità digitate e gli eventi social si applicano al combattente selezionato; !jugar e la scelta della classe usano il tuo @'],
-            ['Limpiar chat','Clear chat','Effacer le chat','Chat leeren','清空聊天','チャットを消去','Limpar chat','Svuota chat'],
+
+
             ['Ej: !jugar, G, S, T, Z, E, P…','E.g.: !jugar, G, S, T, Z, E, P…','Ex. : !jugar, G, S, T, Z, E, P…','Z. B.: !jugar, G, S, T, Z, E, P…','例如：!jugar、G、S、T、Z、E、P…','例：!jugar、G、S、T、Z、E、P…','Ex.: !jugar, G, S, T, Z, E, P…','Es.: !jugar, G, S, T, Z, E, P…']
         ];
         I18N_PHRASES.push(...UI_ACCESSIBILITY_PHRASES.map(row => row.slice(0, 6)));
@@ -725,7 +717,6 @@
             ["Arena de prueba","Test arena","Arène de test","Testarena","测试场地","テストステージ","Arena de teste","Arena di prova"],
             ["💬 Chat simulado","💬 Simulated chat","💬 Chat simulé","💬 Simulierter Chat","💬 模拟聊天","💬 模擬チャット","💬 Chat simulado","💬 Chat simulato"],
             ["¡Cargar!","Load!","Charger !","Laden!","载入！","ロード！","Carregar!","Carica!"],
-            ["Seguir y suscribir","Follow & subscribe","Suivre et s'abonner","Folgen & abonnieren","关注与订阅","フォローと登録","Seguir e assinar","Segui e iscriviti"],
             ["Regalos","Gifts","Cadeaux","Geschenke","礼物","ギフト","Presentes","Regali"],
             ["Twitch, YouTube y Facebook","Twitch, YouTube and Facebook","Twitch, YouTube et Facebook","Twitch, YouTube und Facebook","Twitch、YouTube 和 Facebook","Twitch・YouTube・Facebook","Twitch, YouTube e Facebook","Twitch, YouTube e Facebook"],
             ["➕ Entrar","➕ Join","➕ Entrer","➕ Beitreten","➕ 加入","➕ 参加","➕ Entrar","➕ Entra"],
@@ -743,7 +734,6 @@
             ["⚡ Fuerza del público","⚡ Audience power","⚡ Force du public","⚡ Publikumskraft","⚡ 观众力量","⚡ 視聴者パワー","⚡ Força do público","⚡ Forza del pubblico"],
             ["⏩ +15 s","⏩ +15 s","⏩ +15 s","⏩ +15 s","⏩ +15 秒","⏩ +15 秒","⏩ +15 s","⏩ +15 s"],
             ["▶ Conectar LIVE","▶ Connect LIVE","▶ Connecter LIVE","▶ LIVE verbinden","▶ 连接直播","▶ LIVE に接続","▶ Conectar LIVE","▶ Collega LIVE"],
-            ["Usar esta pelea","Use this fight","Utiliser ce combat","Diesen Kampf nutzen","使用本场","この試合を使う","Usar esta luta","Usa questo scontro"],
             ["Probar","Test","Tester","Testen","测试","テスト","Testar","Prova"],
             ["La pelea sigue mientras ajustas.","The fight goes on while you adjust.","Le combat continue pendant les réglages.","Der Kampf läuft weiter.","调整时战斗继续。","調整中も試合は続く。","A luta segue enquanto ajusta.","Lo scontro continua mentre regoli."],
             ["✕ Cerrar","✕ Close","✕ Fermer","✕ Schließen","✕ 关闭","✕ 閉じる","✕ Fechar","✕ Chiudi"],
@@ -862,7 +852,6 @@
             ["Mensajes recibidos de TikTok", "Messages received from TikTok", "Messages reçus de TikTok", "Von TikTok empfangene Nachrichten", "来自 TikTok 的消息", "TikTokから受信したメッセージ", "Mensagens recebidas do TikTok", "Messaggi ricevuti da TikTok"],
             ["Mensajes recibidos", "Messages received", "Messages reçus", "Empfangene Nachrichten", "已接收消息", "受信メッセージ", "Mensagens recebidas", "Messaggi ricevuti"],
             ["Limpiar historial del chat", "Clear chat history", "Effacer l’historique du chat", "Chatverlauf löschen", "清除聊天记录", "チャット履歴を消去", "Limpar histórico do chat", "Cancella la cronologia della chat"],
-            ["Mensajes visibles en historial", "Messages kept in history", "Messages visibles dans l’historique", "Sichtbare Nachrichten im Verlauf", "历史中显示的消息", "履歴に表示するメッセージ", "Mensagens visíveis no histórico", "Messaggi visibili nella cronologia"],
             ["Abrir", "Open", "Ouvrir", "Öffnen", "打开", "開く", "Abrir", "Apri"],
             ["Centro de pruebas", "Test center", "Centre de test", "Testzentrum", "测试中心", "テストセンター", "Central de testes", "Centro prove"],
             ["Jugador y comandos", "Player and commands", "Joueur et commandes", "Spieler und Befehle", "玩家与命令", "プレイヤーとコマンド", "Jogador e comandos", "Giocatore e comandi"],
@@ -990,13 +979,10 @@
             ["Proporción del marco vertical en Modo Stream", "Vertical frame ratio in Stream Mode", "Proportion du cadre vertical en mode Stream", "Seitenverhältnis des Hochformat-Rahmens im Stream-Modus", "直播模式竖屏画框比例", "配信モードの縦フレーム比率", "Proporção do quadro vertical no Modo Stream", "Proporzione della cornice verticale in modalità Stream"],
             ["Calibración OBS", "OBS calibration", "Calibrage OBS", "OBS-Kalibrierung", "OBS 校准", "OBS調整", "Calibração OBS", "Calibrazione OBS"],
             ["Controles de teclado", "Keyboard controls", "Commandes clavier", "Tastatursteuerung", "键盘控制", "キーボード操作", "Controles do teclado", "Controlli da tastiera"],
-            ["Elige los luchadores y comienza a jugar.", "Pick the fighters and start playing.", "Choisis les combattants et commence à jouer.", "Wähle die Kämpfer und leg los.", "选择角色，开始游戏。", "ファイターを選んでプレイ開始。", "Escolha os lutadores e comece a jogar.", "Scegli i combattenti e inizia a giocare."],
-            ["Arena Live está diseñado para directos: quienes te ven pueden unirse a la arena escribiendo en el chat, elegir su clase y activar poderes con comandos. Esta versión móvil es una prueba sin conexión; simula el chat y sus interacciones.", "Arena Live is built for live streams: your viewers join the arena by typing in chat, pick their class and trigger powers with commands. This mobile version is an offline test that simulates the chat and its interactions.", "Arena Live est conçu pour le direct : tes spectateurs rejoignent l’arène en écrivant dans le chat, choisissent leur classe et activent des pouvoirs avec des commandes. Cette version mobile est un test hors ligne qui simule le chat et ses interactions.", "Arena Live ist für Livestreams gemacht: Zuschauer treten per Chat der Arena bei, wählen ihre Klasse und lösen Kräfte mit Befehlen aus. Diese Mobilversion ist ein Offline-Test, der Chat und Interaktionen simuliert.", "Arena Live 专为直播设计：观众在聊天中输入即可加入竞技场、选择职业并用命令发动能力。此移动版为离线测试，会模拟聊天与互动。", "Arena Liveはライブ配信向けです。視聴者はチャットに書き込んでアリーナに参加し、クラスを選び、コマンドで能力を発動します。このモバイル版はチャットとインタラクションを再現するオフラインテストです。", "O Arena Live foi feito para lives: quem assiste entra na arena escrevendo no chat, escolhe a classe e ativa poderes com comandos. Esta versão móvel é um teste offline que simula o chat e suas interações.", "Arena Live è pensato per le dirette: chi guarda entra nell’arena scrivendo in chat, sceglie la classe e attiva i poteri con i comandi. Questa versione mobile è una prova offline che simula la chat e le interazioni."],
-            ["Dirige la partida con jugadores, poderes y comandos de prueba. No requiere conexión a redes.", "Run the match with test players, powers and commands. No network connection needed.", "Dirige la partie avec des joueurs, pouvoirs et commandes de test. Aucune connexion requise.", "Leite das Spiel mit Testspielern, Kräften und Befehlen. Keine Netzverbindung nötig.", "使用测试玩家、能力和命令主持比赛，无需联网。", "テスト用のプレイヤー・能力・コマンドで試合を進行。ネット接続は不要です。", "Conduza a partida com jogadores, poderes e comandos de teste. Não precisa de conexão.", "Gestisci la partita con giocatori, poteri e comandi di prova. Nessuna connessione richiesta."],
+
+
             ["En Modo jugador elige Controles táctiles o Joystick y botones. También puedes cambiarlos en Ajustes → Controles.", "In Player mode choose Touch controls or Joystick and buttons. You can also change them in Settings → Controls.", "En mode joueur, choisis Commandes tactiles ou Joystick et boutons. Tu peux aussi les changer dans Réglages → Commandes.", "Im Spielermodus wähle Touch-Steuerung oder Joystick und Tasten. Du kannst sie auch unter Einstellungen → Steuerung ändern.", "在玩家模式中选择触控操作或摇杆加按钮，也可在“设置 → 控制”中更改。", "プレイヤーモードでタッチ操作またはジョイスティック＋ボタンを選択。設定→操作でも変更できます。", "No Modo jogador escolha Controles de toque ou Joystick e botões. Também pode mudá-los em Ajustes → Controles.", "In modalità giocatore scegli Comandi touch o Joystick e pulsanti. Puoi cambiarli anche in Impostazioni → Controlli."],
-            ["Elige controles táctiles o joystick. La arena ocupa la pantalla y las pruebas permanecen ocultas.", "Choose touch controls or joystick. The arena fills the screen and tests stay hidden.", "Choisis les commandes tactiles ou le joystick. L’arène occupe l’écran et les tests restent masqués.", "Wähle Touch-Steuerung oder Joystick. Die Arena füllt den Bildschirm, Tests bleiben ausgeblendet.", "选择触控或摇杆。竞技场占满屏幕，测试工具保持隐藏。", "タッチ操作かジョイスティックを選択。アリーナが画面全体に表示され、テストは隠れたままです。", "Escolha controles de toque ou joystick. A arena ocupa a tela e os testes ficam ocultos.", "Scegli i comandi touch o il joystick. L’arena occupa lo schermo e le prove restano nascoste."],
             ["Multitáctil: hasta 5 dedos. Apunta ↑ o ↓ con el joystick y pulsa ⚔ (golpe) o ⚡ (especial). ↑ salta; 2 toques hacen doble salto.", "Multi-touch: up to 5 fingers. Aim ↑ or ↓ with the joystick and press ⚔ (attack) or ⚡ (special). ↑ jumps; 2 taps make a double jump.", "Multitouch : jusqu’à 5 doigts. Vise ↑ ou ↓ avec le joystick et appuie sur ⚔ (coup) ou ⚡ (spécial). ↑ saute ; 2 touches font un double saut.", "Multitouch: bis zu 5 Finger. Ziele mit dem Joystick ↑ oder ↓ und drücke ⚔ (Schlag) oder ⚡ (Spezial). ↑ springt; 2 Tipps ergeben einen Doppelsprung.", "多点触控：最多 5 指。用摇杆瞄准 ↑ 或 ↓ 并按 ⚔（攻击）或 ⚡（必杀）。↑ 跳跃；连点 2 次二段跳。", "マルチタッチ：最大5本指。ジョイスティックで↑か↓を狙い、⚔（攻撃）か⚡（必殺）を押します。↑でジャンプ、2回タップで二段ジャンプ。", "Multitoque: até 5 dedos. Mire ↑ ou ↓ com o joystick e toque ⚔ (golpe) ou ⚡ (especial). ↑ pula; 2 toques fazem pulo duplo.", "Multitouch: fino a 5 dita. Mira ↑ o ↓ con il joystick e premi ⚔ (colpo) o ⚡ (speciale). ↑ salta; 2 tocchi fanno il doppio salto."],
-            ["Analógico y tres botones acomodables.", "Stick and three movable buttons.", "Stick et trois boutons déplaçables.", "Stick und drei verschiebbare Tasten.", "摇杆和三个可移动按钮。", "スティックと3つの配置可能なボタン。", "Analógico e três botões ajustáveis.", "Stick e tre pulsanti spostabili."],
             ["Gestos sobre la arena, sin botones.", "Gestures on the arena, no buttons.", "Gestes sur l’arène, sans boutons.", "Gesten in der Arena, ohne Tasten.", "在竞技场上手势操作，无按钮。", "アリーナ上のジェスチャー、ボタンなし。", "Gestos sobre a arena, sem botões.", "Gesti sull’arena, senza pulsanti."],
             ["Táctil total — sin botones sobre el juego", "Full touch — no buttons over the game", "Tactile intégral — sans boutons sur le jeu", "Voll-Touch — keine Tasten über dem Spiel", "全触控 — 游戏画面上无按钮", "フルタッチ — ゲーム上にボタンなし", "Toque total — sem botões sobre o jogo", "Touch totale — nessun pulsante sul gioco"],
             ["Joystick — analógico izquierdo y botones acomodables", "Joystick — left stick and movable buttons", "Joystick — stick gauche et boutons déplaçables", "Joystick — linker Stick und verschiebbare Tasten", "摇杆 — 左侧摇杆与可移动按钮", "ジョイスティック — 左スティックと配置可能なボタン", "Joystick — analógico esquerdo e botões ajustáveis", "Joystick — stick sinistro e pulsanti spostabili"],
@@ -1588,8 +1574,6 @@
         const chatRateLimits = new Map();
 
         // Timers
-        const DEFAULT_LOBBY_COUNTDOWN = 25;
-        const DEFAULT_VICTORY_COUNTDOWN = 20;
         // v0.49: shorter dead time between rounds, adjustable in Settings › Audience.
         const ARENA_ENGAGE_KEY='arenaLiveEngageV1';
         const ARENA_ENGAGE_DEFAULTS=Object.freeze({ticker:true,spotlight:true,camera:true,welcome:true,lobbySeconds:12,victorySeconds:10,top:true,crown:true,hype:true,vote:true,hypeGoal:300,teams:true,season:true,seasonRounds:5,ranks:true});
@@ -1613,7 +1597,6 @@
         let lobbyTimerPaused = false;
         let matchDurationSeconds = 90;
         let matchTimeSeconds = matchDurationSeconds;
-        let matchElapsedSeconds = 0;
         let victoryCountdown = arenaEngage.victorySeconds;
         let currentWinner=null,pendingArenaResult=null,arenaRoundResult=null,arenaVictoryActor=null;
         let arenaLobbyChampion=null; // Previous round's winner remains in the next lobby.
@@ -2464,7 +2447,6 @@
             const durationSelect = document.getElementById('matchDurationSelect');
             if (durationSelect) durationSelect.value = String(duration);
             matchTimeSeconds = duration;
-            matchElapsedSeconds = 0;
             if (gameState === 'COMBAT') updateCombatTimerDisplay();
             updateDurationRuleText();
         }
@@ -2621,7 +2603,6 @@
             if (gameState === 'COMBAT') {
                 if (rejoinRuleMode === 'timed' && previousMode !== 'timed') {
                     matchTimeSeconds = matchDurationSeconds;
-                    matchElapsedSeconds = 0;
                 }
                 updateCombatTimerDisplay();
             }
@@ -2806,7 +2787,6 @@
         // the way the protagonist moves with the local ones, and the AI never drives it.
         const ARENA_LOCAL_CTL={keys,jump:arenaJumpHold,get guard(){return arenaProtaGuardHeld;},get charge(){return arenaProtaChargeHeld;},get aim(){return String(window.ArenaMobileJoystickAim||'');}};
         function arenaNewNetCtl(){return {keys:{w:false,a:false,s:false,d:false,space:false,jumpPressed:false},jump:{tracked:false,held:false,tick:-99},guard:false,charge:false,aim:''};}
-        function arenaIsHuman(f){return !!(f&&(f.isStreamer||f.netCtl));}
         function arenaHumanCtl(f){return f?(f.netCtl||(f.isStreamer&&streamerManualControl?ARENA_LOCAL_CTL:null)):null;}
         function arenaCtlDirection(c){const k=c.keys,aim=String(c.aim||'');return [(k.d?1:0)-(k.a?1:0),k.s?1:(k.w||aim.startsWith('up'))?-1:0];}
         // Runs one protagonist action for a friend's fighter: during the call that fighter is the
@@ -3808,7 +3788,6 @@
             koSequenceActive = false;
             slowMoFactor = 1.0;
             matchTimeSeconds = matchDurationSeconds;
-            matchElapsedSeconds = 0;
             eliminationOrder = [];
 
             evaluateArenaMode(true);
@@ -6944,12 +6923,12 @@
         const ARENA_EXTRA_UI_COPY = Object.freeze({
             es: {countdown:'⏱️ Cuenta atrás automática', explanation:'Apagado: tú decides cuándo empieza.', general:'General',host:'🎙️ Streamer'},
             en: {countdown:'⏱️ Countdown for start and next lobby', explanation:'Without countdown: start manually and use Next round after victory.', general:'General',host:'🎙️ Streamer'},
-            fr: {countdown:'⏱️ Compte à rebours pour le début et le lobby suivant', explanation:'Sans compte à rebours : démarrez et relancez manuellement.',general:'Général',host:'🎙️ Streamer'},
-            de: {countdown:'⏱️ Countdown für Start und nächste Lobby',explanation:'Ohne Countdown: Kampf und nächste Runde manuell starten.',general:'Allgemein',host:'🎙️ Streamer'},
-            zh: {countdown:'⏱️ 开始和下一轮倒计时',explanation:'关闭后手动开始战斗和下一轮。',general:'常规',host:'🎙️ 主播'},
-            ja: {countdown:'⏱️ 開始と次ロビーのカウントダウン',explanation:'オフにすると試合と次のラウンドを手動で開始します。',general:'一般',host:'🎙️ 配信者'},
-            pt: {countdown:'⏱️ Contador para início e próximo lobby',explanation:'Sem contador, inicie a luta e a próxima rodada manualmente.',general:'Geral',host:'🎙️ Streamer'},
-            it: {countdown:'⏱️ Conto alla rovescia per inizio e nuova lobby',explanation:'Senza conto alla rovescia, avvia manualmente e passa al turno successivo.',general:'Generale',host:'🎙️ Streamer'}
+            fr: {countdown:'⏱️ Compte à rebours pour le début et le lobby suivant', explanation:'Sans compte à rebours : démarrez et relancez manuellement.'},
+            de: {countdown:'⏱️ Countdown für Start und nächste Lobby',explanation:'Ohne Countdown: Kampf und nächste Runde manuell starten.'},
+            zh: {countdown:'⏱️ 开始和下一轮倒计时',explanation:'关闭后手动开始战斗和下一轮。'},
+            ja: {countdown:'⏱️ 開始と次ロビーのカウントダウン',explanation:'オフにすると試合と次のラウンドを手動で開始します。'},
+            pt: {countdown:'⏱️ Contador para início e próximo lobby',explanation:'Sem contador, inicie a luta e a próxima rodada manualmente.'},
+            it: {countdown:'⏱️ Conto alla rovescia per inizio e nuova lobby',explanation:'Senza conto alla rovescia, avvia manualmente e passa al turno successivo.'}
         });
         function refreshArenaExtraControls() {
             const copy = ARENA_EXTRA_UI_COPY[currentLanguage] || ARENA_EXTRA_UI_COPY.es;
@@ -6957,10 +6936,6 @@
             if (label) label.textContent = copy.countdown;
             const hint = document.getElementById('countdownToggleInfo');
             if (hint) hint.textContent = copy.explanation;
-            const normalTab = document.getElementById('settingsGeneralTab');
-            const hostTab = document.getElementById('settingsHostTab');
-            if (normalTab) normalTab.textContent = copy.general;
-            if (hostTab) hostTab.textContent = copy.host;
         }
 
         function setCountdownsEnabled(enabled) {
@@ -8287,13 +8262,6 @@
                     ? 'rounded-lg border border-emerald-500/40 bg-emerald-500/20 px-3 py-2 text-[11px] font-bold text-emerald-300'
                     : 'rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-[11px] font-bold text-slate-300';
             }
-            const quickBtn = document.getElementById('btnQuickAutoChat');
-            if (quickBtn) {
-                quickBtn.className = autoChatEnabled
-                    ? 'px-2 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold'
-                    : 'px-2 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-400 text-[10px] font-bold';
-                quickBtn.title = autoChatEnabled ? 'Desactivar audiencia simulada' : 'Activar audiencia simulada';
-            }
         }
 
         /*************************************************************************
@@ -8328,7 +8296,6 @@
             } else if (gameState === 'COMBAT') {
                 if (!koSequenceActive) {
                     if (rejoinRuleMode === 'timed') {
-                        matchElapsedSeconds++;
                         matchTimeSeconds = Math.max(0, matchTimeSeconds - 1);
                         updateCombatTimerDisplay();
 
@@ -8665,10 +8632,9 @@
         let arenaDualOldMonitorFocus = 'dual';
         const arenaDualMovedNodes = [];
         const arenaDualMonitorMovedNodes = [];
-        let arenaDualUltrawideActive = false;
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.09';
+        const ARENA_RELEASE_VERSION = '1.10';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -8792,7 +8758,7 @@
             const c = ARENA_DUAL_OPERATOR_COPY[currentLanguage] || ARENA_DUAL_OPERATOR_COPY.es;
             const names = {
                 arenaDualFullscreenEntryLabel:c[0], arenaDualDockTitle:c[1], arenaDualDockHint:c[2],
-                btnExitFullscreenDual:`⤡ ${c[3]}`, arenaDualPauseBtn:`${isGamePaused ? '▶' : '⏸'} ${isGamePaused ? c[5] : c[4]}`,
+                arenaDualPauseBtn:`${isGamePaused ? '▶' : '⏸'} ${isGamePaused ? c[5] : c[4]}`,
                 arenaDualJoinBtn:`+ ${c[6]}`, arenaDualLobbyBtn:`↻ ${c[7]}`,
                 arenaDualRematchBtn:`⚔ ${c[8]}`, arenaDualTikTokChatTitle:`💬 ${c[9]}`,
                 arenaDualToolsSummary:`🧪 ${c[10]}`, arenaDualGeneralSummary:`💬 ${c[11]}`
@@ -8816,8 +8782,6 @@
                 btn.title = c[0];
                 btn.setAttribute('aria-label', c[0]);
             }
-            const exit = document.getElementById('btnExitFullscreenDual');
-            if (exit) exit.title = c[3];
             refreshArenaOperatorToolbar();
         }
 
@@ -8853,7 +8817,6 @@
                 marker.remove();
             }
             arenaDualMonitorMovedNodes.length = 0;
-            arenaDualUltrawideActive = false;
         }
         function shouldUseArenaDualUltrawide() {
             const stage = document.getElementById('broadcastStageSection');
@@ -8865,7 +8828,7 @@
             stage.classList.toggle('arena-dual-ultrawide',shouldUseArenaDualUltrawide());
             moveArenaDualMonitorNode('card-16x9', 'arenaDualCenterStageMount');
             moveArenaDualMonitorNode('card-9x16', 'arenaDualUltrawideVerticalStage');
-            arenaDualUltrawideActive=true;return true;
+            return true;
         }
 
         function mountArenaDualTools() {
@@ -8977,12 +8940,10 @@
         }
         function installArenaDualOperatorControls() {
             const enter=document.getElementById('btnFullscreenDual');
-            const leave=document.getElementById('btnExitFullscreenDual');
             if(enter){
                 enter.disabled=!document.fullscreenEnabled;
                 enter.addEventListener('click',()=>{void toggleArenaDualFullscreen();});
             }
-            if(leave)leave.addEventListener('click',()=>{void toggleArenaDualFullscreen();});
             const pause=document.getElementById('arenaDualPauseBtn');
             if(pause)pause.addEventListener('click',()=>{
                 closeArenaOperatorPopover(false);
@@ -9929,6 +9890,13 @@
 
         // --- Alert strip inside both captures (names + what their action did) ---
         const ARENA_TICKER_MAX_VISIBLE=3,ARENA_TICKER_MS=4200,ARENA_TICKER_QUEUE=8;
+        // v1.09.2: the lobby and result cards own the screen, so there alerts take turns in one row below the card.
+        function arenaTickerSlots(){return gameState==='COMBAT'?ARENA_TICKER_MAX_VISIBLE:1;}
+        function syncArenaTickerPhase(){
+            for(const sfx of ['16','9']){const host=document.getElementById('arenaLiveTicker'+sfx);if(host&&host.dataset.phase!==gameState)host.dataset.phase=gameState;}
+            while(arenaTicker.active.length>arenaTickerSlots())retireArenaTickerEntry([...arenaTicker.active].sort((a,b)=>a.priority-b.priority||a.serial-b.serial)[0]);
+            pumpArenaTicker();
+        }
         const arenaTicker={queue:[],active:[],lastWelcome:0,serial:0};
         function clearArenaTicker(){
             arenaTicker.queue.length=0;
@@ -9945,9 +9913,9 @@
             if(!arenaEngage.ticker||!item)return false;
             const queue=arenaTicker.queue,priority=Number(item.priority)||0;
             // Low-priority lines (joins, greetings) never wait behind a busy strip.
-            if(priority<=0&&(queue.length>=2||arenaTicker.active.length>=ARENA_TICKER_MAX_VISIBLE))return false;
+            if(priority<=0&&(queue.length>=2||(gameState==='COMBAT'&&arenaTicker.active.length>=ARENA_TICKER_MAX_VISIBLE)))return false;
             // A gift or share never waits behind a join line: it takes the oldest lower line's place.
-            if(arenaTicker.active.length>=ARENA_TICKER_MAX_VISIBLE){
+            if(arenaTicker.active.length>=arenaTickerSlots()){
                 const lower=arenaTicker.active.filter(entry=>entry.priority<priority).sort((a,b)=>a.priority-b.priority||a.serial-b.serial)[0];
                 if(lower)retireArenaTickerEntry(lower);
             }
@@ -9957,7 +9925,7 @@
             pumpArenaTicker();return true;
         }
         function pumpArenaTicker(){
-            while(arenaTicker.active.length<ARENA_TICKER_MAX_VISIBLE&&arenaTicker.queue.length){
+            while(arenaTicker.active.length<arenaTickerSlots()&&arenaTicker.queue.length){
                 const item=arenaTicker.queue.shift(),nodes=[];
                 const entry={priority:item.priority,serial:item.serial,nodes,timer:0};arenaTicker.active.push(entry);
                 for(const sfx of ['16','9']){
@@ -9968,7 +9936,7 @@
                     const text=document.createElement('span');text.className='arena-ticker-text';text.textContent=item.text||'';
                     row.append(icon,name,text);host.appendChild(row);nodes.push(row);
                 }
-                entry.timer=setTimeout(()=>{retireArenaTickerEntry(entry);pumpArenaTicker();},item.ms||ARENA_TICKER_MS);
+                entry.timer=setTimeout(()=>{retireArenaTickerEntry(entry);pumpArenaTicker();},gameState==='COMBAT'?item.ms||ARENA_TICKER_MS:Math.min(item.ms||ARENA_TICKER_MS,2600));
             }
         }
         function announceArenaSocial(f,eventType,detail,giftTier){
@@ -10008,6 +9976,7 @@
 
         // --- Guide strip by phase: full in the lobby, compact in combat, "stay" on the result ---
         function syncArenaGuidePhase(){
+            syncArenaTickerPhase();
             const seconds=Math.max(0,victoryCountdown),copy=ARENA_ENGAGE_COPY[currentLanguage]||ARENA_ENGAGE_COPY.es;
             for(const sfx of ['16','9']){
                 const guide=document.getElementById('arenaAudienceGuide'+sfx);if(!guide)continue;
@@ -10061,7 +10030,20 @@
             const help=document.createElement('p');help.dataset.engageHelp='';help.className='arena-engage-help';box.appendChild(help);
             body.prepend(box);refreshArenaEngageSettings();
         }
+        // v1.09.2: a lobby or result card taller than its slot (small previews, long languages) shrinks to fit,
+        // so it never covers the guide above or the alert row below. Transforms do not re-trigger the observer.
+        function fitArenaPhaseCard(overlay){
+            const card=overlay?.firstElementChild;if(!card||!overlay.clientHeight)return;
+            const ratio=Math.min(1,overlay.clientHeight/card.offsetHeight),value=ratio<.995?'scale('+ratio.toFixed(3)+')':'';
+            if(card.style.transform!==value)card.style.transform=value;
+        }
+        function installArenaPhaseCardFit(){
+            if(typeof ResizeObserver!=='function')return;
+            const observer=new ResizeObserver(entries=>{for(const overlay of new Set(entries.map(e=>e.target.closest('.arena-onboarding,.arena-victory-overlay'))))fitArenaPhaseCard(overlay);});
+            for(const overlay of document.querySelectorAll('.arena-onboarding,.arena-victory-overlay')){observer.observe(overlay);if(overlay.firstElementChild)observer.observe(overlay.firstElementChild);}
+        }
         function installArenaEngagement(){
+            installArenaPhaseCardFit();
             loadArenaSession();arenaHype.goal=arenaEngage.hypeGoal;
             installArenaEngageSettings();installArenaStaySettings();installArenaCommunitySettings();syncArenaGuidePhase();
             prepareArenaVote();renderArenaHypeBar();renderArenaCommunityHud();
@@ -10917,7 +10899,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.09.1',
+            version: '1.10.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

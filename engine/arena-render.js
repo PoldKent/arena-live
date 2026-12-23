@@ -849,7 +849,7 @@ function pose(kind,state,p){
  if(state==='dizzy')return{bob:.08+Math.abs(S)*.03,lean:S*.16,tF:.25+C*.04,kF:.3,tB:-.25+C*.04,kB:.3,sF:.25+S*.35,eF:.45,sB:-.2-S*.35,eB:.45,head:-.22+Math.sin(A-.6)*.22,hurt:1,wpn:.2};
  return poseV1(kind,state,p);}
 function poseV1(kind,state,p){
- if(state==='attack'||MOVE_STATES.includes(state))return movePose(kind,state,p);const S=Math.sin(p*Math.PI*2),C=Math.cos(p*Math.PI*2);
+ if(state==='attack'||MOVE_STATES.includes(state))return movePose(kind,state,p);
  if(state==='swing'){const wind=p<.32?p/.32:0,hit=p>=.32&&p<.62?1:0,rec=p>=.62?(p-.62)/.38:0,e=x=>x*x*(3-2*x);
   const step={tF:.35+hit*.25-rec*.1,kF:.35,tB:-.35-hit*.15,kB:.35,bob:hit*.15};
   if(kind==='slash'){const sF=p<.32?.5+e(wind)*2.4:hit?2.9-(p-.32)/.3*2.3:.6+rec*.0;return{...step,lean:p<.32?-.15*e(wind):hit?.22:.22*(1-rec),sF,eF:p<.32?.5:hit?.2:.6,sB:p<.32?-.4:.25,eB:1.3,head:0,wpn:p<.32?-.4:hit?.1:-.2,atk:hit};}
@@ -879,7 +879,6 @@ function paint(b,c,kind,q,state,tm,streamer,P){
  // Legs -------------------------------------------------------------
  function leg(side,t,k){const h=L(hip[0]+side*.3*c.hi,hip[1]+.05),d1=dir(t),kn=[h[0]+d1[0]*1.95*u*legK,h[1]+d1[1]*1.95*u*legK],d2=dir(t-k),an=[kn[0]+d2[0]*1.9*u*legK,kn[1]+d2[1]*1.9*u*legK];
   cap(h,kn,.43*lim*(fem?1.04:1),.31*lim,pants);
-  const calf=[kn[0]+d2[0]*.6*u-d2[1]*.08*u,kn[1]+d2[1]*.6*u];
   cap(kn,an,.31*lim,.19*lim,pants);
   if(c.wrapsLeg){for(let i=0;i<4;i++){const tt=.45+i*.13;b.line(kn[0]+d2[0]*1.9*u*legK*tt-3,kn[1]+d2[1]*1.9*u*legK*tt-1,kn[0]+d2[0]*1.9*u*legK*tt+3,kn[1]+d2[1]*1.9*u*legK*tt+1,c.wrapsLeg,i%2?3:4);}}
   const bt=1-c.bootH;const bs=[kn[0]+d2[0]*1.9*u*legK*bt,kn[1]+d2[1]*1.9*u*legK*bt];
@@ -928,7 +927,6 @@ function paint(b,c,kind,q,state,tm,streamer,P){
  if(c.hair&&(c.hair.style==='long')){polyU([[-.4,-7.3],[-.7,-5.6+wave*.15],[-.1,-5.7],[.15,-6.9]],c.hair.mat,.5);}
  if(c.hair&&c.hair.style==='braid'){for(let i=0;i<5;i++)cap(U(-.38-i*.04,-6.9+i*.32),U(-.42-i*.04+wave*.1*i,-6.6+i*.32),.13-i*.012,.12-i*.012,c.hair.mat);}
  if(c.sheath&&c.weapon==='katana'&&!q.atk&&state!=='attack'){cap(U(-.7,-4.6),U(.55,-7.5),.08,.08,'black');cap(U(.55,-7.5),U(.75,-7.95),.1,.1,'gold');}
- if(c.weapon==='axe'&&false){}
  // Back arm (with shield or second blade)
  const back=armDraw(-1,q.sB,q.eB,false);if(b.mk)b.mk.handB=back.hand;
  
@@ -973,7 +971,6 @@ function paint(b,c,kind,q,state,tm,streamer,P){
  // Neck and head ------------------------------------------------------
  cap(U(.04,-6.25),neck,.2*(c.muscle?1.3:1),.19,c.skin);
  const hu=u*hk,[hx,hy]=hc,hr=hu*.45,hry=hu*.55;
- const headTilt=q.head||0;
  if(c.head){paintCreatureHead(b,c,hx,hy,hu,q,tm,wave);
   if(c.band){cap([hx-.42*hu,hy-.25*hu],[hx+.36*hu,hy-.3*hu],.09,.09,c.band);cap([hx-.42*hu,hy-.22*hu],[hx-.95*hu,hy-.05*hu+wave*hu*.4],.07,.04,c.band);}
   if(c.earring)b.px(hx-.3*hu,hy+.32*hu,RAMP[c.earring][5]);

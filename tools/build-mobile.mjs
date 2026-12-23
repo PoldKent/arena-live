@@ -225,7 +225,7 @@ export async function buildMobile(output) {
     html=replaceOnce(html,/<title>[^<]+<\/title>/.exec(html)[0],`<title>Arena Live v${version} · Móvil</title>`);
     html=replaceOnce(html,'<link rel="stylesheet" href="styles/arena-ui.css?v='+version.split('.').slice(0,2).join('.')+'">',
         '<style id="arena-bundled-ui">\n/*! Tailwind CSS — MIT License\n'+files.get('styles/TAILWIND-LICENSE.txt')+'*/\n'+files.get('styles/arena-ui.css')+'\n</style>');
-    html=html.replace(/^[ \t]*<link[^>]+href="https:\/\/[^>]+>\s*$/gm,'');
+    html=html.replace(/^[ \t]*<link[^>]+href="(?:https:\/\/|data:)[^>]+>\s*$/gm,'');
     for(const name of ['core','render','audio','settings','balance-evidence']) {
         const path=`engine/arena-${name}.js`;
         html=replaceOnce(html,`<script src="${path}?v=${version.split('.').slice(0,2).join('.')}"></script>`,
