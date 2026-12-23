@@ -1655,6 +1655,9 @@ html.arena-mobile-offline body #touchJoystick.is-active .touch-joystick-ring{box
 html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding{top:35.5%;bottom:15.5%}
 html:not(.arena-mobile-offline) #viewport9x16 .arena-victory-overlay{top:23%;bottom:10%}
 #viewport9x16 .arena-live-ticker[data-phase="VICTORY"]{bottom:1.8%}
+/* The strip under the lobby vote and the podium holds two lines: a longer alert is cut with "…". */
+#viewport9x16 .arena-live-ticker:is([data-phase="LOBBY"],[data-phase="VICTORY"]) .arena-live-ticker-item{line-height:1.2}
+#viewport9x16 .arena-live-ticker:is([data-phase="LOBBY"],[data-phase="VICTORY"]) .arena-ticker-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:clamp(min(13px,4.3cqw),3.8cqw,19px);gap:4px;padding:9px 9px}
 </style>
 

@@ -2,7 +2,7 @@
 
 Pablo pidió «aplica todo lo pendiente ademas hazle una depuracion profunda a toda la app y al repo». El combate, el equilibrio y el Modo OBS no cambian: con las mismas semillas la simulación da el mismo resultado que la v1.09.1 y las vistas de OBS miden lo mismo en seis tamaños de pantalla.
 
-- **Arreglo:** los avisos de regalos y ascensos ya no tapan la votación del lobby ni el podio. Fuera del combate sale un aviso a la vez, en su propia franja; en combate siguen saliendo hasta tres.
+- **Arreglo:** los avisos de regalos y ascensos ya no tapan la votación del lobby ni el podio. Fuera del combate sale un aviso a la vez, en su propia franja y con dos renglones como mucho; en combate siguen saliendo hasta tres.
 - **Lobby y podio** se achican solos si el texto no entra en su espacio (idiomas largos, pantallas chicas).
 - **Íconos propios:** la página ya no descarga la biblioteca de íconos de otro sitio. Carga más liviana y sin depender de ese servidor. La pestaña del navegador ahora tiene ícono.
 - **Código:** fuera variables, estilos, traducciones y claves repetidas que nada usaba. Los 10.949 textos salen iguales que antes en los 7 idiomas.

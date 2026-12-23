@@ -1065,17 +1065,19 @@ await check('Lobby vote and podium stay clear of the alert strip, fit their slot
    const card=node?.getBoundingClientRect(),items=[...document.querySelectorAll('#arenaLiveTicker'+s+' .arena-live-ticker-item')].map(n=>n.getBoundingClientRect());
    return {view:s,card:!!card,rows:items.length,overlap:card?Math.max(0,...items.map(i=>cover(i,card))):0,inside:!!card&&card.top>=view.top-1&&card.bottom<=view.bottom+1};});
   const before=monitorFocus;setMonitorFocus('dual');
+  // Wider letters than ours, as on a PC without the Inter font: the strip must still hold.
+  const wide=document.createElement('style');wide.textContent='.arena-live-ticker-item{letter-spacing:.08em}';document.head.append(wide);
   setArenaEngageOption('ticker',true);setArenaEngageOption('vote',true);
   clearArenaTicker();openLobby(true);applyPlayerCountPreset(10);isGamePaused=false;
   const names=['@un_nombre_bastante_largo','@maria.gonzalez_2025','@luis'];for(const n of names)ArenaLive.joinOnTap({username:n});
-  const alerts=()=>{for(let i=0;i<3;i++)pushArenaTicker({icon:'🎁',name:names[i],text:'manda un regalo muy grande a la arena',priority:5,tone:'gift',ms:6000});};
+  const alerts=()=>{for(let i=0;i<3;i++)pushArenaTicker({icon:'🎁',name:names[i],text:'Un regalo con un nombre muy largo ×1000 → Leyenda: ¡lluvia de meteoros para todos!',priority:5,tone:'gift',ms:6000});};
   alerts();await wait(350);const lobby=measure();
   startCombatFromLobby();clearArenaTicker();alerts();await wait(350);const combatRows=document.querySelectorAll('#arenaLiveTicker9 .arena-live-ticker-item').length;
   triggerVictoryScreen(fighters.find(f=>!f.eliminated));alerts();await wait(350);const victory=measure();
   clearArenaTicker();openLobby(false);
   const missing=[...document.querySelectorAll('svg use')].map(u=>u.getAttribute('href')).filter(h=>!h||!document.querySelector(h));
   toggleSound();const first=document.getElementById('audioIcon').getAttribute('href');toggleSound();
-  setMonitorFocus(before);
+  wide.remove();setMonitorFocus(before);
   return {lobby,combatRows,victory,missing,first,second:document.getElementById('audioIcon').getAttribute('href')};
  });
  for(const [phase,list] of [['lobby',r.lobby],['victory',r.victory]])for(const v of list){
