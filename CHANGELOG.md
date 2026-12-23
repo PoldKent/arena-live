@@ -1,3 +1,12 @@
+## v1.11.0 — «Nueva partida» se adapta a la forma de la pantalla (2026-12-23)
+
+Pablo pidió hacer esta pantalla «adaptable y escalable» porque «a veces corremos el juego en pc o en pantallas horizontales».
+
+- **Pantalla horizontal (PC, monitor o celular de lado):** el luchador, su aspecto y su traje van a la izquierda; cuántos pelean, las reglas y el botón de jugar, a la derecha. Todo se ve sin bajar.
+- **Tamaño:** la tarjeta crece con el monitor (antes medía siempre 460 px de ancho y en 1366×768 había que bajar para ver todo). Se ajusta en vivo al cambiar la ventana o girar el celular.
+- **Pantalla vertical:** igual que antes; solo crece en monitores verticales grandes.
+- **Prueba nueva:** ocho tamaños horizontales, uno vertical, los dos modos y empezar una pelea desde ahí.
+
 ## v1.10.0 — Avisos que no tapan nada y limpieza a fondo (2026-12-23)
 
 Pablo pidió «aplica todo lo pendiente ademas hazle una depuracion profunda a toda la app y al repo». El combate, el equilibrio y el Modo OBS no cambian: con las mismas semillas la simulación da el mismo resultado que la v1.09.1 y las vistas de OBS miden lo mismo en seis tamaños de pantalla.

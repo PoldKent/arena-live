@@ -3,26 +3,6 @@
 body,.font-display{font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 .hud-glass,body>header,#arenaOperatorPopover,#settingsPauseModal{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .animate-pulse,.animate-ping{animation:none!important}
-.fa-bolt-lightning::before{content:'ϟ'}
-.fa-chevron-down::before{content:'⌄'}
-.fa-users::before{content:'♟'}
-.fa-desktop::before,.fa-tv::before{content:'▣'}
-.fa-mobile-screen::before{content:'▯'}
-.fa-table-columns::before{content:'▥'}
-.fa-sliders::before{content:'⚙'}
-.fa-gamepad::before{content:'✥'}
-.fa-comments::before{content:'☏'}
-.fa-volume-high::before{content:'♪'}
-.fa-volume-xmark::before{content:'×'}
-.fa-rotate-right::before{content:'↻'}
-.fa-door-open::before{content:'↪'}
-.fa-scale-balanced::before{content:'⚖'}
-.fa-wand-magic-sparkles::before{content:'✧'}
-.fa-paper-plane::before,.fa-arrow-right::before{content:'➜'}
-.fa-broom::before{content:'⌫'}
-.fa-tiktok::before{content:'♪'}
-.fa-twitch::before{content:'T'}
-.fa-youtube::before{content:'▶'}
 #arenaPortableSetup[hidden]{display:none!important}
 #arenaPortableSetup{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:#030711ed;overflow:auto}
 .arena-portable-card{position:relative;width:min(100%,440px);max-height:100%;overflow:auto;padding:24px;border:1px solid #3d3850;border-radius:0;background:#16141e;color:#e2e8f0;box-shadow:0 4px 0 #0d0b12}

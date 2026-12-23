@@ -145,6 +145,7 @@ function arenaPortableSetupFor(mode){
     if(cls){cls.disabled=!player||arenaCombatRules.classRule!=='any';const step=cls.closest('section');step.hidden=!player;step.style.display=player?'':'none';}
     if(touch){touch.hidden=!player;touch.style.display=player?'grid':'none';}
     if(text){text.textContent=player?'Elige tu luchador, cuántos peleadores y pulsa jugar.':'Para aprender a jugar como espectador: comandos y chat simulados, como en un LIVE, sin transmitir nada.';arenaMobileLocalizeAll();}
+    arenaPortableFitSetup();
 }
 function arenaPortableSyncPickers(){
     const host=document.getElementById('arenaPortableSetup');if(!host)return;
@@ -188,6 +189,7 @@ function arenaPortableOpen() {
     document.getElementById('arenaPortableDontShow').checked=hideNotice;
     arenaPortablePreviousPause=isGamePaused;
     dialog.hidden=false;arenaPortableSetupOpen=true;document.documentElement.classList.add('arena-mobile-setup-open');isGamePaused=true;
+    arenaPortableFitSetup();
     requestAnimationFrame(arenaMobileSyncOverlayNavigation);
     document.dispatchEvent(new Event('arena-touch-disable'));updateTouchControlsVisibility();
     document.getElementById('arenaPortableCount').focus({preventScroll:true});
@@ -1450,7 +1452,62 @@ html.arena-mobile-game #arenaPortableSetup [data-portable-count] b{font-size:24p
 @media (orientation:landscape) and (max-height:559px){html.arena-mobile-game #arenaPortableSetup h2{font-size:28px!important}
 html.arena-mobile-game #arenaPortableSetup #arenaPortableDescription{display:none}
 #arenaPortableSetup .arena-portable-rules .arena-game-seg button{min-height:32px}
-#arenaPortableOptions{min-height:42px;font-size:19px}}`;
+#arenaPortableOptions{min-height:42px;font-size:19px}}
+/* v1.11 · Wide windows (PC, phone on its side): fighter on the left, how many + rules + play on the right.
+   arenaPortableFitSetup() sets .is-wide by the window's shape and scales the whole card to it. */
+#arenaPortableSetup.is-wide,#arenaPortableSetup.is-fitted{padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#arenaPortableSetup:is(.is-wide,.is-fitted) .arena-portable-card{max-height:none!important;overflow:visible!important;flex:none;margin:auto}
+#arenaPortableSetup.is-wide .arena-portable-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.3fr) minmax(0,1.05fr);grid-template-rows:auto auto auto auto 1fr;column-gap:14px;row-gap:8px;width:var(--setup-w,760px)!important;padding:12px 14px!important;align-items:start}
+#arenaPortableSetup.is-wide[data-setup-mode=director] .arena-portable-card{width:min(var(--setup-w,760px),640px)!important}
+#arenaPortableSetup.is-wide #arenaPortableForm{display:contents}
+#arenaPortableSetup.is-wide .arena-portable-step{margin:0!important}
+#arenaPortableSetup.is-wide h2{grid-area:1/1;margin:0!important;font-size:36px!important;line-height:1!important;white-space:nowrap}
+#arenaPortableSetup.is-wide #arenaPortableDescription{display:block!important;grid-area:2/1/auto/-1;margin:-4px 0 0!important}
+#arenaPortableSetup.is-wide #arenaPortableModeOptions{grid-area:1/2/auto/-1;display:grid!important;grid-template-columns:1fr 1fr;margin:0 48px 0 0!important;min-width:0}
+#arenaPortableSetup.is-wide #arenaPortableModeOptions :is(legend,small){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#arenaPortableSetup.is-wide .arena-mobile-mode-choice{min-height:40px!important;justify-content:center;padding:4px 6px!important}
+#arenaPortableSetup.is-wide .arena-mobile-mode-choice b{white-space:nowrap}
+#arenaPortableSetup.is-wide .arena-mobile-mode-choice :is(b,.aic-run){display:flex;flex-direction:row;align-items:center;gap:6px}
+#arenaPortableSetup.is-wide #arenaPortableStart{font-size:20px!important;letter-spacing:.02em;white-space:nowrap;padding:0 6px!important}
+#arenaPortableSetup.is-wide #arenaPortableOptions{font-size:19px;padding:6px 10px 4px}
+#arenaPortableSetup.is-wide #arenaPortableClose{top:12px;right:14px}
+#arenaPortableSetup.is-wide .arena-portable-step[aria-labelledby=arenaPortableClassHeading]{grid-area:3/1/span 3/span 2}
+#arenaPortableSetup.is-wide .arena-portable-step[aria-labelledby=arenaPortableCountHeading]{grid-area:3/3}
+#arenaPortableSetup.is-wide .arena-portable-rules{grid-area:4/3}
+#arenaPortableSetup.is-wide .arena-portable-actions{grid-area:5/3;position:static;align-self:end}
+#arenaPortableSetup.is-wide[data-setup-mode=director] :is(.arena-portable-step,.arena-portable-actions){grid-column:1/-1!important}
+#arenaPortableSetup.is-wide .arena-portable-class canvas{max-width:56px}
+#arenaPortableSetup.is-wide .arena-portable-class code{display:none}
+#arenaPortableSetup.is-wide .arena-portable-class small{display:block!important;min-height:2.2em}
+#arenaPortableSetup.is-wide .arena-portable-skins{margin-top:6px}
+#arenaPortableSetup.is-wide .arena-portable-skins canvas{width:40px;height:40px}
+#arenaPortableSetup.is-wide #arenaPortableStatus{grid-column:1/-1}
+/* Phones on their side are short: the power names give way so nothing has to shrink. */
+#arenaPortableSetup.is-wide.is-short .arena-portable-card{row-gap:6px;padding:8px 12px!important}
+#arenaPortableSetup.is-wide.is-short[data-setup-mode=player] #arenaPortableDescription,#arenaPortableSetup.is-wide.is-short .arena-portable-class small{display:none!important}
+#arenaPortableSetup.is-wide.is-short .arena-portable-class canvas{max-width:48px}
+#arenaPortableSetup.is-wide.is-short #arenaPortableClose{top:8px;right:12px}
+#arenaPortableSetup.is-wide.is-short h2{font-size:30px!important}`;
+// Natural size first, then one scale for the whole card. Upright windows keep their layout and only
+// grow when there is plenty of room (a monitor on its side); phones held upright are left alone.
+function arenaPortableFitSetup(){
+    const host=document.getElementById('arenaPortableSetup'),card=host?.querySelector('.arena-portable-card');
+    if(!card||host.hidden)return;
+    const game=document.documentElement.classList.contains('arena-mobile-game');
+    const wide=game&&innerWidth>=innerHeight*1.2,style=getComputedStyle(host);
+    host.classList.toggle('is-wide',wide);host.classList.toggle('is-short',wide&&innerHeight<460);
+    host.classList.remove('is-fitted');card.style.zoom='';
+    if(!game)return;
+    const roomW=innerWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight),roomH=innerHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)-8;
+    if(wide)host.style.setProperty('--setup-w',Math.round(Math.max(620,Math.min(760,roomW)))+'px');
+    const fit=Math.min(roomW/card.offsetWidth,roomH/Math.max(card.offsetHeight,card.scrollHeight,wide?0:900));
+    // An upright card counts as its tallest version, so changing the mode does not make it jump in size.
+    // Big screens take 70 % of the extra room, so the card grows without filling the whole monitor.
+    let scale=fit>1?1+(fit-1)*.7:wide?Math.max(.6,fit):1;
+    if(!wide&&scale<1.15)scale=1;
+    scale=Math.min(4,Math.floor(scale*100)/100);
+    if(scale!==1){card.style.zoom=scale;host.classList.add('is-fitted');}
+}
 function arenaPortableReady() {
     const host=document.createElement('section');host.id='arenaPortableSetup';host.hidden=true;
     host.setAttribute('role','dialog');host.setAttribute('aria-modal','true');host.setAttribute('aria-labelledby','arenaPortableTitle');host.setAttribute('aria-describedby','arenaPortableDescription');host.setAttribute('data-no-translate','');
@@ -1471,6 +1528,9 @@ function arenaPortableReady() {
     // v1.03: one place for settings. Controls and graphics live in Opciones; this button opens that same sheet.
     document.getElementById('arenaPortableOptions').onclick=()=>arenaGameShowOptions(true);
     if(!document.getElementById('arenaSetupStyle')){const style=document.createElement('style');style.id='arenaSetupStyle';style.textContent=ARENA_SETUP_CSS;document.head.appendChild(style);}
+    // Turning the phone, resizing the window or a content change (mode, language, fonts) fits it again.
+    addEventListener('resize',arenaPortableFitSetup);
+    new ResizeObserver(()=>requestAnimationFrame(arenaPortableFitSetup)).observe(document.getElementById('arenaPortableForm'));
     document.getElementById('arenaPortableClass').addEventListener('change',arenaPortableSyncPickers);
     document.getElementById('arenaPortableCount').addEventListener('change',arenaPortableSyncPickers);
     document.getElementById('arenaPortableClose').onclick=arenaPortableClose;

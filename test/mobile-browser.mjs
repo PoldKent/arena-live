@@ -947,6 +947,37 @@ try{
         assert.equal(await fallback.evaluate(()=>ArenaLive.getState().phase),'COMBAT');
     });
     await denied.close();
+    // v1.11: Nueva partida takes the shape of the window (PC, monitor or phone on its side).
+    const desk=await browser.newContext({viewport:{width:1366,height:768},offline:true}),deskPage=await desk.newPage();deskPage.on('pageerror',e=>errors.push(e.stack));
+    await deskPage.addInitScript(classicStartScript);
+    await deskPage.goto(pathToFileURL(build.path).href,{waitUntil:'load'});
+    await deskPage.waitForFunction(()=>document.getElementById('arenaPortableSetup')&&typeof arenaPortableFitSetup==='function');
+    await check('v1.11 Nueva partida fits every window: wide in two columns and scaled, upright as always',async()=>{
+        await deskPage.evaluate(()=>{arenaGameShowTitle(false);arenaPortableOpen();});
+        const look=()=>deskPage.evaluate(()=>{const host=document.getElementById('arenaPortableSetup'),card=host.querySelector('.arena-portable-card'),r=card.getBoundingClientRect(),
+            box=q=>host.querySelector(q).getBoundingClientRect(),classes=box('.arena-portable-classes'),counts=box('.arena-portable-chips'),start=box('#arenaPortableStart');
+            return {wide:host.classList.contains('is-wide'),zoom:Number(card.style.zoom)||1,width:r.width,
+                inside:r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&start.bottom<=r.bottom&&host.scrollHeight<=host.clientHeight+1&&card.scrollHeight<=card.clientHeight+1,
+                beside:counts.left>=classes.right,below:counts.top>=classes.bottom,startLines:start.height};});
+        const zooms=[];
+        for(const [width,height] of [[667,375],[844,390],[1024,600],[1024,768],[1366,768],[1920,1080],[2560,1080],[3840,2160]]){
+            await deskPage.setViewportSize({width,height});await deskPage.waitForTimeout(120);
+            const seen=await look(),at=`${width}x${height} ${JSON.stringify(seen)}`;
+            assert.ok(seen.wide&&seen.beside&&seen.inside,at);zooms.push(seen.zoom);
+        }
+        assert.ok(zooms[0]>.9,'a small phone on its side barely shrinks');
+        assert.ok(zooms[4]>1.3&&zooms[5]>zooms[4]&&zooms[7]>zooms[5],'it grows with the monitor: '+zooms);
+        await deskPage.setViewportSize({width:575,height:971});await deskPage.waitForTimeout(120);
+        const upright=await look();assert.ok(!upright.wide&&upright.below&&upright.zoom===1&&Math.round(upright.width)===460,JSON.stringify(upright));
+        await deskPage.setViewportSize({width:1366,height:768});await deskPage.waitForTimeout(120);
+        await deskPage.locator('.arena-mobile-mode-choice',{has:deskPage.locator('input[value="director"]')}).first().click();await deskPage.waitForTimeout(120);
+        assert.ok(await deskPage.evaluate(()=>{const r=document.querySelector('.arena-portable-card').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'Modo espectador fits too');
+        await deskPage.locator('.arena-mobile-mode-choice',{has:deskPage.locator('input[value="player"]')}).first().click();
+        await deskPage.locator('[data-portable-class="ninja"]').click();await deskPage.locator('[data-portable-count="4"]').click();
+        await deskPage.locator('#arenaPortableStart').click();await deskPage.waitForTimeout(150);
+        assert.deepEqual(await deskPage.evaluate(()=>[ArenaLive.getState().phase,fighters.length,fighters.find(f=>f.isStreamer).archetypeKey]),['COMBAT',4,'ninja']);
+    });
+    await desk.close();
     // v0.98 friends room: a stand-in server answers like Supabase Realtime, so nothing leaves the test.
     const friends=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,offline:true});
     const roomPage=await friends.newPage();roomPage.on('pageerror',e=>errors.push(e.stack));
