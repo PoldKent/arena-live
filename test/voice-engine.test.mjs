@@ -43,6 +43,8 @@ test('one button unpacks the engine without installing it, starts it hidden on t
         assert.equal((await readdir(f.dir)).some(name=>/\.msi/.test(name)),false,'the installer is not left behind');
         assert.equal(await f.engine.clone({name:'Don Ulo',text:'Hola a todos',audio:bytes}),'voz1',f.engine.state.error);
         const audio=await f.engine.speech({voice:'voz1',input:'¡Tres!'});assert.equal(audio.type,'audio/wav');assert.match(f.calls.at(-1),/"input":"¡Tres!"/);
+        const before=f.calls.length;assert.equal(await f.engine.design({name:'Inventada',description:'Voz grave de presentador'}),'voz1',f.engine.state.error);
+        const made=f.calls.slice(before).filter(c=>/speech|samples|DELETE/.test(c));assert.deepEqual(made.map(c=>c.replace(/voz1/,'x')),['POST /v1/audio/speech','POST /profiles/x/samples','DELETE /profiles/x'],'an invented voice speaks once and every phrase copies that sample');
         await f.engine.stop();assert.equal((await f.engine.status()).running,false);
         assert.equal(await f.engine.remove(),true);assert.equal((await f.engine.status()).installed,false);
     }finally{await f.done();}

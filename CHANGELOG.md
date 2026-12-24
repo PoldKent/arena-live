@@ -1,3 +1,8 @@
+## v1.16.1 — Una sola voz inventada para todas las frases (2026-12-24)
+
+- **Arreglo:** «Inventar la voz» creaba un hablante distinto en cada frase. Ahora inventa una muestra una sola vez y todas las frases salen de ella.
+- **Voces originales de Don Ulo:** una receta en GitHub crea sus 26 frases con voces inventadas desde una descripción y comprueba cada una con un transcriptor.
+
 ## v1.16.0 — Una voz propia para Don Ulo, gratis y hecha en tu PC (2026-12-24)
 
 Pablo pidió no usar servicios de pago, usar proyectos de código abierto y que la app instale sola lo que haga falta.

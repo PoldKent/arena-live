@@ -11,6 +11,8 @@ import {homedir} from 'node:os';
 import {join,resolve as fullPath} from 'node:path';
 
 export const VOICE_ENGINE=Object.freeze({repo:'jamiepine/voicebox',version:'0.7.1',port:17593,cloneModel:'qwen-tts-1.7B',designModel:'qwen-voice-design-1.7B'});
+// What an invented voice says once; every phrase is then made from that one sample.
+export const DESIGN_SAMPLE='¡Señoras y señores, bienvenidos a la gran arena! ¡Esta noche solo uno saldrá de aquí como campeón! ¡Que empiece la pelea!';
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const runFile=(file,args,options={})=>new Promise((resolve,reject)=>execFile(file,args,{windowsHide:true,maxBuffer:4e6,...options},(error,stdout)=>error?reject(error):resolve(String(stdout))));
 
@@ -137,6 +139,13 @@ export function createVoiceEngine({dir=process.env.ARENA_VOICE_DIR||join(homedir
     return job;
   }
   async function voices(){return (await api('/profiles')).map(v=>({id:v.id,name:v.name,designed:v.voice_type==='designed'}));}
+  async function say({voice,input,instructions='',speed=1,format='wav'}){
+    const answer=await api('/v1/audio/speech',{method:'POST',json:{model:'tts-1',voice,input,speed,response_format:format,...(instructions?{instructions}:{})},timeout:900000,raw:true});
+    return {type:answer.headers.get('content-type')||'audio/'+format,data:Buffer.from(await answer.arrayBuffer())};
+  }
+  async function cloneVoice({name,text,audio,type,filename}){
+    return saveVoice({name,voice_type:'cloned',default_engine:'qwen',default_model_size:'1.7B'},async id=>{const form=new FormData();form.append('file',new Blob([audio],{type}),filename);form.append('reference_text',text);await api(`/profiles/${id}/samples`,{method:'POST',body:form,timeout:180000});});
+  }
   async function saveVoice(profile,fill){
     const made=await api('/profiles',{method:'POST',json:{language:'es',...profile}});
     try{if(fill)await fill(made.id);}catch(error){await api('/profiles/'+made.id,{method:'DELETE'}).catch(()=>{});throw error;}
@@ -152,16 +161,18 @@ export function createVoiceEngine({dir=process.env.ARENA_VOICE_DIR||join(homedir
     wake(){return begin(async()=>{await ensureRunning();return true;});},
     clone({name,text,audio,type='audio/wav',filename='voz.wav'}){return begin(async()=>{
       await ensureRunning();await ensureModel(VOICE_ENGINE.cloneModel);step('voice');
-      return saveVoice({name,voice_type:'cloned',default_engine:'qwen',default_model_size:'1.7B'},async id=>{const form=new FormData();form.append('file',new Blob([audio],{type}),filename);form.append('reference_text',text);await api(`/profiles/${id}/samples`,{method:'POST',body:form,timeout:180000});});
+      return cloneVoice({name,text,audio,type,filename});
     });},
-    design({name,description}){return begin(async()=>{await ensureRunning();await ensureModel(VOICE_ENGINE.designModel);step('voice');return saveVoice({name,voice_type:'designed',design_prompt:description,default_engine:'qwen_voice_design'});});},
+    // The design model imagines a new speaker on every call, so it speaks once and the phrases copy that invented sample.
+    design({name,description,onSample}){return begin(async()=>{
+      await ensureRunning();await ensureModel(VOICE_ENGINE.designModel);await ensureModel(VOICE_ENGINE.cloneModel);step('voice');
+      const idea=await saveVoice({name:name+' (idea '+Date.now()%100000+')',voice_type:'designed',design_prompt:description,default_engine:'qwen_voice_design'});
+      try{const sample=await say({voice:idea,input:DESIGN_SAMPLE});onSample?.(sample.data);return await cloneVoice({name,text:DESIGN_SAMPLE,audio:sample.data,type:'audio/wav',filename:'voz.wav'});}
+      finally{await api('/profiles/'+idea,{method:'DELETE'}).catch(()=>{});}
+    });},
     // Gives the disk space back. The phrases already made live in the game and stay.
     remove(){return begin(async()=>{await stop();await rm(dir,{recursive:true,force:true,maxRetries:5,retryDelay:500});return true;});},
     // One spoken line. The processor can take minutes, so it waits; the first line also loads the model.
-    async speech({voice,input,instructions='',speed=1}){
-      await ensureRunning();if(!state.busy)step('');
-      const answer=await api('/v1/audio/speech',{method:'POST',json:{model:'tts-1',voice,input,speed,response_format:'wav',...(instructions?{instructions}:{})},timeout:900000,raw:true});
-      return {type:answer.headers.get('content-type')||'audio/wav',data:Buffer.from(await answer.arrayBuffer())};
-    }
+    async speech(line){await ensureRunning();if(!state.busy)step('');return say(line);}
   };
 }
