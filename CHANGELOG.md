@@ -1,3 +1,15 @@
+## v1.16.0 — Una voz propia para Don Ulo, gratis y hecha en tu PC (2026-12-24)
+
+Pablo pidió no usar servicios de pago, usar proyectos de código abierto y que la app instale sola lo que haga falta.
+
+- **Fuera Fish Audio:** el juego ya no usa ningún servicio de voz por internet y borra la clave que se hubiera guardado.
+- **Motor de voz dentro de la app de Windows:** el botón «Preparar el motor de voz» descarga Voicebox (código abierto) y el modelo Qwen3-TTS (Apache-2.0), comprueba la huella del archivo oficial y lo enciende oculto, solo para esta PC. No instala nada en Windows. Con una tarjeta AMD intenta usarla; si no puede, usa el procesador.
+- **Dos formas de crear la voz:** con una grabación de 5 a 30 segundos, confirmando que es tuya o que tienes permiso escrito, o describiendo una voz nueva.
+- **Frases guardadas:** se crean una vez (26 en español) y en el LIVE suenan al instante, sin internet. Se pueden importar grabaciones reales por su nombre («tres», «campeon 2») y pasar todo al celular en un archivo.
+- **Nombres y chat:** quedan en pantalla, o los dice la voz del equipo si se elige.
+- **Quitar el motor** libera el espacio; las frases se quedan.
+- **Prueba real en Windows:** en cada cambio del motor, GitHub lo descarga, crea voces y comprueba con un transcriptor que las frases se entienden.
+
 ## v1.15.0 — Don Ulo presenta el show y globos con su forma (2026-12-24)
 
 Pablo pidió más emoción cuando alguien gana y antes de empezar, con cuenta regresiva y comentarios en el lobby, como leer el chat. También vio que los globos de texto se deformaban hasta quedar en una línea vertical.

@@ -1,4 +1,4 @@
-// v1.14 · The narrator: who is read first, how names sound, and where the voice key may go.
+// v1.14 · The narrator: who is read first, how names sound, and that the voice is free.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
@@ -19,7 +19,7 @@ function narrator({stored={}}={}){
         viewerIdentityKey:(n,p='tiktok')=>p+':'+String(n).toLowerCase(),isBuiltInSpectatorBot:n=>/^@bot/i.test(n),arenaFighterIsBot:f=>/^@bot/i.test(f.name),
         arenaRankIndex:m=>[2,5,10,20].filter(x=>(m||0)>=x).length,arenaRankName:i=>['Novato','Bronce','Plata','Oro','Leyenda'][i],arenaVisualRandom:()=>0,protagonistShortLabel:()=>'Prota',
         canonicalizeChatCommandText:t=>String(t).trim().toLowerCase(),CLASS_SELECTION_COMMANDS:{g:'kame'},isArenaPowerRequest:t=>t==='p',arenaHasAudience:()=>true});
-    vm.runInContext(source.slice(start,end)+';refreshArenaNarratorSettings=()=>{};globalThis.api={arenaNarrator,arenaNarratorSettings,ARENA_NARRATOR_LINES,ARENA_NARRATOR_COPY,arenaNarratorName,arenaNarratorVoiceId,arenaNarrateJoin,arenaNarrateKO,arenaNarrateArrival,arenaNarratorPick,arenaNarratorLine,setArenaNarratorOption,setArenaNarratorKey,arenaNarratorFishReady,arenaNarratorActive,ARENA_HOST_LINES,arenaHostReadable,arenaHostChat};',ctx);
+    vm.runInContext(source.slice(start,end)+';globalThis.api={arenaNarrator,arenaNarratorSettings,ARENA_NARRATOR_LINES,ARENA_NARRATOR_COPY,arenaNarratorName,ARENA_PACK_LINES,ARENA_PACK_MOMENTS,arenaPackMoment,arenaNarrateJoin,arenaNarrateKO,arenaNarrateArrival,arenaNarratorPick,arenaNarratorLine,setArenaNarratorOption,arenaNarratorActive,ARENA_HOST_LINES,arenaHostReadable,arenaHostChat};',ctx);
     return {...ctx.api,ctx,store,profiles,say(){const g=ctx.api.arenaNarratorPick();return g&&ctx.api.arenaNarratorLine(g);}};
 }
 const f=name=>({name,platformKey:'tiktok'});
@@ -63,16 +63,16 @@ test('eight languages carry every line and every setting',()=>{
         for(const [key,pool] of Object.entries(lines[lang]))if(Array.isArray(pool))for(const line of pool){assert.match(line,/\{n\}/,lang+' '+key);assert.equal(/\{w\}/.test(line),key==='ko',line);assert.equal(/\{k\}/.test(line),key==='rank',line);}
     }
 });
-test('Fish Audio needs a voice and a key; the key is kept apart from every setting',()=>{
-    const n=narrator(),id='0123456789abcdef0123456789abcdef';
-    assert.equal(n.arenaNarratorVoiceId('https://fish.audio/es/app/m/'+id+'/'),id);assert.equal(n.arenaNarratorVoiceId('hola'),'');
-    n.setArenaNarratorOption('engine','fish');assert.equal(n.arenaNarratorFishReady(),false);n.setArenaNarratorOption('voice',id);assert.equal(n.arenaNarratorFishReady(),false);
-    n.setArenaNarratorKey(' secreta ');assert.equal(n.arenaNarratorFishReady(),true);
-    assert.equal(n.store.get('arenaLiveNarratorKeyV1'),'secreta');assert.equal(n.store.get('arenaLiveNarratorV1').includes('secreta'),false);
-    assert.doesNotMatch(settings,/arenaNarratorSecret|arenaLiveNarratorKey/,'exports and diagnostics never carry the key');
-    n.setArenaNarratorKey('');assert.equal(n.store.has('arenaLiveNarratorKeyV1'),false);
-    const fresh=narrator({stored:{arenaLiveNarratorV1:'{"volume":999,"engine":"otro","voice":"x","on":false}'}}).arenaNarratorSettings;
-    assert.deepEqual([fresh.volume,fresh.engine,fresh.voice,fresh.on],[100,'device','',false]);
+test('the narrator uses no paid service: saved settings of the old one fall back and its key is erased',()=>{
+    assert.doesNotMatch(source,/fish\.audio|api\.fish|Bearer /i);
+    const n=narrator({stored:{arenaLiveNarratorV1:'{"volume":999,"engine":"fish","voice":"x","rest":"otro","on":false}',arenaLiveNarratorKeyV1:'secreta'}}),v=n.arenaNarratorSettings;
+    assert.deepEqual([v.volume,v.engine,v.rest,v.on,'voice' in v],[100,'device','text',false,false]);assert.equal(n.store.has('arenaLiveNarratorKeyV1'),false);
+});
+test('the saved phrases cover every moment in eight languages and recordings find theirs by name',()=>{
+    const {ARENA_PACK_LINES:lines,ARENA_PACK_MOMENTS:moments,arenaPackMoment:of}=narrator();
+    for(const lang of LANGUAGES){assert.deepEqual(Object.keys(lines[lang]).sort(),[...moments].sort(),lang);for(const pool of Object.values(lines[lang]))for(const line of pool)assert.ok(line.length>1&&line.length<=120&&!/[{}]/.test(line),line);}
+    const names={'tres.wav':'three','Dos.mp3':'two','UNO.m4a':'one','¡A pelear!.wav':'go','Prepárense.wav':'soon','bienvenido 2.wav':'fresh','entra.ogg':'join','vuelve.wav':'back','cae 3.wav':'ko','K.O..wav':'ko','duelo final.wav':'duel','Campeón 2.mp3':'win','champion.wav':'win','empate.wav':'draw','comentario 4.wav':'talk','foto.wav':'','audio 7.wav':''};
+    for(const [file,moment] of Object.entries(names))assert.equal(of(file),moment,file);
 });
 test('Don Ulo reads clean sentences from the chat between fights, and nothing else',()=>{
     const n=narrator();n.ctx.gameState='LOBBY';

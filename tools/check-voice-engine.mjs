@@ -4,10 +4,14 @@
 import {execFileSync} from 'node:child_process';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {createVoiceEngine} from '../bridge/voice-engine.mjs';
+import {createVoiceEngine,VOICE_ENGINE} from '../bridge/voice-engine.mjs';
 const out=process.argv[2]||'voice-check',dir=join(out,'Arena Live voz');mkdirSync(out,{recursive:true});
 const engine=createVoiceEngine({dir}),report={},began=Date.now(),seconds=()=>Math.round((Date.now()-began)/1000);
 let last='';const tick=setInterval(()=>{const line=engine.state.step+(engine.state.percent==null?'':' '+Math.floor(engine.state.percent/10)*10+' %');if(line!==last&&line.trim()){last=line;console.log(seconds()+'s',line);}},500);
+// The engine listens to its own phrase, so the check knows the words can be understood.
+const heard=async file=>{const base='http://127.0.0.1:'+VOICE_ENGINE.port;await fetch(base+'/models/download',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"model_name":"whisper-base"}'}).catch(()=>{});
+  for(let i=0;i<60;i++){const form=new FormData();form.append('file',new Blob([readFileSync(file)],{type:'audio/wav'}),'frase.wav');form.append('language','es');form.append('model','base');
+    const answer=await fetch(base+'/transcribe',{method:'POST',body:form}).catch(()=>null),text=answer?.status===200?(await answer.json()).text:'';if(text)return text.trim();await new Promise(r=>setTimeout(r,5000));}return '';};
 const must=(ok,what)=>{if(!ok)throw Error(what+': '+(engine.state.error||'sin resultado'));};
 try{
   must(await engine.prepare(),'prepare');report.prepared=seconds();report.gpu=engine.state.gpu||'procesador';console.log('Motor listo en',report.prepared,'s ·',report.gpu);
@@ -17,6 +21,11 @@ try{
   report.phrases=[];
   for(const input of ['¡Tenemos campeón!','¡Bienvenido a la arena!']){const t=Date.now(),audio=await engine.speech({voice,input});writeFileSync(join(out,'frase-'+(report.phrases.length+1)+'.wav'),audio.data);
     const length=(audio.data.length-44)/audio.data.readUInt32LE(28);report.phrases.push({input,type:audio.type,audioSeconds:+length.toFixed(2),took:Math.round((Date.now()-t)/1000)});console.log(JSON.stringify(report.phrases.at(-1)));if(!(length>.4&&length<15))throw Error('La frase salió con una duración rara.');}
+  const designed=await engine.design({name:'Inventada',description:'Voz masculina madura, grave y potente, de presentador de torneo. Español latino, muy entusiasmado, casi gritando.'});must(designed,'design');
+  const t=Date.now(),big=await engine.speech({voice:designed,input:'¡Prepárense, luchadores! ¡Esto está por empezar!'});writeFileSync(join(out,'frase-3.wav'),big.data);report.phrases.push({input:'¡Prepárense, luchadores! ¡Esto está por empezar!',designed:true,took:Math.round((Date.now()-t)/1000)});
+  for(const [i,phrase] of report.phrases.entries()){phrase.heard=await heard(join(out,`frase-${i+1}.wav`));console.log(phrase.input,'→',phrase.heard);}
+  const plain=t=>t.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+  if(!/campeon/.test(plain(report.phrases[0].heard))||!/arena/.test(plain(report.phrases[1].heard))||!/empezar|luchador/.test(plain(report.phrases[2].heard)))throw Error('Alguna frase no se entiende.');
   const status=await engine.status();must(status.ready&&status.voices.some(v=>v.id===voice),'status');
 }finally{clearInterval(tick);await engine.stop();writeFileSync(join(out,'resultado.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report));}
 process.exit(0);

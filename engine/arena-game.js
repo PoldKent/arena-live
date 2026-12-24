@@ -1419,6 +1419,7 @@
             const open = typeof forceState === 'boolean' ? forceState : !isSettingsOpen;
             closeArenaOperatorPopover(false);
             isSettingsOpen = open;
+            if (open && typeof watchArenaPackEngine === 'function') void watchArenaPackEngine();
             // Opening or closing settings must not change a manual pause.
             syncSettingsModalState();
             document.documentElement.classList.toggle('arena-settings-open', open);
@@ -9123,7 +9124,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.15';
+        const ARENA_RELEASE_VERSION = '1.16';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10465,9 +10466,9 @@
         // Pablo: a voice that reads aloud who joins and who falls, in the LIVE cabin and in the phone's
         // spectator mode. New viewers (welcomed by name) and the most active ones always go first; what is
         // left is read together or let go, so the voice never trails behind the fight.
-        const ARENA_NARRATOR_KEY='arenaLiveNarratorV1',ARENA_NARRATOR_SECRET='arenaLiveNarratorKeyV1';
-        const ARENA_NARRATOR_DEFAULTS=Object.freeze({on:true,joins:true,kos:true,bots:true,show:true,host:true,chat:true,volume:90,engine:'device',voice:'',model:'s3-pro-free'});
-        const ARENA_NARRATOR_CHOICES=Object.freeze({engine:['device','fish'],model:['s3-pro-free','s3-pro']});
+        const ARENA_NARRATOR_KEY='arenaLiveNarratorV1',ARENA_NARRATOR_OLD_KEY='arenaLiveNarratorKeyV1';
+        const ARENA_NARRATOR_DEFAULTS=Object.freeze({on:true,joins:true,kos:true,bots:true,show:true,host:true,chat:true,volume:90,engine:'device',rest:'text'});
+        const ARENA_NARRATOR_CHOICES=Object.freeze({engine:['device','pack'],rest:['text','device']});
         // Milliseconds an event stays worth saying, and how many names one line reads.
         const ARENA_NARRATOR_LIFE=Object.freeze({fresh:45000,arrive:40000,join:25000,back:15000,ko:9000,chat:15000,bot:7000});
         const ARENA_NARRATOR_NAMES=3,ARENA_NARRATOR_QUEUE=60,ARENA_NARRATOR_BOT_GAP=4500;
@@ -10484,44 +10485,35 @@
             it:{and:' e ',more:'altri {c}',someone:'un nuovo lottatore',fresh:["Benvenuto nell'arena, {n}!",'Sangue nuovo! Benvenuto, {n}!'],freshs:["Benvenuti nell'arena, {n}!"],arrive:['Ciao, {n}! Tocca lo schermo ed entra in battaglia.'],arrives:['Benvenuti, {n}! Toccate lo schermo per combattere.'],join:["{n} entra nell'arena!",'Ecco {n}!'],joins:["Entrano nell'arena {n}!"],rank:['Fate largo a {n}, grado {k}!'],back:['{n} torna in battaglia!'],backs:['Tornano in battaglia {n}!'],ko:['{w} abbatte {n}!','{n} cade contro {w}!'],fall:['{n} è fuori!','Cade {n}!'],falls:['Sono fuori {n}!']}
         });
         const ARENA_NARRATOR_COPY=Object.freeze({
-            es:{host:'Presentar el show: cuenta regresiva, duelo, campeón y comentarios',chat:'Leer mensajes del chat entre peleas',show:'Mostrar a Don Ulo en pantalla',title:'Narrador',on:'Leer en voz alta quién entra y quién cae',joins:'Entradas y bienvenidas',kos:'Caídas',bots:'También los bots, si no hay público esperando',volume:'Volumen del narrador',engine:'Voz',device:'La de este equipo (gratis)',fish:'Fish Audio',voice:'Enlace o código de la voz',key:'Tu clave de Fish Audio',model:'Modelo',free:'Gratis (de prueba)',pro:'De pago',test:'Probar voz',sample:'¡Bienvenidos a Arena Live! ¡Que empiece la pelea!',help:'Primero saluda a los nuevos y a los más activos.',privacy:'La clave se guarda solo en este navegador. Los nombres que se leen se envían a Fish Audio. Usa una voz tuya o con permiso de su dueño.',ok:'Funciona.',trying:'Probando…',missing:'Falta la voz o la clave: por ahora habla la voz de este equipo.',badKey:'Fish Audio no acepta esa clave.',noCredit:'Sin saldo en Fish Audio para ese modelo.',noVoice:'Fish Audio no encuentra esa voz.',busy:'Fish Audio pidió esperar un momento.',offline:'No se pudo conectar con Fish Audio.',silent:'Este equipo no tiene una voz disponible.'},
-            en:{host:'Host the show: countdown, duel, champion and remarks',chat:'Read chat messages between fights',show:'Show Don Ulo on screen',title:'Narrator',on:'Read aloud who joins and who falls',joins:'Joins and welcomes',kos:'Knockouts',bots:'Bots too, when no viewer is waiting',volume:'Narrator volume',engine:'Voice',device:'This device (free)',fish:'Fish Audio',voice:'Voice link or code',key:'Your Fish Audio key',model:'Model',free:'Free (trial)',pro:'Paid',test:'Test voice',sample:'Welcome to Arena Live! Let the fight begin!',help:'New and most active viewers go first.',privacy:'The key stays in this browser only. The names read aloud are sent to Fish Audio. Use your own voice or one you have permission for.',ok:'It works.',trying:'Testing…',missing:'Voice or key missing: this device speaks for now.',badKey:'Fish Audio does not accept that key.',noCredit:'No Fish Audio credit for that model.',noVoice:'Fish Audio cannot find that voice.',busy:'Fish Audio asked to wait a moment.',offline:'Could not reach Fish Audio.',silent:'This device has no voice available.'},
-            fr:{host:'Animer le spectacle : compte à rebours, duel, champion et commentaires',chat:'Lire les messages du chat entre les combats',show:"Montrer Don Ulo à l'écran",title:'Narrateur',on:'Lire à voix haute qui entre et qui tombe',joins:'Entrées et accueils',kos:'K.-O.',bots:"Les bots aussi, si aucun spectateur n'attend",volume:'Volume du narrateur',engine:'Voix',device:'Cet appareil (gratuit)',fish:'Fish Audio',voice:'Lien ou code de la voix',key:'Ta clé Fish Audio',model:'Modèle',free:'Gratuit (essai)',pro:'Payant',test:'Tester la voix',sample:'Bienvenue dans Arena Live ! Que le combat commence !',help:'Les nouveaux et les plus actifs passent en premier.',privacy:"La clé reste dans ce navigateur. Les noms lus sont envoyés à Fish Audio. Utilise ta voix ou une voix autorisée.",ok:'Ça marche.',trying:'Test…',missing:"Voix ou clé manquante : l'appareil parle pour l'instant.",badKey:"Fish Audio refuse cette clé.",noCredit:'Pas de crédit Fish Audio pour ce modèle.',noVoice:'Fish Audio ne trouve pas cette voix.',busy:"Fish Audio demande d'attendre un moment.",offline:'Connexion à Fish Audio impossible.',silent:"Cet appareil n'a pas de voix disponible."},
-            de:{host:'Durch die Show führen: Countdown, Duell, Champion und Kommentare',chat:'Chatnachrichten zwischen den Kämpfen vorlesen',show:'Don Ulo im Bild zeigen',title:'Sprecher',on:'Vorlesen, wer beitritt und wer fällt',joins:'Beitritte und Begrüßungen',kos:'K.o.',bots:'Auch Bots, wenn kein Zuschauer wartet',volume:'Lautstärke des Sprechers',engine:'Stimme',device:'Dieses Gerät (gratis)',fish:'Fish Audio',voice:'Link oder Code der Stimme',key:'Dein Fish-Audio-Schlüssel',model:'Modell',free:'Gratis (Test)',pro:'Bezahlt',test:'Stimme testen',sample:'Willkommen bei Arena Live! Der Kampf beginnt!',help:'Neue und besonders aktive Zuschauer kommen zuerst.',privacy:'Der Schlüssel bleibt in diesem Browser. Vorgelesene Namen gehen an Fish Audio. Nutze deine eigene oder eine erlaubte Stimme.',ok:'Funktioniert.',trying:'Test läuft…',missing:'Stimme oder Schlüssel fehlt: vorerst spricht dieses Gerät.',badKey:'Fish Audio lehnt den Schlüssel ab.',noCredit:'Kein Fish-Audio-Guthaben für dieses Modell.',noVoice:'Fish Audio findet diese Stimme nicht.',busy:'Fish Audio bittet um einen Moment Geduld.',offline:'Fish Audio nicht erreichbar.',silent:'Dieses Gerät hat keine Stimme.'},
-            zh:{host:'主持表演：倒计时、决斗、冠军和点评',chat:'在两场战斗之间朗读聊天消息',show:'在画面中显示 Don Ulo',title:'解说员',on:'朗读谁加入、谁倒下',joins:'加入与欢迎',kos:'击倒',bots:'没有观众等待时也读机器人',volume:'解说音量',engine:'声音',device:'本设备（免费）',fish:'Fish Audio',voice:'声音链接或代码',key:'你的 Fish Audio 密钥',model:'模型',free:'免费（试用）',pro:'付费',test:'试听',sample:'欢迎来到 Arena Live！战斗开始！',help:'优先欢迎新观众和最活跃的观众。',privacy:'密钥只保存在此浏览器。朗读的名字会发送给 Fish Audio。请使用自己的或已获授权的声音。',ok:'可以使用。',trying:'测试中…',missing:'缺少声音或密钥：暂用本设备的声音。',badKey:'Fish Audio 不接受该密钥。',noCredit:'该模型的 Fish Audio 余额不足。',noVoice:'Fish Audio 找不到该声音。',busy:'Fish Audio 要求稍等。',offline:'无法连接 Fish Audio。',silent:'本设备没有可用的声音。'},
-            ja:{host:'司会：カウントダウン、決闘、優勝、コメント',chat:'試合の合間にチャットを読む',show:'画面に Don Ulo を表示',title:'ナレーター',on:'参戦と脱落を読み上げる',joins:'参戦とあいさつ',kos:'K.O.',bots:'待っている視聴者がいなければボットも',volume:'ナレーターの音量',engine:'声',device:'この端末（無料）',fish:'Fish Audio',voice:'声のリンクかコード',key:'Fish Audio のキー',model:'モデル',free:'無料（お試し）',pro:'有料',test:'声を試す',sample:'Arena Live へようこそ！バトル開始！',help:'新しい人と活発な人を優先します。',privacy:'キーはこのブラウザだけに保存。読み上げる名前は Fish Audio に送られます。自分の声か許可のある声を使ってください。',ok:'使えます。',trying:'テスト中…',missing:'声かキーがありません。今はこの端末の声で話します。',badKey:'Fish Audio がキーを受け付けません。',noCredit:'このモデルの残高がありません。',noVoice:'Fish Audio に声が見つかりません。',busy:'Fish Audio が少し待つよう求めています。',offline:'Fish Audio に接続できません。',silent:'この端末には使える声がありません。'},
-            pt:{host:'Apresentar o show: contagem, duelo, campeão e comentários',chat:'Ler mensagens do chat entre as lutas',show:'Mostrar Don Ulo na tela',title:'Narrador',on:'Ler em voz alta quem entra e quem cai',joins:'Entradas e boas-vindas',kos:'Quedas',bots:'Os bots também, se não houver público esperando',volume:'Volume do narrador',engine:'Voz',device:'A deste aparelho (grátis)',fish:'Fish Audio',voice:'Link ou código da voz',key:'Sua chave da Fish Audio',model:'Modelo',free:'Grátis (teste)',pro:'Pago',test:'Testar voz',sample:'Boas-vindas ao Arena Live! Que comece a luta!',help:'Primeiro os novos e os mais ativos.',privacy:'A chave fica só neste navegador. Os nomes lidos são enviados à Fish Audio. Use uma voz sua ou com permissão do dono.',ok:'Funciona.',trying:'Testando…',missing:'Falta a voz ou a chave: por enquanto fala este aparelho.',badKey:'A Fish Audio não aceita essa chave.',noCredit:'Sem saldo na Fish Audio para esse modelo.',noVoice:'A Fish Audio não encontra essa voz.',busy:'A Fish Audio pediu para esperar um pouco.',offline:'Não foi possível conectar à Fish Audio.',silent:'Este aparelho não tem voz disponível.'},
-            it:{host:'Condurre lo show: conto alla rovescia, duello, campione e commenti',chat:'Leggere i messaggi della chat tra le battaglie',show:'Mostra Don Ulo sullo schermo',title:'Narratore',on:'Leggi ad alta voce chi entra e chi cade',joins:'Ingressi e benvenuti',kos:'K.O.',bots:'Anche i bot, se nessuno spettatore aspetta',volume:'Volume del narratore',engine:'Voce',device:'Questo dispositivo (gratis)',fish:'Fish Audio',voice:'Link o codice della voce',key:'La tua chiave Fish Audio',model:'Modello',free:'Gratis (prova)',pro:'A pagamento',test:'Prova voce',sample:'Benvenuti ad Arena Live! Che la battaglia abbia inizio!',help:'Prima i nuovi e i più attivi.',privacy:'La chiave resta in questo browser. I nomi letti vengono inviati a Fish Audio. Usa la tua voce o una con permesso.',ok:'Funziona.',trying:'Prova in corso…',missing:'Manca la voce o la chiave: per ora parla questo dispositivo.',badKey:'Fish Audio non accetta la chiave.',noCredit:'Credito Fish Audio esaurito per questo modello.',noVoice:'Fish Audio non trova questa voce.',busy:'Fish Audio chiede di attendere un momento.',offline:'Impossibile collegarsi a Fish Audio.',silent:'Questo dispositivo non ha una voce disponibile.'}
+            es:{host:'Presentar el show: cuenta regresiva, duelo, campeón y comentarios',chat:'Leer mensajes del chat entre peleas',show:'Mostrar a Don Ulo en pantalla',title:'Narrador',on:'Leer en voz alta quién entra y quién cae',joins:'Entradas y bienvenidas',kos:'Caídas',bots:'También los bots, si no hay público esperando',volume:'Volumen del narrador',engine:'Voz',device:'La de este equipo (gratis)',test:'Probar voz',sample:'¡Bienvenidos a Arena Live! ¡Que empiece la pelea!',help:'Primero saluda a los nuevos y a los más activos.',ok:'Funciona.',trying:'Probando…',silent:'Este equipo no tiene una voz disponible.',pack:'Voz propia (frases guardadas)',rest:'Nombres y chat',restText:'Solo en pantalla',restDevice:'Con la voz de este equipo',packEmpty:'Todavía no hay frases. Crea una voz o importa audios.',packCount:'{n} frases listas.',import:'Importar audios',export:'Guardar para el celular',clear:'Borrar frases',names:'Al importar, nombra cada audio por su momento: preparense, tres, dos, uno, pelear, bienvenido, entra, vuelve, cae, duelo, campeon, empate, comentario. Puedes repetir: cae 2, cae 3.',unknown:'No pude usar: {f}. Revisa el nombre.',make:'Crear la voz en esta PC, gratis',prepare:'Preparar el motor de voz',prepareHelp:'La app descarga una sola vez Voicebox y Qwen3-TTS, de código abierto. Necesita unos 15 GB libres y no instala nada en Windows.',voiceName:'Nombre de la voz',audio:'Grabación (5 a 30 segundos, sin música, con energía)',said:'Qué dice la grabación, palabra por palabra',allowed:'Es mi voz o tengo permiso escrito de su dueño',clone:'Crear la voz con la grabación',needs:'Falta la grabación, lo que dice o confirmar el permiso.',describe:'O describe una voz nueva',design:'Inventar la voz',pick:'Voz para las frases',phrases:'Crear las frases',stop:'Detener',wake:'Encender el motor',remove:'Quitar el motor y liberar espacio',onlyApp:'La voz se crea en la app de Windows. Aquí puedes importar las frases ya hechas.',sEngine:'Descargando el motor',sExtract:'Desempacando el motor',sStart:'Encendiendo el motor',sGpu:'Activando la tarjeta gráfica',sModel:'Descargando el modelo de voz',sVoice:'Creando la voz',sPhrases:'Creando la frase {i} de {n}…',done:'Listo: Don Ulo ya habla con esta voz.',failed:'No se pudo: {e}'},
+            en:{host:'Host the show: countdown, duel, champion and remarks',chat:'Read chat messages between fights',show:'Show Don Ulo on screen',title:'Narrator',on:'Read aloud who joins and who falls',joins:'Joins and welcomes',kos:'Knockouts',bots:'Bots too, when no viewer is waiting',volume:'Narrator volume',engine:'Voice',device:'This device (free)',test:'Test voice',sample:'Welcome to Arena Live! Let the fight begin!',help:'New and most active viewers go first.',ok:'It works.',trying:'Testing…',silent:'This device has no voice available.',pack:'Own voice (saved phrases)',rest:'Names and chat',restText:'On screen only',restDevice:'With this device’s voice',packEmpty:'No phrases yet. Create a voice or import recordings.',packCount:'{n} phrases ready.',import:'Import recordings',export:'Save for the phone',clear:'Delete phrases',names:'When importing, name each recording by its moment: soon, three, two, one, fight, welcome, join, back, out, duel, champion, draw, lobby. You can repeat: out 2, out 3.',unknown:'Could not use: {f}. Check the name.',make:'Create the voice on this PC, free',prepare:'Prepare the voice engine',prepareHelp:'The app downloads Voicebox and Qwen3-TTS once, both open source. It needs about 15 GB free and installs nothing in Windows.',voiceName:'Voice name',audio:'Recording (5 to 30 seconds, no music, with energy)',said:'What the recording says, word for word',allowed:'It is my voice or I have written permission from its owner',clone:'Create the voice from the recording',needs:'Missing the recording, its words or the permission.',describe:'Or describe a new voice',design:'Invent the voice',pick:'Voice for the phrases',phrases:'Create the phrases',stop:'Stop',wake:'Start the engine',remove:'Remove the engine and free space',onlyApp:'The voice is created in the Windows app. Here you can import finished phrases.',sEngine:'Downloading the engine',sExtract:'Unpacking the engine',sStart:'Starting the engine',sGpu:'Turning on the graphics card',sModel:'Downloading the voice model',sVoice:'Creating the voice',sPhrases:'Creating phrase {i} of {n}…',done:'Done: Don Ulo now speaks with this voice.',failed:'It did not work: {e}'},
+            fr:{host:'Animer le spectacle : compte à rebours, duel, champion et commentaires',chat:'Lire les messages du chat entre les combats',show:'Montrer Don Ulo à l\'écran',title:'Narrateur',on:'Lire à voix haute qui entre et qui tombe',joins:'Entrées et accueils',kos:'K.-O.',bots:'Les bots aussi, si aucun spectateur n\'attend',volume:'Volume du narrateur',engine:'Voix',device:'Cet appareil (gratuit)',test:'Tester la voix',sample:'Bienvenue dans Arena Live ! Que le combat commence !',help:'Les nouveaux et les plus actifs passent en premier.',ok:'Ça marche.',trying:'Test…',silent:'Cet appareil n\'a pas de voix disponible.',pack:'Voix propre (phrases enregistrées)',rest:'Noms et chat',restText:'À l\'écran seulement',restDevice:'Avec la voix de l\'appareil',packEmpty:'Pas encore de phrases. Crée une voix ou importe des audios.',packCount:'{n} phrases prêtes.',import:'Importer des audios',export:'Enregistrer pour le téléphone',clear:'Effacer les phrases',names:'Nomme chaque audio selon son moment : soon, three, two, one, fight, welcome, join, back, out, duel, champion, draw, lobby.',unknown:'Impossible d’utiliser : {f}. Vérifie le nom.',make:'Créer la voix sur ce PC, gratuit',prepare:'Préparer le moteur de voix',prepareHelp:'L’app télécharge une seule fois Voicebox et Qwen3-TTS, open source. Il faut environ 15 Go libres et rien n’est installé dans Windows.',voiceName:'Nom de la voix',audio:'Enregistrement (5 à 30 secondes, sans musique)',said:'Ce que dit l’enregistrement, mot à mot',allowed:'C’est ma voix ou j’ai l’accord écrit de son propriétaire',clone:'Créer la voix avec l’enregistrement',needs:'Il manque l’enregistrement, son texte ou l’accord.',describe:'Ou décris une nouvelle voix',design:'Inventer la voix',pick:'Voix des phrases',phrases:'Créer les phrases',stop:'Arrêter',wake:'Démarrer le moteur',remove:'Supprimer le moteur',onlyApp:'La voix se crée dans l’app Windows. Ici tu peux importer les phrases prêtes.',sEngine:'Téléchargement du moteur',sExtract:'Décompression du moteur',sStart:'Démarrage du moteur',sGpu:'Activation de la carte graphique',sModel:'Téléchargement du modèle',sVoice:'Création de la voix',sPhrases:'Phrase {i} sur {n}…',done:'C’est prêt : Don Ulo parle avec cette voix.',failed:'Échec : {e}'},
+            de:{host:'Durch die Show führen: Countdown, Duell, Champion und Kommentare',chat:'Chatnachrichten zwischen den Kämpfen vorlesen',show:'Don Ulo im Bild zeigen',title:'Sprecher',on:'Vorlesen, wer beitritt und wer fällt',joins:'Beitritte und Begrüßungen',kos:'K.o.',bots:'Auch Bots, wenn kein Zuschauer wartet',volume:'Lautstärke des Sprechers',engine:'Stimme',device:'Dieses Gerät (gratis)',test:'Stimme testen',sample:'Willkommen bei Arena Live! Der Kampf beginnt!',help:'Neue und besonders aktive Zuschauer kommen zuerst.',ok:'Funktioniert.',trying:'Test läuft…',silent:'Dieses Gerät hat keine Stimme.',pack:'Eigene Stimme (gespeicherte Sätze)',rest:'Namen und Chat',restText:'Nur im Bild',restDevice:'Mit der Stimme dieses Geräts',packEmpty:'Noch keine Sätze. Erstelle eine Stimme oder importiere Aufnahmen.',packCount:'{n} Sätze bereit.',import:'Aufnahmen importieren',export:'Fürs Handy speichern',clear:'Sätze löschen',names:'Benenne jede Aufnahme nach ihrem Moment: soon, three, two, one, fight, welcome, join, back, out, duel, champion, draw, lobby.',unknown:'Nicht verwendbar: {f}. Prüfe den Namen.',make:'Stimme auf diesem PC erstellen, gratis',prepare:'Sprachmotor vorbereiten',prepareHelp:'Die App lädt Voicebox und Qwen3-TTS einmal, beide Open Source. Sie braucht rund 15 GB frei und installiert nichts in Windows.',voiceName:'Name der Stimme',audio:'Aufnahme (5 bis 30 Sekunden, ohne Musik)',said:'Was die Aufnahme sagt, Wort für Wort',allowed:'Es ist meine Stimme oder ich habe die schriftliche Erlaubnis',clone:'Stimme aus der Aufnahme erstellen',needs:'Es fehlt die Aufnahme, ihr Text oder die Erlaubnis.',describe:'Oder beschreibe eine neue Stimme',design:'Stimme erfinden',pick:'Stimme für die Sätze',phrases:'Sätze erstellen',stop:'Anhalten',wake:'Motor starten',remove:'Motor entfernen',onlyApp:'Die Stimme entsteht in der Windows-App. Hier kannst du fertige Sätze importieren.',sEngine:'Motor wird geladen',sExtract:'Motor wird entpackt',sStart:'Motor startet',sGpu:'Grafikkarte wird aktiviert',sModel:'Sprachmodell wird geladen',sVoice:'Stimme wird erstellt',sPhrases:'Satz {i} von {n}…',done:'Fertig: Don Ulo spricht jetzt mit dieser Stimme.',failed:'Fehlgeschlagen: {e}'},
+            zh:{host:'主持表演：倒计时、决斗、冠军和点评',chat:'在两场战斗之间朗读聊天消息',show:'在画面中显示 Don Ulo',title:'解说员',on:'朗读谁加入、谁倒下',joins:'加入与欢迎',kos:'击倒',bots:'没有观众等待时也读机器人',volume:'解说音量',engine:'声音',device:'本设备（免费）',test:'试听',sample:'欢迎来到 Arena Live！战斗开始！',help:'优先欢迎新观众和最活跃的观众。',ok:'可以使用。',trying:'测试中…',silent:'本设备没有可用的声音。',pack:'自己的声音（已保存的语句）',rest:'名字和聊天',restText:'仅在画面显示',restDevice:'用本设备的声音',packEmpty:'还没有语句。请创建声音或导入录音。',packCount:'{n}条语句已就绪。',import:'导入录音',export:'保存到手机用',clear:'删除语句',names:'请按时刻命名录音：soon、three、two、one、fight、welcome、join、back、out、duel、champion、draw、lobby。',unknown:'无法使用：{f}。请检查名称。',make:'在这台电脑上免费创建声音',prepare:'准备语音引擎',prepareHelp:'应用只需下载一次开源的 Voicebox 和 Qwen3-TTS。需要约15 GB空间，不会安装到 Windows。',voiceName:'声音名称',audio:'录音（5到30秒，无音乐）',said:'录音的逐字内容',allowed:'这是我的声音，或我有所有者的书面许可',clone:'用录音创建声音',needs:'缺少录音、文字或许可。',describe:'或描述一个新声音',design:'创造声音',pick:'语句使用的声音',phrases:'生成语句',stop:'停止',wake:'启动引擎',remove:'删除引擎',onlyApp:'声音在 Windows 应用中创建。这里可以导入做好的语句。',sEngine:'正在下载引擎',sExtract:'正在解压引擎',sStart:'正在启动引擎',sGpu:'正在启用显卡',sModel:'正在下载语音模型',sVoice:'正在创建声音',sPhrases:'正在生成第{i}条，共{n}条…',done:'完成：Don Ulo 现在用这个声音说话。',failed:'失败：{e}'},
+            ja:{host:'司会：カウントダウン、決闘、優勝、コメント',chat:'試合の合間にチャットを読む',show:'画面に Don Ulo を表示',title:'ナレーター',on:'参戦と脱落を読み上げる',joins:'参戦とあいさつ',kos:'K.O.',bots:'待っている視聴者がいなければボットも',volume:'ナレーターの音量',engine:'声',device:'この端末（無料）',test:'声を試す',sample:'Arena Live へようこそ！バトル開始！',help:'新しい人と活発な人を優先します。',ok:'使えます。',trying:'テスト中…',silent:'この端末には使える声がありません。',pack:'自分の声（保存したフレーズ）',rest:'名前とチャット',restText:'画面のみ',restDevice:'この端末の声で',packEmpty:'フレーズがありません。声を作るか録音を読み込んでください。',packCount:'{n}フレーズ準備完了。',import:'録音を読み込む',export:'スマホ用に保存',clear:'フレーズを削除',names:'録音は場面の名前にしてください：soon、three、two、one、fight、welcome、join、back、out、duel、champion、draw、lobby。',unknown:'使えません：{f}。名前を確認してください。',make:'このPCで声を無料で作る',prepare:'音声エンジンを準備',prepareHelp:'オープンソースの Voicebox と Qwen3-TTS を一度だけダウンロードします。約15 GBの空きが必要で、Windows には何もインストールしません。',voiceName:'声の名前',audio:'録音（5〜30秒、音楽なし）',said:'録音の内容（一字一句）',allowed:'自分の声、または持ち主の書面の許可があります',clone:'録音から声を作る',needs:'録音、内容、許可のいずれかがありません。',describe:'または新しい声を説明',design:'声を作り出す',pick:'フレーズの声',phrases:'フレーズを作る',stop:'停止',wake:'エンジンを起動',remove:'エンジンを削除',onlyApp:'声は Windows アプリで作ります。ここでは完成したフレーズを読み込めます。',sEngine:'エンジンをダウンロード中',sExtract:'エンジンを展開中',sStart:'エンジンを起動中',sGpu:'グラフィックカードを有効化中',sModel:'音声モデルをダウンロード中',sVoice:'声を作成中',sPhrases:'フレーズ {i}/{n} を作成中…',done:'完了：Don Ulo がこの声で話します。',failed:'失敗：{e}'},
+            pt:{host:'Apresentar o show: contagem, duelo, campeão e comentários',chat:'Ler mensagens do chat entre as lutas',show:'Mostrar Don Ulo na tela',title:'Narrador',on:'Ler em voz alta quem entra e quem cai',joins:'Entradas e boas-vindas',kos:'Quedas',bots:'Os bots também, se não houver público esperando',volume:'Volume do narrador',engine:'Voz',device:'A deste aparelho (grátis)',test:'Testar voz',sample:'Boas-vindas ao Arena Live! Que comece a luta!',help:'Primeiro os novos e os mais ativos.',ok:'Funciona.',trying:'Testando…',silent:'Este aparelho não tem voz disponível.',pack:'Voz própria (frases salvas)',rest:'Nomes e chat',restText:'Só na tela',restDevice:'Com a voz deste aparelho',packEmpty:'Ainda não há frases. Crie uma voz ou importe áudios.',packCount:'{n} frases prontas.',import:'Importar áudios',export:'Salvar para o celular',clear:'Apagar frases',names:'Nomeie cada áudio pelo momento: preparados, tres, dos, uno, pelear, bienvenido, entra, back, fuera, duelo, campeon, empate, comentario.',unknown:'Não deu para usar: {f}. Confira o nome.',make:'Criar a voz neste PC, grátis',prepare:'Preparar o motor de voz',prepareHelp:'O app baixa uma única vez o Voicebox e o Qwen3-TTS, de código aberto. Precisa de uns 15 GB livres e não instala nada no Windows.',voiceName:'Nome da voz',audio:'Gravação (5 a 30 segundos, sem música)',said:'O que a gravação diz, palavra por palavra',allowed:'É a minha voz ou tenho permissão escrita do dono',clone:'Criar a voz com a gravação',needs:'Falta a gravação, o texto ou a permissão.',describe:'Ou descreva uma voz nova',design:'Inventar a voz',pick:'Voz das frases',phrases:'Criar as frases',stop:'Parar',wake:'Ligar o motor',remove:'Remover o motor',onlyApp:'A voz é criada no app do Windows. Aqui você pode importar as frases prontas.',sEngine:'Baixando o motor',sExtract:'Descompactando o motor',sStart:'Ligando o motor',sGpu:'Ativando a placa de vídeo',sModel:'Baixando o modelo de voz',sVoice:'Criando a voz',sPhrases:'Criando a frase {i} de {n}…',done:'Pronto: Don Ulo já fala com esta voz.',failed:'Não deu: {e}'},
+            it:{host:'Condurre lo show: conto alla rovescia, duello, campione e commenti',chat:'Leggere i messaggi della chat tra le battaglie',show:'Mostra Don Ulo sullo schermo',title:'Narratore',on:'Leggi ad alta voce chi entra e chi cade',joins:'Ingressi e benvenuti',kos:'K.O.',bots:'Anche i bot, se nessuno spettatore aspetta',volume:'Volume del narratore',engine:'Voce',device:'Questo dispositivo (gratis)',test:'Prova voce',sample:'Benvenuti ad Arena Live! Che la battaglia abbia inizio!',help:'Prima i nuovi e i più attivi.',ok:'Funziona.',trying:'Prova in corso…',silent:'Questo dispositivo non ha una voce disponibile.',pack:'Voce propria (frasi salvate)',rest:'Nomi e chat',restText:'Solo sullo schermo',restDevice:'Con la voce del dispositivo',packEmpty:'Ancora nessuna frase. Crea una voce o importa audio.',packCount:'{n} frasi pronte.',import:'Importa audio',export:'Salva per il telefono',clear:'Elimina frasi',names:'Chiama ogni audio con il suo momento: soon, three, two, one, fight, welcome, join, back, out, duel, champion, draw, lobby.',unknown:'Impossibile usare: {f}. Controlla il nome.',make:'Crea la voce su questo PC, gratis',prepare:'Prepara il motore vocale',prepareHelp:'L’app scarica una sola volta Voicebox e Qwen3-TTS, open source. Servono circa 15 GB liberi e non installa nulla in Windows.',voiceName:'Nome della voce',audio:'Registrazione (da 5 a 30 secondi, senza musica)',said:'Cosa dice la registrazione, parola per parola',allowed:'È la mia voce o ho il permesso scritto del proprietario',clone:'Crea la voce dalla registrazione',needs:'Manca la registrazione, il testo o il permesso.',describe:'Oppure descrivi una voce nuova',design:'Inventa la voce',pick:'Voce per le frasi',phrases:'Crea le frasi',stop:'Ferma',wake:'Avvia il motore',remove:'Rimuovi il motore',onlyApp:'La voce si crea nell’app Windows. Qui puoi importare le frasi già pronte.',sEngine:'Scarico il motore',sExtract:'Estraggo il motore',sStart:'Avvio il motore',sGpu:'Attivo la scheda grafica',sModel:'Scarico il modello vocale',sVoice:'Creo la voce',sPhrases:'Creo la frase {i} di {n}…',done:'Fatto: Don Ulo ora parla con questa voce.',failed:'Non riuscito: {e}'}
         });
         const arenaNarratorSettings={...ARENA_NARRATOR_DEFAULTS};
-        let arenaNarratorSecret='';
-        const arenaNarrator={queue:[],met:new Set(),speaking:false,timer:0,lastBotAt:0,introduced:false,opening:false,testing:false,hush:false,serial:0,fishOff:false,fishWait:0,cache:new Map(),status:'',last:''};
-        function arenaNarratorVoiceId(value){return String(value||'').match(/(?:^|[^0-9a-f])([0-9a-f]{32})(?![0-9a-f])/i)?.[1]?.toLowerCase()||'';}
+        const arenaNarrator={queue:[],met:new Set(),speaking:false,timer:0,lastBotAt:0,introduced:false,opening:false,testing:false,hush:false,serial:0,status:'',last:''};
         function normalizeArenaNarrator(value){
             const out={...ARENA_NARRATOR_DEFAULTS},v=value&&typeof value==='object'?value:{};
             for(const key of ['on','joins','kos','bots','show','host','chat'])if(typeof v[key]==='boolean')out[key]=v[key];
             for(const [key,list] of Object.entries(ARENA_NARRATOR_CHOICES))if(list.includes(v[key]))out[key]=v[key];
             if(v.volume!=null&&Number.isFinite(Number(v.volume)))out.volume=Math.max(0,Math.min(100,Math.round(Number(v.volume))));
-            out.voice=arenaNarratorVoiceId(v.voice);return out;
+            return out;
         }
-        try{Object.assign(arenaNarratorSettings,normalizeArenaNarrator(JSON.parse(localStorage.getItem(ARENA_NARRATOR_KEY)||'null')));arenaNarratorSecret=localStorage.getItem(ARENA_NARRATOR_SECRET)||'';}catch(_e){/* Corrupt or blocked storage keeps the defaults. */}
+        try{Object.assign(arenaNarratorSettings,normalizeArenaNarrator(JSON.parse(localStorage.getItem(ARENA_NARRATOR_KEY)||'null')));localStorage.removeItem(ARENA_NARRATOR_OLD_KEY);/* v1.16: the paid service is gone, and so is its key. */}catch(_e){/* Corrupt or blocked storage keeps the defaults. */}
         function arenaNarratorText(key){return (ARENA_NARRATOR_COPY[currentLanguage]||ARENA_NARRATOR_COPY.es)[key];}
         function setArenaNarratorOption(key,value){
             if(!Object.hasOwn(ARENA_NARRATOR_DEFAULTS,key))return false;
             Object.assign(arenaNarratorSettings,normalizeArenaNarrator({...arenaNarratorSettings,[key]:value}));
-            if(['engine','voice','model'].includes(key))resetArenaNarratorVoice();
+            if(key==='engine'){arenaNarrator.status='';warmArenaPack();void watchArenaPackEngine();}
             if(key==='on'&&!arenaNarratorSettings.on)clearArenaNarrator();
             if(key==='show'&&!arenaNarratorSettings.show)hideArenaNarratorFace();
             try{localStorage.setItem(ARENA_NARRATOR_KEY,JSON.stringify(arenaNarratorSettings));}catch(_e){/* Private browsing may block storage. */}
             refreshArenaNarratorSettings();return true;
         }
-        // The key lives apart from every other setting, so no export, diagnostic or shared file can carry it.
-        function setArenaNarratorKey(value){
-            arenaNarratorSecret=String(value||'').trim().slice(0,200);resetArenaNarratorVoice();
-            try{if(arenaNarratorSecret)localStorage.setItem(ARENA_NARRATOR_SECRET,arenaNarratorSecret);else localStorage.removeItem(ARENA_NARRATOR_SECRET);}catch(_e){/* Private browsing may block storage. */}
-            refreshArenaNarratorSettings();
-        }
-        function resetArenaNarratorVoice(){arenaNarrator.fishOff=false;arenaNarrator.fishWait=0;arenaNarrator.cache.clear();arenaNarrator.status='';}
         function clearArenaNarrator(){arenaNarrator.queue.length=0;clearTimeout(arenaNarrator.timer);arenaNarrator.timer=0;arenaNarrator.turn=(arenaNarrator.turn||0)+1;arenaNarrator.speaking=false;arenaSpeechStop?.();hideArenaNarratorFace();}
         // The LIVE cabin and the phone's spectator mode; never the phone game you play yourself.
         function arenaNarratorActive(){const mode=document.documentElement.dataset.mobileMode;return arenaNarratorSettings.on&&soundEnabled&&arenaRuntime.masterVolume>0&&!arenaPlayGameActive()&&(!mode||mode==='director');}
@@ -10608,28 +10600,6 @@
             const text=line.replace('{n}',()=>names).replace('{w}',()=>group.by||'').replace('{k}',()=>group.rank||'');
             return text.replace(/^([¡¿]?)(\p{Ll})/u,(_,mark,letter)=>mark+letter.toUpperCase());
         }
-        function arenaNarratorFishReady(){return arenaNarratorSettings.engine==='fish'&&!!arenaNarratorSettings.voice&&!!arenaNarratorSecret&&!arenaNarrator.fishOff&&Date.now()>=arenaNarrator.fishWait;}
-        async function arenaNarratorFetch(text){
-            const cached=arenaNarrator.cache.get(text);if(cached){arenaNarrator.cache.delete(text);arenaNarrator.cache.set(text,cached);return cached;}
-            const control=new AbortController(),timer=setTimeout(()=>control.abort(),9000);
-            const fail=(status,off=false)=>{arenaNarrator.status=status;if(off)arenaNarrator.fishOff=true;return null;};
-            try{
-                const answer=await fetch('https://api.fish.audio/v1/tts',{method:'POST',signal:control.signal,credentials:'omit',referrerPolicy:'no-referrer',
-                    headers:{Authorization:'Bearer '+arenaNarratorSecret,'Content-Type':'application/json',model:arenaNarratorSettings.model},
-                    body:JSON.stringify({text,reference_id:arenaNarratorSettings.voice,format:'mp3',mp3_bitrate:64,latency:'balanced'})});
-                if(!answer.ok){
-                    if(answer.status===401||answer.status===403)return fail('badKey',true);
-                    if(answer.status===402)return fail('noCredit',true);
-                    if(answer.status===400||answer.status===404)return fail('noVoice',true);
-                    arenaNarrator.fishWait=Date.now()+20000;return fail(answer.status===429?'busy':'offline');
-                }
-                initAudio();if(!audioCtx)return null;
-                const buffer=await audioCtx.decodeAudioData(await answer.arrayBuffer());
-                arenaNarrator.cache.set(text,buffer);while(arenaNarrator.cache.size>50)arenaNarrator.cache.delete(arenaNarrator.cache.keys().next().value);
-                arenaNarrator.status='ok';return buffer;
-            }catch(_e){arenaNarrator.fishWait=Date.now()+20000;return fail('offline');}
-            finally{clearTimeout(timer);}
-        }
         // --- The owl showman: it leans into the lower right corner of both captures only while it speaks ---
         const ARENA_NARRATOR_MOUTHS=[1,2,1,2,2,1,0,2,1,2,0,1];
         const arenaNarratorFace={timer:0,hide:0,step:0,mood:'calm'};
@@ -10665,34 +10635,32 @@
         }
         // The line is over: the beak closes and the owl waits a moment in case there is more to say.
         function restArenaNarratorFace(){clearInterval(arenaNarratorFace.timer);clearTimeout(arenaNarratorFace.hide);const box=document.getElementById('arenaNarrator16');if(!box||box.hidden)return;drawArenaNarratorFace(0);arenaNarratorFace.hide=setTimeout(hideArenaNarratorFace,1100);}
-        // How each moment sounds: a cue for Fish Audio, and the face that goes with it.
-        const ARENA_NARRATOR_CUES=Object.freeze({calm:'',joy:'[excited] ',shock:'[surprised] ',hype:'[excited] [shouting] ',three:'[excited] ',two:'[excited] ',one:'[excited] [shouting] ',go:'[excited] [shouting] ',win:'[ecstatic] [shouting] '});
+        // The face of each moment.
         const ARENA_NARRATOR_FACES=Object.freeze({hype:'shock',three:'shock',two:'shock',one:'shock',go:'joy',win:'joy'});
-        // Says one line: the chosen Fish Audio voice, or this device's when that one cannot answer.
-        async function arenaNarratorSay(text,mood='calm',cached=false){
+        // Says one line. With a voice of its own: the saved phrase of that moment, and names and chat only on screen
+        // (or with the device's voice). Otherwise, the voice of this device.
+        async function arenaNarratorSay(text,mood='calm',moment=''){
             const volume=arenaNarratorSettings.volume/100,turn=arenaNarrator.turn;
-            const speak=async voice=>{
-                const from=Date.now(),serial=arenaNarrator.spoken=(arenaNarrator.spoken||0)+1;showArenaNarratorFace(text,mood);const ok=volume?await voice():false;
+            const speak=async(voice,line=text)=>{
+                const from=Date.now(),serial=arenaNarrator.spoken=(arenaNarrator.spoken||0)+1;showArenaNarratorFace(line,mood);const ok=volume?await voice():false;
                 // Without a voice on this device the line can still be read on screen.
                 if(!ok&&turn===arenaNarrator.turn&&arenaNarratorActive()&&arenaNarratorSettings.show&&Date.now()-from<1800)await new Promise(resolve=>setTimeout(resolve,1800-(Date.now()-from)));
                 if(serial===arenaNarrator.spoken)restArenaNarratorFace();return ok;
             };
-            if(arenaNarratorFishReady()){
-                const line=(ARENA_NARRATOR_CUES[mood]||'')+text,ready=arenaNarrator.cache.get(line);
-                const buffer=ready||(cached?null:await arenaNarratorFetch(line));if(!cached)refreshArenaNarratorSettings();
-                if(!soundEnabled||arenaRuntime.masterVolume===0||turn!==arenaNarrator.turn)return false;
-                if(buffer)return speak(()=>arenaPlaySpeech(buffer,volume));
-                if(cached)return speak(()=>new Promise(resolve=>setTimeout(()=>resolve(true),800)));
+            if(arenaNarratorSettings.engine==='pack'){
+                const clip=await arenaPackClip(moment);if(!soundEnabled||arenaRuntime.masterVolume===0||turn!==arenaNarrator.turn)return false;
+                // Lines without names show exactly what is heard.
+                if(clip)return speak(()=>arenaPlaySpeech(clip.buffer,volume),['soon','go','talk','draw'].includes(moment)&&!/\.[a-z0-9]{2,5}$/i.test(clip.name)?clip.name:text);
+                if(arenaNarratorSettings.rest==='text'){const time=['three','two','one','go'].includes(mood)?800:Math.min(5000,1200+text.length*45);return speak(()=>new Promise(resolve=>setTimeout(()=>resolve(true),time)));}
             }
             return speak(()=>arenaSpeakDevice(text,currentLanguage,volume,mood));
         }
         // One voice, one turn: a big moment takes the turn from whatever was being said.
-        async function arenaNarratorTurn(text,mood,cached=false){
+        async function arenaNarratorTurn(text,mood,moment=''){
             const turn=arenaNarrator.turn=(arenaNarrator.turn||0)+1;arenaNarrator.speaking=true;arenaSpeechStop?.();
-            try{await arenaNarratorSay(text,mood,cached);}catch(_e){/* A voice that fails never stops the match. */}
+            try{await arenaNarratorSay(text,mood,moment);}catch(_e){/* A voice that fails never stops the match. */}
             finally{if(turn===arenaNarrator.turn){arenaNarrator.speaking=false;if(arenaNarrator.queue.length&&!arenaNarrator.timer)arenaNarrator.timer=setTimeout(pumpArenaNarrator,300);}}
         }
-        async function prefetchArenaNarrator(lines){if(!arenaNarratorFishReady())return;for(const [text,mood] of lines){if(!arenaNarratorFishReady())return;await arenaNarratorFetch((ARENA_NARRATOR_CUES[mood]||'')+text);}}
         async function pumpArenaNarrator(){
             clearTimeout(arenaNarrator.timer);arenaNarrator.timer=0;
             if(arenaNarrator.speaking)return;
@@ -10701,16 +10669,148 @@
             // The last seconds of the lobby belong to the countdown.
             const counting=gameState==='LOBBY'&&countdownsEnabled&&arenaNarratorSettings.host&&lobbyCountdown<=ARENA_HOST.quiet;
             const ready=!counting&&!isGamePaused&&!document.hidden&&navigator.userActivation?.hasBeenActive!==false,group=ready?arenaNarratorPick():null;
-            if(group){await arenaNarratorTurn(arenaNarratorLine(group),group.kind==='ko'?'shock':['fresh','arrive','chat'].includes(group.kind)||group.rank?'joy':'calm');return;}
+            if(group){await arenaNarratorTurn(arenaNarratorLine(group),group.kind==='ko'?'shock':['fresh','arrive','chat'].includes(group.kind)||group.rank?'joy':'calm',group.kind==='arrive'?'fresh':group.kind);return;}
             if(arenaNarrator.queue.length&&!arenaNarrator.timer)arenaNarrator.timer=setTimeout(pumpArenaNarrator,700);
         }
         async function testArenaNarrator(){
             const status=key=>{arenaNarrator.status=key;refreshArenaNarratorSettings();};
-            initAudio();resetArenaNarratorVoice();arenaNarrator.turn=(arenaNarrator.turn||0)+1;arenaSpeechStop?.();status('trying');
-            const fish=arenaNarratorSettings.engine==='fish',ready=arenaNarratorFishReady();arenaNarrator.testing=true;let spoke=false;
-            try{spoke=await arenaNarratorSay(arenaNarratorText('sample'),'hype');}finally{arenaNarrator.testing=false;}
-            const result=fish&&!ready?'missing':fish?arenaNarrator.status:spoke?'ok':'silent';status(result);return result;
+            initAudio();arenaNarrator.turn=(arenaNarrator.turn||0)+1;arenaSpeechStop?.();status('trying');arenaNarrator.testing=true;let spoke=false;
+            try{spoke=await arenaNarratorSay(arenaNarratorText('sample'),'hype','win');}finally{arenaNarrator.testing=false;}
+            const result=arenaNarratorSettings.engine==='pack'&&!arenaPack.clips.size?'packEmpty':spoke?'ok':'silent';status(result);return result;
         }
+        // ==================== VOICE PACK (v1.16) ====================
+        // Pablo: a free voice, nothing paid and nothing to install by hand. The phrases of the show are made once
+        // (by the engine inside the Windows app, or recorded by a person) and kept in this browser: in the LIVE they
+        // sound at once, without internet, and the same file works on the phone. Names and chat stay on screen.
+        const ARENA_PACK_MOMENTS=Object.freeze(['soon','three','two','one','go','fresh','join','back','ko','duel','win','draw','talk']);
+        const ARENA_PACK_LINES=Object.freeze({
+            es:{soon:['¡Prepárense, luchadores! ¡Esto está por empezar!','¡Silencio en la arena! ¡Ya viene la pelea!'],three:['¡Tres!'],two:['¡Dos!'],one:['¡Uno!'],go:['¡A pelear!','¡Que empiece la pelea!'],fresh:['¡Bienvenido a la arena!','¡Sangre nueva en la arena!','¡Un aplauso para el nuevo luchador!'],join:['¡Entra otro luchador a la arena!','¡Atención, llega un rival!'],back:['¡No se rinde y vuelve a la pelea!'],ko:['¡Fuera de combate!','¡Qué golpe! ¡Está fuera!','¡Se va volando de la arena!','¡No lo vio venir!'],duel:['¡Duelo final! ¡Solo quedan dos!','¡Frente a frente! ¡Uno será el campeón!'],win:['¡Tenemos campeón! ¡Qué final, señoras y señores!','¡Victoria! ¡La arena tiene un nuevo rey!','¡Increíble! ¡Se lleva toda la gloria!'],draw:['¡Increíble! ¡Es un empate!'],talk:['¿Quién se llevará esta ronda? ¡Escriban su favorito en el chat!','¡Huele a pelea grande esta noche!','¡Den tap tap y entren a la arena!']},
+            en:{soon:['Get ready, fighters! It is about to begin!'],three:['Three!'],two:['Two!'],one:['One!'],go:['Fight!','Let the fight begin!'],fresh:['Welcome to the arena!','New blood in the arena!'],join:['Another fighter enters the arena!'],back:['Back in the fight!'],ko:['Knocked out!','What a hit! Out of the fight!','Sent flying out of the arena!'],duel:['Final duel! Only two remain!'],win:['We have a champion! What an ending!','Victory! The arena has a new king!'],draw:['Unbelievable! It is a draw!'],talk:['Who takes this round? Type your favourite in the chat!','I smell a big fight tonight!']},
+            fr:{soon:['Préparez-vous, combattants ! Ça va commencer !'],three:['Trois !'],two:['Deux !'],one:['Un !'],go:['Combattez !'],fresh:["Bienvenue dans l'arène !"],join:["Un autre combattant entre dans l'arène !"],back:['De retour au combat !'],ko:['Hors de combat !','Quel coup !'],duel:['Duel final ! Ils ne sont plus que deux !'],win:['Nous avons un champion ! Quel final !'],draw:['Incroyable ! Égalité !'],talk:['Qui gagnera cette manche ? Écrivez votre favori dans le chat !']},
+            de:{soon:['Macht euch bereit, Kämpfer! Gleich geht es los!'],three:['Drei!'],two:['Zwei!'],one:['Eins!'],go:['Kämpft!'],fresh:['Willkommen in der Arena!'],join:['Ein weiterer Kämpfer betritt die Arena!'],back:['Zurück im Kampf!'],ko:['Außer Gefecht!','Was für ein Schlag!'],duel:['Finales Duell! Nur zwei sind übrig!'],win:['Wir haben einen Champion! Was für ein Finale!'],draw:['Unglaublich! Unentschieden!'],talk:['Wer holt diese Runde? Schreibt euren Favoriten in den Chat!']},
+            zh:{soon:['战士们，准备好！马上开始！'],three:['三！'],two:['二！'],one:['一！'],go:['开战！'],fresh:['欢迎来到竞技场！'],join:['又一位战士进入竞技场！'],back:['重返战场！'],ko:['被击倒了！','好厉害的一击！'],duel:['最终决斗！只剩两人！'],win:['冠军诞生！太精彩了！'],draw:['不可思议！平局！'],talk:['这一轮谁会赢？在聊天里写下你的支持！']},
+            ja:{soon:['ファイター、準備はいいか！まもなく開始だ！'],three:['さん！'],two:['に！'],one:['いち！'],go:['ファイト！'],fresh:['アリーナへようこそ！'],join:['新たなファイターが参戦だ！'],back:['戦いに戻ってきた！'],ko:['ノックアウト！','なんという一撃だ！'],duel:['最終決闘！残るは二人！'],win:['チャンピオン誕生！なんという結末だ！'],draw:['なんと！引き分けだ！'],talk:['このラウンドは誰が勝つ？チャットで応援しよう！']},
+            pt:{soon:['Preparem-se, lutadores! Vai começar!'],three:['Três!'],two:['Dois!'],one:['Um!'],go:['Lutem!'],fresh:['Boas-vindas à arena!'],join:['Mais um lutador entra na arena!'],back:['De volta para a luta!'],ko:['Fora de combate!','Que golpe!'],duel:['Duelo final! Só restam dois!'],win:['Temos campeão! Que final!'],draw:['Inacreditável! É empate!'],talk:['Quem leva esta rodada? Escrevam o favorito no chat!']},
+            it:{soon:['Preparatevi, lottatori! Sta per cominciare!'],three:['Tre!'],two:['Due!'],one:['Uno!'],go:['Combattete!'],fresh:["Benvenuto nell'arena!"],join:["Un altro lottatore entra nell'arena!"],back:['Di nuovo in battaglia!'],ko:['Fuori combattimento!','Che colpo!'],duel:['Duello finale! Ne restano solo due!'],win:['Abbiamo un campione! Che finale!'],draw:['Incredibile! È un pareggio!'],talk:['Chi vince questo round? Scrivete il vostro favorito in chat!']}
+        });
+        // File names people would use, in any of the languages: "campeón 2.mp3" is a second line for the win.
+        const ARENA_PACK_ALIASES=Object.freeze({three:/^(3|tres|three)$/,two:/^(2|dos|two)$/,one:/^(1|uno|one)$/,soon:/^(preparense|preparados?|soon|ready|aviso)/,go:/^(a ?pelear|pelear|pelea|empieza|inicio|go|fight|start)/,fresh:/^(bienvenid|nuevo|welcome|fresh)/,join:/^(entra|entrada|llega|join|enter)/,back:/^(vuelve|regresa|regreso|back)/,ko:/^(cae|caida|fuera|ko|k o|eliminad|out)/,duel:/^(duelo|duel|final$)/,win:/^(campeon|victoria|gana|ganador|win|champion|victory)/,draw:/^(empate|draw|tie)/,talk:/^(comentario|lobby|talk|charla)/});
+        const arenaPack={clips:new Map(),voice:'',loaded:null,last:{},engine:null,timer:0,making:null,note:''};
+        function arenaPackMoment(filename){
+            const plain=String(filename||'').replace(/\.[a-z0-9]{2,5}$/i,'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),bare=plain.replace(/ \d+$/,'');
+            return Object.keys(ARENA_PACK_ALIASES).find(moment=>ARENA_PACK_ALIASES[moment].test(plain)||ARENA_PACK_ALIASES[moment].test(bare))||'';
+        }
+        function arenaPackStore(mode,work){
+            return new Promise((resolve,reject)=>{
+                const open=indexedDB.open('arenaLiveVoicePack',1);open.onupgradeneeded=()=>open.result.createObjectStore('clips');open.onerror=()=>reject(open.error);
+                open.onsuccess=()=>{const db=open.result,change=db.transaction('clips',mode);let result;const request=work(change.objectStore('clips'));if(request)request.onsuccess=()=>{result=request.result;};
+                    change.oncomplete=()=>{db.close();resolve(result);};change.onerror=change.onabort=()=>{db.close();reject(change.error);};};
+            });
+        }
+        function loadArenaPack(){
+            return arenaPack.loaded||=(async()=>{try{const saved=await arenaPackStore('readonly',store=>store.get('pack'));for(const clip of saved?.clips||[])if(ARENA_PACK_MOMENTS.includes(clip.moment)&&clip.data?.byteLength)arenaPack.clips.set(clip.key,clip);arenaPack.voice=saved?.voice||'';}catch(_e){/* Without storage the pack lasts while the page is open. */}refreshArenaPack();})();
+        }
+        async function saveArenaPack(){try{await arenaPackStore('readwrite',store=>store.put({voice:arenaPack.voice,clips:[...arenaPack.clips.values()].map(({key,moment,name,type,data})=>({key,moment,name,type,data}))},'pack'));return true;}catch(_e){return false;}}
+        async function arenaPackPlayable(clip){if(!clip.buffer){initAudio();if(!audioCtx)return null;clip.buffer=await audioCtx.decodeAudioData(clip.data.slice(0));}return clip.buffer;}
+        // A clip for this moment, never the same twice in a row when there are several.
+        async function arenaPackClip(moment){
+            if(!moment)return null;await loadArenaPack();const pool=[...arenaPack.clips.values()].filter(clip=>clip.moment===moment);if(!pool.length)return null;
+            const fresh=pool.filter(clip=>clip.key!==arenaPack.last[moment]),from=fresh.length?fresh:pool,clip=from[Math.floor(arenaVisualRandom()*from.length)%from.length];arenaPack.last[moment]=clip.key;
+            try{return await arenaPackPlayable(clip)?clip:null;}catch(_e){arenaPack.clips.delete(clip.key);return null;}
+        }
+        function warmArenaPack(){if(arenaNarratorSettings.engine==='pack')void loadArenaPack().then(async()=>{for(const clip of arenaPack.clips.values())if(['three','two','one','go'].includes(clip.moment))try{await arenaPackPlayable(clip);}catch(_e){/* Checked again when it plays. */}});}
+        async function addArenaPackClip(moment,name,data,type='audio/wav'){
+            const clip={key:moment+'|'+name,moment,name,type,data};await arenaPackPlayable(clip);arenaPack.clips.set(clip.key,clip);
+        }
+        const arenaPackBase64={to(data){let text='';const bytes=new Uint8Array(data);for(let i=0;i<bytes.length;i+=32768)text+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(text);},from(text){const raw=atob(text),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return bytes.buffer;}};
+        async function importArenaPack(files){
+            await loadArenaPack();const unknown=[];let added=0;
+            for(const file of [...files].slice(0,200)){
+                try{
+                    if(file.size>60e6)throw Error('size');
+                    if(/\.arenavoz$/i.test(file.name)){const pack=JSON.parse(await file.text());if(pack?.format!=='arena-live-voice'||!Array.isArray(pack.clips))throw Error('format');
+                        for(const clip of pack.clips.slice(0,200))if(ARENA_PACK_MOMENTS.includes(clip?.moment)){await addArenaPackClip(clip.moment,String(clip.name||'').slice(0,120),arenaPackBase64.from(clip.data),String(clip.type||'audio/wav').slice(0,40));added++;}
+                        arenaPack.voice=String(pack.voice||'').slice(0,60)||arenaPack.voice;continue;}
+                    const moment=arenaPackMoment(file.name);if(!moment)throw Error('name');await addArenaPackClip(moment,file.name.slice(0,120),await file.arrayBuffer(),file.type||'audio/wav');added++;
+                }catch(_e){unknown.push(file.name);}
+            }
+            if(added){await saveArenaPack();if(arenaNarratorSettings.engine!=='pack')setArenaNarratorOption('engine','pack');}
+            arenaPack.note=unknown.length?arenaNarratorText('unknown').replace('{f}',unknown.slice(0,4).join(', ')):'';refreshArenaPack();return {added,unknown};
+        }
+        function exportArenaPack(){
+            const pack={format:'arena-live-voice',version:1,voice:arenaPack.voice,clips:[...arenaPack.clips.values()].map(clip=>({moment:clip.moment,name:clip.name,type:clip.type,data:arenaPackBase64.to(clip.data)}))};
+            const url=URL.createObjectURL(new Blob([JSON.stringify(pack)],{type:'application/octet-stream'})),link=document.createElement('a');link.href=url;link.download='voz-de-Don-Ulo.arenavoz';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);return pack;
+        }
+        async function clearArenaPack(){arenaPack.clips.clear();arenaPack.voice='';arenaPack.note='';await saveArenaPack();refreshArenaPack();}
+        // --- The engine inside the Windows app (or npm start): this page only asks its own local server ---
+        function arenaPackHasServer(){return location.hostname==='127.0.0.1'&&!!document.querySelector('script[src="/bridge-client.js"]');}
+        async function arenaPackAsk(route,body,headers={'Content-Type':'application/json'}){
+            const answer=await fetch('/api/voice/'+route,body===undefined?{}:{method:'POST',headers,body:headers['Content-Type']==='application/json'?JSON.stringify(body):body});
+            if(!answer.ok)throw Error((await answer.json().catch(()=>({}))).error||String(answer.status));return answer;
+        }
+        async function watchArenaPackEngine(){
+            clearTimeout(arenaPack.timer);if(!arenaPackHasServer()||arenaNarratorSettings.engine!=='pack')return;
+            try{arenaPack.engine=await (await arenaPackAsk('status')).json();}catch(_e){arenaPack.engine=null;}
+            refreshArenaPack();if(arenaPack.engine?.busy||isSettingsOpen)arenaPack.timer=setTimeout(watchArenaPackEngine,arenaPack.engine?.busy?1000:4000);
+        }
+        async function startArenaPackTask(route,body,headers){arenaPack.note='';try{await arenaPackAsk(route,body??{},headers);}catch(error){arenaPack.note=arenaNarratorText('failed').replace('{e}',error.message);}await watchArenaPackEngine();}
+        async function makeArenaPack(voice,label){
+            if(arenaPack.making)return false;await loadArenaPack();
+            const lines=Object.entries(ARENA_PACK_LINES[currentLanguage]||ARENA_PACK_LINES.es).flatMap(([moment,pool])=>pool.map(text=>[moment,text])),task=arenaPack.making={done:0,total:lines.length,stop:false};arenaPack.note='';
+            if(arenaPack.voice!==label){arenaPack.clips.clear();arenaPack.voice=label;}
+            try{
+                for(const [moment,text] of lines){
+                    if(task.stop)break;refreshArenaPack();
+                    // Phrases already made with this voice are kept, so a pause or a cut never starts over.
+                    if(!arenaPack.clips.has(moment+'|'+text)){const answer=await arenaPackAsk('speech',{voice,input:text});await addArenaPackClip(moment,text,await answer.arrayBuffer(),answer.headers.get('content-type')||'audio/wav');await saveArenaPack();}
+                    task.done++;
+                }
+                if(!task.stop){arenaPack.note=arenaNarratorText('done');void arenaPackAsk('stop',{}).catch(()=>{});}
+                return !task.stop;
+            }catch(error){arenaPack.note=arenaNarratorText('failed').replace('{e}',error.message);return false;}
+            finally{arenaPack.making=null;refreshArenaPack();}
+        }
+        function refreshArenaPack(){
+            const box=document.getElementById('arenaPackBox');if(!box)return;const on=arenaNarratorSettings.engine==='pack',engine=arenaPack.engine,task=arenaPack.making,copy=arenaNarratorText;
+            box.hidden=!on;if(!on)return;
+            const count=arenaPack.clips.size,set=(id,text)=>{const node=document.getElementById(id);if(node&&node.textContent!==text)node.textContent=text;},show=(id,yes)=>{const node=document.getElementById(id);if(node)node.hidden=!yes;};
+            set('arenaPackCount',count?copy('packCount').replace('{n}',String(count))+(arenaPack.voice?' '+arenaPack.voice:''):copy('packEmpty'));show('arenaPackExport',count>0);show('arenaPackClear',count>0);
+            const busy=!!engine?.busy,server=arenaPackHasServer()&&engine?.supported!==false;
+            show('arenaPackMaker',server);show('arenaPackOnlyApp',!server);show('arenaPackPrepare',!engine?.ready&&!busy);show('arenaPackMake',!!engine?.ready);show('arenaPackRemove',!!engine?.installed&&!busy&&!task);
+            for(const node of box.querySelectorAll('#arenaPackMake button'))node.disabled=busy||(!!task&&node.id!=='arenaPackPhrases');
+            const names={engine:'sEngine',extract:'sExtract',start:'sStart',gpu:'sGpu',model:'sModel',voice:'sVoice'};
+            set('arenaPackStatus',task?copy('sPhrases').replace('{i}',String(Math.min(task.done+1,task.total))).replace('{n}',String(task.total)):busy?copy(names[engine.step]||'sStart')+(engine.percent!=null?' '+engine.percent+' %':'…'):arenaPack.note||(engine?.error?copy('failed').replace('{e}',engine.error):''));
+            const pick=document.getElementById('arenaPackVoice'),voices=engine?.voices||[],ids=voices.map(v=>v.id).join();
+            if(pick&&pick.dataset.ids!==ids){const before=pick.value;pick.dataset.ids=ids;pick.replaceChildren(...voices.map(v=>Object.assign(document.createElement('option'),{value:v.id,textContent:v.name})));if(voices.some(v=>v.id===before))pick.value=before;else if(voices.length)pick.value=voices[voices.length-1].id;}
+            show('arenaPackPhrasesRow',voices.length>0);show('arenaPackWake',!!engine?.ready&&!engine?.running&&!busy);set('arenaPackPhrases',task?copy('stop'):copy('phrases'));
+        }
+        function buildArenaPackBox(text){
+            const box=document.createElement('div');box.id='arenaPackBox';box.className='arena-pack-box';box.hidden=true;
+            const add=(parent,node,id='')=>{if(id)node.id=id;parent.appendChild(node);return node;},button=(parent,key,id,action)=>{const node=add(parent,text('button',key,'arena-engage-reset'),id);node.type='button';node.addEventListener('click',action);return node;};
+            const field=(parent,key,node,id)=>{const label=add(parent,document.createElement('label'));label.className='arena-engage-number arena-narrator-row';label.append(text('span',key),node);node.id=id;return node;};
+            const help=(parent,key,id='')=>add(parent,text('p',key,'arena-engage-help'),id),line=(parent,id)=>{const node=add(parent,document.createElement('p'),id);node.className='arena-engage-help';return node;};
+            line(box,'arenaPackCount');const tools=add(box,document.createElement('div'));tools.className='arena-pack-tools';
+            const files=Object.assign(document.createElement('input'),{type:'file',multiple:true,hidden:true});add(box,files,'arenaPackFiles');files.addEventListener('change',()=>{void importArenaPack(files.files).then(()=>{files.value='';});});
+            button(tools,'import','arenaPackImport',()=>files.click());button(tools,'export','arenaPackExport',()=>exportArenaPack());button(tools,'clear','arenaPackClear',()=>{void clearArenaPack();});help(box,'names');
+            help(box,'onlyApp','arenaPackOnlyApp');
+            const maker=add(box,document.createElement('div'),'arenaPackMaker');maker.className='arena-pack-maker';add(maker,text('h4','make'));
+            const prepare=add(maker,document.createElement('div'),'arenaPackPrepare');button(prepare,'prepare','arenaPackPrepareGo',()=>{void startArenaPackTask('prepare');});help(prepare,'prepareHelp');
+            const status=line(maker,'arenaPackStatus');status.setAttribute('role','status');status.classList.add('arena-pack-status');
+            const make=add(maker,document.createElement('div'),'arenaPackMake');make.className='arena-pack-maker';
+            button(make,'wake','arenaPackWake',()=>{void startArenaPackTask('wake');});
+            const name=field(make,'voiceName',Object.assign(document.createElement('input'),{type:'text',maxLength:60,value:'Don Ulo'}),'arenaPackName');
+            const audio=field(make,'audio',Object.assign(document.createElement('input'),{type:'file',accept:'audio/*'}),'arenaPackAudio');
+            const said=field(make,'said',Object.assign(document.createElement('textarea'),{rows:3,maxLength:900}),'arenaPackSaid');
+            const allow=add(make,document.createElement('label'));allow.className='arena-engage-option';const allowed=Object.assign(document.createElement('input'),{type:'checkbox'});allow.append(allowed,text('span','allowed'));allowed.id='arenaPackAllowed';
+            button(make,'clone','arenaPackClone',()=>{const file=audio.files[0];if(!file||!said.value.trim()||!allowed.checked){arenaPack.note=arenaNarratorText('needs');refreshArenaPack();return;}
+                void startArenaPackTask('clone',file,{'Content-Type':file.type||'audio/wav','X-Voice-Name':encodeURIComponent(name.value.trim()||'Don Ulo'),'X-Voice-Text':encodeURIComponent(said.value.trim()),'X-Voice-Allowed':'yes'});});
+            const described=field(make,'describe',Object.assign(document.createElement('textarea'),{rows:3,maxLength:900}),'arenaPackDescribe');described.value='Voz masculina madura, grave y potente, de presentador de torneo de artes marciales. Español latino, muy entusiasmado, casi gritando, con mucha energía.';
+            button(make,'design','arenaPackDesign',()=>{void startArenaPackTask('design',{name:name.value.trim()||'Don Ulo',description:described.value.trim()});});
+            const last=add(make,document.createElement('div'),'arenaPackPhrasesRow'),pick=field(last,'pick',document.createElement('select'),'arenaPackVoice');
+            button(last,'phrases','arenaPackPhrases',()=>{if(arenaPack.making){arenaPack.making.stop=true;return;}void makeArenaPack(pick.value,pick.selectedOptions[0]?.textContent||'');});
+            button(maker,'remove','arenaPackRemove',()=>{void startArenaPackTask('remove');});return box;
+        }
+
         // ==================== DON ULO HOSTS THE SHOW (v1.15) ====================
         // Pablo: more thrill when the fight is about to start (with a countdown) and when somebody wins, and some
         // life in the lobby: remarks, the vote, the champion, and messages read from the chat.
@@ -10726,40 +10826,40 @@
             it:{soon:['Preparatevi, lottatori! Sta per cominciare!',"Silenzio nell'arena! Arriva la battaglia!"],count:['Uno!','Due!','Tre!'],go:['COMBATTETE!','CHE LA BATTAGLIA ABBIA INIZIO!'],duel:['Duello finale! {a} contro {b}!'],win:["ABBIAMO UN CAMPIONE! {n} domina l'arena!",'VITTORIA PER {n}! Che finale!'],winK:['ABBIAMO UN CAMPIONE! {n}, con {k} rivali abbattuti!'],draw:['Incredibile! Nessuno è rimasto in piedi! È un pareggio!'],talk:['Chi vince questo round? Scrivete il vostro favorito in chat!','Una lettera in chat e avrai il tuo lottatore.'],champ:['{n} difende la corona! Chi osa prenderla?'],vote:['Decidete voi! Scrivete uno per {a}, o due per {b}.'],chat:['{n} dice: {m}','Dalla chat, {n}: {m}'],ask:['{n} chiede: {m}']}
         });
         const ARENA_HOST=Object.freeze({soon:6,quiet:8,chatEvery:30000,chatMax:90});
-        const arenaHost={last:{},go:'',readAt:new Map(),talkAt:0};
+        const arenaHost={last:{},readAt:new Map(),talkAt:0};
         function arenaHostActive(){return arenaNarratorActive()&&arenaNarratorSettings.host;}
         function arenaHostLine(kind,vars={}){
             const pool=(ARENA_HOST_LINES[currentLanguage]||ARENA_HOST_LINES.es)[kind],fresh=pool.filter(line=>line!==arenaHost.last[kind]),from=fresh.length?fresh:pool,line=from[Math.floor(arenaVisualRandom()*from.length)%from.length];
             arenaHost.last[kind]=line;return line.replace(/\{([nmabk])\}/g,(_,key)=>vars[key]??'');
         }
-        // The big moments cut whatever was being said. cached: only if the voice is ready, because a late countdown is no countdown.
-        function arenaHostNow(text,mood='hype',cached=false){
+        // The big moments cut whatever was being said.
+        function arenaHostNow(text,mood='hype',moment=''){
             if(!arenaHostActive()||isGamePaused||document.hidden||navigator.userActivation?.hasBeenActive===false)return false;
-            clearTimeout(arenaNarrator.timer);arenaNarrator.timer=0;void arenaNarratorTurn(text,mood,cached);return true;
+            clearTimeout(arenaNarrator.timer);arenaNarrator.timer=0;void arenaNarratorTurn(text,mood,moment);return true;
         }
         // Once per second of the lobby, with the seconds left.
         function arenaHostLobbySecond(left){
             if(!arenaHostActive()||!countdownsEnabled)return;
             const copy=ARENA_HOST_LINES[currentLanguage]||ARENA_HOST_LINES.es;
-            if(left===Math.min(10,arenaEngage.lobbySeconds-1)){arenaHost.go=arenaHostLine('go');void prefetchArenaNarrator([[copy.count[2],'three'],[copy.count[1],'two'],[copy.count[0],'one'],[arenaHost.go,'go']]);}
-            if(left===ARENA_HOST.soon){arenaHostNow(arenaHostLine('soon'),'hype');return;}
-            if(left<=3&&left>=1){playSound('count',{n:left});arenaHostNow(copy.count[left-1],['one','two','three'][left-1],true);return;}
+            if(left===Math.min(10,arenaEngage.lobbySeconds-1))warmArenaPack();
+            if(left===ARENA_HOST.soon){arenaHostNow(arenaHostLine('soon'),'hype','soon');return;}
+            if(left<=3&&left>=1){playSound('count',{n:left});arenaHostNow(copy.count[left-1],['one','two','three'][left-1],['one','two','three'][left-1]);return;}
             if(left<=ARENA_HOST.quiet||arenaNarrator.speaking||arenaNarrator.queue.length||Date.now()-arenaHost.talkAt<5000)return;
             // Nothing to announce: a remark of his own.
             const options=['talk'],champion=arenaLobbyChampion&&!arenaLobbyChampion.isStreamer?arenaNarratorName(arenaLobbyChampion.name):arenaLobbyChampion?protagonistShortLabel():'';
             if(champion)options.push('champ');if(arenaEngage.vote)options.push('vote');
             const kind=options[Math.floor(arenaVisualRandom()*options.length)%options.length],mods=arenaStayText('mods');
-            arenaHost.talkAt=Date.now();arenaHostNow(arenaHostLine(kind,{n:champion,a:mods[arenaVote.options[0]],b:mods[arenaVote.options[1]]}),'joy');
+            arenaHost.talkAt=Date.now();arenaHostNow(arenaHostLine(kind,{n:champion,a:mods[arenaVote.options[0]],b:mods[arenaVote.options[1]]}),'joy',kind==='talk'?'talk':'');
         }
-        function arenaHostGo(){const line=arenaHost.go||arenaHostLine('go');arenaHost.go='';arenaHostNow(line,'go',true);}
+        function arenaHostGo(){arenaHostNow(arenaHostLine('go'),'go','go');}
         function arenaHostDuel(pair){
             if(!arenaHostActive()||pair.length!==2)return;const [a,b]=pair.map(f=>arenaNarratorNameOf(f)||(ARENA_NARRATOR_LINES[currentLanguage]||ARENA_NARRATOR_LINES.es).someone);
-            arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind!=='ko');arenaHostNow(arenaHostLine('duel',{a,b}),'hype');
+            arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind!=='ko');arenaHostNow(arenaHostLine('duel',{a,b}),'hype','duel');
         }
         function arenaHostWinner(winner){
             arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind==='fresh'||e.kind==='arrive');if(!arenaHostActive())return;
             const name=winner?arenaNarratorNameOf(winner)||(ARENA_NARRATOR_LINES[currentLanguage]||ARENA_NARRATOR_LINES.es).someone:'';
-            arenaHostNow(winner?arenaHostLine(winner.kills>=3&&arenaVisualRandom()<.5?'winK':'win',{n:name,k:winner.kills}):arenaHostLine('draw'),winner?'win':'shock');
+            arenaHostNow(winner?arenaHostLine(winner.kills>=3&&arenaVisualRandom()<.5?'winK':'win',{n:name,k:winner.kills}):arenaHostLine('draw'),winner?'win':'shock',winner?'win':'draw');
         }
         // What may be read aloud from the chat: a real sentence, clean, with no links, numbers of phones or commands.
         const ARENA_HOST_RUDE=/\b(culos?|tetas?|hdp|ctm|joder|cono|hijue\w*|malparid\w*|gonorrea|conchetu\w*|mamahuev\w*|mamaguev\w*|follar|violar\w*|viola[dt]\w*|suicid\w*|matate|terroris\w*|pedofil\w*|nudes?|onlyfans|rape\w*|kill yourself|kys|porn\w*)\b/i;
@@ -10791,10 +10891,9 @@
                 const value=arenaNarratorSettings[input.dataset.narratorOption];
                 if(input.type==='checkbox')input.checked=!!value;else if(document.activeElement!==input||input.tagName==='SELECT')input.value=String(value);
             });
-            const key=document.getElementById('arenaNarratorKey');if(key&&document.activeElement!==key)key.value=arenaNarratorSecret;
-            host.querySelectorAll('[data-narrator-fish]').forEach(node=>{node.hidden=arenaNarratorSettings.engine!=='fish';});
-            const status=document.getElementById('arenaNarratorStatus'),missing=arenaNarratorSettings.engine==='fish'&&(!arenaNarratorSettings.voice||!arenaNarratorSecret);
-            if(status)status.textContent=arenaNarrator.status?arenaNarratorText(arenaNarrator.status):missing?arenaNarratorText('missing'):'';
+            host.querySelectorAll('[data-narrator-pack]').forEach(node=>{node.hidden=arenaNarratorSettings.engine!=='pack';});
+            const status=document.getElementById('arenaNarratorStatus');if(status)status.textContent=arenaNarrator.status?arenaNarratorText(arenaNarrator.status):'';
+            refreshArenaPack();
         }
         function installArenaNarratorSettings(){
             const body=document.querySelector('#settingsGeneralPanel>.arena-settings-section[data-settings-category="audio"] .arena-settings-content');
@@ -10802,22 +10901,20 @@
             const box=document.createElement('div');box.id='arenaNarratorSettings';box.className='arena-engage-settings arena-narrator-settings';box.setAttribute('data-no-translate','');
             const text=(tag,key,className='')=>{const node=document.createElement(tag);node.dataset.narratorText=key;if(className)node.className=className;return node;};
             box.appendChild(text('h4','title'));
-            const row=(key,input,fish=false,option=key)=>{
+            const row=(key,input,pack=false,option=key)=>{
                 const check=input.type==='checkbox',label=document.createElement('label');label.className=check?'arena-engage-option':'arena-engage-number arena-narrator-row';
                 if(option){input.dataset.narratorOption=option;input.id='arenaNarrator_'+option;input.addEventListener('change',()=>setArenaNarratorOption(option,check?input.checked:input.value));}
-                if(fish)label.dataset.narratorFish='';label.append(...(check?[input,text('span',key)]:[text('span',key),input]));box.appendChild(label);return input;
+                if(pack)label.dataset.narratorPack='';label.append(...(check?[input,text('span',key)]:[text('span',key),input]));box.appendChild(label);return input;
             };
             const input=(type,extra={})=>Object.assign(document.createElement('input'),{type,...extra});
             const select=(...rows)=>{const node=document.createElement('select');for(const [value,key] of rows){const option=text('option',key);option.value=value;node.appendChild(option);}return node;};
             for(const key of ['on','show','host','chat','joins','kos','bots'])row(key,input('checkbox'));
             row('volume',input('range',{min:'0',max:'100',step:'5'}));
-            row('engine',select(['device','device'],['fish','fish']));
-            row('voice',input('text',{autocomplete:'off',spellcheck:false,placeholder:'fish.audio/m/…'}),true);
-            const key=row('key',input('password',{id:'arenaNarratorKey',autocomplete:'off',spellcheck:false}),true,'');key.addEventListener('change',()=>setArenaNarratorKey(key.value));
-            row('model',select(['s3-pro-free','free'],['s3-pro','pro']),true);
+            row('engine',select(['device','device'],['pack','pack']));
+            row('rest',select(['text','restText'],['device','restDevice']),true);
             const test=text('button','test','arena-engage-reset');test.type='button';test.id='arenaNarratorTest';test.addEventListener('click',()=>{void testArenaNarrator();});box.appendChild(test);
             const status=document.createElement('p');status.id='arenaNarratorStatus';status.className='arena-engage-help';status.setAttribute('role','status');box.appendChild(status);
-            box.appendChild(text('p','help','arena-engage-help'));const privacy=text('p','privacy','arena-engage-help');privacy.dataset.narratorFish='';box.appendChild(privacy);
+            box.appendChild(text('p','help','arena-engage-help'));box.appendChild(buildArenaPackBox(text));
             body.appendChild(box);refreshArenaNarratorSettings();
         }
         // A rejected viewer command is answered over that viewer's own fighter.
@@ -11757,7 +11854,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.15.0',
+            version: '1.16.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
