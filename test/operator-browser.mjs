@@ -935,6 +935,7 @@ await check('Autonomous Shinobi pursuit follows the local-distance rule in Duel,
    fighters=[actor,ally,outsider];actor.x=400;ally.x=450;outsider.x=outsideX;
    for(const f of fighters){f.y=mode==='iso'?320:WORLD_H*.79-f.radius;f.z=f.vz=f.vx=f.vy=0;f.onGround=true;f.attackCooldown=f.aiSpecialCooldown=100000;}
    arenaDuelHitstop=0; // v0.80: a hit pause left by the previous check would hold this one tick
+   setArenaRandomSeed(4521); // v1.13: by chance a bot guards or dashes instead of walking; the same seed keeps it walking
    updatePhysicsAndAI();isGamePaused=true;
    return {mode,far:outsideX===300,direction:Math.sign(actor.vx),facing:actor.facing};
   }));
