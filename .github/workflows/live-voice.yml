@@ -1,0 +1,29 @@
+name: Arena Live · Voz en vivo
+
+# Prueba real en Windows de la voz que dice nombres y chat (bridge/voice-live.mjs).
+# Baja 165 MB, así que solo corre cuando cambian estos archivos o a mano.
+on:
+  push:
+    branches: [main]
+    paths: ['bridge/voice-live.mjs', 'bridge/voices/**', 'tools/check-live-voice.mjs', '.github/workflows/live-voice.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: arena-live-live-voice
+  cancel-in-progress: true
+
+jobs:
+  voice:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm install --no-save --no-audit --no-fund --ignore-scripts sherpa-onnx-node@2.0.4
+      - run: node tools/check-live-voice.mjs
+        shell: bash
