@@ -58,7 +58,7 @@ test('offline mobile remains complete, self-contained, under 850 KB plus the rec
     assert.equal(manifest.edition,'mobile-offline');
     const paths=['index.html','styles/arena-ui.css',
         ...['core','render','audio','settings','balance-evidence','voice','game'].map(name=>'engine/arena-'+name+'.js'),
-        'portable/mobile.css','portable/mobile-runtime.js','portable/mobile-touch.js','portable/mobile-net.js'];
+        'portable/mobile.css','portable/mobile-runtime.js','portable/mobile-touch.js','portable/mobile-play.js','portable/mobile-net.js'];
     for(const path of paths){
         const source=(await read(path)).replace(/\r\n?/g,'\n');
         const fingerprint=createHash('sha1').update('blob '+Buffer.byteLength(source)+'\0').update(source).digest('hex');

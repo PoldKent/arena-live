@@ -1667,7 +1667,7 @@ function arenaPortableReady() {
         const setup=document.getElementById('arenaPortableSetup');
         if(setup)(fullscreen?card:document.body).appendChild(setup);
         // v0.69: in fullscreen only the card is drawn, so the pause, options and result screens go inside it too.
-        for(const id of [...ARENA_GAME_SHEETS,'arenaGameSpectating']){const node=document.getElementById(id),host=fullscreen?card:document.body;if(node&&host&&node.parentElement!==host)host.appendChild(node);}
+        for(const id of [...ARENA_GAME_SHEETS,'arenaGameSpectating','arenaPlayTraining']){const node=document.getElementById(id),host=fullscreen?card:document.body;if(node&&host&&node.parentElement!==host)host.appendChild(node);}
         refreshArenaPortableFloatingUI();
         requestAnimationFrame(arenaPortableFitMobileStage);
     }
@@ -1736,7 +1736,7 @@ function arenaMobileText(span,lang=currentLanguage){
 }
 function arenaMobileLocalizeAll(){
     if(typeof document==='undefined')return;
-    const roots=document.querySelectorAll('#arenaPortableSetup,#arenaMobileFloating,#arenaMobileFullscreenBar,#arenaPortableTestDrawer,#arenaMobileControlSettings,#arenaMobileDisplaySettings,#arenaMobileGestureGuide,#arenaMobileControlShelf,#arenaOperatorPopover [data-operator-panel="mobile"],#arenaProtaClassLabel,#arenaTikTokChatStatus,#arenaMobileTestFab,#arenaMobileMoreBtn,#arenaPortableGuideMenu,#arenaMobileMatchShortcut,#arenaPortableLaunch,#arenaMobileTestsShortcut,#arenaMobileModeShortcut,#arenaGameTitle,#arenaGamePause,#arenaGameOptions,#arenaGameRoster,#arenaGameResult,#arenaGameSpectating,#arenaGameRoom');
+    const roots=document.querySelectorAll('#arenaPortableSetup,#arenaMobileFloating,#arenaMobileFullscreenBar,#arenaPortableTestDrawer,#arenaMobileControlSettings,#arenaMobileDisplaySettings,#arenaMobileGestureGuide,#arenaMobileControlShelf,#arenaOperatorPopover [data-operator-panel="mobile"],#arenaProtaClassLabel,#arenaTikTokChatStatus,#arenaMobileTestFab,#arenaMobileMoreBtn,#arenaPortableGuideMenu,#arenaMobileMatchShortcut,#arenaPortableLaunch,#arenaMobileTestsShortcut,#arenaMobileModeShortcut,#arenaGameTitle,#arenaGamePause,#arenaGameOptions,#arenaGameRoster,#arenaGameResult,#arenaGameSpectating,#arenaGameRoom,#arenaGamePath,#arenaGameProgress,#arenaPlayTraining');
     for(const root of roots){
         const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
         while((node=walker.nextNode())){

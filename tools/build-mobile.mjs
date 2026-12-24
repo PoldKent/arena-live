@@ -193,7 +193,8 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 export const MOBILE_ASSETS=Object.freeze(['index.html','styles/arena-ui.css','styles/TAILWIND-LICENSE.txt',
     ...['core','render','audio','settings','balance-evidence','voice'].map(name=>`engine/arena-${name}.js`),
     'engine/arena-game.js',
-    'portable/mobile.css','portable/mobile-runtime.js','portable/mobile-touch.js','portable/mobile-net.js']);
+    'portable/mobile.css','portable/mobile-runtime.js','portable/mobile-touch.js',
+    'portable/mobile-play.js','portable/mobile-net.js']);
 const replaceOnce=(source,from,to)=>{
     if(source.split(from).length!==2)throw Error('Mobile export marker changed: '+from.slice(0,90));
     return source.replace(from,()=>to);
@@ -263,7 +264,7 @@ export async function buildMobile(output) {
     html=replaceOnce(html,'id="arenaBridgeUnavailable">Para TikTok LIVE, abre la app en tu PC (npm.cmd start).',
         'id="arenaBridgeUnavailable">Archivo autónomo sin conexión a redes: los comandos y apoyos son pruebas locales.');
     html=replaceOnce(html,'</head>',`<meta name="arena-portable-version" content="${version}">\n<style id="arena-mobile-profile">\n${files.get('portable/mobile.css').replace(/\/\*[\s\S]*?\*\//g,'')}\n</style>\n</head>`);
-    html=replaceOnce(html,'</body>',`<script id="arena-mobile-build">const ARENA_PORTABLE_BUILD=Object.freeze(${JSON.stringify(build)});</script>\n<script id="arena-mobile-runtime">\n${inline(stripLineComments(files.get('portable/mobile-runtime.js')))}\n</script>\n<script id="arena-mobile-touch">\n${inline(stripLineComments(files.get('portable/mobile-touch.js')))}\n</script>\n<script id="arena-mobile-net">\n${inline(stripLineComments(files.get('portable/mobile-net.js')))}\n</script>\n</body>`);
+    html=replaceOnce(html,'</body>',`<script id="arena-mobile-build">const ARENA_PORTABLE_BUILD=Object.freeze(${JSON.stringify(build)});</script>\n<script id="arena-mobile-runtime">\n${inline(stripLineComments(files.get('portable/mobile-runtime.js')))}\n</script>\n<script id="arena-mobile-touch">\n${inline(stripLineComments(files.get('portable/mobile-touch.js')))}\n</script>\n<script id="arena-mobile-net">\n${inline(stripLineComments(files.get('portable/mobile-net.js')))}\n</script>\n<script id="arena-mobile-play">\n${inline(stripLineComments(files.get('portable/mobile-play.js')))}\n</script>\n</body>`);
     if(/<(?:script|link)\b[^>]+(?:src|href)\s*=/i.test(html))throw Error('Mobile export still has an external runtime asset');
     // v0.86 · Every inline script loses whole-line comments and indentation
     // only after all the exact-text adaptations above have been applied.

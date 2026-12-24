@@ -1,0 +1,172 @@
+// Modo Juego in a real page: path, training, difficulty, fighters, progress and menus with a controller or the keyboard.
+import assert from 'node:assert/strict';
+import {mkdtemp,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {chromium} from 'playwright';
+import {buildMobile} from '../tools/build-mobile.mjs';
+const dir=await mkdtemp(join(tmpdir(),'arena-mobile-play-'));
+const options={headless:true,args:['--disable-gpu']};
+if(process.env.ARENA_BROWSER_EXECUTABLE)options.executablePath=process.env.ARENA_BROWSER_EXECUTABLE;
+if(process.env.ARENA_BROWSER_LIBRARY_PATH)options.env={...process.env,LD_LIBRARY_PATH:process.env.ARENA_BROWSER_LIBRARY_PATH};
+const browser=await chromium.launch(options),checks=[],errors=[];
+const check=async(name,fn)=>{await fn();checks.push(name);console.log('PASS',name);};
+const visible=(page,id)=>page.evaluate(id=>document.getElementById(id)?.hidden===false,id);
+const ready=async page=>{await page.waitForFunction(()=>window.ArenaPlay&&document.getElementById('arenaGameTitle')?.hidden===false&&document.getElementById('arenaGamePathBtn'));await page.waitForTimeout(120);};
+const finish=(page,won)=>page.evaluate(won=>{
+    const me=fighters.find(f=>f.isStreamer),rivals=fighters.filter(f=>!f.isStreamer);
+    if(won){for(const r of rivals){r.eliminated=true;r.hp=0;}me.kills=rivals.length;}else{me.eliminated=true;me.hp=0;}
+    const winner=won?me:rivals[0];triggerVictoryScreen(winner,ArenaCore.result(fighters,winner,{eliminations:[]}));
+},won);
+try{
+    const build=await buildMobile(join(dir,'mobile.html')),url=pathToFileURL(build.path).href;
+    const open=async(viewport,init)=>{
+        const context=await browser.newContext({viewport,isMobile:viewport.width<1000,hasTouch:viewport.width<1000,offline:true}),page=await context.newPage();
+        page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.message);});
+        if(init)await page.addInitScript(init);
+        await page.goto(url,{waitUntil:'load'});await ready(page);return {context,page};
+    };
+    // ----- Phone -----
+    const {context,page}=await open({width:390,height:844});
+    await check('the path opens its fights in order, gives stars and remembers them',async()=>{
+        await page.locator('#arenaGamePathBtn').tap();assert.equal(await visible(page,'arenaGamePath'),true);
+        assert.equal(await page.locator('[data-play-stage]:not([disabled])').count(),1);
+        await page.locator('#arenaPlayPathGo').tap();await page.waitForFunction(()=>gameState==='COMBAT');
+        assert.deepEqual(await page.evaluate(()=>[ArenaPlay.getSession(),fighters.length]),[{kind:'path',stage:0},2]);
+        await finish(page,true);await page.locator('#arenaPlayNext').waitFor({state:'visible'});
+        assert.equal(await page.evaluate(()=>ArenaPlay.getProgress().path[0]),3);
+        await page.locator('#arenaPlayNext').tap();await page.waitForFunction(()=>gameState==='COMBAT'&&ArenaPlay.getSession().stage===1);
+        await finish(page,false);await page.locator('#arenaGameResultRematch').waitFor({state:'visible'});
+        assert.equal(await page.locator('#arenaPlayNext').isVisible(),false);
+        assert.equal(await page.evaluate(()=>ArenaPlay.getProgress().path[1]),0);
+        await page.locator('#arenaGameResultExit').tap();
+    });
+    await check('the player’s own rules come back after the path, also when the game was closed in the middle',async()=>{
+        const rules=()=>page.evaluate(()=>[rejoinRuleMode,MAX_OPPORTUNITIES,matchDurationSeconds,arenaCombatRules.powerMode,arenaPortableProfile.count,autoAttackEnabled]);
+        await page.evaluate(()=>{setRejoinRuleMode('3_lives');setPlayerLives(2);});const own=await rules();
+        await page.evaluate(()=>ArenaPlay.startTraining());assert.notDeepEqual(await rules(),own);
+        await page.reload({waitUntil:'load'});await ready(page);assert.deepEqual(await rules(),own);
+    });
+    await check('the difficulty changes the damage and the push you take, not a fight with friends',async()=>{
+        const r=await page.evaluate(()=>{
+            arenaPortableStart({count:2,classKey:'kame',mode:ARENA_MOBILE_MODES.PLAYER,touchMode:arenaPortableProfile.touchMode});arenaPlayGraceUntil=0;
+            const me=fighters.find(f=>f.isStreamer),read=()=>['easy','normal','hard'].map(l=>{ArenaPlay.setLevel(l);return [arenaPlayDamageScale(),arenaPlayKnockbackScale(me)];});
+            const solo=read(),match=arenaNetMatch;arenaNetMatch={};const friends=read();arenaNetMatch=match;ArenaPlay.setLevel('normal');return {solo,friends};
+        });
+        assert.ok(r.solo[0][0]<r.solo[1][0]&&r.solo[1][0]<r.solo[2][0]);assert.ok(r.solo[0][1]<r.solo[1][1]&&r.solo[1][1]<r.solo[2][1]);
+        assert.deepEqual(r.friends[0],r.friends[2]);
+        assert.deepEqual(await page.locator('#arenaPortableRules [data-play-level]').evaluateAll(n=>n.map(b=>b.getAttribute('aria-pressed'))),['false','true','false']);
+    });
+    await check('the training ticks each move and gives its medal only when none was skipped',async()=>{
+        await page.evaluate(()=>ArenaPlay.startTraining());await page.locator('#arenaPlayTraining').waitFor({state:'visible'});
+        assert.equal(await page.evaluate(()=>autoAttackEnabled),false);
+        const steps=await page.evaluate(()=>ARENA_PLAY_LESSONS.length),seen=[];
+        for(let i=0;i<steps;i++){
+            await page.evaluate(()=>{isGamePaused=false;arenaPlayLesson.wait=0;
+                const me=arenaPlayMe();Object.assign(me,{eliminated:false,knockbackTimer:0,onGround:true,attackAnimTimer:0,guarding:false,dodgeTimer:0,castingSkill:null,chargeFrames:0,chainCount:0});
+                const act=[()=>{arenaPlayLesson.x=me.x-200;},()=>{me.onGround=false;me.vy=-5;},()=>{me.attackAnimTimer=9;},()=>{me.attackAnimTimer=9;me.lastAttackAim='up';},()=>{me.guarding=true;},()=>{me.dodgeTimer=9;me.dodgeAir=false;},()=>{me.castingSkill={};},()=>{me.chargeFrames=ARENA_MOVES.chargeMin;arenaPlayTrainingTick();me.chargeFrames=0;},()=>{me.chainCount=5;}][arenaPlayLesson.index];
+                act();arenaPlayTrainingTick();me.castingSkill=null;});
+            seen.push(await page.evaluate(()=>arenaPlayLesson.index));
+        }
+        assert.deepEqual(seen,Array.from({length:steps},(_,i)=>i+1));
+        assert.ok((await page.evaluate(()=>ArenaPlay.getProgress().medals)).includes(await page.evaluate(()=>ARENA_PLAY_MEDALS.find(m=>m[1]==='Bien entrenado')[0])));
+    });
+    await check('leaving the app pauses the fight',async()=>{
+        await page.evaluate(()=>{Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>'hidden'});document.dispatchEvent(new Event('visibilitychange'));});
+        assert.equal(await visible(page,'arenaGamePause'),true);assert.equal(await page.evaluate(()=>isGamePaused),true);
+        await page.evaluate(()=>{delete document.hidden;delete document.visibilityState;});
+        await page.locator('#arenaGameExit').tap();await page.waitForFunction(()=>!document.getElementById('arenaGameTitle').hidden);
+        assert.equal(await visible(page,'arenaPlayTraining'),false);
+    });
+    await check('Don Ulo tells your own fights, keeps quiet on the title and in the training, and has his own switch',async()=>{
+        const said=()=>page.evaluate(()=>window.__said.splice(0).map(x=>x[0]));
+        await page.evaluate(()=>{window.__said=[];const say=arenaNarratorSay;window.__say=say;arenaNarratorSay=async(text,mood,moment)=>{__said.push([moment,text]);};soundEnabled=true;clearArenaNarrator();});
+        assert.equal(await page.evaluate(()=>arenaNarratorActive()),false,'title');
+        await page.evaluate(()=>ArenaPlay.startStage(0));await page.waitForTimeout(500);assert.ok((await said()).includes('go'));
+        await finish(page,true);await page.waitForTimeout(300);assert.ok((await said()).includes('win'));
+        await page.evaluate(()=>{arenaGameShowResult(null);clearArenaNarrator();ArenaPlay.startTraining();});await page.waitForTimeout(500);assert.deepEqual(await said(),[],'training');
+        const own=await page.evaluate(()=>arenaNarratorSettings.on);
+        await page.evaluate(()=>{document.querySelector('[data-play-narrator="off"]').click();ArenaPlay.startStage(0);});await page.waitForTimeout(500);
+        assert.deepEqual(await said(),[],'switched off');assert.equal(await page.evaluate(()=>arenaNarratorSettings.on),own);
+        await page.evaluate(()=>{document.querySelector('[data-play-narrator="on"]').click();arenaNarratorSay=__say;arenaGameShowPause(true);document.getElementById('arenaGameExit').click();});
+    });
+    await check('Android Back closes the path, the progress and Cómo pelear, and stays in the game',async()=>{
+        for(const [button,sheet] of [['arenaGamePathBtn','arenaGamePath'],['arenaGameProgressBtn','arenaGameProgress'],['arenaGameHelpBtn','arenaGameHelp']]){
+            const origin=await page.evaluate(()=>performance.timeOrigin);
+            await page.locator('#'+button).tap();assert.equal(await visible(page,sheet),true);await page.waitForTimeout(150);
+            await page.evaluate(()=>history.back());await page.waitForFunction(id=>document.getElementById(id).hidden,sheet);
+            await page.waitForFunction(()=>!arenaMobileHistoryBackPending);assert.equal(await visible(page,'arenaGameTitle'),true);assert.equal(await page.evaluate(()=>performance.timeOrigin),origin);
+        }
+    });
+    await check('Luchadores changes class, fighter and outfit, and the next fight uses them',async()=>{
+        await page.locator('#arenaGameFighters').tap();await page.locator('#arenaGameRoster .arena-game-card').nth(1).tap();
+        await page.locator('[data-roster-skin="2"]').tap();await page.locator('[data-roster-look="1"]').tap();
+        assert.equal(await page.locator('[data-roster-skin="2"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('[data-roster-look="1"]').getAttribute('aria-pressed'),'true');
+        const classKey=await page.evaluate(()=>arenaPortableProfile.classKey);
+        await page.evaluate(()=>{arenaGameShowRoster(false);ArenaPlay.startStage(0);});
+        assert.equal(await page.evaluate(()=>fighters.find(f=>f.isStreamer).archetypeKey),classKey);assert.notEqual(classKey,'kame');
+        await page.evaluate(()=>{arenaGameShowPause(true);document.getElementById('arenaGameExit').click();});
+    });
+    await check('every new screen fits in eight languages on a small phone, upright and sideways',async()=>{
+        for(const size of [{width:360,height:640},{width:740,height:360}]){
+            await page.setViewportSize(size);await page.waitForTimeout(80);
+            const bad=await page.evaluate(()=>{
+                const out=[],fit=(root,where)=>{const w=innerWidth;for(const n of root.querySelectorAll('button,h2,li,p')){const r=n.getBoundingClientRect();if(!r.width)continue;if(r.left<-1||r.right>w+1||n.scrollWidth>n.clientWidth+2&&getComputedStyle(n).display!=='inline')out.push(where+': '+(n.id||n.textContent.trim()).slice(0,40));}};
+                for(const lang of ['es','en','fr','de','zh','ja','pt','it']){
+                    setLanguage(lang);arenaMobileLocalizeAll();fit(document.getElementById('arenaGameTitle'),lang+' title');
+                    arenaPlayShowPath(true);fit(document.getElementById('arenaGamePath'),lang+' path');arenaPlayShowPath(false);
+                    arenaPlayShowProgress(true);fit(document.getElementById('arenaGameProgress'),lang+' progress');arenaPlayShowProgress(false);
+                    arenaGameShowRoster(true);fit(document.getElementById('arenaGameRoster'),lang+' roster');arenaGameShowRoster(false);
+                }
+                setLanguage('es');arenaMobileLocalizeAll();return out;
+            });
+            assert.deepEqual(bad,[],size.width+'x'+size.height);
+        }
+    });
+    await check('the title, path and progress leave no Spanish label behind in English',async()=>{
+        const left=await page.evaluate(()=>{
+            setLanguage('en');arenaMobileLocalizeAll();arenaPlayShowPath(true);arenaPlayShowPath(false);arenaPlayShowProgress(true);arenaGameShowRoster(true);arenaMobileLocalizeAll();
+            const text=['arenaGameTitle','arenaGamePath','arenaGameProgress','arenaGameRoster'].map(id=>document.getElementById(id).textContent).join(' ');
+            arenaGameShowRoster(false);arenaPlayShowProgress(false);setLanguage('es');arenaMobileLocalizeAll();
+            return ARENA_PLAY_TRANSLATIONS.filter(r=>r[0]!==r[1]&&!r[0].includes('{n}')&&r[0].length>3).map(r=>r[0].replace(/^\p{Extended_Pictographic}\uFE0F? /u,'')).filter(t=>new RegExp('(^|[^\\p{L}])'+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^\\p{L}])','u').test(text));
+        });
+        assert.deepEqual(left,[]);
+    });
+    await context.close();
+    // ----- PC: controller and keyboard -----
+    const pc=await open({width:1366,height:768},()=>{
+        window.__pad={id:'Test pad',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0})),timestamp:0};
+        window.__padOn=false;navigator.getGamepads=()=>window.__padOn?[window.__pad]:[];
+    });
+    const p=pc.page,press=async i=>{await p.evaluate(i=>{__pad.buttons[i]={pressed:true,value:1};__pad.timestamp++;},i);await p.waitForTimeout(90);await p.evaluate(i=>{__pad.buttons[i]={pressed:false,value:0};__pad.timestamp++;},i);await p.waitForTimeout(90);};
+    const focus=()=>p.evaluate(()=>document.activeElement?.id||'');
+    await check('the arrow keys reach every button of the title and Escape closes each screen',async()=>{
+        await p.evaluate(()=>document.activeElement?.blur());const ids=new Set();
+        for(const key of ['ArrowDown','ArrowDown','ArrowDown','ArrowRight','ArrowDown','ArrowRight','ArrowLeft','ArrowLeft','ArrowLeft','ArrowUp','ArrowLeft','ArrowUp','ArrowUp']){await p.keyboard.press(key);ids.add(await focus());}
+        for(const id of ['arenaGamePlay','arenaGamePathBtn','arenaGameTrainBtn','arenaGameFriends','arenaGameFighters','arenaGameProgressBtn'])assert.ok(ids.has(id),id+' in '+[...ids]);
+        for(const [button,sheet] of [['arenaGamePathBtn','arenaGamePath'],['arenaGameProgressBtn','arenaGameProgress'],['arenaGameFighters','arenaGameRoster']]){
+            await p.locator('#'+button).click();assert.equal(await visible(p,sheet),true);await p.keyboard.press('Escape');await p.waitForTimeout(80);assert.equal(await visible(p,sheet),false,sheet);
+        }
+    });
+    await check('a controller opens, moves through and leaves the menus, starts a fight and pauses it',async()=>{
+        await p.evaluate(()=>{__padOn=true;window.dispatchEvent(new Event('gamepadconnected'));document.getElementById('arenaGamePlay').focus();});await p.waitForTimeout(100);
+        await press(13);assert.equal(await focus(),'arenaGamePathBtn');
+        await press(0);assert.equal(await visible(p,'arenaGamePath'),true);
+        await press(1);assert.equal(await visible(p,'arenaGamePath'),false);
+        await p.locator('#arenaGamePathBtn').focus();await press(0);await press(0);
+        await p.waitForFunction(()=>gameState==='COMBAT'&&ArenaPlay.getSession().kind==='path');
+        await press(9);assert.equal(await visible(p,'arenaGamePause'),true);assert.equal(await p.evaluate(()=>isGamePaused),true);
+        await press(9);assert.equal(await visible(p,'arenaGamePause'),false);assert.equal(await p.evaluate(()=>isGamePaused),false);
+        await finish(p,true);await p.locator('#arenaPlayNext').waitFor({state:'visible'});
+        await press(0);await p.waitForFunction(()=>ArenaPlay.getSession().stage===1&&gameState==='COMBAT');
+    });
+    await pc.context.close();
+    // ----- Without storage -----
+    await check('without storage the path still plays',async()=>{
+        const s=await open({width:844,height:390},()=>{Object.defineProperty(window,'localStorage',{configurable:true,get(){throw new DOMException('blocked','SecurityError');}});});
+        await s.page.evaluate(()=>ArenaPlay.startStage(0));await finish(s.page,true);await s.page.locator('#arenaPlayNext').waitFor({state:'visible'});
+        assert.equal(await s.page.evaluate(()=>ArenaPlay.getProgress().wins),1);await s.context.close();
+    });
+    assert.deepEqual(errors,[]);console.log(JSON.stringify({ok:true,checks:checks.length}));
+}finally{await browser.close();await rm(dir,{recursive:true,force:true});}

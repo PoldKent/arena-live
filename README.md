@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <b>v1.17.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
+  <b>v1.18.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
 </p>
 
 ---
 
-# Arena Live · v1.17.0
+# Arena Live · v1.18.0
 
 **Arena Live es un juego de combate en pixel con dos formas de jugar: en la PC haces stream y el público de tu TikTok LIVE entra a pelear con comandos de chat, taps y regalos; en el celular juegas ahora, como cualquier juego.** Las dos usan el mismo motor y la misma física.
 
@@ -61,8 +61,9 @@ Cada minuto activo da un premio sorpresa y sube de rango (Novato, Bronce, Plata,
 - **Reglas:** duelo 1v1, reingreso libre, por vidas o por tiempo, con podio y revancha.
 - **Estilo propio:** todo en pixel con paleta de piedra, oro y fuego: luchadores, golpes, especiales, escenarios con paisaje e isla de piedra, menús y letras. Sonido y música sintetizados en el juego, sin archivos de audio: golpes con cuerpo y una canción original en C♯ menor a 150 BPM con piano, coro, flauta y marcha, al estilo de las consolas de 32 bits.
 - **Jugar ahora en el celular:** pantalla de inicio con botón de pantalla completa arriba a la derecha (quita las barras del navegador), elección de luchador y traje, joystick con botones o control táctil, pausa y resultado con revancha. Con el celular de lado la pelea ocupa toda la pantalla (en Android entra sola en pantalla completa) y se puede jugar con mando.
+- **Modo Juego completo:** Camino del campeón (diez peleas con estrellas y dos jefes), Entrenar con los nueve movimientos, tres dificultades, y Mi progreso con victorias por clase y 13 medallas. Se guarda en tu equipo y funciona sin conexión.
 - **Emisión:** dos capturas sincronizadas de la misma pelea, 1920×1080 y 1080×1920, más el Modo OBS.
-- **Narrador:** Don Ulo, un búho presentador, presenta el show en el LIVE y en el modo espectador del celular: cuenta regresiva, quién entra, quién cae, duelo, campeón y mensajes del chat. Trae su propia voz, inventada y gratis, con ocho versiones o más de cada frase. En la app de Windows también dice en voz alta los nombres y el chat, con emoción en los momentos fuertes, y puede usar tu voz con dos grabaciones cortas (Ajustes, «Sonido e idioma»). La voz en vivo es [Pocket TTS](https://github.com/kyutai-labs/pocket-tts) de Kyutai (CC BY 4.0), en la [versión ONNX en español](https://huggingface.co/alejandrocordon/hushfox-pocket-tts-es), con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0); las frases grabadas se hicieron con Qwen3-TTS (Apache-2.0).
+- **Narrador:** Don Ulo, un búho presentador, presenta el show en el LIVE, en el modo espectador y en tus propias peleas de Jugar ahora (se apaga en Opciones › Sonido): cuenta regresiva, quién entra, quién cae, duelo, campeón y mensajes del chat. Trae su propia voz, inventada y gratis, con ocho versiones o más de cada frase. En la app de Windows también dice en voz alta los nombres y el chat, con emoción en los momentos fuertes, y puede usar tu voz con dos grabaciones cortas (Ajustes, «Sonido e idioma»). La voz en vivo es [Pocket TTS](https://github.com/kyutai-labs/pocket-tts) de Kyutai (CC BY 4.0), en la [versión ONNX en español](https://huggingface.co/alejandrocordon/hushfox-pocket-tts-es), con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0); las frases grabadas se hicieron con Qwen3-TTS (Apache-2.0).
 - **Función automática:** sin público, los bots se van uniendo y cada ronda pasa por Arena, Smash, Arena, Smash, Duelo y ganador.
 - **8 idiomas:** español, inglés, francés, alemán, chino, japonés, portugués e italiano.
 
@@ -86,6 +87,7 @@ Sirven en Jugar ahora y para el Prota de la cabina. El teclado tiene dos esquema
 - **Salto:** dos veces es doble salto; un toque rápido es un salto corto, a media altura.
 - **Borde:** al caer junto a una esquina te cuelgas solo. Desde ahí, Salto da un salto alto, hacia el escenario o arriba subes, Golpe sube golpeando, Defensa sube rodando y abajo o hacia afuera te sueltas.
 - **Con mando** los botones de la pantalla se esconden; al tocar la pantalla vuelven.
+- **En los menús** (Jugar ahora) la cruceta, el stick o las flechas mueven, A / ✕ o Enter elige y B / ○ o Escape vuelve.
 
 La guía «Cómo pelear» del juego explica cada combinación según tu esquema.
 
@@ -132,7 +134,7 @@ Si Git avisa de cambios locales, consérvalos y resuelve el conflicto; **no** us
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v1.17.0-movil.html`**, un solo archivo de unos 2,1 MB (más de la mitad es la voz de Don Ulo). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
+Genera **`dist/Arena-Live-v1.18.0-movil.html`**, un solo archivo de unos 2,1 MB (más de la mitad es la voz de Don Ulo). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
 
 ## Probar y mantener
 
@@ -159,7 +161,7 @@ Cada subida a `main` pasa por estas pruebas en Windows y Linux en [GitHub Action
 | `engine/arena-audio.js` | Sonidos sintetizados con límite de voces |
 | `engine/arena-settings.js` y `engine/arena-balance-evidence.js` | Preferencias y evidencia de equilibrio |
 | `bridge/` | Servidor HTTP/WebSocket local, conexión con TikTok y normalización de eventos |
-| `portable/` | Adaptación offline, diseño móvil, modos y entrada táctil |
+| `portable/` | Adaptación offline, diseño móvil, modos, entrada táctil y Modo Juego (`mobile-play.js`: camino, entrenamiento, dificultad y progreso) |
 | `tools/` | Construcción del HTML móvil y del sitio web |
 | `styles/arena-ui.css` | Utilidades CSS ya compiladas |
 | `test/` | Pruebas de Node, navegador, móvil, equilibrio y rendimiento |

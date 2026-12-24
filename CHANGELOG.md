@@ -1,3 +1,17 @@
+## v1.18.0 — Modo Juego completo (2026-12-24)
+
+Pablo pidió que el juego en el celular sea disfrutable y completo, con los menús completos y sin que falte nada.
+
+- **Camino del campeón:** diez peleas en orden, con dos jefes. Cada una da hasta tres estrellas y abre la siguiente. Al terminar, tus reglas de siempre vuelven solas.
+- **Entrenar:** un rival quieto (o peleando, si quieres) y nueve movimientos que se marcan al hacerlos. La ayuda dice el botón exacto para táctil, joystick, teclado o mando.
+- **Dificultad:** Fácil, Normal y Difícil, en Nueva partida y en Opciones › Pelea. Vale para las partidas propias y para el camino, no para las peleas con amigos.
+- **Mi progreso:** peleas, victorias, K.O., mejor racha, victorias por clase y 13 medallas. Se guarda en el equipo y se puede borrar.
+- **Luchadores:** clase, luchador y traje en una sola pantalla, con tu luchador en grande.
+- **Don Ulo narra tus peleas:** en el celular y en Jugar ahora de la PC dice el inicio, las caídas, el duelo final y al campeón, con su propia voz y sin interrumpirse. Los nombres salen escritos en un globo chico que no tapa las barras de vida. Se apaga en Opciones › Sonido sin tocar el narrador del LIVE, y calla en el entrenamiento.
+- **Mando y teclado en todos los menús:** cruceta, stick o flechas para moverse, A para elegir y B o Escape para volver. **Arreglo:** Start sobre la pausa quitaba el menú y dejaba la pelea detenida.
+- **Arreglos de menús:** el botón principal ya no queda fuera de la pantalla con el celular de lado, el botón atrás de Android cierra también Cómo pelear, y salir de la app deja la pelea en pausa.
+- **Dificultad medida:** las diez peleas se ajustaron con partidas simuladas; falta sentirlas en un celular de verdad.
+
 ## v1.17.0 — Don Ulo habla de todo, con emoción y sin cortarse (2026-12-24)
 
 Pablo eligió la voz «Trueno» y pidió que lo diga todo, con emoción, sin interrumpirse y sin repetir siempre lo mismo.

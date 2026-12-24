@@ -9124,7 +9124,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.17';
+        const ARENA_RELEASE_VERSION = '1.18';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10519,8 +10519,13 @@
             refreshArenaNarratorSettings();return true;
         }
         function clearArenaNarrator(){arenaNarrator.queue.length=0;arenaNarrator.next=null;clearTimeout(arenaNarrator.timer);arenaNarrator.timer=0;arenaNarrator.turn=(arenaNarrator.turn||0)+1;arenaNarrator.speaking=false;arenaSpeechStop?.();hideArenaNarratorFace();}
-        // The LIVE cabin and the phone's spectator mode; never the phone game you play yourself.
-        function arenaNarratorActive(){const mode=document.documentElement.dataset.mobileMode;return arenaNarratorSettings.on&&soundEnabled&&arenaRuntime.masterVolume>0&&!arenaPlayGameActive()&&(!mode||mode==='director');}
+        // The LIVE cabin and the phone's spectator mode, and since v1.18 the fights you play yourself: those have their own
+        // switch, and portable/mobile-play.js (arenaGameNarrates) also keeps him quiet on the title and in the training.
+        function arenaNarratorActive(){
+            const mode=document.documentElement.dataset.mobileMode;if(!soundEnabled||!(arenaRuntime.masterVolume>0))return false;
+            const own=arenaPlayGameActive()||!!mode&&mode!=='director',allowed=typeof arenaGameNarrates!=='function'?!own:arenaGameNarrates();
+            return allowed&&(own||arenaNarratorSettings.on);
+        }
         // Handles read like names: @Juan_Perez99 is "Juan Perez". Insults are never said on stream.
         const ARENA_NARRATOR_RUDE=/put[ao]|mierd|verga|pendej|cabron|marica|maric[oó]n|culiao|culer|chinga|zorra|pene(?!l)|porno|xxx|sexo|nazi|hitler|fuck|shit|bitch|nigg|fagg|whore|cunt|dick(?!en)|pussy|merda|caralho|buceta|putain|salope|fick|fotze|hure(?!n?ma)|cazzo|troia/i;
         function arenaNarratorName(raw){
@@ -11946,7 +11951,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.17.0',
+            version: '1.18.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

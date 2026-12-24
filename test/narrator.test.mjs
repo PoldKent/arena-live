@@ -45,9 +45,11 @@ test('old news is dropped and the queue stays bounded',()=>{
     const n=narrator();n.arenaNarrateKO(f('@ana'),null);assert.equal(n.arenaNarratorPick(Date.now()+20000),null);
     for(let i=0;i<300;i++)n.arenaNarrateJoin(f('@v'+String.fromCharCode(97+i%26)+i));assert.ok(n.arenaNarrator.queue.length<=60);
 });
-test('it speaks in the LIVE and in spectator mode, never in the phone game or when muted',()=>{
+test('it speaks in the LIVE, in spectator mode and in your own fights when the phone allows it, never when muted',()=>{
     const n=narrator();assert.equal(n.arenaNarratorActive(),true);const root=n.ctx.document.documentElement.dataset;
-    root.mobileMode='director';assert.equal(n.arenaNarratorActive(),true);root.mobileMode='player';assert.equal(n.arenaNarratorActive(),false);delete root.mobileMode;
+    root.mobileMode='director';assert.equal(n.arenaNarratorActive(),true);root.mobileMode='player';assert.equal(n.arenaNarratorActive(),false);
+    n.ctx.arenaGameNarrates=()=>true;assert.equal(n.arenaNarratorActive(),true);n.arenaNarratorSettings.on=false;assert.equal(n.arenaNarratorActive(),true,'the switch of the LIVE is another one');n.arenaNarratorSettings.on=true;
+    n.ctx.arenaGameNarrates=()=>false;assert.equal(n.arenaNarratorActive(),false);delete n.ctx.arenaGameNarrates;delete root.mobileMode;
     n.ctx.soundEnabled=false;assert.equal(n.arenaNarratorActive(),false);assert.equal(n.arenaNarrateJoin(f('@ana')),false);
 });
 test('handles sound like names and insults are never read',()=>{

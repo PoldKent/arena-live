@@ -142,7 +142,7 @@ test('v0.68 a phone game keeps the number of fighters it chose in every round',a
 });
 
 test('v0.69 pause, options and result sheets move into the card in fullscreen',()=>{
-    assert.match(runtime,/for\(const id of \[\.\.\.ARENA_GAME_SHEETS,'arenaGameSpectating'\]\)\{const node=document\.getElementById\(id\),host=fullscreen\?card:document\.body/);
+    assert.match(runtime,/for\(const id of \[\.\.\.ARENA_GAME_SHEETS,'arenaGameSpectating','arenaPlayTraining'\]\)\{const node=document\.getElementById\(id\),host=fullscreen\?card:document\.body/);
 });
 
 test('v0.69 Jugar ahora options reach the existing combat and difficulty rules',()=>{

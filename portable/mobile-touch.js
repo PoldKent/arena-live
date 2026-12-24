@@ -906,7 +906,7 @@ function installArenaMobileTouch(){
 // v0.92 · Mando: an Xbox, PlayStation or other controller (Bluetooth or cable) plays like the touch pad.
 // Stick or cross moves and aims, A/✕ jumps, X/□ hits (hold to charge), B/○ or L defends, Y/△ or R is the special,
 // Start pauses. While the controller is in use the touch buttons hide; touching the screen brings them back.
-const ARENA_MOBILE_PAD_BUTTONS=Object.freeze({jump:[0],attack:[2],guard:[1,4,6],power:[3,5,7],start:[9],up:[12],down:[13],left:[14],right:[15]});
+const ARENA_MOBILE_PAD_BUTTONS=Object.freeze({jump:[0],attack:[2],guard:[1,4,6],power:[3,5,7],start:[9],back:[1],up:[12],down:[13],left:[14],right:[15]});
 const arenaMobileGamepad={frame:0,held:{},moving:false,used:false,announced:false};
 function arenaMobileGamepadList(){try{return [...(navigator.getGamepads?.()||[])].filter(Boolean);}catch(_){return [];}}
 function arenaMobileGamepadUse(on){
@@ -933,9 +933,9 @@ function arenaMobileGamepadPoll(){
     if(Object.values(now).some(Boolean)||Math.hypot(nx,ny)>.5){if(!arenaMobileGamepad.used)arenaMobileGamepadUse(true);}
     if(pressed('start')){
         const sheet=document.getElementById('arenaGamePause');
-        if(sheet&&!sheet.hidden)arenaGameShowPause(false);else if(arenaMobileCanControl())document.getElementById('arenaMobilePause')?.click();
+        if(sheet&&!sheet.hidden)arenaGameLeavePause();else if(arenaMobileCanControl())document.getElementById('arenaMobilePause')?.click();
     }
-    if(!arenaMobileCanControl()){arenaMobileGamepadRelease();arenaMobileGamepad.held={...now,attack:false,guard:false};
+    if(!arenaMobileCanControl()){if(typeof arenaPlayPadMenu==='function')arenaPlayPadMenu(nx,ny,pressed);arenaMobileGamepadRelease();arenaMobileGamepad.held={...now,attack:false,guard:false};
         arenaMobileGamepad.frame=requestAnimationFrame(arenaMobileGamepadPoll);return;}
     const len=Math.hypot(nx,ny);
     if(len>.32){
