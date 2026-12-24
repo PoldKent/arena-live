@@ -17,8 +17,9 @@ function narrator({stored={}}={}){
         currentLanguage:'es',gameState:'COMBAT',soundEnabled:true,isGamePaused:false,arenaRuntime:{masterVolume:70},arenaSpeechStop:null,arenaPlayGameActive:()=>false,
         fighters:[],viewerProfiles:profiles,arenaActivity:new Map(),arenaSession:{players:new Map()},arenaSessionRanking:()=>[],arenaStreakIsLive:row=>!!row,
         viewerIdentityKey:(n,p='tiktok')=>p+':'+String(n).toLowerCase(),isBuiltInSpectatorBot:n=>/^@bot/i.test(n),arenaFighterIsBot:f=>/^@bot/i.test(f.name),
-        arenaRankIndex:m=>[2,5,10,20].filter(x=>(m||0)>=x).length,arenaRankName:i=>['Novato','Bronce','Plata','Oro','Leyenda'][i],arenaVisualRandom:()=>0,protagonistShortLabel:()=>'Prota'});
-    vm.runInContext(source.slice(start,end)+';refreshArenaNarratorSettings=()=>{};globalThis.api={arenaNarrator,arenaNarratorSettings,ARENA_NARRATOR_LINES,ARENA_NARRATOR_COPY,arenaNarratorName,arenaNarratorVoiceId,arenaNarrateJoin,arenaNarrateKO,arenaNarrateArrival,arenaNarratorPick,arenaNarratorLine,setArenaNarratorOption,setArenaNarratorKey,arenaNarratorFishReady,arenaNarratorActive};',ctx);
+        arenaRankIndex:m=>[2,5,10,20].filter(x=>(m||0)>=x).length,arenaRankName:i=>['Novato','Bronce','Plata','Oro','Leyenda'][i],arenaVisualRandom:()=>0,protagonistShortLabel:()=>'Prota',
+        canonicalizeChatCommandText:t=>String(t).trim().toLowerCase(),CLASS_SELECTION_COMMANDS:{g:'kame'},isArenaPowerRequest:t=>t==='p',arenaHasAudience:()=>true});
+    vm.runInContext(source.slice(start,end)+';refreshArenaNarratorSettings=()=>{};globalThis.api={arenaNarrator,arenaNarratorSettings,ARENA_NARRATOR_LINES,ARENA_NARRATOR_COPY,arenaNarratorName,arenaNarratorVoiceId,arenaNarrateJoin,arenaNarrateKO,arenaNarrateArrival,arenaNarratorPick,arenaNarratorLine,setArenaNarratorOption,setArenaNarratorKey,arenaNarratorFishReady,arenaNarratorActive,ARENA_HOST_LINES,arenaHostReadable,arenaHostChat};',ctx);
     return {...ctx.api,ctx,store,profiles,say(){const g=ctx.api.arenaNarratorPick();return g&&ctx.api.arenaNarratorLine(g);}};
 }
 const f=name=>({name,platformKey:'tiktok'});
@@ -72,4 +73,19 @@ test('Fish Audio needs a voice and a key; the key is kept apart from every setti
     n.setArenaNarratorKey('');assert.equal(n.store.has('arenaLiveNarratorKeyV1'),false);
     const fresh=narrator({stored:{arenaLiveNarratorV1:'{"volume":999,"engine":"otro","voice":"x","on":false}'}}).arenaNarratorSettings;
     assert.deepEqual([fresh.volume,fresh.engine,fresh.voice,fresh.on],[100,'device','',false]);
+});
+test('Don Ulo reads clean sentences from the chat between fights, and nothing else',()=>{
+    const n=narrator();n.ctx.gameState='LOBBY';
+    for(const good of ['hola desde Santa Cruz','¿cómo hago para entrar?','la computadora se me trabó','qué ridículo ese golpe'])assert.ok(n.arenaHostReadable(good),good);
+    for(const bad of ['p u t a','eres un h1jueputa','mira www.algo.com','https://x.y','llama al 591 7123 4567','qué culo','@otro hola','jj','!jugar'])assert.equal(n.arenaHostReadable(bad),'',bad);
+    assert.equal(n.arenaHostReadable('[shouting] hola gente'),'shouting hola gente','brackets never reach the voice as cues');assert.ok(n.arenaHostReadable('palabra '.repeat(40)).length<=90);
+    assert.equal(n.arenaHostChat('@ana','tiktok','g'),false);assert.equal(n.arenaHostChat('@ana','tiktok','vamos equipo rojo'),true);assert.match(n.say(),/ana.*vamos equipo rojo/i);
+    assert.equal(n.arenaHostChat('@ana','tiktok','otra vez yo'),false,'one message per person every half minute');assert.equal(n.arenaHostChat('@BotUno','tiktok','hola a todos',true),false,'bots stay quiet with real viewers');
+    n.ctx.gameState='COMBAT';assert.equal(n.arenaHostChat('@luis','tiktok','hola a todos'),false);
+});
+test('the host has every moment in eight languages',()=>{
+    const {ARENA_HOST_LINES:lines}=narrator();
+    for(const lang of LANGUAGES){assert.deepEqual(Object.keys(lines[lang]),Object.keys(lines.es),lang);assert.equal(lines[lang].count.length,3,lang);
+        const uses={duel:['a','b'],win:['n'],winK:['n','k'],champ:['n'],vote:['a','b'],chat:['n','m'],ask:['n','m']};
+        for(const [kind,pool] of Object.entries(lines[lang]))for(const line of pool)assert.deepEqual([...new Set([...line.matchAll(/\{(\w)\}/g)].map(m=>m[1]))].sort(),[...(uses[kind]||[])].sort(),lang+' '+kind);}
 });

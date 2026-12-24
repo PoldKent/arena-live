@@ -1576,7 +1576,7 @@
         // Timers
         // v0.49: shorter dead time between rounds, adjustable in Settings › Audience.
         const ARENA_ENGAGE_KEY='arenaLiveEngageV1';
-        const ARENA_ENGAGE_DEFAULTS=Object.freeze({ticker:true,spotlight:true,camera:true,welcome:true,lobbySeconds:12,victorySeconds:10,top:true,crown:true,hype:true,vote:true,hypeGoal:300,teams:true,season:true,seasonRounds:5,ranks:true,botShow:true});
+        const ARENA_ENGAGE_DEFAULTS=Object.freeze({ticker:true,spotlight:true,camera:true,welcome:true,lobbySeconds:18,victorySeconds:10,top:true,crown:true,hype:true,vote:true,hypeGoal:300,teams:true,season:true,seasonRounds:5,ranks:true,botShow:true,bubbles:true});
         const ARENA_ENGAGE_LIMITS=Object.freeze({lobbySeconds:[5,60],victorySeconds:[5,60],hypeGoal:[50,5000],seasonRounds:[2,20]});
         const arenaEngageStored={...ARENA_ENGAGE_DEFAULTS};
         // v0.62: Jugar ahora is a plain game. The live extras read as off there, while the saved
@@ -1589,6 +1589,8 @@
                 for(const key of Object.keys(ARENA_ENGAGE_DEFAULTS))if(typeof ARENA_ENGAGE_DEFAULTS[key]==='boolean'&&typeof saved[key]==='boolean')arenaEngage[key]=saved[key];
                 for(const [key,[lo,hi]] of Object.entries(ARENA_ENGAGE_LIMITS)){const n=Math.round(Number(saved[key]));if(Number.isFinite(n))arenaEngage[key]=Math.max(lo,Math.min(hi,n));}
             }
+            // v1.15 · Don Ulo needs a few seconds to host the lobby: whoever kept the old 12 s moves to 18 once.
+            if(!localStorage.getItem('arenaLiveLobbyV115')){localStorage.setItem('arenaLiveLobbyV115','1');if(arenaEngage.lobbySeconds===12)arenaEngage.lobbySeconds=18;}
         }catch(_e){/* Corrupt or blocked storage keeps the defaults. */}
         // One-round modifier picked by the lobby vote (v0.50); never written to saved rules.
         let arenaRoundMod={icon:'⚖',damage:1,knockback:1,energyRegen:1,movement:1,startEnergy:null};
@@ -3981,7 +3983,7 @@
 
             gameState = 'COMBAT';
             arenaBotRoundTick=arenaSimulationTick;arenaBotQueue.length=0;
-            startArenaShowRound();arenaNarrateStart();
+            startArenaShowRound();arenaNarrateStart();arenaHostGo();
             for(let i=0,bots=fighters.filter(arenaFighterIsBot);i<2&&bots.length;i++)arenaBotMoment('start',bots.splice(Math.floor(arenaVisualRandom()*bots.length)%bots.length,1)[0]);
             // v0.69: start protection for your fighter in Jugar ahora (shown with the usual shield).
             arenaPlayGraceUntil = arenaPlayGameActive() ? arenaSimulationTick + ARENA_PLAY_GRACE_TICKS : 0;
@@ -4056,7 +4058,7 @@
             arenaVictoryActor=currentWinner?{...currentWinner,eliminated:false,hp:Math.max(1,currentWinner.hp),x:WORLD_W*.5,y:WORLD_H*.76,
                 vx:0,vy:0,z:0,vz:0,fallDrop:0,ringOutTimer:0,castingSkill:null,shieldTimer:0,shieldHP:0,hurtTimer:0,attackAnimTimer:0,knockbackTimer:0}:null;
             playSound('victory');
-            recordArenaWinner(currentWinner);
+            recordArenaWinner(currentWinner);arenaHostWinner(currentWinner);
             // v1.13 · The winner celebrates and two of the others answer.
             arenaBotQueue.length=0;if(currentWinner)arenaBotMoment('win',fighters.find(f=>f.id===currentWinner.id));
             for(const f of fighters.filter(f=>arenaFighterIsBot(f)&&f.id!==currentWinner?.id).sort(()=>arenaVisualRandom()-.5).slice(0,2))if(currentWinner)arenaBotMoment('lose',f);
@@ -4237,6 +4239,7 @@
             screenShake = 14;
             skyFlashTimer = 14;
             skyFlashColor = toMode === '1v1' ? '#ffbe0b' : '#00f3ff';
+            if (toMode === '1v1' && typeof arenaHostDuel === 'function') arenaHostDuel((aliveFighters || []).filter(f => !f.eliminated));
             // v1.13 · The two finalists speak to each other; when few are left, one of them says so.
             if (typeof arenaBotMoment === 'function') {
                 const left = (aliveFighters || []).filter(f => !f.eliminated);
@@ -8233,6 +8236,7 @@
             if(!explicitFighter?.isStreamer)noteArenaActivity(username,platformKey);
             const lower=canonicalizeChatCommandText(clean);
             appendChatMessage(explicitFighter?.isStreamer?getFighterDisplayName(explicitFighter):username,platformKey,clean.startsWith('!')?localizeVisibleCommands(lower,currentLanguage):clean,lower.startsWith('!')?'command':'normal');
+            if(typeof arenaHostChat==='function'&&!explicitFighter?.isStreamer)arenaHostChat(username,platformKey,clean);
             if(koSequenceActive||gameState==='VICTORY')return false;
             const teamResult=handleArenaTeamCommand(username,platformKey,clean);
             if(teamResult!==null)return teamResult;
@@ -8275,12 +8279,20 @@
                 });
                 const bubble = document.createElement('div');
                 bubble.dataset.bubbleOwner = bubbleOwner;
-                bubble.className = portrait
-                    ? 'fighter-speech-bubble absolute z-40 max-w-[82%] rounded-xl border border-cyan-300/70 bg-slate-950/90 px-2 py-1 text-[9px] font-bold leading-tight text-white shadow-xl pointer-events-none break-words'
-                    : 'fighter-speech-bubble absolute z-40 max-w-48 rounded-xl border border-cyan-300/70 bg-slate-950/95 px-3 py-2 text-xs font-bold text-white shadow-xl pointer-events-none';
+                bubble.className = 'fighter-speech-bubble';
                 bubble.textContent = text;
                 if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
                 host.appendChild(bubble);
+                // v1.14.1 · Three voices at a time are enough (two in the narrow view): the oldest one makes room.
+                const open = [...host.querySelectorAll('.fighter-speech-bubble')];
+                while (open.length > (portrait ? 2 : 3)) open.shift().remove();
+                // Its size comes from the text and never from the room left at the side, so near an edge it slides instead of squeezing.
+                // Balanced lines leave air at the right: trim the box to the longest one (in em, so it grows with the screen).
+                const words = document.createRange();words.selectNodeContents(bubble);
+                const style = getComputedStyle(bubble), scale = bubble.offsetWidth / (bubble.getBoundingClientRect().width || 1);
+                if (bubble.offsetWidth) bubble.style.width = `${((words.getBoundingClientRect().width * scale + 4) / parseFloat(style.fontSize) + 1.5).toFixed(2)}em`;
+                let frame = 0, halfWidth = 0, height = 0;
+                const measure = () => { halfWidth = bubble.offsetWidth / Math.max(1, host.clientWidth) * 50; height = bubble.offsetHeight / Math.max(1, host.clientHeight) * 100; };
 
                 const updateBubblePosition = () => {
                     if (!bubble.isConnected) return;
@@ -8293,8 +8305,10 @@
                         : { width: 960, height: 540, camX: camera16x9.x, camY: camera16x9.y, zoom: camera16x9.zoom };
                     const screenX = arenaLastRenderShake.x+view.width * 0.5 + (fighter.x - view.camX) * view.zoom;
                     const screenY = arenaLastRenderShake.y+view.height * 0.56 + (fighter.y-(fighter.z||0)+(fighter.fallDrop||0) - view.camY) * view.zoom - Math.max(24, (fighter.radius || 20) * view.zoom + 14);
-                    bubble.style.left = `${Math.max(5, Math.min(95, screenX / view.width * 100))}%`;
-                    bubble.style.top = `${Math.max(7, Math.min(91, screenY / view.height * 100))}%`;
+                    if (frame++ % 30 === 0) measure();
+                    const side = Math.min(50, halfWidth + 1.2);
+                    bubble.style.left = `${Math.max(side, Math.min(100 - side, screenX / view.width * 100))}%`;
+                    bubble.style.top = `${Math.max(height + 1.5, 7, Math.min(91, screenY / view.height * 100))}%`;
                     bubble.style.transform = 'translate(-50%, -100%)';
                     requestAnimationFrame(updateBubblePosition);
                 };
@@ -8664,6 +8678,7 @@
                         startCombatFromLobby();
                         return;
                     }
+                    if (typeof arenaHostLobbySecond === 'function') arenaHostLobbySecond(lobbyCountdown);
                 }
                 const secStr = String(Math.max(0, lobbyCountdown)).padStart(2, '0');
                 ['16', '9'].forEach(sfx => {
@@ -8798,6 +8813,7 @@
             const text = arenaBotLine(f, stage, {r:arenaBotCalls(rival), w:currentWinner ? arenaBotCalls(currentWinner) : ''});
             if (!text) return false;
             appendChatMessage(getFighterDisplayName(f), f.platformKey || 'tiktok', text, 'normal');
+            if (gameState !== 'COMBAT') arenaHostChat(f.name, f.platformKey || 'tiktok', text, true);
             if (gameState === 'COMBAT' && !f.eliminated && document.getElementById('showSpeechBubbleToggle')?.checked !== false) showFighterSpeechBubble(f, text);
             return true;
         }
@@ -9107,7 +9123,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.14';
+        const ARENA_RELEASE_VERSION = '1.15';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10275,22 +10291,28 @@
         // Everything here renders inside the two captures: highlight whoever interacts,
         // gift tiers by value, an alert strip with names, and a phase-aware guide.
         const ARENA_ENGAGE_COPY=Object.freeze({
-            es:{botShow:'Función automática: sin público, los bots se van uniendo y cada ronda pasa por Arena, Smash, Arena, Smash y Duelo',tiers:['Chispa','Poder','Furia','Leyenda'],fx:['+golpe','especial al instante','vida, escudo y furia','¡meteoros!'],follow:'siguió el LIVE → +energía',share:'compartió el LIVE → +vida',subscribe:'se suscribió → +escudo',join:'entra a la arena',welcome:'llegó · ¡dale tap tap para pelear!',stay:'¡QUÉDATE!',newRound:'NUEVA RONDA',inSec:'EN {n} S',yourPower:'Tu poder:',title:'Público en pantalla',ticker:'Cinta de avisos (regalos, seguidores, compartidos)',spotlight:'Resaltar a quien interactúa',camera:'La cámara vertical enfoca regalos y compartidos',welcomeOpt:'Saludar a quien entra a la sala',lobbySec:'Lobby (segundos)',victorySec:'Pantalla de campeón (segundos)',help:'Todo aparece dentro de las dos capturas.',bot:'Bot'},
-            en:{botShow:'Automatic show: with no viewers, bots keep joining and each round goes Arena, Smash, Arena, Smash and Duel',tiers:['Spark','Power','Fury','Legend'],fx:['+hit','instant special','health, shield and fury','meteors!'],follow:'followed the LIVE → +energy',share:'shared the LIVE → +health',subscribe:'subscribed → +shield',join:'enters the arena',welcome:'is here · tap tap to fight!',stay:'STAY!',newRound:'NEW ROUND',inSec:'IN {n} S',yourPower:'Your power:',title:'Audience on screen',ticker:'Alert strip (gifts, follows, shares)',spotlight:'Highlight whoever interacts',camera:'Vertical camera focuses on gifts and shares',welcomeOpt:'Greet people entering the room',lobbySec:'Lobby (seconds)',victorySec:'Champion screen (seconds)',help:'Everything appears inside both captures.',bot:'Bot'},
-            fr:{botShow:'Spectacle automatique : sans public, les bots arrivent et chaque manche passe par Arène, Smash, Arène, Smash et Duel',tiers:['Étincelle','Pouvoir','Furie','Légende'],fx:['+coup','spécial immédiat','vie, bouclier et furie','météores !'],follow:'suit le LIVE → +énergie',share:'a partagé le LIVE → +vie',subscribe:"s'est abonné → +bouclier",join:"entre dans l'arène",welcome:'est arrivé · tape tape pour combattre !',stay:'RESTE !',newRound:'NOUVELLE MANCHE',inSec:'DANS {n} S',yourPower:'Ton pouvoir :',title:"Public à l'écran",ticker:"Bandeau d'alertes (cadeaux, abonnés, partages)",spotlight:'Mettre en avant qui interagit',camera:'La caméra verticale suit les cadeaux et partages',welcomeOpt:'Saluer qui entre dans le live',lobbySec:'Lobby (secondes)',victorySec:'Écran du champion (secondes)',help:'Tout apparaît dans les deux captures.',bot:'Bot'},
-            de:{botShow:'Automatische Show: ohne Publikum kommen Bots dazu und jede Runde läuft über Arena, Smash, Arena, Smash und Duell',tiers:['Funke','Kraft','Wut','Legende'],fx:['+Schlag','Spezial sofort','Leben, Schild und Wut','Meteore!'],follow:'folgt dem LIVE → +Energie',share:'hat das LIVE geteilt → +Leben',subscribe:'hat abonniert → +Schild',join:'betritt die Arena',welcome:'ist da · tipp tipp zum Kämpfen!',stay:'BLEIB!',newRound:'NEUE RUNDE',inSec:'IN {n} S',yourPower:'Deine Kraft:',title:'Publikum im Bild',ticker:'Hinweisleiste (Geschenke, Follows, Shares)',spotlight:'Wer interagiert, wird hervorgehoben',camera:'Hochformat-Kamera folgt Geschenken und Shares',welcomeOpt:'Neue Zuschauer begrüßen',lobbySec:'Lobby (Sekunden)',victorySec:'Siegerbildschirm (Sekunden)',help:'Alles erscheint in beiden Aufnahmen.',bot:'Bot'},
-            zh:{botShow:'自动表演：没有观众时机器人陆续加入，每轮依次经过竞技场、乱斗、竞技场、乱斗和决斗',tiers:['火花','力量','狂怒','传奇'],fx:['+攻击','立即释放必杀','生命、护盾与狂怒','流星雨！'],follow:'关注了直播 → +能量',share:'分享了直播 → +生命',subscribe:'订阅了 → +护盾',join:'进入竞技场',welcome:'来了 · 点点屏幕来战斗！',stay:'别走！',newRound:'新一轮',inSec:'{n} 秒后',yourPower:'你的技能：',title:'画面中的观众',ticker:'提示条（礼物、关注、分享）',spotlight:'高亮正在互动的观众',camera:'竖屏镜头跟随礼物和分享',welcomeOpt:'欢迎进入直播间的观众',lobbySec:'大厅（秒）',victorySec:'冠军画面（秒）',help:'全部显示在两个画面内。',bot:'机器人'},
-            ja:{botShow:'自動ショー：視聴者がいない間はボットが次々参戦し、毎回アリーナ、スマッシュ、アリーナ、スマッシュ、デュエルと進みます',tiers:['スパーク','パワー','フューリー','レジェンド'],fx:['+攻撃','必殺技を即発動','体力・シールド・フューリー','流星群！'],follow:'がLIVEをフォロー → +エネルギー',share:'がLIVEをシェア → +体力',subscribe:'がサブスク → +シールド',join:'がアリーナに参戦',welcome:'が来た · タップタップで参戦！',stay:'残って！',newRound:'次のラウンド',inSec:'あと{n}秒',yourPower:'あなたの技：',title:'画面上の視聴者',ticker:'お知らせ帯（ギフト・フォロー・シェア）',spotlight:'操作した人を強調',camera:'縦カメラがギフトとシェアを追う',welcomeOpt:'入室した人にあいさつ',lobbySec:'ロビー（秒）',victorySec:'優勝画面（秒）',help:'すべて2つの画面内に表示されます。',bot:'ボット'},
-            pt:{botShow:'Show automático: sem público, os bots vão entrando e cada rodada passa por Arena, Smash, Arena, Smash e Duelo',tiers:['Faísca','Poder','Fúria','Lenda'],fx:['+golpe','especial na hora','vida, escudo e fúria','meteoros!'],follow:'seguiu a LIVE → +energia',share:'compartilhou a LIVE → +vida',subscribe:'assinou → +escudo',join:'entra na arena',welcome:'chegou · toque toque para lutar!',stay:'FIQUE!',newRound:'NOVA RODADA',inSec:'EM {n} S',yourPower:'Seu poder:',title:'Público na tela',ticker:'Faixa de avisos (presentes, seguidores, compartilhamentos)',spotlight:'Destacar quem interage',camera:'A câmera vertical segue presentes e compartilhamentos',welcomeOpt:'Saudar quem entra na sala',lobbySec:'Lobby (segundos)',victorySec:'Tela do campeão (segundos)',help:'Tudo aparece dentro das duas capturas.',bot:'Bot'},
-            it:{botShow:'Spettacolo automatico: senza pubblico i bot continuano a entrare e ogni round passa per Arena, Smash, Arena, Smash e Duello',tiers:['Scintilla','Potere','Furia','Leggenda'],fx:['+colpo','speciale subito','vita, scudo e furia','meteore!'],follow:'segue la LIVE → +energia',share:'ha condiviso la LIVE → +vita',subscribe:'si è abbonato → +scudo',join:"entra nell'arena",welcome:'è arrivato · tap tap per combattere!',stay:'RESTA!',newRound:'NUOVO ROUND',inSec:'TRA {n} S',yourPower:'Il tuo potere:',title:'Pubblico sullo schermo',ticker:'Striscia avvisi (regali, follower, condivisioni)',spotlight:'Evidenzia chi interagisce',camera:'La telecamera verticale segue regali e condivisioni',welcomeOpt:'Saluta chi entra nella stanza',lobbySec:'Lobby (secondi)',victorySec:'Schermata campione (secondi)',help:'Tutto appare dentro le due catture.',bot:'Bot'}
+            es:{bubbles:'Globos de texto sobre los luchadores',botShow:'Función automática: sin público, los bots se van uniendo y cada ronda pasa por Arena, Smash, Arena, Smash y Duelo',tiers:['Chispa','Poder','Furia','Leyenda'],fx:['+golpe','especial al instante','vida, escudo y furia','¡meteoros!'],follow:'siguió el LIVE → +energía',share:'compartió el LIVE → +vida',subscribe:'se suscribió → +escudo',join:'entra a la arena',welcome:'llegó · ¡dale tap tap para pelear!',stay:'¡QUÉDATE!',newRound:'NUEVA RONDA',inSec:'EN {n} S',yourPower:'Tu poder:',title:'Público en pantalla',ticker:'Cinta de avisos (regalos, seguidores, compartidos)',spotlight:'Resaltar a quien interactúa',camera:'La cámara vertical enfoca regalos y compartidos',welcomeOpt:'Saludar a quien entra a la sala',lobbySec:'Lobby (segundos)',victorySec:'Pantalla de campeón (segundos)',help:'Todo aparece dentro de las dos capturas.',bot:'Bot'},
+            en:{bubbles:'Speech bubbles over fighters',botShow:'Automatic show: with no viewers, bots keep joining and each round goes Arena, Smash, Arena, Smash and Duel',tiers:['Spark','Power','Fury','Legend'],fx:['+hit','instant special','health, shield and fury','meteors!'],follow:'followed the LIVE → +energy',share:'shared the LIVE → +health',subscribe:'subscribed → +shield',join:'enters the arena',welcome:'is here · tap tap to fight!',stay:'STAY!',newRound:'NEW ROUND',inSec:'IN {n} S',yourPower:'Your power:',title:'Audience on screen',ticker:'Alert strip (gifts, follows, shares)',spotlight:'Highlight whoever interacts',camera:'Vertical camera focuses on gifts and shares',welcomeOpt:'Greet people entering the room',lobbySec:'Lobby (seconds)',victorySec:'Champion screen (seconds)',help:'Everything appears inside both captures.',bot:'Bot'},
+            fr:{bubbles:'Bulles de texte sur les combattants',botShow:'Spectacle automatique : sans public, les bots arrivent et chaque manche passe par Arène, Smash, Arène, Smash et Duel',tiers:['Étincelle','Pouvoir','Furie','Légende'],fx:['+coup','spécial immédiat','vie, bouclier et furie','météores !'],follow:'suit le LIVE → +énergie',share:'a partagé le LIVE → +vie',subscribe:"s'est abonné → +bouclier",join:"entre dans l'arène",welcome:'est arrivé · tape tape pour combattre !',stay:'RESTE !',newRound:'NOUVELLE MANCHE',inSec:'DANS {n} S',yourPower:'Ton pouvoir :',title:"Public à l'écran",ticker:"Bandeau d'alertes (cadeaux, abonnés, partages)",spotlight:'Mettre en avant qui interagit',camera:'La caméra verticale suit les cadeaux et partages',welcomeOpt:'Saluer qui entre dans le live',lobbySec:'Lobby (secondes)',victorySec:'Écran du champion (secondes)',help:'Tout apparaît dans les deux captures.',bot:'Bot'},
+            de:{bubbles:'Sprechblasen über den Kämpfern',botShow:'Automatische Show: ohne Publikum kommen Bots dazu und jede Runde läuft über Arena, Smash, Arena, Smash und Duell',tiers:['Funke','Kraft','Wut','Legende'],fx:['+Schlag','Spezial sofort','Leben, Schild und Wut','Meteore!'],follow:'folgt dem LIVE → +Energie',share:'hat das LIVE geteilt → +Leben',subscribe:'hat abonniert → +Schild',join:'betritt die Arena',welcome:'ist da · tipp tipp zum Kämpfen!',stay:'BLEIB!',newRound:'NEUE RUNDE',inSec:'IN {n} S',yourPower:'Deine Kraft:',title:'Publikum im Bild',ticker:'Hinweisleiste (Geschenke, Follows, Shares)',spotlight:'Wer interagiert, wird hervorgehoben',camera:'Hochformat-Kamera folgt Geschenken und Shares',welcomeOpt:'Neue Zuschauer begrüßen',lobbySec:'Lobby (Sekunden)',victorySec:'Siegerbildschirm (Sekunden)',help:'Alles erscheint in beiden Aufnahmen.',bot:'Bot'},
+            zh:{bubbles:'战士头上的对话气泡',botShow:'自动表演：没有观众时机器人陆续加入，每轮依次经过竞技场、乱斗、竞技场、乱斗和决斗',tiers:['火花','力量','狂怒','传奇'],fx:['+攻击','立即释放必杀','生命、护盾与狂怒','流星雨！'],follow:'关注了直播 → +能量',share:'分享了直播 → +生命',subscribe:'订阅了 → +护盾',join:'进入竞技场',welcome:'来了 · 点点屏幕来战斗！',stay:'别走！',newRound:'新一轮',inSec:'{n} 秒后',yourPower:'你的技能：',title:'画面中的观众',ticker:'提示条（礼物、关注、分享）',spotlight:'高亮正在互动的观众',camera:'竖屏镜头跟随礼物和分享',welcomeOpt:'欢迎进入直播间的观众',lobbySec:'大厅（秒）',victorySec:'冠军画面（秒）',help:'全部显示在两个画面内。',bot:'机器人'},
+            ja:{bubbles:'ファイターの吹き出し',botShow:'自動ショー：視聴者がいない間はボットが次々参戦し、毎回アリーナ、スマッシュ、アリーナ、スマッシュ、デュエルと進みます',tiers:['スパーク','パワー','フューリー','レジェンド'],fx:['+攻撃','必殺技を即発動','体力・シールド・フューリー','流星群！'],follow:'がLIVEをフォロー → +エネルギー',share:'がLIVEをシェア → +体力',subscribe:'がサブスク → +シールド',join:'がアリーナに参戦',welcome:'が来た · タップタップで参戦！',stay:'残って！',newRound:'次のラウンド',inSec:'あと{n}秒',yourPower:'あなたの技：',title:'画面上の視聴者',ticker:'お知らせ帯（ギフト・フォロー・シェア）',spotlight:'操作した人を強調',camera:'縦カメラがギフトとシェアを追う',welcomeOpt:'入室した人にあいさつ',lobbySec:'ロビー（秒）',victorySec:'優勝画面（秒）',help:'すべて2つの画面内に表示されます。',bot:'ボット'},
+            pt:{bubbles:'Balões de fala sobre os lutadores',botShow:'Show automático: sem público, os bots vão entrando e cada rodada passa por Arena, Smash, Arena, Smash e Duelo',tiers:['Faísca','Poder','Fúria','Lenda'],fx:['+golpe','especial na hora','vida, escudo e fúria','meteoros!'],follow:'seguiu a LIVE → +energia',share:'compartilhou a LIVE → +vida',subscribe:'assinou → +escudo',join:'entra na arena',welcome:'chegou · toque toque para lutar!',stay:'FIQUE!',newRound:'NOVA RODADA',inSec:'EM {n} S',yourPower:'Seu poder:',title:'Público na tela',ticker:'Faixa de avisos (presentes, seguidores, compartilhamentos)',spotlight:'Destacar quem interage',camera:'A câmera vertical segue presentes e compartilhamentos',welcomeOpt:'Saudar quem entra na sala',lobbySec:'Lobby (segundos)',victorySec:'Tela do campeão (segundos)',help:'Tudo aparece dentro das duas capturas.',bot:'Bot'},
+            it:{bubbles:'Fumetti sopra i lottatori',botShow:'Spettacolo automatico: senza pubblico i bot continuano a entrare e ogni round passa per Arena, Smash, Arena, Smash e Duello',tiers:['Scintilla','Potere','Furia','Leggenda'],fx:['+colpo','speciale subito','vita, scudo e furia','meteore!'],follow:'segue la LIVE → +energia',share:'ha condiviso la LIVE → +vita',subscribe:'si è abbonato → +scudo',join:"entra nell'arena",welcome:'è arrivato · tap tap per combattere!',stay:'RESTA!',newRound:'NUOVO ROUND',inSec:'TRA {n} S',yourPower:'Il tuo potere:',title:'Pubblico sullo schermo',ticker:'Striscia avvisi (regali, follower, condivisioni)',spotlight:'Evidenzia chi interagisce',camera:'La telecamera verticale segue regali e condivisioni',welcomeOpt:'Saluta chi entra nella stanza',lobbySec:'Lobby (secondi)',victorySec:'Schermata campione (secondi)',help:'Tutto appare dentro le due catture.',bot:'Bot'}
         });
         function arenaEngageText(key){return (ARENA_ENGAGE_COPY[currentLanguage]||ARENA_ENGAGE_COPY.es)[key];}
         function saveArenaEngage(){try{localStorage.setItem(ARENA_ENGAGE_KEY,JSON.stringify(arenaEngageStored));}catch(_e){/* Private browsing may block storage. */}}
+        // One choice, two places: the test chat's checkbox and Settings always say the same.
+        function syncArenaBubbles(){
+            const box=document.getElementById('showSpeechBubbleToggle');if(box)box.checked=arenaEngage.bubbles;
+            if(!arenaEngage.bubbles)document.querySelectorAll('.fighter-speech-bubble').forEach(node=>node.remove());
+        }
         function setArenaEngageOption(key,value){
             if(!Object.hasOwn(ARENA_ENGAGE_DEFAULTS,key))return false;
             if(typeof ARENA_ENGAGE_DEFAULTS[key]==='boolean')arenaEngage[key]=!!value;
             else{const n=Math.round(Number(value));if(!Number.isFinite(n))return false;const [lo,hi]=ARENA_ENGAGE_LIMITS[key];arenaEngage[key]=Math.max(lo,Math.min(hi,n));}
             if(key==='ticker'&&!arenaEngage.ticker)clearArenaTicker();
+            if(key==='bubbles')syncArenaBubbles();
             if(key==='hypeGoal'){arenaHype.goal=arenaEngage.hypeGoal;arenaHype.value=Math.min(arenaHype.value,arenaHype.goal);}
             if(['hype','hypeGoal'].includes(key))renderArenaHypeBar();
             if(['vote','top','teams','season','seasonRounds','ranks'].includes(key))renderArenaLobbyExtras();
@@ -10444,12 +10466,12 @@
         // spectator mode. New viewers (welcomed by name) and the most active ones always go first; what is
         // left is read together or let go, so the voice never trails behind the fight.
         const ARENA_NARRATOR_KEY='arenaLiveNarratorV1',ARENA_NARRATOR_SECRET='arenaLiveNarratorKeyV1';
-        const ARENA_NARRATOR_DEFAULTS=Object.freeze({on:true,joins:true,kos:true,bots:true,show:true,volume:90,engine:'device',voice:'',model:'s3-pro-free'});
+        const ARENA_NARRATOR_DEFAULTS=Object.freeze({on:true,joins:true,kos:true,bots:true,show:true,host:true,chat:true,volume:90,engine:'device',voice:'',model:'s3-pro-free'});
         const ARENA_NARRATOR_CHOICES=Object.freeze({engine:['device','fish'],model:['s3-pro-free','s3-pro']});
         // Milliseconds an event stays worth saying, and how many names one line reads.
-        const ARENA_NARRATOR_LIFE=Object.freeze({fresh:45000,arrive:40000,join:25000,back:15000,ko:9000,bot:7000});
+        const ARENA_NARRATOR_LIFE=Object.freeze({fresh:45000,arrive:40000,join:25000,back:15000,ko:9000,chat:15000,bot:7000});
         const ARENA_NARRATOR_NAMES=3,ARENA_NARRATOR_QUEUE=60,ARENA_NARRATOR_BOT_GAP=4500;
-        const ARENA_NARRATOR_BASE=Object.freeze({fresh:100,arrive:70,join:60,back:45,ko:55});
+        const ARENA_NARRATOR_BASE=Object.freeze({fresh:100,arrive:70,join:60,back:45,ko:55,chat:50});
         // {n} names, {w} who did it, {k} rank. The s lines are for several people at once.
         const ARENA_NARRATOR_LINES=Object.freeze({
             es:{and:' y ',more:'{c} más',someone:'un nuevo luchador',fresh:['¡Bienvenido a la arena, {n}!','¡Sangre nueva en la arena! ¡Bienvenido, {n}!','¡Un aplauso para {n}, que pelea por primera vez!'],freshs:['¡Bienvenidos a la arena, {n}!','¡Un aplauso para los nuevos: {n}!'],arrive:['¡Hola, {n}! Dale tap tap y entra a pelear.','¡Llegó {n}! Bienvenido, toca la pantalla para pelear.'],arrives:['¡Bienvenidos, {n}! Toquen la pantalla para pelear.'],join:['¡{n} entra a la arena!','¡Atención, llega {n}!'],joins:['¡Entran a la arena {n}!'],rank:['¡Abran paso a {n}, rango {k}!','¡Regresa {n}, rango {k}!'],back:['¡{n} vuelve a la pelea!','¡{n} no se rinde y regresa!'],backs:['¡Vuelven a la pelea {n}!'],ko:['¡{w} derriba a {n}!','¡{n} cae ante {w}!','¡Fuera {n}! ¡Gran golpe de {w}!'],fall:['¡{n} queda fuera!','¡Cayó {n}!'],falls:['¡Quedan fuera {n}!','¡Cayeron {n}!']},
@@ -10462,14 +10484,14 @@
             it:{and:' e ',more:'altri {c}',someone:'un nuovo lottatore',fresh:["Benvenuto nell'arena, {n}!",'Sangue nuovo! Benvenuto, {n}!'],freshs:["Benvenuti nell'arena, {n}!"],arrive:['Ciao, {n}! Tocca lo schermo ed entra in battaglia.'],arrives:['Benvenuti, {n}! Toccate lo schermo per combattere.'],join:["{n} entra nell'arena!",'Ecco {n}!'],joins:["Entrano nell'arena {n}!"],rank:['Fate largo a {n}, grado {k}!'],back:['{n} torna in battaglia!'],backs:['Tornano in battaglia {n}!'],ko:['{w} abbatte {n}!','{n} cade contro {w}!'],fall:['{n} è fuori!','Cade {n}!'],falls:['Sono fuori {n}!']}
         });
         const ARENA_NARRATOR_COPY=Object.freeze({
-            es:{show:'Mostrar a Don Ulo en pantalla',title:'Narrador',on:'Leer en voz alta quién entra y quién cae',joins:'Entradas y bienvenidas',kos:'Caídas',bots:'También los bots, si no hay público esperando',volume:'Volumen del narrador',engine:'Voz',device:'La de este equipo (gratis)',fish:'Fish Audio',voice:'Enlace o código de la voz',key:'Tu clave de Fish Audio',model:'Modelo',free:'Gratis (de prueba)',pro:'De pago',test:'Probar voz',sample:'¡Bienvenidos a Arena Live! ¡Que empiece la pelea!',help:'Primero saluda a los nuevos y a los más activos.',privacy:'La clave se guarda solo en este navegador. Los nombres que se leen se envían a Fish Audio. Usa una voz tuya o con permiso de su dueño.',ok:'Funciona.',trying:'Probando…',missing:'Falta la voz o la clave: por ahora habla la voz de este equipo.',badKey:'Fish Audio no acepta esa clave.',noCredit:'Sin saldo en Fish Audio para ese modelo.',noVoice:'Fish Audio no encuentra esa voz.',busy:'Fish Audio pidió esperar un momento.',offline:'No se pudo conectar con Fish Audio.',silent:'Este equipo no tiene una voz disponible.'},
-            en:{show:'Show Don Ulo on screen',title:'Narrator',on:'Read aloud who joins and who falls',joins:'Joins and welcomes',kos:'Knockouts',bots:'Bots too, when no viewer is waiting',volume:'Narrator volume',engine:'Voice',device:'This device (free)',fish:'Fish Audio',voice:'Voice link or code',key:'Your Fish Audio key',model:'Model',free:'Free (trial)',pro:'Paid',test:'Test voice',sample:'Welcome to Arena Live! Let the fight begin!',help:'New and most active viewers go first.',privacy:'The key stays in this browser only. The names read aloud are sent to Fish Audio. Use your own voice or one you have permission for.',ok:'It works.',trying:'Testing…',missing:'Voice or key missing: this device speaks for now.',badKey:'Fish Audio does not accept that key.',noCredit:'No Fish Audio credit for that model.',noVoice:'Fish Audio cannot find that voice.',busy:'Fish Audio asked to wait a moment.',offline:'Could not reach Fish Audio.',silent:'This device has no voice available.'},
-            fr:{show:"Montrer Don Ulo à l'écran",title:'Narrateur',on:'Lire à voix haute qui entre et qui tombe',joins:'Entrées et accueils',kos:'K.-O.',bots:"Les bots aussi, si aucun spectateur n'attend",volume:'Volume du narrateur',engine:'Voix',device:'Cet appareil (gratuit)',fish:'Fish Audio',voice:'Lien ou code de la voix',key:'Ta clé Fish Audio',model:'Modèle',free:'Gratuit (essai)',pro:'Payant',test:'Tester la voix',sample:'Bienvenue dans Arena Live ! Que le combat commence !',help:'Les nouveaux et les plus actifs passent en premier.',privacy:"La clé reste dans ce navigateur. Les noms lus sont envoyés à Fish Audio. Utilise ta voix ou une voix autorisée.",ok:'Ça marche.',trying:'Test…',missing:"Voix ou clé manquante : l'appareil parle pour l'instant.",badKey:"Fish Audio refuse cette clé.",noCredit:'Pas de crédit Fish Audio pour ce modèle.',noVoice:'Fish Audio ne trouve pas cette voix.',busy:"Fish Audio demande d'attendre un moment.",offline:'Connexion à Fish Audio impossible.',silent:"Cet appareil n'a pas de voix disponible."},
-            de:{show:'Don Ulo im Bild zeigen',title:'Sprecher',on:'Vorlesen, wer beitritt und wer fällt',joins:'Beitritte und Begrüßungen',kos:'K.o.',bots:'Auch Bots, wenn kein Zuschauer wartet',volume:'Lautstärke des Sprechers',engine:'Stimme',device:'Dieses Gerät (gratis)',fish:'Fish Audio',voice:'Link oder Code der Stimme',key:'Dein Fish-Audio-Schlüssel',model:'Modell',free:'Gratis (Test)',pro:'Bezahlt',test:'Stimme testen',sample:'Willkommen bei Arena Live! Der Kampf beginnt!',help:'Neue und besonders aktive Zuschauer kommen zuerst.',privacy:'Der Schlüssel bleibt in diesem Browser. Vorgelesene Namen gehen an Fish Audio. Nutze deine eigene oder eine erlaubte Stimme.',ok:'Funktioniert.',trying:'Test läuft…',missing:'Stimme oder Schlüssel fehlt: vorerst spricht dieses Gerät.',badKey:'Fish Audio lehnt den Schlüssel ab.',noCredit:'Kein Fish-Audio-Guthaben für dieses Modell.',noVoice:'Fish Audio findet diese Stimme nicht.',busy:'Fish Audio bittet um einen Moment Geduld.',offline:'Fish Audio nicht erreichbar.',silent:'Dieses Gerät hat keine Stimme.'},
-            zh:{show:'在画面中显示 Don Ulo',title:'解说员',on:'朗读谁加入、谁倒下',joins:'加入与欢迎',kos:'击倒',bots:'没有观众等待时也读机器人',volume:'解说音量',engine:'声音',device:'本设备（免费）',fish:'Fish Audio',voice:'声音链接或代码',key:'你的 Fish Audio 密钥',model:'模型',free:'免费（试用）',pro:'付费',test:'试听',sample:'欢迎来到 Arena Live！战斗开始！',help:'优先欢迎新观众和最活跃的观众。',privacy:'密钥只保存在此浏览器。朗读的名字会发送给 Fish Audio。请使用自己的或已获授权的声音。',ok:'可以使用。',trying:'测试中…',missing:'缺少声音或密钥：暂用本设备的声音。',badKey:'Fish Audio 不接受该密钥。',noCredit:'该模型的 Fish Audio 余额不足。',noVoice:'Fish Audio 找不到该声音。',busy:'Fish Audio 要求稍等。',offline:'无法连接 Fish Audio。',silent:'本设备没有可用的声音。'},
-            ja:{show:'画面に Don Ulo を表示',title:'ナレーター',on:'参戦と脱落を読み上げる',joins:'参戦とあいさつ',kos:'K.O.',bots:'待っている視聴者がいなければボットも',volume:'ナレーターの音量',engine:'声',device:'この端末（無料）',fish:'Fish Audio',voice:'声のリンクかコード',key:'Fish Audio のキー',model:'モデル',free:'無料（お試し）',pro:'有料',test:'声を試す',sample:'Arena Live へようこそ！バトル開始！',help:'新しい人と活発な人を優先します。',privacy:'キーはこのブラウザだけに保存。読み上げる名前は Fish Audio に送られます。自分の声か許可のある声を使ってください。',ok:'使えます。',trying:'テスト中…',missing:'声かキーがありません。今はこの端末の声で話します。',badKey:'Fish Audio がキーを受け付けません。',noCredit:'このモデルの残高がありません。',noVoice:'Fish Audio に声が見つかりません。',busy:'Fish Audio が少し待つよう求めています。',offline:'Fish Audio に接続できません。',silent:'この端末には使える声がありません。'},
-            pt:{show:'Mostrar Don Ulo na tela',title:'Narrador',on:'Ler em voz alta quem entra e quem cai',joins:'Entradas e boas-vindas',kos:'Quedas',bots:'Os bots também, se não houver público esperando',volume:'Volume do narrador',engine:'Voz',device:'A deste aparelho (grátis)',fish:'Fish Audio',voice:'Link ou código da voz',key:'Sua chave da Fish Audio',model:'Modelo',free:'Grátis (teste)',pro:'Pago',test:'Testar voz',sample:'Boas-vindas ao Arena Live! Que comece a luta!',help:'Primeiro os novos e os mais ativos.',privacy:'A chave fica só neste navegador. Os nomes lidos são enviados à Fish Audio. Use uma voz sua ou com permissão do dono.',ok:'Funciona.',trying:'Testando…',missing:'Falta a voz ou a chave: por enquanto fala este aparelho.',badKey:'A Fish Audio não aceita essa chave.',noCredit:'Sem saldo na Fish Audio para esse modelo.',noVoice:'A Fish Audio não encontra essa voz.',busy:'A Fish Audio pediu para esperar um pouco.',offline:'Não foi possível conectar à Fish Audio.',silent:'Este aparelho não tem voz disponível.'},
-            it:{show:'Mostra Don Ulo sullo schermo',title:'Narratore',on:'Leggi ad alta voce chi entra e chi cade',joins:'Ingressi e benvenuti',kos:'K.O.',bots:'Anche i bot, se nessuno spettatore aspetta',volume:'Volume del narratore',engine:'Voce',device:'Questo dispositivo (gratis)',fish:'Fish Audio',voice:'Link o codice della voce',key:'La tua chiave Fish Audio',model:'Modello',free:'Gratis (prova)',pro:'A pagamento',test:'Prova voce',sample:'Benvenuti ad Arena Live! Che la battaglia abbia inizio!',help:'Prima i nuovi e i più attivi.',privacy:'La chiave resta in questo browser. I nomi letti vengono inviati a Fish Audio. Usa la tua voce o una con permesso.',ok:'Funziona.',trying:'Prova in corso…',missing:'Manca la voce o la chiave: per ora parla questo dispositivo.',badKey:'Fish Audio non accetta la chiave.',noCredit:'Credito Fish Audio esaurito per questo modello.',noVoice:'Fish Audio non trova questa voce.',busy:'Fish Audio chiede di attendere un momento.',offline:'Impossibile collegarsi a Fish Audio.',silent:'Questo dispositivo non ha una voce disponibile.'}
+            es:{host:'Presentar el show: cuenta regresiva, duelo, campeón y comentarios',chat:'Leer mensajes del chat entre peleas',show:'Mostrar a Don Ulo en pantalla',title:'Narrador',on:'Leer en voz alta quién entra y quién cae',joins:'Entradas y bienvenidas',kos:'Caídas',bots:'También los bots, si no hay público esperando',volume:'Volumen del narrador',engine:'Voz',device:'La de este equipo (gratis)',fish:'Fish Audio',voice:'Enlace o código de la voz',key:'Tu clave de Fish Audio',model:'Modelo',free:'Gratis (de prueba)',pro:'De pago',test:'Probar voz',sample:'¡Bienvenidos a Arena Live! ¡Que empiece la pelea!',help:'Primero saluda a los nuevos y a los más activos.',privacy:'La clave se guarda solo en este navegador. Los nombres que se leen se envían a Fish Audio. Usa una voz tuya o con permiso de su dueño.',ok:'Funciona.',trying:'Probando…',missing:'Falta la voz o la clave: por ahora habla la voz de este equipo.',badKey:'Fish Audio no acepta esa clave.',noCredit:'Sin saldo en Fish Audio para ese modelo.',noVoice:'Fish Audio no encuentra esa voz.',busy:'Fish Audio pidió esperar un momento.',offline:'No se pudo conectar con Fish Audio.',silent:'Este equipo no tiene una voz disponible.'},
+            en:{host:'Host the show: countdown, duel, champion and remarks',chat:'Read chat messages between fights',show:'Show Don Ulo on screen',title:'Narrator',on:'Read aloud who joins and who falls',joins:'Joins and welcomes',kos:'Knockouts',bots:'Bots too, when no viewer is waiting',volume:'Narrator volume',engine:'Voice',device:'This device (free)',fish:'Fish Audio',voice:'Voice link or code',key:'Your Fish Audio key',model:'Model',free:'Free (trial)',pro:'Paid',test:'Test voice',sample:'Welcome to Arena Live! Let the fight begin!',help:'New and most active viewers go first.',privacy:'The key stays in this browser only. The names read aloud are sent to Fish Audio. Use your own voice or one you have permission for.',ok:'It works.',trying:'Testing…',missing:'Voice or key missing: this device speaks for now.',badKey:'Fish Audio does not accept that key.',noCredit:'No Fish Audio credit for that model.',noVoice:'Fish Audio cannot find that voice.',busy:'Fish Audio asked to wait a moment.',offline:'Could not reach Fish Audio.',silent:'This device has no voice available.'},
+            fr:{host:'Animer le spectacle : compte à rebours, duel, champion et commentaires',chat:'Lire les messages du chat entre les combats',show:"Montrer Don Ulo à l'écran",title:'Narrateur',on:'Lire à voix haute qui entre et qui tombe',joins:'Entrées et accueils',kos:'K.-O.',bots:"Les bots aussi, si aucun spectateur n'attend",volume:'Volume du narrateur',engine:'Voix',device:'Cet appareil (gratuit)',fish:'Fish Audio',voice:'Lien ou code de la voix',key:'Ta clé Fish Audio',model:'Modèle',free:'Gratuit (essai)',pro:'Payant',test:'Tester la voix',sample:'Bienvenue dans Arena Live ! Que le combat commence !',help:'Les nouveaux et les plus actifs passent en premier.',privacy:"La clé reste dans ce navigateur. Les noms lus sont envoyés à Fish Audio. Utilise ta voix ou une voix autorisée.",ok:'Ça marche.',trying:'Test…',missing:"Voix ou clé manquante : l'appareil parle pour l'instant.",badKey:"Fish Audio refuse cette clé.",noCredit:'Pas de crédit Fish Audio pour ce modèle.',noVoice:'Fish Audio ne trouve pas cette voix.',busy:"Fish Audio demande d'attendre un moment.",offline:'Connexion à Fish Audio impossible.',silent:"Cet appareil n'a pas de voix disponible."},
+            de:{host:'Durch die Show führen: Countdown, Duell, Champion und Kommentare',chat:'Chatnachrichten zwischen den Kämpfen vorlesen',show:'Don Ulo im Bild zeigen',title:'Sprecher',on:'Vorlesen, wer beitritt und wer fällt',joins:'Beitritte und Begrüßungen',kos:'K.o.',bots:'Auch Bots, wenn kein Zuschauer wartet',volume:'Lautstärke des Sprechers',engine:'Stimme',device:'Dieses Gerät (gratis)',fish:'Fish Audio',voice:'Link oder Code der Stimme',key:'Dein Fish-Audio-Schlüssel',model:'Modell',free:'Gratis (Test)',pro:'Bezahlt',test:'Stimme testen',sample:'Willkommen bei Arena Live! Der Kampf beginnt!',help:'Neue und besonders aktive Zuschauer kommen zuerst.',privacy:'Der Schlüssel bleibt in diesem Browser. Vorgelesene Namen gehen an Fish Audio. Nutze deine eigene oder eine erlaubte Stimme.',ok:'Funktioniert.',trying:'Test läuft…',missing:'Stimme oder Schlüssel fehlt: vorerst spricht dieses Gerät.',badKey:'Fish Audio lehnt den Schlüssel ab.',noCredit:'Kein Fish-Audio-Guthaben für dieses Modell.',noVoice:'Fish Audio findet diese Stimme nicht.',busy:'Fish Audio bittet um einen Moment Geduld.',offline:'Fish Audio nicht erreichbar.',silent:'Dieses Gerät hat keine Stimme.'},
+            zh:{host:'主持表演：倒计时、决斗、冠军和点评',chat:'在两场战斗之间朗读聊天消息',show:'在画面中显示 Don Ulo',title:'解说员',on:'朗读谁加入、谁倒下',joins:'加入与欢迎',kos:'击倒',bots:'没有观众等待时也读机器人',volume:'解说音量',engine:'声音',device:'本设备（免费）',fish:'Fish Audio',voice:'声音链接或代码',key:'你的 Fish Audio 密钥',model:'模型',free:'免费（试用）',pro:'付费',test:'试听',sample:'欢迎来到 Arena Live！战斗开始！',help:'优先欢迎新观众和最活跃的观众。',privacy:'密钥只保存在此浏览器。朗读的名字会发送给 Fish Audio。请使用自己的或已获授权的声音。',ok:'可以使用。',trying:'测试中…',missing:'缺少声音或密钥：暂用本设备的声音。',badKey:'Fish Audio 不接受该密钥。',noCredit:'该模型的 Fish Audio 余额不足。',noVoice:'Fish Audio 找不到该声音。',busy:'Fish Audio 要求稍等。',offline:'无法连接 Fish Audio。',silent:'本设备没有可用的声音。'},
+            ja:{host:'司会：カウントダウン、決闘、優勝、コメント',chat:'試合の合間にチャットを読む',show:'画面に Don Ulo を表示',title:'ナレーター',on:'参戦と脱落を読み上げる',joins:'参戦とあいさつ',kos:'K.O.',bots:'待っている視聴者がいなければボットも',volume:'ナレーターの音量',engine:'声',device:'この端末（無料）',fish:'Fish Audio',voice:'声のリンクかコード',key:'Fish Audio のキー',model:'モデル',free:'無料（お試し）',pro:'有料',test:'声を試す',sample:'Arena Live へようこそ！バトル開始！',help:'新しい人と活発な人を優先します。',privacy:'キーはこのブラウザだけに保存。読み上げる名前は Fish Audio に送られます。自分の声か許可のある声を使ってください。',ok:'使えます。',trying:'テスト中…',missing:'声かキーがありません。今はこの端末の声で話します。',badKey:'Fish Audio がキーを受け付けません。',noCredit:'このモデルの残高がありません。',noVoice:'Fish Audio に声が見つかりません。',busy:'Fish Audio が少し待つよう求めています。',offline:'Fish Audio に接続できません。',silent:'この端末には使える声がありません。'},
+            pt:{host:'Apresentar o show: contagem, duelo, campeão e comentários',chat:'Ler mensagens do chat entre as lutas',show:'Mostrar Don Ulo na tela',title:'Narrador',on:'Ler em voz alta quem entra e quem cai',joins:'Entradas e boas-vindas',kos:'Quedas',bots:'Os bots também, se não houver público esperando',volume:'Volume do narrador',engine:'Voz',device:'A deste aparelho (grátis)',fish:'Fish Audio',voice:'Link ou código da voz',key:'Sua chave da Fish Audio',model:'Modelo',free:'Grátis (teste)',pro:'Pago',test:'Testar voz',sample:'Boas-vindas ao Arena Live! Que comece a luta!',help:'Primeiro os novos e os mais ativos.',privacy:'A chave fica só neste navegador. Os nomes lidos são enviados à Fish Audio. Use uma voz sua ou com permissão do dono.',ok:'Funciona.',trying:'Testando…',missing:'Falta a voz ou a chave: por enquanto fala este aparelho.',badKey:'A Fish Audio não aceita essa chave.',noCredit:'Sem saldo na Fish Audio para esse modelo.',noVoice:'A Fish Audio não encontra essa voz.',busy:'A Fish Audio pediu para esperar um pouco.',offline:'Não foi possível conectar à Fish Audio.',silent:'Este aparelho não tem voz disponível.'},
+            it:{host:'Condurre lo show: conto alla rovescia, duello, campione e commenti',chat:'Leggere i messaggi della chat tra le battaglie',show:'Mostra Don Ulo sullo schermo',title:'Narratore',on:'Leggi ad alta voce chi entra e chi cade',joins:'Ingressi e benvenuti',kos:'K.O.',bots:'Anche i bot, se nessuno spettatore aspetta',volume:'Volume del narratore',engine:'Voce',device:'Questo dispositivo (gratis)',fish:'Fish Audio',voice:'Link o codice della voce',key:'La tua chiave Fish Audio',model:'Modello',free:'Gratis (prova)',pro:'A pagamento',test:'Prova voce',sample:'Benvenuti ad Arena Live! Che la battaglia abbia inizio!',help:'Prima i nuovi e i più attivi.',privacy:'La chiave resta in questo browser. I nomi letti vengono inviati a Fish Audio. Usa la tua voce o una con permesso.',ok:'Funziona.',trying:'Prova in corso…',missing:'Manca la voce o la chiave: per ora parla questo dispositivo.',badKey:'Fish Audio non accetta la chiave.',noCredit:'Credito Fish Audio esaurito per questo modello.',noVoice:'Fish Audio non trova questa voce.',busy:'Fish Audio chiede di attendere un momento.',offline:'Impossibile collegarsi a Fish Audio.',silent:'Questo dispositivo non ha una voce disponibile.'}
         });
         const arenaNarratorSettings={...ARENA_NARRATOR_DEFAULTS};
         let arenaNarratorSecret='';
@@ -10477,7 +10499,7 @@
         function arenaNarratorVoiceId(value){return String(value||'').match(/(?:^|[^0-9a-f])([0-9a-f]{32})(?![0-9a-f])/i)?.[1]?.toLowerCase()||'';}
         function normalizeArenaNarrator(value){
             const out={...ARENA_NARRATOR_DEFAULTS},v=value&&typeof value==='object'?value:{};
-            for(const key of ['on','joins','kos','bots','show'])if(typeof v[key]==='boolean')out[key]=v[key];
+            for(const key of ['on','joins','kos','bots','show','host','chat'])if(typeof v[key]==='boolean')out[key]=v[key];
             for(const [key,list] of Object.entries(ARENA_NARRATOR_CHOICES))if(list.includes(v[key]))out[key]=v[key];
             if(v.volume!=null&&Number.isFinite(Number(v.volume)))out.volume=Math.max(0,Math.min(100,Math.round(Number(v.volume))));
             out.voice=arenaNarratorVoiceId(v.voice);return out;
@@ -10500,7 +10522,7 @@
             refreshArenaNarratorSettings();
         }
         function resetArenaNarratorVoice(){arenaNarrator.fishOff=false;arenaNarrator.fishWait=0;arenaNarrator.cache.clear();arenaNarrator.status='';}
-        function clearArenaNarrator(){arenaNarrator.queue.length=0;clearTimeout(arenaNarrator.timer);arenaNarrator.timer=0;arenaSpeechStop?.();hideArenaNarratorFace();}
+        function clearArenaNarrator(){arenaNarrator.queue.length=0;clearTimeout(arenaNarrator.timer);arenaNarrator.timer=0;arenaNarrator.turn=(arenaNarrator.turn||0)+1;arenaNarrator.speaking=false;arenaSpeechStop?.();hideArenaNarratorFace();}
         // The LIVE cabin and the phone's spectator mode; never the phone game you play yourself.
         function arenaNarratorActive(){const mode=document.documentElement.dataset.mobileMode;return arenaNarratorSettings.on&&soundEnabled&&arenaRuntime.masterVolume>0&&!arenaPlayGameActive()&&(!mode||mode==='director');}
         // Handles read like names: @Juan_Perez99 is "Juan Perez". Insults are never said on stream.
@@ -10564,18 +10586,19 @@
             arenaNarrator.opening=true;try{for(const f of fighters)arenaNarrateJoin(f);}finally{arenaNarrator.opening=false;}
         }
         function arenaNarratorPick(now=Date.now()){
-            const queue=arenaNarrator.queue=arenaNarrator.queue.filter(e=>now<e.until&&(e.kind!=='ko'||gameState==='COMBAT'||!e.bot));
+            const queue=arenaNarrator.queue=arenaNarrator.queue.filter(e=>now<e.until&&(e.kind!=='ko'||gameState==='COMBAT'||!e.bot)&&(e.kind!=='chat'||gameState!=='COMBAT'));
             const open=now-arenaNarrator.lastBotAt>=ARENA_NARRATOR_BOT_GAP?queue:queue.filter(e=>!e.bot);
             if(!open.length)return null;
             const best=[...open].sort((a,b)=>b.score-a.score||a.serial-b.serial)[0];
             // Someone with a rank gets a line of their own; the rest of the same news shares one.
-            const same=best.rank?[best]:open.filter(e=>e.kind===best.kind&&e.bot===best.bot&&!e.rank).sort((a,b)=>b.score-a.score||a.serial-b.serial);
+            const same=best.rank||best.kind==='chat'?[best]:open.filter(e=>e.kind===best.kind&&e.bot===best.bot&&!e.rank).sort((a,b)=>b.score-a.score||a.serial-b.serial);
             // New viewers are always named, so only the ones read now leave the queue.
             const read=same.slice(0,ARENA_NARRATOR_NAMES),gone=best.kind==='fresh'?read:same;
             arenaNarrator.queue=queue.filter(e=>!gone.includes(e));if(best.bot){arenaNarrator.lastBotAt=now;if(best.kind==='join'&&gameState==='LOBBY')arenaNarrator.introduced=true;}
-            return {kind:best.kind,bot:best.bot,rank:best.rank,by:best.by,names:read.map(e=>e.name),more:gone.length-read.length};
+            return {kind:best.kind,bot:best.bot,rank:best.rank,by:best.by,id:best.id,message:best.message,names:read.map(e=>e.name),more:gone.length-read.length};
         }
         function arenaNarratorLine(group){
+            if(group.kind==='chat')return arenaHostChatLine(group);
             const copy=ARENA_NARRATOR_LINES[currentLanguage]||ARENA_NARRATOR_LINES.es;
             const said=[...new Set(group.names.filter(Boolean))],list=said.length?said:[copy.someone];if(group.more>0)list.push(copy.more.replace('{c}',String(group.more)));
             const names=list.length>1?list.slice(0,-1).join(', ')+copy.and+list[list.length-1]:list[0],many=list.length>1;
@@ -10587,7 +10610,7 @@
         }
         function arenaNarratorFishReady(){return arenaNarratorSettings.engine==='fish'&&!!arenaNarratorSettings.voice&&!!arenaNarratorSecret&&!arenaNarrator.fishOff&&Date.now()>=arenaNarrator.fishWait;}
         async function arenaNarratorFetch(text){
-            const cached=arenaNarrator.cache.get(text);if(cached)return cached;
+            const cached=arenaNarrator.cache.get(text);if(cached){arenaNarrator.cache.delete(text);arenaNarrator.cache.set(text,cached);return cached;}
             const control=new AbortController(),timer=setTimeout(()=>control.abort(),9000);
             const fail=(status,off=false)=>{arenaNarrator.status=status;if(off)arenaNarrator.fishOff=true;return null;};
             try{
@@ -10602,7 +10625,7 @@
                 }
                 initAudio();if(!audioCtx)return null;
                 const buffer=await audioCtx.decodeAudioData(await answer.arrayBuffer());
-                arenaNarrator.cache.set(text,buffer);while(arenaNarrator.cache.size>30)arenaNarrator.cache.delete(arenaNarrator.cache.keys().next().value);
+                arenaNarrator.cache.set(text,buffer);while(arenaNarrator.cache.size>50)arenaNarrator.cache.delete(arenaNarrator.cache.keys().next().value);
                 arenaNarrator.status='ok';return buffer;
             }catch(_e){arenaNarrator.fishWait=Date.now()+20000;return fail('offline');}
             finally{clearTimeout(timer);}
@@ -10632,8 +10655,8 @@
         function showArenaNarratorFace(text,mood='calm'){
             if(!arenaNarratorSettings.show)return;
             installArenaNarratorFace();clearInterval(arenaNarratorFace.timer);clearTimeout(arenaNarratorFace.hide);
-            arenaNarratorFace.mood=mood;arenaNarratorFace.step=0;drawArenaNarratorFace(1);
-            for(const sfx of ['16','9']){const box=document.getElementById('arenaNarrator'+sfx);if(!box)continue;box.firstChild.textContent=text;box.dataset.phase=gameState;box.hidden=false;liftArenaNarratorFace(box);box.parentElement.classList.add('arena-narrating');}
+            arenaNarratorFace.mood=ARENA_NARRATOR_FACES[mood]||mood;arenaNarratorFace.step=0;drawArenaNarratorFace(1);
+            for(const sfx of ['16','9']){const box=document.getElementById('arenaNarrator'+sfx);if(!box)continue;box.firstChild.textContent=text;box.dataset.phase=gameState;box.classList.toggle('is-hype',['hype','three','two','one','go','win'].includes(mood));box.classList.toggle('is-count',['three','two','one','go'].includes(mood));box.hidden=false;liftArenaNarratorFace(box);box.parentElement.classList.add('arena-narrating');}
             arenaNarratorFace.timer=setInterval(()=>{if(!arenaNarrator.testing&&!arenaNarratorActive()){clearArenaNarrator();return;}const i=++arenaNarratorFace.step;drawArenaNarratorFace(ARENA_NARRATOR_MOUTHS[i%ARENA_NARRATOR_MOUTHS.length],i%23===0);},95);
         }
         function hideArenaNarratorFace(){
@@ -10642,42 +10665,125 @@
         }
         // The line is over: the beak closes and the owl waits a moment in case there is more to say.
         function restArenaNarratorFace(){clearInterval(arenaNarratorFace.timer);clearTimeout(arenaNarratorFace.hide);const box=document.getElementById('arenaNarrator16');if(!box||box.hidden)return;drawArenaNarratorFace(0);arenaNarratorFace.hide=setTimeout(hideArenaNarratorFace,1100);}
+        // How each moment sounds: a cue for Fish Audio, and the face that goes with it.
+        const ARENA_NARRATOR_CUES=Object.freeze({calm:'',joy:'[excited] ',shock:'[surprised] ',hype:'[excited] [shouting] ',three:'[excited] ',two:'[excited] ',one:'[excited] [shouting] ',go:'[excited] [shouting] ',win:'[ecstatic] [shouting] '});
+        const ARENA_NARRATOR_FACES=Object.freeze({hype:'shock',three:'shock',two:'shock',one:'shock',go:'joy',win:'joy'});
         // Says one line: the chosen Fish Audio voice, or this device's when that one cannot answer.
-        async function arenaNarratorSay(text,mood='calm'){
-            const volume=arenaNarratorSettings.volume/100;
+        async function arenaNarratorSay(text,mood='calm',cached=false){
+            const volume=arenaNarratorSettings.volume/100,turn=arenaNarrator.turn;
             const speak=async voice=>{
                 const from=Date.now(),serial=arenaNarrator.spoken=(arenaNarrator.spoken||0)+1;showArenaNarratorFace(text,mood);const ok=volume?await voice():false;
                 // Without a voice on this device the line can still be read on screen.
-                if(!ok&&arenaNarratorActive()&&arenaNarratorSettings.show&&Date.now()-from<1800)await new Promise(resolve=>setTimeout(resolve,1800));
+                if(!ok&&turn===arenaNarrator.turn&&arenaNarratorActive()&&arenaNarratorSettings.show&&Date.now()-from<1800)await new Promise(resolve=>setTimeout(resolve,1800-(Date.now()-from)));
                 if(serial===arenaNarrator.spoken)restArenaNarratorFace();return ok;
             };
             if(arenaNarratorFishReady()){
-                const buffer=await arenaNarratorFetch(text);refreshArenaNarratorSettings();
-                if(!soundEnabled||arenaRuntime.masterVolume===0)return false;
+                const line=(ARENA_NARRATOR_CUES[mood]||'')+text,ready=arenaNarrator.cache.get(line);
+                const buffer=ready||(cached?null:await arenaNarratorFetch(line));if(!cached)refreshArenaNarratorSettings();
+                if(!soundEnabled||arenaRuntime.masterVolume===0||turn!==arenaNarrator.turn)return false;
                 if(buffer)return speak(()=>arenaPlaySpeech(buffer,volume));
+                if(cached)return speak(()=>new Promise(resolve=>setTimeout(()=>resolve(true),800)));
             }
-            return speak(()=>arenaSpeakDevice(text,currentLanguage,volume));
+            return speak(()=>arenaSpeakDevice(text,currentLanguage,volume,mood));
         }
+        // One voice, one turn: a big moment takes the turn from whatever was being said.
+        async function arenaNarratorTurn(text,mood,cached=false){
+            const turn=arenaNarrator.turn=(arenaNarrator.turn||0)+1;arenaNarrator.speaking=true;arenaSpeechStop?.();
+            try{await arenaNarratorSay(text,mood,cached);}catch(_e){/* A voice that fails never stops the match. */}
+            finally{if(turn===arenaNarrator.turn){arenaNarrator.speaking=false;if(arenaNarrator.queue.length&&!arenaNarrator.timer)arenaNarrator.timer=setTimeout(pumpArenaNarrator,300);}}
+        }
+        async function prefetchArenaNarrator(lines){if(!arenaNarratorFishReady())return;for(const [text,mood] of lines){if(!arenaNarratorFishReady())return;await arenaNarratorFetch((ARENA_NARRATOR_CUES[mood]||'')+text);}}
         async function pumpArenaNarrator(){
             clearTimeout(arenaNarrator.timer);arenaNarrator.timer=0;
             if(arenaNarrator.speaking)return;
             if(!arenaNarratorActive()){arenaNarrator.queue.length=0;return;}
             // Browsers only allow sound after the first tap or click on the page.
-            const ready=!isGamePaused&&!document.hidden&&navigator.userActivation?.hasBeenActive!==false,group=ready?arenaNarratorPick():null;
-            if(group){
-                arenaNarrator.speaking=true;
-                try{await arenaNarratorSay(arenaNarratorLine(group),group.kind==='ko'?'shock':group.kind==='fresh'||group.kind==='arrive'||group.rank?'joy':'calm');}catch(_e){/* A voice that fails never stops the match. */}
-                finally{arenaNarrator.speaking=false;}
-            }
-            if(arenaNarrator.queue.length&&!arenaNarrator.timer)arenaNarrator.timer=setTimeout(pumpArenaNarrator,group?300:700);
+            // The last seconds of the lobby belong to the countdown.
+            const counting=gameState==='LOBBY'&&countdownsEnabled&&arenaNarratorSettings.host&&lobbyCountdown<=ARENA_HOST.quiet;
+            const ready=!counting&&!isGamePaused&&!document.hidden&&navigator.userActivation?.hasBeenActive!==false,group=ready?arenaNarratorPick():null;
+            if(group){await arenaNarratorTurn(arenaNarratorLine(group),group.kind==='ko'?'shock':['fresh','arrive','chat'].includes(group.kind)||group.rank?'joy':'calm');return;}
+            if(arenaNarrator.queue.length&&!arenaNarrator.timer)arenaNarrator.timer=setTimeout(pumpArenaNarrator,700);
         }
         async function testArenaNarrator(){
             const status=key=>{arenaNarrator.status=key;refreshArenaNarratorSettings();};
-            initAudio();resetArenaNarratorVoice();arenaSpeechStop?.();status('trying');
+            initAudio();resetArenaNarratorVoice();arenaNarrator.turn=(arenaNarrator.turn||0)+1;arenaSpeechStop?.();status('trying');
             const fish=arenaNarratorSettings.engine==='fish',ready=arenaNarratorFishReady();arenaNarrator.testing=true;let spoke=false;
-            try{spoke=await arenaNarratorSay(arenaNarratorText('sample'),'joy');}finally{arenaNarrator.testing=false;}
+            try{spoke=await arenaNarratorSay(arenaNarratorText('sample'),'hype');}finally{arenaNarrator.testing=false;}
             const result=fish&&!ready?'missing':fish?arenaNarrator.status:spoke?'ok':'silent';status(result);return result;
         }
+        // ==================== DON ULO HOSTS THE SHOW (v1.15) ====================
+        // Pablo: more thrill when the fight is about to start (with a countdown) and when somebody wins, and some
+        // life in the lobby: remarks, the vote, the champion, and messages read from the chat.
+        // {n} name, {m} message, {a} {b} rivals or vote options, {k} knockouts.
+        const ARENA_HOST_LINES=Object.freeze({
+            es:{soon:['¡Prepárense, luchadores! ¡Esto está por empezar!','¡Silencio en la arena! ¡Ya viene la pelea!','¡Todos a sus puestos! ¡Se acerca el combate!'],count:['¡Uno!','¡Dos!','¡Tres!'],go:['¡A PELEAR!','¡QUE EMPIECE LA PELEA!','¡AHORA SÍ, A LUCHAR!'],duel:['¡Duelo final! ¡{a} contra {b}!','¡Solo quedan dos! ¡{a} y {b}, frente a frente!'],win:['¡TENEMOS CAMPEÓN! ¡{n} es el rey de la arena!','¡VICTORIA PARA {n}! ¡Qué final, señoras y señores!','¡INCREÍBLE! ¡{n} se lleva la gloria!'],winK:['¡TENEMOS CAMPEÓN! ¡{n}, con {k} rivales derribados!'],draw:['¡Increíble! ¡Nadie quedó en pie! ¡Es un empate!'],talk:['¿Quién se llevará esta ronda? ¡Escriban su favorito en el chat!','¡Huele a pelea grande esta noche!','¿Se animan? Una letra en el chat y tienen su propio luchador.','¡Den tap tap y entren a la arena, que hay lugar!'],champ:['¡{n} defiende su corona! ¿Quién se atreve a quitársela?','¡Todos contra {n}, el campeón!'],vote:['¡Ustedes deciden la ronda! Escriban uno para {a}, o dos para {b}.'],chat:['{n} dice: {m}','Desde el chat, {n}: {m}','Atención a {n}: {m}'],ask:['{n} pregunta: {m}']},
+            en:{soon:['Get ready, fighters! It is about to begin!','Silence in the arena! Here comes the fight!'],count:['One!','Two!','Three!'],go:['FIGHT!','LET THE FIGHT BEGIN!'],duel:['Final duel! {a} against {b}!','Only two remain! {a} and {b}, face to face!'],win:['WE HAVE A CHAMPION! {n} rules the arena!','VICTORY FOR {n}! What an ending!'],winK:['WE HAVE A CHAMPION! {n}, with {k} rivals down!'],draw:['Unbelievable! Nobody is left standing! It is a draw!'],talk:['Who takes this round? Type your favourite in the chat!','I smell a big fight tonight!','One letter in the chat and you get your own fighter.'],champ:['{n} defends the crown! Who dares to take it?'],vote:['You choose the round! Type one for {a}, or two for {b}.'],chat:['{n} says: {m}','From the chat, {n}: {m}'],ask:['{n} asks: {m}']},
+            fr:{soon:['Préparez-vous, combattants ! Ça va commencer !',"Silence dans l'arène ! Le combat arrive !"],count:['Un !','Deux !','Trois !'],go:['COMBATTEZ !','QUE LE COMBAT COMMENCE !'],duel:['Duel final ! {a} contre {b} !'],win:["NOUS AVONS UN CHAMPION ! {n} règne sur l'arène !",'VICTOIRE POUR {n} ! Quel final !'],winK:['NOUS AVONS UN CHAMPION ! {n}, avec {k} rivaux à terre !'],draw:['Incroyable ! Plus personne debout ! Égalité !'],talk:['Qui gagnera cette manche ? Écrivez votre favori dans le chat !','Une lettre dans le chat et vous avez votre combattant.'],champ:['{n} défend sa couronne ! Qui ose la prendre ?'],vote:['À vous de choisir ! Écrivez un pour {a}, ou deux pour {b}.'],chat:['{n} dit : {m}','Dans le chat, {n} : {m}'],ask:['{n} demande : {m}']},
+            de:{soon:['Macht euch bereit, Kämpfer! Gleich geht es los!','Ruhe in der Arena! Der Kampf kommt!'],count:['Eins!','Zwei!','Drei!'],go:['KÄMPFT!','DER KAMPF BEGINNT!'],duel:['Finales Duell! {a} gegen {b}!'],win:['WIR HABEN EINEN CHAMPION! {n} beherrscht die Arena!','SIEG FÜR {n}! Was für ein Finale!'],winK:['WIR HABEN EINEN CHAMPION! {n}, mit {k} besiegten Gegnern!'],draw:['Unglaublich! Niemand steht mehr! Unentschieden!'],talk:['Wer holt diese Runde? Schreibt euren Favoriten in den Chat!','Ein Buchstabe im Chat und ihr habt euren eigenen Kämpfer.'],champ:['{n} verteidigt die Krone! Wer traut sich?'],vote:['Ihr entscheidet! Schreibt eins für {a}, oder zwei für {b}.'],chat:['{n} sagt: {m}','Aus dem Chat, {n}: {m}'],ask:['{n} fragt: {m}']},
+            zh:{soon:['战士们，准备好！马上开始！','安静！战斗要来了！'],count:['一！','二！','三！'],go:['开战！','战斗开始！'],duel:['最终决斗！{a}对{b}！'],win:['冠军诞生！{n}称霸竞技场！','{n}获胜！太精彩了！'],winK:['冠军诞生！{n}，击倒{k}名对手！'],draw:['不可思议！无人站立！平局！'],talk:['这一轮谁会赢？在聊天里写下你的支持！','在聊天里发一个字母，就有自己的战士。'],champ:['{n}要卫冕！谁敢挑战？'],vote:['由你们决定！输入一选{a}，输入二选{b}。'],chat:['{n}说：{m}','聊天里的{n}：{m}'],ask:['{n}问：{m}']},
+            ja:{soon:['ファイター、準備はいいか！まもなく開始だ！','静まれ！戦いが来るぞ！'],count:['いち！','に！','さん！'],go:['ファイト！','バトル開始！'],duel:['最終決闘！{a}対{b}！'],win:['チャンピオン誕生！アリーナの王者は{n}！','{n}の勝利！なんという結末だ！'],winK:['チャンピオン誕生！{k}人を倒した{n}！'],draw:['なんと！誰も立っていない！引き分けだ！'],talk:['このラウンドは誰が勝つ？チャットで応援しよう！','チャットに一文字で、自分のファイターが登場！'],champ:['{n}が王座を守る！挑むのは誰だ？'],vote:['決めるのは君たち！{a}なら一、{b}なら二と書いて。'],chat:['{n}さん「{m}」','チャットから、{n}：{m}'],ask:['{n}さんの質問：{m}']},
+            pt:{soon:['Preparem-se, lutadores! Vai começar!','Silêncio na arena! A luta vem aí!'],count:['Um!','Dois!','Três!'],go:['LUTEM!','QUE COMECE A LUTA!'],duel:['Duelo final! {a} contra {b}!'],win:['TEMOS CAMPEÃO! {n} manda na arena!','VITÓRIA DE {n}! Que final!'],winK:['TEMOS CAMPEÃO! {n}, com {k} rivais derrubados!'],draw:['Inacreditável! Ninguém ficou de pé! É empate!'],talk:['Quem leva esta rodada? Escrevam o favorito no chat!','Uma letra no chat e você tem seu próprio lutador.'],champ:['{n} defende a coroa! Quem se atreve?'],vote:['Vocês decidem! Escrevam um para {a}, ou dois para {b}.'],chat:['{n} diz: {m}','Do chat, {n}: {m}'],ask:['{n} pergunta: {m}']},
+            it:{soon:['Preparatevi, lottatori! Sta per cominciare!',"Silenzio nell'arena! Arriva la battaglia!"],count:['Uno!','Due!','Tre!'],go:['COMBATTETE!','CHE LA BATTAGLIA ABBIA INIZIO!'],duel:['Duello finale! {a} contro {b}!'],win:["ABBIAMO UN CAMPIONE! {n} domina l'arena!",'VITTORIA PER {n}! Che finale!'],winK:['ABBIAMO UN CAMPIONE! {n}, con {k} rivali abbattuti!'],draw:['Incredibile! Nessuno è rimasto in piedi! È un pareggio!'],talk:['Chi vince questo round? Scrivete il vostro favorito in chat!','Una lettera in chat e avrai il tuo lottatore.'],champ:['{n} difende la corona! Chi osa prenderla?'],vote:['Decidete voi! Scrivete uno per {a}, o due per {b}.'],chat:['{n} dice: {m}','Dalla chat, {n}: {m}'],ask:['{n} chiede: {m}']}
+        });
+        const ARENA_HOST=Object.freeze({soon:6,quiet:8,chatEvery:30000,chatMax:90});
+        const arenaHost={last:{},go:'',readAt:new Map(),talkAt:0};
+        function arenaHostActive(){return arenaNarratorActive()&&arenaNarratorSettings.host;}
+        function arenaHostLine(kind,vars={}){
+            const pool=(ARENA_HOST_LINES[currentLanguage]||ARENA_HOST_LINES.es)[kind],fresh=pool.filter(line=>line!==arenaHost.last[kind]),from=fresh.length?fresh:pool,line=from[Math.floor(arenaVisualRandom()*from.length)%from.length];
+            arenaHost.last[kind]=line;return line.replace(/\{([nmabk])\}/g,(_,key)=>vars[key]??'');
+        }
+        // The big moments cut whatever was being said. cached: only if the voice is ready, because a late countdown is no countdown.
+        function arenaHostNow(text,mood='hype',cached=false){
+            if(!arenaHostActive()||isGamePaused||document.hidden||navigator.userActivation?.hasBeenActive===false)return false;
+            clearTimeout(arenaNarrator.timer);arenaNarrator.timer=0;void arenaNarratorTurn(text,mood,cached);return true;
+        }
+        // Once per second of the lobby, with the seconds left.
+        function arenaHostLobbySecond(left){
+            if(!arenaHostActive()||!countdownsEnabled)return;
+            const copy=ARENA_HOST_LINES[currentLanguage]||ARENA_HOST_LINES.es;
+            if(left===Math.min(10,arenaEngage.lobbySeconds-1)){arenaHost.go=arenaHostLine('go');void prefetchArenaNarrator([[copy.count[2],'three'],[copy.count[1],'two'],[copy.count[0],'one'],[arenaHost.go,'go']]);}
+            if(left===ARENA_HOST.soon){arenaHostNow(arenaHostLine('soon'),'hype');return;}
+            if(left<=3&&left>=1){playSound('count',{n:left});arenaHostNow(copy.count[left-1],['one','two','three'][left-1],true);return;}
+            if(left<=ARENA_HOST.quiet||arenaNarrator.speaking||arenaNarrator.queue.length||Date.now()-arenaHost.talkAt<5000)return;
+            // Nothing to announce: a remark of his own.
+            const options=['talk'],champion=arenaLobbyChampion&&!arenaLobbyChampion.isStreamer?arenaNarratorName(arenaLobbyChampion.name):arenaLobbyChampion?protagonistShortLabel():'';
+            if(champion)options.push('champ');if(arenaEngage.vote)options.push('vote');
+            const kind=options[Math.floor(arenaVisualRandom()*options.length)%options.length],mods=arenaStayText('mods');
+            arenaHost.talkAt=Date.now();arenaHostNow(arenaHostLine(kind,{n:champion,a:mods[arenaVote.options[0]],b:mods[arenaVote.options[1]]}),'joy');
+        }
+        function arenaHostGo(){const line=arenaHost.go||arenaHostLine('go');arenaHost.go='';arenaHostNow(line,'go',true);}
+        function arenaHostDuel(pair){
+            if(!arenaHostActive()||pair.length!==2)return;const [a,b]=pair.map(f=>arenaNarratorNameOf(f)||(ARENA_NARRATOR_LINES[currentLanguage]||ARENA_NARRATOR_LINES.es).someone);
+            arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind!=='ko');arenaHostNow(arenaHostLine('duel',{a,b}),'hype');
+        }
+        function arenaHostWinner(winner){
+            arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind==='fresh'||e.kind==='arrive');if(!arenaHostActive())return;
+            const name=winner?arenaNarratorNameOf(winner)||(ARENA_NARRATOR_LINES[currentLanguage]||ARENA_NARRATOR_LINES.es).someone:'';
+            arenaHostNow(winner?arenaHostLine(winner.kills>=3&&arenaVisualRandom()<.5?'winK':'win',{n:name,k:winner.kills}):arenaHostLine('draw'),winner?'win':'shock');
+        }
+        // What may be read aloud from the chat: a real sentence, clean, with no links, numbers of phones or commands.
+        const ARENA_HOST_RUDE=/\b(culos?|tetas?|hdp|ctm|joder|cono|hijue\w*|malparid\w*|gonorrea|conchetu\w*|mamahuev\w*|mamaguev\w*|follar|violar\w*|viola[dt]\w*|suicid\w*|matate|terroris\w*|pedofil\w*|nudes?|onlyfans|rape\w*|kill yourself|kys|porn\w*)\b/i;
+        function arenaHostReadable(raw){
+            let text=String(raw||'').normalize('NFKC').replace(/[\[\](){}<>*_~^|\\`]/g,' ').replace(/[\p{Extended_Pictographic}\u200d\ufe0f\u{1f1e6}-\u{1f1ff}]/gu,' ').replace(/(.)\1{3,}/gu,'$1$1$1').replace(/\s+/g,' ').trim();
+            if((text.match(/\p{L}/gu)||[]).length<3||/^!|https?:|www\.|\.(com|net|org|me|gg|tv|ly)\b|@|\d[\d\s.-]{5,}\d/i.test(text))return '';
+            const plain=text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase(),joined=plain.replace(/\b(\p{L})[\s.\-]+(?=\p{L}\b)/gu,'$1'),loose=joined.replace(/[@4]/g,'a').replace(/0/g,'o').replace(/[1!]/g,'i').replace(/3/g,'e').replace(/[5$]/g,'s').replace(/computa|disputa|reputa|imputa|diputa/g,'');
+            if([plain,joined,loose].some(t=>ARENA_HOST_RUDE.test(t)||ARENA_NARRATOR_RUDE.test(t.replace(/computa|disputa|reputa|imputa|diputa/g,''))))return '';
+            if(text.length>ARENA_HOST.chatMax){const cut=text.slice(0,ARENA_HOST.chatMax);text=cut.slice(0,Math.max(40,cut.lastIndexOf(' ')));}
+            return text;
+        }
+        // Between fights he reads the chat: new and active viewers first; bots only when nobody real is around.
+        function arenaHostChat(username,platformKey,message,bot=false){
+            if(!arenaHostActive()||!arenaNarratorSettings.chat||!['LOBBY','VICTORY'].includes(gameState)||(bot&&(!arenaNarratorSettings.bots||arenaHasAudience())))return false;
+            const lower=canonicalizeChatCommandText(message);if(lower.startsWith('!')||CLASS_SELECTION_COMMANDS[lower]||isArenaPowerRequest(lower))return false;
+            const text=arenaHostReadable(message),name=arenaNarratorName(username),id=viewerIdentityKey(username,platformKey),now=Date.now();
+            if(!text||!name||now-(arenaHost.readAt.get(id)||0)<ARENA_HOST.chatEvery)return false;
+            return arenaNarratorAdd({kind:'chat',id,bot,name,message:text,boost:arenaNarratorActivity({name:username,platformKey})});
+        }
+        function arenaHostChatLine(group){
+            const now=Date.now();arenaHost.readAt.set(group.id,now);while(arenaHost.readAt.size>500)arenaHost.readAt.delete(arenaHost.readAt.keys().next().value);
+            return arenaHostLine(/[?？¿]/.test(group.message)?'ask':'chat',{n:group.names[0],m:group.message});
+        }
+
         function refreshArenaNarratorSettings(){
             const host=document.getElementById('arenaNarratorSettings');if(!host)return;
             host.querySelectorAll('[data-narrator-text]').forEach(node=>{const text=arenaNarratorText(node.dataset.narratorText);if(node.textContent!==text)node.textContent=text;});
@@ -10703,7 +10809,7 @@
             };
             const input=(type,extra={})=>Object.assign(document.createElement('input'),{type,...extra});
             const select=(...rows)=>{const node=document.createElement('select');for(const [value,key] of rows){const option=text('option',key);option.value=value;node.appendChild(option);}return node;};
-            for(const key of ['on','show','joins','kos','bots'])row(key,input('checkbox'));
+            for(const key of ['on','show','host','chat','joins','kos','bots'])row(key,input('checkbox'));
             row('volume',input('range',{min:'0',max:'100',step:'5'}));
             row('engine',select(['device','device'],['fish','fish']));
             row('voice',input('text',{autocomplete:'off',spellcheck:false,placeholder:'fish.audio/m/…'}),true);
@@ -10763,7 +10869,7 @@
             if(!body)return;
             const box=document.createElement('div');box.id='arenaEngageSettings';box.className='arena-engage-settings';
             const title=document.createElement('h4');title.dataset.engageTitle='';box.appendChild(title);
-            for(const key of ['ticker','spotlight','camera','welcome','botShow']){
+            for(const key of ['ticker','spotlight','camera','welcome','bubbles','botShow']){
                 const label=document.createElement('label');label.className='arena-engage-option';
                 const input=document.createElement('input');input.type='checkbox';input.dataset.engageOption=key;input.id='arenaEngage_'+key;
                 input.addEventListener('change',()=>setArenaEngageOption(key,input.checked));
@@ -10778,6 +10884,7 @@
             }
             const help=document.createElement('p');help.dataset.engageHelp='';help.className='arena-engage-help';box.appendChild(help);
             body.prepend(box);refreshArenaEngageSettings();
+            syncArenaBubbles();document.getElementById('showSpeechBubbleToggle')?.addEventListener('change',event=>setArenaEngageOption('bubbles',event.target.checked));
         }
         // v1.09.2: a lobby or result card taller than its slot (small previews, long languages) shrinks to fit,
         // so it never covers the guide above or the alert row below. Transforms do not re-trigger the observer.
@@ -11650,7 +11757,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.14.0',
+            version: '1.15.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

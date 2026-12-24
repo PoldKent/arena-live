@@ -1122,7 +1122,7 @@ await check('LIVE engagement: gift tiers, alert strip, spotlight, camera focus, 
   openLobby(false);
   return out;
  });
- assert.equal(r.lobbyPhase,'LOBBY');assert.equal(r.lobbySeconds,12);assert.equal(r.tools,'none');
+ assert.equal(r.lobbyPhase,'LOBBY');assert.equal(r.lobbySeconds,18);assert.equal(r.tools,'none');
  assert.equal(r.combatPhase,'COMBAT');
  assert.ok(r.t1&&r.t1Hp&&!r.t1Berserk,'Chispa heals a little without fury');
  assert.ok(r.t2&&r.t2Energy<=100&&r.t2Cast,'Poder casts the class special at once');
@@ -1132,7 +1132,7 @@ await check('LIVE engagement: gift tiers, alert strip, spotlight, camera focus, 
  assert.ok(r.ticker16>=1);
  assert.match(r.reject,/Tu poder: P/);
  assert.equal(r.victoryPhase,'VICTORY');assert.match(r.next,/QUÉDATE.*NUEVA RONDA/);assert.equal(r.victorySeconds,10);
- assert.equal(r.cleared,0);assert.equal(r.saved,12);
+ assert.equal(r.cleared,0);assert.equal(r.saved,18);
 });
 await check('Reasons to stay: lobby vote, round modifier, Top of the night, crown bonus, tap bar and !apoyo',async()=>{
  const r=await page.evaluate(()=>{
@@ -1242,6 +1242,19 @@ await check('Normal TikTok messages show one character speech bubble on both can
   return {accepted,bubbles,disabled};
  });
  assert.deepEqual(r,{accepted:true,bubbles:[1,1],disabled:0});
+});
+await check('v1.14.1: a speech bubble keeps its shape at any edge, three at most, and stays off when hidden',async()=>{
+ const r=await page.evaluate(async()=>{
+  gameState='LOBBY';applyPlayerCountPreset(8);startCombatFromLobby();isGamePaused=true;setArenaEngageOption('bubbles',true);setMonitorFocus('dual');await new Promise(r=>setTimeout(r,300));const out=[],text='Ojos abiertos, esto se pone bueno de verdad para todos';
+  for(const x of [-60,WORLD_W/2,WORLD_W+60]){fighters[0].x=x;showFighterSpeechBubble(fighters[0],text);await new Promise(r=>setTimeout(r,200));
+   for(const id of ['viewport16x9','viewport9x16']){const host=document.getElementById(id),v=host.getBoundingClientRect(),b=host.querySelector('.fighter-speech-bubble').getBoundingClientRect();out.push({w:Math.round(b.width),h:Math.round(b.height),inside:b.left>=v.left-1&&b.right<=v.right+1&&b.top>=v.top-1});}}
+  for(const f of fighters)showFighterSpeechBubble(f,'hola a todos');const most=document.querySelectorAll('#viewport16x9 .fighter-speech-bubble').length;
+  setArenaEngageOption('bubbles',false);const off=document.querySelectorAll('.fighter-speech-bubble').length,box=document.getElementById('showSpeechBubbleToggle').checked,saved=JSON.parse(localStorage.getItem(ARENA_ENGAGE_KEY)).bubbles;setArenaEngageOption('bubbles',true);isGamePaused=false;
+  return {out,most,off,box,saved};
+ });
+ for(const b of r.out){assert.equal(b.inside,true,JSON.stringify(r.out));assert.ok(b.w>b.h*1.2,JSON.stringify(r.out));}
+ for(const side of [0,1])assert.equal(new Set(r.out.filter((_,i)=>i%2===side).map(b=>b.w+'x'+b.h)).size,1,JSON.stringify(r.out));
+ assert.deepEqual([r.most,r.off,r.box,r.saved],[3,0,false,false]);
 });
 await check('Sharing heals and gives 10s protection to the sharing viewer only',async()=>{
  const r=await page.evaluate(()=>{

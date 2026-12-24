@@ -149,7 +149,7 @@ try {
             return {spoken,seen,hidden,obs:before===JSON.stringify(arenaObsCalibration),settings:document.querySelectorAll('#arenaNarratorSettings [data-narrator-option]').length};
         });
         assert.match(r.spoken[0],/ana nueva/i,JSON.stringify(r));assert.ok(r.spoken.length>=2);assert.ok(r.seen.flat().every(Boolean),JSON.stringify(r.seen));
-        assert.equal(r.hidden,true);assert.equal(r.obs,true);assert.equal(r.settings,9);
+        assert.equal(r.hidden,true);assert.equal(r.obs,true);assert.equal(r.settings,11);
     });
     await check('v1.14: without audience each round goes Arena, Smash, Arena, Smash, Duel and a winner; a real viewer stops the act',async()=>{
         const r=await page.evaluate(async()=>{

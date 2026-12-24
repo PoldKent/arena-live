@@ -1,3 +1,20 @@
+## v1.15.0 — Don Ulo presenta el show y globos con su forma (2026-12-24)
+
+Pablo pidió más emoción cuando alguien gana y antes de empezar, con cuenta regresiva y comentarios en el lobby, como leer el chat. También vio que los globos de texto se deformaban hasta quedar en una línea vertical.
+
+- **Antes de empezar:** a los 6 segundos avisa, cuenta 3, 2, 1 con un tambor y un tono que sube, y grita el inicio. El número sale grande junto a él en las dos pantallas.
+- **Duelo y campeón:** anuncia a los dos finalistas y celebra al ganador con su nombre y sus derribos. Estos momentos interrumpen lo que esté diciendo.
+- **En el lobby:** comenta la ronda, la votación y al campeón que defiende su corona, y lee mensajes del chat entre peleas: primero nuevos y activos, uno por persona cada medio minuto; los bots solo si no hay público. No lee insultos conocidos, enlaces, teléfonos, menciones ni comandos.
+- **Voz con emoción:** cada momento tiene su velocidad y su tono; con Fish Audio se le piden entusiasmo y gritos.
+- **Lobby de 18 segundos** (antes 12) para que dé tiempo. Se cambia en Ajustes, «Público».
+- **Se apagan por separado** en Ajustes, «Sonido e idioma»: presentar el show y leer el chat.
+
+Globos de texto:
+
+- **Arreglo:** el globo toma el tamaño de su texto y, cerca de un borde, se corre hacia adentro en vez de aplastarse.
+- **Tapan menos:** crecen con la pantalla, reparten el texto en líneas parejas y hay tres a la vez como mucho (dos en la pantalla vertical).
+- **Se pueden apagar:** «Globos de texto» en Ajustes, «Público», y en las opciones del juego del celular. La elección se recuerda.
+
 ## v1.14.0 — Don Ulo, el narrador, y función automática sin público (2026-12-24)
 
 Pablo pidió un narrador que lea en voz alta cada vez que alguien se une o cae, en el modo espectador del celular y en el modo streamer, con prioridad para los nuevos y los más activos, y que aparezca en una esquina en modo retrato.

@@ -17,7 +17,7 @@
         let audioCtx = null, arenaMasterGain=null, arenaSfxGain=null, arenaMusicGain=null, arenaNoiseBuffer=null, arenaMusicDuck=null, arenaVoiceDuck=null, arenaVerbSend=null, arenaMusicVerbSend=null, arenaWaves={};
         const arenaAudioVoices=new Set(),arenaAudioLast=new Map();
         // Old event names stay valid; each maps to one recipe below.
-        const ARENA_AUDIO_TYPES=new Set(['combo','hit','crit','clash','jump','doublejump','ko','charge','laser','spiral','thunder','vine','colossus','powerup','start','transition','victory','gift','hype','rankup','surprise','blocked']);
+        const ARENA_AUDIO_TYPES=new Set(['combo','hit','crit','clash','jump','doublejump','ko','charge','laser','spiral','thunder','vine','colossus','powerup','start','transition','victory','gift','hype','rankup','surprise','blocked','count']);
         // Busy sounds are spaced out so 128 fighters never turn into noise.
         const ARENA_AUDIO_SPACING={jump:.09,doublejump:.09,hit:.03,clash:.06};
         // Fixed pitch variation (no random calls): repeats never sound robotic and
@@ -190,6 +190,8 @@
             hype(v,t){arenaDuckMusic(t);arenaThump(v,t,70,.6,.3);[420,900,1700,2600].forEach((f,i)=>{const band=arenaHiss(v,{t,dur:1.6,peak:.12,a:.35,type:'bandpass',f,q:1.2});arenaWobble(v,band?.frequency,5+i*1.3,f*.15,t,2.1);});arenaTone(v,{f:80,f1:40,t,dur:.5,peak:.6});},
             rankup(v,t){[784,988,1175,1568].forEach((f,i)=>arenaBell(v,f,t+i*.09));arenaHiss(v,{t:t+.3,dur:.5,peak:.04,type:'highpass',f:7000});},
             surprise(v,t){arenaTone(v,{type:'triangle',f:600,f1:1500,t,dur:.15,peak:.12});arenaTone(v,{f:1200,f1:300,t:t+.15,dur:.06,peak:.25});arenaHiss(v,{t:t+.15,dur:.12,peak:.2,type:'bandpass',f:2500,q:2});arenaBell(v,2093,t+.22);arenaBell(v,2637,t+.28);},
+            // The host's countdown: a drum and a note that climbs from three to one.
+            count(v,t,o={}){const n=Math.max(1,Math.min(3,Number(o.n)||1)),f=[587,494,440][n-1];arenaThump(v,t,70,.8,.24);arenaTone(v,{type:'square',f,t,dur:.14,peak:.08,filt:[2400]});arenaTone(v,{type:'triangle',f:f/2,t,dur:.22,peak:.16});if(n===1)arenaRiser(v,t+.1,.75,.14);},
             blocked(v,t){arenaTone(v,{f:140,f1:80,t,dur:.09,peak:.45});arenaHiss(v,{t,dur:.07,peak:.25,f:1400,f1:300});arenaTone(v,{type:'triangle',f:arenaMidi(61),t,dur:.08,peak:.05});}
         };
 
@@ -331,12 +333,14 @@
             for(const lang of ARENA_SPEECH_LANGS[language]||[language]){const match=voices.filter(v=>String(v.lang).replace('_','-').toLowerCase().startsWith(lang.toLowerCase()));if(match.length)return match.find(v=>/male|hombre|jorge|diego|juan|carlos|raul|ra[uú]l|pablo|david|mark/i.test(v.name)&&!/female/i.test(v.name))||match[0];}
             return null;
         }
-        function arenaSpeakDevice(text,language,volume=1){
+        // Speed and pitch per moment: the countdown climbs step by step and the start is a shout.
+        const ARENA_SPEECH_MOODS={calm:[1.12,.95],joy:[1.16,1.12],shock:[1.2,1.15],hype:[1.18,1.28],three:[1.02,1],two:[1.02,1.18],one:[1,1.38],go:[.98,1.5],win:[1.08,1.4]};
+        function arenaSpeakDevice(text,language,volume=1,mood='calm'){
             const synth=window.speechSynthesis;if(!synth||typeof SpeechSynthesisUtterance!=='function')return Promise.resolve(false);
             return arenaSpeechRun(finish=>{
                 const line=new SpeechSynthesisUtterance(text),voice=arenaDeviceVoice(language);
                 if(voice)line.voice=voice;line.lang=voice?.lang||(ARENA_SPEECH_LANGS[language]||[language])[0];
-                line.volume=Math.max(0,Math.min(1,volume*arenaRuntime.masterVolume/100));line.rate=1.12;line.pitch=.9;
+                line.volume=Math.max(0,Math.min(1,volume*arenaRuntime.masterVolume/100));[line.rate,line.pitch]=ARENA_SPEECH_MOODS[mood]||ARENA_SPEECH_MOODS.calm;
                 line.onend=()=>finish(true);line.onerror=()=>finish(false);synth.cancel();synth.speak(line);
                 return ()=>{line.onend=line.onerror=null;synth.cancel();};
             },2500+text.length*130);
