@@ -10,7 +10,7 @@ const functionSource = name => {
   assert.ok(match, `Missing engine function ${name}`);
   return match[0];
 };
-const context = vm.createContext({ fighters: [],arenaRuntime:{warriorTargeting:'local',shinobiTargeting:'local',titanTargeting:'nearest',lightningTargeting:'nearest',spiritTargeting:'nearest'},ArenaCore:globalThis.ArenaCore,ARENA_CLASS_RIVALRIES:{beats:{kame:'titan',titan:'trueno',trueno:'esmeralda',esmeralda:'ninja',ninja:'kame'}} });
+const context = vm.createContext({ fighters: [],arenaRuntime:{warriorTargeting:'local',shinobiTargeting:'local',titanTargeting:'nearest',lightningTargeting:'nearest',spiritTargeting:'nearest',bushidoTargeting:'nearest',guardianTargeting:'nearest'},ArenaCore:globalThis.ArenaCore,ARENA_CLASS_RIVALRIES:{beats:{kame:'titan',titan:'trueno',trueno:'esmeralda',esmeralda:'ninja',ninja:'guardian',guardian:'bushido',bushido:'kame'}} });
 vm.runInContext([
   html.match(/        const ARENA_COMBAT_TARGET_RULES = Object\.freeze\([\s\S]*?\n        \}\);/)[0],
   functionSource('canFighterAttack'), functionSource('findPreferredCombatTarget')
@@ -33,7 +33,7 @@ function nearestTarget(attacker, roster, inRange = () => true) {
 test('class priorities and nearest ties match a stable-sort oracle from 2 through 128 fighters', () => {
   let seed = 20261023;
   const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
-  const classes = ['kame', 'ninja', 'titan', 'trueno', 'esmeralda'];
+  const classes = ['kame', 'ninja', 'titan', 'trueno', 'esmeralda', 'bushido', 'guardian'];
   for (const count of [2, 8, 32, 64, 128]) {
     for (let scene = 0; scene < 12; scene++) {
       const roster = Array.from({ length: count }, (_, id) => ({

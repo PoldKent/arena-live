@@ -25,7 +25,7 @@ try{
  });
  await check('powers contain the target selector, live identity, class selection and player command input',async()=>{
   for(const id of ['targetFighterSelect','arenaPowerTargetName','arenaPowerTargetClass','arenaPowerTargetState','arenaTestClassSelect','arenaTargetCommandInput'])assert.equal(await page.locator('#arenaPanelPowers #'+id).count(),1);
-  assert.equal(await page.locator('.arena-skill-buttons button').count(),5);
+  assert.equal(await page.locator('.arena-skill-buttons button').count(),7);
   const id=await page.evaluate(()=>String(fighters[3].id));await page.locator('#targetFighterSelect').selectOption(id);
   assert.equal(await page.locator('#targetFighterSelect').count(),1);assert.equal(await page.locator('#arenaPanelTarget').count(),0);assert.equal(await page.locator('[data-workspace-reveal=\"arenaPanelTarget\"]').count(),0);assert.equal(await page.locator('#arenaPowerTargetName').textContent(),await page.evaluate(()=>getFighterDisplayName(peekArenaTestTarget())));
   await page.evaluate(()=>{document.getElementById('targetFighterSelect').value=String(fighters[1].id);document.getElementById('targetFighterSelect').dispatchEvent(new Event('change'));});
@@ -48,7 +48,7 @@ try{
  await check('random tests always choose the matching class for every power across a 128-player roster',async()=>{
   const result=await page.evaluate(()=>{
    const seen=[];
-   for(let repeat=0;repeat<3;repeat++)for(const cmd of ['!kame','!trueno','!rasen','!coloso','!enred']){
+   for(let repeat=0;repeat<3;repeat++)for(const cmd of ['!kame','!trueno','!rasen','!coloso','!enred','!katana','!giro']){
     // Isolate dispatch from lingering effects of an earlier test (for example a
     // The spinning sphere can legitimately interrupt a subsequent fighter's charge).
     trainingFixture(128);setArenaRuntimeOption('testAdaptClass',false);document.getElementById('chatFeed').replaceChildren();
@@ -56,7 +56,7 @@ try{
     const records=[...document.querySelectorAll('#chatFeed>[data-chat-event="special"]')],last=records.at(-1),actor=fighters.find(f=>String(f.id)===last?.dataset.fighterId);
     seen.push({ok,count:records.length-before,command:last?.dataset.command,compatible:actor?.archetypeKey===SKILL_REQUIRED_CLASS[cmd],shown:document.getElementById('arenaLastTestAction').textContent.includes(getFighterDisplayName(actor))});
    }return seen;
-  });assert.equal(result.length,15);for(const r of result){assert.equal(r.ok,true,JSON.stringify(r));assert.equal(r.count,1,JSON.stringify(r));assert.equal(r.compatible,true,JSON.stringify(r));assert.equal(r.shown,true,JSON.stringify(r));}
+  });assert.equal(result.length,21);for(const r of result){assert.equal(r.ok,true,JSON.stringify(r));assert.equal(r.count,1,JSON.stringify(r));assert.equal(r.compatible,true,JSON.stringify(r));assert.equal(r.shown,true,JSON.stringify(r));}
  });
  await check('a fixed player can test the energy wave then Thunder with visible class adaptation and canonical windup',async()=>{
   const result=await page.evaluate(()=>{
@@ -114,8 +114,8 @@ try{
  await check('custom class priorities are identified beside historical measured win rates',async()=>{
   const r=await page.evaluate(()=>{refreshArenaBalancePanel(true);const custom=!!document.querySelector('[data-evidence-custom-preferences]');resetArenaClassPreferences();refreshArenaBalancePanel(true);const reset=!!document.querySelector('[data-evidence-custom-preferences]');for(const [classKey,key] of Object.entries(ArenaCore.targetingKeys))setArenaRuntimeOption(key,ArenaCore.targetingOptions[classKey][0]);refreshArenaBalancePanel(true);return {custom,reset,original:!!document.querySelector('[data-evidence-custom-preferences]')};});assert.deepEqual(r,{custom:true,reset:true,original:false});
  });
- await check('eight languages name all five class preferences and all training controls',async()=>{
-  const rows=await page.evaluate(()=>Object.keys(LANGUAGE_LABELS).map(language=>{setLanguage(language);refreshArenaRuntimeControls();refreshArenaTargetPanel();return {language,count:document.querySelectorAll('[data-class-preference]').length,names:[...document.querySelectorAll('[data-class-preference-label]')].map(n=>n.textContent),options:[...document.querySelectorAll('[data-class-preference] option')].every(n=>n.textContent.trim()),training:[...document.querySelectorAll('[data-training-copy]')].every(n=>n.textContent.trim()&&!/undefined/.test(n.textContent))};}));for(const r of rows){assert.equal(r.count,5);assert.ok(r.names.every(Boolean));assert.equal(r.options,true);assert.equal(r.training,true);}await page.evaluate(()=>setLanguage('es'));
+ await check('eight languages name all seven class preferences and all training controls',async()=>{
+  const rows=await page.evaluate(()=>Object.keys(LANGUAGE_LABELS).map(language=>{setLanguage(language);refreshArenaRuntimeControls();refreshArenaTargetPanel();return {language,count:document.querySelectorAll('[data-class-preference]').length,names:[...document.querySelectorAll('[data-class-preference-label]')].map(n=>n.textContent),options:[...document.querySelectorAll('[data-class-preference] option')].every(n=>n.textContent.trim()),training:[...document.querySelectorAll('[data-training-copy]')].every(n=>n.textContent.trim()&&!/undefined/.test(n.textContent))};}));for(const r of rows){assert.equal(r.count,7);assert.ok(r.names.every(Boolean));assert.equal(r.options,true);assert.equal(r.training,true);}await page.evaluate(()=>setLanguage('es'));
  });
  await check('Stream keeps the combined tool after casting and the selected actor remains explicit',async()=>{
   await page.locator('#btnFullscreenDual').click();
@@ -138,11 +138,11 @@ try{
   const r=await page.evaluate(()=>{const body=document.querySelector('#arenaPanelPowers .arena-panel-body');return {selected:peekArenaTestTarget().castingSkill?.cmd,fits:body.scrollWidth<=body.clientWidth+1,pageFits:document.documentElement.scrollWidth<=innerWidth};});assert.deepEqual(r,{selected:'!trueno',fits:true,pageFits:true});
   if(process.env.ARENA_TRAINING_REPORT_DIR)await page.screenshot({path:join(process.env.ARENA_TRAINING_REPORT_DIR,'training-mobile.png')});
  });
- await check('all five preference controls fit a phone and keep settings open while applying changes',async()=>{
+ await check('all seven preference controls fit a phone and keep settings open while applying changes',async()=>{
   await page.evaluate(()=>{toggleSettingsModal(true);const panel=document.getElementById('arenaBalancePanel');
     selectArenaSettingsTab(panel.dataset.settingsCategory,false);panel.open=true;});
   await page.locator('#arenaClassPreferences').scrollIntoViewIfNeeded();await page.locator('#arenaRuntime_spiritTargeting').selectOption('prey');
-  const r=await page.evaluate(()=>{const field=document.getElementById('arenaClassPreferences');return {count:field.querySelectorAll('select').length,fits:field.scrollWidth<=field.clientWidth+1,open:isSettingsOpen,preference:arenaRuntime.spiritTargeting};});assert.deepEqual(r,{count:5,fits:true,open:true,preference:'prey'});
+  const r=await page.evaluate(()=>{const field=document.getElementById('arenaClassPreferences');return {count:field.querySelectorAll('select').length,fits:field.scrollWidth<=field.clientWidth+1,open:isSettingsOpen,preference:arenaRuntime.spiritTargeting};});assert.deepEqual(r,{count:7,fits:true,open:true,preference:'prey'});
   if(process.env.ARENA_TRAINING_REPORT_DIR)await page.screenshot({path:join(process.env.ARENA_TRAINING_REPORT_DIR,'class-preferences-mobile.png')});
  });
  assert.deepEqual(errors,[]);

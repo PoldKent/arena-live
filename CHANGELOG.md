@@ -1,3 +1,18 @@
+## v1.20.0 — Bushido, Caballero Guardián y luchadores nuevos (2026-12-24)
+
+PolKent pidió dos clases nuevas, un Espíritu mago y otra forma y movimiento para todos los personajes.
+
+- **Todos los luchadores, dibujados de nuevo:** más altos, con piernas largas, silueta clara y más movimiento al correr, golpear, saltar, caer y levantarse. Zumbo sigue siendo un lagarto de cuatro patas.
+- **Cada clase con su propio dibujo de poder:** junta fuerza mientras carga y la suelta al lanzar.
+- **Bushido (`B`, `!bushido`):** samuráis con katana. Kenji, Hana, Daigo (verde) y Onimaru. Su poder, **Katana** (`!katana`), es un tajo de luz que sale de la hoja y vuela hacia delante, arriba o abajo.
+- **Caballero Guardián (`C`, `!guardian`):** ágil, con espada y escudo. Aurelio (azul), Elena (blanco y rojo), Bastión (verde) y Leo. Su poder, **Giro** (`!giro`), da 760° con la espada en horizontal y daña a cada rival que toca, también a quien entra mientras gira.
+- **Espíritu mago:** deja la espada y el escudo y pelea con un libro y magia. Selene ocupa el lugar de Aurelio, que ahora es Guardián.
+- **28 luchadores y 112 trajes:** los dos grupos nuevos tienen sus 4 trajes por luchador.
+- **Rivalidades en una sola cadena de siete:** Guerrero → Titán → Rayo → Espíritu → Shinobi → Guardián → Bushido → Guerrero. Cada clase tiene una presa y un rival difícil.
+- **En todas partes:** letras de la guía, comandos y poderes en 8 idiomas, Ajustes, gráfico de equilibrio, sonidos propios, espectadores virtuales, Jugar ahora y salas con amigos.
+- **Equilibrio medido de nuevo:** 4760 partidas simuladas con la IA del juego. En duelos cada clase gana entre 46,5 % y 52 %. Ajustes muestra estos resultados; los datos están en [`docs/balance-v1.20-summary.json`](docs/balance-v1.20-summary.json).
+- **Nueva partida:** las siete clases caben en el celular de pie, acostado y en monitores, con el nombre completo.
+
 ## v1.19.0 — El creador de narradores sale del juego (2026-12-24)
 
 Pablo pidió separar el creador de voz para seguir trabajando en el juego, y que un narrador hecho aparte solo haya que agregarlo.
@@ -164,6 +179,7 @@ Pablo pidió que la cámara del 1v1 sea «como la de Marvel vs Capcom donde ya n
 - **Sigue al que está arriba:** la cámara sube con el que salta o sale lanzado, y el que queda en el piso puede salir por abajo. Si el que está abajo hace un súper, la cámara lo sigue a él mientras dura. En Jugar nunca pierde a tu luchador: si tú estás en el piso, la cámara deja de subir antes de que salgas y el otro sale por arriba.
 - **Cuándo sale la flecha:** solo cuando un luchador queda entero fuera del cuadro (por arriba, por abajo o por un costado) o con el cuerpo tapado por la barra de vida. Es una flecha de su color en ese borde, apunta adonde está, lo sigue a lo largo del borde y se va apenas vuelve a verse. Si solo se corta una parte (por ejemplo las piernas), no sale.
 - **Celular de pie y captura 9:16:** la cámara ya no se aleja cuando se separan; queda siempre tan cerca como el acercamiento más cercano de antes. Si se alejan más de lo que entra en la pantalla angosta, la cámara se queda con tu luchador (en el stream, con el que está más cerca del centro del escenario) y el otro sale por el costado con su flecha.
+
 ## v1.07.2 — App de Windows con Jugar ahora, TikTok a la vista y actualización sola (2026-12-21)
 
 Pablo pidió que el .exe «debe poder auto actualizarse para no tener que estar bajandolo cada vez y debe tener la posibilidad de conectarse a tiktok», y contó que no le aparecía el modo Jugar en la app de su PC. Eligió seguir con «un portable sin instalador».

@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const html=await readEngineSource();
 const match=html.match(/        function findPreferredCombatTarget\(attacker, inRange = null\) \{[\s\S]*?\n        \}/);
 assert.ok(match,'game target scan must be present');
-const beats={kame:'titan',titan:'trueno',trueno:'esmeralda',esmeralda:'ninja',ninja:'kame'};
+const beats={kame:'titan',titan:'trueno',trueno:'esmeralda',esmeralda:'ninja',ninja:'guardian',guardian:'bushido',bushido:'kame'};
 
 const valid=(attacker,other)=>!!(attacker&&other&&attacker.id!==other.id
   &&!attacker.eliminated&&!other.eliminated&&!(attacker.fallDrop>0)&&!(other.fallDrop>0));
@@ -28,9 +28,9 @@ function reference(fighters,attacker,policy,inRange=null){
 
 test('128-player AI selection retains the exact baseline priority, exclusions and stable ties',()=>{
   const kinds=['same','other','prey','closest'];
-  const classes=['kame','ninja','titan','trueno','esmeralda'];
+  const classes=['kame','ninja','titan','trueno','esmeralda','bushido','guardian'];
   const fighters=Array.from({length:127},(_,id)=>({
-    id,x:(id*83)%960,y:(id*53)%540,archetypeKey:classes[id%5],
+    id,x:(id*83)%960,y:(id*53)%540,archetypeKey:classes[id%classes.length],
     eliminated:id%29===0,fallDrop:id%31===0?4:0
   }));
   fighters.splice(54,0,null); // Defensive parity for incomplete roster entries.

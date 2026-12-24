@@ -17,7 +17,7 @@
         let audioCtx = null, arenaMasterGain=null, arenaSfxGain=null, arenaMusicGain=null, arenaNoiseBuffer=null, arenaMusicDuck=null, arenaVoiceDuck=null, arenaVerbSend=null, arenaMusicVerbSend=null, arenaWaves={};
         const arenaAudioVoices=new Set(),arenaAudioLast=new Map();
         // Old event names stay valid; each maps to one recipe below.
-        const ARENA_AUDIO_TYPES=new Set(['combo','hit','crit','clash','jump','doublejump','ko','charge','laser','spiral','thunder','vine','colossus','powerup','start','transition','victory','gift','hype','rankup','surprise','blocked','count']);
+        const ARENA_AUDIO_TYPES=new Set(['combo','hit','crit','clash','jump','doublejump','ko','charge','laser','spiral','thunder','vine','colossus','slash','whirl','powerup','start','transition','victory','gift','hype','rankup','surprise','blocked','count']);
         // Busy sounds are spaced out so 128 fighters never turn into noise.
         const ARENA_AUDIO_SPACING={jump:.09,doublejump:.09,hit:.03,clash:.06};
         // Fixed pitch variation (no random calls): repeats never sound robotic and
@@ -180,6 +180,10 @@
             thunder(v,t){arenaDuckMusic(t);arenaThump(v,t,60,.8,.7);arenaHiss(v,{t,dur:.08,peak:.7,type:'highpass',f:2000});arenaHiss(v,{t:t+.06,dur:.05,peak:.5,type:'highpass',f:3500});arenaHiss(v,{t:t+.02,dur:1.5,peak:.5,a:.05,f:400,f1:60});arenaTone(v,{type:'square',f:880,f1:110,t,dur:.12,peak:.06});arenaTone(v,{f:55,f1:35,t:t+.03,dur:.9,peak:.4});},
             // Espíritu: a vine whip with a wooden creak and leaves.
             vine(v,t){arenaHiss(v,{t,dur:.12,peak:.4,type:'bandpass',f:900,f1:7000,q:2});arenaHiss(v,{t:t+.11,dur:.03,peak:.6,type:'highpass',f:4000});const o=arenaTone(v,{type:'sawtooth',f:95,t:t+.05,dur:.28,peak:.07,filt:[700]});arenaWobble(v,o.frequency,28,12,t,.45);arenaHiss(v,{t:t+.1,dur:.35,peak:.06,type:'bandpass',f:4200,q:1.5});},
+            // Bushido: the katana leaves its sheath, cuts the air and rings.
+            slash(v,t){arenaDuckMusic(t);arenaHiss(v,{t,dur:.05,peak:.35,type:'highpass',f:5000});arenaHiss(v,{t:t+.04,dur:.28,peak:.5,type:'bandpass',f:6500,f1:700,q:1.6});arenaTone(v,{type:'triangle',f:2350,f1:2280,t:t+.04,dur:.7,peak:.09});arenaTone(v,{f:3520,t:t+.04,dur:.45,peak:.04});arenaThump(v,t+.06,80,.55,.22);},
+            // Guardián: two laps of the sword around the body, each one a rising and falling gust.
+            whirl(v,t){arenaDuckMusic(t);[0,.2,.38].forEach((d,i)=>{arenaHiss(v,{t:t+d,dur:.17,peak:.4-i*.06,a:.05,type:'bandpass',f:700+i*200,f1:3600,q:1.8,pan:i%2?.5:-.5});arenaTone(v,{type:'triangle',f:1500-i*120,t:t+d+.05,dur:.2,peak:.05});});arenaThump(v,t,70,.6,.25);arenaHiss(v,{t:t+.5,dur:.25,peak:.18,f:2500,f1:300});},
             colossus(v,t){arenaDuckMusic(t);arenaThump(v,t,48,1,.9);arenaTone(v,{f:72,f1:30,t,dur:.7,peak:.95});arenaHiss(v,{t,dur:1,peak:.55,f:600,f1:60});arenaHiss(v,{t,dur:.05,peak:.4,type:'highpass',f:1800});[.08,.17,.25,.36].forEach((d,i)=>arenaHiss(v,{t:t+d,dur:.05,peak:.12-i*.02,type:'bandpass',f:2400+i*700,q:3}));},
             powerup(v,t){[880,1175,1568].forEach((f,i)=>arenaTone(v,{type:'triangle',f,t:t+i*.06,dur:.18,peak:.1}));arenaHiss(v,{t,dur:.25,peak:.03,type:'highpass',f:6500});},
             start(v,t){[0,.45,.9].forEach((d,i)=>{arenaTone(v,{type:'square',f:660+i*60,t:t+d,dur:.09,peak:.07,filt:[2400]});arenaThump(v,t+d,90,.4,.1);});arenaRiser(v,t,1.3,.2);const g=t+1.35;arenaDuckMusic(g);arenaThump(v,g,60,1,.6);arenaCrowd(v,g+.05,1.4,.13);[61,64,68,73].forEach(m=>arenaBrass(v,arenaMidi(m),g,.55));arenaTone(v,{f:95,f1:40,t:g,dur:.35,peak:.6});arenaHiss(v,{t:g,dur:.4,peak:.15,type:'highpass',f:3000,f1:8000});},

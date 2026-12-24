@@ -1,28 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../engine/arena-render.js';
+import {measureFighters} from './pixel-box.mjs';
 
 const R = globalThis.ArenaRender;
-const CLASSES = ['kame', 'ninja', 'titan', 'trueno', 'esmeralda'];
+const CLASSES = ['kame', 'ninja', 'titan', 'trueno', 'esmeralda', 'bushido', 'guardian'];
 const SKINS = [0, 1, 2, 3];
-const {width:W, height:H, frames} = R.PIXEL_FIGHTER;
+const {frames} = R.PIXEL_FIGHTER;
 
-function opaque(px) { let n = 0; for (let i = 3; i < px.length; i += 4) if (px[i]) n++; return n; }
-function topRow(px) { for (let i = 3; i < px.length; i += 4) if (px[i]) return Math.floor((i - 3) / 4 / W); return H; }
+const measured = await measureFighters(CLASSES.flatMap(k => SKINS.map(skin => [k, skin, 0])));
 
 test('every fighter draws every animation frame inside its sprite box', () => {
-    for (const archetype of CLASSES) for (const skin of SKINS) for (const streamer of [false, true])
-        for (const state of Object.keys(frames)) for (let frame = 0; frame < frames[state]; frame++)
-            for (const facing of [1, -1]) {
-                const px = R.buildPixelFighter(archetype, state, frame, facing, streamer, skin);
-                const name = `${archetype} ${skin} ${state} ${frame} ${facing}`;
-                assert.equal(px.length, W * H * 4);
-                assert.ok(opaque(px) > 400, `${name} is too empty`);
-                for (let i = 3; i < px.length; i += 4) if (px[i]) {
-                    const x = ((i - 3) / 4) % W, y = Math.floor((i - 3) / 4 / W);
-                    assert.ok(x > 0 && x < W - 1 && y > 0, `${name} touches the sprite edge`);
-                }
-            }
+    assert.equal(measured.length, CLASSES.length * SKINS.length);
+    assert.deepEqual(measured.flatMap(m => m.problems), []);
+});
+
+test('v1.20: the power of each class has its own drawing, first gathering strength and then letting go', () => {
+    assert.equal(frames.power, 24);
+    for (const k of CLASSES) {
+        const release = R.PIXEL_FIGHTER.powerRelease[k];
+        assert.ok(release > 2 && release < frames.power - 4, k);
+        const seen = new Set();
+        for (let f = 0; f < frames.power; f++) seen.add(Buffer.from(R.buildPixelFighter(k, 'power', f, 1)).toString('base64'));
+        assert.ok(seen.size >= 16, `${k} only has ${seen.size} different power drawings`);
+    }
 });
 
 test('pixel frames are deterministic and every fighter looks different', () => {
@@ -57,12 +58,9 @@ test('builds differ: some fighters stand much taller or shorter than others', ()
 });
 
 test('label headroom matches the highest painted row of each fighter while standing and running', () => {
-    for (const archetype of CLASSES) for (const skin of SKINS) {
-        let top = H;
-        for (const streamer of [false, true]) for (const state of ['idle', 'run']) for (let frame = 0; frame < frames[state]; frame++)
-            top = Math.min(top, topRow(R.buildPixelFighter(archetype, state, frame, 1, streamer, skin)));
-        assert.equal(R.PIXEL_FIGHTER.topRow[archetype][skin], top, `${archetype} ${skin}`);
-        assert.equal(R.pixelFighterHeadroom(archetype, 17.5, skin), (R.PIXEL_FIGHTER.feetY - top) * R.pixelFighterScale(17.5));
+    for (const {kind, skin, headTop} of measured) {
+        assert.equal(R.PIXEL_FIGHTER.topRow[kind][skin], headTop, `${kind} ${skin}`);
+        assert.equal(R.pixelFighterHeadroom(kind, 17.5, skin), (R.PIXEL_FIGHTER.feetY - headTop) * R.pixelFighterScale(17.5));
     }
 });
 

@@ -39,7 +39,7 @@ try{
  await check('canonical power state uses the actual class, energy, cooldown and audience policy',async()=>{
   const r=await page.evaluate(()=>{
    const actor=arenaMobileActor(),button=document.getElementById('arenaMobilePower');actor.energy=100;actor.aiSpecialCooldown=0;
-   const icons=['kame','ninja','titan','trueno','esmeralda'].map(key=>{applyFighterArchetype(actor,key);updateTouchControlsVisibility();return button.dataset.skillIcon;});
+   const icons=['kame','ninja','titan','trueno','esmeralda','bushido','guardian'].map(key=>{applyFighterArchetype(actor,key);updateTouchControlsVisibility();return button.dataset.skillIcon;});
    actor.energy=24;actor.aiSpecialCooldown=0;arenaMobileRefreshSkillIcon();const energy={disabled:button.disabled,state:button.dataset.skillState};
    actor.energy=100;actor.aiSpecialCooldown=300;arenaMobileRefreshSkillIcon();const cooldown={disabled:button.disabled,state:button.dataset.skillState,remaining:button.dataset.skillRemaining};
    setArenaRuntimeOption('specialPolicy','audience');actor.energy=0;arenaMobileRefreshSkillIcon();const audience=!button.disabled;
@@ -47,7 +47,7 @@ try{
    setArenaCombatRule('powerMode','full');setArenaRuntimeOption('specialPolicy','fair');actor.energy=100;actor.aiSpecialCooldown=0;updateTouchControlsVisibility();
    return {icons,energy,cooldown,audience,blocked};
   });
-  assert.deepEqual(r.icons,['🔥','🌀','🛡️','⚡','🌿']);assert.deepEqual(r.energy,{disabled:true,state:'energy'});
+  assert.deepEqual(r.icons,['🔥','🌀','🗿','⚡','🌿','🗡️','🛡️']);assert.deepEqual(r.energy,{disabled:true,state:'energy'});
   assert.deepEqual(r.cooldown,{disabled:true,state:'cooldown',remaining:'5s'});assert.equal(r.audience,true);assert.equal(r.blocked,true);
  });
  await check('Arco: ⚔ is the biggest button, every button names what it does now and vibrates unless turned off',async()=>{

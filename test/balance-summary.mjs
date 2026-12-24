@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 
-const classes=['kame','ninja','titan','trueno','esmeralda'];
-const names=['Guerrero','Shinobi','Titán','Rayo','Espíritu'];
+const classes=['kame','ninja','titan','trueno','esmeralda','bushido','guardian'];
+const names=['Guerrero','Shinobi','Titán','Rayo','Espíritu','Bushido','Guardián'];
 export async function summarizeBalance(study, prefix) {
   assert.equal(study.deterministic,true);assert.equal(study.telemetryParity,true);assert.equal(study.crossScenarioParity,true);
   assert.deepEqual(study.errors,[]);assert.ok(study.metadata.engineGitBlob);
@@ -45,7 +45,7 @@ export async function summarizeBalance(study, prefix) {
     targetingRules:study.metadata.targetingRules||null,
     sampling:{matches:rows.length,duelSeeds:study.metadata.duelSeeds,arenaSeeds:study.metadata.arenaSeeds,seedStart:study.metadata.seedStart,seedRanges:study.metadata.seedRanges||null,maxSeconds:study.metadata.maxSeconds,browser:study.metadata.browser,pace:study.metadata.pace},
     provenance:study.provenance||null,
-    method:'Seeded AI; mirrored duel side/update order; balanced arena classes and five rotations. Actual mode transitions, no audience bonuses/re-entry. 2000 bootstrap resamples of whole seed clusters. Rates describe full matches and include unfinished cases in the denominator; timeouts are reported separately.',
+    method:'Seeded AI; mirrored duel side/update order; balanced arena classes and seven rotations. Actual mode transitions, no audience bonuses/re-entry. 2000 bootstrap resamples of whole seed clusters. Rates describe full matches and include unfinished cases in the denominator; timeouts are reported separately.',
     duels:aggregate(rows.filter(r=>r.kind==='duel'&&r.powerMode==='full')),
     noSpecials:aggregate(rows.filter(r=>r.kind==='duel'&&r.powerMode==='noSpecials')),
     arenas:Object.fromEntries([...new Set(rows.filter(r=>r.kind==='arena').map(r=>r.count))].sort((a,b)=>a-b).map(n=>[n,aggregate(rows.filter(r=>r.kind==='arena'&&r.count===n))])),

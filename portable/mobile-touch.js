@@ -496,7 +496,9 @@ function arenaMobileSkillIcon(){
     const actor=arenaMobileActor();
     const cls=String(actor?.archetypeKey??'').toLowerCase();
     if(/shinobi|ninja/.test(cls))return ['🌀','Esfera'];
-    if(/titan|coloso/.test(cls))return ['🛡️','Coloso'];
+    if(/titan|coloso/.test(cls))return ['🗿','Coloso'];
+    if(/bushido/.test(cls))return ['🗡️','Katana'];
+    if(/guardian/.test(cls))return ['🛡️','Giro'];
     if(/rayo|trueno/.test(cls))return ['⚡','Trueno'];
     if(/esmeralda|espirit|spirit/.test(cls))return ['🌿','Enred'];
     if(/kame|guerrero|warrior/.test(cls))return ['🔥','Onda'];

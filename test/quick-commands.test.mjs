@@ -22,7 +22,7 @@ function commandContext(){
 
 test('one letter, with no "!", picks each class',()=>{
     const api=commandContext();
-    const expected={g:'kame',s:'ninja',t:'titan',z:'trueno',e:'esmeralda'};
+    const expected={g:'kame',s:'ninja',t:'titan',z:'trueno',e:'esmeralda',b:'bushido',c:'guardian'};
     for(const [letter,classKey] of Object.entries(expected)){
         for(const typed of [letter,letter.toUpperCase(),' '+letter+' ']){
             assert.equal(api.CLASS_SELECTION_COMMANDS[api.canonicalizeChatCommandText(typed)],classKey,typed);
@@ -63,7 +63,7 @@ test('"R" and "A" pick a side, and the words still work',()=>{
 });
 
 test('letters do not clash with each other or with votes',()=>{
-    const letters=['g','s','t','z','e','p','r','a'];
+    const letters=['g','s','t','z','e','b','c','p','r','a'];
     assert.equal(new Set(letters).size,letters.length);
     for(const vote of ['1','2'])assert.ok(!letters.includes(vote));
 });
@@ -71,7 +71,7 @@ test('letters do not clash with each other or with votes',()=>{
 test('both captures show the letters and the quick support',()=>{
     const guides=[...html.matchAll(/<aside id="arenaAudienceGuide(?:16|9)"[\s\S]*?<\/aside>/g)];
     assert.equal(guides.length,2);
-    for(const code of ['G','S','T','Z','E','P'])assert.ok(guides.every(g=>g[0].includes('<code>'+code+'</code>')),code);
+    for(const code of ['G','S','T','Z','E','B','C','P'])assert.ok(guides.every(g=>g[0].includes('<code>'+code+'</code>')),code);
     assert.match(source,/fallen:'fuera · escribe \+ para ayudar'/);
     assert.match(source,/teamsHint:'Bando: R rojo · A azul'/);
     assert.match(source,/function pickArenaQuickSupportTarget\(identity\)/);

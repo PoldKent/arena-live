@@ -1,12 +1,12 @@
 {
   "name": "arena-live",
-  "version": "1.19.0",
+  "version": "1.20.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "arena-live",
-      "version": "1.19.0",
+      "version": "1.20.0",
       "dependencies": {
         "tiktok-live-connector": "2.5.0",
         "ws": "8.22.0"
@@ -547,7 +547,7 @@
       }
     },
     "node_modules/follow-redirects": {
-      "version": "1.17.0",
+      "version": "1.16.2",
       "resolved": "https://registry.npmjs.org/follow-redirects/-/follow-redirects-1.16.2.tgz",
       "integrity": "sha512-/kVP2U8z596Ia0gwFrwyIeo74ta5aVmSeU1FfAUMAmcEP5EP7zydmag3SLiN64NaRKef3lxsq7i/g7ltJQDGow==",
       "funding": [

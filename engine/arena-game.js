@@ -406,7 +406,9 @@
             [' • ¡Doble Salto y Bordes Activos!',' • Double Jump and Stage Edges Active!',' • Double saut et bords actifs !',' • Doppelsprung und Arenaränder aktiv!',' • 二段跳与场地边缘机制已启用！',' • 二段ジャンプとステージ端が有効！'],
             ['¡Coliseo abierto activado para ','Open colosseum activated for ','Colisée ouvert activé pour ','Offenes Kolosseum aktiviert für ','开放竞技场已为','オープンコロシアムを有効化：'],
             [' luchadores!',' fighters!',' combattants !',' Kämpfer!','名战士！','人のファイター！'],
-            ['Espíritu','Spirit','Esprit','Geist','精灵','精霊']
+            ['Espíritu','Spirit','Esprit','Geist','精灵','精霊'],
+            ['Guardián','Guardian','Gardien','Wächter','守卫','守護者'],
+            ['Bushido','Bushido','Bushido','Bushido','武士','武士']
         ];
 
         const I18N_WORDS = {
@@ -597,7 +599,9 @@
             ['Shinobi','Shinobi','Shinobi'],
             ['Titan','Titã','Titano'],
             ['Rayo','Raio','Fulmine'],
-            ['Espíritu','Espírito','Spirito']
+            ['Espíritu','Espírito','Spirito'],
+            ['Guardián','Guardião','Guardiano'],
+            ['Bushido','Bushido','Bushido']
         );
 
         Object.assign(I18N_WORDS, {
@@ -609,6 +613,8 @@
             'titan':['titan','titan','Titan','巨人','巨人'],
             'rayo':['lightning','foudre','Blitz','闪电','稲妻'],
             'espíritu':['spirit','esprit','Geist','精灵','精霊'],
+            'guardián':['guardian','gardien','Wächter','守卫','守護者'],
+            'bushido':['bushido','bushido','Bushido','武士','武士'],
             'objetivo':['target','cible','Ziel','目标','対象'],
             'personaje':['character','personnage','Charakter','角色','キャラクター'],
             'seleccionado':['selected','sélectionné','ausgewählt','已选','選択中'],
@@ -944,6 +950,8 @@
             ["Solo Titán", "Titan only", "Titan uniquement", "Nur Titan", "仅巨人", "巨人のみ", "Só Titã", "Solo Titano"],
             ["Solo Rayo", "Lightning only", "Foudre uniquement", "Nur Blitz", "仅闪电", "稲妻のみ", "Só Raio", "Solo Fulmine"],
             ["Solo Espíritu", "Spirit only", "Esprit uniquement", "Nur Geist", "仅精灵", "精霊のみ", "Só Espírito", "Solo Spirito"],
+            ["Solo Bushido", "Bushido only", "Bushido uniquement", "Nur Bushido", "仅武士", "武士のみ", "Só Bushido", "Solo Bushido"],
+            ["Solo Guardián", "Guardian only", "Gardien uniquement", "Nur Wächter", "仅守卫", "守護者のみ", "Só Guardião", "Solo Guardiano"],
             ["Clase de Prota", "MC class", "Classe du MC", "MC-Klasse", "主角职业", "主人公のクラス", "Classe do Prota", "Classe di Prota"],
             ["Elige la clase con la que entra Prota", "Choose the class the MC joins with", "Choisis la classe d’entrée du MC", "Wähle die Klasse, mit der der MC beitritt", "选择主角加入时的职业", "主人公が参加するクラスを選択", "Escolha a classe com que o Prota entra", "Scegli la classe con cui entra Prota"],
             ["Control del protagonista", "Main character control", "Contrôle du personnage principal", "Steuerung der Hauptfigur", "主角控制", "主人公の操作", "Controle do protagonista", "Controllo del protagonista"],
@@ -1045,7 +1053,7 @@
             ["Chat simulado: apagado", "Chat simulado: desligado", "Chat simulato: spento"],
             ["golpear", "atacar", "colpire"],
         );
-        for (const [word, t] of Object.entries({"coloso": ["Colossus", "Colosse", "Koloss", "重击", "巨撃", "Colosso", "Colosso"], "trueno": ["Thunder", "Tonnerre", "Donner", "雷电", "雷", "Trovão", "Tuono"], "enredadera": ["Vine", "Liane", "Ranke", "藤蔓", "つる", "Cipó", "Liana"], "duelo": ["Duel", "Duel", "Duell", "对决", "決闘", "Duelo", "Duello"], "básico": ["basic", "base", "Basis", "普通", "通常", "básico", "base"]})) {
+        for (const [word, t] of Object.entries({"coloso": ["Colossus", "Colosse", "Koloss", "重击", "巨撃", "Colosso", "Colosso"], "trueno": ["Thunder", "Tonnerre", "Donner", "雷电", "雷", "Trovão", "Tuono"], "enredadera": ["Vine", "Liane", "Ranke", "藤蔓", "つる", "Cipó", "Liana"], "katana": ["Katana", "Katana", "Katana", "刀光", "居合", "Katana", "Katana"], "giro": ["Spin", "Tourbillon", "Wirbel", "旋风斩", "回転斬り", "Giro", "Giro"], "duelo": ["Duel", "Duel", "Duell", "对决", "決闘", "Duelo", "Duello"], "básico": ["basic", "base", "Basis", "普通", "通常", "básico", "base"]})) {
             if (!I18N_WORDS[word]) I18N_WORDS[word] = t.slice(0, 5);
             if (!I18N_EXTRA_WORDS[word]) I18N_EXTRA_WORDS[word] = t.slice(5);
         }
@@ -1746,7 +1754,7 @@
                     fighter.radius=17.5;
                 }
             }
-            if(previous.classRule!==arenaCombatRules.classRule||(previous.powerMode!==arenaCombatRules.powerMode&&!arenaClassPowersAllowed()))activeEffects=activeEffects.filter(effect=>!['energyWave','spinOrb','lightning','thornVine','titanQuake'].includes(effect.type));
+            if(previous.classRule!==arenaCombatRules.classRule||(previous.powerMode!==arenaCombatRules.powerMode&&!arenaClassPowersAllowed()))activeEffects=activeEffects.filter(effect=>!['energyWave','spinOrb','lightning','thornVine','titanQuake','katanaWave','bladeSpin'].includes(effect.type));
             if(gameState==='LOBBY')trimArenaRosterToLimit();
             if(previous.classRule!=='any'&&arenaCombatRules.classRule==='any'){
                 const select=document.getElementById('protagonistClassSelect');if(select)select.value=arenaUnrestrictedProtaClass;
@@ -1966,7 +1974,9 @@
             { key: 'ninja', title: 'Shinobi', color: '#a855f7', secondary: '#6b21a8', headband: '#00f3ff' },
             { key: 'titan', title: 'Titan', color: '#f43f5e', secondary: '#9f1239', headband: '#facc15' },
             { key: 'trueno', title: 'Rayo', color: '#facc15', secondary: '#ca8a04', headband: '#ef4444' },
-            { key: 'esmeralda', title: 'Espíritu', color: '#10b981', secondary: '#047857', headband: '#ffffff' }
+            { key: 'esmeralda', title: 'Espíritu', color: '#10b981', secondary: '#047857', headband: '#ffffff' },
+            { key: 'bushido', title: 'Bushido', color: '#ff7a3d', secondary: '#7c2d12', headband: '#fff4d6' },
+            { key: 'guardian', title: 'Guardián', color: '#60a5fa', secondary: '#1e40af', headband: '#f8fafc' }
         ];
 
         // Each class has one selection command and one short special-attack command.
@@ -1975,21 +1985,27 @@
             ninja: { title: 'Shinobi', command: '!shinobi', icon: '🥷', powers: ['!rasen'] },
             titan: { title: 'Titan', command: '!titan', icon: '🗿', powers: ['!coloso'] },
             trueno: { title: 'Rayo', command: '!rayo', icon: '⚡', powers: ['!trueno'] },
-            esmeralda: { title: 'Espíritu', command: '!espiritu', icon: '🌿', powers: ['!enred'] }
+            esmeralda: { title: 'Espíritu', command: '!espiritu', icon: '🌿', powers: ['!enred'] },
+            bushido: { title: 'Bushido', command: '!bushido', icon: '🗡️', powers: ['!katana'] },
+            guardian: { title: 'Guardián', command: '!guardian', icon: '🛡️', powers: ['!giro'] }
         });
         const CLASS_SELECTION_COMMANDS = Object.freeze({
             '!guerrero': 'kame',
             '!shinobi': 'ninja',
             '!titan': 'titan',
             '!rayo': 'trueno',
-            '!espiritu': 'esmeralda'
+            '!espiritu': 'esmeralda',
+            '!bushido': 'bushido',
+            '!guardian': 'guardian'
         });
         const SKILL_REQUIRED_CLASS = Object.freeze({
             '!kame': 'kame',
             '!rasen': 'ninja',
             '!coloso': 'titan',
             '!trueno': 'trueno',
-            '!enred': 'esmeralda'
+            '!enred': 'esmeralda',
+            '!katana': 'bushido',
+            '!giro': 'guardian'
         });
 
 
@@ -2006,20 +2022,24 @@
                 '!rasen': ['!esfera','!esferagiratoria','!sphere','!spinsphere','!sphère','!kugel','!sfera','!旋转球','!旋球'],
                 '!coloso': ['!coloso','!golpecolosal','!golpecolossal','!colossalblow','!coupcolossal','!kolossalschlag','!巨人重击','!巨人重擊','!巨人の一撃','!colpocolossale'],
                 '!trueno': ['!trueno','!thunder','!tonnerre','!donner','!gewitter','!雷','!かみなり','!trovão','!tuono'],
-                '!enred': ['!enred','!enredadera','!vine','!thornvine','!liane','!rankenpeitsche','!蔓藤','!藤蔓','!つる','!liana']
+                '!enred': ['!enred','!enredadera','!vine','!thornvine','!liane','!rankenpeitsche','!蔓藤','!藤蔓','!つる','!liana'],
+                '!bushido': ['!bushido','!samurai','!samurái','!samourai','!武士','!侍'],
+                '!guardian': ['!guardian','!guardián','!caballero','!knight','!chevalier','!ritter','!cavaleiro','!cavaliere','!骑士','!騎士'],
+                '!katana': ['!katana','!corte','!slash','!刀','!居合'],
+                '!giro': ['!giro','!girar','!spin','!torbellino','!whirl','!旋风','!回転']
         });
 
         // Language-neutral engine keys; each UI language has a real, accepted chat command.
         // Existing aliases remain accepted for backward compatibility with streams.
         const LOCALIZED_CHAT_COMMANDS = Object.freeze({
-            es: { '!jugar':'!jugar', '!guerrero':'!guerrero', '!shinobi':'!shinobi', '!titan':'!titan', '!rayo':'!rayo', '!espiritu':'!espiritu', '!kame':'!onda', '!rasen':'!esfera', '!coloso':'!coloso', '!trueno':'!trueno', '!enred':'!enred' },
-            en: { '!jugar':'!join', '!guerrero':'!warrior', '!shinobi':'!ninja', '!titan':'!titan', '!rayo':'!lightning', '!espiritu':'!spirit', '!kame':'!wave', '!rasen':'!sphere', '!coloso':'!colossus', '!trueno':'!thunder', '!enred':'!vine' },
-            fr: { '!jugar':'!jouer', '!guerrero':'!guerrier', '!shinobi':'!shinobi', '!titan':'!titan', '!rayo':'!foudre', '!espiritu':'!esprit', '!kame':'!onde', '!rasen':'!sphère', '!coloso':'!colosse', '!trueno':'!tonnerre', '!enred':'!liane' },
-            de: { '!jugar':'!spielen', '!guerrero':'!krieger', '!shinobi':'!shinobi', '!titan':'!titan', '!rayo':'!blitz', '!espiritu':'!geist', '!kame':'!welle', '!rasen':'!kugel', '!coloso':'!koloss', '!trueno':'!donner', '!enred':'!ranke' },
-            zh: { '!jugar':'!加入', '!guerrero':'!战士', '!shinobi':'!忍者', '!titan':'!巨人', '!rayo':'!闪电', '!espiritu':'!精灵', '!kame':'!能量波', '!rasen':'!旋转球', '!coloso':'!重击', '!trueno':'!雷电', '!enred':'!藤蔓' },
-            ja: { '!jugar':'!参加', '!guerrero':'!戦士', '!shinobi':'!忍者', '!titan':'!巨人', '!rayo':'!稲妻', '!espiritu':'!精霊', '!kame':'!光波', '!rasen':'!旋球', '!coloso':'!巨撃', '!trueno':'!雷', '!enred':'!つる' },
-            pt: { '!jugar':'!jogar', '!guerrero':'!guerreiro', '!shinobi':'!shinobi', '!titan':'!tita', '!rayo':'!raio', '!espiritu':'!espirito', '!kame':'!onda', '!rasen':'!esfera', '!coloso':'!colosso', '!trueno':'!trovao', '!enred':'!cipó' },
-            it: { '!jugar':'!gioca', '!guerrero':'!guerriero', '!shinobi':'!shinobi', '!titan':'!titano', '!rayo':'!fulmine', '!espiritu':'!spirito', '!kame':'!onda', '!rasen':'!sfera', '!coloso':'!colosso', '!trueno':'!tuono', '!enred':'!liana' }
+            es: { '!jugar':'!jugar', '!guerrero':'!guerrero', '!shinobi':'!shinobi', '!titan':'!titan', '!rayo':'!rayo', '!espiritu':'!espiritu', '!kame':'!onda', '!rasen':'!esfera', '!coloso':'!coloso', '!trueno':'!trueno', '!enred':'!enred', '!bushido':'!bushido', '!guardian':'!guardian', '!katana':'!katana', '!giro':'!giro' },
+            en: { '!jugar':'!join', '!guerrero':'!warrior', '!shinobi':'!ninja', '!titan':'!titan', '!rayo':'!lightning', '!espiritu':'!spirit', '!kame':'!wave', '!rasen':'!sphere', '!coloso':'!colossus', '!trueno':'!thunder', '!enred':'!vine', '!bushido':'!bushido', '!guardian':'!guardian', '!katana':'!katana', '!giro':'!spin' },
+            fr: { '!jugar':'!jouer', '!guerrero':'!guerrier', '!shinobi':'!shinobi', '!titan':'!titan', '!rayo':'!foudre', '!espiritu':'!esprit', '!kame':'!onde', '!rasen':'!sphère', '!coloso':'!colosse', '!trueno':'!tonnerre', '!enred':'!liane', '!bushido':'!bushido', '!guardian':'!gardien', '!katana':'!katana', '!giro':'!tourbillon' },
+            de: { '!jugar':'!spielen', '!guerrero':'!krieger', '!shinobi':'!shinobi', '!titan':'!titan', '!rayo':'!blitz', '!espiritu':'!geist', '!kame':'!welle', '!rasen':'!kugel', '!coloso':'!koloss', '!trueno':'!donner', '!enred':'!ranke', '!bushido':'!bushido', '!guardian':'!wächter', '!katana':'!katana', '!giro':'!wirbel' },
+            zh: { '!jugar':'!加入', '!guerrero':'!战士', '!shinobi':'!忍者', '!titan':'!巨人', '!rayo':'!闪电', '!espiritu':'!精灵', '!kame':'!能量波', '!rasen':'!旋转球', '!coloso':'!重击', '!trueno':'!雷电', '!enred':'!藤蔓', '!bushido':'!武士', '!guardian':'!守卫', '!katana':'!刀光', '!giro':'!旋风斩' },
+            ja: { '!jugar':'!参加', '!guerrero':'!戦士', '!shinobi':'!忍者', '!titan':'!巨人', '!rayo':'!稲妻', '!espiritu':'!精霊', '!kame':'!光波', '!rasen':'!旋球', '!coloso':'!巨撃', '!trueno':'!雷', '!enred':'!つる', '!bushido':'!武士', '!guardian':'!守護者', '!katana':'!居合', '!giro':'!回転斬り' },
+            pt: { '!jugar':'!jogar', '!guerrero':'!guerreiro', '!shinobi':'!shinobi', '!titan':'!tita', '!rayo':'!raio', '!espiritu':'!espirito', '!kame':'!onda', '!rasen':'!esfera', '!coloso':'!colosso', '!trueno':'!trovao', '!enred':'!cipó', '!bushido':'!bushido', '!guardian':'!guardiao', '!katana':'!katana', '!giro':'!giro' },
+            it: { '!jugar':'!gioca', '!guerrero':'!guerriero', '!shinobi':'!shinobi', '!titan':'!titano', '!rayo':'!fulmine', '!espiritu':'!spirito', '!kame':'!onda', '!rasen':'!sfera', '!coloso':'!colosso', '!trueno':'!tuono', '!enred':'!liana', '!bushido':'!bushido', '!guardian':'!guardiano', '!katana':'!katana', '!giro':'!giro' }
         });
         const ALL_CHAT_COMMAND_ALIASES = Object.freeze(Object.fromEntries(
             Object.keys(CHAT_COMMAND_ALIASES).map(canonical => [canonical, new Set([
@@ -2038,16 +2058,16 @@
             });
         }
         const LOCALIZED_CLASS_NAMES = Object.freeze({
-            es: ['Guerrero','Shinobi','Titán','Rayo','Espíritu'],
-            en: ['Warrior','Shinobi','Titan','Lightning','Spirit'],
-            fr: ['Guerrier','Shinobi','Titan','Foudre','Esprit'],
-            de: ['Krieger','Shinobi','Titan','Blitz','Geist'],
-            zh: ['战士','忍者','巨人','闪电','精灵'],
-            ja: ['戦士','忍者','巨人','稲妻','精霊'],
-            pt: ['Guerreiro','Shinobi','Titã','Raio','Espírito'],
-            it: ['Guerriero','Shinobi','Titano','Fulmine','Spirito']
+            es: ['Guerrero','Shinobi','Titán','Rayo','Espíritu','Bushido','Guardián'],
+            en: ['Warrior','Shinobi','Titan','Lightning','Spirit','Bushido','Guardian'],
+            fr: ['Guerrier','Shinobi','Titan','Foudre','Esprit','Bushido','Gardien'],
+            de: ['Krieger','Shinobi','Titan','Blitz','Geist','Bushido','Wächter'],
+            zh: ['战士','忍者','巨人','闪电','精灵','武士','守卫'],
+            ja: ['戦士','忍者','巨人','稲妻','精霊','武士','守護者'],
+            pt: ['Guerreiro','Shinobi','Titã','Raio','Espírito','Bushido','Guardião'],
+            it: ['Guerriero','Shinobi','Titano','Fulmine','Spirito','Bushido','Guardiano']
         });
-        const CLASS_KEY_ORDER = ['kame','ninja','titan','trueno','esmeralda'];
+        const CLASS_KEY_ORDER = ['kame','ninja','titan','trueno','esmeralda','bushido','guardian'];
         function localizedClassName(key, language = currentLanguage) {
             const index = CLASS_KEY_ORDER.indexOf(key);
             return index < 0 ? '' : (LOCALIZED_CLASS_NAMES[language] || LOCALIZED_CLASS_NAMES.es)[index];
@@ -2057,7 +2077,7 @@
 
         // v0.52 · one-letter chat commands with no "!": on a phone the "!" needs the symbols keyboard.
         // Only a message that is exactly the letter counts; every "!" command keeps working.
-        const QUICK_CHAT_LETTERS = Object.freeze({ g:'!guerrero', s:'!shinobi', t:'!titan', z:'!rayo', e:'!espiritu' });
+        const QUICK_CHAT_LETTERS = Object.freeze({ g:'!guerrero', s:'!shinobi', t:'!titan', z:'!rayo', e:'!espiritu', b:'!bushido', c:'!guardian' });
         const ARENA_POWER_REQUEST = '!poder';
         // "p", "pp", "ppp"…: repeating the letter lets a viewer fire again without sending the very same comment.
         const QUICK_POWER_PATTERN = /^p{1,8}$/;
@@ -2126,68 +2146,47 @@
             ]),
             ninja: Object.freeze([
                 "DarkNinja_TT|0|0|Si me ves, ya es tarde.",
-                "SakuraChan_TV|1|2|¡Pétalos y patadas para todos!",
                 "ShadowKick|0|3|Patada primero, pregunto después.",
-                "SamuraiCyber|2|1|Honor.exe cargado al 100 %.",
-                "ZoroPerdido|0|2|¿Por dónde quedaba la arena?",
                 "ShurikenRojo|0|1|Rojo es el último color que verán.",
                 "KunoichiLuna|0|4|La luna está de mi lado.",
                 "NinjaDeMedianoche|1|3|A medianoche nadie me gana.",
                 "SombraFugaz|3|0|Estuve aquí… ya no.",
                 "VientoEspiral|3|3|Giro, giro y golpe.",
-                "KatanaOscura|2|0|Mi katana habla poco y claro.",
                 "ShinobiAndino|2|3|Bajé de la montaña sin hacer ruido.",
                 "PasoFantasma|3|1|Buuu. Perdón, la costumbre.",
                 "KunaiDePlata|1|4|Plata pura, puntería perfecta.",
-                "RoninNocturno|2|2|Sin maestro, sin miedo.",
                 "NieblaNinja|1|0|¿Ves la niebla? Yo a ti sí.",
                 "SelloSecreto|3|4|El sello se rompe hoy.",
                 "TormentaKunai|0|3|Se vienen cien kunais.",
-                "HojaInvisible|0|2|Una hoja más en el bosque…",
                 "DagaVeloz|1|1|Dos dagas, cero segundos.",
-                "MascaraNegra|1|3|Nadie sabe quién soy. Ni yo.",
                 "NinjaSinRastro|3|2|Borren este mensaje.",
                 "SilencioEspiral|2|0|Shhh.",
-                "FiloSombra|2|4|El filo ya eligió a su rival.",
-                "NekoMistico|1|0|Miau… digo, ¡en guardia!",
-                "GuardianaLunar|0|4|Cuido la noche y esta arena.",
             ]),
             titan: Object.freeze([
                 "TitanColosal|0|0|Avisen al piso que voy a caminar.",
                 "TacosDeCanasta|2|3|¡Hay tacos y golpes, bien calientitos!",
                 "ColosoGranito|3|0|Soy piedra. Pega tú primero.",
-                "MurallaAndina|1|2|Por aquí no pasa nadie.",
                 "MontanaViva|1|0|Las montañas no retroceden.",
                 "RocaImparable|3|0|Cuando ruedo, no freno.",
                 "GolemDeHierro|0|2|Hierro. Fuerte. Yo. Ganar.",
                 "TitanDePiedra|3|4|Dos mil años esperando esta pelea.",
                 "PunoColosal|0|1|Un puño basta.",
                 "GiganteDelNorte|2|1|En el norte esto es un abrazo.",
-                "EscudoRocoso|1|3|Mi escudo aguanta, ¿y tu puño?",
                 "PesoPesadoX|2|0|No es panza, es blindaje.",
-                "OgroDeArena|0|3|¡OGRO TENER HAMBRE DE VICTORIA!",
-                "FortalezaViva|0|4|La fortaleza abre sus puertas… de golpe.",
                 "MartilloTitan|1|1|Todo rival me parece un clavo.",
                 "ReyDeLaRoca|3|4|Arrodíllense, guijarros.",
                 "GranTerremoto|3|2|¿Sintieron el temblor? Era yo saludando.",
                 "MonolitoAzul|3|3|Brillo, pero pego.",
-                "HierroInfinito|0|2|Me doblan, no me rompen.",
-                "GuardianColosal|3|4|Nadie cruza mientras yo esté de pie.",
                 "BestiaDeGranito|3|2|¡GRRROCA!",
                 "RocaEterna|3|1|Ya tengo musgo de tanto ganar.",
                 "TortugaGigante|3|1|Lento, pero llego. Y pego.",
                 "TitanDeLosAndes|1|2|La cordillera entera me aplaude.",
                 "BloqueIndestructible|3|0|Bloque nivel máximo.",
-                "NekoValkyrie|1|3|¡Al Valhalla con siete vidas!",
-                "ForjaDelValor|1|1|El valor se forja a golpes.",
-                "ElUltimoGuardian|0|4|Mientras quede yo, queda esperanza.",
-                "JadeEterno|1|4|El jade no se raya.",
             ]),
             trueno: Object.freeze([
                 "PikaFlash|3|4|¡Chispa lista, a toda velocidad!",
                 "RayoDoradito|0|0|Doradito y crocante, así los dejo.",
                 "Vegeta777_Fan|1|4|¡Mi orgullo no me deja perder!",
-                "VoltioAzul|1|4|Azul significa más caliente.",
                 "RelampagoX|0|4|Parpadea y te lo pierdes.",
                 "ChispaVeloz|3|0|¡Zum! ¿Me vieron pasar?",
                 "TormentaVolt|0|4|Pronóstico: tormenta con golpes.",
@@ -2206,15 +2205,12 @@
                 "SparkLatino|0|1|Yo arreglo cables y arruino rivales.",
                 "ArcoElectrico|2|0|Un arco azul y a dormir.",
                 "MegaVoltio|1|3|Mega es poco.",
-                "CentellaNocturna|2|1|Las auroras también golpean.",
                 "CorrienteViva|2|3|La corriente se los lleva.",
                 "NubeDeTrueno|2|2|Traigan paraguas.",
-                "RayoDePlata|2|4|Plata fría, golpe caliente.",
                 "NeonTempestad|0|2|Tempestad en modo fiesta.",
                 "DragonFeroz|3|1|¡RAAAWR! Pequeño, pero dragón.",
                 "RugeDragon|3|2|¿Escucharon ese rugido? Fui yo.",
                 "CobraNocturna|3|3|Sssigan distraídos…",
-                "TormentaDelSur|0|4|Desde el sur sopla fuerte hoy.",
                 "BrazoDeFuego|1|3|¡Este brazo quema!",
                 "GojoSatoru_MX|2|0|Tranquilos, yo soy el más fuerte.",
             ]),
@@ -2223,24 +2219,52 @@
                 "EspirituBosque|3|0|El bosque los está mirando.",
                 "FlorEsmeralda|3|3|Florezco a golpes.",
                 "AuraCelestial|1|1|Mi aura está en su mejor día.",
-                "AlmaVerde|0|0|Alma verde, espada lista.",
+                "AlmaVerde|0|0|Alma verde, libro abierto.",
                 "BosqueSagrado|0|4|Respeten el bosque y a su rey.",
                 "HechizoDeLuna|2|3|Abracadabra… ¡y golpe!",
                 "OrquideaMagica|3|3|Bonita, sí. Inofensiva, no.",
                 "EcoDelBosque|0|1|Golpe… golpe… golpe…",
                 "BrujaEsmeralda|2|1|Mi caldero ya tiene sus nombres.",
                 "RaizAncestral|3|4|Tengo raíces más viejas que tu clase.",
-                "LuzDeJade|0|4|La luz verde es para avanzar.",
                 "SaviaVital|3|0|Me regaron bien esta mañana.",
-                "GuardianDelRoble|0|3|El roble no se tala hoy.",
                 "ManaDeCristal|3|1|Maná lleno, paciencia vacía.",
                 "SusurroVerde|0|1|Susurro: van a perder.",
                 "DriadaNocturna|3|2|De noche las hojas cortan.",
                 "EspirituAurora|3|1|Amanece mi victoria.",
                 "EnredaderaZen|0|3|Respira… enreda… gana.",
-                "ArenaChampion|1|0|El campeón ya llegó, pueden empezar.",
-                "RivalLegendario|1|3|Todo héroe necesita un rival. Presente.",
-                "EspadaBrava|1|2|¡En guardia! Mi espada no espera.",
+            ]),
+            bushido: Object.freeze([
+                "SamuraiCyber|0|1|Honor.exe cargado al 100 %.",
+                "SakuraChan_TV|1|0|¡Pétalos y patadas para todos!",
+                "ZoroPerdido|2|0|¿Por dónde quedaba la arena?",
+                "OgroDeArena|3|0|¡OGRO TENER HAMBRE DE VICTORIA!",
+                "RoninNocturno|0|3|Sin maestro, sin miedo.",
+                "KatanaOscura|3|1|Mi katana habla poco y claro.",
+                "HojaInvisible|2|2|Una hoja más en el bosque…",
+                "NekoMistico|1|3|Miau… digo, ¡en guardia!",
+                "FiloSombra|0|4|El filo ya eligió a su rival.",
+                "JadeEterno|2|4|El jade no se raya.",
+                "MascaraNegra|3|3|Nadie sabe quién soy. Ni yo.",
+                "TormentaDelSur|0|2|Desde el sur sopla fuerte hoy.",
+                "RayoDePlata|1|4|Plata fría, golpe caliente.",
+                "CentellaNocturna|1|2|Las auroras también golpean.",
+            ]),
+            guardian: Object.freeze([
+                "ArenaChampion|0|0|El campeón ya llegó, pueden empezar.",
+                "GuardianDelRoble|2|0|El roble no se tala hoy.",
+                "EspadaBrava|1|0|¡En guardia! Mi espada no espera.",
+                "NekoValkyrie|3|0|¡Al Valhalla con siete vidas!",
+                "GuardianaLunar|1|3|Cuido la noche y esta arena.",
+                "ElUltimoGuardian|0|3|Mientras quede yo, queda esperanza.",
+                "EscudoRocoso|2|1|Mi escudo aguanta, ¿y tu puño?",
+                "RivalLegendario|3|2|Todo héroe necesita un rival. Presente.",
+                "GuardianColosal|2|4|Nadie cruza mientras yo esté de pie.",
+                "FortalezaViva|0|4|La fortaleza abre sus puertas… de golpe.",
+                "ForjaDelValor|3|1|El valor se forja a golpes.",
+                "MurallaAndina|2|2|Por aquí no pasa nadie.",
+                "VoltioAzul|0|1|Azul significa más caliente.",
+                "LuzDeJade|2|3|La luz verde es para avanzar.",
+                "HierroInfinito|1|1|Me doblan, no me rompen.",
             ]),
         });
         // Interleave classes so even a small test preset gets varied abilities.
@@ -2655,6 +2679,7 @@
                 this.likeBoostTimer = 0;      // Likes: normal/special damage + movement speed.
                 this.immunityTimer = 0;       // Shares: 65% damage reduction, not absolute immunity.
                 this.castingSkill = null;
+                this.powerAnimTimer = 0; // drawing of a power being released
                 this.aiSpecialCooldown = 60 + arenaRandom() * 100;
                 this.specialAmplifyTimer = 0;
                 this.energyRegenerationTimer = 0;
@@ -3969,7 +3994,7 @@
         function startCombatFromLobby() {
             arenaRoundRevision++;
             arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;if(typeof arenaDuelHitstop!=='undefined'){arenaDuelHitstop=0;arenaDuelSparks.length=0;}
-            pendingMeleeAttacks.length=0;specialCastHits.clear();
+            pendingMeleeAttacks.length=0;specialCastHits.clear();arenaLivePowers.length=0;
             if(typeof arenaResetEvents!=='undefined')arenaResetEvents(); // a new round never inherits wind, holes or a smaller floor
             trimArenaRosterToLimit();
             currentWinner=pendingArenaResult=arenaRoundResult=arenaVictoryActor=null;
@@ -4604,29 +4629,35 @@
                 ninja: Object.freeze({damage:38,windup:34,targets:1}),
                 titan: Object.freeze({damage:41,windup:34,targets:null}),
                 trueno: Object.freeze({damage:33,windup:34,targets:3}),
-                esmeralda: Object.freeze({damage:37,windup:34,targets:1})
+                esmeralda: Object.freeze({damage:37,windup:34,targets:1}),
+                bushido: Object.freeze({damage:41,windup:34,targets:null}),
+                guardian: Object.freeze({damage:42,windup:28,targets:null})
             }),
             smash: Object.freeze({
                 kame: Object.freeze({damage:44,windup:34,targets:null}),
                 ninja: Object.freeze({damage:50,windup:18,targets:1}),
                 titan: Object.freeze({damage:42,windup:34,targets:null}),
                 trueno: Object.freeze({damage:25,windup:34,targets:2}),
-                esmeralda: Object.freeze({damage:44,windup:22,targets:1})
+                esmeralda: Object.freeze({damage:44,windup:22,targets:1}),
+                bushido: Object.freeze({damage:43,windup:30,targets:null}),
+                guardian: Object.freeze({damage:42,windup:24,targets:null})
             }),
             iso: Object.freeze({
                 kame: Object.freeze({damage:38,windup:34,targets:2}),
                 ninja: Object.freeze({damage:60,windup:20,targets:1}),
                 titan: Object.freeze({damage:42,windup:34,targets:2}),
                 trueno: Object.freeze({damage:29,windup:34,targets:2}),
-                esmeralda: Object.freeze({damage:32,windup:28,targets:2})
+                esmeralda: Object.freeze({damage:32,windup:28,targets:2}),
+                bushido: Object.freeze({damage:38,windup:30,targets:2}),
+                guardian: Object.freeze({damage:38,windup:24,targets:3})
             })
         });
-        // Chain A: every class has one prey, one counter and three neutral matchups.
+        // Chain A: every class has one prey, one counter and five neutral matchups.
         // These multipliers affect damage, never eligibility, shields or win conditions.
         const ARENA_CLASS_RIVALRIES = Object.freeze({
             advantage: 1.10,
             disadvantage: 0.90,
-            beats: Object.freeze({ kame:'titan', titan:'trueno', trueno:'esmeralda', esmeralda:'ninja', ninja:'kame' })
+            beats: Object.freeze({ kame:'titan', titan:'trueno', trueno:'esmeralda', esmeralda:'ninja', ninja:'guardian', guardian:'bushido', bushido:'kame' })
         });
         const COMBAT_TARGET_POLICY = 'class-priority-local';
         const ARENA_COMBAT_TARGET_RULES = Object.freeze({
@@ -4642,14 +4673,14 @@
         }
 
         const ARENA_BALANCE_COPY = Object.freeze({
-            es: ["Equilibrio por clase","Modo","Modo actual","Duelo","Smash","Arena","Valores","Perfil de clase","Reglas de esta ronda","Básico","Especial","HP por objetivo, con energía completa y sin críticos, escudos ni apoyos.","Carga (f)","Cupo","Rango","Bloqueado","{warrior} Shinobi: el rival cercano; prefieren otra clase hasta un {distance} % más lejos. Pueden dañarse entre sí y disputan la final. Titanes: atacan a cualquiera.","El radar solo informa.","60 f ≈ 1 s a ritmo 1×. Cupo configurado; en Duelo solo hay un rival. Rango = sin cupo extra, dentro del alcance.","Rival del gráfico","Sin rivalidad","Ventaja al atacar a","Desventaja al atacar a","Afinidad de daño","Cadena A","Cada flecha indica +10 % de daño; en sentido contrario, −10 %. Los otros enfrentamientos son neutros. Se aplica a golpes y poderes antes de redondear a HP enteros.","Clase","Radar pentagonal de daño","Los ejes 1–5 corresponden a las clases de la lista."],
-            en: ["Class balance","Mode","Current mode","Duel","Smash","Arena","Values","Class profile","Current round rules","Basic","Special","HP per target at full energy, without critical hits, shields or support.","Charge (f)","Cap","Range","Blocked","{warrior} Shinobi choose the nearest rival, preferring another class up to {distance}% farther away. They can hurt each other and fight the final. Titans attack anyone.","The radar is just info.","60 f ≈ 1 s at 1× pace. Configured cap; a Duel has one rival. Range = no extra cap, within attack reach.","Chart opponent","No rivalry","Advantage attacking","Disadvantage attacking","Damage affinity","Chain A","Each arrow means +10% damage; the reverse means −10%. Other matchups are neutral. Applies to basic and special attacks before rounding to whole HP.","Class","Pentagonal damage radar","Axes 1–5 match the classes in the list."],
-            fr: ["Équilibre des classes","Mode","Mode actuel","Duel","Smash","Arène","Valeurs","Profil de classe","Règles de la manche","Base","Spécial","PV par cible à énergie pleine, sans critiques, boucliers ni soutien.","Charge (f)","Limite","Portée","Bloqué","{warrior} Les Shinobi choisissent le plus proche, préférant une autre classe jusqu’à {distance} % plus loin. Ils peuvent se blesser et disputent la finale. Les Titans attaquent tous.","Le radar est informatif.","60 f ≈ 1 s à 1×. Limite configurée ; un duel compte un adversaire. Portée = sans limite supplémentaire.","Adversaire du graphique","Sans rivalité","Avantage contre","Désavantage contre","Affinité de dégâts","Chaîne A","Chaque flèche indique +10 % de dégâts ; en sens inverse, −10 %. Les autres duels sont neutres. Coups et pouvoirs sont arrondis aux PV entiers après application.","Classe","Radar pentagonal de dégâts","Les axes 1–5 correspondent aux classes de la liste."],
-            de: ["Klassenbalance","Modus","Aktueller Modus","Duell","Smash","Arena","Werte","Klassenprofil","Rundenregeln","Basis","Spezial","HP pro Ziel bei voller Energie, ohne kritische Treffer, Schilde oder Hilfe.","Ladung (f)","Limit","Reichw.","Gesperrt","{warrior} Shinobi wählen den nächsten Gegner und bevorzugen andere Klassen bis zu {distance} % weiter entfernt. Sie können einander verletzen und kämpfen im Finale. Titanen greifen jeden an.","Das Radar dient nur zur Info.","60 f ≈ 1 s bei 1×. Konfiguriertes Limit; im Duell ein Gegner. Reichweite = kein zusätzliches Limit.","Gegner im Diagramm","Ohne Rivalität","Vorteil gegen","Nachteil gegen","Schadensfaktor","Kette A","Jeder Pfeil bedeutet +10 % Schaden; umgekehrt −10 %. Andere Paarungen sind neutral. Gilt für normale und Spezialangriffe vor dem Runden auf ganze HP.","Klasse","Fünfeck-Schadensradar","Die Achsen 1–5 entsprechen den Klassen in der Liste."],
-            zh: ["职业平衡","模式","当前模式","决斗","平台战","竞技场","数值","职业配置","本轮规则","普通","技能","每个目标的生命伤害：满能量，无暴击、护盾或支援。","蓄力(f)","上限","范围","禁用","{warrior}忍者选择最近的对手，若其他职业只比最近对手远不超过{distance}%，则优先攻击其他职业。忍者可互相伤害并在最后决出胜负。泰坦攻击任何人。","雷达仅供参考。","1×速度下60f约为1秒。决斗仅有一名对手；范围表示射程内无额外目标上限。","图表对手","无克制","攻击优势目标","攻击劣势目标","伤害克制","克制链A","顺箭头伤害+10%，逆箭头−10%，其他对阵中立。适用于普通攻击和技能，然后四舍五入为整数生命值。","职业","五边形伤害雷达图","轴1–5对应下方列表中的职业。"],
-            ja: ["クラスバランス","モード","現在のモード","決闘","スマッシュ","アリーナ","数値","クラス設定","ラウンドルール","通常","必殺","各対象のHPダメージ。満タンのエネルギーで、クリティカル・シールド・支援なし。","溜め(f)","上限","範囲","無効","{warrior}忍者は最寄りの相手を選び、距離が{distance}%増以内なら他クラスを優先します。仲間にもダメージが入り、最後は忍者同士で決着。タイタンは全員を攻撃。","レーダーは参考用。","1×速度で60f ≈ 1秒。決闘の相手は1人。範囲＝射程内に追加の対象上限なし。","グラフの対戦相手","相性なし","攻撃有利","攻撃不利","ダメージ相性","相性チェーンA","矢印方向はダメージ+10%、逆方向は−10%。他は中立。通常・必殺技に適用してからHPを整数に丸めます。","クラス","五角形ダメージレーダー","軸1〜5は下のリストのクラスに対応します。"],
-            pt: ["Equilíbrio por classe","Modo","Modo atual","Duelo","Smash","Arena","Valores","Perfil da classe","Regras da rodada","Básico","Especial","HP por alvo, energia cheia, sem críticos, escudos ou apoios.","Carga (f)","Limite","Alcance","Bloqueado","{warrior} Shinobi escolhem o mais próximo, preferindo outra classe até {distance}% mais longe. Podem ferir uns aos outros e disputam a final. Titãs atacam qualquer um.","O radar só informa.","60 f ≈ 1 s a 1×. Limite configurado; no duelo há um rival. Alcance = sem limite extra dentro do alcance.","Rival do gráfico","Sem rivalidade","Vantagem contra","Desvantagem contra","Afinidade de dano","Cadeia A","Cada seta indica +10% de dano; no sentido inverso, −10%. Os outros confrontos são neutros. Vale para golpes e poderes antes do arredondamento para HP inteiros.","Classe","Radar pentagonal de dano","Os eixos 1–5 correspondem às classes da lista."],
-            it: ["Equilibrio delle classi","Modalità","Modalità attuale","Duello","Smash","Arena","Valori","Profilo classe","Regole del round","Base","Speciale","HP per bersaglio, energia piena, senza critici, scudi o supporti.","Carica (f)","Limite","Portata","Bloccato","{warrior} Gli Shinobi scelgono il più vicino, preferendo un’altra classe fino al {distance}% più lontano. Possono ferirsi e disputano la finale. I Titani attaccano chiunque.","Il radar è solo informativo.","60 f ≈ 1 s a 1×. Limite configurato; un rivale nel duello. Portata = nessun limite aggiuntivo nel raggio.","Rivale del grafico","Senza rivalità","Vantaggio contro","Svantaggio contro","Affinità danno","Catena A","Ogni freccia indica +10% di danno; al contrario, −10%. Gli altri scontri sono neutri. Vale per colpi e poteri prima di arrotondare agli HP interi.","Classe","Radar pentagonale dei danni","Gli assi 1–5 corrispondono alle classi della lista."]
+            es: ["Equilibrio por clase","Modo","Modo actual","Duelo","Smash","Arena","Valores","Perfil de clase","Reglas de esta ronda","Básico","Especial","HP por objetivo, con energía completa y sin críticos, escudos ni apoyos.","Carga (f)","Cupo","Rango","Bloqueado","{warrior} Shinobi: el rival cercano; prefieren otra clase hasta un {distance} % más lejos. Pueden dañarse entre sí y disputan la final. Titanes: atacan a cualquiera.","El radar solo informa.","60 f ≈ 1 s a ritmo 1×. Cupo configurado; en Duelo solo hay un rival. Rango = sin cupo extra, dentro del alcance.","Rival del gráfico","Sin rivalidad","Ventaja al atacar a","Desventaja al atacar a","Afinidad de daño","Cadena A","Cada flecha indica +10 % de daño; en sentido contrario, −10 %. Los otros enfrentamientos son neutros. Se aplica a golpes y poderes antes de redondear a HP enteros.","Clase","Radar de daño","Los ejes 1–7 corresponden a las clases de la lista."],
+            en: ["Class balance","Mode","Current mode","Duel","Smash","Arena","Values","Class profile","Current round rules","Basic","Special","HP per target at full energy, without critical hits, shields or support.","Charge (f)","Cap","Range","Blocked","{warrior} Shinobi choose the nearest rival, preferring another class up to {distance}% farther away. They can hurt each other and fight the final. Titans attack anyone.","The radar is just info.","60 f ≈ 1 s at 1× pace. Configured cap; a Duel has one rival. Range = no extra cap, within attack reach.","Chart opponent","No rivalry","Advantage attacking","Disadvantage attacking","Damage affinity","Chain A","Each arrow means +10% damage; the reverse means −10%. Other matchups are neutral. Applies to basic and special attacks before rounding to whole HP.","Class","Damage radar","Axes 1–7 match the classes in the list."],
+            fr: ["Équilibre des classes","Mode","Mode actuel","Duel","Smash","Arène","Valeurs","Profil de classe","Règles de la manche","Base","Spécial","PV par cible à énergie pleine, sans critiques, boucliers ni soutien.","Charge (f)","Limite","Portée","Bloqué","{warrior} Les Shinobi choisissent le plus proche, préférant une autre classe jusqu’à {distance} % plus loin. Ils peuvent se blesser et disputent la finale. Les Titans attaquent tous.","Le radar est informatif.","60 f ≈ 1 s à 1×. Limite configurée ; un duel compte un adversaire. Portée = sans limite supplémentaire.","Adversaire du graphique","Sans rivalité","Avantage contre","Désavantage contre","Affinité de dégâts","Chaîne A","Chaque flèche indique +10 % de dégâts ; en sens inverse, −10 %. Les autres duels sont neutres. Coups et pouvoirs sont arrondis aux PV entiers après application.","Classe","Radar de dégâts","Les axes 1–7 correspondent aux classes de la liste."],
+            de: ["Klassenbalance","Modus","Aktueller Modus","Duell","Smash","Arena","Werte","Klassenprofil","Rundenregeln","Basis","Spezial","HP pro Ziel bei voller Energie, ohne kritische Treffer, Schilde oder Hilfe.","Ladung (f)","Limit","Reichw.","Gesperrt","{warrior} Shinobi wählen den nächsten Gegner und bevorzugen andere Klassen bis zu {distance} % weiter entfernt. Sie können einander verletzen und kämpfen im Finale. Titanen greifen jeden an.","Das Radar dient nur zur Info.","60 f ≈ 1 s bei 1×. Konfiguriertes Limit; im Duell ein Gegner. Reichweite = kein zusätzliches Limit.","Gegner im Diagramm","Ohne Rivalität","Vorteil gegen","Nachteil gegen","Schadensfaktor","Kette A","Jeder Pfeil bedeutet +10 % Schaden; umgekehrt −10 %. Andere Paarungen sind neutral. Gilt für normale und Spezialangriffe vor dem Runden auf ganze HP.","Klasse","Schadensradar","Die Achsen 1–7 entsprechen den Klassen in der Liste."],
+            zh: ["职业平衡","模式","当前模式","决斗","平台战","竞技场","数值","职业配置","本轮规则","普通","技能","每个目标的生命伤害：满能量，无暴击、护盾或支援。","蓄力(f)","上限","范围","禁用","{warrior}忍者选择最近的对手，若其他职业只比最近对手远不超过{distance}%，则优先攻击其他职业。忍者可互相伤害并在最后决出胜负。泰坦攻击任何人。","雷达仅供参考。","1×速度下60f约为1秒。决斗仅有一名对手；范围表示射程内无额外目标上限。","图表对手","无克制","攻击优势目标","攻击劣势目标","伤害克制","克制链A","顺箭头伤害+10%，逆箭头−10%，其他对阵中立。适用于普通攻击和技能，然后四舍五入为整数生命值。","职业","伤害雷达图","轴1–7对应下方列表中的职业。"],
+            ja: ["クラスバランス","モード","現在のモード","決闘","スマッシュ","アリーナ","数値","クラス設定","ラウンドルール","通常","必殺","各対象のHPダメージ。満タンのエネルギーで、クリティカル・シールド・支援なし。","溜め(f)","上限","範囲","無効","{warrior}忍者は最寄りの相手を選び、距離が{distance}%増以内なら他クラスを優先します。仲間にもダメージが入り、最後は忍者同士で決着。タイタンは全員を攻撃。","レーダーは参考用。","1×速度で60f ≈ 1秒。決闘の相手は1人。範囲＝射程内に追加の対象上限なし。","グラフの対戦相手","相性なし","攻撃有利","攻撃不利","ダメージ相性","相性チェーンA","矢印方向はダメージ+10%、逆方向は−10%。他は中立。通常・必殺技に適用してからHPを整数に丸めます。","クラス","ダメージレーダー","軸1〜7は下のリストのクラスに対応します。"],
+            pt: ["Equilíbrio por classe","Modo","Modo atual","Duelo","Smash","Arena","Valores","Perfil da classe","Regras da rodada","Básico","Especial","HP por alvo, energia cheia, sem críticos, escudos ou apoios.","Carga (f)","Limite","Alcance","Bloqueado","{warrior} Shinobi escolhem o mais próximo, preferindo outra classe até {distance}% mais longe. Podem ferir uns aos outros e disputam a final. Titãs atacam qualquer um.","O radar só informa.","60 f ≈ 1 s a 1×. Limite configurado; no duelo há um rival. Alcance = sem limite extra dentro do alcance.","Rival do gráfico","Sem rivalidade","Vantagem contra","Desvantagem contra","Afinidade de dano","Cadeia A","Cada seta indica +10% de dano; no sentido inverso, −10%. Os outros confrontos são neutros. Vale para golpes e poderes antes do arredondamento para HP inteiros.","Classe","Radar de dano","Os eixos 1–7 correspondem às classes da lista."],
+            it: ["Equilibrio delle classi","Modalità","Modalità attuale","Duello","Smash","Arena","Valori","Profilo classe","Regole del round","Base","Speciale","HP per bersaglio, energia piena, senza critici, scudi o supporti.","Carica (f)","Limite","Portata","Bloccato","{warrior} Gli Shinobi scelgono il più vicino, preferendo un’altra classe fino al {distance}% più lontano. Possono ferirsi e disputano la finale. I Titani attaccano chiunque.","Il radar è solo informativo.","60 f ≈ 1 s a 1×. Limite configurato; un rivale nel duello. Portata = nessun limite aggiuntivo nel raggio.","Rivale del grafico","Senza rivalità","Vantaggio contro","Svantaggio contro","Affinità danno","Catena A","Ogni freccia indica +10% di danno; al contrario, −10%. Gli altri scontri sono neutri. Vale per colpi e poteri prima di arrotondare agli HP interi.","Classe","Radar dei danni","Gli assi 1–7 corrispondono alle classi della lista."]
         });
         const ARENA_BALANCE_WORDS = ['title','mode','current','duel','smash','iso','profile','nominal','round','basic','special','assumption','windup','targets','range','blocked','policy','readOnly','note','target','neutral','prey','counter','affinity','chain','rivalryHelp','class','radar','axesHint'];
         let arenaBalanceSelectedClass = 'kame';
@@ -4691,7 +4722,7 @@
             const cx = width / 2, cy = radius + (namedAxes ? 42 : 30);
             const height = cy + radius + (namedAxes ? 44 : 30);
             const point = (index, fraction = 1) => {
-                const angle = -Math.PI / 2 + index * Math.PI * 2 / 5;
+                const angle = -Math.PI / 2 + index * Math.PI * 2 / snapshot.rows.length;
                 return [cx + Math.cos(angle) * radius * fraction, cy + Math.sin(angle) * radius * fraction];
             };
             const pair = coordinates => coordinates.map(n => n.toFixed(3)).join(',');
@@ -4705,7 +4736,7 @@
                     ${[.25,.5,.75,1].map(fraction=>`<polygon class="arena-radar-grid" points="${polygon(fraction)}"/>`).join('')}
                     ${snapshot.rows.map((row,index)=>{
                         const end=point(index),label=point(index,1+18/radius);
-                        const anchor=namedAxes?(index===0?'middle':index<3?'start':'end'):'middle';
+                        const anchor=namedAxes?(index===0?'middle':index<=snapshot.rows.length/2?'start':'end'):'middle';
                         return `<line class="arena-radar-axis ${row.key===arenaBalanceSelectedClass?'is-selected':''}" data-radar-axis="${row.key}" x1="${cx}" y1="${cy}" x2="${end[0]}" y2="${end[1]}"/>
                             <text x="${label[0]}" y="${label[1]+4}" text-anchor="${anchor}">${index+1}${namedAxes?' · '+escapeHTML(localizedClassName(row.key)):''}</text>`;
                     }).join('')}
@@ -4869,7 +4900,8 @@
         }
 
         function getFighterMoveSpeedMultiplier(fighter) {
-            return (fighter && fighter.likeBoostTimer > 0 ? 1.23 : 1)*arenaCombatRules.movement*arenaRoundMod.movement;
+            // v1.20 · Guardián is light on its feet: it walks 8 % faster than the other classes.
+            return (fighter && fighter.likeBoostTimer > 0 ? 1.23 : 1)*(fighter && fighter.archetypeKey === 'guardian' ? 1.08 : 1)*arenaCombatRules.movement*arenaRoundMod.movement;
         }
 
         function getFighterAttackDamageMultiplier(fighter, attackType = 'normal') {
@@ -4882,7 +4914,7 @@
         const AI_SPECIAL_RULES = Object.freeze({
             minEnergy: 25,
             cooldownFrames: 480,
-            maxRangeByClass: Object.freeze({ kame: 260, ninja: 155, titan: 135, trueno: 300, esmeralda: 300 })
+            maxRangeByClass: Object.freeze({ kame: 260, ninja: 155, titan: 135, trueno: 300, esmeralda: 300, bushido: 300, guardian: 110 })
         });
         // v1.09 · Jugar: the bots also use the 1v1 super on their own (the stream keeps "Solo comandos y controles").
         function arenaAiSupersInPlay(){return arenaRuntime.specialSource==='commands'&&activeMode==='1v1'&&arenaPlayGameActive();}
@@ -4962,6 +4994,59 @@
                 ?dx*fighter.facing>-10&&Math.abs(dy)<=width&&Math.hypot(dx,dy)<=range
                 :(aim==='up'?-dy:dy)>10&&Math.abs(dx)<=width&&Math.hypot(dx,dy)<=range;
         }
+        // v1.20 · Powers that keep hurting after they are released: the cut that flies out of the Bushido's
+        // katana and the Guardián's 760° sword spin. Each rival is hit once, when the blade reaches it.
+        const ARENA_LIVE_POWER = Object.freeze({
+            katanaWave: Object.freeze({frames:26, speed:15, front:46, back:30, half:66}),
+            bladeSpin: Object.freeze({frames:30, reach:120, half:88})
+        });
+        const arenaLivePowers = [];
+        function arenaStartLivePower(kind, fighter, aim) {
+            const spec = ARENA_LIVE_POWER[kind], dirY = aim === 'up' ? -1 : aim === 'down' ? 1 : 0;
+            const effect = kind === 'katanaWave'
+                ? {type:kind, x:fighter.x, y:fighter.y - 6, dir:fighter.facing, dirY, speed:spec.speed, timer:spec.frames, maxTimer:spec.frames}
+                : {type:kind, fighterId:fighter.id, x:fighter.x, y:fighter.y, reach:spec.reach, timer:spec.frames, maxTimer:spec.frames};
+            addActiveEffect(effect);
+            const power = {kind, fighter, aim, effect, x:effect.x, y:effect.y, dir:fighter.facing, dirY, age:0, hit:new Set(),
+                left:getFighterSpecialRule(fighter)?.targets ?? Infinity, factor:fighter.activeSpecialFactor ?? 1, life:fighter.lifeSerial};
+            arenaLivePowers.push(power);
+            arenaLivePowerHits(power, 0);
+        }
+        function arenaLivePowerHits(power, dt) {
+            const spec = ARENA_LIVE_POWER[power.kind], f = power.fighter, from = power.age * (spec.speed || 0), to = (power.age + dt) * (spec.speed || 0);
+            const reached = power.kind === 'katanaWave'
+                ? other => {
+                    const dx = other.x - power.x, dy = other.y - power.y, along = power.dirY ? dy * power.dirY : dx * power.dir, across = power.dirY ? dx : dy;
+                    return along >= from - spec.back && along <= to + spec.front && Math.abs(across) <= spec.half;
+                }
+                : other => Math.abs(other.y - f.y) <= spec.half && Math.hypot(other.x - f.x, other.y - f.y) <= spec.reach;
+            const near = fighters.filter(other => !power.hit.has(other.id) && canFighterAttack(f, other) && reached(other))
+                .sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y));
+            const caster = arenaSpecialCaster, factor = f.activeSpecialFactor;
+            try {
+                arenaSpecialCaster = f; f.activeSpecialFactor = power.factor;
+                for (const other of near) {
+                    if (power.left <= 0 || gameState !== 'COMBAT' || koSequenceActive) break;
+                    power.hit.add(other.id); power.left--;
+                    applyDamage(other, getFighterSpecialRule(f).damage, f, true, 'special', power.aim);
+                }
+            } finally { arenaSpecialCaster = caster; f.activeSpecialFactor = factor; }
+        }
+        function arenaStepLivePowers(dt) {
+            let live = 0;
+            for (const power of arenaLivePowers) {
+                const f = power.fighter, spec = ARENA_LIVE_POWER[power.kind];
+                const valid = gameState === 'COMBAT' && fighters.includes(f) && f.lifeSerial === power.life && getFighterSpecialRule(f) && arenaClassPowersAllowed()
+                    && SKILL_REQUIRED_CLASS[power.kind === 'katanaWave' ? '!katana' : '!giro'] === f.archetypeKey
+                    // The cut already left the sword; the spin needs its fighter standing.
+                    && (power.kind === 'katanaWave' || !(f.eliminated || f.downTimer > 0 || f.fallDrop > 0 || f.ledgeHang));
+                if (!valid) { power.effect.timer = Math.min(power.effect.timer, 3); continue; }
+                if (!koSequenceActive && power.left > 0) arenaLivePowerHits(power, dt);
+                power.age += dt;
+                if (power.age < spec.frames) arenaLivePowers[live++] = power;
+            }
+            arenaLivePowers.length = live;
+        }
         // MODULE BLOCK G: COMBAT ACTIONS + DAMAGE + K.O. (future js/combat.js).
         function executeFighterSkill(fighter, cmd) {
             if (arenaRuntime.specialSource==='none' || !arenaClassPowersAllowed() || !fighter || fighter.eliminated || fighter.fallDrop > 0) return false;
@@ -4973,8 +5058,9 @@
             // Observe the real release once, for AI, chat, tools and Prota alike.
             // Never route this history entry back through commands (which would execute it twice).
             appendFighterCommand(fighter, cmd, 'special',aim);
+            fighter.powerAnimTimer = ARENA_POWER_POSE_FRAMES; // the drawing plays the release of the power
             // Clear special-charge burst with class-colored particles. Both canvases render it.
-            const specialColors = { kame:'#f5b83d', ninja:'#f08a2a', trueno:'#facc15', titan:'#d9482b', esmeralda:'#4ade80' };
+            const specialColors = { kame:'#f5b83d', ninja:'#f08a2a', trueno:'#facc15', titan:'#d9482b', esmeralda:'#4ade80', bushido:'#ff7a3d', guardian:'#7dd3fc' };
             const burstColor = specialColors[fighter.archetypeKey] || fighter.color;
             reserveParticleSlots(22);
             for (let i = 0; i < 22; i++) {
@@ -5079,6 +5165,22 @@
                 }
                 if(!targets.length){reserveParticleSlots(8);for(let step=1;step<=8;step++)spawnParticle(fighter.x+(aim==='forward'?dir*step*22:0),fighter.y-6+(aim==='up'?-step*22:aim==='down'?step*22:0),'#4ade80',2.8,18,.05);}
                 spawnFloatingText(fighter.x, fighter.y - 44, `🌿 ${arenaPowerName('!enred')}`, '#4ade80', 20, 'power');
+
+            } else if (cmd === '!katana') {
+                // Bushido: the cut leaves the katana and flies forward.
+                playSound('slash');
+                screenShake = Math.max(screenShake, 9);
+                spawnFloatingText(fighter.x, fighter.y - 44, `🗡️ ${arenaPowerName('!katana')}`, '#ff7a3d', 20, 'power');
+                arenaStartLivePower('katanaWave', fighter, aim);
+
+            } else if (cmd === '!giro') {
+                // Guardián: a 760° sword spin that travels a little and hurts everyone it touches.
+                playSound('whirl');
+                screenShake = Math.max(screenShake, 8);
+                if (aim === 'forward') fighter.vx = fighter.facing * 7;
+                else if (activeMode !== 'iso') fighter.vy = aim === 'up' ? -10 : 10;
+                spawnFloatingText(fighter.x, fighter.y - 44, `🛡️ ${arenaPowerName('!giro')}`, '#7dd3fc', 20, 'power');
+                arenaStartLivePower('bladeSpin', fighter, aim);
 
             } else if (cmd === '!coloso' || cmd === '!golpecolosal') {
                 playSound('colossus');
@@ -5703,6 +5805,7 @@
                 if (f.attackCooldown > 0) f.attackCooldown -= dt * ARENA_PUNCH_TEMPO;
                 if (f.attackAnimTimer > 0) f.attackAnimTimer -= dt * ARENA_PUNCH_TEMPO;
                 if (f.hurtTimer > 0) f.hurtTimer -= dt;
+                if (f.powerAnimTimer > 0) f.powerAnimTimer = Math.max(0, f.powerAnimTimer - dt);
                 if (f.critBoostTimer > 0) f.critBoostTimer -= dt;
                 if (f.shieldTimer > 0) {
                     f.shieldTimer = Math.max(0, f.shieldTimer - dt);
@@ -6055,6 +6158,7 @@
             }
 
             arenaUpdateEvents(dt);
+            if(arenaLivePowers.length)arenaStepLivePowers(dt);
             resolveMeleeAttacks(); // Update Smart 9:16 Vertical Camera follows; v0.80 duel tether first
             if(typeof arenaDuelTether==='function')arenaDuelTether();
             // Update Smart 9:16 Vertical Camera (Tracks Center of Mass & Bounding Spread of Active Fighters)
@@ -6758,6 +6862,8 @@
             if (fighters.length > 64 && pose.state !== 'run') pose.frame -= pose.frame % 4;
             return pose;
         }
+        const ARENA_POWER_POSE_FRAMES = 30;
+        function arenaPowerRelease(classKey) { return ArenaRender.PIXEL_FIGHTER.powerRelease[classKey] || 10; }
         function arenaFighterPixelPoseNow(f, t) {
             let m = arenaPixelAnimMemory.get(f);
             if (!m) { m = {air:false, facing:f.facing, landAt:-1e9, turnAt:-1e9, guard:false, guardAt:-1e9, dash:false, dashAt:-1e9}; arenaPixelAnimMemory.set(f, m); }
@@ -6787,7 +6893,9 @@
             if (f.chargeFrames >= ARENA_MOVES.chargeMin) return {state:'attack', frame:2 + Math.floor(t / 120) % 2};
             if (f.castingSkill) {
                 const charge = 1 - f.castingSkill.timer / Math.max(1, f.castingSkill.maxTimer);
-                return {state:'attack', frame:1 + Math.max(0, Math.min(2, Math.floor(charge * 3)))};
+                // v1.20 · Every class has its own power drawing: it gathers strength here and lets it go below.
+                const release = arenaPowerRelease(f.archetypeKey);
+                return {state:'power', frame:Math.max(0, Math.min(release - 1, Math.floor(charge * release)))};
             }
             // v0.80 · During the duel wind-up the drawing pulls back (frames 2-3) before the hit.
             if (f.attackAnimTimer > 0 && f.attackWindupUntil > (typeof arenaSimulationTick!=='undefined'?arenaSimulationTick:0))
@@ -6795,6 +6903,10 @@
             // The hit and its follow-through: drawings 4-11 over the same time as before.
             if (f.attackAnimTimer > 0)
                 return {state:f.attackMove || 'attack', frame:Math.max(4, Math.min(11, 4 + Math.floor((1 - Math.min(8, f.attackAnimTimer) / 8) * 8)))};
+            if (f.powerAnimTimer > 0) {
+                const release = arenaPowerRelease(f.archetypeKey), last = ArenaRender.PIXEL_FIGHTER.frames.power - 1;
+                return {state:'power', frame:Math.max(release, Math.min(last, release + Math.floor((1 - f.powerAnimTimer / ARENA_POWER_POSE_FRAMES) * (last - release + 1))))};
+            }
             // v1.07 · In the air the drawing follows the jump: push-off, tuck, top, reaching for the floor.
             if (airborne) {
                 const J = iso ? (typeof ISOMETRIC_ARENA !== 'undefined' ? ISOMETRIC_ARENA.jumpSpeed : 6.2) : (typeof ARENA_SMASH_PHYS !== 'undefined' ? ARENA_SMASH_PHYS.jumpV : 9.4), r = up / J;
@@ -7062,7 +7174,7 @@
                 floatingTexts.push({x, y: typeof arenaFloatingTextFreeY === 'function' ? arenaFloatingTextFreeY(x, y, text, size) : y, text, labelText:text, iconText:text, color, size, life:80, kind:'notice'});
                 return;
             }
-            const powerMatch = kindHint === 'power' || /kame|rasen|onda|esfera|coloso|enred|tormenta el[eé]ctrica|electric storm|ninja|tit[aá]n|trueno|thunder|skill|poder|habilidad|ready:|cargando|charging/i.test(raw);
+            const powerMatch = kindHint === 'power' || /kame|rasen|onda|esfera|coloso|enred|katana|giro|tormenta el[eé]ctrica|electric storm|ninja|tit[aá]n|trueno|thunder|skill|poder|habilidad|ready:|cargando|charging/i.test(raw);
             const numberMatch = /[-−]\s*\d+|\+\s*\d+|\b\d+\s*(?:vida|hp|energ[ií]a|energy)|energ[ií]a\s*\d+/i.test(raw);
             if (powerMatch) {
                 kind = 'power';
@@ -7070,7 +7182,8 @@
                     if (/kame|onda|wave/i.test(lower)) label = '☄️';
                     else if (/rasen|esfera|sphere/i.test(lower)) label = '🌀';
                     else if (/tormenta|trueno|thunder|electric/i.test(lower)) label = '⚡';
-                    else if (/escudo|shield/i.test(lower)) label = '🛡️';
+                    else if (/katana/i.test(lower)) label = '🗡️';
+                    else if (/escudo|shield|giro/i.test(lower)) label = '🛡️';
                     else if (/ninja/i.test(lower)) label = '🥷';
                     else if (/tit[aá]n/i.test(lower)) label = '🗿';
                     else label = '✨';
@@ -8756,8 +8869,8 @@
             win:{"es":["¡GANÉ! ¿Lo grabaron?","¡Campeón! Gracias, chat","Dedicado a los que no creían","¿Otra ronda? Defiendo el título","¡Sabía que hoy era el día!"],"en":["I WON! Did you record it?","Champion! Thanks, chat","Another round? I’ll defend the title"],"fr":["J’AI GAGNÉ ! C’est filmé ?","Champion ! Merci le chat","Une autre ? Je défends mon titre"],"de":["GEWONNEN! Habt ihr’s aufgenommen?","Champion! Danke, Chat","Noch eine Runde? Ich verteidige den Titel"],"zh":["我赢了！录下来了吗？","冠军！谢谢大家","再来一局？我来卫冕"],"ja":["勝った！録画した？","優勝！みんなありがとう","もう一戦？王座は守る"],"pt":["GANHEI! Gravaram?","Campeão! Obrigado, chat","Outra rodada? Defendo o título"],"it":["HO VINTO! L’avete registrato?","Campione! Grazie, chat","Un altro round? Difendo il titolo"]},
             lose:{"es":["Felicidades, {w}","{w} jugó mejor, lo admito","GG, {w}","¡Revancha ya!","La próxima es mía, {w}","{w} tuvo suerte, dije lo que dije"],"en":["Congrats, {w}","GG, {w}","Next one is mine, {w}"],"fr":["Bravo, {w}","GG, {w}","La prochaine est pour moi, {w}"],"de":["Glückwunsch, {w}","GG, {w}","Die nächste gehört mir, {w}"],"zh":["恭喜，{w}","GG，{w}","下一局是我的，{w}"],"ja":["おめでとう、{w}","GG、{w}","次は勝つぞ、{w}"],"pt":["Parabéns, {w}","GG, {w}","A próxima é minha, {w}"],"it":["Complimenti, {w}","GG, {w}","La prossima è mia, {w}"]},
         });
-        // Outside Spanish each of the 20 characters has a line of its own: [en, fr, de, zh, ja, pt, it].
-        const ARENA_BOT_VOICE = Object.freeze({"kame":[["I trained all week for this!","Je me suis entraîné toute la semaine !","Dafür habe ich die ganze Woche trainiert!","我为这一战练了一整周！","この日のために特訓した！","Treinei a semana toda para isso!","Mi sono allenato tutta la settimana!"],["My golden fist never misses","Mon poing d’or ne rate jamais","Meine goldene Faust trifft immer","黄金之拳从不落空","黄金の拳は外さない","Meu punho dourado não erra","Il mio pugno d’oro non sbaglia"],["Short, but I hit hard","Petit, mais je tape fort","Klein, aber mit Wumms","个子小，拳头重","小さいけど重い一発だ","Baixinho, mas bato forte","Basso, ma picchio forte"],["Awoooo!","Aouuuuh !","Auuuuuh!","嗷呜——！","アオーン！","Auuuuu!","Auuuuuu!"]],"ninja":[["If you can see me, it’s too late","Si tu me vois, c’est trop tard","Wenn du mich siehst, ist es zu spät","看见我时已经晚了","見えた時にはもう遅い","Se me vê, já é tarde","Se mi vedi, è già tardi"],["Two daggers, zero mercy","Deux dagues, zéro pitié","Zwei Dolche, null Gnade","双刃无情","二本の短剣、情けは無用","Duas adagas, zero piedade","Due pugnali, zero pietà"],["No master, no fear","Sans maître, sans peur","Kein Meister, keine Furcht","无主，亦无惧","主なく、恐れなし","Sem mestre, sem medo","Senza maestro, senza paura"],["Caw! I own the night","Croa ! La nuit est à moi","Krah! Die Nacht gehört mir","呱！黑夜属于我","カァ！夜は俺のものだ","Cróa! A noite é minha","Cra! La notte è mia"]],"titan":[["Warn the floor, I’m walking","Prévenez le sol, je marche","Warnt den Boden, ich laufe los","告诉地板我要走路了","床に伝えろ、今から歩く","Avisem o chão, vou andar","Avvisate il pavimento, cammino"],["Mountains don’t step back","Les montagnes ne reculent pas","Berge weichen nicht","高山从不后退","山は退かない","Montanhas não recuam","Le montagne non arretrano"],["Up north this is a hug","Au nord, c’est un câlin","Im Norden ist das eine Umarmung","在北方这叫拥抱","北ではこれが挨拶だ","No norte isso é um abraço","Al nord questo è un abbraccio"],["I am stone. You hit first","Je suis de pierre. À toi","Ich bin Stein. Schlag du zuerst","我是石头，你先来","俺は岩だ。先に打て","Sou pedra. Bate primeiro","Sono pietra. Colpisci tu"]],"trueno":[["Zap! Did you see that?","Zap ! Vous avez vu ?","Zapp! Gesehen?","滋啦！看见了吗？","ビリッ！見えた？","Zap! Viram essa?","Zap! Avete visto?"],["Careful, I burn","Attention, je brûle","Vorsicht, heiß","小心，烫手","気をつけろ、熱いぞ","Cuidado, eu queimo","Attenti, scotto"],["Stay cool. I am","Restez froids. Moi oui","Bleibt cool. Ich bin es","冷静点，我一直很冷","落ち着け。私は冷たい","Fiquem frios. Eu estou","State freddi. Io lo sono"],["Raaawr! Small, but a dragon","Raaawr ! Petit, mais dragon","Raaawr! Klein, aber Drache","嗷！小归小，也是龙","ガオー！小さくても竜だ","Raaawr! Pequeno, mas dragão","Raaawr! Piccolo, ma drago"]],"esmeralda":[["The forest is watching you","La forêt vous regarde","Der Wald sieht euch zu","森林在看着你们","森が見ているぞ","A floresta está olhando","Il bosco vi guarda"],["The champion is here","Le champion est là","Der Champion ist da","冠军驾到","王者の登場だ","O campeão chegou","Il campione è arrivato"],["Dance with my flame","Dansez avec ma flamme","Tanzt mit meiner Flamme","与我的火焰共舞","炎と踊れ","Dance com a minha chama","Danzate con la mia fiamma"],["My roots are older than you","Mes racines sont plus vieilles que toi","Meine Wurzeln sind älter als du","我的根比你还老","我が根はお前より古い","Minhas raízes são mais velhas que você","Le mie radici sono più vecchie di te"]]});
+        // Outside Spanish each of the 28 characters has a line of its own: [en, fr, de, zh, ja, pt, it].
+        const ARENA_BOT_VOICE = Object.freeze({"kame":[["I trained all week for this!","Je me suis entraîné toute la semaine !","Dafür habe ich die ganze Woche trainiert!","我为这一战练了一整周！","この日のために特訓した！","Treinei a semana toda para isso!","Mi sono allenato tutta la settimana!"],["My golden fist never misses","Mon poing d’or ne rate jamais","Meine goldene Faust trifft immer","黄金之拳从不落空","黄金の拳は外さない","Meu punho dourado não erra","Il mio pugno d’oro non sbaglia"],["Short, but I hit hard","Petit, mais je tape fort","Klein, aber mit Wumms","个子小，拳头重","小さいけど重い一発だ","Baixinho, mas bato forte","Basso, ma picchio forte"],["Awoooo!","Aouuuuh !","Auuuuuh!","嗷呜——！","アオーン！","Auuuuu!","Auuuuuu!"]],"ninja":[["If you can see me, it’s too late","Si tu me vois, c’est trop tard","Wenn du mich siehst, ist es zu spät","看见我时已经晚了","見えた時にはもう遅い","Se me vê, já é tarde","Se mi vedi, è già tardi"],["Two daggers, zero mercy","Deux dagues, zéro pitié","Zwei Dolche, null Gnade","双刃无情","二本の短剣、情けは無用","Duas adagas, zero piedade","Due pugnali, zero pietà"],["No master, no fear","Sans maître, sans peur","Kein Meister, keine Furcht","无主，亦无惧","主なく、恐れなし","Sem mestre, sem medo","Senza maestro, senza paura"],["Caw! I own the night","Croa ! La nuit est à moi","Krah! Die Nacht gehört mir","呱！黑夜属于我","カァ！夜は俺のものだ","Cróa! A noite é minha","Cra! La notte è mia"]],"titan":[["Warn the floor, I’m walking","Prévenez le sol, je marche","Warnt den Boden, ich laufe los","告诉地板我要走路了","床に伝えろ、今から歩く","Avisem o chão, vou andar","Avvisate il pavimento, cammino"],["Mountains don’t step back","Les montagnes ne reculent pas","Berge weichen nicht","高山从不后退","山は退かない","Montanhas não recuam","Le montagne non arretrano"],["Up north this is a hug","Au nord, c’est un câlin","Im Norden ist das eine Umarmung","在北方这叫拥抱","北ではこれが挨拶だ","No norte isso é um abraço","Al nord questo è un abbraccio"],["I am stone. You hit first","Je suis de pierre. À toi","Ich bin Stein. Schlag du zuerst","我是石头，你先来","俺は岩だ。先に打て","Sou pedra. Bate primeiro","Sono pietra. Colpisci tu"]],"trueno":[["Zap! Did you see that?","Zap ! Vous avez vu ?","Zapp! Gesehen?","滋啦！看见了吗？","ビリッ！見えた？","Zap! Viram essa?","Zap! Avete visto?"],["Careful, I burn","Attention, je brûle","Vorsicht, heiß","小心，烫手","気をつけろ、熱いぞ","Cuidado, eu queimo","Attenti, scotto"],["Stay cool. I am","Restez froids. Moi oui","Bleibt cool. Ich bin es","冷静点，我一直很冷","落ち着け。私は冷たい","Fiquem frios. Eu estou","State freddi. Io lo sono"],["Raaawr! Small, but a dragon","Raaawr ! Petit, mais dragon","Raaawr! Klein, aber Drache","嗷！小归小，也是龙","ガオー！小さくても竜だ","Raaawr! Pequeno, mas dragão","Raaawr! Piccolo, ma drago"]],"esmeralda":[["The forest is watching you","La forêt vous regarde","Der Wald sieht euch zu","森林在看着你们","森が見ているぞ","A floresta está olhando","Il bosco vi guarda"],["Turn the page and you lose","Tourne la page et tu perds","Blättere um und du verlierst","翻开这一页你就输了","次のページで君の負けだ","Vire a página e você perde","Volta pagina e hai perso"],["Dance with my flame","Dansez avec ma flamme","Tanzt mit meiner Flamme","与我的火焰共舞","炎と踊れ","Dance com a minha chama","Danzate con la mia fiamma"],["My roots are older than you","Mes racines sont plus vieilles que toi","Meine Wurzeln sind älter als du","我的根比你还老","我が根はお前より古い","Minhas raízes são mais velhas que você","Le mie radici sono più vecchie di te"]],"bushido":[["One cut is enough","Une seule coupe suffit","Ein Schnitt genügt","一刀足矣","一太刀で十分だ","Um corte basta","Basta un solo taglio"],["Petals fall, so do you","Les pétales tombent, toi aussi","Blüten fallen, du auch","花落，你也落","花が散る、君も散る","As pétalas caem, você também","I petali cadono, e anche tu"],["Calm as jade, sharp as steel","Calme comme le jade, tranchant comme l’acier","Ruhig wie Jade, scharf wie Stahl","静如玉，利如钢","翡翠の静けさ、鋼の鋭さ","Calmo como jade, afiado como aço","Calmo come la giada, affilato come l’acciaio"],["The mask laughs last","Le masque rira le dernier","Die Maske lacht zuletzt","面具笑到最后","最後に笑うのは鬼の面だ","A máscara ri por último","La maschera ride per ultima"]],"guardian":[["The champion is here","Le champion est là","Der Champion ist da","冠军驾到","王者の登場だ","O campeão chegou","Il campione è arrivato"],["My sword doesn’t wait","Mon épée n’attend pas","Mein Schwert wartet nicht","我的剑从不等待","私の剣は待たない","Minha espada não espera","La mia spada non aspetta"],["Nobody gets past my shield","Personne ne passe mon bouclier","An meinem Schild kommt keiner vorbei","没人能越过我的盾","この盾は誰も通さない","Ninguém passa pelo meu escudo","Nessuno supera il mio scudo"],["Hear the lion roar","Écoute le lion rugir","Hör den Löwen brüllen","听雄狮怒吼","獅子の咆哮を聞け","Ouça o leão rugir","Senti il leone ruggire"]]});
         const ARENA_BOT_TALK = Object.freeze({delay:450, spread:850, life:5200, gap:.32, minGap:650, queue:8, memory:28, crowd:16, crowdShare:.35, brag:.3, own:.3, startTicks:420, low:.3});
         const arenaBotQueue = [], arenaBotSaid = [];
         let arenaBotTalkAt = 0;
@@ -9124,7 +9237,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.19';
+        const ARENA_RELEASE_VERSION = '1.20';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -9532,7 +9645,7 @@
             const desktopProta=document.getElementById('arenaDesktopProtaBtn');
             const desktopClass=document.getElementById('protagonistClassSelect');
             if(desktopProta&&desktopClass){
-                const emoji=({kame:'⚔️',ninja:'🥷',trueno:'⚡',esmeralda:'🌿',titan:'🗿'})[desktopClass.value]||'🎭';
+                const emoji=({kame:'⚔️',ninja:'🥷',trueno:'⚡',esmeralda:'🌿',titan:'🗿',bushido:'🗡️',guardian:'🛡️'})[desktopClass.value]||'🎭';
                 if(!cabin&&desktopProta.textContent!==emoji)desktopProta.textContent=emoji;
                 {const tip=arenaProtaClassTip();desktopProta.title=tip;desktopProta.setAttribute('aria-label',tip);}
             }
@@ -11885,7 +11998,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.19.0',
+            version: '1.20.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

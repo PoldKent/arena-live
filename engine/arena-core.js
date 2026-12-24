@@ -38,8 +38,8 @@
     function createRandom(seed){let state=Number(seed)>>>0;return Object.freeze({
         next(){state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;},
         state(){return state;},reset(value){state=Number(value)>>>0;}});}
-    const targetingKeys=Object.freeze({kame:'warriorTargeting',ninja:'shinobiTargeting',titan:'titanTargeting',trueno:'lightningTargeting',esmeralda:'spiritTargeting'});
-    const targetingOptions=Object.freeze({kame:Object.freeze(['local','always','nearest','prey']),ninja:Object.freeze(['local','always','nearest','prey']),titan:Object.freeze(['nearest','prey','same','other']),trueno:Object.freeze(['nearest','prey','same','other']),esmeralda:Object.freeze(['nearest','prey','same','other'])});
+    const targetingKeys=Object.freeze({kame:'warriorTargeting',ninja:'shinobiTargeting',titan:'titanTargeting',trueno:'lightningTargeting',esmeralda:'spiritTargeting',bushido:'bushidoTargeting',guardian:'guardianTargeting'});
+    const targetingOptions=Object.freeze({kame:Object.freeze(['local','always','nearest','prey']),ninja:Object.freeze(['local','always','nearest','prey']),titan:Object.freeze(['nearest','prey','same','other']),trueno:Object.freeze(['nearest','prey','same','other']),esmeralda:Object.freeze(['nearest','prey','same','other']),bushido:Object.freeze(['nearest','prey','same','other']),guardian:Object.freeze(['nearest','prey','same','other'])});
     const policies=Object.freeze({
         nearest:Object.freeze({kind:'nearest',absolute:false,distanceFactor:10000}),
         same:Object.freeze({kind:'same',absolute:false,distanceFactor:15625}),

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.19 — TikTok LIVE</title>
+    <title>Arena Live v1.20 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.19">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.20">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEVzYlDQUjRCKCnPNDb/+92NeWAAAAD9wD7m1ryOXR6KdmCSg2TxQUDVoTcRDyD/joYVEh0PDBoaFyKKdmAnGSGBblrlqzr4uT0wISViUkOGc12ciXD05snMSy3qNzciFh03kCZAAAAAIHRSTlP5/////yAA////2SH//////v/+/v/+/////v3//////xQC618AAAE7SURBVHhehZPbdoQgDEVRqnNvkxhE6Aj//5dd4WLVsZ39kojHkwRQ9Z3xJqMq5dl40/XqpggKU6UuAKmbMoAFOD8zZ6pLCEZ5QMwaen5knhMiRh10RPDiABcRwbQ4tACov+5Bi4MhhAjIDzs2cyPMzWgfHO4hhEgikJaQx9PYcqaVXIcQ9EZgx+mTBGTJWQfNyCsHO9bxkgCZGSCXqF9xGkfKiSBtRhIguWxbe5h2gupgx4rdOpQp7JpUItYe8pg7AUC8xO0UtpkzTSmxd1ht1EsPZXPyaC9jAlBLq9kPBG8dtraLA1HZ6j8FjrbH/dvkKeVvHcphsZwF8TzPnK7DOod0H/IVBmZe7veSSw+8/AUHsFHD978ManiDGpxTLnMUB+UH44wXjqPqrt75VOYoXjvVd/m1KF5j1/8AB8hL2eLrcgwAAAAASUVORK5CYII=">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -423,7 +423,7 @@
 .arena-guide-pair code{font:800 1em/1.25 ui-monospace,Consolas,monospace;letter-spacing:0}
 .arena-guide-pair b{font-weight:850}.arena-guide-pair i{font-style:normal;opacity:.7}
 .arena-guide-warrior{color:#94f4ff}.arena-guide-shinobi{color:#dfb4ff}.arena-guide-titan{color:#ffc2c6}
-.arena-guide-rayo{color:#ffe18d}.arena-guide-espiritu{color:#9af6c7}.arena-guide-power{color:#e8b04a}
+.arena-guide-rayo{color:#ffe18d}.arena-guide-espiritu{color:#9af6c7}.arena-guide-bushido{color:#ffb38a}.arena-guide-guardian{color:#a9cdff}.arena-guide-power{color:#e8b04a}
 .arena-guide-pair code{min-width:1.15em;text-align:center}
 #viewport9x16 .arena-audience-guide{padding:6px 3px 8px;gap:4px;border-color:#713e6e}
 #viewport9x16 .arena-guide-call{font-size:clamp(min(18px,6cqw),5.3cqw,27px);gap:.22em;line-height:1.1}
@@ -1770,7 +1770,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
             </div>
 
             <!-- Shared actions; preparation, Stream and mobile place them in their own workspace. -->
-<nav id="arenaHeaderActions" class="arena-operator-toolbar" aria-label="Controles de Arena Live" data-no-translate><button type="button" id="arenaViewMenuBtn" data-operator-menu="view" aria-expanded="false" aria-controls="arenaOperatorPopover">🖥 Vista</button><button type="button" id="arenaFullscreenMenuBtn" data-operator-menu="screen" aria-expanded="false" aria-controls="arenaOperatorPopover">⛶ Una vista</button><button type="button" id="arenaDualTestsToggle" data-operator-menu="tools" aria-expanded="false" aria-controls="arenaOperatorPopover">🧪 Pruebas</button><button type="button" id="arenaDualSettingsBtn" aria-controls="settingsPauseModal" aria-expanded="false">⚙ Ajustes</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button type="button" id="btnFullscreenDual" aria-controls="broadcastStageSection"><span id="arenaDualFullscreenEntryLabel">🎥 Modo OBS</span></button><button type="button" id="arenaDualChatToggleBtn" data-operator-menu="chat" aria-expanded="false" aria-controls="arenaOperatorPopover">💬 Chat</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button class="arena-mobile-essential" type="button" id="btnStreamerJoin" onclick="joinAsStreamer()" aria-describedby="streamerJoinStatus"><span aria-hidden="true">👑</span> <span id="streamerJoinLabel">Prota</span></button><label id="arenaProtaClassToolbar" class="arena-prota-class-control arena-mobile-essential" for="protagonistClassSelect"><span id="arenaProtaClassLabel">🎭 Prota</span><select id="protagonistClassSelect" aria-label="Clase de Prota" title="Elige la clase con la que entra Prota"><option value="kame">☄️ Guerrero</option><option value="ninja">🥷 Shinobi</option><option value="trueno">⚡ Rayo</option><option value="esmeralda">🌿 Espíritu</option><option value="titan">🗿 Titán</option></select></label><button type="button" id="btnQuickSound" onclick="toggleSound()" aria-pressed="true"><span id="quickSoundIcon" aria-hidden="true">🔊</span> <span id="arenaQuickSoundLabel">Audio</span></button><button type="button" id="arenaDualTikTokConnectBtn" aria-pressed="false" disabled>📡 TikTok</button><button class="arena-mobile-essential" type="button" id="arenaDualPauseBtn" aria-pressed="false">⏸ Pausa</button><button type="button" id="arenaDualRematchBtn">🔄 ¡Revancha!</button><button type="button" id="arenaDualLobbyBtn">🚪 Al lobby</button><span id="streamerJoinStatus" class="sr-only" aria-live="polite">Prota puede unirse en cualquier modo.</span><button type="button" id="arenaMobileJump" data-workspace-copy="jump" data-emoji="↑" onclick="triggerManualJump()" title="↑ Saltar">↑ Saltar</button><button type="button" id="arenaMobileAttack" data-workspace-copy="hit" data-emoji="⚔" onclick="arenaMobileMelee()" title="⚔ Golpe">⚔ Golpe</button><button type="button" id="arenaMobilePower" data-workspace-copy="power" data-emoji="⚡" onclick="triggerProtagonistSpecialAttack()" title="⚡ Poder">⚡ Poder</button><button type="button" id="arenaMobileGuard" data-emoji="🛡" onclick="arenaMobileDefenseTap()" title="🛡 Defensa">🛡 Defensa</button><button type="button" id="arenaMobileMoreBtn" data-operator-menu="mobile" aria-expanded="false" aria-controls="arenaOperatorPopover">☰ Menú</button></nav>
+<nav id="arenaHeaderActions" class="arena-operator-toolbar" aria-label="Controles de Arena Live" data-no-translate><button type="button" id="arenaViewMenuBtn" data-operator-menu="view" aria-expanded="false" aria-controls="arenaOperatorPopover">🖥 Vista</button><button type="button" id="arenaFullscreenMenuBtn" data-operator-menu="screen" aria-expanded="false" aria-controls="arenaOperatorPopover">⛶ Una vista</button><button type="button" id="arenaDualTestsToggle" data-operator-menu="tools" aria-expanded="false" aria-controls="arenaOperatorPopover">🧪 Pruebas</button><button type="button" id="arenaDualSettingsBtn" aria-controls="settingsPauseModal" aria-expanded="false">⚙ Ajustes</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button type="button" id="btnFullscreenDual" aria-controls="broadcastStageSection"><span id="arenaDualFullscreenEntryLabel">🎥 Modo OBS</span></button><button type="button" id="arenaDualChatToggleBtn" data-operator-menu="chat" aria-expanded="false" aria-controls="arenaOperatorPopover">💬 Chat</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button class="arena-mobile-essential" type="button" id="btnStreamerJoin" onclick="joinAsStreamer()" aria-describedby="streamerJoinStatus"><span aria-hidden="true">👑</span> <span id="streamerJoinLabel">Prota</span></button><label id="arenaProtaClassToolbar" class="arena-prota-class-control arena-mobile-essential" for="protagonistClassSelect"><span id="arenaProtaClassLabel">🎭 Prota</span><select id="protagonistClassSelect" aria-label="Clase de Prota" title="Elige la clase con la que entra Prota"><option value="kame">☄️ Guerrero</option><option value="ninja">🥷 Shinobi</option><option value="trueno">⚡ Rayo</option><option value="esmeralda">🌿 Espíritu</option><option value="titan">🗿 Titán</option><option value="bushido">🗡️ Bushido</option><option value="guardian">🛡️ Guardián</option></select></label><button type="button" id="btnQuickSound" onclick="toggleSound()" aria-pressed="true"><span id="quickSoundIcon" aria-hidden="true">🔊</span> <span id="arenaQuickSoundLabel">Audio</span></button><button type="button" id="arenaDualTikTokConnectBtn" aria-pressed="false" disabled>📡 TikTok</button><button class="arena-mobile-essential" type="button" id="arenaDualPauseBtn" aria-pressed="false">⏸ Pausa</button><button type="button" id="arenaDualRematchBtn">🔄 ¡Revancha!</button><button type="button" id="arenaDualLobbyBtn">🚪 Al lobby</button><span id="streamerJoinStatus" class="sr-only" aria-live="polite">Prota puede unirse en cualquier modo.</span><button type="button" id="arenaMobileJump" data-workspace-copy="jump" data-emoji="↑" onclick="triggerManualJump()" title="↑ Saltar">↑ Saltar</button><button type="button" id="arenaMobileAttack" data-workspace-copy="hit" data-emoji="⚔" onclick="arenaMobileMelee()" title="⚔ Golpe">⚔ Golpe</button><button type="button" id="arenaMobilePower" data-workspace-copy="power" data-emoji="⚡" onclick="triggerProtagonistSpecialAttack()" title="⚡ Poder">⚡ Poder</button><button type="button" id="arenaMobileGuard" data-emoji="🛡" onclick="arenaMobileDefenseTap()" title="🛡 Defensa">🛡 Defensa</button><button type="button" id="arenaMobileMoreBtn" data-operator-menu="mobile" aria-expanded="false" aria-controls="arenaOperatorPopover">☰ Menú</button></nav>
         </div>
     </header>
 
@@ -1850,9 +1850,11 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                                 <p class="arena-guide-explain">Escribe una sola letra en el chat:</p>
                                 <div class="arena-guide-commands"><span class="arena-guide-pair arena-guide-warrior">⚔ <b>Guerrero</b> <code>G</code></span>
                                 <span class="arena-guide-pair arena-guide-shinobi">🌀 <b>Shinobi</b> <code>S</code></span>
-                                <span class="arena-guide-pair arena-guide-titan">🛡 <b>Titán</b> <code>T</code></span>
+                                <span class="arena-guide-pair arena-guide-titan">🗿 <b>Titán</b> <code>T</code></span>
                                 <span class="arena-guide-pair arena-guide-rayo">⚡ <b>Rayo</b> <code>Z</code></span>
                                 <span class="arena-guide-pair arena-guide-espiritu">🌿 <b>Espíritu</b> <code>E</code></span>
+                                <span class="arena-guide-pair arena-guide-bushido">🗡 <b>Bushido</b> <code>B</code></span>
+                                <span class="arena-guide-pair arena-guide-guardian">🛡 <b>Guardián</b> <code>C</code></span>
                                 <span class="arena-guide-pair arena-guide-power">💥 <b>Tu poder</b> <code>P</code></span></div>
                             </aside>
                             <div class="flex items-center justify-between gap-2">
@@ -2027,9 +2029,11 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                                 <p class="arena-guide-explain">Escribe una sola letra en el chat:</p>
                                 <div class="arena-guide-commands"><span class="arena-guide-pair arena-guide-warrior">⚔ <b>Guerrero</b> <code>G</code></span>
                                 <span class="arena-guide-pair arena-guide-shinobi">🌀 <b>Shinobi</b> <code>S</code></span>
-                                <span class="arena-guide-pair arena-guide-titan">🛡 <b>Titán</b> <code>T</code></span>
+                                <span class="arena-guide-pair arena-guide-titan">🗿 <b>Titán</b> <code>T</code></span>
                                 <span class="arena-guide-pair arena-guide-rayo">⚡ <b>Rayo</b> <code>Z</code></span>
                                 <span class="arena-guide-pair arena-guide-espiritu">🌿 <b>Espíritu</b> <code>E</code></span>
+                                <span class="arena-guide-pair arena-guide-bushido">🗡 <b>Bushido</b> <code>B</code></span>
+                                <span class="arena-guide-pair arena-guide-guardian">🛡 <b>Guardián</b> <code>C</code></span>
                                 <span class="arena-guide-pair arena-guide-power">💥 <b>Tu poder</b> <code>P</code></span></div>
                             </aside>
                             <div class="flex items-center justify-between gap-1">
@@ -2169,6 +2173,8 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                         <button onclick="triggerQuickSkill('!trueno')" class="px-1 py-1.5 rounded-lg bg-amber-950/80 hover:bg-amber-900 border border-amber-500/40 text-amber-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Rayo · Ataque especial · Se aplica al espectador seleccionado de clase Rayo"><span>⚡</span><span class="truncate w-full text-center" data-command-label="!trueno">Trueno</span></button>
                         <button onclick="triggerQuickSkill('!enred')" class="px-1 py-1.5 rounded-lg bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Espíritu · Ataque especial · Se aplica al espectador seleccionado de clase Espíritu"><span>🌿</span><span class="truncate w-full text-center" data-command-label="!enred">Enred</span></button>
                         <button onclick="triggerQuickSkill('!coloso')" class="px-1 py-1.5 rounded-lg bg-rose-950/80 hover:bg-rose-900 border border-rose-500/40 text-rose-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Titán · Ataque especial · Se aplica al espectador seleccionado de clase Titán"><span>💥</span><span class="truncate w-full text-center" data-command-label="!coloso">Coloso</span></button>
+                        <button onclick="triggerQuickSkill('!katana')" class="px-1 py-1.5 rounded-lg bg-orange-950/80 hover:bg-orange-900 border border-orange-500/40 text-orange-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Bushido · Ataque especial · Se aplica al espectador seleccionado de clase Bushido"><span>🗡️</span><span class="truncate w-full text-center" data-command-label="!katana">Katana</span></button>
+                        <button onclick="triggerQuickSkill('!giro')" class="px-1 py-1.5 rounded-lg bg-blue-950/80 hover:bg-blue-900 border border-blue-500/40 text-blue-300 text-[10px] font-bold flex flex-col items-center gap-0.5 active:scale-95 transition-all" title="Guardián · Ataque especial · Se aplica al espectador seleccionado de clase Guardián"><span>🛡️</span><span class="truncate w-full text-center" data-command-label="!giro">Giro</span></button>
 
 
 
@@ -2556,7 +2562,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
 <label for="arenaMaxPlayers" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="capacity">Cupo de jugadores</span><input type="number" id="arenaMaxPlayers" data-combat-rule="maxPlayers" min="2" max="128" step="1" value="128" onchange="setArenaCombatRule('maxPlayers',this.value)" aria-describedby="arenaPlayerCapacityHelp arenaPlayerCapacityStatus" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-cyan-100" /></label>
 <p id="arenaPlayerCapacityHelp" data-combat-rule-copy="capacityHelp" class="text-[10px] text-slate-400">Incluye Prota y los jugadores caídos inscritos en esta ronda.</p>
 <output id="arenaPlayerCapacityStatus" class="text-[11px] text-amber-200" aria-live="polite">Cupo: 0/128</output>
-<label for="arenaClassRule" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="class">Clase de la ronda</span><select id="arenaClassRule" data-combat-rule="classRule" onchange="setArenaCombatRule('classRule',this.value)" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="any">Todas las clases</option><option value="kame">Solo Guerrero</option><option value="ninja">Solo Shinobi</option><option value="titan">Solo Titán</option><option value="trueno">Solo Rayo</option><option value="esmeralda">Solo Espíritu</option></select></label>
+<label for="arenaClassRule" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="class">Clase de la ronda</span><select id="arenaClassRule" data-combat-rule="classRule" onchange="setArenaCombatRule('classRule',this.value)" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="any">Todas las clases</option><option value="kame">Solo Guerrero</option><option value="ninja">Solo Shinobi</option><option value="titan">Solo Titán</option><option value="trueno">Solo Rayo</option><option value="esmeralda">Solo Espíritu</option><option value="bushido">Solo Bushido</option><option value="guardian">Solo Guardián</option></select></label>
 <label for="arenaPowerMode" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="powerMode">Poderes</span><select id="arenaPowerMode" data-combat-rule="powerMode" onchange="setArenaCombatRule('powerMode',this.value)" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="full" data-combat-rule-copy="full">Permitidos</option><option value="noSpecials" data-combat-rule-copy="noSpecials">Sin poderes · con regalos</option><option value="melee" data-combat-rule-copy="melee">Solo golpes</option></select></label>
 <label for="arenaModeHeal" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="modeHeal">Al cambiar de modo</span><select id="arenaModeHeal" data-combat-rule="modeHeal" onchange="setArenaCombatRule('modeHeal',this.value)" aria-describedby="arenaModeHealHelp" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="full" data-combat-rule-copy="modeHealFull">Vida llena</option><option value="keep" data-combat-rule-copy="modeHealKeep">Conservar vida</option></select></label>
 <p id="arenaModeHealHelp" data-combat-rule-copy="modeHealHelp" class="text-[10px] text-slate-400">Cuando la arena pasa a Smash o a Duelo, los que siguen en pie vuelven con toda la vida. Los eliminados no vuelven.</p>
@@ -2568,7 +2574,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                     <div class="arena-balance-controls">
                         <label for="arenaBalanceMode"><span data-balance-copy="mode">Modo</span><select id="arenaBalanceMode" onchange="refreshArenaBalancePanel(true)" data-operator-keep-open><option value="current" data-balance-copy="current">Modo actual</option><option value="1v1" data-balance-copy="duel">Duelo</option><option value="smash" data-balance-copy="smash">Smash</option><option value="iso" data-balance-copy="iso">Arena</option></select></label>
                         <label for="arenaBalanceProfile"><span data-balance-copy="profile">Valores</span><select id="arenaBalanceProfile" onchange="refreshArenaBalancePanel(true)" data-operator-keep-open><option value="nominal" data-balance-copy="nominal">Perfil de clase</option><option value="round" data-balance-copy="round">Reglas de esta ronda</option></select></label>
-                        <label for="arenaBalanceTarget"><span data-balance-copy="target">Rival del gráfico</span><select id="arenaBalanceTarget" onchange="refreshArenaBalancePanel(true)" data-operator-keep-open><option value="neutral" data-balance-copy="neutral">Sin rivalidad</option><option value="kame" data-balance-target>☄️ Guerrero</option><option value="ninja" data-balance-target>🥷 Shinobi</option><option value="titan" data-balance-target>🗿 Titán</option><option value="trueno" data-balance-target>⚡ Rayo</option><option value="esmeralda" data-balance-target>🌿 Espíritu</option></select></label>
+                        <label for="arenaBalanceTarget"><span data-balance-copy="target">Rival del gráfico</span><select id="arenaBalanceTarget" onchange="refreshArenaBalancePanel(true)" data-operator-keep-open><option value="neutral" data-balance-copy="neutral">Sin rivalidad</option><option value="kame" data-balance-target>☄️ Guerrero</option><option value="ninja" data-balance-target>🥷 Shinobi</option><option value="titan" data-balance-target>🗿 Titán</option><option value="trueno" data-balance-target>⚡ Rayo</option><option value="esmeralda" data-balance-target>🌿 Espíritu</option><option value="bushido" data-balance-target>🗡️ Bushido</option><option value="guardian" data-balance-target>🛡️ Guardián</option></select></label>
                     </div>
                     <p class="arena-balance-hint" data-balance-copy="assumption">HP por objetivo, con energía completa y sin críticos, escudos ni apoyos.</p>
                     <div id="arenaBalanceChart" class="arena-balance-chart" role="group" aria-labelledby="arenaBalanceTitle"></div>
@@ -2584,19 +2590,19 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.19 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.20 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.19"></script>
-    <script src="engine/arena-render.js?v=1.19"></script>
-    <script src="engine/arena-audio.js?v=1.19"></script>
-    <script src="engine/arena-settings.js?v=1.19"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.19"></script>
-    <script defer src="engine/arena-voice.js?v=1.19"></script>
-    <script src="engine/arena-game.js?v=1.19"></script>
+    <script src="engine/arena-core.js?v=1.20"></script>
+    <script src="engine/arena-render.js?v=1.20"></script>
+    <script src="engine/arena-audio.js?v=1.20"></script>
+    <script src="engine/arena-settings.js?v=1.20"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.20"></script>
+    <script defer src="engine/arena-voice.js?v=1.20"></script>
+    <script src="engine/arena-game.js?v=1.20"></script>
 </body>
 </html>
 

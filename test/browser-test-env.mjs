@@ -27,7 +27,7 @@ export async function openTestApp(port=4176) {
 // were written for the start before that, so they put it back and keep testing what each check names.
 export const classicStartScript=()=>{
     window.arenaTestStart={gamePace:.75,autoChat:false,autoAudienceRate:1,socialBoost:1,fighters:2};
-    window.arenaClassicRuntime={specialSource:'both',quality:'balanced',warriorTargeting:'local',shinobiTargeting:'local',titanTargeting:'nearest',lightningTargeting:'nearest',spiritTargeting:'nearest'};
+    window.arenaClassicRuntime={specialSource:'both',quality:'balanced',warriorTargeting:'local',shinobiTargeting:'local',titanTargeting:'nearest',lightningTargeting:'nearest',spiritTargeting:'nearest',bushidoTargeting:'nearest',guardianTargeting:'nearest'};
 };
 export async function useClassicStart(page){
     await page.waitForFunction(()=>window.ArenaLive&&arenaLiveInitialized);

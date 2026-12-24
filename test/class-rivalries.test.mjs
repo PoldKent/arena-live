@@ -5,8 +5,9 @@ import vm from 'node:vm';
 const html=await readEngineSource();
 const source=name=>{const m=html.match(new RegExp(`        function ${name}\\([\\s\\S]*?\\n        }\\n`));assert.ok(m,name);return m[0];};
 const constant=name=>{const m=html.match(new RegExp(`        const ${name} = Object\\.freeze\\([\\s\\S]*?\\n        \\}\\);`));assert.ok(m,name);return m[0];};
-const keys=['kame','ninja','titan','trueno','esmeralda'];
-const matrix=[[1,.9,1.1,1,1],[1.1,1,1,1,.9],[.9,1,1,1.1,1],[1,1,.9,1,1.1],[1,1.1,1,.9,1]];
+const keys=['kame','ninja','titan','trueno','esmeralda','bushido','guardian'];
+// Chain: Guerrero > Titán > Rayo > Espíritu > Shinobi > Guardián > Bushido > Guerrero.
+const matrix=[[1,1,1.1,1,1,.9,1],[1,1,1,1,.9,1,1.1],[.9,1,1,1.1,1,1,1],[1,1,.9,1,1.1,1,1],[1,1.1,1,.9,1,1,1],[1.1,1,1,1,1,1,.9],[1,.9,1,1,1,1.1,1]];
 function engine(){
  const e=vm.createContext({gameState:'COMBAT',activeMode:'iso',koSequenceActive:false,arenaSimulationTick:0,arenaSpecialCaster:null,specialCastHits:new Map(),arenaRoundMod:{damage:1,knockback:1,energyRegen:1,movement:1},arenaCombatRules:{damage:1,knockback:0,powerMode:'full'},
   ARENA_GROUND_JUMP_IMPULSE:9.4,ARENA_SPECIAL_LAUNCH_MULTIPLIER:2,screenShake:0,
@@ -17,9 +18,9 @@ function engine(){
 const fighter=(id,key)=>({id,archetypeKey:key,x:id*20,y:200,hp:1000,maxHp:1000,damageTaken:0,damageDealt:0,shieldHP:0,shieldTimer:0,immunityTimer:0});
 test('chain A has exactly one prey and one counter per class, including reciprocal damage and neutral mirrors',()=>{
  const e=engine();
- for(let a=0;a<5;a++){
+ for(let a=0;a<keys.length;a++){
   const row=keys.map(b=>e.getArenaClassDamageMultiplier(keys[a],b));assert.deepEqual(row,matrix[a]);
-  assert.equal(row.filter(x=>x===1.1).length,1);assert.equal(row.filter(x=>x===.9).length,1);assert.equal(row.filter(x=>x===1).length,3);
+  assert.equal(row.filter(x=>x===1.1).length,1);assert.equal(row.filter(x=>x===.9).length,1);assert.equal(row.filter(x=>x===1).length,5);
  }
  assert.equal(e.getArenaClassDamageMultiplier(undefined,'titan'),1);assert.equal(e.getArenaClassDamageMultiplier('kame',null),1);
  assert.equal(e.getArenaClassDamageMultiplier('unknown','ninja'),1);
@@ -27,7 +28,7 @@ test('chain A has exactly one prey and one counter per class, including reciproc
 });
 test('ordinary, critical and special damage apply rivalry once before the final HP rounding',()=>{
  const e=engine();
- for(let a=0;a<5;a++)for(let b=0;b<5;b++)for(const mode of ['1v1','smash','iso'])for(const [type,raw,crit] of [['normal',12,false],['normal',20,true],['special',60,true]]){
+ for(let a=0;a<keys.length;a++)for(let b=0;b<keys.length;b++)for(const mode of ['1v1','smash','iso'])for(const [type,raw,crit] of [['normal',12,false],['normal',20,true],['special',60,true]]){
   e.activeMode=mode;const actor=fighter(0,keys[a]),target=fighter(1,keys[b]);
   e.applyDamage(target,raw,actor,crit,type);
   assert.equal(1000-target.hp,Math.round(raw*matrix[a][b]),`${mode}/${keys[a]}/${keys[b]}/${type}/${crit}`);

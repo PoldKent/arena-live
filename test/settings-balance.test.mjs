@@ -52,17 +52,17 @@ test('explicit power kind supports translated labels and display preferences per
  const before=e.floatingTexts.length;for(let i=0;i<500;i++)e.spawnFloatingText(1,1,'−12');assert.equal(e.floatingTexts.length,120);assert.ok(before<120);
 });
 function balance(){
- const keys=['kame','ninja','titan','trueno','esmeralda'];
- const commands=['!kame','!rasen','!coloso','!trueno','!enred'];
+ const keys=['kame','ninja','titan','trueno','esmeralda','bushido','guardian'];
+ const commands=['!kame','!rasen','!coloso','!trueno','!enred','!katana','!giro'];
  const e=vm.createContext({CLASS_KEY_ORDER:keys,CLASS_COMMANDS:Object.fromEntries(keys.map((k,i)=>[k,{powers:[commands[i]]}])),
   ARENA_BASE_MELEE_DAMAGE:12,activeMode:'iso',arenaCombatRules:{damage:1,classRule:'any',powerMode:'full'}});
  vm.runInContext([constant('ARENA_CLASS_BALANCE'),constant('ARENA_CLASS_RIVALRIES'),source('getArenaClassDamageMultiplier'),source('arenaClassPowersAllowed'),source('getArenaBalanceSnapshot')].join('\n'),e);return e;
 }
-test('all 15 class/mode inspection rows read the native engine profile and the shared base damage',()=>{
- const e=balance(),expected={'1v1':[41,38,41,33,37],smash:[44,50,42,25,44],iso:[38,60,42,29,32]};
+test('all 21 class/mode inspection rows read the native engine profile and the shared base damage',()=>{
+ const e=balance(),expected={'1v1':[41,38,41,33,37,41,42],smash:[44,50,42,25,44,43,42],iso:[38,60,42,29,32,38,38]};
  for(const mode of Object.keys(expected)){
   const snapshot=e.getArenaBalanceSnapshot(mode);
-  assert.equal(snapshot.mode,mode);assert.deepEqual(Array.from(snapshot.rows,r=>r.base),[12,12,12,12,12]);
+  assert.equal(snapshot.mode,mode);assert.deepEqual(Array.from(snapshot.rows,r=>r.base),Array(7).fill(12));
   assert.deepEqual(Array.from(snapshot.rows,r=>r.special),expected[mode]);
   assert.equal(Object.isFrozen(snapshot),true);assert.equal(Object.isFrozen(snapshot.rows),true);assert.equal(Object.isFrozen(snapshot.rows[0]),true);
  }

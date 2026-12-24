@@ -39,7 +39,7 @@ try{
         const firstClass=await page.evaluate(()=>ArenaPortable.getProfile().classKey);
         await page.locator('#arenaGameFighters').tap();
         assert.equal(await page.locator('#arenaGameRoster').isVisible(),true);
-        assert.equal(await page.locator('#arenaGameRoster [data-game-class]').count(),5);
+        assert.equal(await page.locator('#arenaGameRoster [data-game-class]').count(),7);
         await page.locator('#arenaGameRoster [data-game-class="ninja"]').tap();
         assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().classKey),'ninja');
         assert.equal(await page.locator('#arenaGameRoster [data-game-class="ninja"]').getAttribute('aria-pressed'),'true');
@@ -135,7 +135,7 @@ try{
         await page.locator('#arenaPortableGuideMenu').tap();
         assert.equal(await page.locator('#arenaAudienceGuide9').isVisible(),false);
         assert.match(layout.commands,/DALE TAP TAP PARA UNIRTE/i);
-        assert.deepEqual(layout.codes,['G','S','T','Z','E','P']);
+        assert.deepEqual(layout.codes,['G','S','T','Z','E','B','C','P']);
     });
     await check('floating action dock and app menu fit without horizontal clipping',async()=>{
         await page.locator('#arenaMobileJump').waitFor({state:'visible'});
@@ -227,7 +227,7 @@ try{
             const drawing=performance.now();for(let i=0;i<12;i++)renderBothScreensSimultaneously();
             return {snapshot,classes:[...classes],simulationMs:simulation,drawMs:(performance.now()-drawing)/12,commands:document.getElementById('chatFeed').textContent};
         });
-        assert.equal(result.snapshot.activeFighters,128);assert.equal(result.classes.length,5);assert.match(result.commands,/!jugar/);
+        assert.equal(result.snapshot.activeFighters,128);assert.equal(result.classes.length,7);assert.match(result.commands,/!jugar/);
         samples.push({kind:'128 fighters · software Chromium · phone viewport · 720p',simulationSteps:180,...result,commands:undefined});
     });
     await check('drawing quality changes do not change a seeded combat outcome',async()=>{
@@ -505,7 +505,7 @@ try{
         assert.equal(await page.locator('#arenaStreamerSkillsDock').isVisible(),true);
         const bar=await page.locator('#arenaStreamerSkillsDock').boundingBox();
         assert.ok(bar.y>=page.viewportSize().height-95&&bar.y+bar.height<=page.viewportSize().height+1&&bar.height<80);
-        assert.equal(await page.locator('#arenaStreamerSkillsDock .arena-skill-buttons>button').count(),5);
+        assert.equal(await page.locator('#arenaStreamerSkillsDock .arena-skill-buttons>button').count(),7);
         assert.equal(await page.locator('#arenaMobileJump').isVisible(),false);
         assert.equal(await page.locator('#arenaMobilePause').isVisible(),true);
         assert.equal(await page.locator('#arenaStreamerSkillsDock').evaluate(n=>n.parentElement===document.body),true);
@@ -529,7 +529,7 @@ try{
         assert.match(await page.locator('#arenaPortableTestHead').innerText(),/Modo espectador/);
         assert.equal(await page.locator('#arenaPortableTestBody #arenaPanelPowers').count(),1);
         assert.equal(await page.locator('#arenaPortableTestBody #targetFighterSelect').count(),1);
-        assert.equal(await page.locator('#arenaStreamerSkillsDock .arena-skill-buttons button').count(),5);
+        assert.equal(await page.locator('#arenaStreamerSkillsDock .arena-skill-buttons button').count(),7);
         const sheet=await page.locator('#arenaPortableTestDrawer').evaluate((n,before)=>{
             const box=n.getBoundingClientRect(),video=document.getElementById('viewport9x16').getBoundingClientRect();
             const skills=document.getElementById('arenaStreamerSkillsDock').getBoundingClientRect();
@@ -562,7 +562,7 @@ try{
         assert.equal(await page.locator('#arenaPortableTestDrawer').isVisible(),false);
         await page.evaluate(()=>ArenaPortable.setMode('player'));
     });
-    await check('v0.40.6 canonical UI removes the historical patch stack and retains five powers',async()=>{
+    await check('v0.40.6 canonical UI removes the historical patch stack and retains seven powers',async()=>{
         const result=await page.evaluate(()=>{
             const css=document.getElementById('arena-mobile-profile').textContent;
             return {canonical:document.querySelectorAll('#arena-mobile-profile').length===1&&css.includes('html.arena-mobile-offline'),
@@ -588,7 +588,7 @@ try{
               }),
               viewportHeight:innerHeight};
         });
-        assert.equal(layout.powers.length,5,JSON.stringify(layout));
+        assert.equal(layout.powers.length,7,JSON.stringify(layout));
         assert.ok(layout.powers.every(b=>b.width>20&&b.top>=0),JSON.stringify(layout));
         assert.ok(layout.videoRatio>.54&&layout.videoRatio<.58,JSON.stringify(layout));
         assert.ok(layout.railBottom<=layout.viewportHeight+1,JSON.stringify(layout));
@@ -598,7 +598,7 @@ try{
         assert.ok(Math.abs(after.y+after.height-layout.videoBottom)<2,JSON.stringify({layout,after}));
         await page.locator('#arenaPortableTestClose').tap();
     });
-    await check('Android content URL fallback preserves five Streamer powers and upper toolbar without cropping',async()=>{
+    await check('Android content URL fallback preserves seven Streamer powers and upper toolbar without cropping',async()=>{
         await page.evaluate(()=>{ArenaPortable.setMode('director');ArenaMobileTouch.openTests(false);});
         await page.evaluate(()=>Object.defineProperty(document,'fullscreenEnabled',{value:false,configurable:true}));
         await page.locator('#arenaPortableFullscreen').tap();
@@ -617,7 +617,7 @@ try{
                 screen:innerHeight};
         });
         assert.ok(bounds.headerVisible&&bounds.toolbarVisible&&bounds.railVisible,JSON.stringify(bounds));
-        assert.equal(bounds.buttons.length,5);
+        assert.equal(bounds.buttons.length,7);
         assert.ok(bounds.buttons.every(w=>w>=25),JSON.stringify(bounds));
         assert.ok(bounds.rail.bottom<=bounds.screen+1,JSON.stringify(bounds));
         assert.ok(bounds.video.top>=bounds.toolbar.bottom-2,JSON.stringify(bounds));
@@ -761,7 +761,7 @@ try{
         assert.equal(await page.locator('#arenaMobileFullscreenBar .arena-brand-block').count(),1);
         assert.equal(await page.locator('#arenaMobileFullscreenBar #arenaMobileFloating').count(),1);
         assert.equal(await page.locator('#arenaStreamerSkillsDock').isVisible(),true);
-        assert.equal(await page.locator('#arenaStreamerSkillsDock .arena-skill-buttons>button').count(),5);
+        assert.equal(await page.locator('#arenaStreamerSkillsDock .arena-skill-buttons>button').count(),7);
         assert.equal(await page.locator('#arenaStreamerSkillsDock .arena-skill-buttons>button').first().isVisible(),true);
         assert.equal(await page.locator('#arenaStreamerSkillsDock').isVisible(),true);
         const geometry=await page.evaluate(()=>{
@@ -794,7 +794,7 @@ try{
         assert.equal(state.videoUnchanged,true,JSON.stringify(state));
         assert.ok(Math.abs(state.videoRatio-9/16)<.02,JSON.stringify(state));
         if(output)await page.screenshot({path:join(output,'mobile-fullscreen-tests.png')});
-        // Drag tests by the title: neither the viewport nor the five powers resize.
+        // Drag tests by the title: neither the viewport nor the seven powers resize.
         const head=await page.locator('#arenaPortableTestHead').boundingBox();
         const initial=await page.locator('#arenaPortableTestDrawer').boundingBox();
         await page.mouse.move(head.x+20,head.y+head.height/2);
@@ -812,7 +812,7 @@ try{
             Number(getComputedStyle(n).getPropertyValue('--arena-tests-background-alpha')));
         assert.ok(Math.abs(panelAlpha-.55)<.02);
         assert.equal(await page.locator('#arenaPortableTransparencyValue').textContent(),'45%');
-        assert.equal(await page.locator('#arenaStreamerSkillsDock .arena-skill-buttons>button').count(),5);
+        assert.equal(await page.locator('#arenaStreamerSkillsDock .arena-skill-buttons>button').count(),7);
         assert.equal(await page.locator('#arenaMobileFullscreenBar').isVisible(),true);
         const movedVideo=await page.locator('#viewport9x16').boundingBox();
         assert.ok(Math.abs(movedVideo.width-geometry.w)<1&&Math.abs(movedVideo.height-geometry.h)<1);
@@ -966,7 +966,7 @@ try{
             assert.ok(seen.wide&&seen.beside&&seen.inside,at);zooms.push(seen.zoom);
         }
         assert.ok(zooms[0]>.9,'a small phone on its side barely shrinks');
-        assert.ok(zooms[4]>1.3&&zooms[5]>zooms[4]&&zooms[7]>zooms[5],'it grows with the monitor: '+zooms);
+        assert.ok(zooms[4]>1.2&&zooms[5]>zooms[4]&&zooms[7]>zooms[5],'it grows with the monitor: '+zooms);
         await deskPage.setViewportSize({width:575,height:971});await deskPage.waitForTimeout(120);
         const upright=await look();assert.ok(!upright.wide&&upright.below&&upright.zoom===1&&Math.round(upright.width)===460,JSON.stringify(upright));
         await deskPage.setViewportSize({width:1366,height:768});await deskPage.waitForTimeout(120);

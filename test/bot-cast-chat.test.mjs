@@ -19,12 +19,12 @@ const isCommand=text=>{const c=chat.canonicalizeChatCommandText(text);return !!(
 test('the 128 bots each have a valid character, outfit and line',()=>{
     assert.equal(cast.length,128);assert.equal(new Set(cast.map(b=>b.name)).size,128);
     for(const b of cast){
-        assert.ok(['kame','ninja','titan','trueno','esmeralda'].includes(b.classKey),b.name);
+        assert.ok(['kame','ninja','titan','trueno','esmeralda','bushido','guardian'].includes(b.classKey),b.name);
         assert.ok(Number.isInteger(b.skin)&&b.skin>=0&&b.skin<=3,b.name);assert.ok(Number.isInteger(b.look)&&b.look>=0&&b.look<=4,b.name);
         assert.ok(b.line?.trim()&&b.line.length<=90,b.name);assert.equal(isCommand(b.line),false,b.line);
     }
     assert.ok(new Set(cast.map(b=>[b.classKey,b.skin,b.look].join())).size>=80,'bots look different from each other');
-    assert.ok(new Set(cast.slice(0,5).map(b=>b.classKey)).size===5,'a small match still mixes the five classes');
+    assert.ok(new Set(cast.slice(0,7).map(b=>b.classKey)).size===7,'a small match still mixes the seven classes');
 });
 test('names and characters match',()=>{
     const of=name=>{const b=cast.find(x=>x.name==='@'+name);return [b.classKey,b.skin].join();};

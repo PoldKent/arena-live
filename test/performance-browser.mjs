@@ -435,7 +435,7 @@ try {
           const originalDraw=CanvasRenderingContext2D.prototype.drawImage,originalCreate=document.createElement;
           // v0.54: bodies are cached pixel-art frames. Warm every frame first so the
           // measured render only copies images and never builds a new canvas.
-          for(const kind of ['kame','ninja','titan','trueno','esmeralda'])for(const [state,count] of [['idle',6],['run',8],['attack',8],['hurt',1]])
+          for(const kind of ['kame','ninja','titan','trueno','esmeralda','bushido','guardian'])for(const [state,count] of [['idle',6],['run',8],['attack',8],['hurt',1]])
             for(let frame=0;frame<count;frame++)for(const facing of [1,-1])for(const streamer of [false,true])ArenaRender.pixelFighterSprite(kind,state,frame,facing,streamer);
           const cachedLabels=fighters.map(f=>[f,...(arenaFighterLabelCache.get(f)||[])]);
           const cachedBodies=new Map(arenaFighterBodySprites);

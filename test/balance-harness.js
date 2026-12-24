@@ -3,7 +3,7 @@
 window.ArenaBalanceHarness = (() => {
   const STEP = 1000 / 60;
   const defaultGamePace=gamePace;
-  const classes = ['kame', 'ninja', 'titan', 'trueno', 'esmeralda'];
+  const classes = ['kame', 'ninja', 'titan', 'trueno', 'esmeralda', 'bushido', 'guardian'];
   const original = {
     damage: applyDamage, ko: handleFighterKO,
     queue: queueFighterSkillWindup, execute: executeFighterSkill
@@ -87,6 +87,8 @@ window.ArenaBalanceHarness = (() => {
 
   function reset(config) {
     if(typeof setArenaRandomSeed==='function'){setArenaRandomSeed(config.seed>>>0);arenaFighterSerial=0;arenaSimulationTick=0;arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=0;}
+    // The next arena event avoids the previous one, so a trial must not inherit it.
+    if(typeof arenaEvent!=='undefined'){arenaResetEvents();delete arenaEvent.last;}
     seed = config.seed >>> 0; now = 0; winner = null; timers.clear(); stats = new Map(); cast = null; damageDepth = 0;
     arenaRoundRevision++; fighters = []; particles = []; activeEffects = []; floatingTexts = []; confetti = [];
     eliminationOrder = []; currentWinner = null; gameState = 'LOBBY'; koSequenceActive = false;
@@ -96,7 +98,7 @@ window.ArenaBalanceHarness = (() => {
     arenaCombatRules = { ...ARENA_COMBAT_RULE_DEFAULTS, powerMode: config.powerMode || 'full' };
     let keys;
     if (config.pair) keys = config.first ? [...config.pair].reverse() : [...config.pair];
-    else keys = shuffle(Array.from({ length: config.count }, (_, i) => classes[(i + config.rotation) % 5]));
+    else keys = shuffle(Array.from({ length: config.count }, (_, i) => classes[(i + config.rotation) % classes.length]));
     fighters = keys.map((key, i) => new Fighter(`@balance_${i}`, 'tiktok', false, key));
     totalParticipants = fighters.length;
     // A normal lobby selects its mode before combat. Prevent the previous trial's
@@ -115,7 +117,7 @@ window.ArenaBalanceHarness = (() => {
       started: 0, executed: 0, hitCasts: 0, specialTargets: 0, interrupted: 0, energySpent: 0,
       deathSeconds: null, deathCause: null
     });
-    // Default counters and all five archetypes are checked on every match.
+    // Default counters and all seven archetypes are checked on every match.
     if (fighters.some(f => f.hp !== ARENA_COMBAT_RULE_DEFAULTS.maxHp || f.baseDamage !== 12 || f.energy !== 50 || f.coopCount !== 1)) throw Error('Unequal initial combat stats');
   }
 
@@ -137,7 +139,7 @@ window.ArenaBalanceHarness = (() => {
   }
 
   function probe(classKey, mode = 'iso') {
-    reset({ seed: 2108, count: 5, rotation: 0 });
+    reset({ seed: 2108, count: classes.length, rotation: 0 });
     activeMode = mode;
     const actor = fighters.find(f => f.archetypeKey === classKey);
     // Fixture exposes target limit, horizontal/vertical range and direction.

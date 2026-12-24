@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import '../engine/arena-render.js';
+import {measureFighters} from './pixel-box.mjs';
 
 const R = globalThis.ArenaRender;
-const CLASSES = ['kame', 'ninja', 'titan', 'trueno', 'esmeralda'];
-const {width:W, height:H, frames} = R.PIXEL_FIGHTER;
+const CLASSES = ['kame', 'ninja', 'titan', 'trueno', 'esmeralda', 'bushido', 'guardian'];
 const LOOKS = [1, 2, 3, 4];
-const topRow = px => { for (let i = 3; i < px.length; i += 4) if (px[i]) return Math.floor((i - 3) / 4 / W); return H; };
+const measured = await measureFighters(CLASSES.flatMap(k => [0, 1, 2, 3].flatMap(skin => LOOKS.map(look => [k, skin, look]))));
 
 test('every fighter has four named outfits besides its classic look', () => {
     assert.equal(R.PIXEL_LOOK_COUNT, 4);
@@ -30,23 +30,14 @@ test('every outfit looks different from the classic look and from the other outf
 });
 
 test('every outfit draws every animation frame inside its sprite box', () => {
-    for (const k of CLASSES) for (let skin = 0; skin < 4; skin++) for (const look of LOOKS) for (const streamer of [false, true])
-        for (const state of Object.keys(frames)) for (let frame = 0; frame < frames[state]; frame++) for (const facing of [1, -1]) {
-            const px = R.buildPixelFighter(k, state, frame, facing, streamer, skin, look);
-            for (let i = 3; i < px.length; i += 4) if (px[i]) {
-                const x = ((i - 3) / 4) % W, y = Math.floor((i - 3) / 4 / W);
-                assert.ok(x > 0 && x < W - 1 && y > 0, `${k} ${skin} look ${look} ${state} ${frame} ${facing} touches the sprite edge`);
-            }
-        }
+    assert.equal(measured.length, CLASSES.length * 4 * LOOKS.length);
+    assert.deepEqual(measured.flatMap(m => m.problems), []);
 });
 
 test('label headroom matches the highest painted row of each outfit', () => {
-    for (const k of CLASSES) for (let skin = 0; skin < 4; skin++) for (const look of LOOKS) {
-        let top = H;
-        for (const streamer of [false, true]) for (const state of ['idle', 'run']) for (let frame = 0; frame < frames[state]; frame++)
-            top = Math.min(top, topRow(R.buildPixelFighter(k, state, frame, 1, streamer, skin, look)));
-        assert.equal(R.PIXEL_FIGHTER.lookTopRow[k][skin][look - 1], top, `${k} ${skin} look ${look}`);
-        assert.equal(R.pixelFighterHeadroom(k, 17.5, skin, look), (R.PIXEL_FIGHTER.feetY - top) * R.pixelFighterScale(17.5));
+    for (const {kind, skin, look, headTop} of measured) {
+        assert.equal(R.PIXEL_FIGHTER.lookTopRow[kind][skin][look - 1], headTop, `${kind} ${skin} look ${look}`);
+        assert.equal(R.pixelFighterHeadroom(kind, 17.5, skin, look), (R.PIXEL_FIGHTER.feetY - headTop) * R.pixelFighterScale(17.5));
     }
 });
 

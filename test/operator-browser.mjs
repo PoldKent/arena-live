@@ -48,14 +48,14 @@ await page.waitForFunction(()=>window.ArenaLive && arenaLiveInitialized);
 await useClassicStart(page);
 await page.evaluate(()=>{countdownsEnabled=false;});
 const shot=async name=>{if(process.env.ARENA_TEST_SCREENSHOTS){await mkdir(process.env.ARENA_TEST_SCREENSHOTS,{recursive:true});await page.screenshot({path:join(process.env.ARENA_TEST_SCREENSHOTS,name+'.png'),timeout:15000});}};
-await check('Both broadcast views include permanent five-class instructions and fresh lobby prompts',async()=>{
+await check('Both broadcast views include permanent seven-class instructions and fresh lobby prompts',async()=>{
  const instructions=await page.evaluate(()=>['16','9'].map(suffix=>({
   lobby:!!document.getElementById('lobbyOverlay'+suffix),
   guide:document.getElementById('arenaAudienceGuide'+suffix)?.textContent||'',
   codes:[...(document.getElementById('arenaAudienceGuide'+suffix)?.querySelectorAll('.arena-guide-commands code')||[])].map(n=>n.textContent.trim()),
   visible:getComputedStyle(document.getElementById('arenaAudienceGuide'+suffix)).display!=='none'
  })));
- for(const item of instructions){assert.equal(item.lobby,true);assert.equal(item.visible,true);assert.match(item.guide,/DALE TAP TAP PARA UNIRTE/i);assert.doesNotMatch(item.guide,/!jugar/);assert.deepEqual(item.codes,['G','S','T','Z','E','P']);}
+ for(const item of instructions){assert.equal(item.lobby,true);assert.equal(item.visible,true);assert.match(item.guide,/DALE TAP TAP PARA UNIRTE/i);assert.doesNotMatch(item.guide,/!jugar/);assert.deepEqual(item.codes,['G','S','T','Z','E','B','C','P']);}
 });
 
 // Opens a rail panel without folding it when it is already the active one.
@@ -466,15 +466,15 @@ await check('Mobile special action follows the no-powers rule while movement and
   assert.equal(await page.evaluate(()=>Object.isFrozen(ArenaLive.getBalanceRules())&&Object.isFrozen(ArenaLive.getBalanceRules().iso.ninja)),true);
  });
  await check('Playable powers apply the measured damage, windup and target caps in all three modes',async()=>{
-  const tuning=JSON.parse(await readFile(new URL('../docs/balance-v0.15-profile.json',import.meta.url),'utf8'));
+  const tuning=JSON.parse(await readFile(new URL('../docs/balance-v1.20-profile.json',import.meta.url),'utf8'));
   const probes=await page.evaluate(()=>{
    arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};isGamePaused=true;gameState='COMBAT';soundEnabled=false;
    const rows=[];
-   for(const mode of ['1v1','smash','iso'])for(const key of ['kame','ninja','titan','trueno','esmeralda']){
+   for(const mode of ['1v1','smash','iso'])for(const key of ['kame','ninja','titan','trueno','esmeralda','bushido','guardian']){
     activeMode=mode;const actor=new Fighter('@preview_actor','tiktok',false,key);actor.x=240;actor.y=250;actor.facing=1;actor.energy=100;
     const targets=Array.from({length:6},(_,i)=>{const f=new Fighter('@preview_'+i,'tiktok',false,key);f.x=270+i*8;f.y=250;return f;});fighters=[actor,...targets];
     const command=CLASS_COMMANDS[key].powers[0];primeArenaSkill(actor,command);const windup=actor.castingSkill.timer;
-    actor.castingSkill=null;actor.activeSpecialFactor=1;executeFighterSkill(actor,command);
+    actor.castingSkill=null;actor.activeSpecialFactor=1;executeFighterSkill(actor,command);for(let i=0;i<30;i++)arenaStepLivePowers(1); // the cut and the spin keep travelling
     const event=document.querySelector('#chatFeed>[data-chat-event="special"]:last-child');
     rows.push({mode,key,windup,damage:targets.map(f=>f.maxHp-f.hp).filter(d=>d>0),logged:!!event&&event.dataset.command===command&&event.dataset.fighterId===actor.id});
    }return rows;
@@ -486,8 +486,8 @@ await check('Mobile special action follows the no-powers rule while movement and
    assert.equal(p.logged,true,p.mode+'/'+p.key+' actual special has its command and caster');
   }
  });
- await check('All five playable classes use proximity within their narrative priority instead of low health',async()=>{
-  const matches=await page.evaluate(()=>['kame','ninja','titan','trueno','esmeralda'].map(key=>{
+ await check('All seven playable classes use proximity within their narrative priority instead of low health',async()=>{
+  const matches=await page.evaluate(()=>['kame','ninja','titan','trueno','esmeralda','bushido','guardian'].map(key=>{
    const actor=new Fighter('@actor','tiktok',false,key),near=new Fighter('@near','tiktok',false,key==='ninja'?'titan':key),weak=new Fighter('@weak','tiktok',false,key);
    actor.x=240;actor.y=250;near.x=280;near.y=250;weak.x=305;weak.y=250;weak.hp=1;fighters=[actor,near,weak];return findPreferredCombatTarget(actor)?.id===near.id;
   }));assert.ok(matches.every(Boolean));
@@ -610,7 +610,7 @@ await check('All classes and Prota fall outside the exact ellipse, die once, cre
  await prepareIso();
  const rows=await page.evaluate(()=>{
   const rows=[];
-  for(const key of ['kame','ninja','titan','trueno','esmeralda'])for(const prota of [false,true])for(const angle of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
+  for(const key of ['kame','ninja','titan','trueno','esmeralda','bushido','guardian'])for(const prota of [false,true])for(const angle of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
    gameState='LOBBY';applyPlayerCountPreset(10);startCombatFromLobby();autoAttackEnabled=false;streamerManualControl=false;gamePace=[.75,1,1.25][rows.length%3];slowMoFactor=1;isGamePaused=false;
    const victim=fighters[0],launcher=fighters[1];applyFighterArchetype(victim,key);victim.isStreamer=prota;
    victim.x=ISOMETRIC_ARENA.centerX+Math.cos(angle)*ISOMETRIC_ARENA.radiusX*1.001;
@@ -620,7 +620,7 @@ await check('All classes and Prota fall outside the exact ellipse, die once, cre
    rows.push({key,prota,dead:victim.eliminated&&victim.hp===0,once:eliminationOrder.filter(f=>f.id===victim.id).length===1,credit:launcher.kills===1,finite:ticks<200});
   }isGamePaused=true;gamePace=1;return rows;
  });
- assert.equal(rows.length,40);for(const row of rows)for(const field of ['dead','once','credit','finite'])assert.equal(row[field],true,row.key+'/'+row.prota+'/'+field);
+ assert.equal(rows.length,56);for(const row of rows)for(const field of ['dead','once','credit','finite'])assert.equal(row[field],true,row.key+'/'+row.prota+'/'+field);
 });
 await check('Prota can jump back from a real fall and AI gets one automatic rescue at every side instead of invisible ground',async()=>{
  const results=[];
@@ -754,7 +754,7 @@ await check('Settings shows the release only in its footer and retains UI/power 
   assert.equal(await page.locator('[data-command-label]').evaluateAll(ns=>ns.every(n=>n.textContent.trim())),true);
  }
  await page.evaluate(()=>setLanguage('es'));
- assert.deepEqual(await page.locator('[data-command-label]').evaluateAll(ns=>Object.fromEntries(ns.map(n=>[n.dataset.commandLabel,n.textContent]))),{'!kame':'Onda','!rasen':'Esfera','!trueno':'Trueno','!enred':'Enredadera','!coloso':'Coloso'});
+ assert.deepEqual(await page.locator('[data-command-label]').evaluateAll(ns=>Object.fromEntries(ns.map(n=>[n.dataset.commandLabel,n.textContent]))),{'!kame':'Onda','!rasen':'Esfera','!trueno':'Trueno','!enred':'Enredadera','!coloso':'Coloso','!katana':'Katana','!giro':'Giro'});
 });
 await check('Display settings reveal real attack names and damage numbers immediately, persist, and preserve OBS/layout preferences',async()=>{
  await page.evaluate(()=>selectArenaSettingsTab('audience',false));
@@ -764,7 +764,7 @@ await check('Display settings reveal real attack names and damage numbers immedi
  await page.locator('#showPowerTextToggle').check();await page.locator('#showCombatNumbersToggle').check();assert.equal((await state()).paused,pauseBefore);
  const labels=await page.evaluate(()=>{
   arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};gameState='COMBAT';activeMode='smash';isGamePaused=true;soundEnabled=false;
-  return ['kame','ninja','titan','trueno','esmeralda'].map(key=>{
+  return ['kame','ninja','titan','trueno','esmeralda','bushido','guardian'].map(key=>{
    const actor=new Fighter('@display_'+key,'tiktok',false,key),target=new Fighter('@display_target','tiktok',false,'ninja');
    actor.x=300;actor.y=300;actor.facing=1;target.x=330;target.y=300;target.hp=target.maxHp=100000;fighters=[actor,target];floatingTexts=[];
    executeFighterSkill(actor,CLASS_COMMANDS[key].powers[0]);
@@ -774,7 +774,7 @@ await check('Display settings reveal real attack names and damage numbers immedi
  await page.locator('#showPowerTextToggle').uncheck();await page.locator('#showCombatNumbersToggle').uncheck();
  assert.equal(await page.evaluate(()=>floatingTexts.every(ft=>!/[\p{L}\p{N}]/u.test(ft.text))),true);
  await page.locator('#showPowerTextToggle').check();await page.locator('#showCombatNumbersToggle').check();
- assert.equal(await page.evaluate(()=>floatingTexts.some(ft=>ft.text.includes('Enredadera'))),true);
+ assert.equal(await page.evaluate(()=>floatingTexts.some(ft=>ft.text.includes('Giro'))),true);
  await page.reload({waitUntil:'load'});await page.waitForFunction(()=>arenaLiveInitialized);await page.evaluate(()=>countdownsEnabled=false);
  assert.equal(await page.evaluate(()=>showPowerText&&showCombatNumbers),true);assert.equal(await page.evaluate(()=>localStorage.getItem(ARENA_OBS_CALIBRATION_KEY)),calibration);
 });
@@ -793,9 +793,9 @@ const assertBalanceRadar=async()=>{
   });
   return {max,axes,series,polygons:svg.querySelectorAll('[data-radar-series]').length,bars:document.querySelectorAll('.arena-balance-track').length,role:svg.getAttribute('role'),summary:svg.querySelector('desc').textContent};
  });
- assert.equal(data.axes.length,5);assert.equal(data.polygons,2);assert.equal(data.bars,0);assert.equal(data.role,'img');assert.ok(data.summary.includes('HP'));
- for(const series of data.series){assert.equal(series.points.length,5);assert.equal(series.values.length,5);
-  for(let i=0;i<5;i++){
+ assert.equal(data.axes.length,7);assert.equal(data.polygons,2);assert.equal(data.bars,0);assert.equal(data.role,'img');assert.ok(data.summary.includes('HP'));
+ for(const series of data.series){assert.equal(series.points.length,7);assert.equal(series.values.length,7);
+  for(let i=0;i<7;i++){
    const p=series.points[i],a=data.axes[i],dx=a.x-a.cx,dy=a.y-a.cy,r=Math.hypot(dx,dy);
    assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y));
    assert.ok(Math.abs(Math.hypot(p.x-a.cx,p.y-a.cy)/r*data.max-series.values[i])<.01,series.metric+'/'+a.key+' radius must encode actual HP');
@@ -807,11 +807,11 @@ const assertBalanceRadar=async()=>{
 await check('Balance inspection compares actual damage in all modes on a common scale without changing the match',async()=>{
  await openBalance();await page.waitForTimeout(400); // let the settings drawer finish resizing the stage
  const before=await state(),beforeRects=await rects();
- const expected={'1v1':[41,38,41,33,37],smash:[44,50,42,25,44],iso:[38,60,42,29,32]};
+ const expected={'1v1':[41,38,41,33,37,41,42],smash:[44,50,42,25,44,43,42],iso:[38,60,42,29,32,38,38]};
  for(const [mode,values] of Object.entries(expected)){
   await page.locator('#arenaBalanceMode').selectOption(mode);
   assert.deepEqual(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),values);
-  assert.deepEqual(await page.locator('[data-balance-value="basic"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),[12,12,12,12,12]);
+  assert.deepEqual(await page.locator('[data-balance-value="basic"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),Array(7).fill(12));
   assert.equal(await page.locator('#arenaBalanceScale').textContent(),'0–70 HP');await assertBalanceRadar();
  }
  await page.locator('[data-balance-class="esmeralda"]').click();
@@ -832,7 +832,7 @@ await check('Balance radar reflects round damage, blocked specials and class res
  assert.equal(await page.locator('[data-balance-class="ninja"] [data-balance-value="special"]').textContent(),'60');
  await page.evaluate(()=>resetArenaCombatRules());
 });
-await check('The pentagonal radar keeps five class axes, two HP polygons and valid zero-damage shapes without consuming combat randomness',async()=>{
+await check('The radar keeps seven class axes, two HP polygons and valid zero-damage shapes without consuming combat randomness',async()=>{
  for(const mode of ['1v1','smash','iso']){await page.locator('#arenaBalanceMode').selectOption(mode);await assertBalanceRadar();}
  await page.locator('#arenaBalanceProfile').selectOption('round');
  await page.evaluate(()=>{setArenaCombatRule('damage',3);setArenaCombatRule('powerMode','noSpecials');setArenaCombatRule('classRule','titan');});
@@ -854,11 +854,11 @@ await check('The balance menu stays readable in Stream, retains the selected men
  assert.equal(await page.locator('#arenaVersionInfo').isVisible(),true);await shot('balance-stream');
  await page.locator('#arenaStreamClose').click();assert.equal((await state()).paused,false);assert.deepEqual(await rects(),before);
 });
-await check('Every rival and mode in the chart agrees with real basic and special damage for all five classes',async()=>{
+await check('Every rival and mode in the chart agrees with real basic and special damage for all seven classes',async()=>{
  await page.evaluate(()=>{toggleSettingsModal(true);isGamePaused=true;arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};soundEnabled=false;});await openBalance();
  await page.locator('#arenaBalanceProfile').selectOption('nominal');
  const before=await rects();
- for(const mode of ['1v1','smash','iso'])for(const rival of ['kame','ninja','titan','trueno','esmeralda']){
+ for(const mode of ['1v1','smash','iso'])for(const rival of ['kame','ninja','titan','trueno','esmeralda','bushido','guardian']){
   await page.locator('#arenaBalanceMode').selectOption(mode);await page.locator('#arenaBalanceTarget').selectOption(rival);
   const measured=await page.evaluate(({mode,rival})=>{
    activeMode=mode;gameState='COMBAT';isGamePaused=true;
@@ -879,7 +879,7 @@ await check('Every rival and mode in the chart agrees with real basic and specia
  assert.match(await page.locator('[data-balance-class="kame"] [data-balance-matchup]').innerText(),/\+10 %/);
  assert.match(await page.locator('[data-balance-class="trueno"] [data-balance-matchup]').innerText(),/-10 %/);
  assert.match(await page.locator('#arenaBalanceDetail').innerText(),/Titán \(\+10 %\)/);
- assert.match(await page.locator('#arenaBalanceRivalries').innerText(),/Guerrero.*Titán.*Rayo.*Espíritu.*Shinobi.*Guerrero/);
+ assert.match(await page.locator('#arenaBalanceRivalries').innerText(),/Guerrero.*Titán.*Rayo.*Espíritu.*Shinobi.*Guardián.*Bushido.*Guerrero/);
  for(const lang of ['es','en','fr','de','zh','ja','pt','it']){
   await page.evaluate(lang=>setLanguage(lang),lang);
   assert.equal(await page.locator('#arenaBalanceTarget option').evaluateAll(ns=>ns.every(n=>n.textContent.trim()&&!/undefined|null/.test(n.textContent))),true);
@@ -973,10 +973,10 @@ await check('Radar axes and power names stay readable across eight languages, mo
  const before=await rects();await page.locator('[data-balance-class="esmeralda"]').click();assert.deepEqual(await rects(),before);assert.equal((await state()).settingsOpen,true);await shot('radar-stream-narrow');
  await page.evaluate(()=>document.getElementById('broadcastStageSection').style.removeProperty('--arena-stream-width'));
 });
-await check('Desktop Prota uses the original five-class selector inside one compact quick menu',async()=>{
+await check('Desktop Prota uses the class selector inside one compact quick menu',async()=>{
  const menu=page.locator('#btnProtaClassMenu'),select=page.locator('#arenaDesktopQuickPanel #protagonistClassSelect');
  assert.equal(await menu.count(),0);
- assert.equal(await select.locator('option').count(),5);
+ assert.equal(await select.locator('option').count(),7);
  await page.evaluate(async()=>{if(document.fullscreenElement)await document.exitFullscreen();toggleSettingsModal(false);arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};openLobby(true);});
  await page.waitForFunction(()=>!document.fullscreenElement);
  await page.locator('#arenaDesktopProtaBtn').click();await select.selectOption('ninja');
