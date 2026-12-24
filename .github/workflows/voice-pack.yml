@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node tools/make-voice-pack.mjs voces "Don Ulo" "" --print --sample=tools/voz/don-ulo.wav "--said=¡Increíble! ¡Se lleva toda la gloria! ¡Victoria! ¡La arena tiene un nuevo rey! ¡Increíble! ¡Es un empate!"
+      - run: node tools/make-voice-pack.mjs voces "Don Ulo" "" --print --lines=tools/voz/pendientes.json --sample=tools/voz/don-ulo.wav "--said=¡Increíble! ¡Se lleva toda la gloria! ¡Victoria! ¡La arena tiene un nuevo rey! ¡Increíble! ¡Es un empate!"
         shell: bash
       - uses: actions/upload-artifact@v4
         if: always()

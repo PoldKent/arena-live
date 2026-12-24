@@ -9,7 +9,7 @@ import vm from 'node:vm';
 import {createVoiceEngine,VOICE_ENGINE} from '../bridge/voice-engine.mjs';
 const [out,name,description]=process.argv.slice(2),print=process.argv.includes('--print'),option=key=>process.argv.find(a=>a.startsWith('--'+key+'='))?.slice(key.length+3)||'';mkdirSync(out,{recursive:true});
 const source=readFileSync(new URL('../engine/arena-game.js',import.meta.url),'utf8'),from=source.indexOf('ARENA_PACK_LINES=Object.freeze(')+17;
-const lines=Object.entries(vm.runInNewContext(source.slice(from,source.indexOf('});',from)+2)).es).flatMap(([moment,pool])=>pool.map(text=>[moment,text])).filter(([,text])=>!option('sample')||!readFileSync(new URL('../engine/arena-voice.js',import.meta.url),'utf8').includes(JSON.stringify(text)+', '));
+const lines=Object.entries(option('lines')?JSON.parse(readFileSync(option('lines'),'utf8')):vm.runInNewContext(source.slice(from,source.indexOf('});',from)+2)).es).flatMap(([moment,pool])=>pool.map(text=>[moment,text])).filter(([,text])=>!option('sample')||!readFileSync(new URL('../engine/arena-voice.js',import.meta.url),'utf8').includes(JSON.stringify(text)+', '));
 const engine=createVoiceEngine({dir:join(out,'motor')}),base='http://127.0.0.1:'+VOICE_ENGINE.port,wait=ms=>new Promise(r=>setTimeout(r,ms));
 const words=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().match(/[a-z0-9]+/g)||[];
 async function hear(data,type){
