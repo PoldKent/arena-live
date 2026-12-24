@@ -323,11 +323,40 @@
                 try{halt=start(finish);}catch(_e){finish(false);}
             });
         }
+        // v1.22 · PolKent: he speaks into a megaphone in a giant arena. Two switches of the narrator, Eco and Megáfono, for any
+        // voice that comes as audio (the included one, an imported one, the live one); the device's own voice never passes here.
+        // The rack stays connected, so the echo of a phrase rings out after the phrase itself has ended.
+        const ARENA_SPEECH_FX={echo:true,mega:true};let arenaSpeechFx=null;
+        function arenaSpeechRack(ctx,destination){
+            const gain=v=>{const g=ctx.createGain();g.gain.value=v;return g;},chain=(...nodes)=>{nodes.reduce((a,b)=>{a.connect(b);return b;});};
+            const filter=(type,hz,q,db=0)=>{const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=hz;f.Q.value=q;if(db)f.gain.value=db;return f;};
+            const input=gain(1),clean=gain(1),horn=gain(0),bus=gain(1),send=gain(0),out=gain(1);out.connect(destination);
+            chain(input,clean,bus,out);
+            // Megaphone: the horn has no bass and no treble, shouts in the middle and its small amplifier breaks up a little.
+            const drive=ctx.createWaveShaper(),curve=new Float32Array(1025);for(let i=0;i<1025;i++){const x=i/512-1;curve[i]=Math.tanh(x*3.2+.25)-Math.tanh(.25);}drive.curve=curve;drive.oversample='2x';
+            chain(input,horn,filter('highpass',480,.8),filter('peaking',1500,1.1,7),drive,filter('highpass',420,.7),filter('peaking',2300,1.6,4),filter('lowpass',3900,.8),filter('lowpass',4600,.7),gain(ARENA_SPEECH_HORN),bus);
+            // Arena: the far stands answer once and again, darker each time, over the long tail of a big hall.
+            const wet=filter('lowpass',2600,.5),far=ctx.createDelay(1),again=gain(.34),len=Math.floor(ctx.sampleRate*2.6),ir=ctx.createBuffer(2,len,ctx.sampleRate);
+            far.delayTime.value=.27;chain(bus,send,filter('highpass',180,.6),wet,far,gain(.3),out);chain(far,again,far);
+            for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch),pre=Math.floor(ctx.sampleRate*(.045+ch*.007));let seed=4242+ch*97,lp=0;
+                for(let i=pre;i<len;i++){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;lp+=(seed/2147483648-lp)*.3;d[i]=lp*Math.pow(1-(i-pre)/(len-pre),3.2);}}
+            const hall=ctx.createConvolver();hall.buffer=ir;chain(wet,hall,gain(.42),out);
+            const ramp=(param,value,now)=>{if(now||!param.setTargetAtTime)param.value=value;else{param.cancelScheduledValues(ctx.currentTime);param.setTargetAtTime(value,ctx.currentTime,.03);}};
+            return {input,level:out.gain,set(fx,now=false){ramp(clean.gain,fx.mega?0:1,now);ramp(horn.gain,fx.mega?1:0,now);ramp(send.gain,fx.echo?1:0,now);}};
+        }
+        const ARENA_SPEECH_HORN=.2;
+        // Where a phrase goes in: the rack, or straight to the game's volume where the browser cannot build it. The narrator's
+        // volume comes after the rack: a quiet narrator has the same megaphone as a loud one.
+        function arenaSpeechOut(gain,volume){
+            if(!arenaSpeechFx&&audioCtx.createConvolver&&audioCtx.createWaveShaper&&audioCtx.createDelay)try{arenaSpeechFx=arenaSpeechRack(audioCtx,arenaMasterGain);arenaSpeechFx.set(ARENA_SPEECH_FX,true);}catch(_e){arenaSpeechFx=null;}
+            gain.gain.value=arenaSpeechFx?1:volume;if(arenaSpeechFx)arenaSpeechFx.level.value=volume;gain.connect(arenaSpeechFx?.input||arenaMasterGain);
+        }
+        function setArenaSpeechFx(echo,mega){ARENA_SPEECH_FX.echo=!!echo;ARENA_SPEECH_FX.mega=!!mega;arenaSpeechFx?.set(ARENA_SPEECH_FX);}
         function arenaPlaySpeech(buffer,volume=1,rate=1){
             if(!audioCtx||!arenaMasterGain||!buffer)return Promise.resolve(false);
             return arenaSpeechRun(finish=>{
-                const src=audioCtx.createBufferSource(),gain=audioCtx.createGain();src.buffer=buffer;src.playbackRate.value=rate;gain.gain.value=volume;
-                src.connect(gain);gain.connect(arenaMasterGain);src.onended=()=>finish(true);src.start();
+                const src=audioCtx.createBufferSource(),gain=audioCtx.createGain();src.buffer=buffer;src.playbackRate.value=rate;
+                src.connect(gain);arenaSpeechOut(gain,volume);src.onended=()=>finish(true);src.start();
                 return ()=>{src.onended=null;try{src.stop();}catch(_e){/* Not started. */}src.disconnect();gain.disconnect();};
             },buffer.duration*1000+1500);
         }

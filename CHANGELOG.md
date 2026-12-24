@@ -1,3 +1,12 @@
+## v1.22.0 — El narrador, con megáfono en una arena gigante (2026-12-24)
+
+PolKent pidió que el narrador suene como si hablara por un micrófono en una arena gigante, con un poco de eco y filtro de megáfono.
+
+- **Eco de arena gigante:** las gradas del fondo devuelven la voz y la cola se apaga sola, también cuando la frase ya terminó.
+- **Filtro de megáfono:** voz sin graves ni agudos, con el grito al frente y una pizca de saturación. Suena igual de fuerte que la voz limpia.
+- **Dos interruptores separados** en Ajustes › Sonido, dentro de Narrador, y también en Jugar ahora, en Opciones › Sonido. Vienen encendidos, se guardan y se notan al momento, incluso a mitad de una frase.
+- Funcionan con la voz de Don Ulo, con cualquier narrador que importes y con la voz en vivo de la app de Windows. **La voz del propio equipo no los admite:** el navegador la reproduce por su cuenta.
+
 ## v1.21.1 — Menú del celular en francés (2026-12-24)
 
 - El texto «Combattants» se salía por poco de su botón en celulares de 360 px. Esa medida frenaba la publicación en la web.

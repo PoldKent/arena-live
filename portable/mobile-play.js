@@ -420,7 +420,7 @@ function arenaPlaySetNarrator(on){
     arenaPlayNarrator=!!on;try{localStorage.setItem(ARENA_PLAY_NARRATOR_KEY,on?'1':'0');}catch(_){}
     if(!on)clearArenaNarrator();arenaPlaySyncNarrator();
 }
-function arenaPlaySyncNarrator(){document.querySelectorAll('[data-play-narrator]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.playNarrator==='on')===arenaPlayNarrator)));}
+function arenaPlaySyncNarrator(){document.querySelectorAll('[data-play-narrator]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.playNarrator==='on')===arenaPlayNarrator)));document.querySelectorAll('[data-play-voice]').forEach(b=>b.setAttribute('aria-pressed',String(!!b.dataset.on===arenaNarratorSettings[b.dataset.playVoice])));}
 // The chat is not on screen while you fight, so he does not read it either.
 {const chat=arenaHostChat;arenaHostChat=function(){return arenaGameMode()&&document.documentElement.dataset.mobileMode!=='director'?false:chat.apply(this,arguments);};}
 // A call or another app leaves the fight on the pause menu instead of throwing the player back into it.
@@ -497,7 +497,10 @@ function arenaPlayInstall(){
     document.getElementById('arenaPortableRules')?.insertAdjacentHTML('beforeend',level);
     document.querySelector('#arenaGameCombat>summary')?.insertAdjacentHTML('afterend',level);
     document.querySelectorAll('[data-play-level]').forEach(b=>b.onclick=()=>arenaPlaySetLevel(b.dataset.playLevel));arenaPlaySyncLevel();
-    document.getElementById('arenaGameMusic')?.closest('label').insertAdjacentHTML('afterend','<div class="arena-game-row"><span>Narrador Don Ulo</span><div class="arena-game-seg"><button type="button" data-play-narrator="on">Sí</button><button type="button" data-play-narrator="off">No</button></div></div>');
+    document.getElementById('arenaGameMusic')?.closest('label').insertAdjacentHTML('afterend','<div class="arena-game-row"><span>Narrador Don Ulo</span><div class="arena-game-seg"><button type="button" data-play-narrator="on">Sí</button><button type="button" data-play-narrator="off">No</button></div></div>'
+        +[['echo','Eco del narrador'],['mega','Megáfono del narrador']].map(([key,label])=>'<div class="arena-game-row"><span>'+label+'</span><div class="arena-game-seg"><button type="button" data-play-voice="'+key+'" data-on="1">Sí</button><button type="button" data-play-voice="'+key+'">No</button></div></div>').join(''));
+    // The same two switches as in the LIVE cabin.
+    document.querySelectorAll('[data-play-voice]').forEach(b=>b.onclick=()=>{setArenaNarratorOption(b.dataset.playVoice,!!b.dataset.on);arenaPlaySyncNarrator();});
     document.querySelectorAll('[data-play-narrator]').forEach(b=>b.onclick=()=>arenaPlaySetNarrator(b.dataset.playNarrator==='on'));arenaPlaySyncNarrator();
     // Result: stars, medals and the next fight.
     const again=document.getElementById('arenaGameResultRematch');
@@ -531,6 +534,8 @@ const ARENA_PLAY_TRANSLATIONS=Object.freeze([
     ["👥 Amigos","👥 Friends","👥 Amis","👥 Freunde","👥 好友","👥 フレンド","👥 Amigos","👥 Amici"],
     ["🏅 Progreso","🏅 Progress","🏅 Progrès","🏅 Erfolge","🏅 进度","🏅 記録","🏅 Progresso","🏅 Progressi"],
     ["Mi progreso","My progress","Mes progrès","Mein Fortschritt","我的进度","マイ記録","Meu progresso","I miei progressi"],
+    ["Eco del narrador","Narrator echo","Écho du narrateur","Echo des Erzählers","解说回声","実況のエコー","Eco do narrador","Eco del narratore"],
+    ["Megáfono del narrador","Narrator megaphone","Mégaphone du narrateur","Megafon des Erzählers","解说喇叭","実況のメガホン","Megafone do narrador","Megafono del narratore"],
     ["Narrador Don Ulo","Narrator Don Ulo","Narrateur Don Ulo","Erzähler Don Ulo","解说 Don Ulo","実況 Don Ulo","Narrador Don Ulo","Narratore Don Ulo"],
     ["Dificultad","Difficulty","Difficulté","Schwierigkeit","难度","難易度","Dificuldade","Difficoltà"],
     ["Fácil","Easy","Facile","Leicht","简单","かんたん","Fácil","Facile"],

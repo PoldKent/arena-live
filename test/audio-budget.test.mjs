@@ -13,7 +13,7 @@ function fixture(runtime={masterVolume:70,musicVolume:60}){
   class Audio{constructor(){this.currentTime=0;this.state='running';this.sampleRate=8000;this.destination={};}
     createGain(){return node({gain:param()});}
     createOscillator(){return source({frequency:param(),detune:param(),type:'sine'});}
-    createBufferSource(){return source({buffer:null,loop:false});}
+    createBufferSource(){return source({buffer:null,loop:false,playbackRate:param()});}
     createBiquadFilter(){return node({frequency:param(),Q:param(),type:'lowpass'});}
     createDynamicsCompressor(){return node({threshold:param(),ratio:param()});}
     createBuffer(channels,length){const data=new Float32Array(length);return{getChannelData:()=>data};}
@@ -56,6 +56,19 @@ test('impacts dip the music and a crowd of hits gets quieter; the streamer keeps
   assert.equal(gains[0],f.run('arenaSfxGain.gain.value'));assert.ok(gains[7]<gains[3]);
   f.run('arenaImpacts=[];for(let i=0;i<8;i++){audioCtx.currentTime=5+i*.03;playSound(\'hit\',{});}');
   assert.ok(f.run("audioCtx.currentTime=5.3;playSound('hit',{focus:true});[...arenaAudioVoices].at(-1).dest.gain.value")>=.85);});
+test('the narrator goes through the megaphone and the echo, each with its switch, and plays plainly where they cannot be built',async()=>{const f=fixture();Object.assign(f.e,{setTimeout:()=>1,clearTimeout(){}});f.run('initAudio()');
+  // Without a convolver the phrase goes straight to the game's volume.
+  f.run("arenaPlaySpeech({duration:1},.5)");assert.equal(f.run('arenaSpeechFx'),null);assert.equal(f.nodes.at(-1).gain.value,.5);f.run('arenaSpeechStop()');
+  const param=()=>({value:0,cancelScheduledValues(){},setTargetAtTime(v){this.value=v;}}),made=[];
+  const node=extra=>{const n={to:[],connect(b){this.to.push(b);},disconnect(){this.to=[];},...extra};made.push(n);return n;};
+  Object.assign(f.run('audioCtx'),{createGain:()=>node({gain:param()}),createConvolver:()=>node({hall:true}),createWaveShaper:()=>node({horn:true}),createDelay:()=>node({far:true,delayTime:param()}),
+    createBiquadFilter:()=>node({frequency:param(),Q:param(),gain:param()}),createBuffer:(c,length)=>{const d=[new Float32Array(length),new Float32Array(length)];return{d,getChannelData:i=>d[i]};}});
+  // What a phrase meets on its way out, following only the paths that are open.
+  const heard=()=>{const seen=new Set(),walk=n=>{if(!n||seen.has(n)||n.gain&&!n.frequency&&n.gain.value===0)return;seen.add(n);for(const b of n.to||[])walk(b);};walk(f.run('arenaSpeechFx').input);return [...seen].reduce((o,n)=>({horn:o.horn||!!n.horn,hall:o.hall||!!n.hall,out:o.out||n===f.run('arenaMasterGain')}),{horn:false,hall:false,out:false});};
+  const line=f.run("arenaPlaySpeech({duration:1},.5)");assert.equal(f.run('arenaSpeechFx.level.value'),.5);assert.deepEqual(heard(),{horn:true,hall:true,out:true});
+  for(const [echo,mega] of [[false,true],[true,false],[false,false],[true,true]]){f.run(`setArenaSpeechFx(${echo},${mega})`);assert.deepEqual(heard(),{horn:mega,hall:echo,out:true});}
+  // One rack for every phrase, and the end of a phrase leaves it connected so the echo rings out.
+  const racks=made.filter(n=>n.hall).length;f.endAll();assert.equal(await line,true);assert.deepEqual(heard(),{horn:true,hall:true,out:true});f.run("arenaPlaySpeech({duration:1})");assert.equal(made.filter(n=>n.hall).length,racks);f.run('arenaSpeechStop()');});
 test('hits carry no tinny highs: no high-pass clicks or bell partials in hit, clash or crit',()=>{const f=fixture();f.run('initAudio()');
   for(const type of ['hit','clash','crit','blocked']){const start=f.nodes.length;f.run(`audioCtx.currentTime+=3;playSound('${type}',{combo:3})`);
     const filters=f.nodes.slice(start).filter(n=>n.type==='highpass');assert.equal(filters.length,0,type);

@@ -91,6 +91,12 @@ try{
         assert.deepEqual(await said(),[],'switched off');assert.equal(await page.evaluate(()=>arenaNarratorSettings.on),own);
         await page.evaluate(()=>{document.querySelector('[data-play-narrator="on"]').click();arenaNarratorSay=__say;arenaGameShowPause(true);document.getElementById('arenaGameExit').click();});
     });
+    await check('the echo and the megaphone of the narrator are switches of Opciones too',async()=>{
+        const r=await page.evaluate(()=>{const state=()=>[arenaNarratorSettings.echo,arenaNarratorSettings.mega,...['echo','mega'].map(k=>document.querySelector('[data-play-voice="'+k+'"][data-on]').getAttribute('aria-pressed'))],out=[state()];
+            for(const key of ['echo','mega']){document.querySelector('[data-play-voice="'+key+'"]:not([data-on])').click();out.push(state());}
+            for(const key of ['echo','mega'])document.querySelector('[data-play-voice="'+key+'"][data-on]').click();out.push(state());return out;});
+        assert.deepEqual(r,[[true,true,'true','true'],[false,true,'false','true'],[false,false,'false','false'],[true,true,'true','true']]);
+    });
     await check('Android Back closes the path, the progress and Cómo pelear, and stays in the game',async()=>{
         for(const [button,sheet] of [['arenaGamePathBtn','arenaGamePath'],['arenaGameProgressBtn','arenaGameProgress'],['arenaGameHelpBtn','arenaGameHelp']]){
             const origin=await page.evaluate(()=>performance.timeOrigin);

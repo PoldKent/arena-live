@@ -14,7 +14,7 @@ function narrator({stored={}}={}){
     const ctx=vm.createContext({console,Promise,AbortController,URL,setInterval,clearInterval,clearTimeout,setTimeout:()=>1,
         localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},navigator:{},
         document:{hidden:false,documentElement:{dataset:{}},getElementById:()=>null,querySelectorAll:()=>[]},
-        currentLanguage:'es',gameState:'COMBAT',soundEnabled:true,isGamePaused:false,arenaRuntime:{masterVolume:70},arenaSpeechStop:null,arenaPlayGameActive:()=>false,
+        currentLanguage:'es',gameState:'COMBAT',soundEnabled:true,isGamePaused:false,arenaRuntime:{masterVolume:70},arenaSpeechStop:null,setArenaSpeechFx(...fx){ctx.fx=fx;},refreshArenaNarratorSettings(){},arenaPlayGameActive:()=>false,
         fighters:[],viewerProfiles:profiles,arenaActivity:new Map(),arenaSession:{players:new Map()},arenaSessionRanking:()=>[],arenaStreakIsLive:row=>!!row,
         viewerIdentityKey:(n,p='tiktok')=>p+':'+String(n).toLowerCase(),isBuiltInSpectatorBot:n=>/^@bot/i.test(n),arenaFighterIsBot:f=>/^@bot/i.test(f.name),
         arenaRankIndex:m=>[2,5,10,20].filter(x=>(m||0)>=x).length,arenaRankName:i=>['Novato','Bronce','Plata','Oro','Leyenda'][i],arenaVisualRandom:()=>0,protagonistShortLabel:()=>'Prota',
@@ -64,6 +64,14 @@ test('eight languages carry every line and every setting',()=>{
         assert.deepEqual(Object.keys(lines[lang]),Object.keys(lines.es),lang);assert.deepEqual(Object.keys(copy[lang]).sort(),Object.keys(copy.es).sort(),lang);
         for(const [key,pool] of Object.entries(lines[lang]))if(Array.isArray(pool))for(const line of pool){assert.match(line,/\{n\}/,lang+' '+key);assert.equal(/\{w\}/.test(line),key==='ko',line);assert.equal(/\{k\}/.test(line),key==='rank',line);}
     }
+});
+test('the arena echo and the megaphone start on, are remembered one by one and reach the sound at once',()=>{
+    const n=narrator();assert.deepEqual([...n.ctx.fx],[true,true]);
+    n.setArenaNarratorOption('mega',false);assert.deepEqual([...n.ctx.fx],[true,false]);
+    const saved=n.store.get('arenaLiveNarratorV1'),again=narrator({stored:{arenaLiveNarratorV1:saved}});assert.deepEqual([...again.ctx.fx],[true,false]);
+    again.setArenaNarratorOption('echo',false);again.setArenaNarratorOption('mega',true);assert.deepEqual([...again.ctx.fx],[false,true]);
+    // Whoever already had settings of an older version hears both.
+    assert.deepEqual([...narrator({stored:{arenaLiveNarratorV1:'{"on":true,"own":1,"volume":40}'}}).ctx.fx],[true,true]);
 });
 test('the narrator uses no paid service: saved settings of the old one fall back and its key is erased',()=>{
     assert.doesNotMatch(source,/fish\.audio|api\.fish|Bearer /i);
