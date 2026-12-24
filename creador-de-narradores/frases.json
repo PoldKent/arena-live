@@ -1,0 +1,118 @@
+{
+  "soon": [
+    "¡Prepárense, luchadores! ¡Esto está por empezar!",
+    "¡Silencio en la arena! ¡Ya viene la pelea!",
+    "¡Todos a sus puestos! ¡Se acerca el combate!",
+    "¡Respiren hondo, que en segundos estalla la arena!",
+    "¡Llegó el momento! ¡Que nadie se mueva de su asiento!",
+    "¡Ajusten los puños, que ya casi empezamos!",
+    "¡Se siente la tensión! ¡La pelea está a punto de estallar!",
+    "¡Última llamada, luchadores! ¡La arena los espera!"
+  ],
+  "three": [
+    "¡Tres!"
+  ],
+  "two": [
+    "¡Dos!"
+  ],
+  "one": [
+    "¡Uno!"
+  ],
+  "go": [
+    "¡A pelear!",
+    "¡Que empiece la pelea!",
+    "¡Ahora sí, a luchar!",
+    "¡Que hablen los puños!",
+    "¡Comienza la batalla!",
+    "¡Sin piedad, a la carga!",
+    "¡Arranca el combate!",
+    "¡A darlo todo!"
+  ],
+  "fresh": [
+    "¡Bienvenido a la arena!",
+    "¡Sangre nueva en la arena!",
+    "¡Un aplauso para el nuevo luchador!",
+    "¡Miren quién llegó! ¡Denle una gran bienvenida!",
+    "¡Tenemos cara nueva! ¡Que se escuche ese aplauso!",
+    "¡Llegan refuerzos! ¡Bienvenido a la batalla!",
+    "¡Primera vez en la arena! ¡A ver de qué está hecho!",
+    "¡Se abre la puerta y entra un nuevo retador!"
+  ],
+  "join": [
+    "¡Entra otro luchador a la arena!",
+    "¡Atención, llega un rival!",
+    "¡Abran paso, que entra otro guerrero!",
+    "¡Se suma uno más! ¡Esto se pone bueno!",
+    "¡Un retador más pisa la arena!",
+    "¡La arena se llena! ¡Llegó otro valiente!",
+    "¡Cuidado, que acaba de entrar competencia!",
+    "¡Otro que viene por la corona!"
+  ],
+  "back": [
+    "¡No se rinde y vuelve a la pelea!",
+    "¡Volvió! ¡Y viene por la revancha!",
+    "¡No quiere irse! ¡Regresa con más ganas!",
+    "¡Está de vuelta! ¡Esto no se termina así!",
+    "¡Cayó, se levantó y volvió a la arena!",
+    "¡La arena lo llamó y respondió! ¡De vuelta al combate!",
+    "¡Nadie lo detiene! ¡Otra vez en la pelea!",
+    "¡Pidió otra oportunidad y aquí la tiene!"
+  ],
+  "ko": [
+    "¡Fuera de combate!",
+    "¡Qué golpe! ¡Está fuera!",
+    "¡Se va volando de la arena!",
+    "¡No lo vio venir!",
+    "¡Qué golpe tan brutal! ¡Lo mandó a volar!",
+    "¡Increíble! ¡De esa no se levanta!",
+    "¡Hasta aquí llegó! ¡Qué golpe tan duro!",
+    "¡Directo al suelo! ¡Qué manera de pegar!",
+    "¡Adiós, amigo! ¡Nos vemos en la próxima!",
+    "¡Lo sacó de la arena sin despeinarse!"
+  ],
+  "duel": [
+    "¡Duelo final! ¡Solo quedan dos!",
+    "¡Frente a frente! ¡Uno será el campeón!",
+    "¡Llegó la hora de la verdad! ¡Solo uno quedará en pie!",
+    "¡Quedan dos, solo dos! ¡Contengan la respiración!",
+    "¡Este es el momento que todos esperaban! ¡Duelo final!",
+    "¡Mano a mano por la corona! ¡Que gane el mejor!",
+    "¡Se miran, se miden! ¡Aquí se define todo!",
+    "¡Ya no hay dónde esconderse! ¡Es uno contra uno!"
+  ],
+  "win": [
+    "¡Tenemos campeón! ¡Qué final, señoras y señores!",
+    "¡Victoria! ¡La arena tiene un nuevo rey!",
+    "¡Increíble! ¡Se lleva toda la gloria!",
+    "¡Se terminó! ¡Qué pelea tan espectacular! ¡Tenemos nuevo campeón!",
+    "¡De pie todos! ¡Así se gana una batalla!",
+    "¡Qué locura de final! ¡La corona ya tiene dueño!",
+    "¡Contra todo y contra todos! ¡Esto es ganar, señores!",
+    "¡La arena se rinde ante su campeón!",
+    "¡Lo hizo! ¡Lo hizo! ¡Victoria total!"
+  ],
+  "draw": [
+    "¡Increíble! ¡Es un empate!",
+    "¡No lo puedo creer! ¡Nadie quedó en pie!",
+    "¡Cayeron los dos! ¡Esto sí que no lo esperaba nadie!",
+    "¡Empate! ¡La corona se queda sin dueño!",
+    "¡Se derribaron al mismo tiempo! ¡Qué final de locos!",
+    "¡Nadie gana, nadie pierde! ¡Empate total!",
+    "¡Qué final tan parejo! ¡Habrá que desempatar!",
+    "¡Los dos al suelo! ¡La arena queda vacía!"
+  ],
+  "talk": [
+    "¿Quién se llevará esta ronda? ¡Escriban su favorito en el chat!",
+    "¡Huele a pelea grande esta noche!",
+    "¡Den tap tap y entren a la arena!",
+    "¿Se animan? ¡Una letra en el chat y tienen su propio luchador!",
+    "¡Esta arena está que arde y recién empezamos!",
+    "¡Compartan el live y traigan refuerzos para la próxima pelea!",
+    "¿Quién manda hoy en la arena? ¡Demuéstrenlo en la próxima ronda!",
+    "¡Elijan bien a su luchador, que aquí nadie perdona!",
+    "¡Hay lugar para uno más! ¡El que entra, pelea!",
+    "¿Listos para ver volar a alguien? ¡Yo sí!",
+    "¡Dejen sus corazones en la pantalla, que los luchadores los sienten!",
+    "¡Hoy cualquiera puede ser campeón! ¡Hasta tú!"
+  ]
+}

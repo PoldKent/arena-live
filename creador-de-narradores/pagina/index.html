@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Creador de Narradores</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,Arial,sans-serif}*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#16141e;color:#efe6d2;padding:24px 16px 60px}main{max-width:820px;margin:auto;display:grid;gap:20px}
+h1{margin:0;font-size:30px;color:#ffd98a}h2{margin:0 0 10px;font-size:19px;color:#ffd98a}p{margin:0 0 10px;color:#c9bfa8}
+section{background:#1d1a27;border:3px solid #0d0b12;padding:18px}.audios{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.audio{background:#262233;padding:14px}.audio h3{margin:0 0 6px;font-size:16px}.audio q{display:block;color:#efe6d2;margin-bottom:10px}
+label{display:block;margin:12px 0}input[type=text]{width:100%;max-width:340px;padding:9px;background:#121019;color:#fff;border:1px solid #6a627c;font:inherit}
+button,.boton{display:inline-block;padding:10px 16px;border:3px solid #0d0b12;background:#3a354b;color:#efe6d2;font:inherit;font-weight:700;cursor:pointer}
+button.principal{background:#b9431f;color:#fff}button:disabled{opacity:.5;cursor:default}button.chico{padding:4px 10px;font-size:14px}
+button:focus-visible,input:focus-visible,.boton:focus-within{outline:3px solid #ffd98a;outline-offset:2px}
+audio{width:100%;margin-top:10px;height:36px}progress{width:100%;height:16px;accent-color:#e8b04a}.error{color:#ff9c85}.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+ul{list-style:none;margin:12px 0 0;padding:0}li{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #353046}li.duda span::after{content:"  · revisar";color:#ffb35c}li:not(.lista) span{color:#8f8799}
+.oculto{position:absolute;width:1px;height:1px;opacity:0}
+</style></head><body><main>
+<header><h1>Creador de Narradores</h1><p>Dos audios tuyos y sale un narrador completo para Arena Live. Todo se hace en esta PC y es gratis.</p></header>
+
+<section><h2>1. Tus dos audios</h2><p>De 8 a 15 segundos cada uno, sin música ni ruido. Lee el texto o di algo parecido.</p>
+<div class="audios">
+<div class="audio" data-tipo="emocion"><h3>Audio 1: casi gritando de emoción</h3><q>¡Señoras y señores, bienvenidos a la gran arena! ¡Miren ese golpe! ¡Increíble, lo mandó a volar! ¡Quedan dos, solo dos, y esto se decide ahora mismo! ¡Vamos, vamos! ¡Tenemos campeón!</q></div>
+<div class="audio" data-tipo="normal"><h3>Audio 2: alegre, hablando con tu público</h3><q>Hola, familia, qué gusto tenerlos aquí esta noche. Los luchadores ya se acomodan y todavía hay lugar para uno más. Si recién llegas, escribe una letra en el chat y prepárate.</q></div>
+</div>
+<label>Nombre del narrador<br><input type="text" id="nombre" maxlength="60"></label>
+<label><input type="checkbox" id="permiso"> Es mi voz o tengo permiso escrito de su dueño</label>
+<div class="fila"><button class="principal" id="usar">Crear mi narrador</button><span id="aviso" role="status"></span></div></section>
+
+<section><h2>2. Las frases</h2><p id="estado" role="status">Todavía no hay narrador.</p><progress id="barra" max="100" value="0" hidden></progress>
+<div class="fila"><button id="seguir" hidden>Seguir creando</button><button id="parar" hidden>Pausar</button></div>
+<details id="detalle"><summary>Escuchar y repetir frases</summary><ul id="frases"></ul></details></section>
+
+<section><h2>3. Agregarlo a Arena Live</h2><p>Guarda el archivo y súbelo a la carpeta <b>narrador</b> del proyecto Arena Live. Queda como la voz de siempre en la web.</p>
+<label><input type="checkbox" id="muestras" checked> Incluir mis dos audios, para que la app de Windows también diga nombres y chat con mi voz</label>
+<p>Arena Live es un proyecto público: lo que subas lo puede descargar cualquiera, también esos dos audios.</p>
+<button class="principal" id="guardar" disabled>Guardar narrador</button></section>
+</main><script>
+const $=id=>document.getElementById(id),chosen={};let state=null,timer=0,pending=false;
+const player=new Audio();
+function note(text,bad=false){$('aviso').textContent=text;$('aviso').className=bad?'error':'';}
+// Cualquier grabación pasa a lo que usa la voz: un canal, 24 kHz, 15 segundos como mucho.
+async function toWav(blob){
+  const ctx=new AudioContext(),audio=await ctx.decodeAudioData(await blob.arrayBuffer()).finally(()=>ctx.close());
+  if(audio.duration<5)throw Error('El audio debe durar al menos 5 segundos.');
+  const seconds=Math.min(15,audio.duration),work=new OfflineAudioContext(1,Math.round(seconds*24000),24000),source=work.createBufferSource();source.buffer=audio;source.connect(work.destination);source.start();
+  const data=(await work.startRendering()).getChannelData(0);let peak=0;for(const v of data)peak=Math.max(peak,Math.abs(v));if(peak<.02)throw Error('El audio casi no se oye.');
+  const gain=Math.min(8,.9/peak),out=new DataView(new ArrayBuffer(44+data.length*2)),word=(at,text)=>{for(let i=0;i<4;i++)out.setUint8(at+i,text.charCodeAt(i));};
+  word(0,'RIFF');out.setUint32(4,36+data.length*2,true);word(8,'WAVE');word(12,'fmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);out.setUint32(24,24000,true);out.setUint32(28,48000,true);out.setUint16(32,2,true);out.setUint16(34,16,true);word(36,'data');out.setUint32(40,data.length*2,true);
+  for(let i=0;i<data.length;i++)out.setInt16(44+i*2,Math.round(data[i]*gain*32767),true);return new Blob([out.buffer],{type:'audio/wav'});
+}
+for(const box of document.querySelectorAll('.audio')){
+  const kind=box.dataset.tipo,row=document.createElement('div'),record=document.createElement('button'),pick=document.createElement('label'),file=document.createElement('input'),info=document.createElement('p'),sound=document.createElement('audio');
+  row.className='fila';record.textContent='Grabar';pick.className='boton';pick.style.margin='0';pick.textContent='Elegir archivo';file.type='file';file.accept='audio/*';file.className='oculto';pick.append(file);sound.controls=true;sound.hidden=true;row.append(record,pick);box.append(row,info,sound);
+  const use=async blob=>{try{const wav=await toWav(blob);chosen[kind]=wav;sound.src=URL.createObjectURL(wav);sound.hidden=false;info.textContent='Listo.';info.className='';}catch(error){info.textContent=/decode/i.test(error.message)?'No pude abrir ese audio. Prueba con mp3, wav o m4a.':error.message;info.className='error';}};
+  file.addEventListener('change',()=>{if(file.files[0])void use(file.files[0]);file.value='';});
+  let recorder=null;
+  record.addEventListener('click',async()=>{
+    if(recorder){recorder.stop();return;}
+    try{
+      const mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}),parts=[];recorder=new MediaRecorder(mic);
+      let left=15;const show=()=>{record.textContent='Terminar ('+left+' s)';},clock=setInterval(()=>{left--;show();if(left<=0)recorder?.stop();},1000);show();info.textContent='Grabando…';info.className='';
+      recorder.ondataavailable=e=>parts.push(e.data);recorder.onstop=()=>{clearInterval(clock);mic.getTracks().forEach(t=>t.stop());const type=recorder.mimeType;recorder=null;record.textContent='Grabar otra vez';void use(new Blob(parts,{type}));};recorder.start();
+    }catch{recorder=null;info.textContent='No pude usar el micrófono. Elige un archivo.';info.className='error';}
+  });
+}
+async function ask(path,options={}){const answer=await fetch(path,{method:'POST',...options}),data=await answer.json().catch(()=>({}));if(!answer.ok)throw Error(data.error||'No se pudo.');return data;}
+$('usar').addEventListener('click',async()=>{
+  const name=$('nombre').value.trim();
+  if(!chosen.emocion||!chosen.normal){note('Faltan los dos audios.',true);return;}if(!name){note('Escribe el nombre del narrador.',true);return;}if(!$('permiso').checked){note('Confirma que es tu voz o que tienes permiso.',true);return;}
+  if(state?.done&&!confirmed()){return;}
+  pending=true;draw();
+  try{note('');for(const kind of ['emocion','normal'])await ask('/api/audio',{headers:{'Content-Type':'audio/wav','X-Nombre':encodeURIComponent(name),'X-Tipo':kind,'X-Permiso':'si'},body:chosen[kind]});await ask('/api/crear');}
+  catch(error){note(error.message,true);}pending=false;void look();
+});
+// Crear otro narrador borra las frases del anterior: se pide un segundo clic.
+let sure=0;function confirmed(){if(Date.now()-sure<8000)return true;sure=Date.now();note('Esto reemplaza al narrador «'+state.name+'». Pulsa otra vez para seguir.',true);return false;}
+$('seguir').addEventListener('click',()=>ask('/api/crear').then(look,error=>note(error.message,true)));
+$('parar').addEventListener('click',()=>ask('/api/parar').then(look));
+$('guardar').addEventListener('click',()=>{const link=document.createElement('a');link.href='/api/narrador?muestras='+($('muestras').checked?'si':'no');link.download='';link.click();});
+function draw(){
+  const s=state;if(!s)return;const all=s.done===s.total;
+  $('usar').disabled=s.busy||pending;$('parar').hidden=!s.busy||s.step!=='frases';$('seguir').hidden=s.busy||!s.audios||all;$('guardar').disabled=!all||s.busy;
+  $('barra').hidden=!s.busy;$('barra').value=s.step==='frases'||!s.step?s.done/s.total*100:s.percent??0;
+  $('estado').className=s.error?'error':'';
+  $('estado').textContent=s.error?'No se pudo: '+s.error:s.busy?(s.step==='voz'?'Descargando la voz (165 MB, solo la primera vez): '+(s.percent??0)+' %':s.step==='oido'?'Descargando el oído que revisa las frases (161 MB, solo la primera vez): '+(s.percent??0)+' %':'Frase '+Math.min(s.done+1,s.total)+' de '+s.total+': '+s.current)
+    :all?'«'+s.name+'» está completo: '+s.total+' frases.'+(s.doubts?' Escucha las '+s.doubts+' marcadas para revisar.':''):s.done?s.done+' de '+s.total+' frases listas.':'Todavía no hay narrador.';
+  const list=$('frases');
+  if(!list.children.length)for(const c of s.clips){
+    const li=document.createElement('li'),text=document.createElement('span'),play=document.createElement('button'),again=document.createElement('button');text.textContent=c.text;play.textContent='▶';play.className=again.className='chico';play.setAttribute('aria-label','Escuchar: '+c.text);again.textContent='Otra toma';again.setAttribute('aria-label','Otra toma: '+c.text);
+    play.addEventListener('click',()=>{player.src='/api/frase?id='+c.id+'&t='+Date.now();void player.play();});again.addEventListener('click',()=>ask('/api/otra?id='+c.id).then(look,error=>note(error.message,true)));li.append(text,play,again);list.append(li);
+  }
+  s.clips.forEach((c,i)=>{const li=list.children[i];li.className=(c.ready?'lista':'')+(c.ready&&c.score<s.good?' duda':'');li.children[1].disabled=!c.ready;li.children[2].disabled=!c.ready||s.busy;});
+}
+async function look(){clearTimeout(timer);try{state=await (await fetch('/api/estado')).json();if(!$('nombre').value&&state.name)$('nombre').value=state.name;draw();}catch{$('estado').textContent='El creador se cerró. Ábrelo otra vez.';}timer=setTimeout(look,state?.busy?1000:4000);}
+void look();
+</script></body></html>

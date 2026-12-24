@@ -3,6 +3,7 @@ name: Arena Live · Web prerelease (mobile + desktop)
 on:
   push:
     branches: [main]
+    paths-ignore: ['creador-de-narradores/**', '.github/workflows/creador.yml']
   public:
   workflow_dispatch:
 

@@ -1,0 +1,80 @@
+// Hace el narrador completo: dice cada frase del juego con la voz de los dos audios, la escucha, repite las que no
+// se entienden y junta todo en un archivo .arenavoz. Guarda cada frase al terminarla, así una pausa no pierde nada.
+import {createHash} from 'node:crypto';
+import {mkdir,readFile,rm,writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {Mp3Encoder} from '@breezystack/lamejs';
+import {samplesFrom} from './voz.mjs';
+
+export const FRASES=JSON.parse(await readFile(new URL('./frases.json',import.meta.url),'utf8'));
+const CALM=new Set(['join','back','talk']),GOOD=.85,TAKES=8;
+export const moodOf=moment=>CALM.has(moment)?'normal':'emocion';
+// Si tres tomas no se entienden, las siguientes alternan con el otro audio: a veces una frase solo sale bien con uno.
+const moodFor=(moment,turn)=>turn>2&&turn%2?(moodOf(moment)==='normal'?'emocion':'normal'):moodOf(moment);
+
+export function mp3From(wav){
+  const {samples,rate}=samplesFrom(wav),encoder=new Mp3Encoder(1,rate,32),pcm=Int16Array.from(samples,v=>Math.round(v*32767)),parts=[];
+  for(let i=0;i<pcm.length;i+=1152)parts.push(Buffer.from(encoder.encodeBuffer(pcm.subarray(i,i+1152))));
+  parts.push(Buffer.from(encoder.flush()));return Buffer.concat(parts);
+}
+
+export function createCreador({dir,voz,oido,frases=FRASES}){
+  const lines=Object.entries(frases).flatMap(([moment,pool])=>pool.map(text=>({id:createHash('sha256').update(moment+'|'+text).digest('hex').slice(0,16),moment,text})));
+  const state={busy:false,step:'',percent:null,error:'',current:''},folder=join(dir,'frases'),file=join(dir,'narrador.json');
+  let project={name:'',clips:{}},job=null,stopping=false;
+  const loaded=(async()=>{try{const saved=JSON.parse(await readFile(file,'utf8'));if(saved?.clips)project=saved;}catch{/* Todavía no hay narrador. */}})();
+  const save=()=>writeFile(file,JSON.stringify(project));
+
+  function begin(work){
+    if(state.busy)throw Error('Ya hay una tarea en marcha.');
+    Object.assign(state,{busy:true,error:'',step:'',percent:null});stopping=false;
+    job=(async()=>{
+      try{await loaded;return await work();}catch(error){state.error=String(error?.message||error).slice(0,240);return false;}
+      finally{Object.assign(state,{busy:false,step:'',percent:null,current:''});}
+    })();
+    return job;
+  }
+  async function prepare(){
+    for(const [step,part] of [['voz',voz],['oido',oido]]){if(await part.ready())continue;state.step=step;state.percent=0;await part.prepare(value=>{state.percent=value;});}
+    state.percent=null;
+  }
+  async function make(line,takes,before=null){
+    let best=null;state.current=line.text;
+    for(let turn=0;turn<takes&&!(stopping&&best);turn++){
+      const wav=await voz.say({text:line.text,mood:moodFor(line.moment,turn)}),heard=await oido.judge(line.text,wav);
+      if(!best||heard.score>best.score)best={wav,...heard};
+      if(best.score>=GOOD)break;
+    }
+    await mkdir(folder,{recursive:true});await writeFile(join(folder,line.id+'.mp3'),mp3From(best.wav));
+    project.clips[line.id]={score:+best.score.toFixed(2),heard:best.heard,take:(before?.take||0)+1};await save();
+  }
+  return {
+    state,lines,wait:()=>job,
+    setAudios({name,emocion,normal}){return begin(async()=>{
+      await voz.setAudios({emocion,normal});await rm(folder,{recursive:true,force:true});project={name,clips:{}};await save();return true;
+    });},
+    create(){return begin(async()=>{
+      if(!await voz.audios())throw Error('Faltan los dos audios.');
+      await prepare();state.step='frases';
+      for(const line of lines){if(stopping)return false;if(!project.clips[line.id])await make(line,TAKES);}
+      return true;
+    });},
+    again(id){return begin(async()=>{
+      const line=lines.find(item=>item.id===id);if(!line)throw Error('Esa frase no existe.');
+      await prepare();state.step='frases';await make(line,TAKES,project.clips[id]);return true;
+    });},
+    stop(){stopping=true;},
+    async clip(id){await loaded;if(!project.clips[id])return null;return readFile(join(folder,id+'.mp3')).catch(()=>null);},
+    async status(){
+      await loaded;const clips=lines.map(line=>({...line,...project.clips[line.id],ready:!!project.clips[line.id]}));
+      return {...state,name:project.name,audios:!!await voz.audios(),done:clips.filter(c=>c.ready).length,total:lines.length,doubts:clips.filter(c=>c.ready&&c.score<GOOD).length,good:GOOD,clips};
+    },
+    // El archivo que se agrega a Arena Live. Con las muestras, la app de Windows también dice nombres y chat con esta voz.
+    async pack({samples=true}={}){
+      await loaded;const missing=lines.filter(line=>!project.clips[line.id]).length;if(missing)throw Error('Faltan '+missing+' frases.');
+      const clips=[];for(const line of lines)clips.push({moment:line.moment,name:line.text,type:'audio/mpeg',data:(await readFile(join(folder,line.id+'.mp3'))).toString('base64')});
+      const saved=samples?await voz.audios():null;
+      return {format:'arena-live-voice',version:1,voice:project.name,clips,...(saved?{samples:{emocion:saved.emocion.toString('base64'),normal:saved.normal.toString('base64')}}:{})};
+    }
+  };
+}

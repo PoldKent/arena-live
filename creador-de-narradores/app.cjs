@@ -1,0 +1,38 @@
+'use strict';
+// La app de Windows: el mismo servidor local en su propia ventana.
+const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
+const { join } = require('node:path');
+const { writeFileSync } = require('node:fs');
+const { pathToFileURL } = require('node:url');
+const SMOKE = process.env.CREADOR_PRUEBA || '';
+if (!SMOKE && !app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
+let win = null;
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on('window-all-closed', () => app.exit(0));
+app.whenReady().then(async () => {
+  Menu.setApplicationMenu(null);
+  process.env.CREADOR_DIR ||= join(app.getPath('userData'), 'narrador');
+  try {
+    const { serve } = await import(pathToFileURL(join(__dirname, 'servidor.mjs')).href);
+    const { origin } = await serve();
+    win = new BrowserWindow({ width: 1040, height: 900, minWidth: 420, title: 'Creador de Narradores', icon: join(__dirname, 'icon.png'),
+      backgroundColor: '#16141e', webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
+    // Solo esta página puede usar el micrófono; los enlaces se abren en el navegador.
+    win.webContents.session.setPermissionRequestHandler((wc, permission, done) => done(permission === 'media' && wc.getURL().startsWith(origin + '/')));
+    win.webContents.setWindowOpenHandler(({ url }) => { if (url.startsWith('https://')) void shell.openExternal(url); return { action: 'deny' }; });
+    win.webContents.on('will-navigate', (event, url) => { if (!url.startsWith(origin + '/')) event.preventDefault(); });
+    await win.loadURL(origin);
+    if (SMOKE) {
+      await new Promise(resolve => setTimeout(resolve, 2500));
+      writeFileSync(join(SMOKE, 'app.png'), (await win.webContents.capturePage()).toPNG());
+      const page = await win.webContents.executeJavaScript("fetch('/api/estado').then(r=>r.json()).then(s=>({title:document.title,total:s.total,shown:document.querySelectorAll('#frases li').length}))");
+      const sherpa = await import('sherpa-onnx-node').then(m => typeof (m.default || m).OfflineTts, error => String(error));
+      writeFileSync(join(SMOKE, 'app.json'), JSON.stringify({ ...page, sherpa }));
+      app.exit(0);
+    }
+  } catch (error) {
+    if (SMOKE) { writeFileSync(join(SMOKE, 'app.json'), JSON.stringify({ error: String(error?.stack || error) })); app.exit(1); return; }
+    dialog.showErrorBox('El Creador de Narradores no pudo empezar', String(error?.stack || error).slice(0, 1200));
+    app.exit(1);
+  }
+});

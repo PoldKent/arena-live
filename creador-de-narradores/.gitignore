@@ -1,0 +1,7 @@
+node_modules/
+release/
+*.log
+*.arenavoz
+# Nunca subir grabaciones personales.
+/audios/
+voice-check/

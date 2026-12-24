@@ -31,7 +31,7 @@ PolKent pidió dos clases nuevas, un Espíritu mago y otra forma y movimiento pa
 
 Pablo pidió separar el creador de voz para seguir trabajando en el juego, y que un narrador hecho aparte solo haya que agregarlo.
 
-- **Fuera del juego:** crear voces (con dos audios, con una grabación o inventadas) pasa a un proyecto aparte, el Creador de Narradores. Arena Live ya no lleva ese motor ni sus pruebas.
+- **Fuera del juego:** crear voces (con dos audios, con una grabación o inventadas) pasa a un programa aparte, el Creador de Narradores (carpeta `creador-de-narradores`, con su propia Release). Arena Live ya no lleva ese motor ni sus pruebas.
 - **Agregar un narrador:** se sube su archivo `.arenavoz` a la carpeta `narrador/`. GitHub comprueba que estén todas las frases y lo deja de fábrica en la web de PC y de celular, y en la siguiente app de Windows.
 - **Gana el narrador nuevo:** reemplaza las frases que alguien hubiera importado antes en su navegador.
 - **Nombres y chat en voz alta:** siguen en la app de Windows. Si el narrador trae sus dos audios, los dice con esa misma voz; si no, salen en pantalla para no mezclar dos voces.

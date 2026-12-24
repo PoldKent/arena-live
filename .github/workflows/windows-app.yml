@@ -7,6 +7,7 @@ name: Arena Live · App de Windows
 on:
   push:
     branches: [main]
+    paths-ignore: ['creador-de-narradores/**', '.github/workflows/creador.yml']
   workflow_dispatch:
     inputs:
       publicar:
