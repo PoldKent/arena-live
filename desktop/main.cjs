@@ -281,6 +281,8 @@ async function start() {
   process.env.PORT = String(port);
   loadSettings();
   process.env.TIKTOK_USERNAME = settings.tiktok;
+  // El motor de voz (opcional) y sus modelos quedan junto a los datos de la app.
+  process.env.ARENA_VOICE_DIR = join(app.getPath('userData'), 'voz');
   origin = `http://${HOST}:${port}`;
   try {
     await import(pathToFileURL(join(GAME_DIR, 'bridge', 'server.mjs')).href);
