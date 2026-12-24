@@ -1,3 +1,7 @@
+## v1.21.1 — Menú del celular en francés (2026-12-24)
+
+- El texto «Combattants» se salía por poco de su botón en celulares de 360 px. Esa medida frenaba la publicación en la web.
+
 ## v1.21.0 — Todos contra Prota y rachas de regalos en vivo (2026-12-24)
 
 PolKent eligió esta ronda para que el público participe más en el LIVE.
