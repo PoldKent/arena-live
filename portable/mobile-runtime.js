@@ -104,7 +104,26 @@ function arenaPortableSetMode(mode,{remember=true,updateGame=true}={}){
 // v0.93 · Consola fills the whole screen: the wide capture takes the screen's own shape
 // (wider than 16:9 on most phones), so the battle shows more of the sides instead of black bands.
 let arenaMobileView16W=960;
+// v1.14 · Duel bars on a sideways phone: the lower the picture, the slimmer they get, and they move up into the
+// free space between the mode and time plates, so they never cover a head or a jump. Measured, not guessed: it
+// works from 16:9 to 21:9 and wherever the pause buttons are.
+let arenaMobileDuelAt=0;
+function arenaMobileFitDuelBars(){
+    const now=performance.now();if(now-arenaMobileDuelAt<400)return;arenaMobileDuelAt=now;
+    const bars=document.getElementById('hud1v1Bars16'),view=document.getElementById('viewport16x9');if(!bars||!view)return;
+    const area=view.getBoundingClientRect(),compact=area.height>0&&(area.height<620||area.width/area.height>1.86);
+    bars.classList.toggle('is-compact',compact);if(!compact||bars.classList.contains('hidden')){if(!compact)bars.removeAttribute('style');return;}
+    const host=bars.offsetParent?.getBoundingClientRect();if(!host)return;
+    const middle=area.left+area.width/2,top=area.top+area.height*.02,bottom=top+area.height*.15;let left=area.left+area.width*.02,right=area.right-area.width*.02;
+    for(const node of [...['hudModeTitle16','hudTimer16'].map(id=>document.getElementById(id)?.closest('.hud-glass')),...document.querySelectorAll('#arenaMobileFloating button')]){
+        const r=node?.getBoundingClientRect();if(!r||!r.width||r.top>bottom||r.bottom<top||r.right<area.left||r.left>area.right)continue;
+        if((r.left+r.right)/2<middle)left=Math.max(left,r.right+8);else right=Math.min(right,r.left-8);
+    }
+    const free=right-left>=area.width*.4,place={'--u':area.height+'px',left:(free?left:area.left+area.width*.06)-host.left+'px',width:(free?right-left:area.width*.88)+'px',top:(free?top:bottom+4)-host.top+'px'};
+    for(const [key,value]of Object.entries(place))if(bars.style.getPropertyValue(key)!==value)bars.style.setProperty(key,value,'important');
+}
 function arenaMobileSyncCaptures(draw16,draw9) {
+    if(draw16&&activeMode==='1v1'&&gameState==='COMBAT')arenaMobileFitDuelBars();
     const short=arenaPortableProfile.resolution,long=Math.round(short*arenaMobileView16W/540);
     for(const [canvas,ctx,w,h]of [[canvas16,ctx16,draw16?long:1,draw16?short:1],[canvas9,ctx9,draw9?short:1,draw9?long:1]]){
         if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;arenaBackgroundCache.delete(ctx);arenaStaticViewportCache.delete(ctx);}

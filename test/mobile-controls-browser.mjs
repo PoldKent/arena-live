@@ -101,6 +101,17 @@ try{
    assert.deepEqual([player.points.arenaMobilePower,player.points.arenaMobileGuard],mine?[[52,60],[45,22]]:[[45,22],[60,74]],JSON.stringify(player));
   }
  });
+ await check('v1.14: on a sideways phone, from 16:9 to 21:9, the duel bars stay slim, on top and clear of plates and buttons',async()=>{
+  for(const [width,height] of [[844,475],[844,390],[915,393]]){
+   const side=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,offline:true}),duel=await side.newPage();duel.on('pageerror',e=>errors.push(e.message));
+   await duel.goto(pathToFileURL(build.path).href,{waitUntil:'load'});await duel.waitForFunction(()=>window.ArenaMobileTouch&&window.ArenaLive);
+   await duel.evaluate(()=>{arenaGameShowTitle(false);arenaPortableStart({count:2,mode:'player'});});await duel.waitForFunction(()=>document.getElementById('hud1v1Bars16').style.width);
+   const r=await duel.evaluate(()=>{arenaMobileDuelAt=-1e4;arenaMobileFitDuelBars();const box=n=>n.getBoundingClientRect(),bars=box(document.getElementById('hud1v1Bars16')),view=box(document.getElementById('viewport16x9'));
+    const others=[...['hudModeTitle16','hudTimer16'].map(id=>document.getElementById(id).closest('.hud-glass')),...document.querySelectorAll('#arenaMobileFloating button')].map(box).filter(b=>b.width);
+    return {part:(bars.bottom-view.top)/view.height,wide:bars.width/view.width,hits:others.filter(b=>b.left<bars.right&&b.right>bars.left&&b.top<bars.bottom&&b.bottom>bars.top).length,out:bars.right>view.right||bars.left<view.left};});
+   assert.ok(r.part<.24&&r.wide>.4&&r.hits===0&&!r.out,width+'x'+height+' '+JSON.stringify(r));await side.close();
+  }
+ });
  let savedPlayer;
  await check('Streamer editor remains accessible after touch-only Player mode and preserves Player layout',async()=>{
   savedPlayer=await page.evaluate(()=>ArenaMobileTouch.getLayouts().player);

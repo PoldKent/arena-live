@@ -372,3 +372,13 @@ html.arena-mobile-offline[data-mobile-mode="player"] #arenaMobileActionLayer>.is
 html.arena-mobile-offline[data-mobile-mode="player"][data-mobile-touch-mode="joystick"] #arenaMobileControlShelf #touchControlDock{width:34%!important}
 }
 .arena-game-note{margin:-4px 0 6px;font-size:12px;opacity:.8}
+#viewport16x9 #hud1v1Bars16.is-compact{position:absolute!important;margin:0!important;max-width:none!important;width:auto;min-width:0;padding:calc(var(--u)*.012) calc(var(--u)*.026)!important;border-width:2px!important}
+#viewport16x9 #hud1v1Bars16.is-compact .grid-cols-11{gap:calc(var(--u)*.02)!important}
+#viewport16x9 #hud1v1Bars16.is-compact :is([id^="p1Name1v1"],[id^="p2Name1v1"]){font-size:calc(var(--u)*.046)!important;line-height:1.15!important}
+#viewport16x9 #hud1v1Bars16.is-compact :is([id^="p1HpText"],[id^="p2HpText"]){font-size:calc(var(--u)*.034)!important;line-height:1.15!important}
+#viewport16x9 #hud1v1Bars16.is-compact div:has(>#p1Bar1v1_16),#viewport16x9 #hud1v1Bars16.is-compact div:has(>#p2Bar1v1_16){height:calc(var(--u)*.034)!important;margin:0!important}
+#viewport16x9 #hud1v1Bars16.is-compact div:has(>#p1Energy1v1_16),#viewport16x9 #hud1v1Bars16.is-compact div:has(>#p2Energy1v1_16){height:calc(var(--u)*.014)!important}
+#viewport16x9 #hud1v1Bars16.is-compact .col-span-1 span{font-size:calc(var(--u)*.05)!important}
+#viewport16x9 #hud1v1Bars16.is-compact :is(.arena-duel-who,[id^="p1EnergyText"],[id^="p2EnergyText"]){display:none!important}
+#viewport16x9 #hud1v1Bars16.is-compact .arena-duel-sub{margin:0}
+#viewport16x9 #hud1v1Bars16.is-compact .arena-duel-stocks i{width:calc(var(--u)*.032);height:calc(var(--u)*.028)}

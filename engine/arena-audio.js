@@ -14,7 +14,7 @@
 // a LIVE has nothing a platform could mute for copyright. Public names kept:
 // playSound(), toggleSound(), initAudio(), refreshArenaAudioVolume().
         let soundEnabled = true;
-        let audioCtx = null, arenaMasterGain=null, arenaSfxGain=null, arenaMusicGain=null, arenaNoiseBuffer=null, arenaMusicDuck=null, arenaVerbSend=null, arenaMusicVerbSend=null, arenaWaves={};
+        let audioCtx = null, arenaMasterGain=null, arenaSfxGain=null, arenaMusicGain=null, arenaNoiseBuffer=null, arenaMusicDuck=null, arenaVoiceDuck=null, arenaVerbSend=null, arenaMusicVerbSend=null, arenaWaves={};
         const arenaAudioVoices=new Set(),arenaAudioLast=new Map();
         // Old event names stay valid; each maps to one recipe below.
         const ARENA_AUDIO_TYPES=new Set(['combo','hit','crit','clash','jump','doublejump','ko','charge','laser','spiral','thunder','vine','colossus','powerup','start','transition','victory','gift','hype','rankup','surprise','blocked']);
@@ -46,7 +46,7 @@
                     arenaSfxGain=audioCtx.createGain();let sfxOut=arenaMasterGain;
                     if(audioCtx.createBiquadFilter){const warm=audioCtx.createBiquadFilter();warm.type='lowpass';warm.frequency.value=7000;warm.Q.value=.5;warm.connect(arenaMasterGain);sfxOut=warm;}
                     arenaSfxGain.connect(sfxOut);
-                    arenaMusicGain=audioCtx.createGain();arenaMusicDuck=audioCtx.createGain();arenaMusicGain.connect(arenaMusicDuck);arenaMusicDuck.connect(arenaMasterGain);
+                    arenaMusicGain=audioCtx.createGain();arenaMusicDuck=audioCtx.createGain();arenaVoiceDuck=audioCtx.createGain();arenaMusicGain.connect(arenaMusicDuck);arenaMusicDuck.connect(arenaVoiceDuck);arenaVoiceDuck.connect(arenaMasterGain);
                     arenaWaves=arenaMakeWaves();
                     // A darker generated hall (smoothed noise, no recordings): effects get a little, music a bit more.
                     if(audioCtx.createConvolver&&audioCtx.createBuffer){try{const len=Math.floor(audioCtx.sampleRate*1.3),ir=audioCtx.createBuffer(2,len,audioCtx.sampleRate);
@@ -300,8 +300,51 @@
         // Browsers start sound only after a click or key press; the first one wakes the music.
         for(const name of ['pointerdown','keydown'])window.addEventListener?.(name,()=>{if(audioCtx&&audioCtx.state==='suspended')Promise.resolve(audioCtx.resume()).catch(()=>{});},{passive:true});
 
+        // v1.14 · The narrator's voice. It speaks through the game's own volume; meanwhile music and hits step back.
+        let arenaSpeechStop=null;
+        function arenaSpeechDuck(on){
+            if(!audioCtx)return;const t=audioCtx.currentTime;
+            for(const [node,level] of [[arenaVoiceDuck,.3],[arenaSfxGain,.55]]){const g=node?.gain;if(!g)continue;g.cancelScheduledValues?.(t);if(g.setTargetAtTime)g.setTargetAtTime(on?level:1,t,on?.05:.25);else g.value=on?level:1;}
+        }
+        // One line at a time: every way of speaking ends through here, also when the browser never says it finished.
+        function arenaSpeechRun(start,limitMs){
+            arenaSpeechStop?.();
+            return new Promise(resolve=>{
+                let halt=null,timer=0,done=false;
+                const finish=ok=>{if(done)return;done=true;clearTimeout(timer);if(arenaSpeechStop===cancel)arenaSpeechStop=null;try{halt?.();}catch(_e){/* Already stopped. */}arenaSpeechDuck(false);resolve(ok);};
+                const cancel=()=>finish(false);
+                arenaSpeechStop=cancel;timer=setTimeout(cancel,limitMs);arenaSpeechDuck(true);
+                try{halt=start(finish);}catch(_e){finish(false);}
+            });
+        }
+        function arenaPlaySpeech(buffer,volume=1){
+            if(!audioCtx||!arenaMasterGain||!buffer)return Promise.resolve(false);
+            return arenaSpeechRun(finish=>{
+                const src=audioCtx.createBufferSource(),gain=audioCtx.createGain();src.buffer=buffer;gain.gain.value=volume;
+                src.connect(gain);gain.connect(arenaMasterGain);src.onended=()=>finish(true);src.start();
+                return ()=>{src.onended=null;try{src.stop();}catch(_e){/* Not started. */}src.disconnect();gain.disconnect();};
+            },buffer.duration*1000+1500);
+        }
+        const ARENA_SPEECH_LANGS={es:['es-MX','es-US','es-419','es'],en:['en-US','en'],fr:['fr-FR','fr'],de:['de-DE','de'],zh:['zh-CN','zh'],ja:['ja-JP','ja'],pt:['pt-BR','pt'],it:['it-IT','it']};
+        function arenaDeviceVoice(language){
+            const voices=window.speechSynthesis?.getVoices?.()||[];
+            for(const lang of ARENA_SPEECH_LANGS[language]||[language]){const match=voices.filter(v=>String(v.lang).replace('_','-').toLowerCase().startsWith(lang.toLowerCase()));if(match.length)return match.find(v=>/male|hombre|jorge|diego|juan|carlos|raul|ra[uú]l|pablo|david|mark/i.test(v.name)&&!/female/i.test(v.name))||match[0];}
+            return null;
+        }
+        function arenaSpeakDevice(text,language,volume=1){
+            const synth=window.speechSynthesis;if(!synth||typeof SpeechSynthesisUtterance!=='function')return Promise.resolve(false);
+            return arenaSpeechRun(finish=>{
+                const line=new SpeechSynthesisUtterance(text),voice=arenaDeviceVoice(language);
+                if(voice)line.voice=voice;line.lang=voice?.lang||(ARENA_SPEECH_LANGS[language]||[language])[0];
+                line.volume=Math.max(0,Math.min(1,volume*arenaRuntime.masterVolume/100));line.rate=1.12;line.pitch=.9;
+                line.onend=()=>finish(true);line.onerror=()=>finish(false);synth.cancel();synth.speak(line);
+                return ()=>{line.onend=line.onerror=null;synth.cancel();};
+            },2500+text.length*130);
+        }
+
         function toggleSound() {
             soundEnabled = !soundEnabled;
+            if (!soundEnabled) arenaSpeechStop?.();
             refreshArenaAudioVolume();
             const icon = document.getElementById('audioIcon');
             const label = document.getElementById('audioStatusLabel');

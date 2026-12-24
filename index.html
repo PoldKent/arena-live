@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.13 — TikTok LIVE</title>
+    <title>Arena Live v1.14 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.13">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.14">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEVzYlDQUjRCKCnPNDb/+92NeWAAAAD9wD7m1ryOXR6KdmCSg2TxQUDVoTcRDyD/joYVEh0PDBoaFyKKdmAnGSGBblrlqzr4uT0wISViUkOGc12ciXD05snMSy3qNzciFh03kCZAAAAAIHRSTlP5/////yAA////2SH//////v/+/v/+/////v3//////xQC618AAAE7SURBVHhehZPbdoQgDEVRqnNvkxhE6Aj//5dd4WLVsZ39kojHkwRQ9Z3xJqMq5dl40/XqpggKU6UuAKmbMoAFOD8zZ6pLCEZ5QMwaen5knhMiRh10RPDiABcRwbQ4tACov+5Bi4MhhAjIDzs2cyPMzWgfHO4hhEgikJaQx9PYcqaVXIcQ9EZgx+mTBGTJWQfNyCsHO9bxkgCZGSCXqF9xGkfKiSBtRhIguWxbe5h2gupgx4rdOpQp7JpUItYe8pg7AUC8xO0UtpkzTSmxd1ht1EsPZXPyaC9jAlBLq9kPBG8dtraLA1HZ6j8FjrbH/dvkKeVvHcphsZwF8TzPnK7DOod0H/IVBmZe7veSSw+8/AUHsFHD978ManiDGpxTLnMUB+UH44wXjqPqrt75VOYoXjvVd/m1KF5j1/8AB8hL2eLrcgwAAAAASUVORK5CYII=">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1658,6 +1658,31 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-victory-overlay{top:23%;bot
 /* The strip under the lobby vote and the podium holds two lines: a longer alert is cut with "…". */
 #viewport9x16 .arena-live-ticker:is([data-phase="LOBBY"],[data-phase="VICTORY"]) .arena-live-ticker-item{line-height:1.2}
 #viewport9x16 .arena-live-ticker:is([data-phase="LOBBY"],[data-phase="VICTORY"]) .arena-ticker-text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+/* v1.14 · The owl showman in the lower right corner of both captures, only while it speaks. */
+.arena-narrator{position:absolute;right:1.4%;bottom:8.6%;z-index:45;display:flex;align-items:flex-end;justify-content:flex-end;gap:.9cqw;width:62%;pointer-events:none;animation:arenaNarratorIn .22s steps(4) both}
+.arena-narrator[hidden]{display:none}
+@keyframes arenaNarratorIn{from{transform:translateX(16%);opacity:0}to{transform:none;opacity:1}}
+.arena-narrator-frame{position:relative;flex:none;width:13cqw;border:.28cqw solid #f5b83d;outline:.24cqw solid #0b0a14;background:#141126;box-shadow:inset 0 0 0 .2cqw #0b0a14}
+.arena-narrator-frame canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.arena-narrator-frame b{position:absolute;left:0;right:0;bottom:0;padding:.12em 0 .06em;background:#0b0a14d9;color:#ffd98a;font:400 1.35cqw/1 "Jersey 15",Impact,sans-serif;letter-spacing:.08em;text-align:center}
+.arena-narrator-line{position:relative;margin:0 0 1.6cqw;max-width:30cqw;padding:.55em .8em;border:.2cqw solid #f5b83d;outline:.2cqw solid #0b0a14;background:#1d1a27f2;color:#fff3d6;font:700 1.42cqw/1.25 Inter,system-ui,sans-serif;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+#viewport16x9 .arena-narrator:not([data-phase="COMBAT"]) .arena-narrator-frame{width:7.2cqw;border-width:.2cqw}
+#viewport16x9 .arena-narrator:not([data-phase="COMBAT"]) .arena-narrator-frame b{display:none}
+#viewport16x9 .arena-narrator:not([data-phase="COMBAT"]) .arena-narrator-line{margin:0;max-width:44cqw;padding:.3em .7em;font-size:1.25cqw;-webkit-line-clamp:1}
+#viewport9x16 .arena-narrator{right:3%;bottom:calc(3.8% + clamp(min(20px,6.4cqw),6.4cqw,34px));width:94%;flex-direction:column;align-items:flex-end;gap:1.6cqw}
+#viewport9x16 .arena-narrator-frame{width:29cqw;border-width:.8cqw;outline-width:.6cqw}
+#viewport9x16 .arena-narrator-frame b{font-size:3.7cqw}
+#viewport9x16 .arena-narrator-line{margin:0;max-width:80cqw;border-width:.6cqw;outline-width:.5cqw;font-size:3.7cqw;-webkit-line-clamp:2}
+#viewport9x16 .arena-narrator:not([data-phase="COMBAT"]) .arena-narrator-line,#viewport9x16 .arena-narrator:not([data-phase="COMBAT"]) .arena-narrator-frame b{display:none}
+#viewport9x16 .arena-narrator:not([data-phase="COMBAT"]) .arena-narrator-frame{width:17cqw}
+#viewport9x16 .arena-narrator[data-phase="VICTORY"]{bottom:1.8%}
+#viewport9x16.arena-narrating .arena-live-ticker{left:3%;transform:none;align-items:flex-start;width:62%}
+#viewport9x16.arena-narrating .arena-live-ticker:not([data-phase="COMBAT"]){width:74%}
+@media (prefers-reduced-motion:reduce){.arena-narrator{animation:none}}
+.arena-narrator-settings [hidden]{display:none!important}
+.arena-narrator-row{flex-wrap:wrap}
+.arena-narrator-settings .arena-narrator-row :is(input,select){flex:1 1 150px;width:auto;min-width:0;max-width:240px;padding:6px 8px;border-radius:0;border:1px solid #4a4358;background:#121019;color:#fff;font:600 12px Inter,system-ui,sans-serif;text-align:left}
+.arena-narrator-settings .arena-narrator-row input[type=range]{padding:0;border:0;background:none;accent-color:#e8b04a}
 html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:clamp(min(13px,4.3cqw),3.8cqw,19px);gap:4px;padding:9px 9px}
 </style>
 
@@ -2548,18 +2573,18 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.13 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.14 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.13"></script>
-    <script src="engine/arena-render.js?v=1.13"></script>
-    <script src="engine/arena-audio.js?v=1.13"></script>
-    <script src="engine/arena-settings.js?v=1.13"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.13"></script>
-    <script src="engine/arena-game.js?v=1.13"></script>
+    <script src="engine/arena-core.js?v=1.14"></script>
+    <script src="engine/arena-render.js?v=1.14"></script>
+    <script src="engine/arena-audio.js?v=1.14"></script>
+    <script src="engine/arena-settings.js?v=1.14"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.14"></script>
+    <script src="engine/arena-game.js?v=1.14"></script>
 </body>
 </html>
 

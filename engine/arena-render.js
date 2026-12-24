@@ -1667,5 +1667,76 @@ return{backdrop,deck,ledge,isoFloor};
         }
         g.globalAlpha=alpha;g.lineWidth=lw;
     }
+    // v1.14 · The narrator: an original owl showman in close-up, 72 x 72 pixels with the game's own ink, gold and
+    // night palette. Mouth 0-2, mood calm / joy / shock, and a blink. Each drawing is made once.
+    const NARRATOR_SIZE=72,narratorDrawings=new Map(),NARRATOR_BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+    function narratorPortrait(mouth=0,mood='calm',blink=false){
+        const id=mouth+mood+(blink?1:0);if(narratorDrawings.has(id))return narratorDrawings.get(id);
+        const S=NARRATOR_SIZE,canvas=document.createElement('canvas');canvas.width=canvas.height=S;
+        const g=canvas.getContext('2d'),INK='#0d0b12',cells=new Array(S*S).fill(null);
+        const put=(x,y,c)=>{x=Math.round(x);y=Math.round(y);if(x>=0&&y>=0&&x<S&&y<S)cells[y*S+x]=c;};
+        const shade=(ramp,v,x,y)=>{const f=Math.max(0,Math.min(.999,v))*(ramp.length-1),i=Math.floor(f);return ramp[f-i>(NARRATOR_BAYER[(y&3)*4+(x&3)]+.5)/16?i+1:i];};
+        // A lit shape: inside(x,y) says where, light(x,y) from 0 to 1, with an ink outline around it.
+        const shape=(inside,ramp,light,line=INK)=>{
+            const hit=new Uint8Array(S*S);for(let y=0;y<S;y++)for(let x=0;x<S;x++)if(inside(x,y))hit[y*S+x]=1;
+            const at=(x,y)=>x>=0&&y>=0&&x<S&&y<S&&hit[y*S+x];
+            for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(at(x,y))put(x,y,shade(ramp,light(x,y),x,y));else if(line&&(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)))put(x,y,line);}
+        };
+        const oval=(cx,cy,rx,ry)=>(x,y)=>((x-cx)/rx)**2+((y-cy)/ry)**2<=1;
+        const ball=(cx,cy,rx,ry,k=1)=>(x,y)=>.62-k*(((x-cx)/rx)*.34+((y-cy)/ry)*.42);
+        const poly=points=>(x,y)=>{let inside=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const [a,b]=points[i],[c,d]=points[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;}return inside;};
+        const NIGHT=['#141126','#1d1938','#2a2350','#3d3170'],FEATHER=['#3b2417','#5c3920','#82532b','#a9743c','#cf9d58'],FACE=['#b88a56','#dcb67e','#f3dcae','#fff3d6'],
+            VELVET=['#3d0a18','#6e1226','#a31f35','#d6454f'],HAT=['#1c1030','#34205a','#55358a','#7d57b8'],STEEL=['#39404f','#6f7a8c','#aeb9c6','#eef4f7'],GOLD=['#7a4a12','#b97a1f','#f0b43c','#ffe08a','#fff6cf'],TEAL=['#0f3b3f','#1b6a66','#2fa08f','#63d8bd'],BEAK=['#8a4310','#cf7a1c','#ffb63d','#ffe08a'];
+        // Night behind, with a warm glow and a few stars.
+        for(let y=0;y<S;y++)for(let x=0;x<S;x++)put(x,y,shade(NIGHT,1.02-Math.hypot(x-38,y-30)/46,x,y));
+        for(const [x,y] of [[6,8],[13,22],[64,10],[67,27],[4,38],[58,5]]){put(x,y,'#ffe9b8');put(x+1,y,'#6f63a8');put(x-1,y,'#6f63a8');put(x,y+1,'#6f63a8');put(x,y-1,'#6f63a8');}
+        const lift=mood==='shock'?-1:0;
+        // Velvet jacket with gold lapels, a pleated shirt front and a big bow tie.
+        shape(poly([[4,73],[9,58],[20,50],[52,50],[63,58],[69,73]]),VELVET,(x,y)=>.92-(y-48)/34-Math.abs(x-28)/80+((x*2+y)%9<1?-.18:0));
+        shape(poly([[25,50],[47,50],[41,73],[31,73]]),['#8b86a8','#c9c4dc','#f3eefa','#ffffff'],(x,y)=>.95-Math.abs(x-34)/18-(x%4===0?.25:0));
+        for(const s of [-1,1])shape(poly([[36+s*9,49],[36+s*20,52],[36+s*17,58],[36+s*21,60],[36+s*6,74],[36+s*4,74]]),GOLD,(x,y)=>.86-(y-49)/36-(s>0?.16:0));
+        for(const s of [-1,1])shape(poly([[36,56],[36+s*11,51],[36+s*11,62]]),TEAL,(x,y)=>.9-(y-51)/15-(s>0?.15:0));
+        shape(oval(36,56.5,2.6,3.2),TEAL,()=>.95);
+        // Head: tufts, round skull and the pale face with its two discs.
+        shape(poly([[13,29+lift],[7,8+lift],[27,17+lift]]),FEATHER,(x,y)=>.75-(x-8)/40);shape(poly([[59,29+lift],[65,8+lift],[45,17+lift]]),FEATHER,(x,y)=>.5-(x-50)/50);
+        shape(oval(36,33+lift,25,21),FEATHER,(x,y)=>.7-((x-36)/25)*.3-((y-33)/21)*.35+((x*3+y*5)%11<2?-.16:0));
+        const discs=(x,y)=>oval(25,34+lift,12.5,13.5)(x,y)||oval(47,34+lift,12.5,13.5)(x,y)||oval(36,43+lift,9,8)(x,y);
+        shape(discs,FACE,(x,y)=>.92-Math.min(Math.hypot(x-25,y-34-lift),Math.hypot(x-47,y-34-lift))/19-(x-36)/150,'#7a4a2a');
+        for(const cx of [25,47])for(let a=0;a<18;a++){const t=a/18*Math.PI*2,r=11.2;put(cx+Math.cos(t)*r,34+lift+Math.sin(t)*r*1.06,'#c89a63');}
+        // Eyes.
+        const ey=33+lift;
+        for(const [cx,s] of [[26,-1],[46,1]]){
+            if(blink&&mood!=='joy'){for(let i=-7;i<=7;i++){const y=ey+2+Math.round(1.6-i*i/22);put(cx+i,y,INK);put(cx+i,y+1,'#82532b');}continue;}
+            if(mood==='joy'){for(let i=-7;i<=7;i++){const y=ey-3+Math.round(i*i/9);for(let k=0;k<3;k++)put(cx+i,y+k,INK);if(Math.abs(i)<5)put(cx+i,y+3,'#f3a07e');}continue;}
+            shape(oval(cx,ey,8,8),['#c8651a','#f09a24','#ffc842','#ffe98f'],(x,y)=>.35+(y-ey)/13+Math.hypot(x-cx,y-ey)/22);
+            const p=mood==='shock'?2.6:4.6;for(let y=-6;y<=6;y++)for(let x=-6;x<=6;x++)if(x*x+y*y<=p*p)put(cx+x-s*.6,ey+y,INK);
+            for(const [x,y] of [[-3,-4],[-2,-4],[-3,-3],[-2,-3],[-4,-3]])put(cx+x,ey+y,'#ffffff');put(cx+2,ey+3,'#ffffff');
+        }
+        // Brows give the voice its force.
+        for(const s of [-1,1])for(let i=0;i<13;i++){const x=36+s*(5+i),y=(mood==='shock'?23:mood==='joy'?21:23)+lift-(mood==='shock'?Math.round(Math.sin(i/12*Math.PI)*3):Math.round(i*(mood==='joy'?.25:.24)));for(let k=0;k<3;k++)put(x,y+k,k===2?'#3b2417':'#fff3d6');put(x,y-1,INK);}
+        // Beak: the lower half drops as it speaks.
+        const open=[0,4,8][mouth]||0,by=41+lift;
+        if(open){shape(oval(36,by+4+open*.55,5.4,2+open*.72),['#3a0d1c','#6b1830'],()=>.3);shape(oval(36,by+4.5+open,3.6,1.8),['#d94f6a','#ff8fa3'],()=>.6,null);
+            shape(poly([[31,by+4+open],[41.4,by+4+open],[36.4,by+9+open]]),BEAK,(x,y)=>.35-(x-36)/24);}
+        shape(poly([[29.6,by-1],[36,by-6],[42.6,by-1],[36.4,by+8]]),BEAK,(x,y)=>.86-(x-31)/15-(y-by)/40);put(34,by,'#7a3a0c');put(39,by,'#7a3a0c');
+        // A tilted top hat with a gold band and a jewel, and a monocle on its chain.
+        shape(poly([[25,1+lift],[50,-3+lift],[51,14+lift],[24,16+lift]]),HAT,(x,y)=>.95-(x-25)/30);
+        shape(poly([[24,10+lift],[51,8+lift],[51,14+lift],[24,16+lift]]),GOLD,(x,y)=>.85-(x-24)/44);
+        shape(poly([[15,16+lift],[59,12+lift],[60,16+lift],[16,20+lift]]),HAT,(x,y)=>.88-(x-15)/60);
+        shape(poly([[33,12+lift],[37,8+lift],[41,11.5+lift],[37,16+lift]]),['#6e1226','#d94f6a','#ff8fa3','#ffffff'],(x,y)=>.95-(x-33)/12-(y-8-lift)/16);
+        for(let i=0;i<64;i++){const t=i/64*Math.PI*2;for(const [q,c] of [[10.6,INK],[9.6,GOLD[2]],[9,GOLD[1]]])put(46+Math.cos(t)*q,33+lift+Math.sin(t)*q,t>3.3&&t<5&&c===GOLD[2]?GOLD[4]:c);}
+        for(let i=0;i<=16;i++)if(i%2===0)put(55.5+Math.sin(i/16*Math.PI)*5,39+lift+i*1.1,GOLD[3]);
+        // A vintage ribbed microphone, held by a wing.
+        const shake=mouth===2?-1:0,hy=55+shake;
+        shape((x,y)=>x>=55&&x<=59&&y>=hy+8,STEEL,(x,y)=>.8-(x-55)/6);
+        shape((x,y)=>oval(57,hy-4,7.2,7.5)(x,y)||(Math.abs(x-57)<=7.2&&y>=hy-4&&y<=hy+4)||oval(57,hy+4,7.2,5.5)(x,y),STEEL,(x,y)=>.98-(x-50)/15-((y-hy+20)%3<1?.42:0));
+        shape((x,y)=>Math.abs(x-57)<=7.6&&y>=hy-2&&y<=hy,GOLD,(x,y)=>.95-(x-50)/18);
+        shape(poly([[36,74],[39,67],[47,63],[59,63],[64,67],[60,71],[60,74]]),FEATHER,(x,y)=>.82-(y-59)/18-(x-36)/60);
+        for(const [x,y] of [[48,66],[53,66],[58,66],[46,70],[51,70],[56,70]]){put(x,y,'#3b2417');put(x,y+1,'#3b2417');}
+        if(mouth===2)for(const [x,y,l] of [[66,hy-10,4],[67,hy,4],[66,hy+9,4]])for(let i=0;i<l;i++)put(x+i,y+(y<hy?-i*.6:y>hy?i*.6:0),'#ffe98f');
+        for(let y=0;y<S;y++)for(let x=0;x<S;x++){const c=cells[y*S+x];if(c){g.fillStyle=c;g.fillRect(x,y,1,1);}}
+        narratorDrawings.set(id,canvas);return canvas;
+    }
+    root.ArenaNarratorArt=Object.freeze({SIZE:NARRATOR_SIZE,draw:narratorPortrait});
     root.ArenaFx=Object.freeze({KINDS:Object.freeze(Object.keys(FX)),FX_FOR_ICON,spawn:fxSpawn,step:fxStep,draw:fxDraw,MAX:FX_MAX});
 })(globalThis);

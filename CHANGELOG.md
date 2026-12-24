@@ -1,3 +1,17 @@
+## v1.14.0 — Don Ulo, el narrador, y función automática sin público (2026-12-24)
+
+Pablo pidió un narrador que lea en voz alta cada vez que alguien se une o cae, en el modo espectador del celular y en el modo streamer, con prioridad para los nuevos y los más activos, y que aparezca en una esquina en modo retrato.
+
+- **Qué lee:** quién llega al LIVE, quién entra a la arena, quién vuelve y quién cae (y quién lo derribó). A los nuevos les da la bienvenida por su nombre; a los de rango Plata o más los presenta con su rango.
+- **A quién primero:** nuevos, luego los más activos (rango, racha y top de la noche) y al final los bots. Si pasan muchas cosas juntas las lee en una sola frase, y deja pasar lo que ya es viejo.
+- **Don Ulo:** un búho presentador original, dibujado en retrato de 72×72 con los colores del juego. Sale en la esquina inferior derecha de las dos pantallas solo mientras habla, mueve el pico, parpadea y cambia de cara. El Modo OBS y su calibración no cambian.
+- **Voz:** la del equipo (gratis, sin internet) o Fish Audio con la voz y la clave de cada quien. Si Fish Audio falla, sigue la voz del equipo. La clave se guarda solo en ese navegador y no sale en ninguna exportación.
+- **Nombres:** «@Juan_Perez99» se lee «Juan Perez», y los nombres con insultos no se leen.
+- **Sonido:** mientras habla bajan la música y los golpes. Ajustes nuevos en «Sonido e idioma», en los 8 idiomas.
+- **En el juego del celular (Jugar)** no aparece.
+- **Función automática sin público:** en la cabina y en el modo espectador, los bots se van uniendo al azar y cada ronda pasa por Arena, Smash, otra vez Arena (llega una oleada), Smash, Duelo y un ganador; después empieza otra. En cuanto entra o interactúa una persona real, los bots dejan de sumarse. Se apaga en Ajustes, «Público».
+- **Barras del duelo en el celular de lado:** se adelgazan según la forma de la pantalla y suben a la fila de los carteles. En 21:9 bajan del 48 % al 20 % de la altura y ya no tapan cabezas ni saltos. En PC y en el Modo OBS siguen igual.
+
 ## v1.13.0 — Bots con personaje propio y chat que sigue la pelea (2026-12-24)
 
 Pablo pidió intercambiar en la pantalla los botones de Dash y Especial, que los espectadores virtuales lleven siempre el personaje más parecido a su nombre y que hablen según la etapa de su pelea.

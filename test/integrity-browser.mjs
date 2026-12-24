@@ -140,6 +140,30 @@ try {
         assert.equal(r.stages.low,'low');assert.equal(r.stages.out,'watch');assert.equal(r.stages.win,'win');assert.equal(r.stages.lose,'lose');assert.equal(r.stages.lobby,'lobby');
         assert.equal(r.win[0]?.[0],r.winner,JSON.stringify(r.win));assert.equal(r.boosts,0);
     });
+    await check('v1.14: Don Ulo speaks from the corner of both captures and leaves when he is done',async()=>{
+        const r=await page.evaluate(async()=>{
+            fixture(8);setLanguage('es');clearArenaNarrator();soundEnabled=true;const spoken=[],say=arenaSpeakDevice;arenaSpeakDevice=async text=>{spoken.push(text);await new Promise(r=>setTimeout(r,350));seen.push(['16','9'].map(s=>{const b=document.getElementById('arenaNarrator'+s),v=b.parentElement.getBoundingClientRect(),r=b.querySelector('.arena-narrator-frame').getBoundingClientRect();return !b.hidden&&r.width>10&&r.right<=v.right+1&&r.bottom<=v.bottom+1&&r.left>v.left+v.width/2;}));return true;};
+            const seen=[],before=JSON.stringify(arenaObsCalibration),v=f=>ArenaLive.joinOnTap({username:f});
+            v('@ana_nueva');handleFighterKO(fighters[1],fighters[0]);await new Promise(r=>setTimeout(r,4200));
+            const hidden=['16','9'].every(s=>document.getElementById('arenaNarrator'+s).hidden);arenaSpeakDevice=say;soundEnabled=false;clearArenaNarrator();
+            return {spoken,seen,hidden,obs:before===JSON.stringify(arenaObsCalibration),settings:document.querySelectorAll('#arenaNarratorSettings [data-narrator-option]').length};
+        });
+        assert.match(r.spoken[0],/ana nueva/i,JSON.stringify(r));assert.ok(r.spoken.length>=2);assert.ok(r.seen.flat().every(Boolean),JSON.stringify(r.seen));
+        assert.equal(r.hidden,true);assert.equal(r.obs,true);assert.equal(r.settings,9);
+    });
+    await check('v1.14: without audience each round goes Arena, Smash, Arena, Smash, Duel and a winner; a real viewer stops the act',async()=>{
+        const r=await page.evaluate(async()=>{
+            fixture(4);arenaActivity.clear();viewerProfiles.clear();autoChatEnabled=true;autoAttackEnabled=true;setRejoinRuleMode('free');arenaEngage.botShow=true;countdownsEnabled=true;setArenaRandomSeed(77);
+            triggerVictoryScreen(fighters[0]);openLobby(false);const active=arenaShowActive(),lobby=fighters.length,modes=[];let start=0,last='';
+            for(let t=0;t<60*900&&gameState!=='VICTORY';t++){updatePhysicsAndAI();if(koSequenceActive&&pendingArenaResult){triggerVictoryScreen(pendingArenaResult.winner);break;}
+                if(gameState==='COMBAT'){start||=fighters.length;if(activeMode!==last)modes.push(last=activeMode);}if(t%900===0)await new Promise(r=>setTimeout(r,0));}
+            const winner=!!currentWinner,size=fighters.length;openLobby(false);const again=fighters.length,joined=ArenaLive.joinOnTap({username:'@publico_real'}),stopped=!arenaShowActive(),before=fighters.length;
+            for(let i=0;i<5;i++)tickArenaShow();const held=fighters.length===before;autoChatEnabled=false;arenaActivity.clear();
+            return {active,lobby,start,modes,winner,size,again,joined,stopped,held};
+        });
+        assert.equal(r.active,true);assert.ok(r.lobby<=5&&r.start>=9,JSON.stringify(r));assert.deepEqual(r.modes,['iso','smash','iso','smash','1v1'],JSON.stringify(r));
+        assert.equal(r.winner,true);assert.ok(r.again<=5&&r.size<=34,JSON.stringify(r));assert.equal(r.joined,true);assert.equal(r.stopped,true);assert.equal(r.held,true);
+    });
     await check('Invalid or unsupported configuration is rejected without changing current settings',async()=>{
         const r=await page.evaluate(()=>{const before=JSON.stringify(exportArenaConfiguration());const answers=[null,[],{format:'wrong',schema:1,rules:{},runtime:{}},{format:'arena-live-configuration',schema:2,rules:{},runtime:{}},{format:'arena-live-configuration',schema:1,rules:{},runtime:{},obs:[]}].map(v=>importArenaConfiguration(v));return {answers,unchanged:before===JSON.stringify(exportArenaConfiguration())};});assert.ok(r.answers.every(v=>v===false));assert.equal(r.unchanged,true);
     });
