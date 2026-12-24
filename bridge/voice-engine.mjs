@@ -13,6 +13,7 @@ import {join,resolve as fullPath} from 'node:path';
 export const VOICE_ENGINE=Object.freeze({repo:'jamiepine/voicebox',version:'0.7.1',port:17593,cloneModel:'qwen-tts-1.7B',designModel:'qwen-voice-design-1.7B'});
 // What an invented voice says once; every phrase is then made from that one sample.
 export const DESIGN_SAMPLE='¡Señoras y señores, bienvenidos a la gran arena! ¡Esta noche solo uno saldrá de aquí como campeón! ¡Que empiece la pelea!';
+export const wavSeconds=data=>data.length>44&&data.toString('latin1',0,4)==='RIFF'&&data.readUInt32LE(28)>0?(data.length-44)/data.readUInt32LE(28):null;
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const runFile=(file,args,options={})=>new Promise((resolve,reject)=>execFile(file,args,{windowsHide:true,maxBuffer:4e6,...options},(error,stdout)=>error?reject(error):resolve(String(stdout))));
 
@@ -139,9 +140,15 @@ export function createVoiceEngine({dir=process.env.ARENA_VOICE_DIR||join(homedir
     return job;
   }
   async function voices(){return (await api('/profiles')).map(v=>({id:v.id,name:v.name,designed:v.voice_type==='designed'}));}
-  async function say({voice,input,instructions='',speed=1,format='wav'}){
+  async function take({voice,input,instructions='',speed=1,format='wav'}){
     const answer=await api('/v1/audio/speech',{method:'POST',json:{model:'tts-1',voice,input,speed,response_format:format,...(instructions?{instructions}:{})},timeout:900000,raw:true});
     return {type:answer.headers.get('content-type')||'audio/'+format,data:Buffer.from(await answer.arrayBuffer())};
+  }
+  // Now and then the model stops after a syllable: a phrase too short for its letters is said again.
+  async function say(line){
+    const least=line.input.replace(/\P{L}/gu,'').length*.035/(line.speed||1);let best=null,longest=-1;
+    for(let turn=0;turn<3;turn++){const audio=await take(line),length=wavSeconds(audio.data);if(length==null||length>=least)return audio;if(length>longest){longest=length;best=audio;}}
+    return best;
   }
   async function cloneVoice({name,text,audio,type,filename}){
     return saveVoice({name,voice_type:'cloned',default_engine:'qwen',default_model_size:'1.7B'},async id=>{const form=new FormData();form.append('file',new Blob([audio],{type}),filename);form.append('reference_text',text);await api(`/profiles/${id}/samples`,{method:'POST',body:form,timeout:180000});});

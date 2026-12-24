@@ -1,3 +1,8 @@
+## v1.16.2 — Frases de voz completas (2026-12-24)
+
+- **Arreglo:** si el motor de voz corta una frase a la primera sílaba, la app la vuelve a decir (hasta tres intentos).
+- **Comprobación en Windows:** cada frase tiene tres intentos y el modelo que escucha se vuelve a pedir si su descarga falla.
+
 ## v1.16.1 — Una sola voz inventada para todas las frases (2026-12-24)
 
 - **Arreglo:** «Inventar la voz» creaba un hablante distinto en cada frase. Ahora inventa una muestra una sola vez y todas las frases salen de ella.

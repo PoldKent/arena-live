@@ -8,13 +8,13 @@ import {mkdir,mkdtemp,readdir,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {createVoiceEngine,pickEngineAsset,VOICE_ENGINE} from '../bridge/voice-engine.mjs';
+import {createVoiceEngine,pickEngineAsset,VOICE_ENGINE,wavSeconds} from '../bridge/voice-engine.mjs';
 
 const bytes=Buffer.from('motor de prueba'),sha=createHash('sha256').update(bytes).digest('hex'),v=VOICE_ENGINE.version;
 const asset={name:`Voicebox_${v}_x64_en-US.msi`,size:bytes.length,digest:'sha256:'+sha,browser_download_url:`https://github.com/${VOICE_ENGINE.repo}/releases/download/v${v}/Voicebox_${v}_x64_en-US.msi`};
 const ok=(body,type='application/json')=>new Response(type==='application/json'?JSON.stringify(body):body,{headers:{'content-type':type}});
 async function fake({digest=asset.digest,failVoice=false}={}){
-    const dir=await mkdtemp(join(tmpdir(),'arena voz ')),calls=[],children=[];let downloaded=false;
+    const dir=await mkdtemp(join(tmpdir(),'arena voz ')),calls=[],children=[],made={audio:null};let downloaded=false;
     const fetchImpl=async(url,options={})=>{
         const path=String(url).replace(/^http:\/\/127\.0\.0\.1:\d+/,'');calls.push((options.method||'GET')+' '+path);
         if(path.startsWith('https://api.github.com'))return ok({assets:[{...asset,digest}]});if(path.startsWith('https://github.com'))return new Response(bytes);
@@ -24,12 +24,12 @@ async function fake({digest=asset.digest,failVoice=false}={}){
         if(path==='/models/download'){downloaded=true;return ok({});}if(path.startsWith('/models/progress'))return new Response('data: {"progress":50}\n\n');
         if(path==='/profiles')return ok(options.method==='POST'?{id:'voz1'}:[{id:'voz1',name:'Don Ulo',voice_type:'cloned'}]);
         if(path.endsWith('/samples'))return failVoice?new Response('{"detail":"Audio too short"}',{status:400}):ok({});
-        if(path==='/v1/audio/speech'){calls.push(options.body);return ok('RIFF','audio/wav');}return ok({});
+        if(path==='/v1/audio/speech'){calls.push(options.body);return ok(made.audio?.length?made.audio.shift():'RIFF','audio/wav');}return ok({});
     };
     const engine=createVoiceEngine({dir,platform:'win32',fetchImpl,
         run:async(file,args)=>{calls.push(file+' '+args.join(' '));const target=/TARGETDIR="(.*)"/.exec(args.join(' '))[1];await mkdir(join(target,'PFiles'),{recursive:true});await writeFile(join(target,'PFiles','voicebox-server.exe'),'x');await writeFile(join(target,'motor.msi'),'x');return '';},
         start:(exe,args)=>{calls.push('start '+args.join(' '));const child=Object.assign(new EventEmitter(),{exitCode:null,signalCode:null,kill(){this.exitCode=1;}});children.push(child);return child;}});
-    return {engine,calls,dir,done:()=>rm(dir,{recursive:true,force:true})};
+    return Object.assign(made,{engine,calls,dir,done:()=>rm(dir,{recursive:true,force:true})});
 }
 test('only the official file of the tested version, with its published SHA-256, is accepted',()=>{
     assert.equal(pickEngineAsset({assets:[asset]}).sha256,sha);
@@ -45,6 +45,9 @@ test('one button unpacks the engine without installing it, starts it hidden on t
         const audio=await f.engine.speech({voice:'voz1',input:'¡Tres!'});assert.equal(audio.type,'audio/wav');assert.match(f.calls.at(-1),/"input":"¡Tres!"/);
         const before=f.calls.length;assert.equal(await f.engine.design({name:'Inventada',description:'Voz grave de presentador'}),'voz1',f.engine.state.error);
         const made=f.calls.slice(before).filter(c=>/speech|samples|DELETE/.test(c));assert.deepEqual(made.map(c=>c.replace(/voz1/,'x')),['POST /v1/audio/speech','POST /profiles/x/samples','DELETE /profiles/x'],'an invented voice speaks once and every phrase copies that sample');
+        const wav=seconds=>{const b=Buffer.alloc(44+Math.round(seconds*48000));b.write('RIFF');b.writeUInt32LE(48000,28);return b;};
+        f.audio=[wav(.2),wav(1.4),wav(1.4)];assert.equal(wavSeconds((await f.engine.speech({voice:'voz1',input:'¡Que empiece la pelea!'})).data),1.4,'a phrase cut short is said again');assert.equal(f.audio.length,1);
+        f.audio=[wav(.2),wav(.3),wav(.1)];assert.equal(wavSeconds((await f.engine.speech({voice:'voz1',input:'¡Que empiece la pelea!'})).data),.3,'three takes at most, keeping the longest');f.audio=null;
         await f.engine.stop();assert.equal((await f.engine.status()).running,false);
         assert.equal(await f.engine.remove(),true);assert.equal((await f.engine.status()).installed,false);
     }finally{await f.done();}
