@@ -530,6 +530,18 @@ await check('Quick join, first messages, class commands, Prota and valid re-entr
  });
  assert.deepEqual(result,{joined:5,all:true,boosted:{hp:135,energy:55,likes:1},reentries:1,blocked:true,exhausted:true,joinCount:5,rejoinCount:1});
 });
+await check('The Bushido cut lands with its own heavy blow, heavier in a super; other powers keep the critical sound',async()=>{
+ const heard=await page.evaluate(()=>{
+  arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};gameState='COMBAT';activeMode='smash';isGamePaused=true;
+  const original=playSound,row=[];
+  try{for(const [key,factor] of [['bushido',1],['bushido',2],['guardian',1]]){
+   const actor=new Fighter('@cut_'+key,'tiktok',false,key),target=new Fighter('@cut_target','tiktok',false,'titan');
+   actor.x=300;actor.y=300;actor.facing=1;target.x=330;target.y=300;target.hp=target.maxHp=100000;fighters=[actor,target];
+   const sounds=[];playSound=(type,o)=>sounds.push(type+(o?.heavy?'+':''));actor.activeSpecialFactor=factor;
+   executeFighterSkill(actor,CLASS_COMMANDS[key].powers[0]);row.push(sounds.join(' '));
+  }}finally{playSound=original;}return row;
+ });assert.deepEqual(heard,['slash slice','slash slice+','whirl crit']);
+});
 await check('Autonomous AI logs one special on release; charging, interruptions, wrong classes and disabled powers never claim execution',async()=>{
  const result=await page.evaluate(()=>{
   setArenaRuntimeOption('specialSource','both');

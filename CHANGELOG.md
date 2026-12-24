@@ -1,3 +1,10 @@
+## v1.22.1 — La Katana golpea fuerte (2026-12-24)
+
+PolKent notó que el poder del Bushido sonaba débil al chocar: usaba el mismo sonido que un golpe crítico común.
+
+- **Impacto propio:** crujido de acero, golpe grave y un temblor que queda sonando. La música baja un momento para dejarle sitio.
+- **Súper del 1 vs 1:** suma un segundo golpe, más grave.
+
 ## v1.22.0 — El narrador, con megáfono en una arena gigante (2026-12-24)
 
 PolKent pidió que el narrador suene como si hablara por un micrófono en una arena gigante, con un poco de eco y filtro de megáfono.

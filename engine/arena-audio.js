@@ -17,9 +17,9 @@
         let audioCtx = null, arenaMasterGain=null, arenaSfxGain=null, arenaMusicGain=null, arenaNoiseBuffer=null, arenaMusicDuck=null, arenaVoiceDuck=null, arenaVerbSend=null, arenaMusicVerbSend=null, arenaWaves={};
         const arenaAudioVoices=new Set(),arenaAudioLast=new Map();
         // Old event names stay valid; each maps to one recipe below.
-        const ARENA_AUDIO_TYPES=new Set(['combo','hit','crit','clash','jump','doublejump','ko','charge','laser','spiral','thunder','vine','colossus','slash','whirl','powerup','start','transition','victory','gift','hype','rankup','surprise','blocked','count']);
+        const ARENA_AUDIO_TYPES=new Set(['combo','hit','crit','clash','jump','doublejump','ko','charge','laser','spiral','thunder','vine','colossus','slash','slice','whirl','powerup','start','transition','victory','gift','hype','rankup','surprise','blocked','count']);
         // Busy sounds are spaced out so 128 fighters never turn into noise.
-        const ARENA_AUDIO_SPACING={jump:.09,doublejump:.09,hit:.03,clash:.06};
+        const ARENA_AUDIO_SPACING={jump:.09,doublejump:.09,hit:.03,clash:.06,slice:.07};
         // Fixed pitch variation (no random calls): repeats never sound robotic and
         // the simulation's own random stream is never touched.
         const ARENA_AUDIO_VARIATION=[1,.96,1.05,.98,1.03,.94,1.06];
@@ -148,7 +148,7 @@
             if(g.cancelAndHoldAtTime)g.cancelAndHoldAtTime(t);else g.cancelScheduledValues?.(t);g.setTargetAtTime?.(depth,t,.01);g.setTargetAtTime?.(1,t+hold,.12);}
         // Impacts in the last half second: past three, each new one is quieter, and past four the
         // extra layers drop. Hits that involve the player keep most of their weight.
-        const ARENA_IMPACT_DUCK={hit:.78,crit:.55,clash:.65,blocked:.82};let arenaImpacts=[];
+        const ARENA_IMPACT_DUCK={hit:.78,crit:.55,slice:.4,clash:.65,blocked:.82};let arenaImpacts=[];
                 const ARENA_SOUND_RECIPES={
             // A punch in three weights (light, medium from the 4th hit of a streak, heavy for a finisher or a
             // charged blow). No notes climb: each hit of a streak sits a little lower, and the finisher lands
@@ -182,6 +182,14 @@
             vine(v,t){arenaHiss(v,{t,dur:.12,peak:.4,type:'bandpass',f:900,f1:7000,q:2});arenaHiss(v,{t:t+.11,dur:.03,peak:.6,type:'highpass',f:4000});const o=arenaTone(v,{type:'sawtooth',f:95,t:t+.05,dur:.28,peak:.07,filt:[700]});arenaWobble(v,o.frequency,28,12,t,.45);arenaHiss(v,{t:t+.1,dur:.35,peak:.06,type:'bandpass',f:4200,q:1.5});},
             // Bushido: the katana leaves its sheath, cuts the air and rings.
             slash(v,t){arenaDuckMusic(t);arenaHiss(v,{t,dur:.05,peak:.35,type:'highpass',f:5000});arenaHiss(v,{t:t+.04,dur:.28,peak:.5,type:'bandpass',f:6500,f1:700,q:1.6});arenaTone(v,{type:'triangle',f:2350,f1:2280,t:t+.04,dur:.7,peak:.09});arenaTone(v,{f:3520,t:t+.04,dur:.45,peak:.04});arenaThump(v,t+.06,80,.55,.22);},
+            // The cut lands: a crack, steel biting, and right behind it a deep blow whose floor keeps shaking.
+            // A super (heavy) adds a second, lower blow. In a crowd (lite) only the crack and the blow play.
+            slice(v,t,o){const p=Math.max(-1,Math.min(1,Number(o?.pan)||0)),b=t+.025;
+                arenaHiss(v,{t,dur:.07,peak:.85,type:'bandpass',f:3200,f1:900,q:.8,pan:p*.5});arenaTone(v,{type:'square',f:420,f1:70,t,dur:.09,peak:.3,filt:[2400,300],pan:p*.4});
+                arenaThump(v,b,115,1,.34);arenaTone(v,{type:'triangle',f:210,f1:55,t:b,dur:.22,peak:.6});arenaTone(v,{f:62,f1:30,t:b,dur:.75,peak:.85});
+                if(o?.lite)return;arenaHiss(v,{t:b,dur:.3,peak:.6,f:1500,f1:160,pan:p*.3});arenaHiss(v,{t:b+.05,dur:.9,peak:.32,f:420,f1:60});
+                [640,985,1530].forEach((f,i)=>arenaTone(v,{type:'triangle',f,f1:f*.94,t:t+.01,dur:.5-i*.1,peak:.1-i*.025,pan:p*.6}));
+                if(o?.heavy){arenaThump(v,b+.13,70,1,.6);arenaHiss(v,{t:b+.13,dur:.5,peak:.5,f:900,f1:90});[25,32,37].forEach(m=>arenaTone(v,{type:'sawtooth',f:arenaMidi(m),t:b+.13,dur:.8,peak:.09,a:.01,filt:[600,160]}));}},
             // Guardián: two laps of the sword around the body, each one a rising and falling gust.
             whirl(v,t){arenaDuckMusic(t);[0,.2,.38].forEach((d,i)=>{arenaHiss(v,{t:t+d,dur:.17,peak:.4-i*.06,a:.05,type:'bandpass',f:700+i*200,f1:3600,q:1.8,pan:i%2?.5:-.5});arenaTone(v,{type:'triangle',f:1500-i*120,t:t+d+.05,dur:.2,peak:.05});});arenaThump(v,t,70,.6,.25);arenaHiss(v,{t:t+.5,dur:.25,peak:.18,f:2500,f1:300});},
             colossus(v,t){arenaDuckMusic(t);arenaThump(v,t,48,1,.9);arenaTone(v,{f:72,f1:30,t,dur:.7,peak:.95});arenaHiss(v,{t,dur:1,peak:.55,f:600,f1:60});arenaHiss(v,{t,dur:.05,peak:.4,type:'highpass',f:1800});[.08,.17,.25,.36].forEach((d,i)=>arenaHiss(v,{t:t+d,dur:.05,peak:.12-i*.02,type:'bandpass',f:2400+i*700,q:3}));},
@@ -206,7 +214,7 @@
                 if (!audioCtx) return;
                 const now = audioCtx.currentTime;
                 if(now-(arenaAudioLast.get(type)??-Infinity)<(ARENA_AUDIO_SPACING[type]??.03))return;
-                if(arenaAudioVoices.size>=16){if(type!=='victory'&&type!=='transition'&&type!=='ko')return;const oldest=[...arenaAudioVoices].find(v=>v.type!=='victory');if(!oldest)return;oldest.stop();}
+                if(arenaAudioVoices.size>=16){if(type!=='victory'&&type!=='transition'&&type!=='ko'&&type!=='slice')return;const oldest=[...arenaAudioVoices].find(v=>v.type!=='victory');if(!oldest)return;oldest.stop();}
                 arenaAudioLast.set(type,now);
                 let dest=arenaSfxGain,o=options||{};
                 if(ARENA_IMPACT_DUCK[type]){arenaImpacts=arenaImpacts.filter(x=>now-x<.5);arenaImpacts.push(now);const n=arenaImpacts.length;let g=n>3?Math.max(.25,(n-2)**-.75):1;

@@ -5298,7 +5298,13 @@
             if (amount > 0) {
                 spawnFloatingText(target.x, target.y - 28, isCrit ? `💥 −${amount}` : `−${amount}`,
                     isCrit ? '#ffbe0b' : '#f87171', isCrit ? 16 : 13);
-                if (isCrit) { screenShake = Math.max(screenShake, 8); playSound('crit'); }
+                if (isCrit) {
+                    // The Bushido's cut lands with its own heavy blow, never with the everyday critical sound.
+                    const cut = special && attacker?.archetypeKey === 'bushido';
+                    screenShake = Math.max(screenShake, cut ? 12 : 8);
+                    if (cut) playSound('slice', {pan:Math.max(-1, Math.min(1, target.x / (typeof WORLD_W === 'number' ? WORLD_W : 960) * 2 - 1)), heavy:(attacker.activeSpecialFactor ?? 1) > 1, focus:true});
+                    else playSound('crit');
+                }
             }
             // Shield fully absorbs ordinary attacks, including their knockback.
             if (amount === 0) return;
@@ -12218,7 +12224,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.22.0',
+            version: '1.22.1',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
