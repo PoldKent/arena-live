@@ -1137,7 +1137,7 @@ await check('LIVE engagement: gift tiers, alert strip, spotlight, camera focus, 
 await check('Reasons to stay: lobby vote, round modifier, Top of the night, crown bonus, tap bar and !apoyo',async()=>{
  const r=await page.evaluate(()=>{
   for(const k of ['top','crown','hype','vote','ticker'])setArenaEngageOption(k,true);
-  setArenaEngageOption('hypeGoal',100);resetArenaSession();clearArenaTicker();
+  setArenaEngageOption('hypeGoal',100);setArenaEngageOption('bossVote',false);resetArenaSession();clearArenaTicker();
   setRejoinRuleMode('3_lives');openLobby(true);applyPlayerCountPreset(4);isGamePaused=false;
   const names=['@v_ana','@v_beto','@v_caro'];
   names.forEach((n,i)=>{chatRateLimits.clear();processChatCommand(n,'tiktok',i===0?'1':'2');});
@@ -1163,7 +1163,7 @@ await check('Reasons to stay: lobby vote, round modifier, Top of the night, crow
   b2.energy=0;chatRateLimits.clear();out.support=processChatCommand('@v_ana','tiktok','!apoyo @v_beto');out.supportEnergy=b2.energy;
   chatRateLimits.clear();out.supportAgain=processChatCommand('@v_ana','tiktok','!apoyo @v_beto');
   out.saved=JSON.parse(localStorage.getItem('arenaLiveSessionTopV1')).players.length;
-  setArenaEngageOption('hypeGoal',300);openLobby(false);
+  setArenaEngageOption('hypeGoal',300);setArenaEngageOption('bossVote',true);openLobby(false);
   return out;
  });
  assert.deepEqual(r.counts,[1,2]);assert.equal(r.voteShown,true);
@@ -1535,6 +1535,42 @@ await check('Settings categories keep match, combat, HUD, audience, controls and
   namesDefault:true,hidden:true,persisted:true,searchFound:true,sameNodes:true,stored:'match'
  });
 });
+await check('Todos contra Prota: button, boss bar in both captures, no friendly fire, falls, chat victory and a clean next lobby',async()=>{
+ const r=await page.evaluate(async()=>{
+  const wait=ms=>new Promise(done=>setTimeout(done,ms));
+  for(const k of ['top','ticker','vote'])setArenaEngageOption(k,true);resetArenaSession();clearArenaTicker();
+  openLobby(true);applyPlayerCountPreset(4);isGamePaused=false;lobbyTimerPaused=true;
+  ArenaLive.joinOnTap({username:'@jefe_ana'});ArenaLive.joinOnTap({username:'@jefe_beto'});
+  document.getElementById('arenaCabinBoss').click();
+  const out={pressed:document.getElementById('arenaCabinBoss').getAttribute('aria-pressed'),
+   lobby:document.querySelector('#lobbyOverlay9 .arena-community-boss')?.textContent||''};
+  startCombatFromLobby();
+  const boss=fighters.find(f=>f.isBoss),ana=fighters.find(f=>f.name==='@jefe_ana'),beto=fighters.find(f=>f.name==='@jefe_beto');
+  out.boss=!!boss&&boss.isStreamer;out.life=boss.maxHp;out.full=boss.hp===boss.maxHp;
+  for(const f of fighters)f.immunityTimer=0;
+  const betoHp=beto.hp;applyDamage(beto,40,ana);out.friendly=betoHp-beto.hp;
+  const bossHp=boss.hp;applyDamage(boss,40,ana);out.hit=bossHp-boss.hp;out.steady=!(boss.knockbackTimer>0)&&!(boss.hurtTimer>0);
+  const late=ArenaLive.joinOnTap({username:'@jefe_tarde'});out.grew=late&&boss.maxHp>out.life;
+  isGamePaused=false;await wait(250);
+  out.bars=['16','9'].map(s=>{const bar=document.getElementById('arenaBossBar'+s),box=bar.getBoundingClientRect(),view=document.getElementById(s==='16'?'viewport16x9':'viewport9x16').getBoundingClientRect();
+   return !bar.hidden&&box.width>20&&box.left>=view.left-1&&box.right<=view.right+1&&/%/.test(bar.textContent);});
+  isGamePaused=true;
+  for(const f of fighters)if(!f.isBoss&&f!==ana&&f!==beto&&!f.eliminated)handleFighterKO(f,boss);
+  out.modeWithTwo=activeMode;handleFighterKO(beto,boss);out.modeWithOne=activeMode;out.open=!arenaEntryLocked();
+  boss.hp=1;applyDamage(boss,40,ana);out.finishing=koSequenceActive;
+  triggerVictoryScreen(null,pendingArenaResult);
+  out.heading=document.getElementById('victoryHeading9').textContent;out.name=document.getElementById('victoryWinnerName9').textContent;
+  out.points=arenaSession.players.get(viewerIdentityKey('@jefe_ana','tiktok')).points;
+  openLobby(false);out.clean=fighters.every(f=>!f.isBoss&&!f.side&&f.maxHp===arenaCombatRules.maxHp);out.next=arenaBoss.next;
+  await wait(120);out.barHidden=document.getElementById('arenaBossBar16').hidden;
+  isGamePaused=false;lobbyTimerPaused=false;return out;
+ });
+ assert.equal(r.pressed,'true');assert.match(r.lobby,/TODOS CONTRA PROTA/);assert.ok(r.boss&&r.full);assert.ok(r.life>360);
+ assert.equal(r.friendly,0);assert.ok(r.hit>0);assert.ok(r.steady);assert.ok(r.grew);assert.deepEqual(r.bars,[true,true]);
+ assert.equal(r.modeWithTwo,'smash');assert.equal(r.modeWithOne,'smash');assert.ok(r.open);assert.ok(r.finishing);
+ assert.equal(r.heading,'¡GANA EL CHAT!');assert.equal(r.name,'@jefe_ana');assert.ok(r.points>=100);
+ assert.ok(r.clean);assert.equal(r.next,false);assert.ok(r.barHidden);
+});
 await check('Real TikTok follower gift subscriber support routes to the real sender rather than the selected actor',async()=>{
  const r=await page.evaluate(()=>{
   gameState='LOBBY';isGamePaused=false;koSequenceActive=false;
@@ -1560,6 +1596,31 @@ await check('Real TikTok follower gift subscriber support routes to the real sen
  assert.equal(r.owner,true);assert.ok(r.energy>0);assert.ok(r.shield>0);assert.ok(r.berserk>0);
  assert.equal(r.untouched,true);assert.match(r.count,/Seguir: 1/);assert.match(r.count,/Regalos: 1/);
  assert.match(r.count,/Suscripciones: 1/);assert.match(r.count,/boosts: 3/);
+});
+await check('Gift streak: the counter grows in both captures and the power comes once, at the end',async()=>{
+ const r=await page.evaluate(()=>{
+  setArenaEngageOption('giftStreak',true);clearArenaGiftStreaks();
+  koSequenceActive=false;setRejoinRuleMode('free');setArenaCombatRule('maxPlayers',128);setArenaCombatRule('powerMode','full');socialBoostMultiplier=1;
+  openLobby(true);applyPlayerCountPreset(4);startCombatFromLobby();isGamePaused=true;
+  const joined=ArenaLive.joinOnShare({username:'@racha',platformKey:'tiktok'}),f=fighters.find(x=>x.id===joined);
+  if(!f)return {error:JSON.stringify({joined,gameState,activeMode,n:fighters.length,limit:getArenaPlayerLimit()})};
+  f.shieldHP=0;f.energy=0;
+  const socket=window.arenaTestSocket,send=data=>socket.dispatchEvent(new MessageEvent('message',{data:JSON.stringify(data)}));
+  send({type:'status',phase:'connected',isController:true,platformKey:'tiktok'});
+  const gift={type:'social',platformKey:'tiktok',username:'@racha',giftName:'<i>Rose</i>',diamonds:1,streakId:'9'};
+  const read=()=>['16','9'].map(s=>[...document.querySelectorAll('#arenaGiftStreaks'+s+' [data-streak="count"]')].map(n=>n.textContent).join());
+  const out={};
+  send({...gift,eventType:'giftStreak',repeatCount:1});out.one=read();
+  send({...gift,eventType:'giftStreak',repeatCount:4});send({...gift,eventType:'giftStreak',repeatCount:12});out.growing=read();
+  out.tier=document.querySelector('#arenaGiftStreaks16 [data-streak="tier"]').textContent;out.untouched=f.shieldHP===0&&f.energy===0;
+  out.safe=document.querySelector('#arenaGiftStreaks16 [data-streak="gift"]').children.length===0;
+  send({...gift,eventType:'gift',repeatCount:14});out.end=read();out.power=f.energy;
+  send({...gift,eventType:'giftStreak',repeatCount:13});out.late=read();
+  setArenaEngageOption('giftStreak',false);out.off=read();setArenaEngageOption('giftStreak',true);
+  isGamePaused=false;return out;
+ });
+ assert.equal(r.error,undefined);assert.deepEqual(r.one,['','']);assert.deepEqual(r.growing,['×12','×12']);assert.equal(r.tier,'Poder');assert.ok(r.untouched);assert.ok(r.safe);
+ assert.deepEqual(r.end,['×14','×14']);assert.equal(r.power,100);assert.deepEqual(r.late,['×14','×14']);assert.deepEqual(r.off,['','']);
 });
 await check('single-monitor fullscreen keeps original PC panels accessible and restores them afterward',async()=>{
   if(!await page.evaluate(()=>document.fullscreenEnabled)){

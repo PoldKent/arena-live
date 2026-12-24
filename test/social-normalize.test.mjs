@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeTikTokLike, normalizeTikTokShare, normalizeTikTokSupport, normalizeTikTokRoomUser, normalizeTikTokMember } from '../bridge/social-normalize.mjs';
+import { normalizeTikTokLike, normalizeTikTokShare, normalizeTikTokSupport,normalizeTikTokGiftStreak, normalizeTikTokRoomUser, normalizeTikTokMember } from '../bridge/social-normalize.mjs';
 
 test('v2.5 LIKE event becomes viewer-targeted tap delta', () => {
   assert.deepEqual(normalizeTikTokLike({
@@ -74,6 +74,17 @@ test('connector 2.x gifts carry coin value and hold streak updates until repeatE
  const lion=normalizeTikTokSupport('gift',{user:{uniqueId:'big'},gift:{type:2,name:'Lion',diamondCount:29999},repeatCount:1});
  assert.equal(lion.diamonds,29999);
  assert.equal(normalizeTikTokSupport('gift',{user:{uniqueId:'x'},gift:{type:2,name:'Bad',diamondCount:-5}}).diamonds,0);
+});
+test('an open gift streak is only a counter; the finished one is only a reward',()=>{
+ const base={user:{uniqueId:'rosa_fan'},common:{msgId:'g-1'},groupId:'77',gift:{type:1,name:'Rose',diamondCount:1},repeatCount:7};
+ assert.deepEqual(normalizeTikTokGiftStreak({...base,repeatEnd:0}),{type:'social',platformKey:'tiktok',eventType:'giftStreak',
+  username:'@rosa_fan',giftName:'Rose',repeatCount:7,diamonds:1,streakId:'77'});
+ assert.equal(normalizeTikTokSupport('gift',{...base,repeatEnd:0}),null);
+ assert.equal(normalizeTikTokGiftStreak({...base,repeatEnd:1}),null);
+ assert.equal(normalizeTikTokSupport('gift',{...base,repeatEnd:1}).streakId,'77');
+ assert.equal(normalizeTikTokGiftStreak({...base,gift:{type:2,name:'Lion',diamondCount:29999}}),null,'a single gift is not a streak');
+ assert.equal(normalizeTikTokGiftStreak({...base,user:{uniqueId:'bad name'}}),null);
+ assert.equal(normalizeTikTokGiftStreak(null),null);
 });
 test('viewer totals and member entries remain informational, never trigger attacks',()=>{
  assert.deepEqual(normalizeTikTokRoomUser({viewerCount:199}),{

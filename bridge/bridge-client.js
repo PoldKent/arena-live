@@ -337,6 +337,8 @@
         const targetId=game?.joinOnShare?.({username,platformKey:'tiktok'});
         if(targetId!=null && game.support({eventType:'share',targetId}))state.shareBoosts++;
         sharesCount.textContent=`🔁 Compartidos recibidos: ${state.sharesReceived} · boosts: ${state.shareBoosts}`;
+      } else if(data.type==='social'&&state.controller&&data.platformKey==='tiktok'&&data.eventType==='giftStreak') {
+        window.ArenaLive?.giftStreak?.(data);
       } else if (data.type==='social' && state.controller && data.platformKey==='tiktok' &&
         ['follow','gift','subscribe'].includes(data.eventType)) {
         const kind=data.eventType;
@@ -344,6 +346,7 @@
         if(kind==='gift')state.giftsReceived++;
         if(kind==='subscribe')state.subscriptionsReceived++;
         const game=window.ArenaLive;
+        if(kind==='gift'&&data.repeatCount>1)game?.giftStreak?.({...data,done:true});
         // A real contribution belongs to its sender, not the selected test target.
         // Re-entry is still constrained by lives/time/capacity and victory.
         const targetId=game?.joinOnShare?.({username:String(data.username||''),platformKey:'tiktok'});

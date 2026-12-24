@@ -874,6 +874,8 @@
             ["♥ Me gusta", "♥ Like", "♥ J’aime", "♥ Like", "♥ 点赞", "♥ いいね", "♥ Curtir", "♥ Mi piace"],
             ["⭐ Suscripción", "⭐ Subscription", "⭐ Abonnement", "⭐ Abo", "⭐ 订阅", "⭐ サブスク", "⭐ Inscrição", "⭐ Abbonamento"],
             ["💎 Regalo", "💎 Gift", "💎 Cadeau", "💎 Geschenk", "💎 礼物", "💎 ギフト", "💎 Presente", "💎 Regalo"],
+            ["🔥 Racha", "🔥 Streak", "🔥 Série", "🔥 Serie", "🔥 连击", "🔥 連打", "🔥 Sequência", "🔥 Serie"],
+            ["Doce rosas seguidas: el contador crece y el poder sale al final", "Twelve roses in a row: the counter grows and the power comes at the end", "Douze roses de suite : le compteur monte et le pouvoir sort à la fin", "Zwölf Rosen in Folge: der Zähler steigt, die Kraft kommt am Ende", "连送十二朵玫瑰：计数上升，结束时释放能力", "バラを12連打：数字が増え、最後にパワーが発動", "Doze rosas seguidas: o contador cresce e o poder sai no final", "Dodici rose di fila: il contatore cresce e il potere arriva alla fine"],
             ["🌟 Estrella", "🌟 Star", "🌟 Étoile", "🌟 Stern", "🌟 星星", "🌟 スター", "🌟 Estrela", "🌟 Stella"],
             ["🌠 Estrellas", "🌠 Stars", "🌠 Étoiles", "🌠 Sterne", "🌠 星星雨", "🌠 スター多数", "🌠 Estrelas", "🌠 Stelle"],
             ["💬 Comando", "💬 Command", "💬 Commande", "💬 Befehl", "💬 命令", "💬 コマンド", "💬 Comando", "💬 Comando"],
@@ -1585,12 +1587,12 @@
         // Timers
         // v0.49: shorter dead time between rounds, adjustable in Settings › Audience.
         const ARENA_ENGAGE_KEY='arenaLiveEngageV1';
-        const ARENA_ENGAGE_DEFAULTS=Object.freeze({ticker:true,spotlight:true,camera:true,welcome:true,lobbySeconds:18,victorySeconds:10,top:true,crown:true,hype:true,vote:true,hypeGoal:300,teams:true,season:true,seasonRounds:5,ranks:true,botShow:true,bubbles:true});
-        const ARENA_ENGAGE_LIMITS=Object.freeze({lobbySeconds:[5,60],victorySeconds:[5,60],hypeGoal:[50,5000],seasonRounds:[2,20]});
+        const ARENA_ENGAGE_DEFAULTS=Object.freeze({ticker:true,spotlight:true,camera:true,welcome:true,lobbySeconds:18,victorySeconds:10,top:true,crown:true,hype:true,vote:true,hypeGoal:300,teams:true,season:true,seasonRounds:5,ranks:true,botShow:true,bubbles:true,giftStreak:true,bossVote:true,bossPower:100});
+        const ARENA_ENGAGE_LIMITS=Object.freeze({bossPower:[50,200],lobbySeconds:[5,60],victorySeconds:[5,60],hypeGoal:[50,5000],seasonRounds:[2,20]});
         const arenaEngageStored={...ARENA_ENGAGE_DEFAULTS};
         // v0.62: Jugar ahora is a plain game. The live extras read as off there, while the saved
         // streamer settings stay exactly as the streamer left them.
-        const ARENA_PLAY_GAME_ENGAGE_OFF=new Set(['ticker','spotlight','welcome','top','crown','hype','vote','teams','season','ranks']);
+        const ARENA_PLAY_GAME_ENGAGE_OFF=new Set(['ticker','spotlight','welcome','top','crown','hype','vote','teams','season','ranks','giftStreak','bossVote']);
         const arenaEngage=new Proxy(arenaEngageStored,{get(target,key){return ARENA_PLAY_GAME_ENGAGE_OFF.has(key)&&arenaPlayGameActive()?false:target[key];}});
         try{
             const saved=JSON.parse(localStorage.getItem(ARENA_ENGAGE_KEY)||'null');
@@ -1603,6 +1605,10 @@
         }catch(_e){/* Corrupt or blocked storage keeps the defaults. */}
         // One-round modifier picked by the lobby vote (v0.50); never written to saved rules.
         let arenaRoundMod={icon:'⚖',damage:1,knockback:1,energyRegen:1,movement:1,startEnergy:null};
+        // v1.21 · Todos contra Prota. `next` is the streamer's choice for the coming round; the round itself lives in
+        // the fighters (isBoss and side), so a replaced roster is simply a normal round again.
+        const ARENA_BOSS=Object.freeze({hpPerRival:1.15,hpCrowd:1.2,damage:[.8,2],crowd:8,size:1.4,push:.3,fall:.06,hype:.06,points:100});
+        const arenaBoss={next:false};
         let countdownsEnabled = true;
         let lobbyCountdown = arenaEngage.lobbySeconds;
         let lobbyTimerPaused = false;
@@ -1742,7 +1748,7 @@
             for(const fighter of fighters){
                 if(previous.maxHp!==arenaCombatRules.maxHp){
                     const healthRatio=Math.max(0,Math.min(1,fighter.hp/Math.max(1,fighter.maxHp)));
-                    fighter.maxHp=arenaCombatRules.maxHp;
+                    fighter.maxHp=fighter.isBoss?Math.round(fighter.maxHp*arenaCombatRules.maxHp/previous.maxHp):arenaCombatRules.maxHp;
                     fighter.hp=fighter.eliminated?0:Math.max(1,Math.round(healthRatio*fighter.maxHp));
                 }
                 if(previous.classRule!==arenaCombatRules.classRule){fighter.castingSkill=null;fighter.activeSpecialFactor=1;applyFighterArchetype(fighter,fighter.preferredArchetypeKey||fighter.archetypeKey);}
@@ -2629,6 +2635,8 @@
                 this.platformKey = platformKey;
                 this.platform = PLATFORMS[platformKey] || PLATFORMS.tiktok;
                 this.isStreamer = isStreamer;
+                this.isBoss = false;  // Todos contra Prota: the boss, and which side each fighter is on.
+                this.side = null;
                 // Las cuentas de simulación son espectadores de prueba; las identidades reales siguen separadas.
                 this.isNPC = isBuiltInSpectatorBot(username);
                 this.joinedByTikTok = false; // Explicit TikTok tap or !jugar, not a preset or ordinary message.
@@ -3697,6 +3705,7 @@
                 existing.joinsUsed += 1;
                 if(!arenaFighterIsBot(existing))bumpArenaReport('rejoins');
                 ArenaCore.resetLife(existing,{energy:65,protection:arenaSocialPowersAllowed()});
+                reinforceArenaBossRound(existing);
                 if(existing.isStreamer)updateTouchControlsVisibility();
                 arrangeFightersForCurrentState(existing);
                 evaluateArenaMode(silentBanner);
@@ -3722,6 +3731,7 @@
             // Below the cap, the sender gets their own fighter with their remembered/selected class.
             const f = new Fighter(username, platformKey, isStreamer, preferredClassKey);
             fighters.push(f);
+            reinforceArenaBossRound(f);
             if (!isStreamer) rememberViewerProfile(username, platformKey, f.preferredArchetypeKey, false);
             // Silent presets suppress banners, never the operator's command history.
             appendFighterCommand(f, '!jugar', 'join');
@@ -3939,6 +3949,7 @@
             arenaRoundRevision++;
             arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;if(typeof arenaDuelHitstop!=='undefined'){arenaDuelHitstop=0;arenaDuelSparks.length=0;}
             currentWinner=pendingArenaResult=arenaRoundResult=arenaVictoryActor=null;
+            clearArenaBossRound();
             gameState = 'LOBBY';
             koSequenceActive = false;
             slowMoFactor = 1.0;
@@ -4005,6 +4016,7 @@
                 addOrBoostFighter('@ArenaBot', 'tiktok', false, 'ninja', true);
             }
 
+            prepareArenaBossRound();
             lastMatchRoster=fighters.map(ArenaCore.rosterEntry);
 
             gameState = 'COMBAT';
@@ -4028,6 +4040,13 @@
                 // In the round 9+ arena, slot 0 is the crowded centre and the last slots touch the abyss; start in between.
                 const middle = activeMode === 'iso' ? Math.floor(fighters.length * 0.3) : Math.floor((fighters.length - 1) / 2);
                 if (streamerIdx >= 0 && streamerIdx !== middle) { spawnSlots[streamerIdx] = middle; spawnSlots[middle] = streamerIdx; }
+            }
+
+            // The boss holds the centre: slot 0 of the round arena, the middle of the platforms.
+            const bossIdx = fighters.findIndex(f => f.isBoss);
+            if (bossIdx >= 0) {
+                const centre = activeMode === 'iso' ? 0 : Math.floor((fighters.length - 1) / 2);
+                spawnSlots[bossIdx] = centre; spawnSlots[centre] = bossIdx;
             }
 
             fighters.forEach((f, idx) => {
@@ -4063,6 +4082,7 @@
         }
 
         function rematchSamePlayers() {
+            if(fighters.some(f=>f.isBoss))arenaBoss.next=true; // A rematch of a boss round is a boss round.
             const roster=(fighters.length?fighters.map(ArenaCore.rosterEntry):lastMatchRoster).slice(0,getArenaPlayerLimit());
             arenaRoundRevision++;
             arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;if(typeof arenaDuelHitstop!=='undefined'){arenaDuelHitstop=0;arenaDuelSparks.length=0;}
@@ -4084,14 +4104,15 @@
             arenaVictoryActor=currentWinner?{...currentWinner,eliminated:false,hp:Math.max(1,currentWinner.hp),x:WORLD_W*.5,y:WORLD_H*.76,
                 vx:0,vy:0,z:0,vz:0,fallDrop:0,ringOutTimer:0,castingSkill:null,shieldTimer:0,shieldHP:0,hurtTimer:0,attackAnimTimer:0,knockbackTimer:0}:null;
             playSound('victory');
+            const bossRound=arenaBossOutcome(arenaRoundResult);if(bossRound==='chat')rewardArenaBossRound();
             recordArenaWinner(currentWinner);arenaHostWinner(currentWinner);
             // v1.13 · The winner celebrates and two of the others answer.
             arenaBotQueue.length=0;if(currentWinner)arenaBotMoment('win',fighters.find(f=>f.id===currentWinner.id));
             for(const f of fighters.filter(f=>arenaFighterIsBot(f)&&f.id!==currentWinner?.id).sort(()=>arenaVisualRandom()-.5).slice(0,2))if(currentWinner)arenaBotMoment('lose',f);
             for(const sfx of ['16','9']) {
-                document.getElementById('victoryHeading'+sfx).textContent=currentWinner?'¡CAMPEÓN DE LA ARENA!':'¡EMPATE EN LA ARENA!';
+                document.getElementById('victoryHeading'+sfx).textContent=bossRound?arenaBossText(bossRound==='chat'?'chatWins':'bossWins'):currentWinner?'¡CAMPEÓN DE LA ARENA!':'¡EMPATE EN LA ARENA!';
                 document.getElementById('victoryWinnerName'+sfx).textContent=currentWinner?getFighterDisplayName(currentWinner):arenaResultText('draw');
-                document.getElementById('victoryWinnerPlatform'+sfx).textContent=currentWinner?(arenaFighterIsBot(currentWinner)?'🤖 '+arenaEngageText('bot'):currentWinner.platform.icon+' '+currentWinner.platform.name)+' • '+getFighterClassTitle(currentWinner):arenaResultText('help');
+                document.getElementById('victoryWinnerPlatform'+sfx).textContent=currentWinner?(bossRound==='chat'?'⚔ '+arenaBossText('mvp')+' • ':'')+(arenaFighterIsBot(currentWinner)?'🤖 '+arenaEngageText('bot'):currentWinner.platform.icon+' '+currentWinner.platform.name)+' • '+getFighterClassTitle(currentWinner):arenaResultText('help');
                 document.getElementById('victoryStatKills'+sfx).textContent=currentWinner?currentWinner.kills:0;
                 document.getElementById('victoryStatDamage'+sfx).textContent=currentWinner?Math.round(currentWinner.damageDealt):0;
                 document.getElementById('victoryStatLikes'+sfx).textContent='❤️ '+(currentWinner?currentWinner.likesReceived:0);
@@ -4172,7 +4193,8 @@
             const aliveFighters = fighters.filter(f => !f.eliminated);
             const countForMode = gameState === 'LOBBY'
                 ? fighters.length
-                : aliveFighters.length + arenaPlayReturning();
+                // Against the boss there is no closed final duel: whoever falls or arrives can still join the chat's side.
+                : Math.max(fighters.some(f => f.isBoss) ? 3 : 0, aliveFighters.length + arenaPlayReturning());
 
             if (countForMode <= 2) {
                 activeMode = '1v1';
@@ -4297,7 +4319,7 @@
                 f.edgeRecoveryPending = false;
                 f.onGround = false;
                 // v0.78 · Rule "Vida llena al cambiar de modo": survivors start the new mode with full health.
-                if (arenaCombatRules.modeHeal === 'full' && !f.eliminated) f.hp = f.maxHp;
+                if (arenaCombatRules.modeHeal === 'full' && !f.eliminated && !f.isBoss) f.hp = f.maxHp;
                 f.shieldTimer = Math.max(f.shieldTimer, 95); // Brief transition protection
                 f.shieldHP = Math.min(180, (f.shieldHP || 0) + 35);
 
@@ -4527,7 +4549,7 @@
             for(const a of pendingMeleeAttacks){
                 if((a.due??now)>now){pendingMeleeAttacks[waiting++]=a;continue;}
                 if((a.due??0)>(a.pressed??0)){
-                    const f=a.attacker;if(f.eliminated||(f.lastHitTick!=null&&f.lastHitTick>a.pressed&&!(a.charged&&arenaComboOn))||f.downTimer>0)continue;
+                    const f=a.attacker;if(f.eliminated||(f.lastHitTick!=null&&f.lastHitTick>a.pressed&&!f.isBoss&&!(a.charged&&arenaComboOn))||f.downTimer>0)continue;
                     a.hits=a.hits.filter(h=>h.aim==='groundBounce'||(!h.target.eliminated&&arenaStrikeTouches(f,h.target,h.aim,a.scale*1.15)));
                     if(!a.hits.length)continue;
                 }
@@ -4542,6 +4564,8 @@
                 for(const hit of attack.hits){
                     const rival=byAttacker.get(hit.target.id);
                     if(!rival||!rival.hits.some(other=>other.target===attack.attacker))continue;
+                    // The boss trades blows; a crowd would otherwise cancel every hit it throws.
+                    if(attack.attacker.isBoss||rival.attacker.isBoss)continue;
                     const ids=[String(attack.attacker.id),String(rival.attacker.id)].sort();
                     const key=ids.join(':');
                     if(clashes.has(key))continue;
@@ -4829,7 +4853,7 @@
         function canFighterAttack(attacker, target) {
             return !!(attacker && target && attacker.id !== target.id && !attacker.eliminated && !target.eliminated
                 && !(attacker.fallDrop > 0) && !(target.fallDrop > 0)
-                );
+                && !(attacker.side && attacker.side === target.side)); // Todos contra Prota: the chat fights as one.
         }
 
         // v0.74 Jugar ahora difficulty, measured over thousands of simulated matches against
@@ -4848,6 +4872,7 @@
         const ARENA_ROUND_START_GUARD_TICKS=180;
         let arenaPlayGraceUntil=0;
         function arenaPlayKnockbackScale(target){
+            if(target?.isBoss)return ARENA_BOSS.push;
             if(!target||!arenaPlayGameActive())return 1;
             if(!!!(target&&(target.isStreamer||target.netCtl)))return 0.75;
             if(arenaSimulationTick<arenaPlayGraceUntil)return 0;
@@ -4878,7 +4903,7 @@
             for (const other of fighters) {
                 // Filter in place: at 128 fighters this avoids ~16,000 helper
                 // calls per physics tick while retaining live roster order.
-                if (!other || other.id === attacker.id || other.eliminated || other.fallDrop > 0) continue;
+                if (!other || other.id === attacker.id || other.eliminated || other.fallDrop > 0 || (attacker.side && attacker.side === other.side)) continue;
                 if (inRange && !inRange(other)) continue;
                 const sameClass = other.archetypeKey === attacker.archetypeKey;
                 const dx = other.x - attacker.x, dy = other.y - attacker.y;
@@ -5233,6 +5258,7 @@
                 : amount;
             const rivalry = getArenaClassDamageMultiplier(attacker?.archetypeKey, target.archetypeKey);
             amount = Math.max(1,Math.round(boostedAmount*arenaCombatRules.damage*arenaRoundMod.damage*rivalry));
+            if (attacker?.isBoss) amount = Math.round(amount * arenaBossForce());
             // Jugar ahora: each bot hit on your fighter counts less, so a round stays winnable.
             if (!!(target&&(target.isStreamer||target.netCtl)) && attacker && !!!(attacker&&(attacker.isStreamer||attacker.netCtl)) && typeof arenaPlayDamageScale === 'function' && arenaPlayGameActive()) {
                 amount = Math.max(1, Math.round(amount * arenaPlayDamageScale()));
@@ -5277,14 +5303,16 @@
             // Shield fully absorbs ordinary attacks, including their knockback.
             if (amount === 0) return;
 
-            if (amount > 0 && target.castingSkill) {
+            // The boss shrugs off ordinary hits: only a special interrupts, flinches or pushes it.
+            const steady = !!target.isBoss && !special;
+            if (amount > 0 && target.castingSkill && !steady) {
                 target.castingSkill = null;
                 spawnFloatingText(target.x, target.y - 34, '⚡✕', '#fb7185', 15);
             }
             const effectiveDamage=Math.min(Math.max(0,target.hp),amount);
             target.hp=Math.max(0,target.hp-amount);
             target.damageTaken = damageBeforeHit + amount;
-            if (!armored) target.hurtTimer = 12;
+            if (!armored && !steady) target.hurtTimer = 12;
             // v0.80 · Which of the three hit reactions to draw: head back for hits from below, else they alternate.
             target.hurtPose = attackAim==='up'||attackAim==='upForward'?1:((target.hurtPose||0)+1)%3===1?2:0;
             if(attacker)attacker.damageDealt+=effectiveDamage;
@@ -5305,7 +5333,7 @@
                 ? ARENA_SPECIAL_LAUNCH_MULTIPLIER * (attacker?.activeSpecialFactor ?? 1) : 1);
             const playPushScale = typeof arenaPlayKnockbackScale === 'function' ? arenaPlayKnockbackScale(target) : 1;
             const launchBoost = movesReady ? arenaLaunchBoost : 1;
-            if(arenaCombatRules.knockback>0&&playPushScale>0&&!(movesReady&&arenaSkipKnockback)&&!guardChip&&!armored){
+            if(arenaCombatRules.knockback>0&&playPushScale>0&&!(movesReady&&arenaSkipKnockback)&&!guardChip&&!armored&&!steady){
                 const launchPower = Math.min((special ? 27 * Math.max(1, 1 + ((attacker?.activeSpecialFactor ?? 1) - 1) * ARENA_SMASH_LAUNCH.superCap) : ARENA_SMASH_LAUNCH.normalCap) * (1 + lostRatio * ARENA_SMASH_LAUNCH.capLost) * Math.max(1, launchBoost),
                     baselineImpulse * damageFactor * accumulatedFactor * criticalFactor * (1 + tapBonus) * launchBoost)*arenaCombatRules.knockback*arenaRoundMod.knockback*playPushScale;
                 if (movesReady) { arenaStopGuard(target); target.chargeFrames = 0; target.aiCharge = 0; }
@@ -5414,7 +5442,7 @@
                 arenaDuelHitstop=Math.max(arenaDuelHitstop,hitlag||(big?ARENA_DUEL.stopBig:ARENA_DUEL.stop));
                 if(arenaDuelSparks.length<8)arenaDuelSparks.push({x:target.x-dirX*target.radius*.55,y:target.y-target.radius*.7,t:0,big});
             }else if(hitlag>0){
-                target.hitlag=Math.max(target.hitlag||0,hitlag);
+                if(!steady)target.hitlag=Math.max(target.hitlag||0,hitlag);
                 if(!special&&attacker!==target)attacker.hitlag=Math.max(attacker.hitlag||0,hitlag);
             }
             if(!(typeof arenaDuelActive==='function'&&arenaDuelActive())&&attacker&&gameState==='COMBAT'&&typeof arenaDuelSparks!=='undefined'&&arenaDuelSparks.length<24){
@@ -5565,6 +5593,7 @@
         }
         // v1.12 · Out of the screen, Smash style: a burst at the edge it left by, pointing back to the stage.
         function arenaBlastKO(f, angle) {
+            if (catchArenaBoss(f)) return;
             addActiveEffect({type:'blastKO', x:f.x, y:f.y - f.radius * .5, angle, color:f.color || '#ffffff', timer:40, maxTimer:40});
             screenShake = Math.max(screenShake, 16);
             addKillFeed(`💥 ${getFighterDisplayName(f)} salió volando (KO)`);
@@ -5658,6 +5687,7 @@
             }
             screenShake = koBody ? 16 : 12;
 
+            if (victim.isBoss) { finishArenaBossRound(); return; }
             // Check how many fighters remain alive
             const remaining = fighters.filter(f => !f.eliminated);
             updateTargetSelectDropdown();
@@ -5683,7 +5713,7 @@
         function triggerFinalKOSequence(winner, subtitleText, titleText = '💥 ¡K.O. DECISIVO! 💥', reason='survival') {
             if (koSequenceActive) return;
             koSequenceActive = true;
-            pendingArenaResult=ArenaCore.result(fighters,winner,{reason,eliminations:eliminationOrder});
+            pendingArenaResult=ArenaCore.result(fighters,winner,{reason,eliminations:eliminationOrder,ranking:arenaBossRanking()});
             updateStreamerJoinButton();
             slowMoFactor = 0.22;
             const roundRevision = arenaRoundRevision;
@@ -5832,7 +5862,7 @@
                     f.hp = Math.min(f.maxHp, f.hp + 0.08);
                 }
                 f.energy = Math.min(100, f.energy + (f.energyRegenerationTimer > 0 ? 0.32 : 0.065) * dt * arenaCombatRules.energyRegen * arenaRoundMod.energyRegen);
-                f.radius = 17.5 * (f.berserkTimer > 0 ? 1.28 : 1) * Math.min(1.35, 1 + (f.coopCount - 1) * 0.06);
+                f.radius = 17.5 * (f.isBoss ? ARENA_BOSS.size : f.berserkTimer > 0 ? 1.28 : 1) * Math.min(1.35, 1 + (f.coopCount - 1) * 0.06);
 
                 // Isometric charges still obey movement, gravity and the real floor edge.
                 if (activeMode === 'iso' && f.fallDrop > 0) f.castingSkill = null;
@@ -5939,11 +5969,13 @@
 
                     // v1.12 · Arena: whoever crosses the rim still flying fast goes on, off the screen, instead of dropping by it.
                     if (f.knockbackTimer > 0 && Math.hypot(f.vx, f.vy) > ARENA_ISO_BLAST_SPEED && getIsometricArenaPosition(f).outside) {
+                        if (catchArenaBoss(f)) continue;
                         f.hp = 0; addKillFeed(`💥 ${getFighterDisplayName(f)} salió volando (KO)`);
                         handleFighterKO(f, f.lastAttacker, false, 'smash');
                         continue;
                     }
                     if (updateIsometricFloor(f, dt)) {
+                        if (catchArenaBoss(f)) continue;
                         f.castingSkill = null;
                         addActiveEffect({type:'ringOutPillar', x:Math.max(40, Math.min(W - 40, f.x)), y:f.y, color:f.color, timer:32, maxTimer:32});
                         appendChatMessage('@ArenaSystem', f.platformKey, `💥 ${getFighterDisplayName(f)} cayó al abismo.`, 'normal');
@@ -6119,6 +6151,7 @@
 
                     // Ring-out is a full KO: falling below the stage consumes all remaining HP/life.
                     if (f.y - f.radius > H + 48) {
+                        if (catchArenaBoss(f)) continue;
                         addActiveEffect({
                             type: 'ringOutPillar',
                             x: Math.max(60, Math.min(W - 60, f.x)),
@@ -6389,7 +6422,8 @@
         }
         const arenaDrawOrder = [];
         let arenaRenderFighterCount=0,arenaLastRenderShake={x:0,y:0};
-        const arenaFighterDepthOrder = (a, b) => a.y - b.y;
+        // The boss of Todos contra Prota is always drawn over the crowd around it.
+        const arenaFighterDepthOrder = (a, b) => (a.isBoss ? 1 : 0) - (b.isBoss ? 1 : 0) || a.y - b.y;
         const arenaRenderFighterIndex = new Map();
         function renderBothScreensSimultaneously() {
             const fullscreenId = document.fullscreenElement?.id;
@@ -6417,6 +6451,7 @@
             // 2. Render 9:16 Vertical Mobile Broadcast Canvas (1080x1920) with Smart Camera
             if (draw9) renderWorldToViewport(ctx9, 540, 960, camera9x16.x, camera9x16.y, camera9x16.zoom, orderedFighters, shake, animationTime, arenaRenderFighterIndex);
 
+            renderArenaBossBar();
             // 3. Synchronize 1v1 Top Health Bars on Both Screens when in 1v1 Combat
             if (gameState === 'COMBAT' && activeMode === '1v1') {
                 // Only surviving fighters are valid HUD contestants; eliminated roster entries stay in history.
@@ -6956,7 +6991,7 @@
                 ArenaRender.pixelShadow(targetCtx, f.x, f.y + r * 0.85, r * 0.95, r * 0.3, 2);
             }
             // Jugar ahora: gold floor corners stay under your fighter, so you find yourself in a crowd.
-            if (f.isStreamer && gameState === 'COMBAT' && f.fallDrop <= 0 && arenaPlayGameActive() && !(typeof arenaDuelActive==='function'&&arenaDuelActive())) {
+            if (f.isStreamer && gameState === 'COMBAT' && f.fallDrop <= 0 && (f.isBoss || arenaPlayGameActive()) && !(typeof arenaDuelActive==='function'&&arenaDuelActive())) {
                 ArenaRender.pixelFloorMark(targetCtx, f.x, f.y + r * 0.9, r * 1.45, r * 0.46, 3, '#ffbe0b', '#0b0a14');
             }
 
@@ -8750,7 +8785,7 @@
             while(keep.size<ARENA_SHOW.open&&bots.length)keep.add(bots.splice(Math.floor(arenaRandom()*bots.length)%bots.length,1)[0]);
             fighters=fighters.filter(f=>keep.has(f));totalParticipants=fighters.reduce((sum,f)=>sum+(f.coopCount||1),0);
         }
-        function startArenaShowRound(){arenaShow.wave='wait';arenaShow.joined=0;arenaShow.smashSeconds=0;arenaShow.waveTarget=arenaShowBetween(ARENA_SHOW.waveSize);}
+        function startArenaShowRound(){arenaShow.wave=fighters.some(f=>f.isBoss)?'done':'wait';arenaShow.joined=0;arenaShow.smashSeconds=0;arenaShow.waveTarget=arenaShowBetween(ARENA_SHOW.waveSize);}
         // Someone new, or a bot already out that comes back when the rules let it.
         function joinArenaShowBot(){
             const out=gameState==='COMBAT'?fighters.filter(f=>f.eliminated&&!f.permanentlyOut&&arenaFighterIsBot(f)&&(rejoinRuleMode!=='3_lives'||f.joinsUsed<MAX_OPPORTUNITIES)):[];
@@ -8815,7 +8850,7 @@
 
                         if (matchTimeSeconds <= 0) {
                             const ranked=[...fighters].sort(ArenaCore.compareScore);
-                            const winner=ranked.length&&(!ranked[1]||ArenaCore.compareScore(ranked[0],ranked[1])!==0)?ranked[0]:null;
+                            const winner=fighters.find(f=>f.isBoss)||(ranked.length&&(!ranked[1]||ArenaCore.compareScore(ranked[0],ranked[1])!==0)?ranked[0]:null);
                             triggerFinalKOSequence(winner,winner?'⏰ '+getFighterDisplayName(winner)+' · K.O. × 250 + HP':arenaResultText('help'),'⏰ '+arenaActionText('timeUp'),'timed');
                             return;
                         }
@@ -9237,7 +9272,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.20';
+        const ARENA_RELEASE_VERSION = '1.21';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10309,6 +10344,9 @@
             document.getElementById('arenaCabinRematch').disabled=lobby;document.getElementById('arenaCabinLobby').disabled=lobby;
             if(!arenaCabin.active){relabelArenaCabin();return;}
             document.getElementById('arenaCabinFight').disabled=!lobby;
+            const boss=document.getElementById('arenaCabinBoss');
+            if(boss){const label=boss.querySelector('span'),note=document.getElementById('arenaCabinBossNote');boss.setAttribute('aria-pressed',String(arenaBoss.next));
+                writeArenaHudText(label,arenaBossText('title'));writeArenaHudText(note,arenaBossText(arenaBoss.next?'noteOn':'note'));}
             for(const [mode,key] of [['3_lives','lives'],['timed','timed'],['free','free']]){
                 const b=document.querySelector(`#arenaCabinRules [data-rule="${mode}"]`);if(b)b.setAttribute('aria-pressed',String(rejoinRuleMode===mode));
             }
@@ -10386,6 +10424,7 @@
             document.getElementById('arenaCabinRematch').addEventListener('click',()=>document.getElementById('arenaDualRematchBtn')?.click());
             document.getElementById('arenaCabinLobby').addEventListener('click',()=>document.getElementById('arenaDualLobbyBtn')?.click());
             document.getElementById('arenaCabinNew').addEventListener('click',()=>document.getElementById('arenaDesktopNewMatch')?.click());
+            document.getElementById('arenaCabinBoss').addEventListener('click',()=>setArenaBossNext(!arenaBoss.next));
             document.getElementById('arenaCabinEditRules').addEventListener('click',()=>{toggleSettingsModal(true);document.querySelector('[data-settings-tab="match"]')?.click();});
             const rules=document.getElementById('arenaCabinRules');
             rules.innerHTML=[['3_lives','heart','lives'],['timed','match','timed'],['free','players','free']].map(([mode,icon,key])=>`<button type="button" data-rule="${mode}" aria-pressed="false">${arenaCabinIcon(icon)}<span data-cabin-label="${key}">${arenaCabinText(key)}</span></button>`).join('');
@@ -10426,6 +10465,7 @@
             if(typeof ARENA_ENGAGE_DEFAULTS[key]==='boolean')arenaEngage[key]=!!value;
             else{const n=Math.round(Number(value));if(!Number.isFinite(n))return false;const [lo,hi]=ARENA_ENGAGE_LIMITS[key];arenaEngage[key]=Math.max(lo,Math.min(hi,n));}
             if(key==='ticker'&&!arenaEngage.ticker)clearArenaTicker();
+            if(key==='giftStreak'&&!arenaEngage.giftStreak)clearArenaGiftStreaks();
             if(key==='bubbles')syncArenaBubbles();
             if(key==='hypeGoal'){arenaHype.goal=arenaEngage.hypeGoal;arenaHype.value=Math.min(arenaHype.value,arenaHype.goal);}
             if(['hype','hypeGoal'].includes(key))renderArenaHypeBar();
@@ -10502,7 +10542,7 @@
         // v1.09.2: the lobby and result cards own the screen, so there alerts take turns in one row below the card.
         function arenaTickerSlots(){return gameState==='COMBAT'?ARENA_TICKER_MAX_VISIBLE:1;}
         function syncArenaTickerPhase(){
-            for(const sfx of ['16','9']){const host=document.getElementById('arenaLiveTicker'+sfx);if(host&&host.dataset.phase!==gameState)host.dataset.phase=gameState;const owl=document.getElementById('arenaNarrator'+sfx);if(owl)owl.dataset.phase=gameState;}
+            for(const sfx of ['16','9']){const host=document.getElementById('arenaLiveTicker'+sfx);if(host&&host.dataset.phase!==gameState)host.dataset.phase=gameState;const owl=document.getElementById('arenaNarrator'+sfx);if(owl)owl.dataset.phase=gameState;const streaks=document.getElementById('arenaGiftStreaks'+sfx);if(streaks)streaks.dataset.phase=gameState;}
             while(arenaTicker.active.length>arenaTickerSlots())retireArenaTickerEntry([...arenaTicker.active].sort((a,b)=>a.priority-b.priority||a.serial-b.serial)[0]);
             pumpArenaTicker();
         }
@@ -10992,10 +11032,12 @@
             // Nothing to announce: a remark of his own.
             const options=['talk'],champion=arenaLobbyChampion&&!arenaLobbyChampion.isStreamer?arenaNarratorName(arenaLobbyChampion.name):arenaLobbyChampion?protagonistShortLabel():'';
             if(champion)options.push('champ');if(arenaEngage.vote)options.push('vote');
-            const kind=options[Math.floor(arenaVisualRandom()*options.length)%options.length],mods=arenaStayText('mods');
-            arenaHost.talkAt=Date.now();arenaHostNow(arenaHostLine(kind,{n:champion,a:mods[arenaVote.options[0]],b:mods[arenaVote.options[1]]}),'joy',kind==='talk'?'talk':'');
+            const kind=options[Math.floor(arenaVisualRandom()*options.length)%options.length],[a,b]=arenaVote.options.map(arenaModName);
+            arenaHost.talkAt=Date.now();arenaHostNow(arenaHostLine(kind,{n:champion,a,b}),'joy',kind==='talk'?'talk':'');
         }
-        function arenaHostGo(){arenaHostNow(arenaHostLine('go'),'go','go');}
+        function arenaHostGo(){
+            if(fighters.some(f=>f.isBoss)){arenaHostNow(arenaBossText('hostGo'),'go','go');return;}
+            arenaHostNow(arenaHostLine('go'),'go','go');}
         function arenaHostDuel(pair){
             if(!arenaHostActive()||pair.length!==2)return;const [a,b]=pair.map(f=>arenaNarratorNameOf(f)||(ARENA_NARRATOR_LINES[currentLanguage]||ARENA_NARRATOR_LINES.es).someone);
             arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind!=='ko');arenaHostNow(arenaHostLine('duel',{a,b}),'hype','duel');
@@ -11003,6 +11045,7 @@
         function arenaHostWinner(winner){
             arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind==='fresh'||e.kind==='arrive');if(!arenaHostActive())return;
             const name=winner?arenaNarratorNameOf(winner)||(ARENA_NARRATOR_LINES[currentLanguage]||ARENA_NARRATOR_LINES.es).someone:'';
+            const boss=arenaBossOutcome(arenaRoundResult);if(boss){arenaHostNow(arenaBossText(boss==='chat'?'hostChat':'hostBoss',{n:name}),'win','win');return;}
             arenaHostNow(winner?arenaHostLine(winner.kills>=3&&arenaVisualRandom()<.5?'winK':'win',{n:name,k:winner.kills}):arenaHostLine('draw'),winner?'win':'shock',winner?'win':'draw');
         }
         // What may be read aloud from the chat: a real sentence, clean, with no links, numbers of phones or commands.
@@ -11097,7 +11140,7 @@
             const help=host.querySelector('[data-engage-help]');if(help&&help.textContent!==copy.help)help.textContent=copy.help;
             host.querySelectorAll('[data-engage-option]').forEach(input=>{
                 const key=input.dataset.engageOption,label=input.closest('label')?.querySelector('span');
-                const text=copy[key==='welcome'?'welcomeOpt':key==='lobbySeconds'?'lobbySec':key==='victorySeconds'?'victorySec':key];
+                const text=copy[key==='welcome'?'welcomeOpt':key==='lobbySeconds'?'lobbySec':key==='victorySeconds'?'victorySec':key]||arenaBossText(key);
                 if(label&&label.textContent!==text)label.textContent=text;
                 if(input.type==='checkbox')input.checked=!!arenaEngage[key];
                 else if(document.activeElement!==input)input.value=String(arenaEngage[key]);
@@ -11110,7 +11153,7 @@
             if(!body)return;
             const box=document.createElement('div');box.id='arenaEngageSettings';box.className='arena-engage-settings';
             const title=document.createElement('h4');title.dataset.engageTitle='';box.appendChild(title);
-            for(const key of ['ticker','spotlight','camera','welcome','bubbles','botShow']){
+            for(const key of ['ticker','giftStreak','spotlight','camera','welcome','bubbles','botShow']){
                 const label=document.createElement('label');label.className='arena-engage-option';
                 const input=document.createElement('input');input.type='checkbox';input.dataset.engageOption=key;input.id='arenaEngage_'+key;
                 input.addEventListener('change',()=>setArenaEngageOption(key,input.checked));
@@ -11171,7 +11214,8 @@
             powers:{icon:'⚡',damage:1,knockback:1,energyRegen:2.2,movement:1,startEnergy:60},
             push:{icon:'🌪',damage:1,knockback:1.5,energyRegen:1,movement:1,startEnergy:null},
             damage:{icon:'💥',damage:1.6,knockback:1,energyRegen:1,movement:1,startEnergy:null},
-            speed:{icon:'💨',damage:1,knockback:1,energyRegen:1,movement:1.35,startEnergy:null}
+            speed:{icon:'💨',damage:1,knockback:1,energyRegen:1,movement:1.35,startEnergy:null},
+            boss:{icon:'👑',damage:1,knockback:1,energyRegen:1,movement:1,startEnergy:null}
         });
         const ARENA_VOTE_PAIRS=Object.freeze([['powers','push'],['damage','speed'],['push','damage'],['speed','powers'],['powers','damage'],['push','speed']]);
         let arenaRoundModKey='normal';
@@ -11179,6 +11223,8 @@
         function prepareArenaVote(){
             arenaVote.pairIndex=(arenaVote.pairIndex+1)%ARENA_VOTE_PAIRS.length;
             arenaVote.options=[...ARENA_VOTE_PAIRS[arenaVote.pairIndex]];
+            // v1.21 · Every third lobby the chat may ask for Todos contra Prota, only with Prota already in.
+            if(arenaEngage.bossVote&&!arenaBoss.next&&arenaVote.pairIndex%3===0&&fighters.some(f=>f.isStreamer))arenaVote.options[1]='boss';
             arenaVote.counts=[0,0];arenaVote.voters.clear();renderArenaLobbyExtras();
         }
         function registerArenaVote(identity,choice){
@@ -11195,11 +11241,176 @@
             arenaRoundMod=ARENA_ROUND_MODS[arenaRoundModKey];
             if(arenaRoundModKey!=='normal'){
                 if(arenaRoundMod.startEnergy!=null)for(const f of fighters)if(!f.eliminated)f.energy=Math.max(f.energy,arenaRoundMod.startEnergy);
-                const name=arenaRoundMod.icon+' '+arenaStayText('mods')[arenaRoundModKey];
+                const name=arenaRoundMod.icon+' '+arenaModName(arenaRoundModKey);
                 pushArenaTicker({icon:'🗳',name:'',text:arenaStayText('voteWon',{m:name}),priority:3,tone:'vote',ms:4600});
             }
         }
+        function arenaModName(key){return key==='boss'?arenaBossText('title'):arenaStayText('mods')[key];}
         function resetArenaRoundMod(){arenaRoundMod=ARENA_ROUND_MODS.normal;arenaRoundModKey='normal';}
+
+        // ==================== TODOS CONTRA PROTA + LIVE GIFT STREAKS (v1.21) ====================
+        // PolKent chose it: a round where the streamer's fighter is the boss and the whole chat fights together.
+        // {p} is the streamer's fighter, {P} the same in capitals, {n} a name or a number.
+        const ARENA_BOSS_COPY=Object.freeze({
+            es:{title:'Todos contra {p}',soon:'PRÓXIMA RONDA: TODOS CONTRA {P}',note:'Tú eres el jefe: más grande, más vida y más golpe. El chat pelea unido.',noteOn:'Lista para la próxima ronda. Pulsa otra vez para quitarla.',start:'¡Derríbenlo entre todos!',chatWins:'¡GANA EL CHAT!',bossWins:'¡{P} AGUANTÓ!',mvp:'Más daño al jefe',reward:'derribó a {p} → +{n} para todos',chat:'El chat',best:'Más daño',rivals:'rivales',fall:'¡CAÍDA!',giftStreak:'Contador en vivo de las rachas de regalos',bossVote:'El chat puede votar «Todos contra {p}»',bossPower:'Fuerza del jefe (%)',hostGo:'¡Todos contra {p}! ¡Que no quede en pie!',hostChat:'¡El chat derribó al jefe! ¡{n} fue quien más daño le hizo!',hostBoss:'¡Nadie pudo con {n}! ¡El jefe sigue en pie!'},
+            en:{title:'Everyone vs {p}',soon:'NEXT ROUND: EVERYONE VS {P}',note:'You are the boss: bigger, more health, harder hits. The chat fights together.',noteOn:'Ready for the next round. Press again to cancel.',start:'Take the boss down together!',chatWins:'CHAT WINS!',bossWins:'{P} HELD ON!',mvp:'Most damage to the boss',reward:'took {p} down → +{n} for everyone',chat:'Chat',best:'Top damage',rivals:'rivals',fall:'FALL!',giftStreak:'Live counter for gift streaks',bossVote:'Chat can vote “Everyone vs {p}”',bossPower:'Boss strength (%)',hostGo:'Everyone against {p}! Bring the boss down!',hostChat:'The chat took the boss down! {n} dealt the most damage!',hostBoss:'Nobody could beat {n}! The boss still stands!'},
+            fr:{title:'Tous contre {p}',soon:'PROCHAINE MANCHE : TOUS CONTRE {P}',note:'Tu es le boss : plus grand, plus de vie, plus de force. Le chat se bat uni.',noteOn:'Prêt pour la prochaine manche. Appuie encore pour annuler.',start:'Faites-le tomber ensemble !',chatWins:'LE CHAT GAGNE !',bossWins:'{P} A TENU !',mvp:'Plus de dégâts au boss',reward:'a battu {p} → +{n} pour tous',chat:'Le chat',best:'Plus de dégâts',rivals:'rivaux',fall:'CHUTE !',giftStreak:'Compteur en direct des séries de cadeaux',bossVote:'Le chat peut voter « Tous contre {p} »',bossPower:'Force du boss (%)',hostGo:'Tous contre {p} ! Faites tomber le boss !',hostChat:'Le chat a battu le boss ! {n} a fait le plus de dégâts !',hostBoss:'Personne n’a pu battre {n} ! Le boss est toujours debout !'},
+            de:{title:'Alle gegen {p}',soon:'NÄCHSTE RUNDE: ALLE GEGEN {P}',note:'Du bist der Boss: größer, mehr Leben, härtere Schläge. Der Chat kämpft vereint.',noteOn:'Bereit für die nächste Runde. Nochmal drücken zum Abbrechen.',start:'Besiegt den Boss gemeinsam!',chatWins:'DER CHAT GEWINNT!',bossWins:'{P} HÄLT STAND!',mvp:'Meister Schaden am Boss',reward:'hat {p} besiegt → +{n} für alle',chat:'Der Chat',best:'Meister Schaden',rivals:'Gegner',fall:'STURZ!',giftStreak:'Live-Zähler für Geschenkserien',bossVote:'Der Chat kann „Alle gegen {p}“ wählen',bossPower:'Stärke des Bosses (%)',hostGo:'Alle gegen {p}! Bringt den Boss zu Fall!',hostChat:'Der Chat hat den Boss besiegt! {n} hat am meisten Schaden gemacht!',hostBoss:'Niemand konnte {n} schlagen! Der Boss steht noch!'},
+            zh:{title:'全员对战{p}',soon:'下一轮：全员对战{P}',note:'你是首领：体型更大、生命更多、攻击更强。观众并肩作战。',noteOn:'下一轮已就绪。再按一次取消。',start:'一起击倒首领！',chatWins:'观众获胜！',bossWins:'{P}撑住了！',mvp:'对首领伤害最高',reward:'击倒了{p} → 全员 +{n}',chat:'观众',best:'最高伤害',rivals:'名对手',fall:'坠落！',giftStreak:'礼物连击实时计数',bossVote:'观众可投票“全员对战{p}”',bossPower:'首领强度（%）',hostGo:'全员对战{p}！击倒首领！',hostChat:'观众击倒了首领！{n}造成的伤害最高！',hostBoss:'没人能打败{n}！首领依然屹立！'},
+            ja:{title:'全員 vs {p}',soon:'次のラウンド：全員 vs {P}',note:'あなたがボス。体も体力も攻撃力もアップ。視聴者は力を合わせて戦います。',noteOn:'次のラウンドで開始。もう一度押すと取り消し。',start:'みんなでボスを倒せ！',chatWins:'視聴者の勝利！',bossWins:'{P}が耐え抜いた！',mvp:'ボスへの最多ダメージ',reward:'が{p}を倒した → 全員 +{n}',chat:'視聴者',best:'最多ダメージ',rivals:'人の挑戦者',fall:'落下！',giftStreak:'ギフト連打のライブカウンター',bossVote:'視聴者が「全員 vs {p}」に投票できる',bossPower:'ボスの強さ（%）',hostGo:'全員で{p}に挑め！ボスを倒せ！',hostChat:'視聴者がボスを倒した！最多ダメージは{n}！',hostBoss:'誰も{n}を倒せない！ボスはまだ立っている！'},
+            pt:{title:'Todos contra {p}',soon:'PRÓXIMA RODADA: TODOS CONTRA {P}',note:'Você é o chefe: maior, mais vida e mais força. O chat luta unido.',noteOn:'Pronta para a próxima rodada. Toque de novo para cancelar.',start:'Derrubem o chefe juntos!',chatWins:'O CHAT VENCEU!',bossWins:'{P} AGUENTOU!',mvp:'Mais dano no chefe',reward:'derrubou {p} → +{n} para todos',chat:'O chat',best:'Mais dano',rivals:'rivais',fall:'QUEDA!',giftStreak:'Contador ao vivo das sequências de presentes',bossVote:'O chat pode votar “Todos contra {p}”',bossPower:'Força do chefe (%)',hostGo:'Todos contra {p}! Derrubem o chefe!',hostChat:'O chat derrubou o chefe! {n} causou mais dano!',hostBoss:'Ninguém conseguiu vencer {n}! O chefe continua de pé!'},
+            it:{title:'Tutti contro {p}',soon:'PROSSIMO ROUND: TUTTI CONTRO {P}',note:'Sei il boss: più grande, più vita e colpi più forti. La chat combatte unita.',noteOn:'Pronto per il prossimo round. Premi ancora per annullare.',start:'Abbattetelo tutti insieme!',chatWins:'VINCE LA CHAT!',bossWins:'{P} HA RESISTITO!',mvp:'Più danni al boss',reward:'ha abbattuto {p} → +{n} per tutti',chat:'La chat',best:'Più danni',rivals:'rivali',fall:'CADUTA!',giftStreak:'Contatore dal vivo delle serie di regali',bossVote:'La chat può votare “Tutti contro {p}”',bossPower:'Forza del boss (%)',hostGo:'Tutti contro {p}! Abbattete il boss!',hostChat:'La chat ha abbattuto il boss! {n} ha fatto più danni!',hostBoss:'Nessuno ha battuto {n}! Il boss è ancora in piedi!'}
+        });
+        function arenaBossText(key,vars={}){
+            const p=protagonistShortLabel(),all={p,P:p.toLocaleUpperCase(),...vars};
+            return ((ARENA_BOSS_COPY[currentLanguage]||ARENA_BOSS_COPY.es)[key]||'').replace(/\{([pPn])\}/g,(_,k)=>all[k]??'');
+        }
+        function setArenaBossNext(on){
+            if(arenaPlayGameActive())return false;
+            arenaBoss.next=!!on;
+            if(gameState==='LOBBY'){
+                // A vote for the same thing makes no sense once the streamer has chosen it.
+                if(on&&arenaVote.options.includes('boss'))prepareArenaVote();else renderArenaLobbyExtras();
+            }
+            refreshArenaCabinRound();return true;
+        }
+        function clearArenaBossRound(){
+            for(const f of fighters){if(f.isBoss){f.isBoss=false;f.maxHp=arenaCombatRules.maxHp;f.hp=Math.min(f.hp,f.maxHp);f.radius=17.5;}f.side=null;}
+        }
+        // Life for that many rivals. It grows a little faster than the crowd, because a crowd also hits together
+        // and pushes the boss off; measured in simulated rounds with a scripted player as the boss.
+        function arenaBossLife(rivals){return Math.round(arenaCombatRules.maxHp*ARENA_BOSS.hpPerRival*Math.pow(Math.max(1,rivals),ARENA_BOSS.hpCrowd)*arenaEngage.bossPower/100);}
+        // Called with the lobby roster, before the round starts: Prota joins if needed and becomes the boss.
+        function prepareArenaBossRound(){
+            clearArenaBossRound();
+            const [a,b]=arenaVote.counts,voted=arenaEngage.vote&&a+b>0&&arenaVote.options[b>a?1:0]==='boss';
+            if(arenaPlayGameActive()||!(arenaBoss.next||voted))return false;
+            if(!fighters.some(f=>f.isStreamer&&!f.eliminated))joinAsStreamer();
+            const boss=fighters.find(f=>f.isStreamer&&!f.eliminated);
+            if(!boss||fighters.length<2)return false;
+            arenaBoss.next=false;boss.isBoss=true;
+            for(const f of fighters)f.side=f===boss?'boss':'chat';
+            boss.bossRivals=fighters.length-1;boss.maxHp=arenaBossLife(boss.bossRivals);
+            pushArenaTicker({icon:'👑',name:arenaBossText('title'),text:arenaBossText('start'),priority:5,tone:'boss',ms:5200});
+            return true;
+        }
+        // The boss hits hardest against a crowd and eases off as rivals fall, so the last ones still have a chance.
+        function arenaBossForce(){
+            const rivals=fighters.reduce((n,f)=>n+(f.isBoss||f.eliminated?0:1),0),[few,many]=ARENA_BOSS.damage;
+            return few+(many-few)*Math.min(1,rivals/ARENA_BOSS.crowd);
+        }
+        // Whoever joins or comes back mid-round fights for the chat, and the boss grows by that rival's share.
+        function reinforceArenaBossRound(f){
+            if(gameState!=='COMBAT'||f.isBoss)return;
+            const boss=fighters.find(x=>x.isBoss&&!x.eliminated);if(!boss)return;
+            const share=arenaBossLife(boss.bossRivals+1)-arenaBossLife(boss.bossRivals);boss.bossRivals++;f.side='chat';boss.maxHp+=share;boss.hp+=share;
+        }
+        // Falling off costs the boss part of its life and puts it back in the middle; it only dies with little left.
+        function catchArenaBoss(f){
+            if(!f.isBoss)return false;
+            const cost=Math.round(f.maxHp*ARENA_BOSS.fall);if(f.hp<=cost)return false;
+            f.hp-=cost;
+            const by=f.lastHitTick!=null&&arenaSimulationTick-f.lastHitTick<=480?f.lastAttacker:null;if(by)by.damageDealt+=cost;
+            Object.assign(f,{vx:0,vy:0,z:0,vz:0,fallDrop:0,ringOutTimer:0,knockbackTimer:0,hurtTimer:0,launchFly:false,comboFloat:0,staggerTimer:0,downTimer:0,
+                onGround:false,jumpsLeft:f.maxJumps,recoveryJumpUsed:false,extraRecoveryUsed:false,edgeRecoveryPending:false,castingSkill:null});
+            f.immunityTimer=Math.max(f.immunityTimer||0,60);
+            if(activeMode==='iso'){
+                // The centre, or the nearest floor to it when an arena event opened a hole there.
+                for(let i=0;i<40;i++){
+                    positionFighterOnIsometricArena(f,i,40);
+                    if(!getIsometricArenaPosition(f).outside)break;
+                }
+            }else{f.x=WORLD_W*.5;f.y=WORLD_H*.79-f.radius-90;}
+            screenShake=Math.max(screenShake,14);spawnFloatingText(f.x,f.y-48,arenaBossText('fall')+' −'+cost,'#ffbe0b',18);
+            return true;
+        }
+        // The chat by damage dealt, most first; empty in a normal round.
+        function arenaBossRanking(){
+            if(!fighters.some(f=>f.isBoss))return [];
+            return fighters.filter(f=>!f.isBoss).sort((a,b)=>b.damageDealt-a.damageDealt||b.kills-a.kills);
+        }
+        function finishArenaBossRound(){triggerFinalKOSequence(arenaBossRanking()[0]||null,'','','boss');}
+        // 'chat', 'boss' or '' for a normal round.
+        function arenaBossOutcome(result){return result?.reason==='boss'?'chat':result?.winner?.isBoss?'boss':'';}
+        function rewardArenaBossRound(){
+            for(const f of fighters)if(!f.isBoss&&f.damageDealt>0)addArenaSessionPoints(f,ARENA_BOSS.points);
+            pushArenaTicker({icon:'👑',name:arenaBossText('chat'),text:arenaBossText('reward',{n:Math.round(ARENA_BOSS.points*arenaSeasonMultiplier())}),priority:5,tone:'boss',ms:5200});
+        }
+        const arenaBossBar={key:'',tick:-1,best:''};
+        function renderArenaBossBar(){
+            const boss=gameState==='COMBAT'?fighters.find(f=>f.isBoss):null;
+            if(!boss){if(arenaBossBar.key!=='off'){arenaBossBar.key='off';for(const sfx of ['16','9']){const bar=document.getElementById('arenaBossBar'+sfx);if(bar)bar.hidden=true;}}return;}
+            // The bar follows every hit; the best attacker is looked up twice a second.
+            const slot=Math.floor(arenaSimulationTick/30);
+            if(slot!==arenaBossBar.tick){
+                arenaBossBar.tick=slot;const top=arenaBossRanking()[0];
+                arenaBossBar.best=top&&top.damageDealt>0?arenaBossText('best')+': '+getFighterDisplayName(top)+' · '+Math.round(top.damageDealt):arenaBossText('start');
+            }
+            const pct=Math.max(0,Math.min(100,Math.ceil(boss.hp/boss.maxHp*100))),rivals=fighters.reduce((n,f)=>n+(f.isBoss||f.eliminated?0:1),0);
+            const key=[pct,rivals,arenaBossBar.best,currentLanguage].join('|');if(key===arenaBossBar.key)return;arenaBossBar.key=key;
+            for(const sfx of ['16','9']){
+                const bar=document.getElementById('arenaBossBar'+sfx);if(!bar)continue;
+                bar.hidden=false;bar.classList.toggle('is-low',pct<=25);
+                writeArenaHudWidth(bar.querySelector('i'),pct);
+                writeArenaHudText(bar.querySelector('[data-boss-name]'),getFighterDisplayName(boss));
+                writeArenaHudText(bar.querySelector('[data-boss-life]'),pct+'%');
+                writeArenaHudText(bar.querySelector('[data-boss-rivals]'),rivals+' '+arenaBossText('rivals'));
+                writeArenaHudText(bar.querySelector('[data-boss-best]'),arenaBossBar.best);
+            }
+        }
+
+        // --- Gift streaks while they grow. TikTok repeats the event with a higher count until the streak ends, and
+        // only that last one gives its effect (support). Here the number is shown; nothing is applied. ---
+        const ARENA_GIFT_STREAK=Object.freeze({visible:2,idleMs:9000,doneMs:1800,tiers:Object.freeze([10,100,1000])});
+        const arenaGiftStreaks=new Map();
+        function dropArenaGiftStreak(key){
+            const entry=arenaGiftStreaks.get(key);if(!entry)return;
+            clearTimeout(entry.timer);entry.nodes.forEach(node=>node.remove());arenaGiftStreaks.delete(key);
+        }
+        function clearArenaGiftStreaks(){for(const key of [...arenaGiftStreaks.keys()])dropArenaGiftStreak(key);}
+        function showArenaGiftStreak({username='',platformKey='tiktok',giftName='',diamonds=0,repeatCount=1,streakId='',done=false}={}){
+            if(!arenaEngage.giftStreak||typeof username!=='string'||!/^@[a-zA-Z0-9_.-]{1,24}$/.test(username))return false;
+            const count=Math.max(1,Math.min(1000,Math.round(Number(repeatCount)||1))),coins=Math.max(0,Number(diamonds)||0);
+            const gift=String(giftName||'').trim().slice(0,32),key=viewerIdentityKey(username,platformKey)+'|'+gift,id=String(streakId||'');
+            let entry=arenaGiftStreaks.get(key);
+            // A late update of a streak that already ended is not a new one.
+            if(entry?.done){if(done||entry.id===id)return false;dropArenaGiftStreak(key);entry=null;}
+            if(!entry){
+                if(done||count<2)return false; // A single gift already has its own alert.
+                while(arenaGiftStreaks.size>=ARENA_GIFT_STREAK.visible)dropArenaGiftStreak(arenaGiftStreaks.keys().next().value);
+                entry={id,count:0,coins:0,done:false,timer:0,nodes:[]};arenaGiftStreaks.set(key,entry);
+                for(const sfx of ['16','9']){
+                    const host=document.getElementById('arenaGiftStreaks'+sfx);if(!host)continue;
+                    const box=document.createElement('div');box.className='arena-gift-streak';
+                    for(const [tag,part] of [['b','name'],['strong','count'],['span','gift'],['em','tier'],['div','track']]){const node=document.createElement(tag);node.dataset.streak=part;box.appendChild(node);}
+                    box.lastElementChild.appendChild(document.createElement('i'));
+                    host.appendChild(box);entry.nodes.push(box);
+                }
+            }
+            entry.id=id||entry.id;entry.coins=coins||entry.coins;
+            const grew=count>entry.count;entry.count=Math.max(entry.count,count);entry.done=!!done;
+            const total=entry.coins*entry.count,tier=entry.coins?arenaGiftTier({diamonds:entry.coins,repeatCount:entry.count}):0;
+            const next=ARENA_GIFT_STREAK.tiers.find(value=>value>total),pct=!entry.coins||!next?100:Math.max(4,Math.round(total/next*100));
+            for(const box of entry.nodes){
+                const part=name=>box.querySelector('[data-streak="'+name+'"]');
+                part('name').textContent=username;part('count').textContent='×'+entry.count;part('gift').textContent=gift;
+                part('tier').textContent=tier?arenaEngageText('tiers')[tier-1]:'';part('track').firstElementChild.style.width=pct+'%';
+                box.dataset.tier=String(tier);box.classList.toggle('is-done',entry.done);
+                if(grew){const node=part('count');node.style.animation='none';void node.offsetWidth;node.style.animation='';}
+            }
+            clearTimeout(entry.timer);entry.timer=setTimeout(()=>dropArenaGiftStreak(key),entry.done?ARENA_GIFT_STREAK.doneMs:ARENA_GIFT_STREAK.idleMs);
+            return true;
+        }
+        // Test center: a streak of twelve roses on the selected fighter, with its effect at the end as in the LIVE.
+        function simulateArenaGiftStreak(){
+            const f=getSelectedTargetFighter();if(!f)return false;
+            const gift={username:/^@[\w.-]{1,24}$/.test(f.name)?f.name:'@Prota',giftName:'Rosa',diamonds:1,streakId:'test-'+arenaSimulationTick};let count=1;
+            const step=()=>{
+                count++;showArenaGiftStreak({...gift,repeatCount:count,done:count>=12});
+                if(count<12)setTimeout(step,320);else if(!f.eliminated)triggerSocialEvent('gift',f,null,{giftName:gift.giftName,diamonds:1,repeatCount:count});
+            };
+            step();return true;
+        }
 
         // --- Top of the night (this LIVE session, real viewers only) ---
         const ARENA_SESSION_KEY='arenaLiveSessionTopV1',ARENA_SESSION_HOURS=12;
@@ -11412,13 +11623,13 @@
         function fireArenaHype(){
             arenaHype.fired++;arenaHype.value=0;
             arenaHype.goal=Math.min(5000,Math.round(arenaHype.goal*1.25/10)*10);
-            for(const f of fighters)if(!f.eliminated){f.energy=100;if(f.joinedByTikTok)arenaSpotlight(f,120);}
+            for(const f of fighters)if(!f.eliminated&&!f.isBoss){f.energy=100;if(f.joinedByTikTok)arenaSpotlight(f,120);}
             const alive=fighters.filter(f=>!f.eliminated);
-            const leader=alive.find(arenaIsChampion)||alive.slice().sort((a,b)=>b.kills-a.kills||b.damageDealt-a.damageDealt)[0];
+            const leader=alive.find(f=>f.isBoss)||alive.find(arenaIsChampion)||alive.slice().sort((a,b)=>b.kills-a.kills||b.damageDealt-a.damageDealt)[0];
             if(leader&&alive.length>1){
                 for(let i=0;i<3;i++)addActiveEffect({type:'lightning',x:leader.x+(i-1)*18,y:leader.y,timer:23+i*6,maxTimer:23+i*6});
                 // The crowd hurts the leader but never decides a K.O.
-                const hit=Math.min(Math.max(0,leader.hp-1),Math.round(leader.maxHp*.12));
+                const hit=Math.min(Math.max(0,leader.hp-1),Math.round(leader.maxHp*(leader.isBoss?ARENA_BOSS.hype:.12)));
                 leader.hp-=hit;if(hit>0)spawnFloatingText(leader.x,leader.y-40,'-'+hit,'#ffd23f',16);
             }
             screenShake=Math.max(screenShake,14);playSound('hype');
@@ -11511,7 +11722,7 @@
         }
         // "+" backs the living fighter with the lowest health: on the viewer's side when sides are on.
         function pickArenaQuickSupportTarget(identity){
-            const alive=fighters.filter(f=>!f.eliminated&&f.hp>0);
+            const alive=fighters.filter(f=>!f.eliminated&&f.hp>0&&!f.isBoss);
             const side=arenaEngage.teams?arenaSession.teamOf.get(identity):null;
             const own=side?alive.filter(f=>ensureArenaTeam(f)===side):[];
             const pool=own.length?own:alive;
@@ -11527,7 +11738,7 @@
         // --- Lobby card extras: vote + Top of the night; victory card: your place ---
         function renderArenaLobbyExtras(){
             const ranking=arenaEngage.top?arenaSessionRanking().slice(0,3):[];
-            const mods=arenaStayText('mods'),pts=arenaStayText('pts');
+            const pts=arenaStayText('pts');
             for(const sfx of ['16','9']){
                 const card=document.querySelector('#lobbyOverlay'+sfx+' .arena-onboarding-card');if(!card)continue;
                 let extras=card.querySelector('.arena-lobby-extras');
@@ -11539,9 +11750,10 @@
                 const vote=extras.querySelector('.arena-lobby-vote'),top=extras.querySelector('.arena-session-top');
                 let community=extras.querySelector('.arena-lobby-community');
                 if(!community){community=document.createElement('div');community.className='arena-lobby-community';extras.prepend(community);}
-                const line=arenaLobbyCommunityLine();
-                community.hidden=!line.bits.length&&!line.champ;
+                const line=arenaLobbyCommunityLine(),boss=arenaBoss.next&&!arenaPlayGameActive()?'👑 '+arenaBossText('soon'):'';
+                community.hidden=!line.bits.length&&!line.champ&&!boss;
                 community.replaceChildren(...[...line.bits,line.champ].filter(Boolean).map((text,i)=>{const p=document.createElement('p');p.textContent=text;if(i===0&&arenaEngage.season)p.className='arena-community-season';return p;}));
+                if(boss){const p=document.createElement('p');p.className='arena-community-boss';p.textContent=boss;community.prepend(p);}
                 vote.hidden=!arenaEngage.vote;
                 if(arenaEngage.vote){
                     const total=Math.max(1,arenaVote.counts[0]+arenaVote.counts[1]);
@@ -11550,7 +11762,7 @@
                     arenaVote.options.forEach((key,i)=>{
                         const opt=document.createElement('div');opt.className='arena-vote-option';
                         const bar=document.createElement('i');bar.style.width=Math.round(arenaVote.counts[i]/total*100)+'%';
-                        const label=document.createElement('span');label.textContent=(i+1)+' · '+ARENA_ROUND_MODS[key].icon+' '+mods[key];
+                        const label=document.createElement('span');label.textContent=(i+1)+' · '+ARENA_ROUND_MODS[key].icon+' '+arenaModName(key);
                         const count=document.createElement('b');count.textContent=String(arenaVote.counts[i]);
                         opt.append(bar,label,count);row.appendChild(opt);
                     });
@@ -11588,7 +11800,7 @@
             host.querySelector('h4').textContent=copy.title;
             host.querySelectorAll('[data-engage-option]').forEach(input=>{
                 const key=input.dataset.engageOption,label=input.closest('label')?.querySelector('span');
-                const text=copy[{hype:'hypeOpt',hypeGoal:'hypeGoalOpt',vote:'voteOpt',top:'topOpt',crown:'crownOpt'}[key]];
+                const text=copy[{hype:'hypeOpt',hypeGoal:'hypeGoalOpt',vote:'voteOpt',top:'topOpt',crown:'crownOpt'}[key]]||arenaBossText(key);
                 if(label&&label.textContent!==text)label.textContent=text;
                 if(input.type==='checkbox')input.checked=!!arenaEngage[key];else if(document.activeElement!==input)input.value=String(arenaEngage[key]);
             });
@@ -11600,7 +11812,7 @@
             if(!phase1||document.getElementById('arenaStaySettings'))return;
             const box=document.createElement('div');box.id='arenaStaySettings';box.className='arena-engage-settings';
             box.appendChild(document.createElement('h4'));
-            for(const key of ['top','crown','hype','vote']){
+            for(const key of ['top','crown','hype','vote','bossVote']){
                 const label=document.createElement('label');label.className='arena-engage-option';
                 const input=document.createElement('input');input.type='checkbox';input.dataset.engageOption=key;input.id='arenaEngage_'+key;
                 input.addEventListener('change',()=>setArenaEngageOption(key,input.checked));
@@ -11610,6 +11822,10 @@
             const input=document.createElement('input');input.type='number';input.min='50';input.max='5000';input.step='10';input.dataset.engageOption='hypeGoal';input.id='arenaEngage_hypeGoal';
             input.addEventListener('change',()=>setArenaEngageOption('hypeGoal',input.value));
             goal.append(document.createElement('span'),input);box.appendChild(goal);
+            const power=document.createElement('label');power.className='arena-engage-number';
+            const force=document.createElement('input');force.type='number';force.min='50';force.max='200';force.step='10';force.dataset.engageOption='bossPower';force.id='arenaEngage_bossPower';
+            force.addEventListener('change',()=>setArenaEngageOption('bossPower',force.value));
+            power.append(document.createElement('span'),force);box.appendChild(power);
             const reset=document.createElement('button');reset.type='button';reset.className='arena-engage-reset';reset.id='arenaResetSessionTop';
             reset.addEventListener('click',()=>resetArenaSession());box.appendChild(reset);
             phase1.after(box);refreshArenaStaySettings();
@@ -11998,7 +12214,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.20.0',
+            version: '1.21.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
@@ -12047,6 +12263,7 @@
                     maxHp: fighter.maxHp,
                     energy: fighter.energy,
                     alive: !fighter.eliminated,
+                    isBoss: !!fighter.isBoss,
                     kills: fighter.kills,
                     coOpCount: fighter.coopCount || 0
                 }));
@@ -12095,6 +12312,10 @@
                 const detail = eventType === 'gift' ? {giftName:String(giftName ?? '').slice(0, 56), diamonds, repeatCount} : null;
                 return triggerSocialEvent(eventType, target, tapCount, detail)===true;
             },
+            // A gift streak still growing: only the counter on screen, never an effect. The reward comes with support().
+            giftStreak(progress = {}) {return showArenaGiftStreak(progress);},
+            // Todos contra Prota for the next round (true/false).
+            setBossRound(on = true) {return setArenaBossNext(on);},
             // Room entries are greeted on the alert strip (rate-limited); they never add a fighter.
             welcome({ username = '', platformKey = 'tiktok' } = {}) {
                 noteArenaReportViewer('members', username, platformKey);

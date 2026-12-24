@@ -23,13 +23,15 @@
         ||Number(!!a.eliminated)-Number(!!b.eliminated)
         ||(b.eliminated?0:b.hp/Math.max(1,b.maxHp))-(a.eliminated?0:a.hp/Math.max(1,a.maxHp));}
     function snapshot(f){return Object.freeze({...f,lastAttacker:null,castingSkill:null,platform:Object.freeze({...f.platform})});}
-    function result(fighters,winner,{reason='survival',eliminations=[]}={}) {
+    function result(fighters,winner,{reason='survival',eliminations=[],ranking=[]}={}) {
         const byId=new Map(fighters.map(f=>[f.id,snapshot(f)]));
         if(winner&&!byId.has(winner.id))byId.set(winner.id,snapshot(winner));
         const selected=winner?byId.get(winner.id):null,order=[],included=new Set();
         // Result order is stable while deduplication stays O(1) per fighter.
         const add=f=>{if(f&&!included.has(f.id)){included.add(f.id);order.push(f);}};
         add(selected);
+        // A boss round is ranked by damage to the boss, not by who lasted longer.
+        for(const f of ranking)add(byId.get(f.id));
         if(reason==='survival')for(const f of [...eliminations].reverse())add(byId.get(f.id));
         for(const f of [...byId.values()].sort(compareScore))add(f);
         return Object.freeze({reason,winner:selected,podium:Object.freeze(order.slice(0,3)),

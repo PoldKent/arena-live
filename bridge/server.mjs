@@ -8,7 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
 import { normalizeTikTokChat, normalizeCreatorHandle } from './chat-normalize.mjs';
-import { normalizeTikTokLike, normalizeTikTokShare, normalizeTikTokSupport, normalizeTikTokRoomUser, normalizeTikTokMember } from './social-normalize.mjs';
+import { normalizeTikTokLike, normalizeTikTokShare, normalizeTikTokSupport, normalizeTikTokGiftStreak, normalizeTikTokRoomUser, normalizeTikTokMember } from './social-normalize.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, '..');
@@ -80,7 +80,11 @@ function publishShare(event) {
 }
 function publishTikTokSupport(kind,event){
   const social=normalizeTikTokSupport(kind,event);
-  if(!social)return;
+  if(!social){
+    const streak=kind==='gift'?normalizeTikTokGiftStreak(event):null;
+    if(streak)sendToController(streak); // Only the counter on screen; the effect waits for the end of the streak.
+    return;
+  }
   // No repeat for the same event. Event IDs are scoped by type; guard memory.
   const key=social.eventId?kind+':'+social.eventId:'';
   if(key){

@@ -1,3 +1,17 @@
+## v1.21.0 — Todos contra Prota y rachas de regalos en vivo (2026-12-24)
+
+PolKent eligió esta ronda para que el público participe más en el LIVE.
+
+- **Todos contra Prota:** un botón en Partida prepara la próxima ronda. Prota entra solo, es el jefe (más grande, más vida, más golpe) y todo el chat pelea unido: entre ellos no se hacen daño.
+- **Vida según el público:** crece con cada rival y también cuando alguien entra o vuelve a mitad de la pelea. El golpe del jefe afloja cuando quedan pocos rivales.
+- **Un jefe firme:** los golpes normales no lo empujan ni le cortan el poder; los especiales sí. Caerse de la arena le quita un 6 % de la vida y lo devuelve al centro.
+- **Final propio:** si cae, gana el chat, se muestra quién hizo más daño y cada espectador que pegó suma 100 puntos. Si aguanta, gana Prota. Con regla de tiempo, aguantar hasta 00:00 también es ganar.
+- **Barra del jefe** en las dos capturas, con rivales vivos y quién va haciendo más daño.
+- **Votación:** cada tres lobbies el chat puede votarla, solo si Prota ya está dentro. Se apaga en Ajustes, «Público», donde también se cambia la fuerza del jefe (50 a 200 %).
+- **Rachas de regalos en vivo:** el contador crece con cada regalo de la racha y muestra hasta qué poder va. El poder sigue saliendo una sola vez, al terminar la racha. En Pruebas hay un botón «Racha» para verlo sin LIVE.
+- **Equilibrio medido en simulación,** con un jugador automático de nivel medio como jefe: de 3 a 80 rivales, el chat ganó 29 de 60 rondas (entre 3 y 8 de cada 12, según cuántos eran) y duraron entre 45 segundos y 2 minutos de media. No es una medida de un LIVE real.
+- Jugar ahora no cambia: no tiene ronda de jefe ni contador.
+
 ## v1.20.0 — Bushido, Caballero Guardián y luchadores nuevos (2026-12-24)
 
 PolKent pidió dos clases nuevas, un Espíritu mago y otra forma y movimiento para todos los personajes.

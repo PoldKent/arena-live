@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <b>v1.20.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
+  <b>v1.21.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
 </p>
 
 ---
 
-# Arena Live · v1.20.0
+# Arena Live · v1.21.0
 
 **Arena Live es un juego de combate en pixel con dos formas de jugar: en la PC haces stream y el público de tu TikTok LIVE entra a pelear con comandos de chat, taps y regalos; en el celular juegas ahora, como cualquier juego.** Las dos usan el mismo motor y la misma física.
 
@@ -49,6 +49,10 @@ Los regalos dan un poder según su valor y visten a quien los manda con un traje
 | **Poder** | 10 a 99 | Especial al instante | 2 |
 | **Furia** | 100 a 999 | Vida, escudo y furia | 3 |
 | **Leyenda** | 1.000 o más | Lluvia de meteoros | 4 |
+
+Mientras alguien manda regalos seguidos, un contador grande crece en la pantalla con su nombre; el poder sale cuando la racha termina.
+
+**Todos contra Prota:** en Partida, el botón «Todos contra Prota» prepara una ronda especial. Tú eres el jefe, más grande, con más vida y más golpe, y todo el chat pelea unido contra ti: entre ellos no se hacen daño. Tu vida depende de cuántos entren y crece si llega más gente. Caerte de la arena te quita vida, pero vuelves al centro. Si te derriban, gana el chat: se ve quién te hizo más daño y todos los que pegaron suman puntos. Cada tres lobbies el chat también puede votarla si ya estás dentro. La fuerza del jefe se ajusta en Ajustes, «Público» (50 a 200 %).
 
 Cada minuto activo da un premio sorpresa y sube de rango (Novato, Bronce, Plata, Oro y Leyenda), y el rango elige cuál de los 4 luchadores de la clase te toca. Cada noche hay Top, temporada de 5 rondas y campeón con corona.
 
@@ -134,7 +138,7 @@ Si Git avisa de cambios locales, consérvalos y resuelve el conflicto; **no** us
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v1.20.0-movil.html`**, un solo archivo de unos 2,1 MB (más de la mitad es la voz de Don Ulo). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
+Genera **`dist/Arena-Live-v1.21.0-movil.html`**, un solo archivo de unos 2,1 MB (más de la mitad es la voz de Don Ulo). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
 
 ## Probar y mantener
 

@@ -14,6 +14,10 @@ function eventId(event){
   return String(event.common?.msgId??event.msgId??event.messageId??event.id??'').slice(0,100);
 }
 
+function streakId(event){
+  return String(event.groupId??event.gift?.groupId??'').slice(0,100);
+}
+
 /** Normalize a single per-update TikTok LIKE event, never cumulative totals. */
 export function normalizeTikTokLike(event){
   const username=viewerHandle(event);
@@ -48,8 +52,19 @@ export function normalizeTikTokSupport(eventType,event){
     value.repeatCount=Number.isSafeInteger(repeat)&&repeat>0?Math.min(repeat,1000):1;
     const coins=Number(event.gift?.diamondCount??event.giftDetails?.diamondCount??event.diamondCount??0);
     value.diamonds=Number.isSafeInteger(coins)&&coins>0?Math.min(coins,100000):0;
+    if(streakId(event))value.streakId=streakId(event);
   }
   return value;
+}
+
+/** A gift streak still growing: shown on screen as a counter, never rewarded. */
+export function normalizeTikTokGiftStreak(event){
+  // The same gift read as finished gives the count, name and value; only a real, open streak qualifies.
+  if(normalizeTikTokSupport('gift',event))return null;
+  const gift=normalizeTikTokSupport('gift',{...event,repeatEnd:true});
+  if(!gift)return null;
+  const {username,giftName,repeatCount,diamonds}=gift;
+  return {type:'social',platformKey:'tiktok',eventType:'giftStreak',username,giftName,repeatCount,diamonds,streakId:streakId(event)};
 }
 
 /** Room population is informational: it never adds a fighter. */
