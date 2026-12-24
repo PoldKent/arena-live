@@ -8,7 +8,7 @@ import {createHash} from 'node:crypto';
 import {createWriteStream} from 'node:fs';
 import {mkdir,readdir,rename,rm,stat,statfs,writeFile} from 'node:fs/promises';
 import {homedir} from 'node:os';
-import {join} from 'node:path';
+import {join,resolve as fullPath} from 'node:path';
 
 export const VOICE_ENGINE=Object.freeze({repo:'jamiepine/voicebox',version:'0.7.1',port:17593,cloneModel:'qwen-tts-1.7B',designModel:'qwen-voice-design-1.7B'});
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -31,6 +31,7 @@ async function findFile(dir,pattern,depth=6){
 }
 
 export function createVoiceEngine({dir=process.env.ARENA_VOICE_DIR||join(homedir(),'.arena-live-voz'),fetchImpl=(...args)=>fetch(...args),platform=process.platform,run=runFile,start=spawn,port=VOICE_ENGINE.port}={}){
+  dir=fullPath(dir);
   const base=`http://127.0.0.1:${port}`,home=join(dir,'motor'),data=join(dir,'datos'),mark=join(dir,'listo.json');
   const state={step:'',percent:null,error:'',busy:false,gpu:'',ready:false};
   let child=null,job=null;
@@ -65,7 +66,8 @@ export function createVoiceEngine({dir=process.env.ARENA_VOICE_DIR||join(homedir
     await download(asset,file);step('extract');
     // An administrative extraction only unpacks the files here: no installer window, no admin rights, nothing in the system.
     await rm(fresh,{recursive:true,force:true});await mkdir(fresh,{recursive:true});
-    await run('msiexec',['/a',file,'/qn','TARGETDIR='+fresh]);await rm(file,{force:true});
+    await run('msiexec',['/a',`"${file}"`,'/qn',`TARGETDIR="${fresh}"`],{windowsVerbatimArguments:true}); // msiexec only takes quotes around the value.
+    await rm(file,{force:true});
     if(!await findFile(fresh,/^voicebox-server.*\.exe$/i))throw Error('El motor de voz no se pudo desempacar.');
     // The administrative copy leaves a second, reduced .msi behind.
     for(let left=await findFile(fresh,/\.msi$/i,1);left;left=await findFile(fresh,/\.msi$/i,1))await rm(left,{force:true});

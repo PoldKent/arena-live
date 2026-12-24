@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createVoiceEngine} from '../bridge/voice-engine.mjs';
-const out=process.argv[2]||'voice-check',dir=join(out,'motor');mkdirSync(out,{recursive:true});
+const out=process.argv[2]||'voice-check',dir=join(out,'Arena Live voz');mkdirSync(out,{recursive:true});
 const engine=createVoiceEngine({dir}),report={},began=Date.now(),seconds=()=>Math.round((Date.now()-began)/1000);
 let last='';const tick=setInterval(()=>{const line=engine.state.step+(engine.state.percent==null?'':' '+Math.floor(engine.state.percent/10)*10+' %');if(line!==last&&line.trim()){last=line;console.log(seconds()+'s',line);}},500);
 const must=(ok,what)=>{if(!ok)throw Error(what+': '+(engine.state.error||'sin resultado'));};
