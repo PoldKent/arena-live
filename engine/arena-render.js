@@ -443,7 +443,7 @@ const W=112,H=128,CX=46,FEET=123;
 // every hit, a 6-step jump with its own landing and turn, and 3 steps per hit reaction.
 const FRAMES=Object.freeze({idle:12,run:12,attack:12,hurt:9,guard:4,dash:4,dizzy:8,hit2:12,hit3:12,hitUp:12,hitDown:12,jump:6,fall:4,land:3,turn:3,launched:6,down:3,getup:5,
  k0:12,k1:12,k2:12,k3:12,k4:12,k5:12,k6:12,k7:12,k8:12,k9:12,k10:12,k11:12,k12:12,k13:12,
- hitUpF:12,hitDownF:12,airF:12,airN:12,airUp:12,airDown:12,airUpF:12,airDownF:12,airBack:12,hang:4,climb:6});
+ hitUpF:12,hitDownF:12,airF:12,airN:12,airUp:12,airDown:12,airUpF:12,airDownF:12,airBack:12,airUpB:12,airDownB:12,hang:4,climb:6});
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
 const bay=(x,y)=>BAYER[(y&3)*4+(x&3)];
 const INK=[16,12,28];
@@ -650,7 +650,7 @@ const LOOKS={
 // keep their old big swing as the finisher and get a lighter first hit.
 // v0.91 · Diagonal ground hits and the air moves (forward, neutral kick, up,
 // down, both diagonals and the back kick) have their own drawings too.
-const AIR_STATES=['airF','airN','airUp','airDown','airUpF','airDownF','airBack'];
+const AIR_STATES=['airF','airN','airUp','airDown','airUpF','airDownF','airBack','airUpB','airDownB'];
 const COMBO_STATES=Array.from({length:14},(_,i)=>'k'+i);
 const MOVE_STATES=['hit2','hit3','hitUp','hitDown','hitUpF','hitDownF',...COMBO_STATES,...AIR_STATES],FIT_STATES=['hurt','jump','fall','land','launched','down','getup',...AIR_STATES];
 const AIR_TUCK={tF:1.3,kF:2,tB:.5,kB:1.8,bob:-.3};
@@ -733,6 +733,34 @@ const FENCE={
   hit:{bob:-.3,lean:-.1,tF:.6,kF:1.3,tB:.1,kB:1.5,sF:3,eF:.1,sB:-.4,eB:1.3,head:-.25,wpn:.2,sm:'tip'}},
  airDown:{wind:{bob:-.35,lean:-.05,tF:1.2,kF:2,tB:.4,kB:1.8,sF:2.4,eF:.6,sB:-.6,eB:1.4,head:-.05,wpn:.2},
   hit:{bob:-.15,lean:.12,tF:.9,kF:1.6,tB:.2,kB:1.5,sF:.35,eF:.05,sB:-.6,eB:1.3,head:.2,wpn:0,sm:'tip'}}};
+// v1.12 · Pablo: each of the 8 directions must read at a glance. The strike and the whole body point the same way:
+// straight, 45° up, straight up, 45° down, low, and in the air also down, back, back-up and back-down.
+const AIR_WIND={bob:-.3,lean:.05,tF:1.3,kF:2.2,tB:.4,kB:1.9,sF:.8,eF:1.7,sB:.4,eB:1.8,head:0,wpn:-.3};
+const BACK_DIAG={
+ airUpB:{wind:{...AIR_WIND,lean:.25,tB:.3,kB:2.2},hit:{bob:-.2,lean:.75,tF:.7,kF:1.5,tB:-2.6,kB:.04,sF:.2,eF:1.4,sB:.6,eB:1.2,head:.12,wpn:-.6,sm:'footB'}},
+ airDownB:{wind:{...AIR_WIND,lean:-.1,tB:.5,kB:2.3},hit:{bob:-.25,lean:.12,tF:1.2,kF:2.1,tB:-.85,kB:.05,sF:1.3,eF:1.2,sB:.6,eB:1.2,head:-.25,wpn:-.6,sm:'footB'}}};
+Object.assign(BRAWL,{
+ hitUp:{wind:{bob:.5,lean:.2,tF:.9,kF:1.4,tB:-.6,kB:1.1,sF:.1,eF:1.6,sB:.4,eB:2.3,head:.15,wpn:-.2},
+  hit:{bob:-.1,lean:-.14,tF:.22,kF:.05,tB:-.3,kB:.55,sF:3.1,eF:.08,sB:-.25,eB:1.5,head:-.4,wpn:.1,sm:'hand'}},
+ hitUpF:{wind:{bob:.12,lean:-.15,tF:1.7,kF:2.3,tB:-.3,kB:.3,sF:.6,eF:1.9,sB:.8,eB:1.9,head:0,wpn:-.3},
+  hit:{bob:.02,lean:-.62,tF:2.42,kF:.04,tB:-.22,kB:.08,sF:.35,eF:1.5,sB:-.7,eB:1.1,head:.1,wpn:-.4,sm:'foot'}},
+ hitDownF:{wind:{bob:.12,lean:-.12,tF:.5,kF:.6,tB:-.5,kB:.4,sF:2.7,eF:.6,sB:.4,eB:2.2,head:-.05,wpn:-.2},
+  hit:{bob:.55,lean:.55,tF:1,kF:1.45,tB:-.85,kB:.35,sF:.32,eF:.04,sB:-.7,eB:1.2,head:.2,wpn:0,sm:'hand'}},
+ airUp:{wind:{...AIR_WIND,lean:.15},hit:{bob:-.3,lean:-.95,tF:3,kF:.05,tB:1.1,kB:2.1,sF:.2,eF:1,sB:-.7,eB:.9,head:.35,wpn:-.3,sm:'foot'}},
+ airUpF:{wind:{...AIR_WIND},hit:{bob:-.28,lean:-.6,tF:2.35,kF:.04,tB:.55,kB:1.95,sF:.4,eF:1.4,sB:-.7,eB:1,head:.1,wpn:-.3,sm:'foot'}},
+ airDownF:{wind:{...AIR_WIND,lean:-.1},hit:{bob:-.2,lean:-.3,tF:.82,kF:.03,tB:1.15,kB:2.3,sF:-.3,eF:1.2,sB:-.9,eB:.9,head:.2,wpn:-.3,sm:'foot'}},
+ ...BACK_DIAG});
+Object.assign(FENCE,{
+ hitDown:{wind:{bob:.4,lean:.05,tF:.8,kF:1.4,tB:-.5,kB:1.1,sF:1.9,eF:.9,sB:-.8,eB:1.5,head:.1,wpn:.2},
+  hit:{bob:.95,lean:.42,tF:1.45,kF:1.85,tB:-1.15,kB:.25,sF:.78,eF:.03,sB:-1.2,eB:1.3,head:.05,wpn:.12,sm:'tip'}},
+ hitDownF:{wind:{bob:.12,lean:-.15,tF:.45,kF:.55,tB:-.45,kB:.45,sF:2.9,eF:.3,sB:-.7,eB:1.4,head:-.05,wpn:.2},
+  hit:{bob:.42,lean:.32,tF:.95,kF:1.15,tB:-.8,kB:.2,sF:.5,eF:.03,sB:-1.2,eB:1.2,head:.15,wpn:0,sm:'tip'}},
+ airUpF:{wind:{...AIR_WIND,sF:.6,eF:.8,wpn:.2},hit:{bob:-.28,lean:-.05,tF:1,kF:1.7,tB:-.1,kB:1.3,sF:2.35,eF:.03,sB:-.9,eB:1.2,head:-.15,wpn:0,sm:'tip'}},
+ airDownF:{wind:{...AIR_WIND,sF:2.6,eF:.4,wpn:.2},hit:{bob:-.2,lean:.2,tF:1.2,kF:2,tB:.3,kB:1.8,sF:.62,eF:.03,sB:-1.1,eB:1.2,head:.12,wpn:0,sm:'tip'}},
+ airDown:{wind:{...AIR_WIND,sF:2.7,eF:.5,wpn:.2},hit:{bob:-.25,lean:.06,tF:1.1,kF:2.1,tB:-.35,kB:1.7,sF:.02,eF:.02,sB:-1.5,eB:.7,head:.2,wpn:-.05,sm:'tip'}},
+ ...BACK_DIAG,
+ // The blade stays close to the body, so the raised leg has room.
+ airUpB:{wind:BACK_DIAG.airUpB.wind,hit:{...BACK_DIAG.airUpB.hit,sF:-.55,eF:.35,sB:.1,eB:1.5,wpn:-.1}}});
 // v1.07 · Combo library: 14 strikes per style. The auto combo (3 or 8 hits) draws a different one on every
 // hit, in an order of its own for each fighter, and the next combo starts somewhere else in it.
 const W_GUARD={bob:.16,lean:.04,tF:.45,kF:.6,tB:-.5,kB:.45,sF:.85,eF:2.1,sB:.35,eB:2.3,head:.06,wpn:-.15};
@@ -1130,7 +1158,7 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
  return b.pixels(facing<0,ramps);
  function draw(tx,ty,sq=0){const q=pose(c.attack,st,fr/n),b=new Buf(facing<0?.6:-.6);b.tx=tx;b.ty=ty;if(sq){if(c.weapon)q.wpn=(q.wpn||0)-.2*sq;if(sq>2){const g=1-.08*(sq-2);for(const f of ['bob','lean','tF','kF','tB','kB','sF','eF','sB','eB','head'])if(typeof q[f]==='number')q[f]=REST[f]+(q[f]-REST[f])*g;}}if(GROUND_FIX.includes(st))q.gnd=1;
  if(!c.creature)smear(b,c,cls,st,fr,n,streamer,ramps);
- if(c.creature==='lizard')paintLizard(b,c,Object.assign(q,{p:fr/n}),({guard:'idle',dash:'run',dizzy:'hurt',hit2:'attack',hit3:'attack',hitUp:'attack',hitDown:'attack',hitUpF:'attack',hitDownF:'attack',airF:'attack',airN:'attack',airUp:'attack',airDown:'attack',airUpF:'attack',airDownF:'attack',airBack:'attack',hang:'hurt',climb:'run',jump:'run',fall:'run',land:'idle',turn:'idle',launched:'hurt',down:'hurt',getup:'idle'})[st]||(COMBO_STATES.includes(st)?'attack':st),fr*.13,{streamer});
+ if(c.creature==='lizard')paintLizard(b,c,Object.assign(q,{p:fr/n}),({guard:'idle',dash:'run',dizzy:'hurt',hit2:'attack',hit3:'attack',hitUp:'attack',hitDown:'attack',hitUpF:'attack',hitDownF:'attack',airF:'attack',airN:'attack',airUp:'attack',airDown:'attack',airUpF:'attack',airDownF:'attack',airBack:'attack',airUpB:'attack',airDownB:'attack',hang:'hurt',climb:'run',jump:'run',fall:'run',land:'idle',turn:'idle',launched:'hurt',down:'hurt',getup:'idle'})[st]||(COMBO_STATES.includes(st)?'attack':st),fr*.13,{streamer});
  else{if(c.id==='roca'){q.sF=Math.max(-.2,Math.min(q.sF,1.45));q.sB=Math.max(-.3,Math.min(q.sB,1.4));}const pst=MOVE_STATES.includes(st)?'attack':st;if(c.id==='ulf'&&st==='attack'){q.wpn=Math.min(q.wpn,-1.5);}if(c.id==='seki'&&pst==='attack'){q.sF=Math.min(q.sF,2.5);}paint(b,c,cls,q,pst,fr*.13,streamer,ramps);}
  return b;}}
 

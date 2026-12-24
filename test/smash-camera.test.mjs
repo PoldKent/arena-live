@@ -26,11 +26,13 @@ test('v0.93 Smash camera comes closer when the fighters are close together',()=>
   for(const f of all)assert.ok(inView(c,f));
   assert.ok(sy(c,ground)<540,'the floor stays in view');
 });
-test('v0.93 Smash camera pulls back to keep a fighter launched off the stage in view',()=>{
-  const all=[fighter(400),fighter(760),fighter(-150,200)],c=run(engine(),all);
-  assert.ok(c.zoom<1,'farther than the old fixed view: '+c.zoom);
+test('v0.93 Smash camera pulls back for a fighter off the stage, and v1.12 stops before the KO limit',()=>{
+  const all=[fighter(400),fighter(760),fighter(-20,200)],c=run(engine(),all);
+  assert.ok(c.zoom<1.1,'pulled back: '+c.zoom);
   for(const f of all)assert.ok(inView(c,f),'in view: '+f.x);
-  assert.ok(!inView({x:480,y:540*.54,zoom:1},all[2]),'the old fixed view lost that fighter');
+  // Past -103 a fighter is KO: by then it has left the screen on its own, Smash style.
+  const gone=[fighter(400),fighter(760),fighter(-95,200)],out=run(engine(),gone);
+  assert.ok(sx(out,gone[2].x+20)<0,'whoever flies out leaves the screen before the KO');assert.ok(inView(out,gone[0])&&inView(out,gone[1]));
 });
 test('v0.93 Smash camera never zooms past its limits',()=>{
   const far=run(engine(),[fighter(-300,40),fighter(1250,560)]);
@@ -47,8 +49,8 @@ test('v0.93 the duel camera is unchanged and the wide view returns to rest after
   assert.equal(iso.live,false,'the big arena keeps its fixed wide view');
 });
 test('v0.95 Hacer stream on the PC keeps 16:9 and follows the Smash camera (Pablo, 22:25Z)',()=>{
-  const c=run(engine({},false),[fighter(400),fighter(760),fighter(-150,200)]);
-  assert.equal(c.live,true);assert.ok(c.zoom<1,'pulls back on the PC stream too');
+  const c=run(engine({},false),[fighter(200),fighter(800),fighter(-20,200)]);
+  assert.equal(c.live,true);assert.ok(c.zoom<1.1,'pulls back on the PC stream too');
   const duel=run(engine({activeMode:'1v1'},false),[fighter(430),fighter(520)]);
   assert.ok(Math.abs(duel.zoom-3.52)<.01,'the duel camera stays as it was');
 });

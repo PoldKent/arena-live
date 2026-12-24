@@ -77,12 +77,17 @@ test('the vertical capture uses the same duel framing with the floor above the p
   assert.match(html,/renderWorldToViewport\(ctx16, 960, 540, camera16x9\.x, camera16x9\.y, camera16x9\.zoom/);
 });
 test('v0.80 the duel keeps both fighters on screen: the one walking away is held at the frame edge',()=>{
-  const ctx=vm.createContext({WORLD_W:960,gameState:'COMBAT',activeMode:'1v1',fighters:[]});
+  const ctx=vm.createContext({WORLD_W:960,STAGE_LEFT:125,STAGE_RIGHT:835,gameState:'COMBAT',activeMode:'1v1',fighters:[]});
   vm.runInContext(duelConst+'let arenaDuelHitstop=0;const arenaDuelSparks=[];'+['arenaDuelActive','arenaDuelTether'].map(source).join('\n'),ctx);
-  const a={x:200,y:400,vx:-4,radius:20},b={x:600,y:400,vx:0,radius:20};ctx.fighters.push(a,b);
+  const max=960/Z-48,a={x:300,y:400,vx:-4,radius:20},b={x:300+max+3,y:400,vx:0,radius:20};ctx.fighters.push(a,b);
   ctx.arenaDuelTether();
-  assert.ok(b.x-a.x<=960/Z-48+.01,'separation capped to what the close camera shows');
-  assert.equal(b.x,600,'the fighter standing still is not moved');
+  assert.ok(b.x-a.x<=max+.01,'separation capped to what the close camera shows');
+  assert.equal(b.x,300+max+3,'the fighter standing still is not moved');
+  // v1.12 · It never drags anyone back: not the one flying from a hit, nor one far away that stands still.
+  Object.assign(a,{x:200,vx:-12,launchFly:true});ctx.arenaDuelTether();
+  assert.deepEqual([a.x,a.vx],[200,-12],'a launched fighter flies on, off the screen');
+  Object.assign(a,{x:200,vx:0,launchFly:false});ctx.arenaDuelTether();
+  assert.equal(a.x,200,'no teleport after landing far away');
 });
 test('v1.08 the vertical capture keeps its close zoom when they are far apart and keeps your fighter in view',()=>{
   const you=fighter(300),e=engine({arenaProta:()=>you}),c={x:480,y:300,zoom:1};

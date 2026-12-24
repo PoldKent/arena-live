@@ -60,7 +60,7 @@ test('simultaneous mutual basics clash with no mutual damage and both recoil',()
     ],specialCastHits:new Map(),gameState:'COMBAT',koSequenceActive:false,arenaCombatRules:{knockback:1},
       ARENA_GROUND_JUMP_IMPULSE:9.4,activeMode:'smash',canFighterAttack:(a,b)=>a!==b,arenaComboOn:true,ARENA_COMBO:{clashPush:.5},
       applyDamage:(target,amount,attacker)=>damage.push([attacker.id,target.id,amount]),
-      spawnFloatingText:()=>{},playSound:()=>{}});
+      arenaDamageAim:aim=>aim,arenaComboImpact:()=>{},spawnFloatingText:()=>{},playSound:()=>{}});
     vm.runInContext(sourceFunction('resolveMeleeAttacks'),ctx);
     ctx.resolveMeleeAttacks(); // Define then actually invoke the isolated combat function.
     assert.deepEqual(damage,[['c','a',12]]);
@@ -82,7 +82,7 @@ test('a special beats a basic thrown at its caster in the same tick',()=>{
     ],specialCastHits,gameState:'COMBAT',koSequenceActive:false,arenaCombatRules:{knockback:1},
       ARENA_GROUND_JUMP_IMPULSE:9.4,activeMode:'smash',canFighterAttack:(a,b)=>a!==b,
       applyDamage:(target,amount,attacker)=>damage.push([attacker.id,target.id,amount]),
-      spawnFloatingText:(x,y,text)=>texts.push(text),playSound:()=>{}});
+      arenaDamageAim:aim=>aim,arenaComboImpact:()=>{},spawnFloatingText:(x,y,text)=>texts.push(text),playSound:()=>{}});
     vm.runInContext(sourceFunction('resolveMeleeAttacks'),ctx);
     ctx.resolveMeleeAttacks();
     assert.deepEqual(damage,[['o','k',9],['z','o',7]]);
@@ -97,7 +97,7 @@ test('special clash bookkeeping only records fired fighter powers',()=>{
 test('life reset cooldown and canonical tick integration stay synchronized',()=>{
     const f={maxHp:180,maxJumps:2};
     globalThis.ArenaCore.resetLife(f);assert.equal(f.attackCooldown,6);
-    assert.match(source,/attacker\.attackCooldown=attacker\.berserkTimer>0\?4:6/);
+    assert.match(source,/attacker\.attackCooldown=attacker\.berserkTimer>0\?4:arenaComboOn&&[^;]*\?ARENA_COMBO\.cooldown:6;/);
     assert.match(source,/resolveMeleeAttacks\(\);\s*\/\/ Update Smart/);
 });
 

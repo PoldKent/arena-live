@@ -2693,15 +2693,15 @@
         // Bots and chat fighters use all of it on their own.
         const ARENA_MOVES=Object.freeze({guardDrain:.28,guardRegen:.45,guardRegenDelay:40,guardHitCost:1.1,guardBreakFrames:96,
             perfectFrames:8,counterStun:22,counterDamage:1.3,dodgeFrames:16,dodgeInvulnerable:12,dodgeSpeed:7.2,airDodgeSpeed:5.5,dodgeCooldown:42,
-            dashFrames:14,dashInvulnerable:8,dashSpeed:9.5,dashCooldown:48,dashShove:6,chainGap:10,chainWindow:42,chainFinisherDamage:1.5,
+            dashFrames:14,dashInvulnerable:8,dashSpeed:9.5,dashCooldown:48,dashShove:6,chainGap:10,chainWindow:42,chainFinisherDamage:1.3,
             chainFinisherLaunch:1.45,chainFinisherCooldown:16,chargeMin:27,chargeMax:72,chargeDamage:1.8,chargeLaunch:1.6,chargeCooldown:20,
             superEnergy:100,superFreeze:36,superFactor:2,superDamageShare:.4,bowlSpeed:5.5,bowlShare:.55,bowlDamage:3,eventEvery:18*60,eventWarn:120,eventFrames:300,
             windForce:.09,shrinkScale:.78,holeRadius:.15});
         // v1.09 · Smash-style launches, blast zones and floor bounce (Smash and 1v1). A launched fighter
         // that crosses the side or top limit is KO, like leaving the screen in Smash; one that hits the
         // floor hard bounces once before landing.
-        const ARENA_SMASH_LAUNCH=Object.freeze({angle:38,angleSpecial:42,angleLost:6,speed:1.05,speedSpecial:.95,
-            bounceMin:7,bounce:.42,bounceKeepX:.6,topLimit:-160,normalCap:18,capLost:.6,superCap:0,lostGrowth:.75,speedLost:.35,riseBase:.62,riseLost:.7});
+        const ARENA_SMASH_LAUNCH=Object.freeze({angle:30,angleSpecial:33,angleLost:3,speed:.86,speedSpecial:.6,flyDrag:.982,flyDuel:180,flySmash:228,influence:.24,
+            bounceMin:7,bounce:.42,bounceKeepX:.6,topLimit:-160,normalCap:18,capLost:.6,superCap:0,lostGrowth:.75,speedLost:.5,riseBase:.62,riseLost:.7});
         // v1.09 · A super launches with its full power (x2) but only adds 40 % of it to the damage (x1.4),
         // so it wins by sending the rival flying, not by erasing half the life bar.
         function arenaSpecialDamageFactor(fighter){
@@ -2736,15 +2736,24 @@
             const max=WORLD_W/ARENA_DUEL.zoom-a.radius-b.radius-8,over=b.x-a.x-max;if(over<=0)return;
             // v1.09 · A fighter flying from a launch is never stopped by this wall: it flies away (off the
             // screen if the hit was strong, with the arrow marking it), Smash style.
-            const flying=f=>f.knockbackTimer>10&&!(f.staggerTimer>0);
-            if(Math.abs(a.vx||0)>Math.abs(b.vx||0)){if(flying(a))return;a.x+=over;a.vx=Math.max(0,a.vx||0);}else{if(flying(b))return;b.x-=over;b.vx=Math.min(0,b.vx||0);}
+            const flying=f=>f.launchFly||(f.knockbackTimer>10&&!(f.staggerTimer>0))||f.x<STAGE_LEFT||f.x>STAGE_RIGHT;
+            // v1.12 · It only stops walking farther away; it never drags or teleports anyone back.
+            if(a.vx<0&&!flying(a)){a.x+=Math.min(over,-a.vx+.5);a.vx=0;}
+            if(b.vx>0&&!flying(b)){b.x-=Math.min(over,b.vx+.5);b.vx=0;}
         }
         const arenaEvent={kind:null,timer:0,warn:0,clock:0,windX:0,windY:0,holes:[],scale:1};
         function arenaProta(){return arenaNetActor||fighters.find(f=>f.isStreamer&&!f.eliminated)||null;}
         // v0.85 · Combo of 8: hits 1-7 of a chain stagger the rival on the floor (it can't punch, jump,
         // guard or walk for a moment), hit 8 is the finisher that launches. In every mode. A charged punch
         // carries a small armor: while it glows and until it lands, the first 2 hits only scratch it.
-        const ARENA_COMBO=Object.freeze({hits:8,stun:18,stunByHit:Object.freeze([13,14,16,17,18,20,22]),push:1.6,follow:1.4,armorFrom:10,scaleFrom:4,scale:.8,armorHits:3,armorDamage:.6,clashPush:.5});
+        // v1.12 · Pablo: every hit of the chain stuns a little longer than the one before (stunByHit, in frames), and the
+        // chain has a shape, like the auto combos of the anime fighters: three quick hits, a heavy one that carries both
+        // forward, a launcher, two hits in the air and the finisher, which goes where you aim it.
+        const ARENA_COMBO=Object.freeze({hits:8,stun:18,stunByHit:Object.freeze([15,17,20,23,27,30,34]),push:1.6,follow:1.4,armorFrom:10,scaleFrom:3,scale:.42,armorHits:3,armorDamage:.6,clashPush:.5,
+            heavy:4,launcher:5,heavyPush:4.6,launchVY:7,airVY:3,airGravity:.24,airFrames:34,cooldown:4.6,finishFreeze:22,
+            justWindow:Object.freeze([10,10,9,9,8,7,6]),justRetry:28,justStun:24,justPush:4.2,justAI:.035,downHits:2,linkAI:.82});
+        // Which hit of a chain (1-8) is landing right now, for the stun, the push and the drawing; 0 outside a chain.
+        let arenaComboStep=0;
         let arenaComboOn=true;
         function arenaComboHits(){return arenaComboOn?ARENA_COMBO.hits:3;}
         function arenaMoveLocked(f){return !!f&&(!!f.guarding||f.staggerTimer>0||f.dizzyTimer>0||f.downTimer>0||f.dodgeTimer>0||f.dashTimer>0||f.counterStunTimer>0||f.chargeFrames>=ARENA_MOVES.chargeMin);}
@@ -2815,6 +2824,7 @@
                 f.jumpCut-=dt;
                 if(manual&&!ctl.jump.held&&f.vy<0){f.vy*=P.shortCut;f.jumpCut=0;}
             }
+            if(f.comboFloat>0){f.comboFloat=Math.max(0,f.comboFloat-dt);f.vy+=ARENA_COMBO.airGravity*dt;return;}
             if(f.vy>=0)f.rescueRise=false;
             // v1.09 · Smash jump: same rise and height as before, a quicker fall with a top fall speed
             // (down in the air falls fast); a fighter flying from a hit keeps the old gravity, so launches carry.
@@ -2841,7 +2851,7 @@
             for(const other of fighters)if(other!==f&&!other.eliminated&&other.ledgeHang&&(other.ledgeAt??(other.ledgeHang<0?0:1))===at){
                 arenaLedgeRelease(other);other.ledgeCooldown=ARENA_LEDGE.trumpCooldown;other.vx=side*1.6;other.vy=2;other.knockbackTimer=Math.max(other.knockbackTimer||0,10);
             }
-            arenaStopGuard(f);
+            arenaStopGuard(f);f.launchFly=false;f.comboFloat=0;
             const grabs=(f.ledgeGrabs||0)+1,spot=arenaLedgeSpot(f,side,at);
             Object.assign(f,{ledgeHang:side,ledgeAt:at,ledgeTimer:0,ledgeGrabs:grabs,ledgeSafe:ARENA_LEDGE.safe[Math.min(grabs,3)-1],ledgeArmed:false,ledgeAIWait:null,
                 x:spot.x,y:spot.y,vx:0,vy:0,facing:-side,knockbackTimer:0,chargeFrames:0,attackAnimTimer:0,dodgeTimer:0,jumpCut:0,rescueRise:false,
@@ -2913,7 +2923,7 @@
         // back is a back kick instead of a turn.
         function arenaAirBackAim(f,aim,dirX){
             if(!f||activeMode==='iso'||f.onGround||!dirX||Math.sign(dirX)===f.facing)return aim;
-            return aim==='forward'?'back':aim==='upForward'?'up':aim==='downForward'?'down':aim;
+            return aim==='forward'?'back':aim==='upForward'?'upBack':aim==='downForward'?'downBack':aim;
         }
         function arenaCanUseMove(f){return !!f&&!f.eliminated&&gameState==='COMBAT'&&!koSequenceActive&&!(f.fallDrop>0)&&!f.castingSkill&&!(f.staggerTimer>0)&&!(f.dizzyTimer>0)&&!(f.downTimer>0)&&!(f.counterStunTimer>0);}
         function arenaStartGuard(f,automatic=false){
@@ -2946,8 +2956,48 @@
             // v0.74 Jugar ahora: only your own jumps, dodges and dashes make a sound (Hacer stream keeps all).
             if(!(f&&!f.isStreamer&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound('jump');return true;
         }
+        // v1.12 · Bloqueo justo: pressing Defensa right before the next hit of a chain blocks it, even while stunned.
+        // The window is wide on the first hits and narrow on the last ones; a wrong press costs half a second.
+        function arenaJustGuardPress(f){
+            if(!f||!(f.staggerTimer>0)||f.eliminated||gameState!=='COMBAT'||koSequenceActive)return false;
+            if(arenaSimulationTick-(f.justTick??-999)<ARENA_COMBO.justRetry)return true;
+            f.justTick=arenaSimulationTick;f.guardFlash=6;
+            return true;
+        }
+        function arenaJustBlock(target,attacker){
+            if(!arenaComboOn||!(target.staggerTimer>0)||attacker===target||!(arenaComboStep>1))return false;
+            const window=ARENA_COMBO.justWindow[Math.min(ARENA_COMBO.justWindow.length-1,arenaComboStep-2)],human=!!(target.isStreamer||target.netCtl);
+            const pressed=arenaSimulationTick-(target.justTick??-999)<=window+(target.hitlag>0?target.hitlag:0);
+            if(!(human?pressed:arenaRandom()<ARENA_COMBO.justAI))return false;
+            const dir=target.x>=attacker.x?1:-1;
+            Object.assign(target,{staggerTimer:0,hurtTimer:0,knockbackTimer:0,comboTaken:0,comboFloat:0,justTick:-999,guardFlash:10,facing:-dir,energy:Math.min(100,(target.energy||0)+12)});
+            Object.assign(attacker,{chainCount:0,comboFloat:0,chargeFrames:0,aiCharge:0,counterStunTimer:ARENA_COMBO.justStun,attackCooldown:Math.max(attacker.attackCooldown||0,ARENA_COMBO.justStun*ARENA_PUNCH_TEMPO)});
+            target.vx=dir*ARENA_COMBO.justPush*.5;attacker.vx=-dir*ARENA_COMBO.justPush;
+            if(typeof arenaDuelActive==='function'&&arenaDuelActive())arenaDuelHitstop=Math.max(arenaDuelHitstop,8);
+            spawnFloatingText(target.x,target.y-46,'🛡 '+arenaMoveText('justBlock'),'#5fd8c4',18);
+            arenaAddComboFx('block',target.x-dir*target.radius,target.y-target.radius,-dir>0?0:Math.PI,1,'#5fd8c4');
+            screenShake=Math.max(screenShake,6);playSound('clash');
+            return true;
+        }
+        // The fighter hit bends the launch a little with the direction held, Smash style (bots, a little at random).
+        function arenaLaunchInfluence(f){
+            const speed=Math.hypot(f.vx||0,f.vy||0);if(speed<8)return;
+            const ctl=typeof arenaHumanCtl==='function'?arenaHumanCtl(f):null;let turn=0;
+            if(ctl){const [dx,dy]=arenaCtlDirection(ctl),len=Math.hypot(dx,dy);if(!len)return;turn=(f.vx*dy-f.vy*dx)/(speed*len);}
+            else if(!f.isStreamer)turn=(arenaRandom()-.5)*.8;
+            const a=turn*ARENA_SMASH_LAUNCH.influence,c=Math.cos(a),n=Math.sin(a),vx=f.vx,vy=f.vy;
+            f.vx=vx*c-vy*n;f.vy=vx*n+vy*c;
+        }
+        function arenaStepIn(f,dt){
+            if(!(f.stepIn>0))return false;
+            if(f.knockbackTimer>0||f.staggerTimer>0||f.counterStunTimer>0||f.castingSkill||(activeMode!=='iso'&&!f.onGround)){f.stepIn=0;return false;}
+            f.stepIn=Math.max(0,f.stepIn-dt);f.vx=f.stepVX;if(activeMode==='iso')f.vy=f.stepVY;
+            if(f.stepIn===0){f.vx*=.3;if(activeMode==='iso')f.vy*=.3;}
+            return arenaHumanCtl(f)?!arenaHumanCtl(f).keys.jumpPressed:true;
+        }
         function arenaDefensePress(f,dirX=0,dirY=0){
             if(!f)return false;
+            if(f.staggerTimer>0)return arenaJustGuardPress(f);
             if(f.ledgeHang)return arenaLedgeAction(f,'roll');
             if(activeMode==='iso')return arenaStartDash(f,dirX,dirY);
             if(!f.onGround||dirX)return arenaStartDodge(f,dirX,dirY);
@@ -3038,7 +3088,7 @@
             if(f.guardFlash>0)f.guardFlash=Math.max(0,f.guardFlash-dt);
             if(f.dizzyTimer>0){f.dizzyTimer=Math.max(0,f.dizzyTimer-dt);f.vx*=Math.pow(.85,dt);}
             if(f.staggerTimer>0){f.staggerTimer=Math.max(0,f.staggerTimer-dt);if(f.staggerTimer===0)f.comboTaken=0;}else if(f.comboTaken)f.comboTaken=0;
-            if(f.downTimer>0){f.downTimer=Math.max(0,f.downTimer-dt);f.vx*=Math.pow(.8,dt);if(!arenaDuelActive())f.downTimer=0;}
+            if(f.downTimer>0){f.downTimer=Math.max(0,f.downTimer-dt);f.vx*=Math.pow(.8,dt);if(!arenaDuelActive())f.downTimer=0;if(f.downTimer===0)f.downHits=0;}
             if(f.onGround)f.airDodgeUsed=false;
             const ctl=typeof arenaHumanCtl==='function'?arenaHumanCtl(f):(f.isStreamer&&streamerManualControl?{keys,guard:arenaProtaGuardHeld,charge:arenaProtaChargeHeld}:null),manual=!!ctl;
             if(f.guardAITimer>0){f.guardAITimer=Math.max(0,f.guardAITimer-dt);if(f.guardAITimer===0)arenaStopGuard(f);}
@@ -3207,18 +3257,69 @@
             }
             targetCtx.globalAlpha=a;
         }
-        const ARENA_MOVE_WORDS=['guardBreak','counter','charged','chain','bowling','superReady','super','wind','holes','shrink','dodge','hits'];
+        const ARENA_MOVE_WORDS=['guardBreak','counter','charged','chain','bowling','superReady','super','wind','holes','shrink','dodge','hits','justBlock'];
         const ARENA_MOVE_COPY=Object.freeze({
-            es:['¡GUARDIA ROTA!','¡CONTRA!','¡REMATE CARGADO!','¡REMATE!','¡BOLOS!','SÚPER LISTO','¡SÚPER!','¡VIENTO!','¡DERRUMBE!','¡LA ARENA SE ACHICA!','¡ESQUIVA!','GOLPES'],
-            en:['GUARD BROKEN!','COUNTER!','CHARGED FINISHER!','FINISHER!','STRIKE!','SUPER READY','SUPER!','WIND!','CAVE-IN!','THE ARENA SHRINKS!','DODGE!','HITS'],
-            fr:['GARDE BRISÉE !','CONTRE !','COUP CHARGÉ !','COUP FINAL !','STRIKE !','SUPER PRÊT','SUPER !','VENT !','EFFONDREMENT !','L’ARÈNE RÉTRÉCIT !','ESQUIVE !','COUPS'],
-            de:['DECKUNG GEBROCHEN!','KONTER!','AUFGELADENER SCHLAG!','FINISHER!','STRIKE!','SUPER BEREIT','SUPER!','WIND!','EINSTURZ!','DIE ARENA SCHRUMPFT!','AUSGEWICHEN!','TREFFER'],
-            zh:['防御被破！','反击！','蓄力终结！','终结技！','全中！','超必杀就绪','超必杀！','狂风！','塌陷！','竞技场缩小！','闪避！','连击'],
-            ja:['ガードブレイク！','カウンター！','チャージ決め技！','決め技！','ストライク！','スーパー準備完了','スーパー！','強風！','崩落！','アリーナが縮む！','回避！','ヒット'],
-            pt:['GUARDA QUEBRADA!','CONTRA-ATAQUE!','GOLPE CARREGADO!','GOLPE FINAL!','STRIKE!','SUPER PRONTO','SUPER!','VENTO!','DESMORONAMENTO!','A ARENA ENCOLHE!','ESQUIVA!','GOLPES'],
-            it:['GUARDIA ROTTA!','CONTRATTACCO!','COLPO CARICATO!','COLPO FINALE!','STRIKE!','SUPER PRONTO','SUPER!','VENTO!','CROLLO!','L’ARENA SI RESTRINGE!','SCHIVATA!','COLPI']
+            es:['¡GUARDIA ROTA!','¡CONTRA!','¡REMATE CARGADO!','¡REMATE!','¡BOLOS!','SÚPER LISTO','¡SÚPER!','¡VIENTO!','¡DERRUMBE!','¡LA ARENA SE ACHICA!','¡ESQUIVA!','GOLPES','¡BLOQUEO JUSTO!'],
+            en:['GUARD BROKEN!','COUNTER!','CHARGED FINISHER!','FINISHER!','STRIKE!','SUPER READY','SUPER!','WIND!','CAVE-IN!','THE ARENA SHRINKS!','DODGE!','HITS','JUST BLOCK!'],
+            fr:['GARDE BRISÉE !','CONTRE !','COUP CHARGÉ !','COUP FINAL !','STRIKE !','SUPER PRÊT','SUPER !','VENT !','EFFONDREMENT !','L’ARÈNE RÉTRÉCIT !','ESQUIVE !','COUPS','BLOCAGE PARFAIT !'],
+            de:['DECKUNG GEBROCHEN!','KONTER!','AUFGELADENER SCHLAG!','FINISHER!','STRIKE!','SUPER BEREIT','SUPER!','WIND!','EINSTURZ!','DIE ARENA SCHRUMPFT!','AUSGEWICHEN!','TREFFER','PERFEKT GEBLOCKT!'],
+            zh:['防御被破！','反击！','蓄力终结！','终结技！','全中！','超必杀就绪','超必杀！','狂风！','塌陷！','竞技场缩小！','闪避！','连击','精准防御！'],
+            ja:['ガードブレイク！','カウンター！','チャージ決め技！','決め技！','ストライク！','スーパー準備完了','スーパー！','強風！','崩落！','アリーナが縮む！','回避！','ヒット','ジャストガード！'],
+            pt:['GUARDA QUEBRADA!','CONTRA-ATAQUE!','GOLPE CARREGADO!','GOLPE FINAL!','STRIKE!','SUPER PRONTO','SUPER!','VENTO!','DESMORONAMENTO!','A ARENA ENCOLHE!','ESQUIVA!','GOLPES','BLOQUEIO EXATO!'],
+            it:['GUARDIA ROTTA!','CONTRATTACCO!','COLPO CARICATO!','COLPO FINALE!','STRIKE!','SUPER PRONTO','SUPER!','VENTO!','CROLLO!','L’ARENA SI RESTRINGE!','SCHIVATA!','COLPI','PARATA PERFETTA!']
         });
         function arenaMoveText(key){return (ARENA_MOVE_COPY[currentLanguage]||ARENA_MOVE_COPY.es)[ARENA_MOVE_WORDS.indexOf(key)]||key;}
+
+        // v1.12 · Real hit zones on the platforms (Smash and 1v1). The body is the drawing: head to feet (3 radii tall),
+        // lying flat when down. A strike is a thick line from the body to the tip of the fist, foot or blade, in the
+        // direction of the drawing. A hit lands when that line touches the rival's body, never by distance alone.
+        const ARENA_STRIKE_REACH=2.08;// radii; the same for every class: measured, a longer blade alone won 2 of 3 duels
+        const ARENA_STRIKES=Object.freeze({forward:[-.15,-1.15,1,-1.25,.55],back:[.15,-.95,-1,-.8,.55],up:[.1,-1.4,.12,-3.35,.75],down:[0,.35,.95,.7,.5],airDown:[0,0,.1,2.05,.65],
+            upForward:[0,-1.1,.86,-2.7,.6],downForward:[0,-.35,.9,.65,.55],airDownForward:[0,-.2,.88,1.5,.55],upBack:[0,-1.1,-.86,-2.7,.6],downBack:[0,-.2,-.88,1.5,.55]});
+        function arenaHurtBox(f){
+            const r=f.radius||17.5;
+            if(f.downTimer>0)return {left:f.x-r*1.35,right:f.x+r*1.35,top:f.y+r*.15,bottom:f.y+r};
+            if(f.dodgeTimer>0&&!f.dodgeAir)return {left:f.x-r*.7,right:f.x+r*.7,top:f.y-r*1.4,bottom:f.y+r};
+            return {left:f.x-r*.62,right:f.x+r*.62,top:f.y-r*1.95,bottom:f.y+r};
+        }
+        // The line of a strike in world units: start, end and thickness.
+        function arenaStrikeLine(f,aim,scale=1){
+            const r=17.5*Math.max(1,(f.radius||17.5)/17.5),air=!f.onGround,key=air&&aim==='down'?'airDown':air&&aim==='downForward'?'airDownForward':ARENA_STRIKES[aim]?aim:'forward';
+            const [x0,y0,x1,y1,w]=ARENA_STRIKES[key],reach=ARENA_STRIKE_REACH*scale,side=f.facing<0?-1:1;
+            // x1 of a sideways strike is a share of the reach; a vertical one keeps its own length.
+            return {x0:f.x+side*x0*r,y0:f.y+y0*r,x1:f.x+side*x1*(Math.abs(x1)>.5?reach:1)*r,y1:f.y+y1*r*(Math.abs(y1)>2?scale:1),w:w*r};
+        }
+        function arenaStrikeTouches(f,target,aim,scale=1){
+            const line=arenaStrikeLine(f,aim,scale),box=arenaHurtBox(target);
+            for(let i=0;i<=8;i++){
+                const t=i/8,x=line.x0+(line.x1-line.x0)*t,y=line.y0+(line.y1-line.y0)*t;
+                const dx=x<box.left?box.left-x:x>box.right?x-box.right:0,dy=y<box.top?box.top-y:y>box.bottom?y-box.bottom:0;
+                if(dx*dx+dy*dy<=line.w*line.w)return true;
+            }
+            return false;
+        }
+        // Backward strikes in the air push like their mirror: which side is decided by where the rival is.
+        function arenaDamageAim(aim){return aim==='upBack'?'upForward':aim==='downBack'?'downForward':aim==='back'?'forward':aim;}
+        // v1.12 · What a hit looks like. Each one throws its streaks in the direction of the strike, bigger as the chain
+        // goes on; the finisher adds a star, a shock ring, a beam and speed lines, and holds the picture for a moment.
+        const ARENA_COMBO_COLORS=Object.freeze(['#fff4d6','#fff4d6','#ffe08a','#ffd166','#f5b83d','#f08a2a','#ff6b3d','#d9482b']);
+        const ARENA_AIM_ANGLE=Object.freeze({forward:0,back:0,up:-Math.PI/2,down:Math.PI/2,upForward:-Math.PI/4,downForward:Math.PI/4,upBack:-Math.PI/4,downBack:Math.PI/4});
+        function arenaAddComboFx(kind,x,y,angle,step,color){
+            const life=kind==='finish'?34:kind==='block'?16:12;
+            addActiveEffect({type:'comboFx',kind,x,y,angle,step,color,timer:life,maxTimer:life});
+        }
+        function arenaComboImpact(attacker,target,aim,finisher,charged,damage){
+            const step=finisher?ARENA_COMBO.hits:Math.max(1,attacker.chainCount||1),dir=target.x>=attacker.x?1:-1,base=ARENA_AIM_ANGLE[aim]||0;
+            attacker.comboDamage=(step===1?0:attacker.comboDamage||0)+damage;
+            if(fighters.length>24&&!finisher)return;
+            const angle=dir>0?base:Math.PI-base,x=target.x-dir*target.radius*.5,y=target.y-(target.z||0)-target.radius*(aim==='down'||aim==='downForward'?.1:.8);
+            arenaAddComboFx(finisher||charged?'finish':'hit',x,y,angle,step,ARENA_COMBO_COLORS[step-1]);
+            if(!finisher)return;
+            arenaComboLabel(attacker,target,ARENA_COMBO.hits,attacker.comboDamage);
+            playSound('crit');
+            if(arenaDuelActive()){arenaDuelHitstop=Math.max(arenaDuelHitstop,ARENA_COMBO.finishFreeze);skyFlashTimer=Math.max(skyFlashTimer,10);skyFlashColor='#f5b83d';screenShake=Math.max(screenShake,15);}
+            else if(attacker.isStreamer||target.isStreamer||fighters.length<=8){attacker.hitlag=Math.max(attacker.hitlag||0,14);target.hitlag=Math.max(target.hitlag||0,14);screenShake=Math.max(screenShake,11);}
+        }
 
         function getIsometricArenaPosition(fighter) {
             // The ellipse supports the visible foot/shadow point, not the head or jump height.
@@ -3341,7 +3442,7 @@
             if (f.ledgeHang && typeof arenaLedgeAction === 'function') return arenaLedgeAction(f, 'jump');
             if (f.ledgeClimb > 0) return false;
             if (f.jumpsLeft <= 0) return false;
-            f.onGround = false;
+            f.onGround = false; f.launchFly = false; f.comboFloat = 0;
             f.jumpsLeft--;
             const phys = typeof ARENA_SMASH_PHYS !== 'undefined' ? ARENA_SMASH_PHYS : {jumpV:9.4, doubleV:10.4, rescueV:10.4, shortWindow:0};
             const jumpCtl = typeof arenaHumanCtl === 'function' ? arenaHumanCtl(f) : null;
@@ -4159,6 +4260,15 @@
         function arenaChooseMeleeAim(attacker,target,reach){
             const dx=target.x-attacker.x,dy=target.y-attacker.y;
             const ax=Math.abs(dx),ay=Math.abs(dy);
+            if(activeMode!=='iso'&&typeof arenaStrikeTouches==='function'){
+                // A bot picks the direction that really reaches; the last hit of its chain also chooses where to send the rival.
+                const aims=attacker.onGround?['forward','upForward','up','downForward','down']:['forward','back','upForward','downForward','up','down','upBack','downBack'];
+                const reaching=aims.filter(aim=>arenaStrikeTouches(attacker,target,aim));
+                if(reaching.length){
+                    if(attacker.chainTarget===target.id&&(attacker.chainCount||0)>=arenaComboHits()-1&&reaching.includes('upForward')&&arenaRandom()<.3)return 'upForward';
+                    return reaching[0];
+                }
+            }
             if(activeMode!=='iso'&&attacker.onGround===false&&Math.sign(dx)===-attacker.facing&&ax>attacker.radius*.8&&ay<58)return 'back';
             // Diagonal only when the target sits in the 45° lane on the side the fighter faces.
             if(activeMode!=='iso'&&Math.sign(dx)===attacker.facing&&ax>attacker.radius*.5&&ay>attacker.radius*.6
@@ -4193,12 +4303,12 @@
             return closest.filter(Boolean);
         }
         // v0.85 · "2 golpes", "3 golpes"... over the rival while a combo builds up.
-        function arenaComboLabel(attacker,target,n){
+        function arenaComboLabel(attacker,target,n,total=0){
             if(n<2||fighters.length>24)return;
             // v1.06.1 · The count replaces its own previous number instead of stacking «2 golpes», «3 golpes»...
             const shownTexts=typeof floatingTexts!=='undefined'?floatingTexts:null;
             if(shownTexts)for(let i=shownTexts.length-1;i>=0;i--)if(shownTexts[i].comboFor===target)shownTexts.splice(i,1);
-            spawnFloatingText(target.x,target.y-54,n+' '+(typeof arenaMoveText==='function'?arenaMoveText('hits'):'golpes'),n>=6?'#f5b83d':'#fff4d6',12+Math.min(6,n));
+            spawnFloatingText(target.x,total?target.y+target.radius*2.4:target.y-54,(total?'¡COMBO ×'+n+'!  −'+Math.round(total):n+' '+(typeof arenaMoveText==='function'?arenaMoveText('hits'):'golpes')),typeof ARENA_COMBO_COLORS!=='undefined'?ARENA_COMBO_COLORS[Math.min(7,n-1)]:'#fff4d6',total?24:11+n*1.3);
             const shown=shownTexts&&shownTexts[shownTexts.length-1];
             if(shown&&shown.x===target.x)shown.comboFor=target;
         }
@@ -4212,13 +4322,14 @@
             if(attacker.ledgeClimb>0)return false;
             // v0.91 · On the platforms the air hits have their own moves; 'back' is the back kick.
             const air=activeMode!=='iso'&&!attacker.onGround&&!(attacker.fallDrop>0);
-            const aim=air&&requestedAim==='back'?'back':arenaAttackAim(requestedAim);attacker.lastAttackAim=aim;
-            attacker.attackCooldown=attacker.berserkTimer>0?4:6;
+            const aim=air&&['back','upBack','downBack'].includes(requestedAim)?requestedAim:arenaAttackAim(requestedAim);attacker.lastAttackAim=aim;
+            attacker.attackCooldown=attacker.berserkTimer>0?4:arenaComboOn&&attacker.chainCount>0&&arenaSimulationTick-(attacker.chainAt||-999)<=ARENA_MOVES.chainWindow?ARENA_COMBO.cooldown:6;
             attacker.attackAnimTimer=8;
             const baseReach=(attacker.radius*2.75)*(attacker.berserkTimer>0?1.25:1)*(opts?.reach||1);
             // v0.77 · Reach counts the rival's body: a bigger rival is hit at its edge.
             // Only a rival almost inside the attacker is hit from behind, iso included.
             const target=findPreferredCombatTarget(attacker,other=>{
+                if(activeMode!=='iso')return arenaStrikeTouches(attacker,other,aim,(attacker.berserkTimer>0?1.25:1)*(opts?.reach||1));
                 const dx=other.x-attacker.x,dy=other.y-attacker.y;
                 const reach=baseReach+Math.max(0,(other.radius||17.5)-17.5);
                 const forward=Math.sign(dx)===attacker.facing||Math.abs(dx)<attacker.radius*.8;
@@ -4238,7 +4349,7 @@
             });
             const hits=target?[{target,aim}]:[];
             // v0.77 · Each hit of the chain has its own drawing; the server never reads it.
-            const vertical=air?({up:'airUp',down:'airDown',upForward:'airUpF',downForward:'airDownF',back:'airBack'})[aim]||''
+            const vertical=air?({up:'airUp',down:'airDown',upForward:'airUpF',downForward:'airDownF',back:'airBack',upBack:'airUpB',downBack:'airDownB'})[aim]||''
                 :({up:'hitUp',down:'hitDown',upForward:'hitUpF',downForward:'hitDownF'})[aim]||'';
             if(activeMode==='iso'&&!(typeof arenaComboOn!=='undefined'&&arenaComboOn)){attacker.isoSwing=((attacker.isoSwing||0)+1)%2;attacker.attackMove=attacker.isoSwing?'hit2':'attack';}
             else{
@@ -4250,7 +4361,7 @@
                 if(step===1)attacker.comboRun=(attacker.comboRun||0)+1;
                 const combo=!vertical&&!air&&typeof ArenaRender!=='undefined'&&ArenaRender.pixelFighterCombo
                     ?ArenaRender.pixelFighterCombo(attacker.archetypeKey,typeof arenaFighterSkin==='function'?arenaFighterSkin(attacker):0,step,last,attacker.comboRun||0):'';
-                attacker.attackMove=vertical||combo||(air?(step>=last||step%2===0?'airN':'airF'):step>=last?'hit3':step%2===0?'hit2':'attack');
+                attacker.attackMove=vertical||(arenaComboOn&&!air&&step===ARENA_COMBO.launcher&&activeMode!=='iso'?'hitUp':'')||combo||(air?(arenaComboOn&&step===last-1?'airUpF':step>=last||step%2===0?'airN':'airF'):step>=last?'hit3':step%2===0?'hit2':'attack');
             }
             const reach=baseReach;
             if(aim==='down'){
@@ -4268,7 +4379,7 @@
             const startup=(typeof arenaDuelActive==='function'&&arenaDuelActive())?ARENA_DUEL.startup:0,pressedAt=(typeof arenaSimulationTick!=='undefined'?arenaSimulationTick:0);
             if(startup){attacker.attackAnimTimer=8+startup;attacker.attackWindupUntil=pressedAt+startup;}
             pendingMeleeAttacks.push({attacker,hits,damage:Math.round(damage),isCrit,launch:opts?.launch||1,label:opts?.label||'',charged:!!opts?.charged,
-                due:pressedAt+startup,reach:baseReach,pressed:pressedAt});
+                due:pressedAt+startup,reach:baseReach,scale:(attacker.berserkTimer>0?1.25:1)*(opts?.reach||1),pressed:pressedAt});
             return true;
         }
         function resolveMeleeAttacks(){
@@ -4279,8 +4390,7 @@
                 if((a.due??now)>now){pendingMeleeAttacks[waiting++]=a;continue;}
                 if((a.due??0)>(a.pressed??0)){
                     const f=a.attacker;if(f.eliminated||(f.lastHitTick!=null&&f.lastHitTick>a.pressed&&!(a.charged&&arenaComboOn))||f.downTimer>0)continue;
-                    a.hits=a.hits.filter(h=>h.aim!=='forward'||(!h.target.eliminated&&Math.abs(h.target.x-f.x)<=(a.reach+Math.max(0,(h.target.radius||17.5)-17.5))*1.25
-                        &&(Math.sign(h.target.x-f.x)===f.facing||Math.abs(h.target.x-f.x)<f.radius*.8)&&Math.abs(h.target.y-f.y)<58));
+                    a.hits=a.hits.filter(h=>h.aim==='groundBounce'||(!h.target.eliminated&&arenaStrikeTouches(f,h.target,h.aim,a.scale*1.15)));
                     if(!a.hits.length)continue;
                 }
                 attacks.push(a);
@@ -4334,26 +4444,29 @@
                     if(target.eliminated||!canFighterAttack(attack.attacker,target))continue;
                     // v0.72 · Three hits in a row on the same rival end in a finisher (Smash and 1v1).
                     let damage=attack.damage,launch=attack.launch||1,label=attack.label;
-                    const a0=attack.attacker,movesReady=typeof ARENA_MOVES!=='undefined';
+                    const a0=attack.attacker,movesReady=typeof ARENA_MOVES!=='undefined';let finisher=false;arenaComboStep=0;
                     if(movesReady&&(activeMode!=='iso'||arenaComboOn)&&!attack.charged&&aim!=='groundBounce'){
                         const tick=arenaSimulationTick;
                         a0.chainCount=a0.chainTarget===target.id&&tick-(a0.chainAt||-999)<=ARENA_MOVES.chainWindow?(a0.chainCount||0)+1:1;
                         a0.chainTarget=target.id;a0.chainAt=tick;
                         if(arenaComboOn&&a0.chainCount>=ARENA_COMBO.scaleFrom&&a0.chainCount<ARENA_COMBO.hits)damage=Math.max(1,Math.round(damage*ARENA_COMBO.scale));
                         if(arenaComboOn&&a0.chainCount>=2&&a0.chainCount<ARENA_COMBO.hits)arenaComboLabel(a0,target,a0.chainCount);
+                        arenaComboStep=arenaComboOn?Math.min(ARENA_COMBO.hits,a0.chainCount):0;
                         if(a0.chainCount>=arenaComboHits()){
-                            a0.chainCount=0;damage=Math.round(damage*ARENA_MOVES.chainFinisherDamage);launch*=ARENA_MOVES.chainFinisherLaunch;
+                            finisher=arenaComboOn;a0.chainCount=0;damage=Math.round(damage*ARENA_MOVES.chainFinisherDamage);launch*=ARENA_MOVES.chainFinisherLaunch;
                             label='🔥 '+arenaMoveText('chain');a0.attackCooldown=Math.max(a0.attackCooldown||0,ARENA_MOVES.chainFinisherCooldown);
-                        }else if(activeMode==='1v1'&&!!!(a0&&(a0.isStreamer||a0.netCtl)))a0.attackCooldown=Math.max(a0.attackCooldown||0,10+arenaRandom()*6);
+                        }else if(activeMode==='1v1'&&!(a0.isStreamer||a0.netCtl)&&(!arenaComboOn||arenaRandom()>ARENA_COMBO.linkAI))a0.attackCooldown=Math.max(a0.attackCooldown||0,12+arenaRandom()*8);
                     }
                     const hpBefore=target.hp;
                     if(movesReady)arenaLaunchBoost=launch;
-                    try{applyDamage(target,damage,attack.attacker,attack.isCrit,'normal',aim);}finally{if(movesReady)arenaLaunchBoost=1;}
-                    if(label&&target.hp<hpBefore){
+                    try{applyDamage(target,damage,attack.attacker,attack.isCrit,'normal',arenaDamageAim(aim));}finally{if(movesReady)arenaLaunchBoost=1;arenaComboStep=0;}
+                    if(target.hp<hpBefore&&aim!=='groundBounce')arenaComboImpact(a0,target,aim,finisher,!!attack.charged,hpBefore-target.hp);
+                    if(label&&!finisher&&target.hp<hpBefore){
                         spawnFloatingText(a0.x,a0.y-48,label,'#f5b83d',16);
                         screenShake=Math.max(screenShake,attack.charged?9:6);
                     }
-                    attack.attacker.energy=Math.min(100,attack.attacker.energy+14);
+                    // v1.12 · From the fourth hit of a chain on, each one charges less, so a full chain is not a free super.
+                    attack.attacker.energy=Math.min(100,attack.attacker.energy+(finisher||(a0.chainCount||0)>=4?6:14));
                     // v0.56 · Hits from the same fighter less than a second apart build a combo for the sound;
                     // the fight itself never reads this. Since v0.88 the combo finisher and the charged blow sound
                     // heavy, the hit sits on the side where the target is, and hits of the streamer keep their weight.
@@ -4877,8 +4990,10 @@
         function applyDamage(target, amount, attacker, isCrit = false, attackType = 'normal',requestedAim='forward') {
             if(target.eliminated||gameState!=='COMBAT'||koSequenceActive)return;
             if(attackType==='special'&&arenaCombatRules.powerMode==='melee')return;
-            // v0.80 · Duel: a fighter lying on the floor cannot be hit until it is up.
-            if(target.downTimer>0&&(typeof arenaDuelActive==='function'&&arenaDuelActive()))return;
+            // v1.12 · Pablo: a fighter lying on the floor takes the hit and its push. After two of them on the
+            // same fall it is safe until it gets up, so nobody can be kept on the floor forever.
+            const lying=target.downTimer>0;
+            if(lying&&(target.downHits||0)>=ARENA_COMBO.downHits)return;
             if (attacker && !canFighterAttack(attacker, target)) return;
             const movesReady = typeof ARENA_MOVES !== 'undefined';
             // v0.72 · The first frames of a dodge or a dash let every hit pass through.
@@ -4886,6 +5001,7 @@
                 if (target.dodgeTextTick !== arenaSimulationTick) { target.dodgeTextTick = arenaSimulationTick; spawnFloatingText(target.x, target.y - 30, '💨', '#fff4d6', 14); }
                 return;
             }
+            if (attacker && attackType !== 'special' && arenaJustBlock(target, attacker)) return;
             if (attackType === 'special' && attacker && attacker === arenaSpecialCaster) {
                 const casters = specialCastHits.get(target.id) || new Set();
                 casters.add(attacker.id); specialCastHits.set(target.id, casters);
@@ -4977,6 +5093,7 @@
                 const launchPower = Math.min((special ? 27 * Math.max(1, 1 + ((attacker?.activeSpecialFactor ?? 1) - 1) * ARENA_SMASH_LAUNCH.superCap) : ARENA_SMASH_LAUNCH.normalCap) * (1 + lostRatio * ARENA_SMASH_LAUNCH.capLost) * Math.max(1, launchBoost),
                     baselineImpulse * damageFactor * accumulatedFactor * criticalFactor * (1 + tapBonus) * launchBoost)*arenaCombatRules.knockback*arenaRoundMod.knockback*playPushScale;
                 if (movesReady) { arenaStopGuard(target); target.chargeFrames = 0; target.aiCharge = 0; }
+                if (lying) { target.downTimer = 0; target.downHits = (target.downHits || 0) + 1; target.comboTaken = 0; }
                 // v0.97 · Smash and 1v1: the stronger the launch, the longer the fighter can't act (never less than before).
                 // v1.09 · Specials (and supers) leave the longest no-reaction time.
                 const knockbackFrames = activeMode === 'iso' ? (special ? 34 : 24)
@@ -4985,24 +5102,40 @@
                 if (!!!(target&&(target.isStreamer||target.netCtl)) || arenaPlayGameActive()) target.edgeRecoveryPending = true;
 
                 // v0.85 · Combo hits 1-7, in every mode: a short push on the floor and a stagger.
-                const comboStagger=movesReady&&arenaComboOn&&!special&&launchBoost<=1&&target.hp>0&&attacker
+                const comboStagger=movesReady&&arenaComboOn&&!special&&launchBoost<=1&&target.hp>0&&attacker&&!lying
                     &&(activeMode==='iso'?attackAim!=='groundBounce':attackAim==='forward')&&(target.comboTaken||0)<ARENA_COMBO.hits-1;
                 if(comboStagger){
-                    const push=ARENA_COMBO.push*arenaCombatRules.knockback*Math.max(.5,playPushScale);
+                    const hitStep=arenaComboStep||1,heavy=hitStep===ARENA_COMBO.heavy,lift=hitStep>=ARENA_COMBO.launcher;
+                    const push=(heavy?ARENA_COMBO.heavyPush:ARENA_COMBO.push)*arenaCombatRules.knockback*Math.max(.5,playPushScale);
                     if(activeMode==='iso'){
                         const angle=Math.atan2(target.y-attacker.y,target.x-attacker.x);
-                        target.vx=Math.cos(angle)*push;target.vy=Math.sin(angle)*push*.78;if((target.z||0)<=0)target.vz=0;
-                    }else{target.vx=dirX*push;if(target.onGround)target.vy=0;}
+                        target.vx=Math.cos(angle)*push;target.vy=Math.sin(angle)*push*.78;if(lift)target.vz=hitStep===ARENA_COMBO.launcher?4.2:2.2;else if((target.z||0)<=0)target.vz=0;
+                    }else{
+                        target.vx=dirX*push;
+                        if(lift){
+                            // Launcher and air hits: both go up together and hang there while the chain lasts.
+                            const up=hitStep===ARENA_COMBO.launcher&&target.onGround?ARENA_COMBO.launchVY:ARENA_COMBO.airVY;
+                            target.vy=-up;target.onGround=false;target.comboFloat=ARENA_COMBO.airFrames;target.launchFly=false;
+                            attacker.vy=-up*.97;attacker.onGround=false;attacker.comboFloat=ARENA_COMBO.airFrames;
+                            attacker.jumpsLeft=Math.max(1,attacker.jumpsLeft||0);
+                            const gap=(target.x-dirX*target.radius*1.75)-attacker.x;attacker.x+=Math.max(-14,Math.min(14,gap*.5));attacker.y+=Math.max(-12,Math.min(12,(target.y-attacker.y)*.5));
+                        }else if(target.onGround)target.vy=0;
+                    }
                     // The attacker steps in with the hit, so the next punch still reaches.
                     if(!!!(attacker&&(attacker.isStreamer||attacker.netCtl))||!arenaMoveLocked(attacker)){
-                        if(activeMode==='iso'){const a2=Math.atan2(target.y-attacker.y,target.x-attacker.x);attacker.vx=Math.cos(a2)*ARENA_COMBO.follow;attacker.vy=Math.sin(a2)*ARENA_COMBO.follow*.78;}
-                        else if(attacker.onGround)attacker.vx=dirX*ARENA_COMBO.follow;
+                        // v1.12 · The attacker steps in just enough to stay at striking distance, whatever the push was.
+                        const a2=activeMode==='iso'?Math.atan2(target.y-attacker.y,target.x-attacker.x):0;
+                        const gap=(activeMode==='iso'?Math.hypot(target.x-attacker.x,target.y-attacker.y):Math.abs(target.x-attacker.x))+push*5.6-target.radius*2.05;
+                        const pace=Math.max(-1.5,Math.min(8,gap/9));
+                        if(activeMode==='iso'){attacker.stepIn=9;attacker.stepVX=Math.cos(a2)*pace;attacker.stepVY=Math.sin(a2)*pace;}
+                        else if(lift)attacker.vx=dirX*push;
+                        else if(attacker.onGround){attacker.stepIn=9;attacker.stepVX=dirX*pace;attacker.stepVY=0;}
                     }
                     target.knockbackTimer=Math.min(target.knockbackTimer,8);target.edgeRecoveryPending=false;
                     // v1.09 · Hitstun by hit: the first hits of a chain stun briefly (they can be escaped), later
                     // ones longer, and a heavier hit adds a little, so each hit has its own moment of no reaction.
                     const step=Math.min(ARENA_COMBO.stunByHit.length-1,target.comboTaken||0);
-                    const stun=Math.max(arenaDuelActive()?ARENA_DUEL.stun:0,ARENA_COMBO.stunByHit[step]+Math.min(4,Math.max(0,Math.round((amount-12)*.25))));
+                    const stun=ARENA_COMBO.stunByHit[step]+Math.min(4,Math.max(0,Math.round((amount-12)*.25)));
                     target.hurtTimer=stun;target.staggerTimer=stun;target.comboTaken=(target.comboTaken||0)+1;
                     target.aiCharge=0;
                 }else if(diagonal){
@@ -5046,9 +5179,15 @@
                         target.vy=attackAim==='groundBounce'?-Math.min(24,launchPower*1.05)
                             :(attackAim==='up'?-1:1)*Math.min(26,launchPower*(special?1.1:1));
                     }
+                    // Hit while lying on the floor: it pops up off it, so the push really carries.
+                    if(lying&&target.vy>-5)target.vy=-5;
                     target.floorBounced=false;
                     target.onGround=false;
                     if((typeof arenaDuelActive==='function'&&arenaDuelActive()))target.duelLaunchAt=arenaSimulationTick;
+                }
+                if(activeMode!=='iso'&&!comboStagger){
+                    target.launchFly=!target.onGround;target.comboFloat=0;target.staggerTimer=0;
+                    arenaLaunchInfluence(target);
                 }
 
             }
@@ -5077,18 +5216,19 @@
         // back, bounces on the floor and stays down with stars. Automático: Volando in Arena and Smash,
         // Noqueado in the 1v1. It is only a drawing: rules, returns and results work as before, and friends in
         // Pelear juntos see it because it travels like any other effect.
+        const ARENA_ISO_BLAST_SPEED=9.5;
         const ARENA_KO_FLY=Object.freeze({hold:6,fly:26,burst:22}),ARENA_KO_DOWN=Object.freeze({hold:5,g:.55,vy:-8,vx:3.8,bounce:-2.8,life:120});
         function arenaFinisherStyle(mode=activeMode){const v=arenaCombatRules.finisher;return v==='smash'||v==='ko'?v:(mode==='1v1'?'ko':'smash');}
-        function spawnArenaKoBody(victim,killer){
+        function spawnArenaKoBody(victim,killer,forced=null){
             if(!victim||!(victim.radius>0))return null;
-            const style=arenaFinisherStyle(),r=victim.radius,iso=activeMode==='iso';
+            const style=forced||arenaFinisherStyle(),r=victim.radius,iso=activeMode==='iso';
             const dir=killer&&killer!==victim&&killer.x!==victim.x?(victim.x>killer.x?1:-1):(victim.facing>0?-1:1);
             const x0=victim.x,y0=victim.y-Math.max(0,victim.z||0)+(victim.fallDrop||0)+r;
             const fx={type:'koBody',style,x:x0,y:y0,r,dir,facing:-dir,archetype:victim.archetypeKey,streamer:!!victim.isStreamer,
                 skin:arenaFighterSkin(victim),look:arenaFighterLook(victim),color:victim.color||'#ffffff'};
             if(style==='smash'){
                 // Up and away; fast enough to leave the whole map in the flight time.
-                const a=.72,cx=Math.cos(a)*dir,cy=-Math.sin(a);
+                const a=.36,cx=Math.cos(a)*dir,cy=-Math.sin(a);// v1.12 · sideways, off the side of the screen
                 const tx=cx>0?(WORLD_W+60-x0)/cx:(-60-x0)/cx,ty=(-80-y0)/cy,dist=Math.max(120,Math.min(tx,ty));
                 const s=Math.max(16,dist/ARENA_KO_FLY.fly);
                 Object.assign(fx,{vx:cx*s,vy:cy*s,ex:x0+cx*dist,ey:y0+cy*dist});
@@ -5163,7 +5303,59 @@
             }
         }
 
-        function handleFighterKO(victim, killer, fellOut = false) {
+        // The freeze of a duel stops the fight, not the picture: the impact keeps moving.
+        function arenaAgeComboFx(){for(let i=activeEffects.length-1;i>=0;i--){const e=activeEffects[i];if(e.type==='comboFx'&&(e.timer-=.6)<=0)activeEffects.splice(i,1);}}
+        function drawArenaComboFx(ctx,bounds,zoom){
+            if(gameState!=='COMBAT')return;
+            for(const e of activeEffects){
+                if(e.type==='blastKO'){drawArenaBlast(ctx,bounds,e,zoom);continue;}
+                if(e.type!=='comboFx'||!ArenaRender.intersects(bounds,e.x,e.y,240))continue;
+                const p=1-e.timer/e.maxTimer,q=1-p,fin=e.kind==='finish',u=fin?3:2,size=fin?52:15+e.step*4;
+                if(fin&&e.timer>e.maxTimer*.35){
+                    // Speed lines converge on the blow from every side.
+                    const far=430/zoom,near=(120+60*p)/zoom;ctx.fillStyle=p<.3?'#ffffff':'#ffe08a';
+                    for(let i=0;i<26;i++){const a=i*Math.PI/13+(i*37%10)*.02,from=near*(1+(i*53%10)*.05),len=(far-from)*(.35+(i*29%10)*.05);
+                        ctx.save();ctx.translate(e.x,e.y);ctx.rotate(a);ctx.globalAlpha=.75*q;ctx.fillRect(Math.round(from),-1,Math.round(len),(i%3?2:4)/zoom+1);ctx.restore();}
+                    ctx.globalAlpha=1;
+                }
+                ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y));
+                if(e.kind!=='block'){
+                    // Streaks in a cone along the strike: the hit reads as up, down, sideways or diagonal at a glance.
+                    ctx.save();ctx.rotate(e.angle);const n=fin?9:3+Math.ceil(e.step/2);
+                    for(let i=0;i<n;i++){const k=(i-(n-1)/2)/Math.max(1,n-1),from=size*(.2+p*1.1),len=size*(1.25-Math.abs(k)*.9)*q*1.3,w=(fin?6:3+e.step*.3)*(1-Math.abs(k)*.8)*q;
+                        ctx.save();ctx.rotate(k*.95);ctx.fillStyle='#0b0a14';ctx.fillRect(Math.round(from)-1,-w/2-1,len+2,w+2);ctx.fillStyle=i%2?e.color:'#ffffff';ctx.fillRect(Math.round(from),-w/2,len,w);ctx.restore();}
+                    ctx.restore();
+                }
+                // Star at the point of contact.
+                const star=size*(fin?.75:.5)*q*(fin?1:.8+e.step*.05);
+                for(const [c,k] of [['#0b0a14',1.18],[e.color,1],['#ffffff',.55]]){ctx.fillStyle=c;for(let i=0;i<4;i++){ctx.save();ctx.rotate(e.angle+i*Math.PI/4);const l=star*k*(i%2?.62:1);ctx.fillRect(-l,-Math.max(1,l*.075),l*2,Math.max(2,l*.15));ctx.restore();}}
+                ctx.restore();
+                if(fin||e.kind==='block'||e.step===ARENA_COMBO.launcher){const rr=size*(.4+p*1.5);ArenaRender.pixelArc(ctx,e.x,e.y,rr,rr,0,Math.PI*2,q>.5?u+1:u,e.kind==='block'?'#5fd8c4':fin?'#ffffff':e.color,'#0b0a14',p>.6?1:0);}
+            }
+            ctx.globalAlpha=1;
+        }
+        // The burst sits on the edge of whatever each capture shows, so both 16:9 and 9:16 see where the fighter left.
+        function drawArenaBlast(ctx,bounds,e,zoom){
+            const t=e.maxTimer-e.timer,p=Math.min(1,t/7),q=Math.max(0,e.timer/(e.maxTimer*.6)),grow=Math.min(p,q*1.3),k=1/Math.max(.6,zoom);
+            const side=Math.abs(Math.cos(e.angle))>.5,x=side?(Math.cos(e.angle)>0?bounds.right:bounds.left):Math.max(bounds.left+30,Math.min(bounds.right-30,e.x)),
+                y=side?Math.max(bounds.top+60*k,Math.min(bounds.bottom-60*k,e.y)):bounds.top;
+            ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.rotate(e.angle+Math.PI);
+            const len=330*k*grow,wid=120*k*grow;
+            ['#0b0a14',e.color,'#ff8a3d','#ffe08a','#ffffff'].forEach((c,i)=>{const s=1.06-i*.19;ctx.fillStyle=c;
+                // Stepped wedge: blocks, not a smooth triangle.
+                const rows=9;for(let j=0;j<rows;j++){const f=j/rows,w=wid*s*(1-f)*(j%2?.82:1);ctx.fillRect(Math.round(len*s*f)-4,-w/2,Math.ceil(len*s/rows)+1,w);}});
+            ctx.fillStyle='#ffe08a';for(let i=0;i<8;i++){const a=(i-3.5)*.22,d=(60+t*11)*k*(1+(i*31%5)*.08),z=Math.max(2,7*k*q);ctx.fillRect(Math.cos(a)*d-z/2,Math.sin(a)*d-z/2,z,z);}
+            ctx.restore();
+        }
+        // v1.12 · Out of the screen, Smash style: a burst at the edge it left by, pointing back to the stage.
+        function arenaBlastKO(f, angle) {
+            addActiveEffect({type:'blastKO', x:f.x, y:f.y - f.radius * .5, angle, color:f.color || '#ffffff', timer:40, maxTimer:40});
+            screenShake = Math.max(screenShake, 16);
+            addKillFeed(`💥 ${getFighterDisplayName(f)} salió volando (KO)`);
+            f.hp = 0;
+            handleFighterKO(f, f.lastAttacker, true);
+        }
+        function handleFighterKO(victim, killer, fellOut = false, bodyStyle = null) {
             if(victim.eliminated||koSequenceActive||gameState!=='COMBAT')return;
             victim.hp = 0;
             victim.eliminated = true;
@@ -5171,7 +5363,7 @@
             if(victim.isStreamer)updateTouchControlsVisibility();
             eliminationOrder.push(ArenaCore.snapshot(victim));
             // v1.04 · A knockout by hits leaves the body on screen (Volando or Noqueado); a fall keeps its pillar.
-            const koBody=fellOut?null:spawnArenaKoBody(victim,killer||victim.lastAttacker);
+            const koBody=fellOut?null:spawnArenaKoBody(victim,killer||victim.lastAttacker,bodyStyle);
             playSound('ko',koBody?{style:koBody.style}:undefined);
 
             const recentHit=victim.lastHitTick==null||(victim.lastHitLife===victim.lifeSerial&&arenaSimulationTick-victim.lastHitTick<=480);
@@ -5302,7 +5494,7 @@
         // The underlying gravity/collision engine remains authoritative.
         function planSpectatorSmashTraversal(fighter, target, groundY, dt) {
             if (!target || !fighter || !autoAttackEnabled || !!(fighter&&(fighter.isStreamer||fighter.netCtl)) || fighter.aiJumpCooldown > 0) return false;
-            if (fighter.knockbackTimer > 0 || fighter.recoveryJumpUsed || fighter.castingSkill) return false;
+            if (fighter.knockbackTimer > 0 || fighter.comboFloat > 0 || fighter.recoveryJumpUsed || fighter.castingSkill) return false;
             if (fighter.x < STAGE_LEFT + 20 || fighter.x > STAGE_RIGHT - 20) return false;
             const dx = target.x - fighter.x;
             const dy = target.y - fighter.y;
@@ -5342,7 +5534,7 @@
             // v0.72 · A super holds the whole arena still for a moment.
             if(typeof arenaSuperFreeze!=='undefined'&&arenaSuperFreeze>0){arenaSuperFreeze--;return;}
             // v0.80 · Duel: both fighters hold still for a few frames when a hit lands.
-            if(typeof arenaDuelHitstop!=='undefined'&&arenaDuelHitstop>0){arenaDuelHitstop--;if(arenaDuelActive())return;arenaDuelHitstop=0;}
+            if(typeof arenaDuelHitstop!=='undefined'&&arenaDuelHitstop>0){arenaDuelHitstop--;if(arenaDuelActive()){arenaAgeComboFx();return;}arenaDuelHitstop=0;}
             // 128 simultaneous special releases can create hundreds of chat
             // records. Attach them in one DOM batch when this tick finishes.
             arenaChatTickBatchActive=true;
@@ -5462,7 +5654,9 @@
                         arenaHumanCtl(f).keys.jumpPressed = false;
                         performIsometricJump(f, true);
                     }
-                    if (f.knockbackTimer > 0 || castingAtStart || f.castingSkill || arenaMoveLocked(f)) {
+                    if (arenaStepIn(f, dt)) {
+                        // Stepping in with a chain hit.
+                    } else if (f.knockbackTimer > 0 || castingAtStart || f.castingSkill || arenaMoveLocked(f)) {
                         // Respect the impulse (or a dash) before resuming pursuit or manual movement.
                     } else if (arenaHumanCtl(f)) {
                         const keys = arenaHumanCtl(f).keys;
@@ -5513,12 +5707,18 @@
                         if (away) { f.vx += away[0] * 0.55 * dt; f.vy += away[1] * 0.44 * dt; }
                     }
                     // More lateral momentum over the abyss, without extra physics loops.
-                    const launchDrag = f.knockbackTimer > 0 ? 0.955 : (f.fallDrop > 0 ? 0.91 : 0.84);
+                    const launchDrag = f.staggerTimer > 0 ? .86 : f.knockbackTimer > 0 ? 0.955 : (f.fallDrop > 0 ? 0.91 : 0.84);
                     f.vx *= Math.pow(launchDrag, dt);
                     f.vy *= Math.pow(launchDrag, dt);
                     f.x += f.vx * dt;
                     f.y += f.vy * dt;
 
+                    // v1.12 · Arena: whoever crosses the rim still flying fast goes on, off the screen, instead of dropping by it.
+                    if (f.knockbackTimer > 0 && Math.hypot(f.vx, f.vy) > ARENA_ISO_BLAST_SPEED && getIsometricArenaPosition(f).outside) {
+                        f.hp = 0; addKillFeed(`💥 ${getFighterDisplayName(f)} salió volando (KO)`);
+                        handleFighterKO(f, f.lastAttacker, false, 'smash');
+                        continue;
+                    }
                     if (updateIsometricFloor(f, dt)) {
                         f.castingSkill = null;
                         addActiveEffect({type:'ringOutPillar', x:Math.max(40, Math.min(W - 40, f.x)), y:f.y, color:f.color, timer:32, maxTimer:32});
@@ -5540,7 +5740,9 @@
                     // a single aerial recovery ONLY after exceeding the launch distance.
                     if ((!f.isStreamer || arenaPlayGameActive()) && !passiveSpectator) trySpectatorEdgeRecovery(f, groundY);
 
-                    if (f.knockbackTimer > 0 || arenaMoveLocked(f)) {
+                    if (arenaStepIn(f, dt)) {
+                        // Stepping in with a chain hit.
+                    } else if (f.knockbackTimer > 0 || arenaMoveLocked(f)) {
                         // AI and joystick input must not overwrite active knockback, a guard or a dodge.
                         // Jump straight out of a guard.
                         if (arenaHumanCtl(f)?.keys.jumpPressed && f.guarding && f.onGround) {
@@ -5548,7 +5750,10 @@
                         }
                     } else if (arenaHumanCtl(f)) {
                         const keys = arenaHumanCtl(f).keys;
-                        if (keys.a) {
+                        if (f.launchFly) {
+                            // v1.12 · Coming out of a launch the speed is kept and the direction held steers it.
+                            f.vx += ((keys.d ? 1 : 0) - (keys.a ? 1 : 0)) * 0.42 * dt;
+                        } else if (keys.a) {
                             f.vx = -maxSpeed * 1.22;
                             if (f.onGround) f.facing = -1;
                             f.walkCycle += 0.18 * dt;
@@ -5569,14 +5774,14 @@
                             }
                         }
                     } else if (passiveSpectator) {
-                        f.vx *= Math.pow(0.85, dt);
+                        if (!f.launchFly) f.vx *= Math.pow(0.85, dt);
                     } else if (!!!(f&&(f.isStreamer||f.netCtl))) {
                         // AI Logic: spectator fighters only. The streamer protagonist is never AI-driven.
                         if (isOffStage) {
                             const dirToCenter = f.x < W * 0.5 ? 1 : -1;
                             f.facing = dirToCenter;
                             f.vx += dirToCenter * 0.44 * dt;
-                            f.vx = Math.max(-maxSpeed * 1.6, Math.min(maxSpeed * 1.6, f.vx));
+                            if (!f.launchFly) f.vx = Math.max(-maxSpeed * 1.6, Math.min(maxSpeed * 1.6, f.vx));
 
                             // Edge recovery is the sole automatic jump; the inward steer continues afterward.
                         } else if (target) {
@@ -5585,17 +5790,17 @@
                             if (f.onGround) f.facing = dx >= 0 ? 1 : -1;
 
                             // Avoid walking blindly off the stage edge unless chasing an airborne target
-                            const edgeBuffer = f.likeBoostTimer > 0 ? 16 : 32;
+                            const edgeBuffer = f.likeBoostTimer > 0 ? 16 : 32, flying = f.launchFly && !f.onGround;
                             const nearLeftEdge = f.x < STAGE_LEFT + edgeBuffer && dx < 0;
                             const nearRightEdge = f.x > STAGE_RIGHT - edgeBuffer && dx > 0;
 
                             const attackReach = f.radius * 3.15;
                             if (Math.abs(dx) > attackReach && !nearLeftEdge && !nearRightEdge) {
                                 f.vx += Math.sign(dx) * 0.34 * dt;
-                                f.vx = Math.max(-maxSpeed, Math.min(maxSpeed, f.vx));
+                                if (!flying) f.vx = Math.max(-maxSpeed, Math.min(maxSpeed, f.vx));
                                 f.walkCycle += 0.14 * dt;
                             } else {
-                                f.vx *= Math.pow(0.8, dt);
+                                if (!flying) f.vx *= Math.pow(0.8, dt);
                                 if (autoAttackEnabled && Math.abs(dx) <= attackReach) performMeleeAttack(f,arenaChooseMeleeAim(f,target,attackReach));
                                 if (Math.abs(dx) > f.radius * 2.0 && !nearLeftEdge && !nearRightEdge) f.vx += Math.sign(dx) * 0.08 * dt;
                             }
@@ -5617,7 +5822,10 @@
                         if (f.vy < 0) f.vy = 0;
                     }
                     // Airborne knockback drifts farther out; the double jump steers inward.
-                    const launchDrag = f.knockbackTimer > 0
+                    // v1.12 · A launched fighter keeps its speed until it lands, grabs the ledge or jumps: it crosses the
+                    // screen sideways and leaves it, instead of braking in the air and dropping straight down.
+                    if (f.launchFly && f.knockbackTimer > 0 && (arenaSimulationTick & 1)) spawnParticle(f.x - f.vx, f.y - f.vy - f.radius * .5, '#efe6d2', 1.1, 16, 0);
+                    const launchDrag = f.launchFly ? ARENA_SMASH_LAUNCH.flyDrag : f.staggerTimer > 0 && wasOnGround ? .86 : f.knockbackTimer > 0
                         ? (isOffStage ? 0.975 : 0.96)
                         : (isOffStage ? 0.945 : 0.91);
                     f.vx *= Math.pow(launchDrag, dt);
@@ -5635,6 +5843,7 @@
                                     f.vy = 0;
                                     f.onGround = true;
                                     f.jumpsLeft = f.maxJumps;
+                                    f.launchFly = false;
                                     f.recoveryJumpUsed = false;
                                     f.extraRecoveryUsed = false;
                                     f.edgeRecoveryPending = false;
@@ -5661,7 +5870,7 @@
                                 for (let k = 0; k < 6; k++) spawnParticle(f.x, groundY, '#c9b79a', 2.6, 18);
                             }
                             f.vy = 0;
-                            f.onGround = true;
+                            f.onGround = true; f.launchFly = false; f.comboFloat = 0;
                             f.jumpsLeft = f.maxJumps;
                             f.recoveryJumpUsed = false;
                             f.extraRecoveryUsed = false;
@@ -5675,26 +5884,13 @@
                     // The rescue trigger is farther out than the former 25 px
                     // blast bound: do not clamp off-stage fighters before rescue.
                     // A generous outer bound prevents unbounded coordinates.
-                    const outerReach = SPECTATOR_RECOVERY_DISTANCE + 155;
-                    // v1.09 · Blast zones: still flying from a hit past the side limit, or above the top one, is KO.
-                    const blastSide = f.knockbackTimer > 0 && (f.x < STAGE_LEFT - outerReach || f.x > STAGE_RIGHT + outerReach);
-                    if (blastSide || (f.knockbackTimer > 0 && f.vy < 0 && f.y + f.radius < ARENA_SMASH_LAUNCH.topLimit)) {
-                        const ex = Math.max(40, Math.min(W - 40, f.x)), ey = Math.max(30, Math.min(H - 30, f.y));
-                        addActiveEffect({ type: 'ringOutPillar', x: ex, y: blastSide ? ey : 30, color: f.color, timer: 32, maxTimer: 32 });
-                        screenShake = Math.max(screenShake, 12);
-                        spawnFloatingText(Math.max(90, Math.min(W - 90, f.x)), blastSide ? ey : 60, `💥 KO: ${getFighterDisplayName(f)}`, '#f43f5e', 17);
-                        addKillFeed(`💥 ${getFighterDisplayName(f)} salió volando (KO)`);
-                        f.hp = 0;
-                        handleFighterKO(f, f.lastAttacker, true);
+                    // v1.12 · Blast zones: past the side limit (off the screen) is KO, whether still flying or not; there is no
+                    // invisible wall any more. The top one needs a launch, so a jump never kills.
+                    const outerReach = activeMode === '1v1' ? ARENA_SMASH_LAUNCH.flyDuel : ARENA_SMASH_LAUNCH.flySmash;
+                    const blastSide = f.x < STAGE_LEFT - outerReach || f.x > STAGE_RIGHT + outerReach;
+                    if (blastSide || (f.launchFly && f.y + f.radius < ARENA_SMASH_LAUNCH.topLimit)) {
+                        arenaBlastKO(f, blastSide ? (f.x < WORLD_W * .5 ? Math.PI : 0) : -Math.PI / 2);
                         continue;
-                    }
-                    if (f.x < STAGE_LEFT - outerReach) {
-                        f.x = STAGE_LEFT - outerReach;
-                        f.vx = Math.max(0, f.vx);
-                    }
-                    if (f.x > STAGE_RIGHT + outerReach) {
-                        f.x = STAGE_RIGHT + outerReach;
-                        f.vx = Math.min(0, f.vx);
                     }
 
                     // Ring-out is a full KO: falling below the stage consumes all remaining HP/life.
@@ -5831,14 +6027,15 @@
         }
         // v0.93 · Smash camera like Super Smash: it frames every fighter with the main floor in view,
         // comes closer when they fight close together and pulls back when one flies off the stage.
-        const ARENA_SMASH_CAMERA=Object.freeze({zoom16:[.7,1.45,1],zoom9:[.64,1.18,.8],side:70,top:90,below:30,left:-230,right:1190,bottom:600});
+        const ARENA_SMASH_CAMERA=Object.freeze({zoom16:[.7,1.45,1],zoom9:[.64,1.18,.8],side:70,top:90,below:30,left:-60,right:1020,bottom:600});
         function arenaSmashCameraActive(){return gameState==='COMBAT'&&activeMode==='smash';}
         function frameArenaSmashCamera(c,alive,w,h,range){
             const S=ARENA_SMASH_CAMERA,floor=WORLD_H*.79;let l=1e9,r=-1e9,t=1e9,b=floor+S.below;
             for(const f of alive){const y=f.y-(f.z||0)+(f.fallDrop||0),rad=f.radius||17.5;
-                l=Math.min(l,f.x-rad-S.side);r=Math.max(r,f.x+rad+S.side);t=Math.min(t,y-rad*2.2-S.top);b=Math.max(b,y+rad+S.below);}
+                // v1.12 · The camera stops before the KO limit, so whoever flies out really leaves the screen.
+                l=Math.min(l,Math.max(S.left,f.x-rad-S.side));r=Math.max(r,Math.min(S.right,f.x+rad+S.side));t=Math.min(t,y-rad*2.2-S.top);b=Math.max(b,y+rad+S.below);}
             // range: [farthest zoom, closest zoom, share of the height above the phone buttons]
-            const uh=h*range[2],z=Math.max(range[0],Math.min(range[1],w/Math.max(1,r-l),uh/Math.max(1,b-t)));
+            const uh=h*range[2],z=Math.max(range[0],w/(S.right-S.left),Math.min(range[1],w/Math.max(1,r-l),uh/Math.max(1,b-t)));
             c.zoom+=(z-c.zoom)*(z<c.zoom?.12:.05);
             const hw=w*.5/c.zoom,above=h*.56/c.zoom,under=(uh-h*.56)/c.zoom;
             const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
@@ -6202,7 +6399,7 @@
             const bounds=getArenaViewportBounds(viewW,viewH,camX,camY,camZoom,shake);
             drawArenaTeamRings(targetCtx,bounds,camZoom,visibleFighters);
             for (const fighter of visibleFighters)if(ArenaRender.intersects(bounds,fighter.x,fighter.y-(fighter.z||0)+(fighter.fallDrop||0),180))drawFighterOnCtx(targetCtx,fighter,animationTime);
-            if(activeEffects.length)drawArenaKoBodies(targetCtx,bounds);
+            if(activeEffects.length){drawArenaKoBodies(targetCtx,bounds);drawArenaComboFx(targetCtx,bounds,camZoom);}
             if(typeof arenaDuelSparks!=="undefined"&&arenaDuelSparks.length)drawArenaDuelSparks(targetCtx);
             // v0.69 Jugar ahora: the wide view does not move, so a gold arrow at the top edge shows where you are when a hit launches you above it.
             drawArenaDuelOffscreenMarks(targetCtx,viewW,viewH,bounds,camZoom);
@@ -6422,6 +6619,14 @@
         // v0.54 pixel-art fighters: pick the cached animation frame for the moment.
         // v1.07 · What each fighter did on its last drawing, so landings, turns, guards and dashes
         // can play their first drawings. Kept apart from the fighter so nothing new is sent to friends.
+        const ARENA_NO_THRUST = Object.freeze([0, 0]);
+        function arenaStrikeThrust(f) {
+            if (!(f.attackAnimTimer > 0) || f.hurtTimer > 0 || gameState !== 'COMBAT' || f.attackWindupUntil > arenaSimulationTick) return ARENA_NO_THRUST;
+            const t = 1 - Math.min(8, f.attackAnimTimer) / 8, k = t < .25 ? t * 4 : t < .6 ? 1 : Math.max(0, 1 - (t - .6) / .4);
+            const aim = f.lastAttackAim || 'forward', back = /ack$/.test(aim), a = ARENA_AIM_ANGLE[aim] || 0, d = f.radius * .42 * k, side = (f.facing < 0 ? -1 : 1) * (back ? -1 : 1);
+            // On the floor the feet stay on it: only upward and sideways strikes move the body.
+            return [Math.cos(a) * d * side, f.onGround ? Math.min(0, Math.sin(a) * d * .8) : Math.sin(a) * d];
+        }
         const arenaPixelAnimMemory = new WeakMap();
         function getArenaFighterPixelPose(f, animationTime) {
             const t = animationTime, pose = arenaFighterPixelPoseNow(f, t);
@@ -6450,7 +6655,7 @@
             if (f.ledgeHang) return {state:'hang', frame:Math.floor(t / 220) % 4};
             if (f.ledgeClimb > 0) return {state:'climb', frame:Math.max(0, Math.min(5, Math.floor((1 - f.ledgeClimb / ARENA_LEDGE.climb) * 6)))};
             const up = iso ? (f.vz || 0) : -(f.vy || 0);
-            if (airborne && f.knockbackTimer > 0 && f.hurtTimer > 0) return {state:'launched', frame:(up > 0 ? 0 : 3) + Math.floor(t / 80) % 3};
+            if (airborne && f.knockbackTimer > 0 && (f.hurtTimer > 0 || f.launchFly)) return {state:'launched', frame:(up > 0 ? 0 : 3) + Math.floor(t / 80) % 3};
             // Each reaction plays its snap, its pose and the way back.
             if (f.hurtTimer > 0) return {state:'hurt', frame:rich ? (f.hurtPose || 0) * 3 + (f.hurtTimer > 9 ? 0 : f.hurtTimer > 4 ? 1 : 2) : 1};
             if (dashing) { const left = f.dashTimer > 0 ? f.dashTimer : f.dodgeTimer, since = t - m.dashAt; return {state:'dash', frame:since < 60 ? 0 : left <= 3 ? 3 : 1 + Math.floor(since / 70) % 2}; }
@@ -6543,7 +6748,9 @@
 
             const pixelPose = getArenaFighterPixelPose(f, animationTime);
             if (gameState === 'COMBAT') drawArenaMoveTrail(targetCtx, f, drawX, drawY, r, pixelPose);
-            const pixelDrawn = ArenaRender.drawPixelFighter && ArenaRender.drawPixelFighter(targetCtx, {x:drawX, y:drawY + r, r,
+            // v1.12 · The whole body goes with the strike, in the direction it is thrown.
+            const thrust = arenaStrikeThrust(f);
+            const pixelDrawn = ArenaRender.drawPixelFighter && ArenaRender.drawPixelFighter(targetCtx, {x:drawX + thrust[0], y:drawY + r + thrust[1], r,
                 archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing:f.facing, streamer:f.isStreamer,
                 skin:typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0,
                 look:typeof arenaFighterLook==='function'?arenaFighterLook(f):0});
@@ -8634,7 +8841,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.11';
+        const ARENA_RELEASE_VERSION = '1.12';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10899,7 +11106,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.11.0',
+            version: '1.12.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

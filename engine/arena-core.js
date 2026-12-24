@@ -4,7 +4,8 @@
     const transientNumbers=Object.freeze(['damageTaken','knockbackTimer','attackAnimTimer','hurtTimer',
         'critBoostTimer','shieldTimer','shieldHP','berserkTimer','tapKnockbackTimer','tapKnockbackBonus',
         'likeBoostTimer','immunityTimer','specialAmplifyTimer','energyRegenerationTimer','healthRegenerationTimer',
-        'classChangeCooldown','ringOutTimer','fallDrop','z','vx','vy','vz','doubleJumpCooldown','smashDropTimer','aiJumpCooldown']);
+        'classChangeCooldown','ringOutTimer','fallDrop','z','vx','vy','vz','doubleJumpCooldown','smashDropTimer','aiJumpCooldown',
+        'staggerTimer','downTimer','downHits','comboTaken','comboFloat','launchFly','stepIn','hitlag','dizzyTimer','counterStunTimer','chargeFrames','dodgeTimer','chainCount']);
     function resetLife(f,{round=false,energy=50,protection=false}={}) {
         for(const key of transientNumbers)f[key]=0;
         Object.assign(f,{eliminated:false,permanentlyOut:false,hp:f.maxHp,energy,lastAttacker:null,

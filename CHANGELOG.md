@@ -1,3 +1,19 @@
+## v1.12.0 — Pelea nueva: K.O. fuera de la pantalla, combo de 8 y bloqueo justo (2026-12-24)
+
+Pablo pidió vuelos más horizontales que terminen saliendo de la pantalla como en Smash, más aturdimiento en cada golpe con un bloqueo a tiempo, poder pegarle al caído, zonas de golpe corregidas, 8 direcciones que se sientan y un combo impresionante.
+
+- **K.O. de costado:** el que sale volando conserva su velocidad, cruza la pantalla y muere al salir, con un estallido en ese borde. Tres causas del «choque» eran errores: el freno en el aire, una pared invisible que en 1v1 lo devolvía 154 píxeles y una cámara que lo seguía más allá del límite. Con la vida llena un remate no te saca; a partir de media vida, sí.
+- **Combo de 8:** tres golpes rápidos, estocada que lleva a los dos, gancho que los sube, dos golpes en el aire y remate hacia donde apuntes, con pausa, líneas de velocidad y el daño total. El que pega avanza lo justo para no perder al rival. En 30 duelos entre bots antes no se completaba nunca.
+- **Aturdimiento por golpe:** 15, 17, 20, 23, 27, 30 y 34 cuadros.
+- **Bloqueo justo:** Defensa justo antes del siguiente golpe corta el combo, aun aturdido. Es más fácil en los primeros golpes; apretar sin parar no sirve.
+- **Rival en el piso:** recibe el golpe o el poder con su empuje, dos veces por caída.
+- **Zonas de golpe:** el cuerpo cuenta de la cabeza a los pies (antes, de la cintura para abajo) y cada golpe llega hasta donde llega el puño, el pie o la espada, en su dirección. Se acabaron los golpes por cercanía en Smash y 1v1.
+- **8 direcciones:** poses nuevas para arriba, abajo y las diagonales; en el aire se suman atrás-arriba y atrás-abajo. El cuerpo entero acompaña el golpe y el impacto sale hacia ese lado.
+- **Torcer el vuelo:** con una dirección apretada al recibir el golpe cambias un poco hacia dónde sales.
+- **Arena de 9 o más:** quien cruza el borde a mucha velocidad también sale de la pantalla.
+- **Arreglo:** el aturdimiento, el mareo o la caída ya no pasan a la vida siguiente.
+- **Equilibrio:** las cinco clases rondan la mitad de los duelos entre bots (de 44 % a 59 % según la tanda). Los duelos duran menos (cerca de 40 s en vez de 59 s) porque los combos ahora entran.
+
 ## v1.11.0 — «Nueva partida» se adapta a la forma de la pantalla (2026-12-23)
 
 Pablo pidió hacer esta pantalla «adaptable y escalable» porque «a veces corremos el juego en pc o en pantallas horizontales».

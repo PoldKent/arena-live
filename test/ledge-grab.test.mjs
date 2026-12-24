@@ -208,7 +208,7 @@ test('air hits have their own moves and the back kick hits behind without turnin
   a.attackCooldown = 0;
   assert.equal(e.performMeleeAttack(a, 'forward'), false);
   assert.equal(a.attackMove, 'airF');
-  for (const [aim, move] of [['up','airUp'],['down','airDown'],['upForward','airUpF'],['downForward','airDownF']]) {
+  for (const [aim, move] of [['up','airUp'],['down','airDown'],['upForward','airUpF'],['downForward','airDownF'],['upBack','airUpB'],['downBack','airDownB']]) {
     a.attackCooldown = 0; e.performMeleeAttack(a, aim); assert.equal(a.attackMove, move, aim);
   }
   // On the floor 'back' is a plain forward hit and the diagonals have their own drawings.
@@ -223,8 +223,8 @@ test('a press toward the back in the air becomes the back kick', () => {
   const e = engine();
   const a = fighter(e, 400, {onGround:false, facing:1});
   assert.equal(e.arenaAirBackAim(a, 'forward', -1), 'back');
-  assert.equal(e.arenaAirBackAim(a, 'upForward', -1), 'up');
-  assert.equal(e.arenaAirBackAim(a, 'downForward', -1), 'down');
+  assert.equal(e.arenaAirBackAim(a, 'upForward', -1), 'upBack');
+  assert.equal(e.arenaAirBackAim(a, 'downForward', -1), 'downBack');
   assert.equal(e.arenaAirBackAim(a, 'forward', 1), 'forward');
   a.onGround = true; assert.equal(e.arenaAirBackAim(a, 'forward', -1), 'forward');
   assert.equal(engine('iso').arenaAirBackAim({onGround:false, facing:1}, 'forward', -1), 'forward');

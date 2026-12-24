@@ -28,7 +28,7 @@ function engine(mode = 'smash') {
     arenaRoundMod:{damage:1,knockback:1,energyRegen:1,movement:1}, arenaCombatRules:{damage:1,knockback:1,powerMode:'full'},
     ARENA_GROUND_JUMP_IMPULSE:9.4, ARENA_SPECIAL_LAUNCH_MULTIPLIER:2, ARENA_MELEE_AIMS:['forward','up','down','upForward','downForward'],
     STAGE_LEFT:125, STAGE_RIGHT:835, WORLD_W:960, WORLD_H:540, currentLanguage:'es', screenShake:0,
-    streamerManualControl:true, isGamePaused:false, isSettingsOpen:false, autoAttackEnabled:true,
+    window:{}, skyFlashTimer:0, skyFlashColor:'', ARENA_PUNCH_TEMPO:.5, streamerManualControl:true, isGamePaused:false, isSettingsOpen:false, autoAttackEnabled:true,
     arenaRandom:() => 0.5, arenaVisualRandom:() => 0.5, arenaClassPowersAllowed:() => true, arenaPlayGameActive:() => false,
     arenaGroundBounceTargets:() => [], arenaChooseMeleeAim:() => 'forward',
     spawnFloatingText:(x, y, text) => texts.push(String(text)), spawnParticle(){}, playSound(){}, addActiveEffect(){},
@@ -121,9 +121,9 @@ test('v0.85 the eighth hit in rhythm becomes a finisher and a charged hit launch
   for (let i = 0; i < 6; i++) hit();
   assert.ok(!e.texts.some(t => t.includes('REMATE')), 'no finisher before the eighth hit');
   assert.ok(e.texts.some(t => t === '7 GOLPES'), 'the combo count shows over the rival');
-  assert.ok(d.staggerTimer > 0 && d.vy === 0, 'hits 1-7 stagger the rival on the floor');
+  assert.ok(d.staggerTimer > 0, 'hits 1-7 stagger the rival');
   hit();
-  assert.ok(e.texts.some(t => t.includes('REMATE')));
+  assert.ok(e.texts.some(t => /^¡COMBO ×8!  −\d+$/.test(t)), 'the finisher shows the whole chain');
   assert.ok(d.vx > second, 'finisher launches farther');
   const e2 = engine();
   const c = fighter(e2, 400), t = fighter(e2, 430), plain = fighter(e2, 900);
@@ -192,7 +192,7 @@ test('the Cómo pelear guide is translated into all eight languages',async()=>{
         assert.ok(keys.has(text),'Missing translation: '+text);
         assert.ok(keys.get(text).every(value=>value.trim()),'Empty translation: '+text);
     }
-    assert.equal(help.flatMap(([,moves])=>moves).length,17);
+    assert.equal(help.flatMap(([,moves])=>moves).length,18);
 });
 
 test('v0.80 duel: a basic hit pauses the fight, staggers the rival a short step and leaves a spark', () => {
@@ -204,8 +204,8 @@ test('v0.80 duel: a basic hit pauses the fight, staggers the rival a short step 
   assert.ok(d.vx > 0 && d.vx < 6, `short push, not a launch: ${d.vx}`);
   assert.equal(d.vy, 0, 'stays on the ground');
   // v0.85 · The combo stagger keeps the rival from answering until the next hit.
-  // v1.09 · The stun depends on the hit; in the duel never less than ARENA_DUEL.stun (16) for the first hit.
-  assert.equal(d.hurtTimer, 16); assert.equal(d.staggerTimer, 16);
+  // v1.12 · The stun grows with each hit of the chain, in the duel too.
+  assert.equal(d.hurtTimer, 15); assert.equal(d.staggerTimer, 15);
   // Outside the duel the same hit keeps the old behaviour.
   const s = engine('smash'), a2 = fighter(s, 400), d2 = fighter(s, 430);
   s.applyDamage(d2, 10, a2, false, 'normal', 'forward');
@@ -226,24 +226,33 @@ test('v0.80 duel: a hit waits two ticks and misses if the rival stepped away or 
   assert.equal(t.hp, 100, 'a hit taken during the wind-up cancels it');
 });
 
-test('v0.80 duel: a knocked-down fighter cannot be hit or act until it gets up', () => {
+test('v1.12 duel: a knocked-down fighter cannot act, but a hit lands with its push, twice per fall', () => {
   const e = engine('1v1');
   const a = fighter(e, 400), d = fighter(e, 430, {downTimer:20});
-  e.applyDamage(d, 10, a, false, 'normal', 'forward');
-  assert.equal(d.hp, 100);
   assert.equal(e.arenaMoveLocked(d), true);
+  e.applyDamage(d, 10, a, false, 'normal', 'forward');
+  assert.equal(d.hp, 90); assert.ok(d.vx > 4 && d.vy <= -5, 'pops up and away');
+  assert.equal(d.downTimer, 0); assert.equal(d.launchFly, true);
+  d.downTimer = 20; e.applyDamage(d, 10, a, false, 'special', 'forward');
+  assert.ok(d.hp < 90, 'a special also lands on the floor'); const hp = d.hp;
+  d.downTimer = 20; e.applyDamage(d, 10, a, false, 'normal', 'forward');
+  assert.equal(d.hp, hp, 'the third one on the same fall does not');
+  e.run('arenaDuelHitstop=0'); d.downTimer = 1; e.arenaMovesTick(d, 1); d.downTimer = 20;
+  e.applyDamage(d, 10, a, false, 'normal', 'forward'); assert.ok(d.hp < hp, 'getting up starts the count again');
 });
 
-test('v0.85 combo of 8 in every mode: hits 1-7 stagger on the floor, a clash only pushes, the eighth launches', () => {
+test('v0.85 combo of 8 in every mode: hits 1-7 stagger, v1.12 from the fifth on in the air, the eighth launches', () => {
   for (const mode of ['smash', 'iso']) {
     const e = engine(mode);
     const a = fighter(e, 400), d = fighter(e, 430);
-    const hit = () => { a.attackCooldown = 0; d.x = 430; d.vx = 0; d.vz = 0; d.knockbackTimer = 0;
+    const hit = () => { a.attackCooldown = 0; d.x = 430; a.x = 400; d.y = a.y = 400; d.vx = d.vy = 0; d.vz = 0; d.knockbackTimer = 0;
       assert.equal(e.performMeleeAttack(a, 'forward'), true); e.resolveMeleeAttacks(); e.run('arenaSimulationTick+=10'); };
     for (let i = 0; i < 7; i++) {
       hit();
       assert.ok(d.staggerTimer > 0, `${mode} hit ${i + 1} staggers`);
-      assert.ok(d.vy >= 0 && !(d.vz > 0), `${mode} hit ${i + 1} stays on the floor`);
+      const up = d.vy < 0 || d.vz > 0;
+      assert.equal(up, i >= 4, `${mode} hit ${i + 1} ${i < 4 ? 'stays on the floor' : 'goes up'}`);
+      if (mode === 'smash' && i >= 4) assert.equal(a.onGround, false, 'and the attacker follows');
       assert.equal(e.arenaCanUseMove(d), false, 'a staggered rival cannot answer');
     }
     hit();
@@ -271,7 +280,7 @@ test('v1.09 a forward launch in Smash goes up and away on a diagonal that grows 
   for (const d of [full, hurt]) {
     const deg = Math.atan2(-d.vy, d.vx) * 180 / Math.PI;
     assert.ok(d.vx > 0 && d.vy < 0, 'up and away from the attacker');
-    assert.ok(deg > 20 && deg < 50, `diagonal, got ${deg}`);
+    assert.ok(deg > 12 && deg < 45, `diagonal, got ${deg}`);
   }
   assert.ok(Math.hypot(hurt.vx, hurt.vy) > Math.hypot(full.vx, full.vy) * 1.4, 'a hurt fighter flies much farther');
   assert.ok(-hurt.vy > -full.vy * 1.5, 'and much higher');
@@ -281,7 +290,9 @@ test('v1.09 hitstun depends on the hit: early chain hits stun briefly, later one
   const e = engine('smash');
   const a = fighter(e, 400), first = fighter(e, 430), late = fighter(e, 430, {comboTaken:5});
   e.applyDamage(first, 10, a, false, 'normal', 'forward'); e.applyDamage(late, 10, a, false, 'normal', 'forward');
-  assert.equal(first.staggerTimer, 13); assert.equal(late.staggerTimer, 20);
+  assert.equal(first.staggerTimer, 15); assert.equal(late.staggerTimer, 30);
+  const steps = e.run('[...ARENA_COMBO.stunByHit]');
+  assert.ok(steps.length === 7 && steps.every((v, i) => !i || v > steps[i - 1]), 'every hit stuns longer than the one before');
   const heavy = fighter(e, 430, {comboTaken:5});
   e.applyDamage(heavy, 28, a, false, 'normal', 'forward');
   assert.ok(heavy.staggerTimer > late.staggerTimer, 'a heavier hit stuns a little longer');
@@ -293,14 +304,52 @@ test('v1.09 a super launches with its full power but adds only 40 % of it to the
   assert.equal(e.run('arenaSpecialDamageFactor(null)'), 1);
 });
 test('v1.09 blast zones, no ceiling or duel wall for a flying fighter, round-start guard and smarter bots', () => {
-  assert.match(html, /const blastSide = f\.knockbackTimer > 0 && \(f\.x < STAGE_LEFT - outerReach \|\| f\.x > STAGE_RIGHT \+ outerReach\);/);
-  assert.match(html, /f\.knockbackTimer > 0 && f\.vy < 0 && f\.y \+ f\.radius < ARENA_SMASH_LAUNCH\.topLimit/);
+  assert.match(html, /const blastSide = f\.x < STAGE_LEFT - outerReach \|\| f\.x > STAGE_RIGHT \+ outerReach;/);
+  assert.match(html, /f\.launchFly && f\.y \+ f\.radius < ARENA_SMASH_LAUNCH\.topLimit/);
   assert.match(html, /if \(f\.y < f\.radius \+ 2 && !\(f\.knockbackTimer > 0\)\) \{/);
-  assert.match(html, /const flying=f=>f\.knockbackTimer>10&&!\(f\.staggerTimer>0\);/);
+  assert.match(html, /const flying=f=>f\.launchFly\|\|/);
   assert.match(html, /if \(f\.knockbackTimer > 0 && !f\.floorBounced && f\.vy > SL\.bounceMin\) \{/);
   assert.match(html, /for \(const f of fighters\) f\.immunityTimer = Math\.max\(f\.immunityTimer \|\| 0, ARENA_ROUND_START_GUARD_TICKS\);/);
   assert.match(html, /if\(target\.attackAnimTimer>0&&r<\(duel\?\.035:\.03\)\)/);
   assert.match(html, /return lost>=\.4\|\|nearEdge\|\|arenaSimulationTick-fighter\.superFullSince>=480;/);
   // The stream keeps "Solo comandos y controles": only Jugar lets bots use the 1v1 super on their own.
   assert.match(html, /function arenaAiSupersInPlay\(\)\{return arenaRuntime\.specialSource==='commands'&&activeMode==='1v1'&&arenaPlayGameActive\(\);\}/);
+});
+// v1.12 · Pablo: hit zones that match the drawing, a block in the middle of a chain, and launches you can bend.
+test('v1.12 the body is hit from head to feet, and a strike only where its drawing reaches', () => {
+  const e = engine(), a = fighter(e, 400), touch = (dx, dy, aim, extra = {}) => e.arenaStrikeTouches(a, {x:400 + dx, y:400 + dy, radius:17.5, ...extra}, aim);
+  assert.equal(touch(35, 0, 'forward'), true); assert.equal(touch(70, 0, 'forward'), false, 'no phantom reach');
+  assert.equal(touch(-40, 0, 'forward'), false, 'nor behind');
+  const box = e.arenaHurtBox(a);
+  assert.ok(box.top < 400 - 17.5 * 1.8 && box.bottom === 417.5, 'head to feet');
+  // A rival up high is reached by up and by the diagonal on its side, not by the straight punch.
+  assert.equal(touch(0, -70, 'up'), true); assert.equal(touch(0, -70, 'forward'), false);
+  assert.equal(touch(35, -60, 'upForward'), true); assert.equal(touch(-35, -60, 'upForward'), false);
+  a.onGround = false;
+  assert.equal(touch(-35, -60, 'upBack'), true); assert.equal(touch(-35, 55, 'downBack'), true);
+  assert.equal(touch(0, 65, 'down'), true); assert.equal(touch(35, 55, 'downForward'), true); assert.equal(touch(-35, 0, 'back'), true);
+  a.onGround = true;
+  // Lying down: the sweep reaches it, a high kick does not.
+  assert.equal(touch(35, 0, 'down', {downTimer:20}), true); assert.equal(touch(35, 0, 'upForward', {downTimer:20}), false);
+});
+test('v1.12 Bloqueo justo: Defensa right before a chain hit blocks it and frees the rival; a wrong moment does not', () => {
+  const setup = () => { const e = engine('1v1'), a = fighter(e, 400), d = fighter(e, 430, {isStreamer:true, comboTaken:3, staggerTimer:20}); a.chainCount = 3; return {e, a, d}; };
+  const hit = (e, a, d) => { e.run('arenaComboStep=4'); e.applyDamage(d, 10, a, false, 'normal', 'forward'); e.run('arenaComboStep=0'); };
+  let {e, a, d} = setup();
+  assert.equal(e.arenaDefensePress(d), true); e.run('arenaSimulationTick+=6'); hit(e, a, d);
+  assert.equal(d.hp, 100); assert.equal(d.staggerTimer, 0, 'free again'); assert.ok(a.counterStunTimer > 0 && a.chainCount === 0, 'the chain is cut');
+  assert.ok(e.texts.some(t => t.includes('BLOQUEO JUSTO')));
+  ({e, a, d} = setup());
+  e.arenaDefensePress(d); e.run('arenaSimulationTick+=14'); hit(e, a, d);
+  assert.equal(d.hp, 90, 'too early');
+  ({e, a, d} = setup());
+  e.arenaDefensePress(d); e.run('arenaSimulationTick+=14'); e.arenaDefensePress(d); hit(e, a, d);
+  assert.equal(d.hp, 90, 'mashing does not work');
+});
+test('v1.12 the fighter hit bends its launch with the direction held, a little', () => {
+  const fly = key => { const e = engine('smash'), a = fighter(e, 400), d = fighter(e, 430, {comboTaken:7, isStreamer:true}); if (key) e.keys[key] = true;
+    e.applyDamage(d, 10, a, false, 'normal', 'forward'); return Math.atan2(-d.vy, d.vx) * 180 / Math.PI; };
+  const straight = fly(''), up = fly('w'), down = fly('s');
+  assert.ok(up > straight + 4 && down < straight - 4, `${down} < ${straight} < ${up}`);
+  assert.ok(up - straight < 16, 'it never turns the launch around');
 });
