@@ -21,7 +21,7 @@ if(process.env.ARENA_PERF_BASELINE)for(const match of sources[0][1].matchAll(/sr
 }
 const server = createServer((req, res) => {
   const requestUrl=new URL(req.url,'http://localhost'),assetPath=requestUrl.pathname;
-  if(/^\/engine\/arena-(core|render|audio|settings|balance-evidence|game)\.js$/.test(assetPath)){res.writeHead(200,{'content-type':'text/javascript'});res.end((requestUrl.searchParams.get('arenaPerfSource')==='baseline'?baselineAssets:engineAssets).get(assetPath));return;}
+  if(/^\/engine\/arena-(core|render|audio|settings|balance-evidence|voice|game)\.js$/.test(assetPath)){res.writeHead(200,{'content-type':'text/javascript'});res.end((requestUrl.searchParams.get('arenaPerfSource')==='baseline'?baselineAssets:engineAssets).get(assetPath));return;}
   if (new URL(req.url, 'http://localhost').pathname === '/styles/arena-ui.css') {
     res.writeHead(200, {'content-type':'text/css; charset=utf-8'}); res.end(localStyles); return;
   }

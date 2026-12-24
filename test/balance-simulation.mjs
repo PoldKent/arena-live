@@ -38,10 +38,10 @@ for (const count of counts) for (let s = 0; s < arenaSeeds; s++) for (let rotati
     seed: 91000 + (s + seedStart) * 7919, rotation, seconds });
 }
 const localStyles = await readFile(new URL('../styles/arena-ui.css', import.meta.url));
-const engineAssets=new Map(await Promise.all(['core','render','audio','settings','balance-evidence'].map(async name=>['/engine/arena-'+name+'.js',await readFile(new URL('../engine/arena-'+name+'.js',import.meta.url))])));
+const engineAssets=new Map(await Promise.all(['core','render','audio','settings','balance-evidence','voice'].map(async name=>['/engine/arena-'+name+'.js',await readFile(new URL('../engine/arena-'+name+'.js',import.meta.url))])));
 const server = createServer((request, response) => {
   const assetPath=new URL(request.url,'http://localhost').pathname;
-  if(/^\/engine\/arena-(core|render|audio|settings|balance-evidence)\.js$/.test(assetPath)){response.writeHead(200,{'content-type':'text/javascript'});response.end(engineAssets.get(assetPath));return;}
+  if(/^\/engine\/arena-(core|render|audio|settings|balance-evidence|voice)\.js$/.test(assetPath)){response.writeHead(200,{'content-type':'text/javascript'});response.end(engineAssets.get(assetPath));return;}
   const isStyles = new URL(request.url, 'http://localhost').pathname === '/styles/arena-ui.css';
   response.writeHead(200, {'content-type':isStyles ? 'text/css; charset=utf-8' : 'text/html; charset=utf-8'});
   response.end(isStyles ? localStyles : html);
