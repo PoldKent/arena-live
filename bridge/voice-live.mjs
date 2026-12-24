@@ -28,7 +28,9 @@ export function liveVoiceText(text){
   return plain.charAt(0).toUpperCase()+plain.slice(1)+(/[.!?…]$/.test(plain)?'':'.');
 }
 export function wavFrom(samples,rate){
-  let peak=0;for(const s of samples)peak=Math.max(peak,Math.abs(s));const gain=peak>.95?.95/peak:1,out=Buffer.alloc(44+samples.length*2);
+  // Same loudness as the recorded phrases: the spoken part at -19 dB, without clipping.
+  const loud=[];let peak=0;for(let i=0;i<samples.length;i+=480){let sum=0,n=0;for(let k=i;k<i+480&&k<samples.length;k++,n++){sum+=samples[k]**2;peak=Math.max(peak,Math.abs(samples[k]));}loud.push(Math.sqrt(sum/n));}
+  const top=Math.max(...loud)*.12,voiced=loud.filter(v=>v>top),level=voiced.reduce((a,b)=>a+b,0)/(voiced.length||1),gain=level>.001?Math.min(.112/level,.95/peak,8):1,out=Buffer.alloc(44+samples.length*2);
   out.write('RIFF',0);out.writeUInt32LE(36+samples.length*2,4);out.write('WAVEfmt ',8);out.writeUInt32LE(16,16);out.writeUInt16LE(1,20);out.writeUInt16LE(1,22);out.writeUInt32LE(rate,24);out.writeUInt32LE(rate*2,28);out.writeUInt16LE(2,32);out.writeUInt16LE(16,34);out.write('data',36);out.writeUInt32LE(samples.length*2,40);
   for(let i=0;i<samples.length;i++)out.writeInt16LE(Math.round(samples[i]*gain*32767),44+i*2);return out;
 }
