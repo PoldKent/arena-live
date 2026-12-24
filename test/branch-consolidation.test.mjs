@@ -12,14 +12,14 @@ test('desktop markup has unique IDs and loads the six canonical engine scripts o
   const ids=[...html.matchAll(/<[a-z][^>]*?\bid="([^"]+)"/gi)].map(m=>m[1]);
   assert.ok(ids.length>300,'Expected the complete Arena Live application');
   assert.equal(new Set(ids).size,ids.length,'Duplicate DOM ID in PC/OBS markup');
-  for(const name of ['core','render','audio','settings','balance-evidence','game']){
+  for(const name of ['core','render','audio','settings','balance-evidence','voice','game']){
     const src='engine/arena-'+name+'.js?v='+version;
     assert.equal(html.split('src="'+src+'"').length-1,1,'Duplicated/missing engine module '+name);
   }
 });
 
 test('offline mobile exports the canonical engine and adapters, never a second game',()=>{
-  for(const name of ['core','render','audio','settings','balance-evidence','game']){
+  for(const name of ['core','render','audio','settings','balance-evidence','voice','game']){
     const file='engine/arena-'+name+'.js';
     assert.equal(builder.split('data-bundled-source="'+file+'"').length-1,
       name==='game'?1:0,'Unexpected bundled-source template for '+file);

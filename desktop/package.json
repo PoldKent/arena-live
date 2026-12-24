@@ -24,6 +24,9 @@
       "game/**/*"
     ],
     "asar": true,
+    "asarUnpack": [
+      "game/node_modules/sherpa-onnx-*/**"
+    ],
     "npmRebuild": false,
     "win": {
       "target": [

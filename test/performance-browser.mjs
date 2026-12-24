@@ -12,7 +12,7 @@ const sources = [['current', current]];
 if (process.env.ARENA_PERF_BASELINE) sources.unshift(['baseline', await readFile(process.env.ARENA_PERF_BASELINE, 'utf8')]);
 const css = process.env.ARENA_TEST_CSS ? await readFile(process.env.ARENA_TEST_CSS, 'utf8') : null;
 const localStyles = await readFile(new URL('../styles/arena-ui.css', import.meta.url));
-const engineAssets=new Map(await Promise.all(['core','render','audio','settings','balance-evidence','game'].map(async name=>['/engine/arena-'+name+'.js',await readFile(new URL('../engine/arena-'+name+'.js',import.meta.url))])));
+const engineAssets=new Map(await Promise.all(['core','render','audio','settings','balance-evidence','voice','game'].map(async name=>['/engine/arena-'+name+'.js',await readFile(new URL('../engine/arena-'+name+'.js',import.meta.url))])));
 // A saved baseline must load its own referenced modules. Mixing an old HTML
 // with current settings/core can break startup or invalidate a combat comparison.
 const baselineAssets=new Map();

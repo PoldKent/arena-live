@@ -3,7 +3,7 @@
 // Nothing is sent anywhere: the model is a 165 MB download, checked file by file, or comes inside the Windows app.
 import {createHash} from 'node:crypto';
 import {createWriteStream} from 'node:fs';
-import {mkdir,readFile,rename,rm,stat} from 'node:fs/promises';
+import {mkdir,readFile,rename,rm,stat,writeFile} from 'node:fs/promises';
 import {homedir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -21,9 +21,19 @@ export const LIVE_VOICE=Object.freeze({
   })
 });
 export const LIVE_VOICE_BYTES=Object.values(LIVE_VOICE.files).reduce((sum,[size])=>sum+size,0);
+// Numbers are read as words (names like «Rayo 7», «con 12 rivales»); long ones, digit by digit.
+const ONES='cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte veintiuno veintidós veintitrés veinticuatro veinticinco veintiséis veintisiete veintiocho veintinueve'.split(' ');
+const TENS=['','','','treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'],HUNDREDS=['','ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+export function spanishNumber(digits){
+  const n=Number(digits);if(digits.length>4||(digits.length>1&&digits[0]==='0'))return [...digits].map(d=>ONES[d]).join(' ');
+  if(n<30)return ONES[n];if(n<100)return TENS[Math.floor(n/10)]+(n%10?' y '+ONES[n%10]:'');if(n===100)return 'cien';
+  if(n<1000)return HUNDREDS[Math.floor(n/100)]+(n%100?' '+spanishNumber(String(n%100)):'');
+  return (n<2000?'mil':ONES[Math.floor(n/1000)]+' mil')+(n%1000?' '+spanishNumber(String(n%1000)):'');
+}
 // The model reads plain sentences: no opening marks or quotes, and always an ending.
 export function liveVoiceText(text){
-  const plain=String(text??'').replace(/["“”„«»()[\]¡¿*_~|<>]/g,' ').replace(/[‘’]/g,"'").replace(/[–—]/g,',').replace(/\s+/g,' ').replace(/ ([,.!?])/g,'$1').trim();
+  // The model spells out words in capitals, so shouting is written in small letters.
+  const plain=String(text??'').replace(/\p{Lu}{2,}/gu,word=>word.toLowerCase()).replace(/\d+/g,digits=>' '+spanishNumber(digits)+' ').replace(/["“”„«»()[\]¡¿*_~|<>]/g,' ').replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu,' ').replace(/([!?.])\1+/g,'$1').replace(/[‘’]/g,"'").replace(/[–—]/g,',').replace(/\s+/g,' ').replace(/ ([,.!?])/g,'$1').replace(/([!?]) *[.,]/g,'$1').replace(/([.!?…] )(\p{Ll})/gu,(_,end,letter)=>end+letter.toUpperCase()).trim();
   if(!/[\p{L}\p{N}]/u.test(plain))return '';
   return plain.charAt(0).toUpperCase()+plain.slice(1)+(/[.!?…]$/.test(plain)?'':'.');
 }
@@ -39,13 +49,14 @@ export function samplesFrom(wav){
   const n=Math.floor(Math.min(wav.readUInt32LE(at+4),wav.length-at-8)/2),out=new Float32Array(n);for(let i=0;i<n;i++)out[i]=wav.readInt16LE(at+8+i*2)/32768;return {samples:out,rate:wav.readUInt32LE(24)};
 }
 const here=dirname(fileURLToPath(import.meta.url)),size=file=>stat(file).then(s=>s.size,()=>-1);
-export function createLiveVoice({dir=process.env.ARENA_LIVE_VOICE_DIR||join(homedir(),'.arena-live','voz-en-vivo'),bundled=process.env.ARENA_LIVE_VOICE_BUNDLED||'',sample=join(here,'voices','trueno.wav'),load=()=>import('sherpa-onnx-node'),fetchImpl=fetch,threads=4}={}){
-  const state={busy:false,percent:null,error:'',supported:true};let engine=null,opening=null,line=Promise.resolve(),voice=null;
+export function createLiveVoice({dir=process.env.ARENA_LIVE_VOICE_DIR||join(homedir(),'.arena-live','voz-en-vivo'),bundled=process.env.ARENA_LIVE_VOICE_BUNDLED||'',samples=join(here,'voices'),load=()=>import('sherpa-onnx-node'),fetchImpl=fetch,threads=2}={}){
+  const state={busy:false,percent:null,error:'',supported:true};let engine=null,opening=null,line=Promise.resolve(),voices=null;
   const whole=async folder=>{if(!folder)return false;for(const [name,[bytes]] of Object.entries(LIVE_VOICE.files))if(await size(join(folder,name))!==bytes)return false;return true;};
   const home=async()=>await whole(bundled)?bundled:await whole(dir)?dir:'';
   async function prepare(){
     if(state.busy)return false;Object.assign(state,{busy:true,percent:0,error:''});
     try{
+      try{await load();}catch{state.supported=false;throw Error('Este equipo no puede usar la voz en vivo.');}
       if(await home())return true;await mkdir(dir,{recursive:true});let done=0;
       for(const [name,[bytes,sha]] of Object.entries(LIVE_VOICE.files)){
         const file=join(dir,name),part=file+'.part';if(await size(file)===bytes){done+=bytes;continue;}
@@ -63,19 +74,31 @@ export function createLiveVoice({dir=process.env.ARENA_LIVE_VOICE_DIR||join(home
     return opening||=(async()=>{
       const from=await home();if(!from)throw Error('Falta preparar la voz.');
       let sherpa;try{sherpa=await load();sherpa=sherpa.default||sherpa;}catch(error){state.supported=false;throw error;}
-      const at=name=>join(from,name),{samples,rate}=samplesFrom(await readFile(sample));voice={referenceAudio:samples,referenceSampleRate:rate};
+      const at=name=>join(from,name);
       engine={sherpa,tts:await sherpa.OfflineTts.createAsync({model:{pocket:{lmFlow:at('lm_flow.int8.onnx'),lmMain:at('lm_main.int8.onnx'),encoder:at('encoder.onnx'),decoder:at('decoder.int8.onnx'),textConditioner:at('text_conditioner.onnx'),vocabJson:at('vocab.json'),tokenScoresJson:at('token_scores.json'),voiceEmbeddingCacheCapacity:4},numThreads:threads,provider:'cpu',debug:false},maxNumSentences:1})};
       return engine;
     })().catch(error=>{opening=null;state.error=error.message;throw error;});
   }
+  // Two samples of the same voice: one shouting with emotion and one cheerful. The model copies the mood of the sample.
+  const own=kind=>join(dir,'mi-voz-'+kind+'.wav');
+  async function owner(){try{return JSON.parse(await readFile(join(dir,'mi-voz.json'),'utf8')).name||'';}catch{return '';}}
+  async function sampleOf(mood){
+    if(!voices){const mine=await owner(),load=async kind=>{const {samples:audio,rate}=samplesFrom(await readFile(mine?own(kind):join(samples,kind+'.wav')));return {referenceAudio:audio,referenceSampleRate:rate};};voices={emocion:await load('emocion'),normal:await load('normal')};}
+    return voices[mood==='normal'?'normal':'emocion'];
+  }
+  async function setVoice({name,emocion,normal}){
+    for(const wav of [emocion,normal]){let seconds=0;try{const {samples:audio,rate}=samplesFrom(wav);seconds=audio.length/rate;}catch{/* Not a wav. */}if(!(seconds>=4&&seconds<=20))throw Error('Cada grabación debe durar entre 5 y 15 segundos.');}
+    await mkdir(dir,{recursive:true});await writeFile(own('emocion'),emocion);await writeFile(own('normal'),normal);await writeFile(join(dir,'mi-voz.json'),JSON.stringify({name}));voices=null;
+  }
+  async function clearVoice(){await Promise.all(['mi-voz.json','mi-voz-emocion.wav','mi-voz-normal.wav'].map(name=>rm(join(dir,name),{force:true})));voices=null;}
   // One phrase at a time: two at once would only make both late.
-  function speech({input,steps=2,temperature=.7,extra={}}){
+  function speech({input,mood='emocion',steps=2,temperature=.7,extra={}}){
     const text=liveVoiceText(input);if(!text)return Promise.reject(Error('Falta el texto.'));
     const turn=line.then(async()=>{
-      const {sherpa,tts}=await open(),audio=await tts.generateAsync({text,enableExternalBuffer:false,generationConfig:new sherpa.GenerationConfig({...voice,numSteps:steps,speed:1,silenceScale:.2,extra:{temperature,max_reference_audio_len:15,...extra}})});
+      const {sherpa,tts}=await open(),voice=await sampleOf(mood),audio=await tts.generateAsync({text,enableExternalBuffer:false,generationConfig:new sherpa.GenerationConfig({...voice,numSteps:steps,speed:1,silenceScale:.2,extra:{temperature,max_reference_audio_len:15,...extra}})});
       if(!audio.samples?.length)throw Error('La voz no respondió.');return {type:'audio/wav',data:wavFrom(audio.samples,audio.sampleRate),seconds:audio.samples.length/audio.sampleRate};
     });
     line=turn.catch(()=>{});return turn;
   }
-  return {state,prepare,open,speech,async status(){return {...state,ready:!!await home(),running:!!engine,megabytes:Math.round(LIVE_VOICE_BYTES/1e6)};}};
+  return {state,prepare,open,speech,setVoice,clearVoice,async status(){return {...state,ready:!!await home(),running:!!engine,own:await owner(),megabytes:Math.round(LIVE_VOICE_BYTES/1e6)};}};
 }

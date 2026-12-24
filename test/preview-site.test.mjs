@@ -25,11 +25,11 @@ test('offline mobile payload and desktop client assets are packaged',async()=>{
     const mobile=await read('mobile.html');
     assert.match(mobile,/Arena Live/);
     assert.match(mobile,/startArena/);
-    assert.ok((await stat(resolve(site,'mobile.html'))).size<=850000);
+    assert.ok((await stat(resolve(site,'mobile.html'))).size<=850000+(await readFile(new URL('../engine/arena-voice.js',import.meta.url))).length);
     const desktop=await read('desktop/index.html');
     assert.match(desktop,/arena-preview/);
     assert.match(desktop,/TikTok LIVE necesita el servidor local/);
-    for(const p of ['desktop/styles/arena-ui.css',...['core','render','audio','settings','balance-evidence','game'].map(s=>'desktop/engine/arena-'+s+'.js')]){
+    for(const p of ['desktop/styles/arena-ui.css',...['core','render','audio','settings','balance-evidence','voice','game'].map(s=>'desktop/engine/arena-'+s+'.js')]){
         assert.deepEqual(await readFile(resolve(site,p)),await readFile(resolve(root,p.replace(/^desktop\//,''))),'Preview must serve the tested canonical asset: '+p);
     }
 });

@@ -319,10 +319,10 @@
                 try{halt=start(finish);}catch(_e){finish(false);}
             });
         }
-        function arenaPlaySpeech(buffer,volume=1){
+        function arenaPlaySpeech(buffer,volume=1,rate=1){
             if(!audioCtx||!arenaMasterGain||!buffer)return Promise.resolve(false);
             return arenaSpeechRun(finish=>{
-                const src=audioCtx.createBufferSource(),gain=audioCtx.createGain();src.buffer=buffer;gain.gain.value=volume;
+                const src=audioCtx.createBufferSource(),gain=audioCtx.createGain();src.buffer=buffer;src.playbackRate.value=rate;gain.gain.value=volume;
                 src.connect(gain);gain.connect(arenaMasterGain);src.onended=()=>finish(true);src.start();
                 return ()=>{src.onended=null;try{src.stop();}catch(_e){/* Not started. */}src.disconnect();gain.disconnect();};
             },buffer.duration*1000+1500);

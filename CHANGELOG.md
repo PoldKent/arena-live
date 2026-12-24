@@ -1,3 +1,15 @@
+## v1.17.0 — Don Ulo habla de todo, con emoción y sin cortarse (2026-12-24)
+
+Pablo eligió la voz «Trueno» y pidió que lo diga todo, con emoción, sin interrumpirse y sin repetir siempre lo mismo.
+
+- **Voz de fábrica:** «Trueno» viene dentro del juego en la PC, la web y el celular. No hay que importar nada.
+- **Nombres y chat en voz alta (app de Windows):** la app baja una sola vez una voz libre de 165 MB (Pocket TTS, de Kyutai), comprueba cada archivo y la usa en el procesador, sin internet ni servicios de pago. En la web y el celular suenan las frases grabadas y los nombres salen en pantalla.
+- **Con emoción:** golpes, caídas, duelos, campeones, bienvenidas y mensajes con «!» usan una muestra casi gritada; el resto, una alegre.
+- **No se interrumpe:** termina siempre lo que empezó y deja pasar lo demás. Solo el duelo final y el campeón esperan su turno. El aviso de inicio se adelanta a 8 segundos para no pisar la cuenta regresiva.
+- **Ocho versiones o más de cada frase en español:** se reparten como una baraja, sin repetir ninguna hasta usarlas todas. «Tres, dos, uno» no cambia.
+- **Tu propia voz en un minuto:** dos grabaciones cortas, una con emoción y otra alegre, y Don Ulo dice con ella los nombres, el chat y los comentarios. Las frases se pueden pasar al celular.
+- **Elección anterior:** quien usaba la voz del equipo pasa a la de Don Ulo una vez y puede volver a elegirla.
+
 ## v1.16.2 — Frases de voz completas (2026-12-24)
 
 - **Arreglo:** si el motor de voz corta una frase a la primera sílaba, la app la vuelve a decir (hasta tres intentos).

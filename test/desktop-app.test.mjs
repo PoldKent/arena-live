@@ -10,7 +10,7 @@ const [server,builder,main,workflow,desktopPkg,icon]=await Promise.all([
 
 test('Windows app packs every file the local server serves',()=>{
   const served=[...server.matchAll(/'\/(engine\/arena-[a-z-]+\.js)'/g)].map(m=>m[1]);
-  assert.equal(served.length,6);
+  assert.equal(served.length,7);assert.match(builder,/cp\(join\(ROOT,path\),join\(GAME,path\),\{recursive:true\}\)/);assert.match(main,/ARENA_LIVE_VOICE_DIR/);
   for(const file of served)assert.match(builder,new RegExp(file.replace('engine/arena-','').replace('.js','')));
   for(const file of ['index.html','package.json','npm-shrinkwrap.json','bridge','styles/arena-ui.css'])assert.ok(builder.includes(`'${file}'`),file);
   assert.match(builder,/dist\/Arena-Live-v\$\{pkg\.version\}-movil\.html/);

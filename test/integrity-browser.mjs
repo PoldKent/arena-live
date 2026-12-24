@@ -140,12 +140,22 @@ try {
         assert.equal(r.stages.low,'low');assert.equal(r.stages.out,'watch');assert.equal(r.stages.win,'win');assert.equal(r.stages.lose,'lose');assert.equal(r.stages.lobby,'lobby');
         assert.equal(r.win[0]?.[0],r.winner,JSON.stringify(r.win));assert.equal(r.boosts,0);
     });
+    await check('v1.17: Don Ulo has his own voice from the start, finishes every phrase and deals them without repeating',async()=>{
+        const r=await page.evaluate(async()=>{
+            fixture(6);setLanguage('es');clearArenaNarrator();soundEnabled=true;const engine=arenaNarratorSettings.engine,size=arenaPackSource().size,log=[],play=arenaPlaySpeech,device=arenaSpeakDevice;let open=0,device_used=0,most=0;
+            arenaSpeakDevice=async()=>{device_used++;return true;};arenaPlaySpeech=async(buffer)=>{most=Math.max(most,++open);log.push(buffer.duration>.3);await new Promise(r=>setTimeout(r,120));open--;return true;};
+            const names=[],face=showArenaNarratorFace;showArenaNarratorFace=(t,m)=>{names.push(t);face(t,m);};
+            for(let i=0;i<8;i++){void arenaHostNow('x','joy','talk');void arenaHostNow('y','joy','talk');do await new Promise(r=>setTimeout(r,60));while(arenaNarrator.speaking);}
+            arenaPlaySpeech=play;arenaSpeakDevice=device;showArenaNarratorFace=face;soundEnabled=false;clearArenaNarrator();return {engine,size,log,most,device_used,said:names.length,different:new Set(names).size};
+        });
+        assert.equal(r.engine,'pack');assert.ok(r.size>=80,JSON.stringify(r));assert.equal(r.most,1);assert.equal(r.device_used,0);assert.equal(r.said,8,JSON.stringify(r));assert.equal(r.different,8,JSON.stringify(r));assert.ok(r.log.every(Boolean));
+    });
     await check('v1.14: Don Ulo speaks from the corner of both captures and leaves when he is done',async()=>{
         const r=await page.evaluate(async()=>{
-            fixture(8);setLanguage('es');clearArenaNarrator();soundEnabled=true;const spoken=[],say=arenaSpeakDevice;arenaSpeakDevice=async text=>{spoken.push(text);await new Promise(r=>setTimeout(r,350));seen.push(['16','9'].map(s=>{const b=document.getElementById('arenaNarrator'+s),v=b.parentElement.getBoundingClientRect(),r=b.querySelector('.arena-narrator-frame').getBoundingClientRect();return !b.hidden&&r.width>10&&r.right<=v.right+1&&r.bottom<=v.bottom+1&&r.left>v.left+v.width/2;}));return true;};
+            fixture(8);setLanguage('es');clearArenaNarrator();setArenaNarratorOption('engine','device');soundEnabled=true;const spoken=[],say=arenaSpeakDevice;arenaSpeakDevice=async text=>{spoken.push(text);await new Promise(r=>setTimeout(r,350));seen.push(['16','9'].map(s=>{const b=document.getElementById('arenaNarrator'+s),v=b.parentElement.getBoundingClientRect(),r=b.querySelector('.arena-narrator-frame').getBoundingClientRect();return !b.hidden&&r.width>10&&r.right<=v.right+1&&r.bottom<=v.bottom+1&&r.left>v.left+v.width/2;}));return true;};
             const seen=[],before=JSON.stringify(arenaObsCalibration),v=f=>ArenaLive.joinOnTap({username:f});
             v('@ana_nueva');handleFighterKO(fighters[1],fighters[0]);await new Promise(r=>setTimeout(r,4200));
-            const hidden=['16','9'].every(s=>document.getElementById('arenaNarrator'+s).hidden);arenaSpeakDevice=say;soundEnabled=false;clearArenaNarrator();
+            const hidden=['16','9'].every(s=>document.getElementById('arenaNarrator'+s).hidden);arenaSpeakDevice=say;soundEnabled=false;clearArenaNarrator();setArenaNarratorOption('engine','pack');
             return {spoken,seen,hidden,obs:before===JSON.stringify(arenaObsCalibration),settings:document.querySelectorAll('#arenaNarratorSettings [data-narrator-option]').length};
         });
         assert.match(r.spoken[0],/ana nueva/i,JSON.stringify(r));assert.ok(r.spoken.length>=2);assert.ok(r.seen.flat().every(Boolean),JSON.stringify(r.seen));

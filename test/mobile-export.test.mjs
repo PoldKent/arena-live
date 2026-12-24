@@ -6,15 +6,16 @@ import {join} from 'node:path';
 import {Script} from 'node:vm';
 import {buildMobile,packMobile,unpackMobile,compactScript} from '../tools/build-mobile.mjs';
 
-test('current release is under 850 KB, fully offline and decompresses losslessly',async()=>{
+test('current release is under 850 KB plus the recorded voice, fully offline and decompresses losslessly',async()=>{
     const dir=await mkdtemp(join(tmpdir(),'arena-mobile-release-'));
     try{
+        const limit=850000+(await readFile(new URL('../engine/arena-voice.js',import.meta.url))).length;
         const a=await buildMobile(join(dir,'one.html'));
         const b=await buildMobile(join(dir,'two.html'));
         assert.equal(a.sha256,b.sha256,'deterministic export');
-        assert.ok(a.bytes<=850000,'maximum 850,000 bytes');
+        assert.ok(a.bytes<=limit,'maximum 850,000 bytes plus the voice');
         const wrapped=await readFile(a.path,'utf8');
-        assert.ok(Buffer.byteLength(wrapped)<=850000);
+        assert.ok(Buffer.byteLength(wrapped)<=limit);
         assert.ok(wrapped.includes('Arena Live v'+a.version+' · Móvil'),'wrapper title must match build version');
         assert.doesNotMatch(wrapped,/<(?:script|link)\b[^>]+(?:src|href)\s*=/i);
         const encoded=wrapped.match(/"([A-Za-z0-9+/=]{10000,})"/)?.[1];

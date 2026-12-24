@@ -52,8 +52,8 @@ jobs:
           $env:ARENA_DESKTOP_SMOKE = $out
           $app = Start-Process -FilePath 'desktop\release\win-unpacked\Arena Live.exe' -PassThru
           $file = Join-Path $out 'smoke.json'
-          for ($i = 0; $i -lt 120 -and -not (Test-Path $file); $i++) { Start-Sleep -Seconds 1 }
-          if (-not (Test-Path $file)) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue; throw 'La app no terminó de arrancar en 120 s.' }
+          for ($i = 0; $i -lt 300 -and -not (Test-Path $file); $i++) { Start-Sleep -Seconds 1 }
+          if (-not (Test-Path $file)) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue; throw 'La app no terminó de arrancar en 300 s.' }
           Start-Sleep -Seconds 2
           $smoke = Get-Content $file -Raw | ConvertFrom-Json
           Get-Content $file
@@ -61,6 +61,8 @@ jobs:
           if ($smoke.status.game -ne 'object') { throw 'El juego no se cargó en la ventana.' }
           if (-not $smoke.status.bridge) { throw 'Falta la conexión con TikTok en la cabina.' }
           if (-not $smoke.status.tiktokPanel) { throw 'La cabina no dejó a la vista el panel de TikTok LIVE.' }
+          if ($smoke.voice.state.supported -eq $false) { throw 'La voz en vivo no puede arrancar dentro de la app.' }
+          if ($smoke.voice.status -ne 200 -or $smoke.voice.bytes -lt 20000) { if ($smoke.voice.state.ready) { throw 'La voz en vivo no dijo la frase.' } else { Write-Host "::warning::No se pudo bajar la voz: $($smoke.voice.state.error)" } }
           if ($smoke.start.play -notmatch '/mobile$') { throw 'La pantalla de inicio no lleva a Jugar ahora.' }
           if (-not $smoke.play.mobile -or $smoke.play.game -ne 'object') { throw 'Jugar ahora no cargó en la app.' }
           if ($smoke.updateCheck.error) { Write-Host "::warning::No se pudo mirar la última Release: $($smoke.updateCheck.error)" }

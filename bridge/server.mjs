@@ -1,6 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {LiveSession} from './live-session.mjs';
 import {createVoiceEngine} from './voice-engine.mjs';
+import {createLiveVoice} from './voice-live.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -157,10 +158,35 @@ async function requestBody(req) {
 }
 // v1.16 · The narrator's own voice, made on this PC (bridge/voice-engine.mjs). Same local-only rule as every route here.
 const voiceEngine=createVoiceEngine();
+// v1.17 · The voice that says names and chat while the LIVE runs (bridge/voice-live.mjs).
+const liveVoice=createLiveVoice();let liveSample=null;
 async function rawBody(req,limit){const parts=[];let size=0;for await(const part of req){size+=part.length;if(size>limit)throw new Error('El audio pesa demasiado (máximo 25 MB).');parts.push(part);}return Buffer.concat(parts);}
 const voiceText=(value,max)=>String(value??'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,max);
 const voiceHeader=(req,name,max)=>{try{return voiceText(decodeURIComponent(String(req.headers[name]||'')),max);}catch{return '';}};
+async function liveVoiceRoute(req,res,route){
+  if(req.method==='GET'&&route==='status')return json(res,200,await liveVoice.status());
+  if(req.method!=='POST')return json(res,404,{error:'Ruta inexistente.'});
+  if(route==='sample'){
+    // The two recordings arrive one after the other; the voice changes only when both are here.
+    const kind=voiceHeader(req,'x-voice-kind',10),name=voiceHeader(req,'x-voice-name',60);
+    if(req.headers['x-voice-allowed']!=='yes')return json(res,400,{error:'Hace falta el permiso de quien habla.'});
+    if(!name||!['emocion','normal'].includes(kind)||String(req.headers['content-type']).split(';')[0]!=='audio/wav')return json(res,400,{error:'Falta el nombre o la grabación.'});
+    const data=await rawBody(req,5e6);if(kind==='emocion'){liveSample=data;return json(res,200,{saved:kind});}
+    if(!liveSample)return json(res,400,{error:'Falta la grabación con emoción.'});
+    try{await liveVoice.setVoice({name,emocion:liveSample,normal:data});}catch(error){return json(res,400,{error:error.message});}finally{liveSample=null;}
+    return json(res,200,{saved:kind});
+  }
+  const body=await requestBody(req);
+  if(route==='prepare'){void liveVoice.prepare().then(ok=>ok&&liveVoice.speech({input:'Hola.'})).catch(()=>{});return json(res,202,{started:true});}
+  if(route==='reset'){await liveVoice.clearVoice();return json(res,200,{reset:true});}
+  if(route==='speech'){
+    const input=voiceText(body.input,220);if(!input)return json(res,400,{error:'Falta el texto.'});
+    const audio=await liveVoice.speech({input,mood:body.mood==='normal'?'normal':'emocion'});res.writeHead(200,{...noCache,'Content-Type':audio.type});return res.end(audio.data);
+  }
+  return json(res,404,{error:'Ruta inexistente.'});
+}
 async function voiceRoute(req,res,route){
+  if(route.startsWith('live/'))return liveVoiceRoute(req,res,route.slice(5));
   if(req.method==='GET'&&route==='status')return json(res,200,await voiceEngine.status());
   if(req.method!=='POST')return json(res,404,{error:'Ruta inexistente.'});
   if(route==='clone'){
@@ -209,7 +235,7 @@ const server = createServer(async (req, res) => {
       }
       return;
     }
-    if(req.method==='GET'&&['/engine/arena-core.js','/engine/arena-render.js','/engine/arena-audio.js','/engine/arena-settings.js','/engine/arena-balance-evidence.js','/engine/arena-game.js'].includes(pathname)){res.writeHead(200,{...noCache,'Content-Type':'text/javascript; charset=utf-8'});res.end(await readFile(resolve(ROOT,pathname.slice(1))));return;}
+    if(req.method==='GET'&&['/engine/arena-core.js','/engine/arena-render.js','/engine/arena-audio.js','/engine/arena-settings.js','/engine/arena-balance-evidence.js','/engine/arena-voice.js','/engine/arena-game.js'].includes(pathname)){res.writeHead(200,{...noCache,'Content-Type':'text/javascript; charset=utf-8'});res.end(await readFile(resolve(ROOT,pathname.slice(1))));return;}
     if (req.method === 'GET' && pathname === '/bridge-client.js') {
       const script = await readFile(resolve(__dirname, 'bridge-client.js'), 'utf8');
       res.writeHead(200, { ...noCache, 'Content-Type': 'text/javascript; charset=utf-8' });

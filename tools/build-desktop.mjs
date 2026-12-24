@@ -25,7 +25,7 @@ run(process.execPath,[join(ROOT,'tools','build-mobile.mjs')],ROOT);
 await rm(APP,{recursive:true,force:true});
 await mkdir(GAME,{recursive:true});
 for(const path of ['index.html','package.json','npm-shrinkwrap.json','bridge','styles/arena-ui.css',mobile,
-  ...['core','render','audio','settings','balance-evidence','game'].map(name=>`engine/arena-${name}.js`)]){
+  ...['core','render','audio','settings','balance-evidence','voice','game'].map(name=>`engine/arena-${name}.js`)]){
   await cp(join(ROOT,path),join(GAME,path),{recursive:true});
 }
 run(npm,['ci','--omit=dev','--ignore-scripts','--no-audit','--no-fund'],GAME);

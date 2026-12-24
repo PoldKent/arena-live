@@ -258,6 +258,14 @@ async function smokeTest(win) {
   await win.loadURL(origin + '/');
   await wait(8000);
   await shot('arena-live-windows.png');
+  // La voz en vivo de Don Ulo: la app la baja sola y tiene que decir un nombre.
+  const voice = await win.webContents.executeJavaScript(`(async()=>{
+    const ask=(route,body)=>fetch('/api/voice/live/'+route,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
+    let state={};await ask('prepare',{});
+    for(let i=0;i<150;i++){state=await(await ask('status')).json();if(!state.supported||state.running||(state.error&&!state.busy))break;await new Promise(r=>setTimeout(r,1000));}
+    const t=performance.now(),answer=await ask('speech',{input:'¡Bienvenido a la arena, Pablo!',mood:'emocion'});
+    return {state,status:answer.status,bytes:(await answer.arrayBuffer()).byteLength,ms:Math.round(performance.now()-t)};
+  })().catch(error=>({error:String(error)}))`);
   const status = await win.webContents.executeJavaScript(
     "fetch('/api/status').then(r=>r.json()).then(s=>({title:document.title,version:s.version,account:s.account,state:s.state||s.phase||null,bridge:document.querySelector('script[src=\"/bridge-client.js\"]')!==null,tiktokPanel:(p=>!!p&&p.open===true&&!p.hidden&&p.getClientRects().length>0)(document.getElementById('arenaPanelBridge'))&&!!document.getElementById('bridge-connect'),game:typeof window.ArenaLive}))");
   await win.loadURL(origin + '/mobile');
@@ -270,7 +278,7 @@ async function smokeTest(win) {
     const latest = await updater.checkLatest(net.fetch, gameVersion());
     updateCheck = { latest: latest.version, asset: latest.asset?.name || null, sha256: Boolean(latest.asset?.sha256), newer: latest.newer };
   } catch (error) { updateCheck = { error: String(error?.message || error) }; }
-  writeFileSync(join(SMOKE_DIR, 'smoke.json'), JSON.stringify({ origin, start, status, play, updateCheck, pageErrors }, null, 2));
+  writeFileSync(join(SMOKE_DIR, 'smoke.json'), JSON.stringify({ origin, start, status, voice, play, updateCheck, pageErrors }, null, 2));
   app.exit(0);
 }
 
@@ -283,6 +291,7 @@ async function start() {
   process.env.TIKTOK_USERNAME = settings.tiktok;
   // El motor de voz (opcional) y sus modelos quedan junto a los datos de la app.
   process.env.ARENA_VOICE_DIR = join(app.getPath('userData'), 'voz');
+  process.env.ARENA_LIVE_VOICE_DIR = join(app.getPath('userData'), 'voz-en-vivo');
   origin = `http://${HOST}:${port}`;
   try {
     await import(pathToFileURL(join(GAME_DIR, 'bridge', 'server.mjs')).href);

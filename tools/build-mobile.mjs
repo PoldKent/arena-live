@@ -140,7 +140,8 @@ export function wrapMobileHtml(unpacked,version){
     const loading='<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Arena Live v'+version+' · Móvil</title></head><body style="background:#16141e;color:#efe6d2;font:600 16px system-ui;text-align:center;padding:15vh 12px"><p id="arena-mobile-loading">Iniciando Arena Live v'+version+'…</p><script>';
     const boot='function startArena(){try{const content=('+unpackMobile.toString()+')('+JSON.stringify(packed)+');if(!content.includes("ARENA_PORTABLE_BUILD"))throw Error("Archivo incompleto");document.open();document.write(content);document.close();}catch(error){document.body.textContent="No se pudo abrir Arena Live: "+error.message;}}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",startArena,{once:true});else startArena();';
     const html=loading+boot+'<\/script></body></html>';
-    const maxBytes=850000; // Safety budget for the complete offline HTML; not a runtime restriction.
+    const voiceBytes=/<script data-bundled-source="engine\/arena-voice\.js">([\s\S]*?)<\/script>/.exec(unpacked)?.[1].length||0;
+    const maxBytes=850000+voiceBytes; // Safety budget for the complete offline HTML; not a runtime restriction. Don Ulo's recorded voice is counted apart.
     const actualBytes=Buffer.byteLength(html,'utf8');
     if(actualBytes>maxBytes)throw Error(`Mobile HTML exceeds the ${maxBytes}-byte limit (${actualBytes} bytes)`);
     return html;
@@ -190,7 +191,7 @@ export function stripLineComments(src,{indent=false}={}){
 }
 const root=fileURLToPath(new URL('../',import.meta.url));
 export const MOBILE_ASSETS=Object.freeze(['index.html','styles/arena-ui.css','styles/TAILWIND-LICENSE.txt',
-    ...['core','render','audio','settings','balance-evidence'].map(name=>`engine/arena-${name}.js`),
+    ...['core','render','audio','settings','balance-evidence','voice'].map(name=>`engine/arena-${name}.js`),
     'engine/arena-game.js',
     'portable/mobile.css','portable/mobile-runtime.js','portable/mobile-touch.js','portable/mobile-net.js']);
 const replaceOnce=(source,from,to)=>{
@@ -226,9 +227,9 @@ export async function buildMobile(output) {
     html=replaceOnce(html,'<link rel="stylesheet" href="styles/arena-ui.css?v='+version.split('.').slice(0,2).join('.')+'">',
         '<style id="arena-bundled-ui">\n/*! Tailwind CSS — MIT License\n'+files.get('styles/TAILWIND-LICENSE.txt')+'*/\n'+files.get('styles/arena-ui.css')+'\n</style>');
     html=html.replace(/^[ \t]*<link[^>]+href="(?:https:\/\/|data:)[^>]+>\s*$/gm,'');
-    for(const name of ['core','render','audio','settings','balance-evidence']) {
+    for(const name of ['core','render','audio','settings','balance-evidence','voice']) {
         const path=`engine/arena-${name}.js`;
-        html=replaceOnce(html,`<script src="${path}?v=${version.split('.').slice(0,2).join('.')}"></script>`,
+        html=replaceOnce(html,`<script ${name==='voice'?'defer ':''}src="${path}?v=${version.split('.').slice(0,2).join('.')}"></script>`,
             `<script data-bundled-source="${path}">\n${inline(files.get(path))}\n</script>`);
     }
     // Recreate the original classic-script order inside the self-contained
