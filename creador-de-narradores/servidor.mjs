@@ -11,7 +11,7 @@ import {createVoz} from './voz.mjs';
 
 const HOST='127.0.0.1';
 export const homeDir=()=>process.env.CREADOR_DIR||join(homedir(),'.creador-de-narradores');
-export function createDefault(dir=homeDir()){return createCreador({dir,voz:createVoz({dir}),oido:createOido({dir})});}
+export function createDefault(dir=homeDir(),frases){return createCreador({dir,voz:createVoz({dir}),oido:createOido({dir}),frases});}
 async function body(req,limit){const parts=[];let size=0;for await(const part of req){size+=part.length;if(size>limit)throw Error('El audio pesa demasiado.');parts.push(part);}return Buffer.concat(parts);}
 const header=(req,name)=>{try{return decodeURIComponent(String(req.headers[name]||'')).replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,60);}catch{return '';}};
 

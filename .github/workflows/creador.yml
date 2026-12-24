@@ -1,9 +1,10 @@
 name: Creador de Narradores · App de Windows
 
 # El Creador es un programa aparte: solo se arma cuando cambia su carpeta, y no toca la versión ni la app del juego.
-# Lo prueba en Windows, crea un narrador completo de verdad con una voz inventada, arma el .exe y lo deja en un borrador
-# de Release creador-vX.Y.Z marcado como preliminar: así nunca es la «última» Release, que es la que usa la app de
+# Lo prueba en Windows, hace seis frases de verdad con una voz inventada, arma el .exe y lo deja en un borrador de Release
+# creador-vX.Y.Z marcado como preliminar: así nunca es la «última» Release, que es la que usa la app de
 # Arena Live para actualizarse sola. Publicarlo es a mano.
+# El narrador completo de 90 frases tarda mucho sin tarjeta gráfica, así que se hace aparte y el .exe no lo espera.
 on:
   push:
     branches: [main]
@@ -14,13 +15,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: creador-windows
+  group: creador-app
   cancel-in-progress: true
 
 jobs:
   app:
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: creador-de-narradores
@@ -34,9 +35,9 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run motor
-      - name: Crear un narrador completo
+      - name: Decir seis frases de verdad
         shell: bash
-        run: node linea.mjs "Prueba" test/voz-de-prueba/emocion.wav test/voz-de-prueba/normal.wav prueba.arenavoz --tengo-permiso
+        run: node linea.mjs "Ensayo" test/voz-de-prueba/emocion.wav test/voz-de-prueba/normal.wav ensayo.arenavoz --tengo-permiso --ensayo
       - name: Registro del motor si algo falla
         if: failure()
         shell: bash
@@ -53,7 +54,7 @@ jobs:
           Start-Sleep -Seconds 1; Get-Content $file; $app = Get-Content $file -Raw | ConvertFrom-Json
           if ($app.error -or $app.shown -ne 90 -or $app.sherpa -ne 'function' -or $app.motor -match 'Error') { throw 'La app no arrancó bien.' }
           Copy-Item (Join-Path $out '*') release\
-          Copy-Item prueba.arenavoz release\
+          Copy-Item ensayo.arenavoz release\
       - uses: actions/upload-artifact@v4
         with:
           name: creador-de-narradores
@@ -61,7 +62,35 @@ jobs:
             creador-de-narradores/release/Creador-de-Narradores.exe
             creador-de-narradores/release/app.png
             creador-de-narradores/release/app.json
-            creador-de-narradores/release/prueba.arenavoz
+            creador-de-narradores/release/ensayo.arenavoz
+          if-no-files-found: error
+
+  narrador:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: creador-de-narradores
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: creador-de-narradores/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run motor
+      - name: Crear un narrador completo
+        shell: bash
+        run: node linea.mjs "Prueba" test/voz-de-prueba/emocion.wav test/voz-de-prueba/normal.wav prueba.arenavoz --tengo-permiso
+      - name: Registro del motor si algo falla
+        if: failure()
+        shell: bash
+        run: tail -c 6000 ~/.creador-de-narradores/motor.log || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: narrador-de-prueba
+          path: creador-de-narradores/prueba.arenavoz
           if-no-files-found: error
 
   borrador:
