@@ -1419,10 +1419,10 @@
             const open = typeof forceState === 'boolean' ? forceState : !isSettingsOpen;
             closeArenaOperatorPopover(false);
             isSettingsOpen = open;
-            if (open && typeof watchArenaPackEngine === 'function') void watchArenaPackEngine();
             // Opening or closing settings must not change a manual pause.
             syncSettingsModalState();
             document.documentElement.classList.toggle('arena-settings-open', open);
+            if (open && typeof watchArenaPackEngine === 'function') void watchArenaPackEngine();
             updateTouchControlsVisibility();
             if(open&&arenaWorkspace.mode==='stream')document.getElementById('arenaStreamLeftTitle').textContent=`⚙ ${arenaOperatorText('settings')}`;
             if (open) {
