@@ -100,5 +100,7 @@ export function createLiveVoice({dir=process.env.ARENA_LIVE_VOICE_DIR||join(home
     });
     line=turn.catch(()=>{});return turn;
   }
-  return {state,prepare,open,speech,setVoice,clearVoice,async status(){return {...state,ready:!!await home(),running:!!engine,own:await owner(),megabytes:Math.round(LIVE_VOICE_BYTES/1e6)};}};
+  // Whose recordings come with the game: the page only mixes them with phrases of the same voice.
+  const builtin=async()=>{try{return JSON.parse(await readFile(join(samples,'voz.json'),'utf8')).name||'';}catch{return '';}};
+  return {state,prepare,open,speech,setVoice,clearVoice,async status(){return {...state,voice:await builtin(),ready:!!await home(),running:!!engine,own:await owner(),megabytes:Math.round(LIVE_VOICE_BYTES/1e6)};}};
 }

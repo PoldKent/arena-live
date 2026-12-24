@@ -43,6 +43,8 @@ jobs:
       - name: Instalar herramientas de empaquetado
         working-directory: desktop
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Poner de fábrica el narrador agregado
+        run: node tools/add-narrator.mjs
       - name: Armar la app portable
         run: node tools/build-desktop.mjs
       - name: Abrir la app y comprobar que arranca

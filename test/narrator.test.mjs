@@ -109,6 +109,10 @@ test('the live voice is never mixed with phrases of another person',()=>{
     n.arenaPack.clips.set('x',{});n.arenaPack.voice='Pablo';assert.equal(n.arenaLiveReady(),false);n.arenaLive.state.own='Pablo';assert.equal(n.arenaLiveReady(),true);
     n.ctx.currentLanguage='en';assert.equal(n.arenaLiveReady(),false,'it speaks Spanish only');
 });
+test('with a narrator added to the game, the live voice speaks only when it is the same person',()=>{
+    const n=narrator();n.ctx.ARENA_BUILTIN_VOICE={voice:'Pablo',clips:[]};n.arenaLive.state={ready:true,own:'',voice:'Don Ulo'};assert.equal(n.arenaLiveReady(),false);
+    n.arenaLive.state.voice='Pablo';assert.equal(n.arenaLiveReady(),true);
+});
 test('his own voice comes with the game: every phrase in Spanish, playable and light',async()=>{
     const file=await readFile(new URL('../engine/arena-voice.js',import.meta.url),'utf8'),{ARENA_PACK_LINES:lines}=narrator(),voice=vm.runInNewContext(file+';ARENA_BUILTIN_VOICE');
     assert.ok(file.length<2200000,'keeps the phone file light');const have=new Set(voice.clips.map(([moment,text])=>moment+'|'+text));

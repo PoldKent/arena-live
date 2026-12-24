@@ -1,3 +1,13 @@
+## v1.19.0 — El creador de narradores sale del juego (2026-12-24)
+
+Pablo pidió separar el creador de voz para seguir trabajando en el juego, y que un narrador hecho aparte solo haya que agregarlo.
+
+- **Fuera del juego:** crear voces (con dos audios, con una grabación o inventadas) pasa a un proyecto aparte, el Creador de Narradores. Arena Live ya no lleva ese motor ni sus pruebas.
+- **Agregar un narrador:** se sube su archivo `.arenavoz` a la carpeta `narrador/`. GitHub comprueba que estén todas las frases y lo deja de fábrica en la web de PC y de celular, y en la siguiente app de Windows.
+- **Gana el narrador nuevo:** reemplaza las frases que alguien hubiera importado antes en su navegador.
+- **Nombres y chat en voz alta:** siguen en la app de Windows. Si el narrador trae sus dos audios, los dice con esa misma voz; si no, salen en pantalla para no mezclar dos voces.
+- **Espacio en disco:** quien había descargado el motor anterior tiene un botón para borrarlo, en Ajustes → Sonido e idioma → Narrador.
+
 ## v1.18.0 — Modo Juego completo (2026-12-24)
 
 Pablo pidió que el juego en el celular sea disfrutable y completo, con los menús completos y sin que falte nada.

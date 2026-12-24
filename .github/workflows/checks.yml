@@ -23,6 +23,8 @@ jobs:
           cache: npm
           cache-dependency-path: npm-shrinkwrap.json
       - run: npm ci
+      - name: Poner de fábrica el narrador agregado
+        run: node tools/add-narrator.mjs
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - run: npm run test:browser
@@ -43,6 +45,8 @@ jobs:
           cache: npm
           cache-dependency-path: npm-shrinkwrap.json
       - run: npm ci
+      - name: Poner de fábrica el narrador agregado
+        run: node tools/add-narrator.mjs
       - run: npm run build:mobile
       - name: Downloadable standalone gameplay build
         uses: actions/upload-artifact@v4

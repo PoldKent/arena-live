@@ -1,10 +1,10 @@
 import {randomUUID} from 'node:crypto';
 import {LiveSession} from './live-session.mjs';
-import {createVoiceEngine} from './voice-engine.mjs';
 import {createLiveVoice} from './voice-live.mjs';
 import { createServer } from 'node:http';
-import { readFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { readFile, rm, stat } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocket, WebSocketServer } from 'ws';
 import { normalizeTikTokChat, normalizeCreatorHandle } from './chat-normalize.mjs';
@@ -156,8 +156,9 @@ async function requestBody(req) {
   }
   return JSON.parse(text || '{}');
 }
-// v1.16 · The narrator's own voice, made on this PC (bridge/voice-engine.mjs). Same local-only rule as every route here.
-const voiceEngine=createVoiceEngine();
+// v1.19 · Voices are made by a separate program. What is left of the engine that older versions downloaded can be erased.
+const OLD_ENGINE=process.env.ARENA_VOICE_DIR||join(homedir(),'.arena-live-voz'),OLD_ENGINE_PARTS=['motor','motor-nuevo','modelos','datos'];
+const hasOldEngine=async()=>(await Promise.all(OLD_ENGINE_PARTS.map(part=>stat(join(OLD_ENGINE,part)).then(()=>true,()=>false)))).some(Boolean);
 // v1.17 · The voice that says names and chat while the LIVE runs (bridge/voice-live.mjs).
 const liveVoice=createLiveVoice();let liveSample=null;
 async function rawBody(req,limit){const parts=[];let size=0;for await(const part of req){size+=part.length;if(size>limit)throw new Error('El audio pesa demasiado (máximo 25 MB).');parts.push(part);}return Buffer.concat(parts);}
@@ -187,26 +188,8 @@ async function liveVoiceRoute(req,res,route){
 }
 async function voiceRoute(req,res,route){
   if(route.startsWith('live/'))return liveVoiceRoute(req,res,route.slice(5));
-  if(req.method==='GET'&&route==='status')return json(res,200,await voiceEngine.status());
-  if(req.method!=='POST')return json(res,404,{error:'Ruta inexistente.'});
-  if(route==='clone'){
-    const type=String(req.headers['content-type']||'').split(';')[0],kinds={'audio/wav':'wav','audio/x-wav':'wav','audio/wave':'wav','audio/mpeg':'mp3','audio/mp3':'mp3','audio/ogg':'ogg','audio/mp4':'m4a','audio/x-m4a':'m4a','audio/flac':'flac','audio/webm':'webm'};
-    const name=voiceHeader(req,'x-voice-name',60),text=voiceHeader(req,'x-voice-text',900);
-    if(!kinds[type])return json(res,400,{error:'Usa un audio wav, mp3, m4a, ogg o flac.'});
-    if(!name||!text)return json(res,400,{error:'Falta el nombre de la voz o lo que dice la grabación.'});
-    if(req.headers['x-voice-allowed']!=='yes')return json(res,400,{error:'Hace falta el permiso de quien habla.'});
-    void voiceEngine.clone({name,text,audio:await rawBody(req,25e6),type,filename:'voz.'+kinds[type]});return json(res,202,{started:true});
-  }
-  const body=await requestBody(req);
-  if(route==='prepare'){void voiceEngine.prepare();return json(res,202,{started:true});}
-  if(route==='wake'){void voiceEngine.wake();return json(res,202,{started:true});}
-  if(route==='stop'){await voiceEngine.stop();return json(res,200,{stopped:true});}
-  if(route==='remove'){void voiceEngine.remove();return json(res,202,{started:true});}
-  if(route==='design'){const name=voiceText(body.name,60),description=voiceText(body.description,900);if(!name||description.length<10)return json(res,400,{error:'Falta el nombre o la descripción de la voz.'});void voiceEngine.design({name,description});return json(res,202,{started:true});}
-  if(route==='speech'){
-    const voice=voiceText(body.voice,80),input=voiceText(body.input,300);if(!voice||!input)return json(res,400,{error:'Falta la voz o el texto.'});
-    const audio=await voiceEngine.speech({voice,input});res.writeHead(200,{...noCache,'Content-Type':audio.type});return res.end(audio.data);
-  }
+  if(req.method==='GET'&&route==='status')return json(res,200,{oldEngine:await hasOldEngine()});
+  if(req.method==='POST'&&route==='remove'){await requestBody(req);await Promise.all([...OLD_ENGINE_PARTS,'listo.json','motor.msi'].map(part=>rm(join(OLD_ENGINE,part),{recursive:true,force:true,maxRetries:5,retryDelay:300})));return json(res,200,{removed:true});}
   return json(res,404,{error:'Ruta inexistente.'});
 }
 const noCache = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
@@ -335,7 +318,7 @@ async function shutdown() {
   if(stopping)return;stopping=true;clearInterval(heartbeat);
   for(const ws of connectedSockets)ws.close(1001,'Servidor detenido');
   const deadline=setTimeout(()=>{server.closeAllConnections();for(const ws of connectedSockets)ws.terminate();},1000);deadline.unref();
-  await Promise.allSettled([Promise.race([voiceEngine.stop(),new Promise(r=>setTimeout(r,700))]),disconnectLive(),new Promise(r=>wss.close(r)),new Promise(r=>server.close(r))]);
+  await Promise.allSettled([disconnectLive(),new Promise(r=>wss.close(r)),new Promise(r=>server.close(r))]);
   clearTimeout(deadline);if(process.env.NODE_ENV==='test'&&process.connected)process.disconnect();
 }
 process.once('SIGTERM', () => { void shutdown(); });

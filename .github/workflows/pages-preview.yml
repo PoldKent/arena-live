@@ -35,6 +35,8 @@ jobs:
           cache-dependency-path: npm-shrinkwrap.json
       - name: Install locked dependencies
         run: npm ci
+      - name: Poner de fábrica el narrador agregado
+        run: node tools/add-narrator.mjs
       - name: Build and verify device-aware preview
         run: npm run test:preview
       - name: Verify GitHub Pages uses only the Actions publishing source
