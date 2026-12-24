@@ -8,7 +8,7 @@ import {createCreador,FRASES,moodOf} from '../creador.mjs';
 import {download} from '../descarga.mjs';
 import {score} from '../oido.mjs';
 import {serve} from '../servidor.mjs';
-import {createVoz,wavFrom} from '../voz.mjs';
+import {createVoz,mejorParte,samplesFrom,secondsOf,wavFrom} from '../voz.mjs';
 
 const tone=seconds=>wavFrom(Float32Array.from({length:Math.round(seconds*24000)},(_,i)=>Math.sin(i/18)*.3),24000);
 const frases={three:['¡Tres!'],join:['¡Entra otro luchador!'],win:['¡Tenemos campeón!','¡Victoria!']};
@@ -45,8 +45,16 @@ test('una pausa o un cierre no pierde frases, y otros audios empiezan de cero',a
     await again.setAudios({...audios,name:'Otro'});assert.equal((await again.status()).done,0);
   }finally{await f.done();}
 });
-test('los audios deben durar entre 5 y 15 segundos',async()=>{
-  const f=await maker();try{for(const bad of [tone(2),tone(20),Buffer.from('nada')])assert.equal(await f.creador.setAudios({...audios,normal:bad}),false);assert.match(f.creador.state.error,/5 y 15/);}finally{await f.done();}
+test('de un audio largo se usa el mejor tramo, sin partir palabras',async()=>{
+  // Un minuto: habla floja con pausas y, de 30 a 42 s, gritos.
+  const long=wavFrom(Float32Array.from({length:60*24000},(_,i)=>{const t=i/24000,talk=t%3<2.4&&(t<10||t>20);return talk?Math.sin(i/18)*(t>=30&&t<42?.6:.1):0;}),24000);
+  for(const kind of ['emocion','normal']){const part=mejorParte(long,kind),{samples}=samplesFrom(part),seconds=secondsOf(part);assert.ok(seconds>10&&seconds<=15,kind+' '+seconds);assert.ok(Math.abs(samples[0])<.02&&Math.abs(samples.at(-1))<.02,'corta en una pausa');}
+  const peak=wav=>{const {samples}=samplesFrom(wav);let sum=0;for(const v of samples)sum+=v*v;return sum/samples.length;};assert.ok(peak(mejorParte(long,'emocion'))>peak(long)*2);
+  assert.equal(secondsOf(mejorParte(tone(90))),15,'sin pausas también');assert.equal(mejorParte(audios.normal),audios.normal);
+  const f=await maker();try{assert.equal(await f.creador.setAudios({...audios,emocion:long,normal:tone(200)}),true);const pack=(await f.creador.create(),await f.creador.pack());for(const kind of ['emocion','normal'])assert.ok(Buffer.from(pack.samples[kind],'base64').length<1e6,'Arena Live lo acepta');}finally{await f.done();}
+});
+test('los audios deben durar al menos 5 segundos',async()=>{
+  const f=await maker();try{for(const bad of [tone(2),Buffer.from('nada')])assert.equal(await f.creador.setAudios({...audios,normal:bad}),false);assert.match(f.creador.state.error,/al menos 5/);}finally{await f.done();}
 });
 test('el oído compara sonidos, acepta números y castiga lo inventado y lo cortado',()=>{
   assert.equal(score('¡Tres!','3.',.6),1);assert.equal(score('¡A pelear!','Apelear',1),1);assert.ok(score('¡No lo vio venir!','No lo vi a venir',1)>=.85);assert.ok(score('¡A pelear!','de la pelea',1)<.85);assert.equal(score('¡Tenemos campeón! ¡Qué final!','tenemos campeon que final',2),1);

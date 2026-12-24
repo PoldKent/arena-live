@@ -47,6 +47,26 @@ export function samplesFrom(wav){
 }
 export const secondsOf=wav=>{const {samples,rate}=samplesFrom(wav);return samples.length/rate;};
 
+// La voz copia de 15 segundos como mucho. De un audio más largo se queda con el tramo de más habla (o, para el audio
+// con emoción, de más fuerza), cortado siempre en una pausa para no partir palabras.
+export const MUESTRA_SEGUNDOS=15;
+export function mejorParte(wav,kind='normal'){
+  const {samples,rate}=samplesFrom(wav),step=Math.round(rate*.05),most=Math.floor(MUESTRA_SEGUNDOS*rate/step);
+  if(samples.length<=MUESTRA_SEGUNDOS*rate)return wav;
+  const loud=[];for(let i=0;i+step<=samples.length;i+=step){let sum=0;for(let k=i;k<i+step;k++)sum+=samples[k]**2;loud.push(Math.sqrt(sum/step));}
+  const level=[...loud].sort((a,b)=>a-b)[Math.floor(loud.length*.95)],voiced=loud.map(v=>v>level*.12),sums=[0];
+  voiced.forEach((on,i)=>sums.push(sums[i]+(on?(kind==='emocion'?Math.min(loud[i]/level,1.2):1):0)));
+  // Pausas: al menos 150 ms sin voz. Se corta en su mitad.
+  const cuts=[0];for(let i=0,from=0;i<=voiced.length;i++)if(voiced[i]||i===voiced.length){if(i-from>=3)cuts.push((i+from)>>1);from=i+1;}cuts.push(loud.length);
+  let best=null;const consider=(from,to)=>{const value=sums[to]-sums[from];if(!best||value>best.value)best={from,to,value};};
+  for(const from of cuts){const ends=cuts.filter(to=>to-from>=100&&to-from<=most);if(ends.length)consider(from,ends.at(-1));}
+  // Alguien que habla sin una sola pausa: el mejor tramo de 15 segundos, sin más.
+  if(!best)for(let from=0;from+most<=loud.length;from+=10)consider(from,from+most);
+  const part=samples.slice(best.from*step,best.to*step),out=Buffer.alloc(44+part.length*2);
+  out.write('RIFF',0);out.writeUInt32LE(36+part.length*2,4);out.write('WAVEfmt ',8);out.writeUInt32LE(16,16);out.writeUInt16LE(1,20);out.writeUInt16LE(1,22);out.writeUInt32LE(rate,24);out.writeUInt32LE(rate*2,28);out.writeUInt16LE(2,32);out.writeUInt16LE(16,34);out.write('data',36);out.writeUInt32LE(part.length*2,40);
+  for(let i=0;i<part.length;i++)out.writeInt16LE(Math.round(part[i]*32767),44+i*2);return out;
+}
+
 export function createVoz({dir,load=()=>import('sherpa-onnx-node'),fetchImpl=fetch,threads=4}){
   const models=join(dir,'modelo-voz'),sample=kind=>join(dir,'audio-'+kind+'.wav');let engine=null,samples=null;
   async function prepare(onPercent){await download({...VOZ,dir:models,fetchImpl,onPercent});}
@@ -57,8 +77,8 @@ export function createVoz({dir,load=()=>import('sherpa-onnx-node'),fetchImpl=fet
   }
   // Dos audios de la misma persona: uno casi gritando y otro alegre. La voz copia el ánimo de cada uno.
   async function setAudios({emocion,normal}){
-    for(const wav of [emocion,normal]){let seconds=0;try{seconds=secondsOf(wav);}catch{/* No es un wav. */}if(!(seconds>=5&&seconds<=15.5))throw Error('Cada audio debe durar entre 5 y 15 segundos.');}
-    await mkdir(dir,{recursive:true});await writeFile(sample('emocion'),emocion);await writeFile(sample('normal'),normal);samples=null;
+    for(const wav of [emocion,normal]){let seconds=0;try{seconds=secondsOf(wav);}catch{/* No es un wav. */}if(!(seconds>=5))throw Error('Cada audio debe durar al menos 5 segundos.');}
+    await mkdir(dir,{recursive:true});await writeFile(sample('emocion'),mejorParte(emocion,'emocion'));await writeFile(sample('normal'),mejorParte(normal));samples=null;
   }
   async function audios(){try{return {emocion:await readFile(sample('emocion')),normal:await readFile(sample('normal'))};}catch{return null;}}
   async function clear(){samples=null;await Promise.all(['emocion','normal'].map(kind=>rm(sample(kind),{force:true})));}
@@ -68,7 +88,7 @@ export function createVoz({dir,load=()=>import('sherpa-onnx-node'),fetchImpl=fet
       const saved=await audios();if(!saved)throw Error('Faltan los dos audios.');
       samples=Object.fromEntries(Object.entries(saved).map(([kind,wav])=>{const {samples:audio,rate}=samplesFrom(wav);return [kind,{referenceAudio:audio,referenceSampleRate:rate}];}));
     }
-    const {sherpa,tts}=await open(),audio=await tts.generateAsync({text:line,enableExternalBuffer:false,generationConfig:new sherpa.GenerationConfig({...samples[mood],numSteps:2,speed:1,silenceScale:.2,extra:{temperature,max_reference_audio_len:15}})});
+    const {sherpa,tts}=await open(),audio=await tts.generateAsync({text:line,enableExternalBuffer:false,generationConfig:new sherpa.GenerationConfig({...samples[mood],numSteps:2,speed:1,silenceScale:.2,extra:{temperature,max_reference_audio_len:MUESTRA_SEGUNDOS}})});
     if(!audio.samples?.length)throw Error('La voz no respondió.');
     return wavFrom(audio.samples,audio.sampleRate);
   }

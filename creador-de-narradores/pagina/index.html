@@ -17,7 +17,7 @@ ul{list-style:none;margin:12px 0 0;padding:0}li{display:grid;grid-template-colum
 </style></head><body><main>
 <header><h1>Creador de Narradores</h1><p>Dos audios tuyos y sale un narrador completo para Arena Live. Todo se hace en esta PC y es gratis.</p></header>
 
-<section><h2>1. Tus dos audios</h2><p>De 8 a 15 segundos cada uno, sin música ni ruido. Lee el texto o di algo parecido.</p>
+<section><h2>1. Tus dos audios</h2><p>Desde 8 segundos, sin música ni ruido. Pueden ser tan largos como quieras: se usa el mejor tramo de cada uno. Lee el texto o di algo parecido.</p>
 <div class="audios">
 <div class="audio" data-tipo="emocion"><h3>Audio 1: casi gritando de emoción</h3><q>¡Señoras y señores, bienvenidos a la gran arena! ¡Miren ese golpe! ¡Increíble, lo mandó a volar! ¡Quedan dos, solo dos, y esto se decide ahora mismo! ¡Vamos, vamos! ¡Tenemos campeón!</q></div>
 <div class="audio" data-tipo="normal"><h3>Audio 2: alegre, hablando con tu público</h3><q>Hola, familia, qué gusto tenerlos aquí esta noche. Los luchadores ya se acomodan y todavía hay lugar para uno más. Si recién llegas, escribe una letra en el chat y prepárate.</q></div>
@@ -38,11 +38,11 @@ ul{list-style:none;margin:12px 0 0;padding:0}li{display:grid;grid-template-colum
 const $=id=>document.getElementById(id),chosen={};let state=null,timer=0,pending=false;
 const player=new Audio();
 function note(text,bad=false){$('aviso').textContent=text;$('aviso').className=bad?'error':'';}
-// Cualquier grabación pasa a lo que usa la voz: un canal, 24 kHz, 15 segundos como mucho.
+// Cualquier grabación pasa a lo que usa la voz: un canal a 24 kHz. Si es largo, el creador elige después su mejor tramo.
 async function toWav(blob){
   const ctx=new AudioContext(),audio=await ctx.decodeAudioData(await blob.arrayBuffer()).finally(()=>ctx.close());
   if(audio.duration<5)throw Error('El audio debe durar al menos 5 segundos.');
-  const seconds=Math.min(15,audio.duration),work=new OfflineAudioContext(1,Math.round(seconds*24000),24000),source=work.createBufferSource();source.buffer=audio;source.connect(work.destination);source.start();
+  const work=new OfflineAudioContext(1,Math.round(audio.duration*24000),24000),source=work.createBufferSource();source.buffer=audio;source.connect(work.destination);source.start();
   const data=(await work.startRendering()).getChannelData(0);let peak=0;for(const v of data)peak=Math.max(peak,Math.abs(v));if(peak<.02)throw Error('El audio casi no se oye.');
   const gain=Math.min(8,.9/peak),out=new DataView(new ArrayBuffer(44+data.length*2)),word=(at,text)=>{for(let i=0;i<4;i++)out.setUint8(at+i,text.charCodeAt(i));};
   word(0,'RIFF');out.setUint32(4,36+data.length*2,true);word(8,'WAVE');word(12,'fmt ');out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);out.setUint32(24,24000,true);out.setUint32(28,48000,true);out.setUint16(32,2,true);out.setUint16(34,16,true);word(36,'data');out.setUint32(40,data.length*2,true);
@@ -51,14 +51,14 @@ async function toWav(blob){
 for(const box of document.querySelectorAll('.audio')){
   const kind=box.dataset.tipo,row=document.createElement('div'),record=document.createElement('button'),pick=document.createElement('label'),file=document.createElement('input'),info=document.createElement('p'),sound=document.createElement('audio');
   row.className='fila';record.textContent='Grabar';pick.className='boton';pick.style.margin='0';pick.textContent='Elegir archivo';file.type='file';file.accept='audio/*';file.className='oculto';pick.append(file);sound.controls=true;sound.hidden=true;row.append(record,pick);box.append(row,info,sound);
-  const use=async blob=>{try{const wav=await toWav(blob);chosen[kind]=wav;sound.src=URL.createObjectURL(wav);sound.hidden=false;info.textContent='Listo.';info.className='';}catch(error){info.textContent=/decode/i.test(error.message)?'No pude abrir ese audio. Prueba con mp3, wav o m4a.':error.message;info.className='error';}};
+  const use=async blob=>{try{const wav=await toWav(blob);chosen[kind]=wav;sound.src=URL.createObjectURL(wav);sound.hidden=false;const long=(wav.size-44)/48000;info.textContent=long>15?'Listo: '+Math.floor(long/60)+' min '+Math.floor(long%60)+' s. Usaré el mejor tramo.':'Listo.';info.className='';}catch(error){info.textContent=/decode/i.test(error.message)?'No pude abrir ese audio. Prueba con mp3, wav o m4a.':error.message;info.className='error';}};
   file.addEventListener('change',()=>{if(file.files[0])void use(file.files[0]);file.value='';});
   let recorder=null;
   record.addEventListener('click',async()=>{
     if(recorder){recorder.stop();return;}
     try{
       const mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}),parts=[];recorder=new MediaRecorder(mic);
-      let left=15;const show=()=>{record.textContent='Terminar ('+left+' s)';},clock=setInterval(()=>{left--;show();if(left<=0)recorder?.stop();},1000);show();info.textContent='Grabando…';info.className='';
+      let spent=0;const show=()=>{record.textContent='Terminar ('+spent+' s)';},clock=setInterval(()=>{spent++;show();},1000);show();info.textContent='Grabando…';info.className='';
       recorder.ondataavailable=e=>parts.push(e.data);recorder.onstop=()=>{clearInterval(clock);mic.getTracks().forEach(t=>t.stop());const type=recorder.mimeType;recorder=null;record.textContent='Grabar otra vez';void use(new Blob(parts,{type}));};recorder.start();
     }catch{recorder=null;info.textContent='No pude usar el micrófono. Elige un archivo.';info.className='error';}
   });

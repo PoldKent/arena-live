@@ -35,7 +35,7 @@ export async function serve({port=4190,creador=createDefault()}={}){
         const name=header(req,'x-nombre'),kind=header(req,'x-tipo');
         if(req.headers['x-permiso']!=='si')return send(400,{error:'Hace falta confirmar que es tu voz o que tienes permiso.'});
         if(!name||!['emocion','normal'].includes(kind))return send(400,{error:'Falta el nombre o el audio.'});
-        const data=await body(req,5e6);if(kind==='emocion'){emotion=data;return send(200,{ok:true});}
+        const data=await body(req,2e8);if(kind==='emocion'){emotion=data;return send(200,{ok:true});}
         if(!emotion)return send(400,{error:'Falta el audio con emoción.'});
         const ok=await creador.setAudios({name,emocion:emotion,normal:data});emotion=null;return ok?send(200,{ok}):send(400,{error:creador.state.error});
       }
