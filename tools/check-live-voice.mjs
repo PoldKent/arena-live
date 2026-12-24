@@ -3,7 +3,7 @@ import {availableParallelism,cpus} from 'node:os';
 const P=['¡Bienvenido a la arena, Kaito!','¡Atención, llega Juan Pérez!','¡Luna Roja derriba a Carlos Mendoza! ¡Qué golpe!','¡Abran paso a Valentina, rango leyenda!','¡Vuelven a la pelea Mateo, Sofía y tres más!','Pablito dice: hoy gano yo, nadie me para.','¡Prepárense, luchadores! ¡Esto está por empezar!','¡Tenemos campeón! ¡Victoria para Dragón Negro!'];
 console.log('CPU',cpus()[0].model,availableParallelism());
 let first=true;
-for(const [name,ref,steps,temperature,threads] of [['h2','h',2,.7,2],['i2','i',2,.7,2],['j2','j',2,.7,2],['k2','k',2,.7,2],['n2','n',2,.7,2],['nc','n',2,.4,2],['o2','o',2,.7,2],['oc','o',2,.4,2]]){
+for(const [name,ref,steps,temperature,threads] of [['emo','emocion',2,.7,2],['nor','normal',2,.7,2]]){
   const v=createLiveVoice({dir:'voz-modelo',sample:'bridge/voices/'+ref+'.wav',threads});
   if(first){const t=Date.now();if(!await v.prepare())throw Error(v.state.error);console.log('descarga',Date.now()-t);first=false;}
   let t=Date.now();await v.open();console.log(name,'abrir',Date.now()-t);

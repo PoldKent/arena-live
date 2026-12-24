@@ -1,11 +1,11 @@
 name: Arena Live · Voces de Don Ulo
 
-# Crea las frases de Don Ulo con voces inventadas desde una descripción (no copian a nadie).
+# Crea las frases que falten de Don Ulo con su voz, inventada desde una descripción (no copia a nadie).
 # Solo corre a mano o cuando cambia esta receta.
 on:
   push:
     branches: [main]
-    paths: ['tools/make-voice-pack.mjs', '.github/workflows/voice-pack.yml']
+    paths: ['tools/make-voice-pack.mjs', 'tools/voz/**', '.github/workflows/voice-pack.yml']
   workflow_dispatch:
 
 permissions:
@@ -19,27 +19,15 @@ jobs:
   voice:
     runs-on: windows-latest
     timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Don Ulo Trueno
-            text: 'Hombre maduro de unos cincuenta años con voz de barítono grave, limpia y muy potente. Presentador de grandes combates en un estadio lleno. Español latino neutro. Habla fuerte, con enorme emoción, y remata cada frase casi gritando.'
-          - name: Don Ulo Estadio
-            text: 'Hombre joven de unos treinta años con voz brillante, clara y vibrante. Animador de estadio de videojuegos. Español latino neutro. Muy rápido, alegre, eufórico, gritando de entusiasmo.'
-          - name: Don Ulo Circo
-            text: 'Hombre mayor, elegante y teatral, maestro de ceremonias de un circo antiguo. Voz profunda y redonda, exagerada y divertida. Español latino neutro. Hace grandes énfasis y celebra cada palabra con mucha energía.'
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node tools/make-voice-pack.mjs voces "${{ matrix.name }}" "${{ matrix.text }}" --print
+      - run: node tools/make-voice-pack.mjs voces "Don Ulo" "" --print --sample=tools/voz/don-ulo.wav "--said=¡Increíble! ¡Se lleva toda la gloria! ¡Victoria! ¡La arena tiene un nuevo rey! ¡Increíble! ¡Es un empate!"
         shell: bash
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ${{ matrix.name }}
-          path: |
-            voces/*.arenavoz
-            voces/muestra.wav
+          name: voz-don-ulo
+          path: voces/*.arenavoz

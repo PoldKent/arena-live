@@ -1,14 +1,15 @@
 // Makes Don Ulo's phrases in an invented voice (nobody's voice is copied) and packs them for «Importar audios».
-// Uso en Windows: node tools/make-voice-pack.mjs <carpeta> <nombre> "<descripción>" [--print]
+// Uso en Windows: node tools/make-voice-pack.mjs <carpeta> <nombre> "<descripción>" [--print] [--sample=<wav> "--said=<lo que dice>"]
+// With --sample (Don Ulo's own invented sample) only the phrases missing in engine/arena-voice.js are made.
 // Each phrase is transcribed; one that is not understood is made again.
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import vm from 'node:vm';
 import {createVoiceEngine,VOICE_ENGINE} from '../bridge/voice-engine.mjs';
-const [out,name,description]=process.argv.slice(2),print=process.argv.includes('--print');mkdirSync(out,{recursive:true});
+const [out,name,description]=process.argv.slice(2),print=process.argv.includes('--print'),option=key=>process.argv.find(a=>a.startsWith('--'+key+'='))?.slice(key.length+3)||'';mkdirSync(out,{recursive:true});
 const source=readFileSync(new URL('../engine/arena-game.js',import.meta.url),'utf8'),from=source.indexOf('ARENA_PACK_LINES=Object.freeze(')+17;
-const lines=Object.entries(vm.runInNewContext(source.slice(from,source.indexOf('});',from)+2)).es).flatMap(([moment,pool])=>pool.map(text=>[moment,text]));
+const lines=Object.entries(vm.runInNewContext(source.slice(from,source.indexOf('});',from)+2)).es).flatMap(([moment,pool])=>pool.map(text=>[moment,text])).filter(([,text])=>!option('sample')||!readFileSync(new URL('../engine/arena-voice.js',import.meta.url),'utf8').includes(JSON.stringify(text)+', '));
 const engine=createVoiceEngine({dir:join(out,'motor')}),base='http://127.0.0.1:'+VOICE_ENGINE.port,wait=ms=>new Promise(r=>setTimeout(r,ms));
 const words=text=>text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().match(/[a-z0-9]+/g)||[];
 async function hear(data,type){
@@ -20,7 +21,7 @@ const numbers={'¡Tres!':/tres|3/,'¡Dos!':/dos|2/,'¡Uno!':/uno|1/};
 try{
   if(!await engine.prepare())throw Error(engine.state.error);
   await fetch(base+'/models/download',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"model_name":"whisper-base"}'});
-  let sample;const voice=await engine.design({name,description,onSample:data=>{sample=data;}});if(!voice)throw Error(engine.state.error);
+  let sample=option('sample')?readFileSync(option('sample')):null;const voice=sample?await engine.clone({name,text:option('said'),audio:sample,type:'audio/wav',filename:'voz.wav'}):await engine.design({name,description,onSample:data=>{sample=data;}});if(!voice)throw Error(engine.state.error);
   writeFileSync(join(out,'muestra.wav'),sample);console.log('Muestra →',await hear(sample,'audio/wav'));
   const clips=[];let weak=0;
   for(const [moment,text] of lines){
