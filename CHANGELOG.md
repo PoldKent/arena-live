@@ -1,3 +1,15 @@
+## v1.13.0 — Bots con personaje propio y chat que sigue la pelea (2026-12-24)
+
+Pablo pidió intercambiar en la pantalla los botones de Dash y Especial, que los espectadores virtuales lleven siempre el personaje más parecido a su nombre y que hablen según la etapa de su pelea.
+
+- **Botones del celular:** Especial queda arriba, al lado de Saltar; Defensa/Dash queda abajo, al lado de Golpe. Quien no movió sus botones recibe el cambio solo; quien los acomodó a mano conserva su distribución. La cuenta de espera ya no tapa la palabra «Especial».
+- **Reparto fijo:** los 128 bots tienen su clase, personaje y traje según el nombre, siempre los mismos. Algunos cambian de clase para parecerse (LoboSilencioso ahora es el Lobo negro). Los espectadores reales no cambian: siguen con su clase, su rango y su traje de regalo.
+- **Chat por etapas:** 20 situaciones, en los 8 idiomas: espera, inicio, multitud, quedan pocos, duelo final, va ganando, poca vida, lo golpean, elimina a alguien, elimina a Prota, lo eliminan, se cae, mira desde afuera, combo, bloqueo justo, poder, victoria y derrota. Nombran al rival que tienen enfrente y no repiten frases mientras haya otras. Cada personaje tiene además su propia frase.
+- **También en la espera y en la victoria:** antes los bots solo hablaban durante el combate.
+- **«P» solo cuando sirve:** un bot pide su poder cuando de verdad puede lanzarlo. Siguen sin dar taps, regalos ni ventajas.
+- **Rendimiento:** con casi cien aspectos distintos a la vez, el dibujo de 128 luchadores cuesta lo mismo que en la v1.12.0 en las pruebas simuladas (cerca de 15 ms).
+- **Pruebas nuevas:** reparto completo, frases de cada etapa en 8 idiomas, reacción a la pelea y paso de los botones viejos a los nuevos.
+
 ## v1.12.0 — Pelea nueva: K.O. fuera de la pantalla, combo de 8 y bloqueo justo (2026-12-24)
 
 Pablo pidió vuelos más horizontales que terminen saliendo de la pantalla como en Smash, más aturdimiento en cada golpe con un bloqueo a tiempo, poder pegarle al caído, zonas de golpe corregidas, 8 direcciones que se sientan y un combo impresionante.

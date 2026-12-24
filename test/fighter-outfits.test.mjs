@@ -56,7 +56,8 @@ function outfitContext() {
     const start = source.indexOf('        // v0.63 · Outfits:');
     const end = source.indexOf('        function arenaStreakIsLive(');
     assert.ok(start > 0 && end > start, 'outfit block is missing');
-    const ctx = vm.createContext({viewerIdentityKey:(n, p = 'tiktok') => p + ':' + String(n).toLowerCase(), arenaIdentityCache:new WeakMap()});
+    const ctx = vm.createContext({viewerIdentityKey:(n, p = 'tiktok') => p + ':' + String(n).toLowerCase(), arenaIdentityCache:new WeakMap(),
+        arenaBotProfile:f => f.name === '@bot' ? {classKey:'ninja', skin:2, look:3} : null});
     vm.runInContext(source.slice(start, end) + ';globalThis.api={arenaFighterLook,giveArenaNightLook,arenaNightLooks,setProta:v=>{arenaProtaLook=v;}};', ctx);
     return ctx.api;
 }
@@ -74,6 +75,14 @@ test('a gift dresses the sender for the night and never takes an outfit away', (
     assert.equal(api.arenaFighterLook(viewer('@ANA')), 4, 'the same viewer keeps the outfit in the next round');
     assert.equal(api.giveArenaNightLook(ana, 9), false, 'tiers above Leyenda stay at outfit 4');
     assert.equal(api.arenaFighterLook(viewer('@leo')), 0);
+});
+
+test('a virtual spectator wears the outfit of its name; a gift can still dress it', () => {
+    const api = outfitContext(), bot = {...viewer('@bot'), archetypeKey:'ninja'};
+    assert.equal(api.arenaFighterLook(bot), 3);
+    assert.equal(api.arenaFighterLook({...bot, archetypeKey:'titan'}), 0, 'in another class it keeps the classic look');
+    api.giveArenaNightLook(bot, 4);
+    assert.equal(api.arenaFighterLook(bot), 4);
 });
 
 test('Prota wears the outfit picked on the phone and gifts never change it', () => {

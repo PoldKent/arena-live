@@ -91,6 +91,16 @@ try{
    return {unchanged:before===after,inactive,saved:JSON.parse(localStorage.getItem(ARENA_MOBILE_MODE_LAYOUT_KEY)).player.size};
   });assert.deepEqual(r,{unchanged:true,inactive:true,saved:84});
  });
+ await check('v1.13: an untouched old layout gets the swapped buttons; one the player arranged stays as it was',async()=>{
+  const old={touchJoystick:[15,50],arenaMobilePower:[60,74],arenaMobileJump:[75,22],arenaMobileAttack:[90,74],arenaMobileGuard:[45,22]};
+  for(const mine of [false,true]){
+   const points=mine?{...old,arenaMobilePower:[52,60]}:old,other=await context.newPage();
+   await other.addInitScript(value=>localStorage.setItem('arenaLiveMobileModeLayoutsV1',value),JSON.stringify({player:{size:70,points},director:{size:70,points}}));
+   await other.goto(pathToFileURL(build.path).href,{waitUntil:'load'});await other.waitForFunction(()=>window.ArenaMobileTouch&&window.ArenaLive);
+   const player=await other.evaluate(()=>ArenaMobileTouch.getLayouts().player);await other.close();
+   assert.deepEqual([player.points.arenaMobilePower,player.points.arenaMobileGuard],mine?[[52,60],[45,22]]:[[45,22],[60,74]],JSON.stringify(player));
+  }
+ });
  let savedPlayer;
  await check('Streamer editor remains accessible after touch-only Player mode and preserves Player layout',async()=>{
   savedPlayer=await page.evaluate(()=>ArenaMobileTouch.getLayouts().player);

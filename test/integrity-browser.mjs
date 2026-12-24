@@ -120,6 +120,26 @@ try {
             const accepted=ArenaLive.importConfiguration(config);const actual=ArenaLive.exportConfiguration();return{accepted,profilesUnchanged:profiles===JSON.stringify([...viewerProfiles]),format:actual.format,rule:actual.rules.damage,volume:actual.runtime.masterVolume,obs:actual.obs,layouts:actual.layouts,round:actual.round,expected:config};});
         assert.equal(r.accepted,true);assert.equal(r.profilesUnchanged,true);assert.equal(r.format,'arena-live-configuration');assert.equal(r.rule,1.5);assert.equal(r.volume,35);assert.deepEqual(r.obs,r.expected.obs);assert.deepEqual(r.layouts,r.expected.layouts);assert.deepEqual(r.round,r.expected.round);
     });
+    await check('v1.13: the simulated chat reacts to each stage of the fight and never grants boosts',async()=>{
+        const r=await page.evaluate(()=>{
+            fixture(8);setLanguage('es');autoChatEnabled=true;const said=[],original=appendChatMessage,state=()=>JSON.stringify(fighters.map(f=>[f.name,f.hp,f.maxHp,f.energy,f.shieldHP,f.tapKnockbackTimer,f.shieldTimer,f.berserkTimer,f.critBoostTimer,f.lives]));
+            appendChatMessage=(name,platform,text)=>said.push([name,text]);
+            const lines=stage=>ARENA_BOT_LINES[stage].es.map(l=>l.split(/\{[rw]\}/).filter(Boolean)),from=(stage,text)=>lines(stage).some(parts=>parts.every(p=>text.includes(p)));
+            const flush=()=>{for(const e of arenaBotQueue)e.at=0;const n=said.length;let now=Date.now();for(let i=0;i<20&&arenaBotQueue.length;i++){now+=1200;for(const e of arenaBotQueue)e.until=now+1;lastAutoAudienceAt=now;arenaBotTalkTick(now,2400);}return said.slice(n);};
+            const [a,b,c]=fighters.filter(arenaFighterIsBot);arenaBotQueue.length=0;
+            fighters.slice(3).forEach(f=>{f.eliminated=true;});
+            c.lives=1;b.lives=1;arenaBotMoment('ko',a,c);arenaBotMoment('outProta',b,null);const before=state(),direct=flush().map(x=>x[1]),boosts=before===state()?0:1;
+            const stages={};c.eliminated=true;stages.duel=arenaBotSituation(Object.assign(a,{kills:0,lastAttacker:null}));arenaBotRoundTick=-1e6;stages.free=Array.from({length:60},()=>arenaBotSituation(a)[0]);
+            a.hp=a.maxHp*.1;stages.low=arenaBotSituation(a)[0];a.hp=a.maxHp;stages.out=arenaBotSituation(c)[0];
+            triggerVictoryScreen(a);const win=flush();stages.win=arenaBotSituation(a)[0];stages.lose=arenaBotSituation(b)[0];
+            gameState='LOBBY';stages.lobby=arenaBotSituation(a)[0];
+            appendChatMessage=original;autoChatEnabled=false;
+            return {direct,okKo:from('ko',direct[0]||''),stages:{...stages,duel:stages.duel[0],free:[...new Set(stages.free)]},win,winner:getFighterDisplayName(a),boosts};
+        });
+        assert.equal(r.okKo,true,JSON.stringify(r));assert.ok(r.stages.free.includes('duel'),JSON.stringify(r.stages));
+        assert.equal(r.stages.low,'low');assert.equal(r.stages.out,'watch');assert.equal(r.stages.win,'win');assert.equal(r.stages.lose,'lose');assert.equal(r.stages.lobby,'lobby');
+        assert.equal(r.win[0]?.[0],r.winner,JSON.stringify(r.win));assert.equal(r.boosts,0);
+    });
     await check('Invalid or unsupported configuration is rejected without changing current settings',async()=>{
         const r=await page.evaluate(()=>{const before=JSON.stringify(exportArenaConfiguration());const answers=[null,[],{format:'wrong',schema:1,rules:{},runtime:{}},{format:'arena-live-configuration',schema:2,rules:{},runtime:{}},{format:'arena-live-configuration',schema:1,rules:{},runtime:{},obs:[]}].map(v=>importArenaConfiguration(v));return {answers,unchanged:before===JSON.stringify(exportArenaConfiguration())};});assert.ok(r.answers.every(v=>v===false));assert.equal(r.unchanged,true);
     });

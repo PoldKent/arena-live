@@ -1190,7 +1190,10 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
         if(typeof document==='undefined'||!document.createElement)return null;
         sprite=document.createElement('canvas');sprite.width=PX_W;sprite.height=PX_H;
         const g=sprite.getContext('2d');if(!g)return null;
-        const data=g.createImageData(PX_W,PX_H);data.data.set(buildPixelFighter(type,st,fr,f,streamer,sk,lk));g.putImageData(data,0,0);
+        // v1.13 · The same drawing facing the other way is mirrored, not painted again: many looks at once stay cheap.
+        const twin=pixelFighterCache.get(`${type}|${st}|${fr}|${-f}|${streamer?1:0}|${sk}|${lk}`);
+        if(twin){g.translate(PX_W,0);g.scale(-1,1);g.drawImage(twin,0,0);g.setTransform(1,0,0,1,0,0);}
+        else{const data=g.createImageData(PX_W,PX_H);data.data.set(buildPixelFighter(type,st,fr,f,streamer,sk,lk));g.putImageData(data,0,0);}
         pixelFighterCache.set(key,sprite);
         if(pixelFighterCache.size>MAX_PIXEL_FIGHTER_FRAMES)pixelFighterCache.delete(pixelFighterCache.keys().next().value);
         return sprite;

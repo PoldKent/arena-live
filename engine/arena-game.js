@@ -2096,65 +2096,157 @@
             facebook: { name: 'Facebook', icon: '🔵', color: '#93c5fd', badgeBg: '#1e3a8a' }
         };
 
-        // MODULE BLOCK: CURATED SIMULATOR ROSTER (128 unique names, class-themed).
-        // Each name belongs to one class. Real TikTok usernames retain their own identity.
-        const BOT_NAMES_BY_CLASS = Object.freeze({
-            // Guerrero: 26 luchadores de prueba
+        // MODULE BLOCK: CURATED SIMULATOR ROSTER (128 unique names, each with its own fighter).
+        // v1.13 · Pablo: every virtual spectator wears the fighter that looks most like its name. Each row is
+        // name|character (0-3 of its class)|outfit (0 classic, 1-4)|what it says of itself (Spanish; see ARENA_BOT_VOICE).
+        // Real TikTok viewers keep their own class, rank look and gift outfit.
+        const BOT_CAST_BY_CLASS = Object.freeze({
             kame: Object.freeze([
-                '@GokuLatam99', '@ElProaso_YT', '@Vegeta777_Fan', '@LuffyGear5',
-                '@CobraNocturna', '@TormentaDelSur', '@PunoDeAcero', '@DragonFeroz',
-                '@LuchadorSolar', '@ReyDelCombo', '@GuerreroAndino', '@EspadaBrava',
-                '@CapitanOnda', '@CampeonDelRing', '@FuriaLatina', '@MaestroDelPuno',
-                '@SuperGuerreroX', '@RivalLegendario', '@TigreDeAcero', '@HeroeDeBarrio',
-                '@ForjaDelValor', '@BrazoDeFuego', '@GuerreroNebular', '@ElUltimoGuardian',
-                '@RugeDragon', '@ArenaChampion'
+                "GokuLatam99|0|2|¡Entrené toda la semana para esto!",
+                "ElProaso_YT|2|2|Clip o no pasó, mi gente.",
+                "LuffyGear5|0|1|¡Voy a ser el rey de esta arena!",
+                "PunoDeAcero|2|0|Mis puños no se oxidan.",
+                "LuchadorSolar|3|4|Mientras haya sol, tengo energía.",
+                "ReyDelCombo|2|4|Uno, dos, tres… ¡y van ocho!",
+                "GuerreroAndino|0|3|A esta altura me falta aire a mí, ¡a ustedes más!",
+                "CapitanOnda|1|3|¡Onda lista, capitán a bordo!",
+                "CampeonDelRing|0|4|El cinturón se queda conmigo.",
+                "FuriaLatina|1|1|¡Con ritmo y con furia!",
+                "MaestroDelPuno|2|3|Primero un té, después la lección.",
+                "SuperGuerreroX|0|0|¡Todavía no vieron mi máximo poder!",
+                "TigreDeAcero|3|2|Garras afiladas. ¿Quién empieza?",
+                "HeroeDeBarrio|0|1|Esta va por mi barrio.",
+                "GuerreroNebular|1|0|Vengo de otra galaxia a ganar.",
+                "AsDelDojo|2|1|En mi dojo esto era el calentamiento.",
+                "LoboSilencioso|3|3|… (el lobo no avisa)",
+                "HadaDelViento|1|2|El viento me dijo quién gana hoy.",
             ]),
-            // Shinobi: 26 luchadores de prueba
             ninja: Object.freeze([
-                '@DarkNinja_TT', '@SakuraChan_TV', '@ShadowKick', '@SamuraiCyber',
-                '@ZoroPerdido', '@ShurikenRojo', '@KunoichiLuna', '@NinjaDeMedianoche',
-                '@SombraFugaz', '@VientoEspiral', '@KatanaOscura', '@ShinobiAndino',
-                '@LoboSilencioso', '@PasoFantasma', '@KunaiDePlata', '@RoninNocturno',
-                '@NieblaNinja', '@AsDelDojo', '@SelloSecreto', '@TormentaKunai',
-                '@HojaInvisible', '@DagaVeloz', '@MascaraNegra', '@NinjaSinRastro',
-                '@SilencioEspiral', '@FiloSombra'
+                "DarkNinja_TT|0|0|Si me ves, ya es tarde.",
+                "SakuraChan_TV|1|2|¡Pétalos y patadas para todos!",
+                "ShadowKick|0|3|Patada primero, pregunto después.",
+                "SamuraiCyber|2|1|Honor.exe cargado al 100 %.",
+                "ZoroPerdido|0|2|¿Por dónde quedaba la arena?",
+                "ShurikenRojo|0|1|Rojo es el último color que verán.",
+                "KunoichiLuna|0|4|La luna está de mi lado.",
+                "NinjaDeMedianoche|1|3|A medianoche nadie me gana.",
+                "SombraFugaz|3|0|Estuve aquí… ya no.",
+                "VientoEspiral|3|3|Giro, giro y golpe.",
+                "KatanaOscura|2|0|Mi katana habla poco y claro.",
+                "ShinobiAndino|2|3|Bajé de la montaña sin hacer ruido.",
+                "PasoFantasma|3|1|Buuu. Perdón, la costumbre.",
+                "KunaiDePlata|1|4|Plata pura, puntería perfecta.",
+                "RoninNocturno|2|2|Sin maestro, sin miedo.",
+                "NieblaNinja|1|0|¿Ves la niebla? Yo a ti sí.",
+                "SelloSecreto|3|4|El sello se rompe hoy.",
+                "TormentaKunai|0|3|Se vienen cien kunais.",
+                "HojaInvisible|0|2|Una hoja más en el bosque…",
+                "DagaVeloz|1|1|Dos dagas, cero segundos.",
+                "MascaraNegra|1|3|Nadie sabe quién soy. Ni yo.",
+                "NinjaSinRastro|3|2|Borren este mensaje.",
+                "SilencioEspiral|2|0|Shhh.",
+                "FiloSombra|2|4|El filo ya eligió a su rival.",
+                "NekoMistico|1|0|Miau… digo, ¡en guardia!",
+                "GuardianaLunar|0|4|Cuido la noche y esta arena.",
             ]),
-            // Titan: 25 luchadores de prueba
             titan: Object.freeze([
-                '@TitanColosal', '@TacosDeCanasta', '@ColosoGranito', '@MurallaAndina',
-                '@MontanaViva', '@RocaImparable', '@GolemDeHierro', '@TitanDePiedra',
-                '@PunoColosal', '@GiganteDelNorte', '@EscudoRocoso', '@PesoPesadoX',
-                '@OgroDeArena', '@FortalezaViva', '@MartilloTitan', '@ReyDeLaRoca',
-                '@GranTerremoto', '@MonolitoAzul', '@HierroInfinito', '@GuardianColosal',
-                '@BestiaDeGranito', '@RocaEterna', '@TortugaGigante', '@TitanDeLosAndes',
-                '@BloqueIndestructible'
+                "TitanColosal|0|0|Avisen al piso que voy a caminar.",
+                "TacosDeCanasta|2|3|¡Hay tacos y golpes, bien calientitos!",
+                "ColosoGranito|3|0|Soy piedra. Pega tú primero.",
+                "MurallaAndina|1|2|Por aquí no pasa nadie.",
+                "MontanaViva|1|0|Las montañas no retroceden.",
+                "RocaImparable|3|0|Cuando ruedo, no freno.",
+                "GolemDeHierro|0|2|Hierro. Fuerte. Yo. Ganar.",
+                "TitanDePiedra|3|4|Dos mil años esperando esta pelea.",
+                "PunoColosal|0|1|Un puño basta.",
+                "GiganteDelNorte|2|1|En el norte esto es un abrazo.",
+                "EscudoRocoso|1|3|Mi escudo aguanta, ¿y tu puño?",
+                "PesoPesadoX|2|0|No es panza, es blindaje.",
+                "OgroDeArena|0|3|¡OGRO TENER HAMBRE DE VICTORIA!",
+                "FortalezaViva|0|4|La fortaleza abre sus puertas… de golpe.",
+                "MartilloTitan|1|1|Todo rival me parece un clavo.",
+                "ReyDeLaRoca|3|4|Arrodíllense, guijarros.",
+                "GranTerremoto|3|2|¿Sintieron el temblor? Era yo saludando.",
+                "MonolitoAzul|3|3|Brillo, pero pego.",
+                "HierroInfinito|0|2|Me doblan, no me rompen.",
+                "GuardianColosal|3|4|Nadie cruza mientras yo esté de pie.",
+                "BestiaDeGranito|3|2|¡GRRROCA!",
+                "RocaEterna|3|1|Ya tengo musgo de tanto ganar.",
+                "TortugaGigante|3|1|Lento, pero llego. Y pego.",
+                "TitanDeLosAndes|1|2|La cordillera entera me aplaude.",
+                "BloqueIndestructible|3|0|Bloque nivel máximo.",
+                "NekoValkyrie|1|3|¡Al Valhalla con siete vidas!",
+                "ForjaDelValor|1|1|El valor se forja a golpes.",
+                "ElUltimoGuardian|0|4|Mientras quede yo, queda esperanza.",
+                "JadeEterno|1|4|El jade no se raya.",
             ]),
-            // Rayo: 26 luchadores de prueba
             trueno: Object.freeze([
-                '@PikaFlash', '@RayoDoradito', '@VoltioAzul', '@RelampagoX',
-                '@ChispaVeloz', '@TormentaVolt', '@TruenoDelSur', '@PikaCentella',
-                '@ElectroLoco', '@VoltajeMaximo', '@RayoNeon', '@ZeusDeBarrio',
-                '@FulgorElectrico', '@ImpactoVolt', '@ChispaAndina', '@LuzRelampago',
-                '@RayoOscuro', '@FuerzaElectrica', '@SparkLatino', '@ArcoElectrico',
-                '@MegaVoltio', '@CentellaNocturna', '@CorrienteViva', '@NubeDeTrueno',
-                '@RayoDePlata', '@NeonTempestad'
+                "PikaFlash|3|4|¡Chispa lista, a toda velocidad!",
+                "RayoDoradito|0|0|Doradito y crocante, así los dejo.",
+                "Vegeta777_Fan|1|4|¡Mi orgullo no me deja perder!",
+                "VoltioAzul|1|4|Azul significa más caliente.",
+                "RelampagoX|0|4|Parpadea y te lo pierdes.",
+                "ChispaVeloz|3|0|¡Zum! ¿Me vieron pasar?",
+                "TormentaVolt|0|4|Pronóstico: tormenta con golpes.",
+                "TruenoDelSur|1|0|Primero el rayo, después el trueno.",
+                "PikaCentella|3|0|Mejillas cargadas, cuidado.",
+                "ElectroLoco|0|2|¡Toqué el enchufe y me gustó!",
+                "VoltajeMaximo|1|3|No toquen, alto voltaje.",
+                "RayoNeon|0|2|Con luces, siempre con luces.",
+                "ZeusDeBarrio|1|1|El Olimpo queda a la vuelta, vecino.",
+                "FulgorElectrico|0|0|Ilumino la arena y de paso gano.",
+                "ImpactoVolt|1|0|Impacto directo en 3, 2, 1…",
+                "ChispaAndina|0|3|Despegue autorizado desde los Andes.",
+                "LuzRelampago|2|2|La luz siempre llega primero.",
+                "RayoOscuro|3|3|También hay rayos de noche.",
+                "FuerzaElectrica|1|2|Cargando al cien por ciento.",
+                "SparkLatino|0|1|Yo arreglo cables y arruino rivales.",
+                "ArcoElectrico|2|0|Un arco azul y a dormir.",
+                "MegaVoltio|1|3|Mega es poco.",
+                "CentellaNocturna|2|1|Las auroras también golpean.",
+                "CorrienteViva|2|3|La corriente se los lleva.",
+                "NubeDeTrueno|2|2|Traigan paraguas.",
+                "RayoDePlata|2|4|Plata fría, golpe caliente.",
+                "NeonTempestad|0|2|Tempestad en modo fiesta.",
+                "DragonFeroz|3|1|¡RAAAWR! Pequeño, pero dragón.",
+                "RugeDragon|3|2|¿Escucharon ese rugido? Fui yo.",
+                "CobraNocturna|3|3|Sssigan distraídos…",
+                "TormentaDelSur|0|4|Desde el sur sopla fuerte hoy.",
+                "BrazoDeFuego|1|3|¡Este brazo quema!",
+                "GojoSatoru_MX|2|0|Tranquilos, yo soy el más fuerte.",
             ]),
-            // Espiritu: 25 luchadores de prueba
             esmeralda: Object.freeze([
-                '@KiraStream', '@GojoSatoru_MX', '@NekoValkyrie', '@EspirituBosque',
-                '@GuardianaLunar', '@FlorEsmeralda', '@HadaDelViento', '@AuraCelestial',
-                '@AlmaVerde', '@BosqueSagrado', '@NekoMistico', '@HechizoDeLuna',
-                '@JadeEterno', '@OrquideaMagica', '@EcoDelBosque', '@BrujaEsmeralda',
-                '@RaizAncestral', '@LuzDeJade', '@SaviaVital', '@GuardianDelRoble',
-                '@ManaDeCristal', '@SusurroVerde', '@DriadaNocturna', '@EspirituAurora',
-                '@EnredaderaZen'
+                "KiraStream|2|2|¡Chat, hoy sí ganamos!",
+                "EspirituBosque|3|0|El bosque los está mirando.",
+                "FlorEsmeralda|3|3|Florezco a golpes.",
+                "AuraCelestial|1|1|Mi aura está en su mejor día.",
+                "AlmaVerde|0|0|Alma verde, espada lista.",
+                "BosqueSagrado|0|4|Respeten el bosque y a su rey.",
+                "HechizoDeLuna|2|3|Abracadabra… ¡y golpe!",
+                "OrquideaMagica|3|3|Bonita, sí. Inofensiva, no.",
+                "EcoDelBosque|0|1|Golpe… golpe… golpe…",
+                "BrujaEsmeralda|2|1|Mi caldero ya tiene sus nombres.",
+                "RaizAncestral|3|4|Tengo raíces más viejas que tu clase.",
+                "LuzDeJade|0|4|La luz verde es para avanzar.",
+                "SaviaVital|3|0|Me regaron bien esta mañana.",
+                "GuardianDelRoble|0|3|El roble no se tala hoy.",
+                "ManaDeCristal|3|1|Maná lleno, paciencia vacía.",
+                "SusurroVerde|0|1|Susurro: van a perder.",
+                "DriadaNocturna|3|2|De noche las hojas cortan.",
+                "EspirituAurora|3|1|Amanece mi victoria.",
+                "EnredaderaZen|0|3|Respira… enreda… gana.",
+                "ArenaChampion|1|0|El campeón ya llegó, pueden empezar.",
+                "RivalLegendario|1|3|Todo héroe necesita un rival. Presente.",
+                "EspadaBrava|1|2|¡En guardia! Mi espada no espera.",
             ]),
         });
         // Interleave classes so even a small test preset gets varied abilities.
-        const BOT_ROSTER = Object.freeze(Array.from({length: 26}, (_, rank) =>
-            Object.entries(BOT_NAMES_BY_CLASS).flatMap(([classKey, names]) =>
-                names[rank] ? [Object.freeze({name: names[rank], classKey})] : []
-            )
+        const BOT_ROSTER = Object.freeze(Array.from({length: Math.max(...Object.values(BOT_CAST_BY_CLASS).map(rows => rows.length))}, (_, rank) =>
+            Object.entries(BOT_CAST_BY_CLASS).flatMap(([classKey, rows]) => {
+                if (!rows[rank]) return [];
+                const [name, skin, look, line] = rows[rank].split('|');
+                return [Object.freeze({name: '@' + name, classKey, skin: Number(skin), look: Number(look), line})];
+            })
         ).flat());
         const BOT_NAMES = Object.freeze(BOT_ROSTER.map(entry => entry.name));
         const BOT_PROFILE_BY_HANDLE = new Map(BOT_ROSTER.map(entry => [entry.name.toLocaleLowerCase(), entry]));
@@ -2976,7 +3068,7 @@
             if(typeof arenaDuelActive==='function'&&arenaDuelActive())arenaDuelHitstop=Math.max(arenaDuelHitstop,8);
             spawnFloatingText(target.x,target.y-46,'🛡 '+arenaMoveText('justBlock'),'#5fd8c4',18);
             arenaAddComboFx('block',target.x-dir*target.radius,target.y-target.radius,-dir>0?0:Math.PI,1,'#5fd8c4');
-            screenShake=Math.max(screenShake,6);playSound('clash');
+            screenShake=Math.max(screenShake,6);playSound('clash');if(typeof arenaBotMoment==='function')arenaBotMoment('block',target,attacker);
             return true;
         }
         // The fighter hit bends the launch a little with the direction held, Smash style (bots, a little at random).
@@ -3316,7 +3408,7 @@
             arenaAddComboFx(finisher||charged?'finish':'hit',x,y,angle,step,ARENA_COMBO_COLORS[step-1]);
             if(!finisher)return;
             arenaComboLabel(attacker,target,ARENA_COMBO.hits,attacker.comboDamage);
-            playSound('crit');
+            playSound('crit');if(typeof arenaBotMoment==='function')arenaBotMoment('combo',attacker,target);
             if(arenaDuelActive()){arenaDuelHitstop=Math.max(arenaDuelHitstop,ARENA_COMBO.finishFreeze);skyFlashTimer=Math.max(skyFlashTimer,10);skyFlashColor='#f5b83d';screenShake=Math.max(screenShake,15);}
             else if(attacker.isStreamer||target.isStreamer||fighters.length<=8){attacker.hitlag=Math.max(attacker.hitlag||0,14);target.hitlag=Math.max(target.hitlag||0,14);screenShake=Math.max(screenShake,11);}
         }
@@ -3883,6 +3975,8 @@
             lastMatchRoster=fighters.map(ArenaCore.rosterEntry);
 
             gameState = 'COMBAT';
+            arenaBotRoundTick=arenaSimulationTick;arenaBotQueue.length=0;
+            for(let i=0,bots=fighters.filter(arenaFighterIsBot);i<2&&bots.length;i++)arenaBotMoment('start',bots.splice(Math.floor(arenaVisualRandom()*bots.length)%bots.length,1)[0]);
             // v0.69: start protection for your fighter in Jugar ahora (shown with the usual shield).
             arenaPlayGraceUntil = arenaPlayGameActive() ? arenaSimulationTick + ARENA_PLAY_GRACE_TICKS : 0;
             if (arenaPlayGraceUntil) for (const f of fighters) if (!!(f&&(f.isStreamer||f.netCtl))) f.immunityTimer = Math.max(f.immunityTimer || 0, ARENA_PLAY_GRACE_TICKS);
@@ -3957,6 +4051,9 @@
                 vx:0,vy:0,z:0,vz:0,fallDrop:0,ringOutTimer:0,castingSkill:null,shieldTimer:0,shieldHP:0,hurtTimer:0,attackAnimTimer:0,knockbackTimer:0}:null;
             playSound('victory');
             recordArenaWinner(currentWinner);
+            // v1.13 · The winner celebrates and two of the others answer.
+            arenaBotQueue.length=0;if(currentWinner)arenaBotMoment('win',fighters.find(f=>f.id===currentWinner.id));
+            for(const f of fighters.filter(f=>arenaFighterIsBot(f)&&f.id!==currentWinner?.id).sort(()=>arenaVisualRandom()-.5).slice(0,2))if(currentWinner)arenaBotMoment('lose',f);
             for(const sfx of ['16','9']) {
                 document.getElementById('victoryHeading'+sfx).textContent=currentWinner?'¡CAMPEÓN DE LA ARENA!':'¡EMPATE EN LA ARENA!';
                 document.getElementById('victoryWinnerName'+sfx).textContent=currentWinner?getFighterDisplayName(currentWinner):arenaResultText('draw');
@@ -4134,6 +4231,12 @@
             screenShake = 14;
             skyFlashTimer = 14;
             skyFlashColor = toMode === '1v1' ? '#ffbe0b' : '#00f3ff';
+            // v1.13 · The two finalists speak to each other; when few are left, one of them says so.
+            if (typeof arenaBotMoment === 'function') {
+                const left = (aliveFighters || []).filter(f => !f.eliminated);
+                if (toMode === '1v1') left.forEach((f, i) => arenaBotMoment('duel', f, left[1 - i] || null));
+                else if (toMode === 'smash' && left.length) arenaBotMoment('few', left[Math.floor(arenaVisualRandom() * left.length) % left.length]);
+            }
 
             // Brief cinematic slow-motion so viewers appreciate the arena transformation
             if (!koSequenceActive) {
@@ -4835,6 +4938,7 @@
             fighter.castingSkill={cmd,origin,aim:arenaSpecialAim(requestedAim),timer:rule.windup,maxTimer:rule.windup,powerFactor:isSuper?ARENA_MOVES.superFactor:Math.max(.25,spent/45)};
             fighter.aiSpecialCooldown=Math.max(fighter.aiSpecialCooldown,AI_SPECIAL_RULES.cooldownFrames);
             if(isSuper){
+                if(typeof arenaBotMoment==='function')arenaBotMoment('super',fighter,fighters.find(o=>o!==fighter&&!o.eliminated)||null);
                 fighter.duelSuperCam=arenaSimulationTick+rule.windup+ARENA_MOVES.superFreeze+60;// v1.08 · the 1v1 camera follows a super from the floor
                 arenaSuperFreeze=ARENA_MOVES.superFreeze;skyFlashTimer=Math.max(skyFlashTimer,18);skyFlashColor='#f5b83d';screenShake=Math.max(screenShake,10);
                 spawnFloatingText(fighter.x,fighter.y-58,'⚡ '+arenaMoveText('super')+' '+cmd.toUpperCase(),'#f5b83d',22);
@@ -5372,6 +5476,12 @@
                 creditKiller.kills += 1;
                 if(!creditKiller.eliminated)creditKiller.hp=Math.min(creditKiller.maxHp,creditKiller.hp+30);
                 recordArenaKO(victim,creditKiller);
+            }
+            // v1.13 · Both sides of the K.O. have something to say.
+            if (typeof arenaBotMoment === 'function') {
+                const by = creditKiller && creditKiller.id !== victim.id ? creditKiller : null;
+                arenaBotMoment(by?.isStreamer ? 'outProta' : fellOut || bodyStyle ? 'outFall' : 'out', victim, by);
+                if (by && !by.eliminated) arenaBotMoment(victim.isStreamer ? 'koProta' : 'ko', by, victim);
             }
 
             // Evaluate Re-entry status according to active Rejoin Rule Mode ('3_lives' vs 'timed')
@@ -6632,6 +6742,9 @@
             const t = animationTime, pose = arenaFighterPixelPoseNow(f, t);
             // Big crowds (over 16) only use every other drawing, so they keep as many cached sprites as before.
             if (fighters.length > 16 && (pose.state === 'idle' || pose.state === 'run' || pose.state === 'attack' || /^(hit|air)/.test(pose.state))) pose.frame -= pose.frame % 2;
+            // v1.13 · With over 32 on screen the strikes of a chain share two drawings: nearly a hundred looks at once stay light.
+            if (fighters.length > 32 && /^k\d/.test(pose.state)) pose.state = Number(pose.state.slice(1)) % 2 ? 'hit2' : 'attack';
+            if (fighters.length > 64 && pose.state !== 'run') pose.frame -= pose.frame % 4;
             return pose;
         }
         function arenaFighterPixelPoseNow(f, t) {
@@ -8539,33 +8652,121 @@
         }
         setInterval(refreshArenaAudienceMetrics,1000);
 
-        // Configurable auto-audience loop. A lightweight tick applies the selected event cadence immediately.
-        setInterval(() => {
-            if (isGamePaused || !autoChatEnabled || gameState !== 'COMBAT' || koSequenceActive) return;
-            const now = Date.now();
-            const intervalMs = 2400 / autoAudienceRate;
-            if (now - lastAutoAudienceAt < intervalMs) return;
-            lastAutoAudienceAt = now;
-
-            const alive = fighters.filter(f => !f.eliminated && !f.isStreamer);
-            if (!alive.length) return;
-            const actor = alive[Math.floor(arenaRandom() * alive.length)];
-            const messages = {
-                es:['¡Vamos!','¡Buen combate!','¡Dale!'],en:['Let’s go!','Great fight!','You got this!'],
-                fr:['Allez !','Beau combat !','Courage !'],de:['Los geht’s!','Guter Kampf!','Weiter so!'],
-                zh:['加油！','精彩对决！','继续！'],ja:['がんばれ！','いい勝負！','いけ！'],
-                pt:['Vamos!','Boa luta!','Força!'],it:['Forza!','Che lotta!','Vai!']
-            };
-            if (arenaClassPowersAllowed() && arenaRandom() < 0.34 && !actor.castingSkill) {
-                // v0.73: simulated chat types the same letter real viewers use (P = my power).
-                if (CLASS_COMMANDS[actor.archetypeKey]) processChatCommand(actor.name, actor.platformKey || 'tiktok', 'P', actor, true);
-            } else {
-                const options = messages[currentLanguage] || messages.es;
-                const text = options[Math.floor(arenaRandom() * options.length)];
-                appendChatMessage(actor.name, actor.platformKey || 'tiktok', text, 'normal');
-                showFighterSpeechBubble(actor, text);
+        // v1.13 · What the virtual spectators say. Each line belongs to a moment of the fight; {r} is the rival, {w} the winner.
+        const ARENA_BOT_LINES = Object.freeze({
+            lobby:{"es":["¿Ya empieza? Estoy listo","Voy a calentar un poco","¿Quién se anima contra mí?","Yo elegí bien a mi luchador, ¿y ustedes?","Falta gente, ¡entren!","Hoy me siento con suerte"],"en":["Is it starting? I’m ready","Who dares to face me?","More people, come in!","Feeling lucky today"],"fr":["Ça commence ? Je suis prêt","Qui ose m’affronter ?","Venez, il manque du monde !","Je me sens en veine"],"de":["Geht’s los? Ich bin bereit","Wer traut sich gegen mich?","Kommt rein, es fehlen noch Leute!","Heute habe ich Glück"],"zh":["要开始了吗？我准备好了","谁敢和我打？","再来几个人！","今天手气不错"],"ja":["もう始まる？準備OK","誰が相手だ？","みんな入って！","今日はいけそう"],"pt":["Já vai começar? Estou pronto","Quem encara?","Falta gente, entrem!","Hoje estou com sorte"],"it":["Si comincia? Sono pronto","Chi osa sfidarmi?","Entrate, manca gente!","Oggi mi sento fortunato"]},
+            start:{"es":["¡Empezó! Con todo","¡A pelear se ha dicho!","Suerte a todos, la van a necesitar","¡Primer golpe es mío!","Ojos abiertos, esto se pone bueno","¡Dale, dale, dale!"],"en":["Here we go!","Good luck, you’ll need it","First hit is mine!"],"fr":["C’est parti !","Bonne chance, il t’en faudra","Le premier coup est pour moi !"],"de":["Los geht’s!","Viel Glück, ihr braucht es","Der erste Treffer gehört mir!"],"zh":["开打了！","祝你们好运，你们会需要的","第一击是我的！"],"ja":["始まった！","幸運を祈る、必要だぞ","最初の一発はもらった！"],"pt":["Começou! Com tudo","Boa sorte, vão precisar","O primeiro golpe é meu!"],"it":["Si parte!","Buona fortuna, vi servirà","Il primo colpo è mio!"]},
+            crowd:{"es":["¡Cuánta gente! No sé a quién pegarle","Yo me quedo por el centro, gracias","Cuidado con el borde","¿Quién me empujó?","Uno por uno, no se amontonen","Esto parece hora pico"],"en":["So many people! Who do I hit?","Staying in the middle, thanks","Who pushed me?"],"fr":["Que de monde ! Je tape qui ?","Je reste au centre, merci","Qui m’a poussé ?"],"de":["So viele! Wen haue ich zuerst?","Ich bleibe in der Mitte, danke","Wer hat mich geschubst?"],"zh":["人真多！先打谁？","我待在中间就好","谁推我？"],"ja":["人多すぎ！誰を殴ればいい？","真ん中にいよう","誰が押した？"],"pt":["Quanta gente! Em quem eu bato?","Fico no meio, obrigado","Quem me empurrou?"],"it":["Quanta gente! Chi colpisco?","Resto al centro, grazie","Chi mi ha spinto?"]},
+            few:{"es":["Quedamos pocos, ahora sí","Ya casi, no me distraigan","De aquí sale el campeón","¿Alianza? Era broma","Se siente la final","Ni un paso atrás"],"en":["Only a few left now","Almost there, don’t distract me","A truce? Just kidding"],"fr":["On n’est plus beaucoup","J’y suis presque, silence","Une alliance ? Je plaisante"],"de":["Nur noch wenige übrig","Fast geschafft, nicht ablenken","Bündnis? War ein Witz"],"zh":["只剩几个人了","快赢了，别让我分心","结盟？开玩笑的"],"ja":["残りわずかだ","あと少し、集中集中","同盟？冗談だよ"],"pt":["Restam poucos agora","Quase lá, não me distraiam","Aliança? Brincadeira"],"it":["Siamo rimasti in pochi","Ci siamo quasi, silenzio","Alleanza? Scherzavo"]},
+            duel:{"es":["Tú y yo, {r}","Final contra {r}, no pestañeen","{r}, esto se decide ahora","Respeto, {r}. Pero gano yo","Aquí no hay a dónde correr, {r}","¡Todo o nada!","{r}, el que pierde paga los tacos","Uno de los dos se va a casa"],"en":["You and me, {r}","{r}, we settle this now","Respect, {r}. But I win"],"fr":["Toi et moi, {r}","{r}, ça se règle maintenant","Respect, {r}. Mais je gagne"],"de":["Du und ich, {r}","{r}, jetzt entscheidet es sich","Respekt, {r}. Aber ich gewinne"],"zh":["就你和我，{r}","{r}，现在一决胜负","敬你，{r}，但我会赢"],"ja":["{r}、一対一だ","{r}、ここで決着だ","敬意は払うが勝つのは俺だ、{r}"],"pt":["Você e eu, {r}","{r}, isso se decide agora","Respeito, {r}. Mas eu ganho"],"it":["Io e te, {r}","{r}, si decide adesso","Rispetto, {r}. Ma vinco io"]},
+            ahead:{"es":["Voy ganando y ni me despeiné","¿Alguien más quiere probar?","Hoy estoy imparable","Sigan llegando, sobra para todos","¿Eso era todo?","Mírenme bien, así se hace"],"en":["Winning without breaking a sweat","Anyone else?","Is that all you’ve got?"],"fr":["Je gagne sans transpirer","Quelqu’un d’autre ?","C’est tout ?"],"de":["Ich gewinne, ganz ohne Schweiß","Noch jemand?","War das alles?"],"zh":["轻轻松松领先","还有谁？","就这？"],"ja":["余裕で勝ってる","次は誰？","それで全部？"],"pt":["Ganhando sem suar","Mais alguém?","Era só isso?"],"it":["Vinco senza sudare","Qualcun altro?","Tutto qui?"]},
+            low:{"es":["Me queda poquita vida…","Un golpe más y no la cuento","¡Aguanta, aguanta!","No me rindo todavía","Alguien distráigalo, por favor","Peor estuve ayer","Con esto me alcanza para ganar"],"en":["Barely any life left…","One more hit and I’m gone","I’m not giving up yet"],"fr":["Presque plus de vie…","Encore un coup et c’est fini","Je n’abandonne pas"],"de":["Kaum noch Leben…","Noch ein Treffer und ich bin weg","Ich gebe noch nicht auf"],"zh":["快没血了……","再挨一下就完了","我还没放弃"],"ja":["体力がほとんどない…","あと一発で終わりだ","まだ諦めない"],"pt":["Quase sem vida…","Mais um golpe e já era","Ainda não desisti"],"it":["Quasi senza vita…","Un altro colpo e sono fuori","Non mi arrendo ancora"]},
+            hurt:{"es":["¡Auch! Eso dolió, {r}","{r}, me las vas a pagar","¡Oye, {r}, en la cara no!","Ese golpe de {r} me despertó","¿Me puedo tomar un respiro?","Eso lo dejé pasar a propósito"],"en":["Ouch! That hurt, {r}","{r}, you’ll pay for that","Hey {r}, not the face!"],"fr":["Aïe ! Ça fait mal, {r}","{r}, tu vas me le payer","Hé {r}, pas le visage !"],"de":["Autsch! Das tat weh, {r}","{r}, das zahlst du mir heim","He {r}, nicht ins Gesicht!"],"zh":["哎哟！好痛，{r}","{r}，你给我等着","喂 {r}，别打脸！"],"ja":["痛っ！やったな {r}","{r}、覚えてろよ","おい {r}、顔はやめて！"],"pt":["Ai! Essa doeu, {r}","{r}, você vai me pagar","Ei {r}, no rosto não!"],"it":["Ahi! Fa male, {r}","{r}, me la pagherai","Ehi {r}, non in faccia!"]},
+            fight:{"es":["Ven aquí, {r}","{r}, te estoy viendo","Hoy le toca a {r}","¡Vamos, que se puede!","No te me escapes, {r}","Concentrado, concentrado…","{r}, ¿eso es todo?","Voy por ti, {r}"],"en":["Come here, {r}","{r}, I see you","Don’t run, {r}"],"fr":["Viens là, {r}","{r}, je te vois","Ne fuis pas, {r}"],"de":["Komm her, {r}","{r}, ich sehe dich","Lauf nicht weg, {r}"],"zh":["过来，{r}","{r}，我盯上你了","别跑，{r}"],"ja":["こっちだ、{r}","{r}、見えてるぞ","逃げるな、{r}"],"pt":["Vem cá, {r}","{r}, estou te vendo","Não fuja, {r}"],"it":["Vieni qui, {r}","{r}, ti vedo","Non scappare, {r}"]},
+            ko:{"es":["¡Afuera, {r}!","{r}, nos vemos en la próxima","Uno menos. Adiós, {r}","Perdón, {r}, no fue personal","¿Vieron volar a {r}?","{r} necesita una siesta"],"en":["Out you go, {r}!","See you next round, {r}","Sorry {r}, nothing personal"],"fr":["Dehors, {r} !","À la prochaine, {r}","Désolé {r}, rien de personnel"],"de":["Raus mit dir, {r}!","Bis zur nächsten Runde, {r}","Sorry {r}, nichts Persönliches"],"zh":["出局吧，{r}！","下局见，{r}","抱歉 {r}，不是针对你"],"ja":["退場だ、{r}！","また次の試合で、{r}","悪いな {r}、恨みはない"],"pt":["Fora, {r}!","Até a próxima, {r}","Desculpa, {r}, nada pessoal"],"it":["Fuori, {r}!","Alla prossima, {r}","Scusa {r}, niente di personale"]},
+            koProta:{"es":["¡LE GANÉ AL STREAMER!","Capturen esto: saqué al streamer","Perdón, jefe, así es el juego","El streamer también cae, chat"],"en":["I BEAT THE STREAMER!","Clip it: I took out the streamer","Sorry boss, that’s the game"],"fr":["J’AI BATTU LE STREAMER !","Clip ça : j’ai sorti le streamer","Désolé chef, c’est le jeu"],"de":["ICH HABE DEN STREAMER BESIEGT!","Clip das: Streamer raus!","Sorry Chef, so ist das Spiel"],"zh":["我打败主播了！","快录下来：主播出局","抱歉老板，这就是比赛"],"ja":["配信者を倒した！","切り抜いて！配信者を撃破","すまんボス、これが勝負だ"],"pt":["GANHEI DO STREAMER!","Clipa: tirei o streamer","Desculpa, chefe, é o jogo"],"it":["HO BATTUTO LO STREAMER!","Clippatelo: streamer eliminato","Scusa capo, è il gioco"]},
+            out:{"es":["Bien jugado, {r}","Nooo, {r}, estaba tan cerca","{r}, quiero la revancha","Me descuidé un segundo…","Eso fue lag, seguro","Ok, {r}, ese golpe fue bueno"],"en":["Well played, {r}","Nooo, I was so close","{r}, I want a rematch"],"fr":["Bien joué, {r}","Nooon, j’y étais presque","{r}, je veux ma revanche"],"de":["Gut gespielt, {r}","Neeein, so knapp","{r}, ich will Revanche"],"zh":["打得好，{r}","不——就差一点","{r}，我要复仇战"],"ja":["やるな、{r}","うわー、惜しかった","{r}、再戦だ"],"pt":["Bem jogado, {r}","Nãão, estava tão perto","{r}, quero revanche"],"it":["Ben giocato, {r}","Nooo, c’ero quasi","{r}, voglio la rivincita"]},
+            outFall:{"es":["¡Aaaah, me voy de la pantalla!","{r} me mandó a otra galaxia","Aterrizo mañana, saludos","¿Quién puso el borde ahí?","Volé más que mi internet","Desde aquí arriba se ve lindo"],"en":["Aaaah, I’m off the screen!","{r} sent me to another galaxy","Who put that edge there?"],"fr":["Aaaah, je sors de l’écran !","{r} m’a envoyé dans une autre galaxie","Qui a mis ce bord là ?"],"de":["Aaaah, ich fliege aus dem Bild!","{r} hat mich in eine andere Galaxie geschickt","Wer hat den Rand da hingestellt?"],"zh":["啊啊啊，飞出屏幕了！","{r} 把我打到外太空了","谁把边缘放在那儿的？"],"ja":["うわあ、画面の外へ！","{r} に銀河の彼方へ飛ばされた","誰だよ、そこに端を作ったの"],"pt":["Aaaah, saí da tela!","{r} me mandou para outra galáxia","Quem colocou a borda ali?"],"it":["Aaaah, esco dallo schermo!","{r} mi ha spedito in un’altra galassia","Chi ha messo lì il bordo?"]},
+            outProta:{"es":["Me sacó el streamer, qué honor","Streamer, eso fue trampa… bueno, no","¡El streamer me odia!","Jefe, la próxima te gano"],"en":["Knocked out by the streamer, what an honor","The streamer hates me!","Next time I win, boss"],"fr":["Sorti par le streamer, quel honneur","Le streamer me déteste !","La prochaine fois je gagne, chef"],"de":["Vom Streamer besiegt, welche Ehre","Der Streamer hasst mich!","Nächstes Mal gewinne ich, Chef"],"zh":["被主播打败，真荣幸","主播讨厌我！","老板，下次我赢"],"ja":["配信者にやられた、光栄だ","配信者に嫌われてる！","ボス、次は勝つ"],"pt":["Fui tirado pelo streamer, que honra","O streamer me odeia!","Na próxima eu ganho, chefe"],"it":["Eliminato dallo streamer, che onore","Lo streamer mi odia!","La prossima vinco io, capo"]},
+            watch:{"es":["Voy con {r} desde aquí","¡Dale, {r}, véngame!","Qué buena pelea, me quedo a ver","Yo lo esquivaba, digo nomás","{r} se ve fuerte hoy","Ya quiero la siguiente ronda","Traigo palomitas","¡Uy, eso tuvo que doler!","{r}, cuidado con el borde","¿Quién va ganando? Me distraje","Le aposté todo a {r}","Desde la tribuna se ve más fácil"],"en":["I’m rooting for {r}","Avenge me, {r}!","Great fight, staying to watch"],"fr":["Je suis pour {r}","Venge-moi, {r} !","Quel combat, je reste"],"de":["Ich bin für {r}","Räche mich, {r}!","Toller Kampf, ich schaue weiter"],"zh":["我支持 {r}","{r}，替我报仇！","打得真精彩，我接着看"],"ja":["{r} を応援するよ","{r}、仇を取って！","いい勝負、最後まで見る"],"pt":["Estou torcendo por {r}","Me vingue, {r}!","Que luta boa, fico para ver"],"it":["Tifo per {r}","Vendicami, {r}!","Che lotta, resto a guardare"]},
+            combo:{"es":["¡OCHO GOLPES! ¿Los contaron?","Combo completo, de nada","{r}, ¿seguías ahí?","¡Repetición, por favor!","Lo practiqué frente al espejo","Uno, dos… ocho. Listo, {r}"],"en":["EIGHT HITS! Did you count?","Full combo, you’re welcome","{r}, still there?"],"fr":["HUIT COUPS ! Vous avez compté ?","Combo complet, de rien","{r}, toujours là ?"],"de":["ACHT TREFFER! Mitgezählt?","Volle Combo, bitte schön","{r}, noch da?"],"zh":["八连击！数了吗？","完整连招，不客气","{r}，你还在吗？"],"ja":["8連続！数えた？","フルコンボ、どういたしまして","{r}、まだいる？"],"pt":["OITO GOLPES! Contaram?","Combo completo, de nada","{r}, ainda está aí?"],"it":["OTTO COLPI! Li avete contati?","Combo completa, prego","{r}, ci sei ancora?"]},
+            block:{"es":["¡Bloqueado! Hoy no, {r}","Te leí, {r}","Reflejos de campeón","¿Combo? ¿Cuál combo?","Casi, {r}. Casi","¿Vieron ese bloqueo?"],"en":["Blocked! Not today, {r}","I read you, {r}","What combo?"],"fr":["Bloqué ! Pas aujourd’hui, {r}","Je t’ai lu, {r}","Quel combo ?"],"de":["Geblockt! Heute nicht, {r}","Durchschaut, {r}","Welche Combo?"],"zh":["挡住了！今天不行，{r}","我看穿你了，{r}","什么连招？"],"ja":["ガード！甘いな {r}","読めてたぞ、{r}","コンボ？何それ"],"pt":["Bloqueado! Hoje não, {r}","Te li, {r}","Que combo?"],"it":["Parato! Oggi no, {r}","Ti ho letto, {r}","Quale combo?"]},
+            super:{"es":["¡SÚPER! Agárrense","Esto lo guardaba para ti, {r}","¡Energía al máximo!","{r}, corre"],"en":["SUPER! Hold on","Saved this for you, {r}","{r}, run"],"fr":["SUPER ! Accrochez-vous","Je gardais ça pour toi, {r}","{r}, cours"],"de":["SUPER! Festhalten","Den habe ich für dich aufgehoben, {r}","{r}, lauf"],"zh":["超必杀！抓稳了","这招留给你的，{r}","{r}，快跑"],"ja":["スーパー！つかまってろ","お前のために取っておいた、{r}","{r}、逃げろ"],"pt":["SUPER! Segurem-se","Guardei essa para você, {r}","{r}, corre"],"it":["SUPER! Tenetevi forte","La tenevo per te, {r}","{r}, scappa"]},
+            win:{"es":["¡GANÉ! ¿Lo grabaron?","¡Campeón! Gracias, chat","Dedicado a los que no creían","¿Otra ronda? Defiendo el título","¡Sabía que hoy era el día!"],"en":["I WON! Did you record it?","Champion! Thanks, chat","Another round? I’ll defend the title"],"fr":["J’AI GAGNÉ ! C’est filmé ?","Champion ! Merci le chat","Une autre ? Je défends mon titre"],"de":["GEWONNEN! Habt ihr’s aufgenommen?","Champion! Danke, Chat","Noch eine Runde? Ich verteidige den Titel"],"zh":["我赢了！录下来了吗？","冠军！谢谢大家","再来一局？我来卫冕"],"ja":["勝った！録画した？","優勝！みんなありがとう","もう一戦？王座は守る"],"pt":["GANHEI! Gravaram?","Campeão! Obrigado, chat","Outra rodada? Defendo o título"],"it":["HO VINTO! L’avete registrato?","Campione! Grazie, chat","Un altro round? Difendo il titolo"]},
+            lose:{"es":["Felicidades, {w}","{w} jugó mejor, lo admito","GG, {w}","¡Revancha ya!","La próxima es mía, {w}","{w} tuvo suerte, dije lo que dije"],"en":["Congrats, {w}","GG, {w}","Next one is mine, {w}"],"fr":["Bravo, {w}","GG, {w}","La prochaine est pour moi, {w}"],"de":["Glückwunsch, {w}","GG, {w}","Die nächste gehört mir, {w}"],"zh":["恭喜，{w}","GG，{w}","下一局是我的，{w}"],"ja":["おめでとう、{w}","GG、{w}","次は勝つぞ、{w}"],"pt":["Parabéns, {w}","GG, {w}","A próxima é minha, {w}"],"it":["Complimenti, {w}","GG, {w}","La prossima è mia, {w}"]},
+        });
+        // Outside Spanish each of the 20 characters has a line of its own: [en, fr, de, zh, ja, pt, it].
+        const ARENA_BOT_VOICE = Object.freeze({"kame":[["I trained all week for this!","Je me suis entraîné toute la semaine !","Dafür habe ich die ganze Woche trainiert!","我为这一战练了一整周！","この日のために特訓した！","Treinei a semana toda para isso!","Mi sono allenato tutta la settimana!"],["My golden fist never misses","Mon poing d’or ne rate jamais","Meine goldene Faust trifft immer","黄金之拳从不落空","黄金の拳は外さない","Meu punho dourado não erra","Il mio pugno d’oro non sbaglia"],["Short, but I hit hard","Petit, mais je tape fort","Klein, aber mit Wumms","个子小，拳头重","小さいけど重い一発だ","Baixinho, mas bato forte","Basso, ma picchio forte"],["Awoooo!","Aouuuuh !","Auuuuuh!","嗷呜——！","アオーン！","Auuuuu!","Auuuuuu!"]],"ninja":[["If you can see me, it’s too late","Si tu me vois, c’est trop tard","Wenn du mich siehst, ist es zu spät","看见我时已经晚了","見えた時にはもう遅い","Se me vê, já é tarde","Se mi vedi, è già tardi"],["Two daggers, zero mercy","Deux dagues, zéro pitié","Zwei Dolche, null Gnade","双刃无情","二本の短剣、情けは無用","Duas adagas, zero piedade","Due pugnali, zero pietà"],["No master, no fear","Sans maître, sans peur","Kein Meister, keine Furcht","无主，亦无惧","主なく、恐れなし","Sem mestre, sem medo","Senza maestro, senza paura"],["Caw! I own the night","Croa ! La nuit est à moi","Krah! Die Nacht gehört mir","呱！黑夜属于我","カァ！夜は俺のものだ","Cróa! A noite é minha","Cra! La notte è mia"]],"titan":[["Warn the floor, I’m walking","Prévenez le sol, je marche","Warnt den Boden, ich laufe los","告诉地板我要走路了","床に伝えろ、今から歩く","Avisem o chão, vou andar","Avvisate il pavimento, cammino"],["Mountains don’t step back","Les montagnes ne reculent pas","Berge weichen nicht","高山从不后退","山は退かない","Montanhas não recuam","Le montagne non arretrano"],["Up north this is a hug","Au nord, c’est un câlin","Im Norden ist das eine Umarmung","在北方这叫拥抱","北ではこれが挨拶だ","No norte isso é um abraço","Al nord questo è un abbraccio"],["I am stone. You hit first","Je suis de pierre. À toi","Ich bin Stein. Schlag du zuerst","我是石头，你先来","俺は岩だ。先に打て","Sou pedra. Bate primeiro","Sono pietra. Colpisci tu"]],"trueno":[["Zap! Did you see that?","Zap ! Vous avez vu ?","Zapp! Gesehen?","滋啦！看见了吗？","ビリッ！見えた？","Zap! Viram essa?","Zap! Avete visto?"],["Careful, I burn","Attention, je brûle","Vorsicht, heiß","小心，烫手","気をつけろ、熱いぞ","Cuidado, eu queimo","Attenti, scotto"],["Stay cool. I am","Restez froids. Moi oui","Bleibt cool. Ich bin es","冷静点，我一直很冷","落ち着け。私は冷たい","Fiquem frios. Eu estou","State freddi. Io lo sono"],["Raaawr! Small, but a dragon","Raaawr ! Petit, mais dragon","Raaawr! Klein, aber Drache","嗷！小归小，也是龙","ガオー！小さくても竜だ","Raaawr! Pequeno, mas dragão","Raaawr! Piccolo, ma drago"]],"esmeralda":[["The forest is watching you","La forêt vous regarde","Der Wald sieht euch zu","森林在看着你们","森が見ているぞ","A floresta está olhando","Il bosco vi guarda"],["The champion is here","Le champion est là","Der Champion ist da","冠军驾到","王者の登場だ","O campeão chegou","Il campione è arrivato"],["Dance with my flame","Dansez avec ma flamme","Tanzt mit meiner Flamme","与我的火焰共舞","炎と踊れ","Dance com a minha chama","Danzate con la mia fiamma"],["My roots are older than you","Mes racines sont plus vieilles que toi","Meine Wurzeln sind älter als du","我的根比你还老","我が根はお前より古い","Minhas raízes são mais velhas que você","Le mie radici sono più vecchie di te"]]});
+        const ARENA_BOT_TALK = Object.freeze({delay:450, spread:850, life:5200, gap:.32, minGap:650, queue:8, memory:28, crowd:16, crowdShare:.35, brag:.3, own:.3, startTicks:420, low:.3});
+        const arenaBotQueue = [], arenaBotSaid = [];
+        let arenaBotTalkAt = 0;
+        function arenaBotProfile(f) { return f && !f.isStreamer && !f.netCtl ? BOT_PROFILE_BY_HANDLE.get(String(f.name ?? '').toLocaleLowerCase()) || null : null; }
+        // How a bot calls someone: a fellow bot by its plain name, a viewer by the handle, you as Prota.
+        function arenaBotCalls(f) { return !f ? '' : f.isStreamer ? protagonistShortLabel() : arenaFighterIsBot(f) ? arenaGameFighterName(f.name) : getFighterDisplayName(f); }
+        function arenaBotLine(f, stage, vars = {}) {
+            const profile = arenaBotProfile(f), lang = ARENA_BOT_LINES[stage]?.[currentLanguage] ? currentLanguage : 'es';
+            let pool = ARENA_BOT_LINES[stage]?.[lang] || [];
+            // Some moments are for its own catchphrase.
+            if (profile && ['lobby', 'start', 'ahead', 'win'].includes(stage) && arenaVisualRandom() < ARENA_BOT_TALK.own) {
+                const voices = ARENA_BOT_VOICE[profile.classKey]?.[profile.skin], own = lang === 'es' ? profile.line : voices?.[['en','fr','de','zh','ja','pt','it'].indexOf(lang)];
+                if (own && !arenaBotSaid.includes(own)) pool = [own];
             }
-            // Simulation never grants taps, stars, gifts, subscriptions or other boosts.
+            pool = pool.filter(line => (vars.r || !line.includes('{r}')) && (vars.w || !line.includes('{w}')));
+            if (!pool.length) return '';
+            // The chat does not repeat itself while there is something else to say.
+            const fresh = pool.filter(line => !arenaBotSaid.includes(line));
+            const line = fresh.length ? fresh[Math.floor(arenaVisualRandom() * fresh.length) % fresh.length] : pool.reduce((a, b) => arenaBotSaid.lastIndexOf(b) < arenaBotSaid.lastIndexOf(a) ? b : a);
+            arenaBotSaid.push(line); if (arenaBotSaid.length > ARENA_BOT_TALK.memory) arenaBotSaid.shift();
+            return line.replaceAll('{r}', () => vars.r || '').replaceAll('{w}', () => vars.w || '');
+        }
+        // Something just happened to this bot: it reacts a moment later, like someone typing.
+        function arenaBotMoment(stage, f, rival = null) {
+            if (!autoChatEnabled || !f || !arenaFighterIsBot(f) || rival === f) return false;
+            const big = stage === 'koProta' || stage === 'outProta' || stage === 'win' || stage === 'duel';
+            if (!big && fighters.length > ARENA_BOT_TALK.crowd && arenaVisualRandom() > ARENA_BOT_TALK.crowdShare) return false;
+            // Chains and blocks happen all the time: only some of them are worth a comment.
+            if ((stage === 'combo' || stage === 'block') && arenaVisualRandom() > ARENA_BOT_TALK.brag) return false;
+            const now = Date.now(), at = now + (stage === 'win' ? 0 : ARENA_BOT_TALK.delay + arenaVisualRandom() * ARENA_BOT_TALK.spread);
+            if (arenaBotQueue.length >= ARENA_BOT_TALK.queue) { if (!big) return false; arenaBotQueue.shift(); }
+            arenaBotQueue.push({stage, f, rival, at, until:at + ARENA_BOT_TALK.life, round:arenaRoundRevision, phase:gameState});
+            return true;
+        }
+        // What this bot is living right now, for the lines nobody triggers.
+        function arenaBotSituation(f) {
+            if (gameState === 'LOBBY') return ['lobby', null];
+            if (gameState === 'VICTORY') return currentWinner && currentWinner.id !== f.id ? ['lose', null] : [currentWinner ? 'win' : 'lobby', null];
+            const alive = fighters.filter(o => !o.eliminated), others = alive.filter(o => o !== f), pick = list => list[Math.floor(arenaVisualRandom() * list.length) % Math.max(1, list.length)] || null;
+            // From the stands it backs anyone but whoever took it out.
+            if (f.eliminated) return ['watch', pick(others.filter(o => o !== f.lastAttacker)) || pick(others)];
+            const life = f.hp / Math.max(1, f.maxHp), lastRival = f.lastAttacker && !f.lastAttacker.eliminated && f.lastAttacker !== f ? f.lastAttacker : null;
+            if (life <= ARENA_BOT_TALK.low) return ['low', lastRival];
+            if (arenaSimulationTick - arenaBotRoundTick < ARENA_BOT_TALK.startTicks) return ['start', null];
+            if (lastRival && f.lastHitTick != null && arenaSimulationTick - f.lastHitTick < 90 && arenaVisualRandom() < .6) return ['hurt', lastRival];
+            const strong = life > .65 && f.kills > 0;
+            if (strong && arenaVisualRandom() < .5) return ['ahead', null];
+            if (alive.length === 2) return ['duel', others[0]];
+            const near = findPreferredCombatTarget(f) || pick(others);
+            if (arenaVisualRandom() < .5) return ['fight', near];
+            return [activeMode === 'iso' ? 'crowd' : 'few', near];
+        }
+        function arenaBotSay(f, stage, rival = null) {
+            const text = arenaBotLine(f, stage, {r:arenaBotCalls(rival), w:currentWinner ? arenaBotCalls(currentWinner) : ''});
+            if (!text) return false;
+            appendChatMessage(getFighterDisplayName(f), f.platformKey || 'tiktok', text, 'normal');
+            if (gameState === 'COMBAT' && !f.eliminated && document.getElementById('showSpeechBubbleToggle')?.checked !== false) showFighterSpeechBubble(f, text);
+            return true;
+        }
+        let arenaBotRoundTick = 0;
+        // One step of the simulated chat: first whoever has something to react to, then someone about the moment.
+        function arenaBotTalkTick(now, intervalMs) {
+            for (let i = arenaBotQueue.length - 1; i >= 0; i--) { const e = arenaBotQueue[i]; if (now > e.until || e.round !== arenaRoundRevision && e.phase !== 'VICTORY' || !fighters.some(o => o.id === e.f.id)) arenaBotQueue.splice(i, 1); }
+            const gap = Math.max(ARENA_BOT_TALK.minGap, intervalMs * ARENA_BOT_TALK.gap);
+            if (now - arenaBotTalkAt >= gap) {
+                const index = arenaBotQueue.findIndex(e => now >= e.at);
+                if (index >= 0) { const [e] = arenaBotQueue.splice(index, 1); if (arenaBotSay(e.f, e.stage, e.rival)) { arenaBotTalkAt = now; lastAutoAudienceAt = Math.max(lastAutoAudienceAt, now - intervalMs * .5); return true; } }
+            }
+            if (now - lastAutoAudienceAt < intervalMs) return false;
+            lastAutoAudienceAt = now;
+            const bots = fighters.filter(arenaFighterIsBot), living = bots.filter(f => !f.eliminated);
+            if (!bots.length) return false;
+            // Whoever is out keeps watching: about one line in four comes from the stands.
+            const out = bots.filter(f => f.eliminated), list = gameState !== 'COMBAT' ? bots : out.length && (!living.length || arenaVisualRandom() < .25) ? out : living;
+            const actor = list[Math.floor(arenaVisualRandom() * list.length) % list.length];
+            if (gameState === 'COMBAT' && !actor.eliminated && arenaVisualRandom() < .34) {
+                // v0.73: simulated chat types the same letter real viewers use (P = my power). Only when it can really cast it.
+                const power = CLASS_COMMANDS[actor.archetypeKey]?.powers?.[0];
+                if (power && actor.energy >= 45 && !(actor.staggerTimer > 0) && validateArenaSpecialAction(actor, power, 'simulation').allowed)
+                    return processChatCommand(actor.name, actor.platformKey || 'tiktok', 'P', actor, true);
+            }
+            arenaBotTalkAt = now;
+            return arenaBotSay(actor, ...arenaBotSituation(actor));
+        }
+
+        // Configurable auto-audience loop. A lightweight tick applies the selected event cadence immediately.
+        // Simulation never grants taps, stars, gifts, subscriptions or other boosts.
+        setInterval(() => {
+            if (isGamePaused || !autoChatEnabled || koSequenceActive || !['LOBBY', 'COMBAT', 'VICTORY'].includes(gameState)) return;
+            arenaBotTalkTick(Date.now(), 2400 / autoAudienceRate);
         }, 250);
 
         // Fixed-step 60 Hz simulation: gameplay stays consistent when rendering FPS varies.
@@ -8841,7 +9042,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.12';
+        const ARENA_RELEASE_VERSION = '1.13';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10403,6 +10604,7 @@
         function arenaFighterSkin(f){
             if(f&&f.isStreamer)return arenaProtaSkin;
             if(f&&f.netSkin!=null)return f.netSkin; // v1.00 · a friend's chosen colour in a shared fight
+            const cast=arenaBotProfile(f);if(cast&&cast.classKey===f.archetypeKey)return cast.skin; // v1.13 · each bot is the fighter of its name
             if(!f||!arenaEngage.ranks)return 0;
             const profile=viewerProfiles.get(arenaFighterIdentity(f));
             return arenaSkinForRank(arenaRankIndex(profile?.minutes));
@@ -10419,7 +10621,8 @@
             if(!f)return 0;
             if(f.isStreamer)return arenaProtaLook;
             if(f.netLook!=null)return f.netLook;
-            return arenaNightLooks.get(arenaFighterIdentity(f))||0;
+            const night=arenaNightLooks.get(arenaFighterIdentity(f))||0;if(night)return night;
+            const cast=arenaBotProfile(f);return cast&&cast.classKey===f.archetypeKey?cast.look:0;
         }
         function giveArenaNightLook(f,giftTier){
             const tier=Math.max(0,Math.min(ARENA_LOOK_COUNT,Math.floor(Number(giftTier)||0)));
@@ -11106,7 +11309,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.12.0',
+            version: '1.13.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

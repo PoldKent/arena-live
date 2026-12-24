@@ -246,8 +246,8 @@ export async function buildMobile(output) {
     html=replaceOnce(html,'        function gameLoop(timestamp){',
         '        function gameLoop(timestamp){\n            if(document.hidden||arenaPortableSuspended){previousFrameTime=timestamp;simulationAccumulator=0;arenaLastRenderTime=null;requestAnimationFrame(gameLoop);return;}');
     html=replaceOnce(html,'1000/arenaRuntime.renderFps-.5','1000/(isGamePaused?5:arenaRuntime.renderFps)-.5');
-    html=replaceOnce(html,"if (isGamePaused || !autoChatEnabled || gameState !== 'COMBAT' || koSequenceActive) return;",
-        "if (document.hidden || arenaPortableSuspended || isGamePaused || !autoChatEnabled || gameState !== 'COMBAT' || koSequenceActive) return;");
+    html=replaceOnce(html,"if (isGamePaused || !autoChatEnabled || koSequenceActive || !['LOBBY', 'COMBAT', 'VICTORY'].includes(gameState)) return;",
+        "if (document.hidden || arenaPortableSuspended || isGamePaused || !autoChatEnabled || koSequenceActive || !['LOBBY', 'COMBAT', 'VICTORY'].includes(gameState)) return;");
     html=replaceOnce(html,'            const orderedFighters = arenaDrawOrder;',
         '            arenaMobileSyncCaptures(draw16,draw9);\n            const orderedFighters = arenaDrawOrder;');
     // v0.93 · Consola: the wide capture follows the phone's own shape (arenaMobileView16W, 960 outside Consola).

@@ -4,15 +4,17 @@ const ARENA_MOBILE_TAP_GAP=325;
 const ARENA_MOBILE_LAYOUT_KEY='arenaLiveMobileButtonsV2';
 const ARENA_MOBILE_LAYOUT_LEGACY_KEY='arenaLiveMobileButtonsV1';
 // Two-handed Gameboy layout: analog left, power/jump/attack on a staggered right cluster.
-const arenaMobileLayoutDefaults=Object.freeze({touchJoystick:[15,50],arenaMobilePower:[60,74],arenaMobileJump:[75,22],arenaMobileAttack:[90,74],arenaMobileGuard:[45,22]});
+// v1.13 · Pablo: Defensa/Dash and Especial trade places. The older places still count as "never moved".
+const arenaMobileLayoutDefaults=Object.freeze({touchJoystick:[15,50],arenaMobilePower:[45,22],arenaMobileJump:[75,22],arenaMobileAttack:[90,74],arenaMobileGuard:[60,74]});
+const arenaMobileV089Defaults=Object.freeze({touchJoystick:[15,50],arenaMobilePower:[60,74],arenaMobileJump:[75,22],arenaMobileAttack:[90,74],arenaMobileGuard:[45,22]});
 const arenaMobileRC2Defaults={touchJoystick:[14,50],arenaMobilePower:[58,70],arenaMobileJump:[74,30],arenaMobileAttack:[88,70],arenaMobileGuard:[-1,-1]};
 const arenaMobileLegacyDefaults={touchJoystick:[13,50],arenaMobilePower:[46,50],arenaMobileJump:[67,50],arenaMobileAttack:[89,50],arenaMobileGuard:[-1,-1]};
 // v0.89 · "Arco" layout in units of a 70 px button: [distance from the left (L) or right (R) edge, top].
 // ⚔ is the biggest button in the corner; ↑, 🛡 and ✦ sit around it in a half circle.
 // A layout uses these places until the player drags a control in "Acomodar"; then it keeps their percentages.
 const ARENA_MOBILE_PAD=Object.freeze({height:2.5,zone:.46,
-    scale:{arenaMobileAttack:1.3,arenaMobileJump:1,arenaMobilePower:.92,arenaMobileGuard:.9},
-    points:{touchJoystick:['L',72,100],arenaMobileAttack:['R',64,116],arenaMobilePower:['R',156,118],arenaMobileGuard:['R',122,46],arenaMobileJump:['R',38,36]}});
+    scale:{arenaMobileAttack:1.3,arenaMobileJump:1,arenaMobilePower:.9,arenaMobileGuard:.92},
+    points:{touchJoystick:['L',72,100],arenaMobileAttack:['R',64,116],arenaMobilePower:['R',122,46],arenaMobileGuard:['R',156,118],arenaMobileJump:['R',38,36]}});
 // v0.89 · Short vibration on every touch control, where the browser allows it (Android; not iPhone Safari).
 const ARENA_MOBILE_VIBRATION_KEY='arenaLiveMobileVibrationV1';
 const ARENA_MOBILE_BUZZ=Object.freeze({attack:14,jump:9,double:[12,35,12],power:[16,28,22],guard:18,stick:7,special:16,swipe:12});
@@ -29,8 +31,9 @@ function arenaMobileSetVibration(on){
     document.querySelectorAll('[data-mobile-vibration]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mobileVibration==='on')===arenaMobileVibration)));
     if(on)arenaMobileBuzz('attack');
 }
-function arenaMobileIsOldDefault(points){
-    return Object.entries(arenaMobileLayoutDefaults).every(([id,d])=>{const p=points?.[id];return !p||d.every((n,i)=>Math.abs(n-p[i])<0.5);});
+function arenaMobileDefaultPoints(){return Object.fromEntries(Object.entries(arenaMobileLayoutDefaults).map(([k,v])=>[k,[...v]]));}
+function arenaMobileIsOldDefault(points,sets=[arenaMobileLayoutDefaults,arenaMobileV089Defaults]){
+    return sets.some(places=>Object.entries(places).every(([id,d])=>{const p=points?.[id];return !p||d.every((n,i)=>Math.abs(n-p[i])<0.5);}));
 }
 let arenaMobileLayout={size:70,points:Object.fromEntries(Object.entries(arenaMobileLayoutDefaults).map(([k,v])=>[k,[...v]]))};
 let arenaMobileEditing=false;
@@ -53,7 +56,8 @@ function arenaMobileLoadModeLayout(){
                     ?[Math.max(7,Math.min(93,p[0])),Math.max(8,Math.min(95,p[1]))]
                     :[...arenaMobileLayoutDefaults[id]];
             }
-            arenaMobileLayouts[mode]={size:Math.max(56,Math.min(94,layout.size)),points,custom:layout.custom===true||(layout.custom!==false&&!arenaMobileIsOldDefault(points))};
+            const custom=layout.custom===true||(layout.custom!==false&&!arenaMobileIsOldDefault(points));
+            arenaMobileLayouts[mode]={size:Math.max(56,Math.min(94,layout.size)),points:custom?points:arenaMobileDefaultPoints(),custom};
         }
     }catch(_){}
     arenaMobileLayouts.director??=arenaMobileCloneLayout(arenaMobileLayouts.player);
@@ -78,7 +82,8 @@ try{
             (!!current&&arenaMobileRC2Defaults[id].every((n,i)=>Math.abs(n-p[i])<0.5));
         if(!isOldDefault)arenaMobileLayout.points[id]=[Math.max(7,Math.min(93,p[0])),Math.max(8,Math.min(95,p[1]))];
     }
-    arenaMobileLayout.custom=!arenaMobileIsOldDefault(arenaMobileLayout.points);
+    arenaMobileLayout.custom=!arenaMobileIsOldDefault(arenaMobileLayout.points,[arenaMobileLayoutDefaults]);
+    if(!arenaMobileLayout.custom)arenaMobileLayout.points=arenaMobileDefaultPoints();
 }catch(_){}
 const ARENA_MOBILE_HOLD_MS=460;
 const ARENA_MOBILE_SWIPE_PX=34;
