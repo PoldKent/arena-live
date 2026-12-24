@@ -1,21 +1,13 @@
-// La voz: Pocket TTS de Kyutai (CC BY 4.0) en su versión en español, ejecutada en el procesador con sherpa-onnx (Apache-2.0).
-// Copia la voz y el ánimo de la muestra que se le da. Nada sale de esta PC; solo se bajan 165 MB la primera vez.
-// Es la misma voz que usa Arena Live en su app de Windows (bridge/voice-live.mjs).
-import {mkdir,readFile,rm,writeFile} from 'node:fs/promises';
+// La voz: Qwen3-TTS 1.7B Base (Apache-2.0), ejecutada en esta PC por audio.cpp (motor.mjs).
+// Copia la voz y el ánimo de la muestra que se le da. Nada sale de esta PC; solo se bajan 2,7 GB la primera vez.
+import {access,mkdir,readFile,rm,statfs,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {complete,download} from './descarga.mjs';
+import {createMotor} from './motor.mjs';
 
 export const VOZ=Object.freeze({
-  source:'https://huggingface.co/alejandrocordon/hushfox-pocket-tts-es/resolve/main/',
-  files:Object.freeze({
-    'lm_flow.int8.onnx':[9962530,'bb929fba3fdeec8dd7532229673273b5ea214c88581164e4587ea9ce38f96065'],
-    'lm_main.int8.onnx':[76341079,'6ac12c7e93729bf63262c4c687cc8f475f7218ab41121575bb92a316f77e84c0'],
-    'encoder.onnx':[39295448,'16b8f8c4e809a885188c4d9d6c654086460b19e17e00865ea27b92bec22d69ae'],
-    'decoder.int8.onnx':[22693618,'952e3bb179dcfbcaa50f79a7b133cd94b7c06f50aea108eaa4e8d701197b72ff'],
-    'text_conditioner.onnx':[16388343,'31279075102a6d4d046ce10da36c5916d7fe76a0fa5e69098ee4accdef8d505e'],
-    'vocab.json':[71300,'fff363eaaccbd86d0bdfbddbc5cb37bf2d7a806db9f46b883ab8f17a7ca8f4b2'],
-    'token_scores.json':[125131,'77ee74a998f592a9e2e36f9529c29d3f479e4f56999efb29b5200beb47c26877']
-  })
+  source:'https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/b0cc520b36ebcf0434a97184224a670677379895/Qwen3-TTS-12Hz-1.7B-Base-GGUF/',
+  files:Object.freeze({'qwen3-tts-12hz-1.7b-base-q8_0_v2.gguf':[2695186240,'92641a8022d521efd79a5db45e952589b3f2b781680f9abfcf26f075d37b86c6']})
 });
 export const VOZ_BYTES=Object.values(VOZ.files).reduce((sum,[size])=>sum+size,0);
 // Numbers are read as words (names like «Rayo 7», «con 12 rivales»); long ones, digit by digit.
@@ -67,30 +59,40 @@ export function mejorParte(wav,kind='normal'){
   for(let i=0;i<part.length;i++)out.writeInt16LE(Math.round(part[i]*32767),44+i*2);return out;
 }
 
-export function createVoz({dir,load=()=>import('sherpa-onnx-node'),fetchImpl=fetch,threads=4}){
-  const models=join(dir,'modelo-voz'),sample=kind=>join(dir,'audio-'+kind+'.wav');let engine=null,samples=null;
-  async function prepare(onPercent){await download({...VOZ,dir:models,fetchImpl,onPercent});}
-  async function open(){
-    if(engine)return engine;
-    let sherpa=await load();sherpa=sherpa.default||sherpa;const at=name=>join(models,name);
-    return engine={sherpa,tts:await sherpa.OfflineTts.createAsync({model:{pocket:{lmFlow:at('lm_flow.int8.onnx'),lmMain:at('lm_main.int8.onnx'),encoder:at('encoder.onnx'),decoder:at('decoder.int8.onnx'),textConditioner:at('text_conditioner.onnx'),vocabJson:at('vocab.json'),tokenScoresJson:at('token_scores.json'),voiceEmbeddingCacheCapacity:4},numThreads:threads,provider:'cpu',debug:false},maxNumSentences:1})};
+export function createVoz({dir,fetchImpl=fetch,motor=null}){
+  const models=join(dir,'modelo-qwen'),sample=kind=>join(dir,'audio-'+kind+'.wav'),words=kind=>join(dir,'audio-'+kind+'.txt'),[model]=Object.keys(VOZ.files),KINDS=['emocion','normal'];
+  let samples=null;motor??=createMotor({dir,model:'modelo-qwen/'+model});
+  const ready=()=>complete(models,VOZ.files);
+  async function prepare(onPercent){
+    // Las versiones anteriores usaban otra voz: su modelo ya no sirve.
+    await rm(join(dir,'modelo-voz'),{recursive:true,force:true});await mkdir(models,{recursive:true});
+    const disk=await statfs(models).catch(()=>null);if(disk&&disk.bavail*disk.bsize<3.5e9)throw Error('Hacen falta 3,5 GB libres en el disco.');
+    await download({...VOZ,dir:models,fetchImpl,onPercent});
   }
   // Dos audios de la misma persona: uno casi gritando y otro alegre. La voz copia el ánimo de cada uno.
   async function setAudios({emocion,normal}){
     for(const wav of [emocion,normal]){let seconds=0;try{seconds=secondsOf(wav);}catch{/* No es un wav. */}if(!(seconds>=5))throw Error('Cada audio debe durar al menos 5 segundos.');}
-    await mkdir(dir,{recursive:true});await writeFile(sample('emocion'),mejorParte(emocion,'emocion'));await writeFile(sample('normal'),mejorParte(normal));samples=null;
+    await mkdir(dir,{recursive:true});await writeFile(sample('emocion'),mejorParte(emocion,'emocion'));await writeFile(sample('normal'),mejorParte(normal));
+    await Promise.all(KINDS.map(kind=>rm(words(kind),{force:true})));samples=null;
   }
   async function audios(){try{return {emocion:await readFile(sample('emocion')),normal:await readFile(sample('normal'))};}catch{return null;}}
-  async function clear(){samples=null;await Promise.all(['emocion','normal'].map(kind=>rm(sample(kind),{force:true})));}
-  async function say({text,mood='emocion',temperature=.7}){
+  // Lo que se dice en cada audio: con eso la voz copia también la forma de hablar.
+  async function learn(hear){
+    for(const [kind,wav] of Object.entries(await audios()||{}))if(!await access(words(kind)).then(()=>true,()=>false)){await writeFile(words(kind),await hear(wav));samples=null;}
+  }
+  async function clear(){samples=null;await Promise.all(KINDS.flatMap(kind=>[rm(sample(kind),{force:true}),rm(words(kind),{force:true})]));}
+  // Dos formas de copiar que se turnan entre tomas: con la grabación entera (mejor entonación) o solo con la huella de
+  // la voz (más segura en frases muy cortas, por eso ahí va primero).
+  async function say({text,mood='emocion',turn=0}){
     const line=textoParaVoz(text);if(!line)throw Error('Falta el texto.');
     if(!samples){
       const saved=await audios();if(!saved)throw Error('Faltan los dos audios.');
-      samples=Object.fromEntries(Object.entries(saved).map(([kind,wav])=>{const {samples:audio,rate}=samplesFrom(wav);return [kind,{referenceAudio:audio,referenceSampleRate:rate}];}));
+      samples={};for(const kind of KINDS)samples[kind]={wav:saved[kind].toString('base64'),words:await readFile(words(kind),'utf8').catch(()=>'')};
     }
-    const {sherpa,tts}=await open(),audio=await tts.generateAsync({text:line,enableExternalBuffer:false,generationConfig:new sherpa.GenerationConfig({...samples[mood],numSteps:2,speed:1,silenceScale:.2,extra:{temperature,max_reference_audio_len:MUESTRA_SEGUNDOS}})});
-    if(!audio.samples?.length)throw Error('La voz no respondió.');
-    return wavFrom(audio.samples,audio.sampleRate);
+    const {wav,words:said}=samples[mood],short=line.replace(/\P{L}/gu,'').length<=8,print=!said||(turn%2===0)===short;
+    const audio=await motor.speech({input:line,language:'es',voice_ref:{type:'base64',data:wav},...(print?{options:{x_vector_only_mode:true}}:{reference_text:said}),max_tokens:Math.min(400,60+line.length*3)});
+    let sound=null;try{sound=samplesFrom(audio);}catch{/* No es un wav. */}if(!sound?.samples.length)throw Error('La voz no respondió.');
+    return wavFrom(sound.samples,sound.rate);
   }
-  return {prepare,setAudios,audios,clear,say,ready:()=>complete(models,VOZ.files)};
+  return {prepare,setAudios,audios,learn,clear,say,ready,close:()=>motor.close(),device:()=>motor.device(),useProcessor:()=>motor.useProcessor()};
 }

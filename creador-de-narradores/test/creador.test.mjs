@@ -1,20 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {mkdtemp,readdir,rm} from 'node:fs/promises';
+import {mkdtemp,readdir,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createCreador,FRASES,moodOf} from '../creador.mjs';
 import {download} from '../descarga.mjs';
 import {score} from '../oido.mjs';
 import {serve} from '../servidor.mjs';
+import {createMotor,pickDevice} from '../motor.mjs';
+import {EventEmitter} from 'node:events';
 import {createVoz,mejorParte,samplesFrom,secondsOf,wavFrom} from '../voz.mjs';
 
 const tone=seconds=>wavFrom(Float32Array.from({length:Math.round(seconds*24000)},(_,i)=>Math.sin(i/18)*.3),24000);
 const frases={three:['¡Tres!'],join:['¡Entra otro luchador!'],win:['¡Tenemos campeón!','¡Victoria!']};
 async function maker({hear=()=>1}={}){
   const dir=await mkdtemp(join(tmpdir(),'creador ')),said=[],voz=createVoz({dir});let turn=0;
-  Object.assign(voz,{ready:async()=>true,say:async line=>{said.push(line);return tone(1);}});
+  Object.assign(voz,{ready:async()=>true,learn:async()=>{},say:async line=>{said.push(line);return tone(1);}});
   const open=()=>createCreador({dir,voz,frases,oido:{ready:async()=>true,judge:async text=>({heard:text,score:hear(text,turn++)})}});
   return {creador:open(),open,said,dir,done:()=>rm(dir,{recursive:true,force:true})};
 }
@@ -65,6 +67,37 @@ test('una descarga que no es la esperada se tira',async()=>{
   try{
     for(const body of ['otra cosa','modelO'])await assert.rejects(download({source:'https://x/',files,dir,fetchImpl:async()=>new Response(body)}),/no coincide/);assert.deepEqual(await readdir(dir),[]);
     await download({source:'https://x/',files,dir,fetchImpl:async()=>new Response(good)});assert.deepEqual(await readdir(dir),['a.bin']);
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+test('una descarga cortada sigue donde iba',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'corte ')),good=Buffer.from('un modelo muy grande'),files={'a.bin':[good.length,createHash('sha256').update(good).digest('hex')]},asked=[],wait=async()=>{};
+  const cut=async(url,{headers={}}={})=>{asked.push(headers.Range||'todo');const from=Number(headers.Range?.match(/\d+/)?.[0]||0);return new Response(good.subarray(from,from+7),{status:from?206:200});};
+  try{
+    await download({source:'https://x/',files,dir,fetchImpl:cut,wait});assert.deepEqual(asked,['todo','bytes=7-','bytes=14-']);assert.deepEqual(await readFile(join(dir,'a.bin')),good);
+    let calls=0;await assert.rejects(download({source:'https://x/',files:{'b.bin':files['a.bin']},dir,wait,fetchImpl:async()=>{calls++;throw Error('sin internet');}}),/sin internet/);assert.equal(calls,5);
+    await assert.rejects(download({source:'https://x/',files:{'c.bin':files['a.bin']},dir,wait,fetchImpl:async()=>new Response('',{status:404})}),/404/);
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+test('la voz turna sus dos formas de copiar y manda lo que se dice en la muestra',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'voz ')),asked=[],voz=createVoz({dir,motor:{speech:async body=>{asked.push(body);return tone(1);},close(){},device:()=>'procesador',useProcessor:()=>false}});
+  try{
+    await voz.setAudios(audios);await voz.say({text:'¡Que empiece la pelea!'});assert.equal(asked[0].options.x_vector_only_mode,true,'sin transcripción, solo la huella');
+    let heard=0;await voz.learn(async()=>'texto '+heard++);await voz.learn(async()=>'otra vez '+heard++);assert.equal(heard,2,'cada audio se escucha una vez');
+    asked.length=0;for(const [text,turn] of [['¡Que empiece la pelea!',0],['¡Que empiece la pelea!',1],['¡Tres!',0],['¡Tres!',1]])await voz.say({text,turn,mood:'normal'});
+    assert.deepEqual(asked.map(b=>b.reference_text||'huella'),['texto 1','huella','huella','texto 1']);assert.ok(asked.every(b=>b.language==='es'&&b.voice_ref.type==='base64'&&!(b.reference_text&&b.options)));
+    await voz.setAudios(audios);await voz.say({text:'¡Que empiece la pelea!'});assert.equal(asked.at(-1).reference_text,undefined,'otros audios, otra transcripción');
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+test('el motor usa la tarjeta gráfica con memoria y pasa al procesador si falla',async()=>{
+  const gpu=(free,type='gpu')=>({backend:'vulkan',index:1,type,description:'RTX',memory:{free_bytes:free}}),listed=JSON.stringify({devices:[{backend:'cpu',index:0,type:'cpu'},gpu(8e9)]});
+  assert.equal(pickDevice(listed).device,1);assert.equal(pickDevice(JSON.stringify({devices:[gpu(2e9),gpu(9e9,'igpu')]})).backend,'cpu');assert.equal(pickDevice('basura').backend,'cpu');
+  const dir=await mkdtemp(join(tmpdir(),'motor ')),children=[],configs=[];
+  const motor=createMotor({dir,model:'m/a.gguf',findImpl:async()=>dir,wait:async()=>{},execImpl:(file,args,options,done)=>done(null,listed),
+    spawnImpl:()=>{const child=Object.assign(new EventEmitter(),{exitCode:null,signalCode:null,kill(){this.exitCode=0;}});children.push(child);return child;},
+    fetchImpl:async(url,options)=>{if(url.endsWith('/health'))return new Response('{}');const config=JSON.parse(await readFile(join(dir,'motor.json'),'utf8'));configs.push(config.backend);assert.equal(config.host,'127.0.0.1');assert.equal(JSON.parse(options.body).model,'voz');return config.backend==='vulkan'?new Response('sin memoria',{status:500}):new Response('audio');}});
+  try{
+    assert.equal(String(await motor.speech({input:'hola'})),'audio');assert.deepEqual(configs,['vulkan','cpu']);assert.equal(motor.device(),'procesador');assert.equal(children.length,2);assert.equal(children[0].exitCode,0,'el primero se cierra');
+    await motor.speech({input:'otra'});assert.equal(children.length,2,'sigue el mismo');assert.equal(motor.useProcessor(),false);children[1].exitCode=1;await motor.speech({input:'revive'});assert.equal(children.length,3);motor.close();assert.equal(children[2].exitCode,0);
   }finally{await rm(dir,{recursive:true,force:true});}
 });
 test('están todas las frases y cada momento tiene su ánimo',()=>{

@@ -20,7 +20,7 @@ concurrency:
 jobs:
   app:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: creador-de-narradores
@@ -33,9 +33,14 @@ jobs:
           cache-dependency-path: creador-de-narradores/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm test
+      - run: npm run motor
       - name: Crear un narrador completo
         shell: bash
         run: node linea.mjs "Prueba" test/voz-de-prueba/emocion.wav test/voz-de-prueba/normal.wav prueba.arenavoz --tengo-permiso
+      - name: Registro del motor si algo falla
+        if: failure()
+        shell: bash
+        run: tail -c 6000 ~/.creador-de-narradores/motor.log || true
       - run: npm run exe
       - name: Abrir la app y comprobar que arranca
         shell: pwsh
@@ -46,8 +51,9 @@ jobs:
           for ($i = 0; $i -lt 90 -and -not (Test-Path $file); $i++) { Start-Sleep -Seconds 1 }
           if (-not (Test-Path $file)) { throw 'La app no terminó de arrancar.' }
           Start-Sleep -Seconds 1; Get-Content $file; $app = Get-Content $file -Raw | ConvertFrom-Json
-          if ($app.error -or $app.shown -ne 90 -or $app.sherpa -ne 'function') { throw 'La app no arrancó bien.' }
+          if ($app.error -or $app.shown -ne 90 -or $app.sherpa -ne 'function' -or $app.motor -match 'Error') { throw 'La app no arrancó bien.' }
           Copy-Item (Join-Path $out '*') release\
+          Copy-Item prueba.arenavoz release\
       - uses: actions/upload-artifact@v4
         with:
           name: creador-de-narradores
@@ -55,6 +61,7 @@ jobs:
             creador-de-narradores/release/Creador-de-Narradores.exe
             creador-de-narradores/release/app.png
             creador-de-narradores/release/app.json
+            creador-de-narradores/release/prueba.arenavoz
           if-no-files-found: error
 
   borrador:

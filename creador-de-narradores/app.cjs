@@ -8,13 +8,15 @@ const SMOKE = process.env.CREADOR_PRUEBA || '';
 if (!SMOKE && !app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
 let win = null;
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
-app.on('window-all-closed', () => app.exit(0));
+app.on('window-all-closed', () => { cerrar(); app.exit(0); });
+let cerrar = () => {};
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   process.env.CREADOR_DIR ||= join(app.getPath('userData'), 'narrador');
   try {
     const { serve } = await import(pathToFileURL(join(__dirname, 'servidor.mjs')).href);
-    const { origin } = await serve();
+    const { origin, creador } = await serve();
+    cerrar = () => creador.close();
     win = new BrowserWindow({ width: 1040, height: 900, minWidth: 420, title: 'Creador de Narradores', icon: join(__dirname, 'icon.png'),
       backgroundColor: '#16141e', webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
     // Solo esta página puede usar el micrófono; los enlaces se abren en el navegador.
@@ -26,8 +28,9 @@ app.whenReady().then(async () => {
       await new Promise(resolve => setTimeout(resolve, 2500));
       writeFileSync(join(SMOKE, 'app.png'), (await win.webContents.capturePage()).toPNG());
       const page = await win.webContents.executeJavaScript("fetch('/api/estado').then(r=>r.json()).then(s=>({title:document.title,total:s.total,shown:document.querySelectorAll('#frases li').length}))");
-      const sherpa = await import('sherpa-onnx-node').then(m => typeof (m.default || m).OfflineTts, error => String(error));
-      writeFileSync(join(SMOKE, 'app.json'), JSON.stringify({ ...page, sherpa }));
+      const sherpa = await import('sherpa-onnx-node').then(m => typeof (m.default || m).OfflineRecognizer, error => String(error));
+      const motor = await import('node:child_process').then(({ execFileSync }) => execFileSync(join(process.resourcesPath, 'motor', 'audiocpp_server.exe'), ['--version'], { windowsHide: true, timeout: 60000 }).toString().trim(), String).catch(String);
+      writeFileSync(join(SMOKE, 'app.json'), JSON.stringify({ ...page, sherpa, motor }));
       app.exit(0);
     }
   } catch (error) {

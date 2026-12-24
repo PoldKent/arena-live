@@ -31,11 +31,12 @@ export function createOido({dir,load=()=>import('sherpa-onnx-node'),fetchImpl=fe
     if(ear)return ear;let sherpa=await load();sherpa=sherpa.default||sherpa;const at=name=>join(models,name);
     return ear=new sherpa.OfflineRecognizer({featConfig:{sampleRate:16000,featureDim:80},modelConfig:{whisper:{encoder:at('base-encoder.int8.onnx'),decoder:at('base-decoder.int8.onnx'),language:'es',task:'transcribe',tailPaddings:-1},tokens:at('base-tokens.txt'),numThreads:threads,provider:'cpu',debug:0}});
   }
-  async function judge(text,wav){
+  async function hear(wav){
     const listener=await open(),{samples,rate}=samplesFrom(wav),stream=listener.createStream();
     // El silencio final le da tiempo de escribir las frases muy cortas.
     const calm=new Float32Array(samples.length+rate*2);calm.set(samples);stream.acceptWaveform({sampleRate:rate,samples:calm});const heard=((await listener.decodeAsync?.(stream))??(listener.decode(stream),listener.getResult(stream))).text?.trim()||'';
-    return {heard,score:score(text,heard,secondsOf(wav))};
+    return heard;
   }
-  return {judge,prepare:onPercent=>download({...OIDO,dir:models,fetchImpl,onPercent}),ready:()=>complete(models,OIDO.files)};
+  async function judge(text,wav){const heard=await hear(wav);return {heard,score:score(text,heard,secondsOf(wav))};}
+  return {hear,judge,prepare:onPercent=>download({...OIDO,dir:models,fetchImpl,onPercent}),ready:()=>complete(models,OIDO.files)};
 }

@@ -1,7 +1,7 @@
 {
   "name": "creador-de-narradores",
   "productName": "Creador de Narradores",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "private": true,
   "description": "Crea un narrador completo para Arena Live con tu voz, a partir de dos audios",
   "author": "PoldKent",
@@ -13,7 +13,8 @@
     "test": "node --test test/*.test.mjs",
     "crear": "node linea.mjs",
     "app": "electron .",
-    "exe": "electron-builder --win portable --x64 --publish never"
+    "motor": "node preparar-motor.mjs",
+    "exe": "node preparar-motor.mjs && electron-builder --win portable --x64 --publish never"
   },
   "dependencies": {
     "@breezystack/lamejs": "1.2.7",
@@ -30,6 +31,7 @@
     "directories": { "output": "release" },
     "files": ["*.mjs", "app.cjs", "frases.json", "icon.png", "pagina/**/*", "package.json", "node_modules/**/*"],
     "asar": true,
+    "extraResources": [{ "from": "motor", "to": "motor" }],
     "asarUnpack": ["node_modules/sherpa-onnx-*/**"],
     "npmRebuild": false,
     "win": { "target": [{ "target": "portable", "arch": ["x64"] }], "icon": "icon.ico" },

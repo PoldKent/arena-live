@@ -5,3 +5,5 @@ release/
 # Nunca subir grabaciones personales.
 /audios/
 voice-check/
+motor/
+motor-nuevo/

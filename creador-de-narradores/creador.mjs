@@ -41,9 +41,11 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
   async function make(line,takes,before=null){
     let best=null;state.current=line.text;
     for(let turn=0;turn<takes&&!(stopping&&best);turn++){
-      const wav=await voz.say({text:line.text,mood:moodFor(line.moment,turn)}),heard=await oido.judge(line.text,wav);
+      const wav=await voz.say({text:line.text,mood:moodFor(line.moment,turn),turn}),heard=await oido.judge(line.text,wav);
       if(!best||heard.score>best.score)best={wav,...heard};
       if(best.score>=GOOD)break;
+      // Una tarjeta gráfica que no se lleva bien con el motor da ruido: tras cuatro tomas sin nada, sigue el procesador.
+      if(turn===3&&best.score<.4)voz.useProcessor?.();
     }
     await mkdir(folder,{recursive:true});await writeFile(join(folder,line.id+'.mp3'),mp3From(best.wav));
     project.clips[line.id]={score:+best.score.toFixed(2),heard:best.heard,take:(before?.take||0)+1};await save();
@@ -55,7 +57,7 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
     });},
     create(){return begin(async()=>{
       if(!await voz.audios())throw Error('Faltan los dos audios.');
-      await prepare();state.step='frases';
+      await prepare();state.step='frases';await voz.learn?.(oido.hear);
       for(const line of lines){if(stopping)return false;if(!project.clips[line.id])await make(line,TAKES);}
       return true;
     });},
@@ -63,11 +65,11 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
       const line=lines.find(item=>item.id===id);if(!line)throw Error('Esa frase no existe.');
       await prepare();state.step='frases';await make(line,TAKES,project.clips[id]);return true;
     });},
-    stop(){stopping=true;},
+    stop(){stopping=true;},close(){stopping=true;voz.close?.();},
     async clip(id){await loaded;if(!project.clips[id])return null;return readFile(join(folder,id+'.mp3')).catch(()=>null);},
     async status(){
       await loaded;const clips=lines.map(line=>({...line,...project.clips[line.id],ready:!!project.clips[line.id]}));
-      return {...state,name:project.name,audios:!!await voz.audios(),done:clips.filter(c=>c.ready).length,total:lines.length,doubts:clips.filter(c=>c.ready&&c.score<GOOD).length,good:GOOD,clips};
+      return {...state,device:voz.device?.()||'',name:project.name,audios:!!await voz.audios(),done:clips.filter(c=>c.ready).length,total:lines.length,doubts:clips.filter(c=>c.ready&&c.score<GOOD).length,good:GOOD,clips};
     },
     // El archivo que se agrega a Arena Live. Con las muestras, la app de Windows también dice nombres y chat con esta voz.
     async pack({samples=true}={}){
