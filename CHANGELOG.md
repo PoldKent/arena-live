@@ -1,3 +1,13 @@
+## v1.30.0 — Empate por doble K.O. (2026-12-25)
+
+PolKent pidió que el empate del que habla el narrador pueda pasar de verdad.
+
+- **Doble K.O.:** si uno de los dos últimos cae y el otro va detrás, por un golpe que ya venía en camino o porque también se está cayendo, la ronda espera hasta medio segundo. Si caen los dos, sale «DOBLE KO!» y nadie gana. Sin ese peligro, la pelea termina al instante como siempre.
+- **Cuándo no hay empate:** un ultra siempre decide, en Todos contra Prota gana el jefe o el chat, y en Jugar quien todavía tiene vidas vuelve y gana.
+- **La corona** se queda con el campeón anterior y su racha no cambia.
+- **Narrador:** las frases que dicen que cayeron los dos suenan solo en un doble K.O.; en un empate por tiempo suenan las otras. Ya no dice que la corona se queda sin dueño.
+- **Medido con bots:** 10 empates en 3 360 peleas, cerca de 1 de cada 340. No son partidas de un LIVE.
+
 ## v1.29.0 — Combos que conectan, aire con calma y salidas con emoción (2026-12-25)
 
 PolKent contó cómo se sentía jugar: el aire pasaba muy rápido, sacar a alguien en Smash no era divertido, los combos no se completaban, el golpe abajo era una trampa y los súper y ultras fallaban a menudo.

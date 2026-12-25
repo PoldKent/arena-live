@@ -11,7 +11,7 @@ function sourceFunction(name){
     return match[0];
 }
 test('free round joins remain open outside duel; timed expiration and 1v1 lock',()=>{
-    const ctx=vm.createContext({gameState:'COMBAT',activeMode:'smash',rejoinRuleMode:'free',matchTimeSeconds:0,koSequenceActive:false});
+    const ctx=vm.createContext({gameState:'COMBAT',activeMode:'smash',rejoinRuleMode:'free',matchTimeSeconds:0,koSequenceActive:false,arenaDoubleKO:null});
     vm.runInContext(sourceFunction('arenaEntryLocked'),ctx);
     assert.equal(ctx.arenaEntryLocked(false),false);
     ctx.activeMode='1v1';assert.equal(ctx.arenaEntryLocked(false),true);

@@ -749,7 +749,7 @@ function arenaGameShowResult(result){
     if(result){
         const standings=result.standings||[],index=standings.findIndex(f=>f.isStreamer),me=standings[index],won=!!(result.winner&&result.winner.isStreamer);
         const t=arenaMobileText,title=t(result.draw?'EMPATE':won?'¡GANASTE!':'PUESTO')+(result.draw||won?'':' '+(index>=0?index+1:'—')+' / '+standings.length);
-        const line=result.winner&&!won?t('Ganador:')+' '+getFighterDisplayName(result.winner)+' · '+getFighterClassTitle(result.winner):t(result.draw?'Nadie quedó en pie.':'Fuiste el último en pie.');
+        const line=result.winner&&!won?t('Ganador:')+' '+getFighterDisplayName(result.winner)+' · '+getFighterClassTitle(result.winner):result.draw&&result.reason==='timed'?arenaResultText('help'):t(result.draw?'Nadie quedó en pie.':'Fuiste el último en pie.');
         sheet.dataset.outcome=won?'win':result.draw?'draw':'lose';
         document.getElementById('arenaGameResultTitle').textContent=title;
         document.getElementById('arenaGameResultLine').textContent=line;

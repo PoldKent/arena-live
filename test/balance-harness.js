@@ -127,7 +127,7 @@ window.ArenaBalanceHarness = (() => {
     reset(config);
     const roster = [...fighters], maxSteps = Math.round((config.seconds || 180) * 60);
     let steps = 0;
-    while (!winner && steps < maxSteps) {
+    while (!koSequenceActive && steps < maxSteps) {
       now += STEP; tickTimers(); updatePhysicsAndAI(); steps++;
     }
     const finite = roster.every(f => [f.x, f.y, f.hp, f.energy, f.damageDealt].every(Number.isFinite));

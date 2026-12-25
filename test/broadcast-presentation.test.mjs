@@ -47,7 +47,7 @@ test('KO has GO-sized text centered without a box in both captures',()=>{
     assert.doesNotMatch(element[0],/bg-black|rounded-2xl|border-2/);
   }
   assert.match(html,/\.arena-ko-overlay\{[^}]*position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center/);
-  assert.match(html,/koTitle.textContent = reason === 'timed' \? 'FIN!' : 'KO!'/);
+  assert.match(html,/koTitle.textContent = reason === 'timed' \? 'FIN!' : winner \? 'KO!' : /);
   assert.doesNotMatch(html,/id="koSlowMoSub(?:16|9)"/);
   assert.doesNotMatch(html,/Double Jump Wing Pips Indicator/);
 });

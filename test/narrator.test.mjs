@@ -19,7 +19,7 @@ function narrator({stored={}}={}){
         viewerIdentityKey:(n,p='tiktok')=>p+':'+String(n).toLowerCase(),isBuiltInSpectatorBot:n=>/^@bot/i.test(n),arenaFighterIsBot:f=>/^@bot/i.test(f.name),
         arenaRankIndex:m=>[2,5,10,20].filter(x=>(m||0)>=x).length,arenaRankName:i=>['Novato','Bronce','Plata','Oro','Leyenda'][i],arenaVisualRandom:()=>0,protagonistShortLabel:()=>'Prota',
         canonicalizeChatCommandText:t=>String(t).trim().toLowerCase(),CLASS_SELECTION_COMMANDS:{g:'kame'},isArenaPowerRequest:t=>t==='p',arenaHasAudience:()=>true});
-    vm.runInContext(source.slice(start,end)+';globalThis.api={arenaNarrator,arenaNarratorSettings,ARENA_NARRATOR_LINES,ARENA_NARRATOR_COPY,arenaNarratorTurn,arenaHostWinner,arenaLive,arenaLiveMood,arenaLiveReady,arenaPack,arenaPackSource,arenaDeal,arenaNarratorName,ARENA_PACK_LINES,ARENA_PACK_MOMENTS,arenaPackMoment,arenaNarrateJoin,arenaNarrateKO,arenaNarrateArrival,arenaNarratorPick,arenaNarratorLine,arenaNarratorTag,ARENA_NAME_TAGS,arenaNarratorSay,arenaTrimSpeech,arenaHostDuel,setArenaNarratorOption,arenaNarratorActive,ARENA_HOST_LINES,arenaHostReadable,arenaHostChat};',ctx);
+    vm.runInContext(source.slice(start,end)+';globalThis.api={arenaNarrator,arenaNarratorSettings,ARENA_NARRATOR_LINES,ARENA_NARRATOR_COPY,arenaNarratorTurn,arenaHostWinner,arenaLive,arenaLiveMood,arenaLiveReady,arenaPack,arenaPackSource,arenaDeal,arenaNarratorName,ARENA_PACK_LINES,ARENA_PACK_MOMENTS,arenaPackMoment,arenaNarrateJoin,arenaNarrateKO,arenaNarrateArrival,arenaNarratorPick,arenaNarratorLine,arenaNarratorTag,ARENA_NAME_TAGS,arenaNarratorSay,arenaTrimSpeech,arenaHostDuel,setArenaNarratorOption,arenaNarratorActive,ARENA_HOST_LINES,arenaHostReadable,arenaHostChat,arenaHostLine};',ctx);
     return {...ctx.api,ctx,store,profiles,say(){const g=ctx.api.arenaNarratorPick();return g&&ctx.api.arenaNarratorLine(g);}};
 }
 const f=name=>({name,platformKey:'tiktok'});
@@ -155,6 +155,14 @@ test('his own voice comes with the game: every phrase in Spanish, playable and l
     assert.ok(file.length<3200000,'keeps the phone file light');const have=new Set(voice.clips.map(([moment,text])=>moment+'|'+text));
     for(const [moment,pool] of Object.entries(lines.es))for(const text of pool)assert.ok(have.has(moment+'|'+text),text);
     for(const [,text,data] of voice.clips){const raw=Buffer.from(data,'base64');assert.ok(raw.length>1500&&(raw.toString('latin1',0,3)==='ID3'||raw[0]===0xff),text);}
+});
+test('a draw by time never says both fell, and no draw takes the crown away',()=>{
+    const n=narrator();let seed=5;n.ctx.arenaVisualRandom=()=>(seed=seed*16807%2147483647)/2147483647;
+    const lines=reason=>{n.ctx.arenaRoundResult={reason};return new Set(Array.from({length:60},()=>n.arenaHostLine('draw')));};
+    const time=[...lines('timed')],ko=[...lines('survival')];
+    assert.equal(time.length,3);assert.equal(ko.length,7);assert.ok(!time.some(line=>/en pie|los dos|derribaron/i.test(line)));assert.ok(ko.some(line=>/Cayeron los dos/.test(line)));
+    assert.ok(![...time,...ko].some(line=>/corona/.test(line)));
+    n.arenaNarratorSettings.engine='device';n.ctx.currentLanguage='en';assert.deepEqual([...lines('timed')],['Unbelievable! It is a draw!']);assert.match([...lines('survival')][0],/Nobody is left/);
 });
 test('every recurring line in Spanish has eight versions or more, and none comes back until all were heard',()=>{
     const n=narrator(),{ARENA_PACK_LINES:pack,ARENA_NARRATOR_LINES:names,ARENA_HOST_LINES:host,arenaDeal:deal}=n;

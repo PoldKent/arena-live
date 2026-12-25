@@ -32,6 +32,7 @@ function engine(mode = 'smash') {
     arenaRandom:() => 0.5, arenaVisualRandom:() => 0.5, arenaClassPowersAllowed:() => true, arenaPlayGameActive:() => false,
     arenaGroundBounceTargets:() => [], arenaChooseMeleeAim:() => 'forward',
     spawnFloatingText:(x, y, text) => texts.push(String(text)), spawnParticle(){}, playSound(){}, addActiveEffect(){},
+    arenaDoubleKO: null,
     handleFighterKO(f){ f.hp = 0; f.eliminated = true; },
     findPreferredCombatTarget(attacker, filter){ return e.fighters.find(o => o !== attacker && !o.eliminated && (!filter || filter(o))) || null; }
   });

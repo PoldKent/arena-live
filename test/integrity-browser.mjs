@@ -86,6 +86,28 @@ try {
         const r=await page.evaluate(()=>{fixture(2);fighters=[fighters[0]];handleFighterKO(fighters[0],null);testFinals[0]();return {winner:currentWinner,draw:arenaRoundResult.draw,name:document.getElementById('victoryWinnerName16').textContent};});
         assert.equal(r.winner,null);assert.equal(r.draw,true);assert.ok(r.name.includes('🤝'));
     });
+    await check('Double K.O.: a blow already on its way, or a fall right behind, ends in a draw; an ultra or a life left does not',async()=>{
+        const r=await page.evaluate(()=>{
+            const duel=(lives=1)=>{fixture(2);setPlayerLives(lives);evaluateArenaMode(true);arenaDuelHitstop=0;const [a,b]=fighters;a.x=WORLD_W*.5-30;b.x=WORLD_W*.5+30;a.y=b.y=WORLD_H*.79-a.radius;a.onGround=b.onGround=true;a.facing=1;b.facing=-1;return [a,b];};
+            // `loser` has already thrown a punch when `winner` finishes them.
+            const punch=(winner,loser,due=arenaSimulationTick+1)=>pendingMeleeAttacks.push({attacker:loser,hits:[{target:winner,aim:'forward'}],damage:12,isCrit:false,launch:1,label:'',charged:false,due,reach:200,scale:3,pressed:arenaSimulationTick-1});
+            const play=()=>{let n=0;while(!koSequenceActive&&n++<120)updatePhysicsAndAI();const title=document.getElementById('koSlowMoTitle16').textContent;testFinals[0]?.();return {n,title,winner:currentWinner?.id??null,draw:arenaRoundResult?.draw??null,phase:gameState};};
+            const out={};
+            {const [a,b]=duel();a.hp=5;punch(a,b);applyDamage(b,10000,a);out.waits=!koSequenceActive&&arenaEntryLocked();out.trade=play();out.kills=[a.kills,b.kills];}
+            {const [a,b]=duel();a.hp=60;punch(a,b);applyDamage(b,10000,a);const r=play();out.survives={...r,won:r.winner===a.id,healed:fighters.find(f=>f.id===a.id).hp};}
+            {const [a,b]=duel();applyDamage(b,10000,a);out.plain={now:koSequenceActive,hp:a.hp};testFinals[0]();}
+            {const [a,b]=duel();a.x=STAGE_LEFT-90;a.y=WORLD_H+a.radius+120;a.onGround=false;handleFighterKO(b,null,true);const r=play();out.fall=r;}
+            {const [a,b]=duel();a.x=STAGE_LEFT-60;a.y=WORLD_H*.4;a.vy=-3;a.onGround=false;handleFighterKO(b,null,true);const r=play();out.recovers={...r,won:r.winner===a.id};}
+            {const [a,b]=duel();a.hp=5;punch(a,b);b.lastHitUltra=true;b.lastHitTick=arenaSimulationTick;b.lastHitLife=b.lifeSerial;b.lastAttacker=a;handleFighterKO(b,a);out.ultra=koSequenceActive;testFinals[0]();}
+            {const [a,b]=duel();a.hp=5;punch(a,b);applyDamage(b,10000,a);const waiting=!!arenaDoubleKO;rematchSamePlayers();out.reset=[waiting,arenaDoubleKO];}
+            return out;
+        });
+        assert.equal(r.waits,true);assert.equal(r.trade.draw,true);assert.equal(r.trade.winner,null);assert.match(r.trade.title,/^DOU?BLE KO!$/);assert.ok(r.trade.n<=45);assert.deepEqual(r.kills,[1,1]);
+        assert.equal(r.survives.won,true);assert.equal(r.survives.draw,false);assert.equal(r.survives.title,'KO!');assert.ok(r.survives.n<=60&&r.survives.healed>60);
+        assert.equal(r.plain.now,true,'without danger the round ends at once, as before');
+        assert.equal(r.fall.draw,true);assert.equal(r.recovers.won,true);assert.ok(r.recovers.n<=32,'half a second at most');
+        assert.equal(r.ultra,true,'an ultra decides');assert.deepEqual(r.reset,[true,null]);
+    });
     await check('Fair special validation enforces energy and cooldown for every action origin',async()=>{
         const rows=await page.evaluate(()=>{fixture();const f=fighters[0],cmd=CLASS_COMMANDS[f.archetypeKey].powers[0];return ['ai','chat','prota','operator'].map(origin=>{f.energy=0;f.aiSpecialCooldown=0;f.castingSkill=null;const empty=queueFighterSkillWindup(f,cmd,origin);f.energy=50;f.aiSpecialCooldown=100;const waiting=queueFighterSkillWindup(f,cmd,origin);f.aiSpecialCooldown=0;const ready=queueFighterSkillWindup(f,cmd,origin);return {empty,waiting,ready,energy:f.energy,cooldown:f.aiSpecialCooldown};});});
         for(const r of rows)assert.deepEqual(r,{empty:false,waiting:false,ready:true,energy:17,cooldown:480});

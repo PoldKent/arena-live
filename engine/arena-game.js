@@ -1587,6 +1587,7 @@
         const ARENA_PUNCH_TEMPO = 0.5;
         let slowMoFactor = 1.0;    // Drops to 0.22 during final K.O. sequence
         let koSequenceActive = false;
+        let arenaDoubleKO = null; // v1.30 · {victim,survivor,heal,until} while the last one standing may still fall too.
 
         let streamerManualControl = true; // Default: protagonist is controlled manually
         let autoChatEnabled = ARENA_START_DEFAULTS.autoChat; // Synthetic chat/commands only, never paid/social boosts.
@@ -3809,7 +3810,7 @@
         }
 
         function arenaEntryLocked(isStreamer = false) {
-            return gameState === 'VICTORY' || koSequenceActive
+            return gameState === 'VICTORY' || koSequenceActive || !!arenaDoubleKO
                 || (gameState === 'COMBAT' && (activeMode === '1v1'
                     || (rejoinRuleMode === 'timed' && matchTimeSeconds <= 0 && !isStreamer)));
         }
@@ -4138,7 +4139,7 @@
             arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;if(typeof arenaDuelHitstop!=='undefined'){arenaDuelHitstop=0;arenaDuelSparks.length=0;}
             currentWinner=pendingArenaResult=arenaRoundResult=arenaVictoryActor=null;
             clearArenaBossRound();
-            gameState = 'LOBBY';
+            arenaDoubleKO=null;gameState = 'LOBBY';
             koSequenceActive = false;
             slowMoFactor = 1.0;
             lobbyCountdown = arenaEngage.lobbySeconds;
@@ -4193,7 +4194,7 @@
         function startCombatFromLobby() {
             arenaRoundRevision++;
             arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;if(typeof arenaDuelHitstop!=='undefined'){arenaDuelHitstop=0;arenaDuelSparks.length=0;}
-            pendingMeleeAttacks.length=0;specialCastHits.clear();arenaLivePowers.length=0;
+            pendingMeleeAttacks.length=0;specialCastHits.clear();arenaLivePowers.length=0;arenaDoubleKO=null;
             if(typeof arenaResetEvents!=='undefined')arenaResetEvents(); // a new round never inherits wind, holes or a smaller floor
             trimArenaRosterToLimit();
             currentWinner=pendingArenaResult=arenaRoundResult=arenaVictoryActor=null;
@@ -4274,7 +4275,7 @@
             const roster=(fighters.length?fighters.map(ArenaCore.rosterEntry):lastMatchRoster).slice(0,getArenaPlayerLimit());
             arenaRoundRevision++;
             arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;if(typeof arenaDuelHitstop!=='undefined'){arenaDuelHitstop=0;arenaDuelSparks.length=0;}
-            gameState='LOBBY';koSequenceActive=false;slowMoFactor=1;
+            gameState='LOBBY';koSequenceActive=false;arenaDoubleKO=null;slowMoFactor=1;
             currentWinner=pendingArenaResult=arenaRoundResult=arenaVictoryActor=null;
             fighters=[];totalParticipants=0;eliminationOrder=[];
             particles.length=floatingTexts.length=activeEffects.length=arenaFx.length=0;
@@ -4742,7 +4743,7 @@
             for(const a of pendingMeleeAttacks){
                 if((a.due??now)>now){pendingMeleeAttacks[waiting++]=a;continue;}
                 if((a.due??0)>(a.pressed??0)){
-                    const f=a.attacker;if(f.eliminated||(f.lastHitTick!=null&&f.lastHitTick>a.pressed&&!f.isBoss&&!(a.charged&&arenaComboOn))||f.downTimer>0)continue;
+                    const f=a.attacker,last=arenaDoubleKO?.victim===f;if((f.eliminated&&!last)||(!last&&f.lastHitTick!=null&&f.lastHitTick>a.pressed&&!f.isBoss&&!(a.charged&&arenaComboOn))||(!last&&f.downTimer>0))continue;
                     a.hits=a.hits.filter(h=>h.aim==='groundBounce'||(!h.target.eliminated&&arenaStrikeTouches(f,h.target,h.aim,a.scale*1.15)));
                     if(!a.hits.length)continue;
                 }
@@ -4794,7 +4795,7 @@
                 spawnFloatingText(b.x,b.y-22,'✨ ¡ESPECIAL GANA!','#22d3ee',15);
             }
             for(const attack of attacks){
-                if(cancelled.has(attack)||attack.attacker.eliminated)continue;
+                if(cancelled.has(attack)||(attack.attacker.eliminated&&arenaDoubleKO?.victim!==attack.attacker))continue;
                 for(const {target,aim} of attack.hits){
                     if(target.eliminated||!canFighterAttack(attack.attacker,target))continue;
                     // v0.72 · Three hits in a row on the same rival end in a finisher (Smash and 1v1).
@@ -5047,7 +5048,7 @@
         }
 
         function canFighterAttack(attacker, target) {
-            return !!(attacker && target && attacker.id !== target.id && !attacker.eliminated && !target.eliminated
+            return !!(attacker && target && attacker.id !== target.id && (!attacker.eliminated || arenaDoubleKO?.victim === attacker) && !target.eliminated
                 && !(attacker.fallDrop > 0) && !(target.fallDrop > 0)
                 && !(attacker.side && attacker.side === target.side)); // Todos contra Prota: the chat fights as one.
         }
@@ -5860,6 +5861,27 @@
             f.hp = 0;
             handleFighterKO(f, f.lastAttacker, true);
         }
+        // v1.30 · Double K.O. (PolKent): when one of the last two falls and the other is about to follow, by a blow already
+        // on its way or by falling too, the round waits up to half a second. If both go down nobody wins. An ultra always decides.
+        const ARENA_DOUBLE_KO_TICKS=30;
+        function arenaDoubleKOThreat(victim,survivor){
+            if(pendingMeleeAttacks.some(a=>a.attacker===victim&&a.hits.some(h=>h.target===survivor)))return true;
+            if(arenaLivePowers.some(p=>p.kind==='katanaWave'&&p.fighter===victim&&p.left>0&&!p.hit.has(survivor.id)))return true;
+            return survivor.fallDrop>0||(activeMode!=='iso'&&!survivor.onGround&&!survivor.ledgeHang&&!(survivor.ledgeClimb>0)&&(survivor.x<STAGE_LEFT||survivor.x>STAGE_RIGHT));
+        }
+        function arenaDoubleKOSurvivor(victim,ultraKO){
+            if(ultraKO||arenaPlayReturning()||arenaPlayCanReturn(victim)||fighters.some(f=>f.isBoss))return null;
+            const alive=fighters.filter(f=>!f.eliminated);
+            return alive.length===1&&arenaDoubleKOThreat(victim,alive[0])?alive[0]:null;
+        }
+        function arenaDoubleKOTick(){
+            const wait=arenaDoubleKO;if(!wait||koSequenceActive||gameState!=='COMBAT')return;
+            const {victim,survivor}=wait;
+            if(!survivor.eliminated&&arenaSimulationTick<wait.until&&arenaDoubleKOThreat(victim,survivor))return;
+            arenaDoubleKO=null;
+            if(!survivor.eliminated&&wait.heal)survivor.hp=Math.min(survivor.maxHp,survivor.hp+30);
+            arenaPlayFinishIfAlone();
+        }
         function handleFighterKO(victim, killer, fellOut = false, bodyStyle = null) {
             if(victim.eliminated||koSequenceActive||gameState!=='COMBAT')return;
             victim.hp = 0;
@@ -5876,10 +5898,11 @@
             victim.lastHitUltra=false;
             if(ultraKO){const pose=f=>({k:f.archetypeKey,s:arenaFighterSkin(f),l:arenaFighterLook(f)}),total=ArenaRender.PowerFx.ULTRA_KO.total;
                 addActiveEffect({type:'ultraKO',x:victim.x,y:victim.y,who:pose(creditKiller),rival:pose(victim),dir:victim.x<creditKiller.x?-1:1,name:arenaTechnique(creditKiller,true),timer:total,maxTimer:total});}
+            const doubleSurvivor=arenaDoubleKO?null:arenaDoubleKOSurvivor(victim,ultraKO);
             playSound('ko',koBody||ultraKO?{style:koBody?.style,ultra:ultraKO}:undefined);
             if (creditKiller && creditKiller.id !== victim.id) {
                 creditKiller.kills += 1;
-                if(!creditKiller.eliminated)creditKiller.hp=Math.min(creditKiller.maxHp,creditKiller.hp+30);
+                if(!creditKiller.eliminated&&creditKiller!==doubleSurvivor)creditKiller.hp=Math.min(creditKiller.maxHp,creditKiller.hp+30);
                 recordArenaKO(victim,creditKiller);
             }
             if (typeof arenaNarrateKO === 'function') arenaNarrateKO(victim, creditKiller);
@@ -5966,7 +5989,11 @@
                 document.getElementById('hudFighterCount9').textContent = `${remaining.length}/${fighters.length}`;
             }
 
-            // A sole survivor wins immediately in every rule set (lives, timed, or free entry).
+            if (doubleSurvivor) {
+                arenaDoubleKO = {victim, survivor: doubleSurvivor, heal: creditKiller === doubleSurvivor, until: arenaSimulationTick + ARENA_DOUBLE_KO_TICKS};
+                return;
+            }
+            // Otherwise a sole survivor wins immediately in every rule set (lives, timed, or free entry).
             // Show the winner podium now; do not wait for a re-entry window, the clock, or a K.O. animation.
             if (remaining.length <= 1 && !koSequenceActive && !arenaPlayReturning()) {
                 const winner=remaining[0]||null;
@@ -5976,7 +6003,7 @@
 
         function triggerFinalKOSequence(winner, subtitleText, titleText = '💥 ¡K.O. DECISIVO! 💥', reason='survival') {
             if (koSequenceActive) return;
-            koSequenceActive = true;
+            koSequenceActive = true;arenaDoubleKO=null;
             pendingArenaResult=ArenaCore.result(fighters,winner,{reason,eliminations:eliminationOrder,ranking:arenaBossRanking()});
             updateStreamerJoinButton();
             slowMoFactor = 0.22;
@@ -5988,11 +6015,12 @@
                 const koOverlay = document.getElementById(`koSlowMoOverlay${sfx}`);
                 const koTitle = document.getElementById(`koSlowMoTitle${sfx}`);
                 if (koTitle) {
-                    koTitle.textContent = reason === 'timed' ? 'FIN!' : 'KO!';
+                    koTitle.textContent = reason === 'timed' ? 'FIN!' : winner ? 'KO!' : currentLanguage === 'es' ? 'DOBLE KO!' : 'DOUBLE KO!';
                     koTitle.style.animation = 'none';
                     void koTitle.offsetWidth;
                     koTitle.style.animation = '';
                 }
+                koOverlay.classList.toggle('is-double', !winner && reason !== 'timed');
                 koOverlay.classList.toggle('hidden', ultraKO);
             });
 
@@ -6465,6 +6493,7 @@
             arenaUpdateEvents(dt);
             if(arenaLivePowers.length)arenaStepLivePowers(dt);
             resolveMeleeAttacks(); // Update Smart 9:16 Vertical Camera follows; v0.80 duel tether first
+            arenaDoubleKOTick();
             if(typeof arenaDuelTether==='function')arenaDuelTether();
             // Update Smart 9:16 Vertical Camera (Tracks Center of Mass & Bounding Spread of Active Fighters)
             updateSmartCamera9x16();
@@ -7826,7 +7855,7 @@
             return n;
         }
         function arenaPlayFinishIfAlone() {
-            if (gameState !== 'COMBAT' || koSequenceActive || arenaPlayReturning()) return;
+            if (gameState !== 'COMBAT' || koSequenceActive || arenaDoubleKO || arenaPlayReturning()) return;
             const remaining = fighters.filter(f => !f.eliminated);
             if (remaining.length > 1) return;
             const winner = remaining[0] || null;
@@ -9585,7 +9614,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.29';
+        const ARENA_RELEASE_VERSION = '1.30';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -11270,7 +11299,8 @@
         async function arenaPackPlayable(clip){if(!clip.buffer){initAudio();if(!audioCtx)return null;clip.buffer=arenaTrimSpeech(await audioCtx.decodeAudioData(clip.data.slice(0)));}return clip.buffer;}
         // A clip for this moment, never the same twice in a row when there are several.
         async function arenaPackClip(moment){
-            if(!moment)return null;await loadArenaPack();const source=arenaPackSource(),pool=[...source.values()].filter(clip=>clip.moment===moment);if(!pool.length)return null;
+            if(!moment)return null;await loadArenaPack();const source=arenaPackSource();let pool=[...source.values()].filter(clip=>clip.moment===moment);if(!pool.length)return null;
+            if(moment==='draw'){const fit=pool.filter(clip=>arenaDrawFits(clip.name));if(fit.length)pool=fit;}
             const clip=arenaDeal('voz|'+moment,pool);
             try{return await arenaPackPlayable(clip)?clip:null;}catch(_e){source.delete(clip.key);return null;}
         }
@@ -11384,8 +11414,14 @@
         const ARENA_HOST=Object.freeze({soon:8,quiet:11,chatEvery:30000,chatMax:90});
         const arenaHost={readAt:new Map(),talkAt:0};
         function arenaHostActive(){return arenaNarratorActive()&&arenaNarratorSettings.host;}
+        // v1.30 · A draw by time leaves both standing, so the lines that say both fell are kept for a double K.O.
+        // The crown stays with the last champion: the line that leaves it without an owner is never picked.
+        const ARENA_DRAW_FALLEN=new Set(['¡No lo puedo creer! ¡Nadie quedó en pie!','¡Cayeron los dos! ¡Esto sí que no lo esperaba nadie!','¡Se derribaron al mismo tiempo! ¡Qué final de locos!','¡Los dos al suelo! ¡La arena queda vacía!']);
+        const ARENA_DRAW_NEVER='¡Empate! ¡La corona se queda sin dueño!';
+        function arenaDrawFits(text){return text!==ARENA_DRAW_NEVER&&!(arenaRoundResult?.reason==='timed'&&ARENA_DRAW_FALLEN.has(text));}
         function arenaHostLine(kind,vars={}){
-            const tongue=arenaNarratorLanguage(),pool=(ARENA_HOST_LINES[tongue]||ARENA_HOST_LINES.es)[kind];
+            const tongue=arenaNarratorLanguage();let pool=(ARENA_HOST_LINES[tongue]||ARENA_HOST_LINES.es)[kind];
+            if(kind==='draw'){if(arenaRoundResult?.reason==='timed')pool=(ARENA_PACK_LINES[tongue]||ARENA_PACK_LINES.es).draw;pool=pool.filter(arenaDrawFits);}
             return arenaDeal(tongue+'|'+kind,pool).replace(/\{([nmabk])\}/g,(_,key)=>vars[key]??'');
         }
         // What the host says by himself. If he is still talking, arenaNarratorTurn decides.
@@ -12592,7 +12628,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.29.0',
+            version: '1.30.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
