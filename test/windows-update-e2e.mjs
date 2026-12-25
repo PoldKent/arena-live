@@ -84,10 +84,11 @@ async function finished(label,dir){
 }
 
 try{
-  // 1. Lo que encontró PolKent: la versión publicada abierta como «actualizacion» y el .exe viejo al lado.
+  // 1. La versión publicada, la que tiene la gente, con un .exe viejo al lado como encontró PolKent. Se abre ya con su
+  // nombre: con otro se vuelve a abrir sola y la prueba pierde la ventana (ese paso lo cubre el caso 2).
   if(PUBLISHED){
-    dir=folder('desde la publicada',{'Arena-Live-actualizacion.exe':PUBLISHED,'Arena-Live-v1.27.0-Windows-portable.exe':PUBLISHED});
-    open(join(dir,'Arena-Live-actualizacion.exe'));
+    dir=folder('desde la publicada',{[HOME]:PUBLISHED,'Arena-Live-v1.27.0-Windows-portable.exe':PUBLISHED});
+    open(join(dir,HOME));
     await ready('Desde la publicada',versionOf(PUBLISHED));
     await updateNow();
     await until('se abre la nueva sola',async()=>await status()===versionOf(NEW));
@@ -98,7 +99,7 @@ try{
 
   // 2. Recién bajada, con nombre de versión y un acceso directo: queda «Arena Live.exe». Si la PC se apaga con la
   // nueva ya lista, al abrir otra vez el mismo archivo se termina el cambio.
-  dir=folder('recién bajada',{[basename(OLD)]:OLD});
+  dir=folder('recién bajada',{[basename(OLD)]:OLD,'Arena-Live-actualizacion.exe':OLD});
   const link=join(ps("[Environment]::GetFolderPath('Desktop')"),'Arena prueba.lnk');
   ps(`$l=(New-Object -ComObject WScript.Shell).CreateShortcut(${quote(link)});$l.TargetPath=${quote(join(dir,basename(OLD)))};$l.Save()`);
   open(join(dir,basename(OLD)));
