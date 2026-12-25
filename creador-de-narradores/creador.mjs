@@ -84,7 +84,7 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
       await loaded;const missing=lines.filter(line=>!project.clips[line.id]).length;if(missing)throw Error('Faltan '+missing+' frases.');
       const clips=[];for(const line of lines)clips.push({moment:line.moment,name:line.text,type:'audio/mpeg',data:(await readFile(join(folder,line.id+'.mp3'))).toString('base64')});
       const saved=samples?await voz.audios():null;
-      return {format:'arena-live-voice',version:1,voice:project.name,clips,...(saved?{samples:{emocion:saved.emocion.toString('base64'),normal:saved.normal.toString('base64')}}:{})};
+      return {format:'arena-live-voice',version:1,voice:project.name,clips,...(saved?{samples:{emocion:saved.emocion.toString('base64'),normal:saved.normal.toString('base64')},words:await voz.palabras?.()}:{})};
     }
   };
 }

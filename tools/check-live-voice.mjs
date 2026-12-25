@@ -1,13 +1,18 @@
+// Prueba real de la voz que dice nombres y chat, con el motor y el modelo del Creador de Narradores.
+// Uso: node tools/check-live-voice.mjs [--modelo]   (--modelo solo deja descargado el modelo)
+import {homedir} from 'node:os';
+import {join} from 'node:path';
+import {download} from '../creador-de-narradores/descarga.mjs';
+import {VOZ} from '../creador-de-narradores/voz.mjs';
 import {createLiveVoice} from '../bridge/voice-live.mjs';
-import {availableParallelism,cpus} from 'node:os';
-const P=['¡Bienvenido a la arena, Kaito!','¡Atención, llega Juan Pérez!','¡Luna Roja derriba a Carlos Mendoza! ¡Qué golpe!','¡Abran paso a Valentina, rango leyenda!','¡Vuelven a la pelea Mateo, Sofía y tres más!','Pablito dice: hoy gano yo, nadie me para.','¡Prepárense, luchadores! ¡Esto está por empezar!','¡Tenemos campeón! ¡Victoria para Dragón Negro!'];
-console.log('CPU',cpus()[0].model,availableParallelism());
-let first=true;
-for(const [name,ref,steps,temperature,threads] of [['emo','emocion',2,.7,2],['nor','normal',2,.7,2]]){
-  const v=createLiveVoice({dir:'voz-modelo',threads});
-  if(first){const t=Date.now();if(!await v.prepare())throw Error(v.state.error);console.log('descarga',Date.now()-t);first=false;}
-  let t=Date.now();await v.open();console.log(name,'abrir',Date.now()-t);
-  for(const [i,input] of P.entries()){t=Date.now();const a=await v.speech({input,mood:ref,steps,temperature}),ms=Date.now()-t;console.log(`FRASE ${name} ${i} ${ms}ms ${a.seconds.toFixed(2)}s x${(a.seconds*1000/ms).toFixed(1)}`);
-    {const b=a.data.toString('base64');for(let k=0,n=0;k<b.length;k+=8000,n++)console.log(`@@${name}.${i}.${n}:${b.slice(k,k+8000)}`);}}
+
+const creator=process.env.ARENA_CREATOR_DIR||join(homedir(),'.creador-de-narradores');
+await download({...VOZ,dir:join(creator,'modelo-qwen')});
+if(!process.argv.includes('--modelo')){
+  const live=createLiveVoice({creator});if(!await live.prepare())throw Error(live.state.error);
+  const {device,ms,slow}=await live.status();console.log(`Voz lista en ${device}: ${ms} ms por nombre${slow?' (lenta: los nombres saldrían en pantalla)':''}`);
+  for(const input of ['¡Con ustedes, Kaito!','¡Abran paso a Valentina, rango Leyenda!','Pablito dice: hoy gano yo, nadie me para.']){
+    const from=Date.now(),{seconds}=await live.speech({input});console.log(`${input} ${seconds.toFixed(1)} s de voz en ${Date.now()-from} ms`);
+  }
+  live.close();process.exit(0);
 }
-process.exit(0);

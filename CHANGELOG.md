@@ -1,3 +1,14 @@
+## v1.28.0 — Los nombres, con la voz del narrador (2026-12-25)
+
+PolKent avisó que los nombres sonaban muy mal, que faltaban sus frases preparadas y que la cuenta saltaba del 3 al 1.
+
+- **La misma voz:** la app de Windows dice los nombres con el motor del Creador de Narradores (Qwen3-TTS) y los dos audios del narrador. Parecido medido con sus frases grabadas: 0,75; ellas entre sí dan 0,74 y la voz anterior daba 0,34.
+- **Vuelven las frases preparadas:** primero suena una frase grabada y enseguida el nombre de los espectadores que se unen, caen o ganan. Los nombres inventados de los bots solo salen en pantalla.
+- **Cuenta completa:** 3, 2, 1 y la salida suenan siempre. Cada número traía silencio de más y duraba más de un segundo, así que el siguiente se perdía.
+- **En su idioma:** el narrador habla en español aunque los menús estén en inglés, que es el idioma de fábrica desde la v1.27.0.
+- **Qué necesita:** una tarjeta gráfica con unos 6 GB libres y una descarga única de 2,7 GB; si ya usaste el Creador en esa PC, la app usa el modelo que bajó. Sin tarjeta, los nombres salen en pantalla. La velocidad con tarjeta gráfica aún no se ha medido; si tarda más de 5 segundos por nombre, la app los deja en pantalla.
+- **Se quita** la voz anterior de la app (Pocket TTS) y los 165 MB que había descargado.
+
 ## v1.27.0 — Ajustes de fábrica de PolKent y poderes con carácter (2026-12-25)
 
 PolKent respondió la encuesta de ajustes de fábrica y pidió poderes distintos con cargas distintas: el más grande pega más duro y carga más lento.

@@ -1,5 +1,6 @@
 // El motor que ejecuta la voz: audio.cpp (Apache-2.0), un programa aparte que solo escucha en esta PC.
 // Usa la tarjeta gráfica si tiene memoria suficiente; si no la hay o falla, usa el procesador.
+// La app de Arena Live usa este mismo archivo para decir nombres en vivo (bridge/voice-live.mjs), solo con tarjeta gráfica.
 import {execFile,spawn} from 'node:child_process';
 import {createServer} from 'node:net';
 import {access,mkdir,writeFile} from 'node:fs/promises';
@@ -21,15 +22,22 @@ export function pickDevice(text){
 }
 const freePort=()=>new Promise((resolve,reject)=>{const s=createServer();s.once('error',reject);s.listen(0,HOST,()=>{const {port}=s.address();s.close(()=>resolve(port));});});
 
-export function createMotor({dir,model,findImpl=find,spawnImpl=spawn,execImpl=execFile,fetchImpl=fetch,wait=ms=>new Promise(r=>setTimeout(r,ms))}){
+// `model` es la ruta del modelo desde `dir`, o una función que la busca al arrancar.
+export function createMotor({dir,model,soloGrafica=false,descanso=600000,limite=900000,findImpl=find,spawnImpl=spawn,execImpl=execFile,fetchImpl=fetch,wait=ms=>new Promise(r=>setTimeout(r,ms))}){
   let running=null,starting=null,device=null;
   const list=home=>new Promise(resolve=>execImpl(join(home,PROGRAM),['--list-devices','--json'],{cwd:home,windowsHide:true,timeout:30000},(error,out)=>resolve(error?'':String(out))));
-  async function start(){
+  // Con soloGrafica, sin una tarjeta libre no hay voz: el procesador llegaría tarde. CREADOR_PROCESADOR lo permite en las pruebas.
+  async function choose(){
     const home=await findImpl();device??=pickDevice(process.env.CREADOR_PROCESADOR?'':await list(home));
+    if(soloGrafica&&device.backend==='cpu'&&!process.env.CREADOR_PROCESADOR){device=null;throw Error('Hace falta una tarjeta gráfica con memoria libre.');}
+    return home;
+  }
+  async function start(){
+    const home=await choose(),path=typeof model==='function'?await model():model;
     const port=await freePort(),url=`http://${HOST}:${port}`;await mkdir(dir,{recursive:true});
     // Rutas relativas a este archivo: así no importan los acentos en el nombre de usuario de Windows.
-    await writeFile(join(dir,'motor.json'),JSON.stringify({host:HOST,port,backend:device.backend,device:device.device,threads:Math.max(2,Math.min(12,availableParallelism()-1)),lazy_load:true,idle_unload_ms:600000,
-      models:[{id:'voz',family:'qwen3_tts',path:model,task:'tts',mode:'offline'}]}));
+    await writeFile(join(dir,'motor.json'),JSON.stringify({host:HOST,port,backend:device.backend,device:device.device,threads:Math.max(2,Math.min(12,availableParallelism()-1)),lazy_load:true,idle_unload_ms:descanso,
+      models:[{id:'voz',family:'qwen3_tts',path,task:'tts',mode:'offline',session_options:{'qwen3_tts.voice_prompt_cache_slots':'4'}}]}));
     const child=spawnImpl(join(home,PROGRAM),['--config','motor.json','--no-ui','--log','--log-file','motor.log'],{cwd:dir,stdio:'ignore',windowsHide:true});
     let failed=null;child.once('error',error=>{failed=error;});const alive=()=>!failed&&child.exitCode===null&&!child.signalCode;
     const engine={url,alive,kill:()=>{if(alive())child.kill();}};
@@ -40,15 +48,15 @@ export function createMotor({dir,model,findImpl=find,spawnImpl=spawn,execImpl=ex
   }
   async function ask(body){
     if(!running?.alive()){starting??=start().finally(()=>{starting=null;});await starting;}
-    const answer=await fetchImpl(running.url+'/v1/audio/speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'voz',...body}),signal:AbortSignal.timeout(900000)});
+    const answer=await fetchImpl(running.url+'/v1/audio/speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'voz',...body}),signal:AbortSignal.timeout(limite)});
     if(!answer.ok)throw Error('El motor de voz respondió: '+(await answer.text()).slice(0,160));
     return Buffer.from(await answer.arrayBuffer());
   }
   const close=()=>{running?.kill();running=null;};
   // Pasa al procesador por el resto de la sesión. Devuelve false si ya estaba ahí.
-  function useProcessor(){if(device?.backend==='cpu')return false;close();device={backend:'cpu',device:0,name:'procesador'};return true;}
+  function useProcessor(){if(soloGrafica||device?.backend==='cpu')return false;close();device={backend:'cpu',device:0,name:'procesador'};return true;}
   process.once('exit',close);
-  return {close,useProcessor,device:()=>device?.name||'',async speech(body){
+  return {close,choose,useProcessor,device:()=>device?.name||'',async speech(body){
     try{return await ask(body);}catch(error){close();if(device&&useProcessor())return ask(body);throw error;}
   }};
 }

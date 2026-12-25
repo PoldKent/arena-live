@@ -9476,7 +9476,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.27';
+        const ARENA_RELEASE_VERSION = '1.28';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10894,7 +10894,7 @@
             const bare=name.replace(/[\s\d]+$/,'');if((bare.match(/\p{L}/gu)||[]).length>=3)name=bare;
             return name.slice(0,28).trim();
         }
-        function arenaNarratorNameOf(f){return f.isStreamer?protagonistShortLabel():arenaNarratorName(f.name);}
+        function arenaNarratorNameOf(f){return f.isStreamer?protagonistShortLabel(arenaNarratorLanguage()):arenaNarratorName(f.name);}
         // How involved a viewer is tonight: rank, live streak and a place among the night's top three.
         function arenaNarratorActivity(f){
             if(!f||arenaFighterIsBot(f))return 0;if(f.isStreamer)return 40;
@@ -10929,13 +10929,13 @@
             const bot=arenaFighterIsBot(f),id=viewerIdentityKey(f.name,f.platformKey);
             if(bot&&!arenaNarratorSettings.bots)return false;
             const minutes=viewerProfiles.get(id)?.minutes||0,first=!bot&&arenaNarratorMeet(id),kind=back?'back':first&&!(minutes>0)?'fresh':'join',rank=arenaRankIndex(minutes);
-            return arenaNarratorAdd({kind,id,bot,name:arenaNarratorNameOf(f),boost:arenaNarratorActivity(f),rank:kind==='join'&&first&&rank>1?arenaRankName(rank):''});
+            return arenaNarratorAdd({kind,id,bot,name:arenaNarratorNameOf(f),boost:arenaNarratorActivity(f),rank:kind==='join'&&first&&rank>1?arenaRankName(rank,arenaNarratorLanguage()):''});
         }
         function arenaNarrateKO(victim,killer){
             if(!victim||!arenaNarratorActive()||!arenaNarratorSettings.kos)return false;
             const by=killer&&killer!==victim?killer:null,bot=arenaFighterIsBot(victim)&&(!by||arenaFighterIsBot(by));
             if(bot&&!arenaNarratorSettings.bots)return false;
-            return arenaNarratorAdd({kind:'ko',id:viewerIdentityKey(victim.name,victim.platformKey),bot,name:arenaNarratorNameOf(victim),by:by?arenaNarratorNameOf(by):'',boost:Math.round(arenaNarratorActivity(victim)+arenaNarratorActivity(by)/2)});
+            return arenaNarratorAdd({kind:'ko',id:viewerIdentityKey(victim.name,victim.platformKey),bot,name:arenaNarratorNameOf(victim),by:by?arenaNarratorNameOf(by):'',called:arenaFighterIsBot(victim)?'':arenaNarratorNameOf(victim),calledBy:by&&!arenaFighterIsBot(by)?arenaNarratorNameOf(by):'',boost:Math.round(arenaNarratorActivity(victim)+arenaNarratorActivity(by)/2)});
         }
         // A match of bots alone (the phone's spectator mode) opens with who is fighting.
         function arenaNarrateStart(){
@@ -10955,7 +10955,7 @@
             // New viewers are always named, so only the ones read now leave the queue.
             const read=same.slice(0,ARENA_NARRATOR_NAMES),gone=best.kind==='fresh'?read:same;
             arenaNarrator.queue=queue.filter(e=>!gone.includes(e));if(best.bot){arenaNarrator.lastBotAt=now;if(best.kind==='join'&&gameState==='LOBBY')arenaNarrator.introduced=true;}
-            return {kind:best.kind,bot:best.bot,rank:best.rank,by:best.by,id:best.id,message:best.message,names:read.map(e=>e.name),more:gone.length-read.length};
+            return {kind:best.kind,bot:best.bot,rank:best.rank,by:best.by,id:best.id,message:best.message,names:read.map(e=>e.name),more:gone.length-read.length,called:best.bot?[]:read.map(e=>e.called??e.name),calledBy:best.calledBy||''};
         }
         // Pablo: never the same phrase again and again. Each kind of line is a deck: all are used before any comes back,
         // and a new deck never opens with the one just heard.
@@ -10966,13 +10966,40 @@
         }
         function arenaNarratorLine(group){
             if(group.kind==='chat')return arenaHostChatLine(group);
-            const copy=ARENA_NARRATOR_LINES[currentLanguage]||ARENA_NARRATOR_LINES.es;
+            const tongue=arenaNarratorLanguage(),copy=ARENA_NARRATOR_LINES[tongue]||ARENA_NARRATOR_LINES.es;
             const said=[...new Set(group.names.filter(Boolean))],list=said.length?said:[copy.someone];if(group.more>0)list.push(copy.more.replace('{c}',String(group.more)));
             const names=list.length>1?list.slice(0,-1).join(', ')+copy.and+list[list.length-1]:list[0],many=list.length>1;
             const pool=group.kind==='ko'?(many?copy.falls:group.by?copy.ko:copy.fall):group.rank?copy.rank:many?copy[group.kind+'s']:copy[group.kind];
-            const line=arenaDeal(currentLanguage+'|'+pool[0],pool);
+            const line=arenaDeal(tongue+'|'+pool[0],pool);
             const text=line.replace('{n}',()=>names).replace('{w}',()=>group.by||'').replace('{k}',()=>group.rank||'');
             return text.replace(/^([¡¿]?)(\p{Ll})/u,(_,mark,letter)=>mark+letter.toUpperCase());
+        }
+        // PolKent: the recorded dialogues are the good ones, so he always says one of them, and right after it the names of the
+        // viewers who have just joined, fallen or won. Names made up for bots are only shown. The live voice speaks Spanish.
+        const ARENA_NAME_TAGS=Object.freeze({
+            fresh:['¡Con ustedes, {n}!','¡Un aplauso para {n}!','¡Démosle la bienvenida a {n}!','¡Abran paso a {n}!','¡Atención con {n}!','¡A demostrar de qué está hecho, {n}!'],
+            join:['¡Con ustedes, {n}!','¡Abran paso a {n}!','¡Atención con {n}!','¡Cuidado con {n}!','¡A pelear, {n}!','¡Un aplauso para {n}!'],
+            rank:['¡Abran paso a {n}, rango {k}!','¡Con ustedes, {n}, rango {k}!','¡Cuidado con {n}, rango {k}!','¡Un aplauso para {n}, rango {k}!'],
+            back:['¡Vamos, {n}!','¡Otra vez con ustedes, {n}!','¡Un aplauso para {n}!','¡A pelear, {n}!','¡Cuidado con {n}!'],
+            ko:['¡{w} derriba a {n}!','¡{w} no perdona a {n}!','¡Gran golpe de {w} a {n}!','¡{w} acaba con {n}!'],
+            fall:['¡Buena pelea, {n}!','¡Un aplauso para {n}!','¡Hasta la próxima, {n}!','¡Gracias por pelear, {n}!'],
+            hit:['¡Qué golpazo de {w}!','¡Bien hecho, {w}!','¡Un aplauso para {w}!','¡Cuidado con {w}!'],
+            duel:['¡{a} contra {b}!','¡Es {a} contra {b}!','¡{a} y {b}, frente a frente!'],
+            win:['¡La corona es de {n}!','¡Un aplauso para {n}!','¡El triunfo es de {n}!','¡La arena es de {n}!','¡Nadie pudo con {n}!'],
+            winK:['¡{n}, con {k} rivales al suelo!','¡{k} derribos para {n}!']
+        });
+        // The narrator speaks the language of his voice, whatever the menus are in: the one that comes with the game and those of the
+        // Narrator Creator are Spanish. With the device's voice he follows the language of the game.
+        function arenaNarratorLanguage(){return arenaNarratorSettings.engine==='pack'&&(arenaPack.clips.size?arenaPack.voice:typeof ARENA_BUILTIN_VOICE!=='undefined')?'es':currentLanguage;}
+        function arenaNameTag(kind,vars){return arenaDeal('nombre|'+kind,ARENA_NAME_TAGS[kind]).replace(/\{([nwkab])\}/g,(_,key)=>vars[key]??'');}
+        // What follows the recorded phrase of this group: '' leaves the phrase alone, null has the whole line said live.
+        function arenaNarratorTag(group){
+            if(['chat','arrive'].includes(group.kind))return null;
+            const names=[...new Set((group.called||[]).filter(Boolean))],w=group.calledBy;
+            if(names.length&&group.more>0)names.push(group.more===1?'uno más':group.more+' más');
+            const n=names.length>1?names.slice(0,-1).join(', ')+' y '+names.at(-1):names[0]||'';
+            if(group.kind==='ko')return n?arenaNameTag(w&&names.length===1?'ko':'fall',{n,w}):w?arenaNameTag('hit',{w}):'';
+            return n?arenaNameTag(group.rank?'rank':group.kind,{n,k:group.rank}):'';
         }
         // --- The owl showman: it leans into the lower right corner of both captures only while it speaks ---
         const ARENA_NARRATOR_MOUTHS=[1,2,1,2,2,1,0,2,1,2,0,1];
@@ -11011,36 +11038,55 @@
         function restArenaNarratorFace(){clearInterval(arenaNarratorFace.timer);clearTimeout(arenaNarratorFace.hide);const box=document.getElementById('arenaNarrator16');if(!box||box.hidden)return;drawArenaNarratorFace(0);arenaNarratorFace.hide=setTimeout(hideArenaNarratorFace,1100);}
         // The face of each moment.
         const ARENA_NARRATOR_FACES=Object.freeze({hype:'shock',three:'shock',two:'shock',one:'shock',go:'joy',win:'joy'});
-        // Says one line. With a voice of its own: names and chat with the live voice of the Windows app; the saved phrase
-        // of that moment where there is none; and what neither can say, on screen or with the device's voice.
-        async function arenaNarratorSay(text,mood='calm',moment=''){
-            const volume=arenaNarratorSettings.volume/100,turn=arenaNarrator.turn;
+        // Says one line. With a voice of its own: the recorded phrase of that moment and, in the Windows app, the names right
+        // after it (tag) or the whole line when there is nothing recorded to say it (tag null). What no voice can say goes on
+        // screen or to the device's voice. The name is made while the phrase sounds, so there is no wait before speaking.
+        async function arenaNarratorSay(text,mood='calm',moment='',tag=null){
+            const volume=arenaNarratorSettings.volume/100,turn=arenaNarrator.turn,count=ARENA_COUNT_MOMENTS.includes(moment);
+            const gone=()=>!soundEnabled||arenaRuntime.masterVolume===0||turn!==arenaNarrator.turn;
             const speak=async(voice,line=text)=>{
-                const from=Date.now(),serial=arenaNarrator.spoken=(arenaNarrator.spoken||0)+1;showArenaNarratorFace(line,mood);const ok=volume?await voice():false;
+                const from=Date.now(),serial=arenaNarrator.spoken=(arenaNarrator.spoken||0)+1,least=count?700:1800;showArenaNarratorFace(line,mood);const ok=volume?await voice():false;
                 // Without a voice on this device the line can still be read on screen.
-                if(!ok&&turn===arenaNarrator.turn&&arenaNarratorActive()&&arenaNarratorSettings.show&&Date.now()-from<1800)await new Promise(resolve=>setTimeout(resolve,1800-(Date.now()-from)));
+                if(!ok&&turn===arenaNarrator.turn&&arenaNarratorActive()&&arenaNarratorSettings.show&&Date.now()-from<least)await new Promise(resolve=>setTimeout(resolve,least-(Date.now()-from)));
                 if(serial===arenaNarrator.spoken)restArenaNarratorFace();return ok;
             };
+            // While he only waits for the live voice nothing is being cut: the countdown and the big moments may start.
+            const wait=async promise=>{arenaNarrator.waiting=true;try{return await promise;}finally{if(turn===arenaNarrator.turn)arenaNarrator.waiting=false;}};
             if(arenaNarratorSettings.engine==='pack'&&(await loadArenaPack(),arenaPackSource().size||arenaLiveReady())){
-                if(!ARENA_PACK_FIXED.includes(moment)&&arenaLiveReady()){
-                    const feel=arenaLiveMood(text,mood,moment),buffer=await arenaLiveClip(text,feel);if(!soundEnabled||arenaRuntime.masterVolume===0||turn!==arenaNarrator.turn)return false;
-                    if(buffer)return speak(()=>arenaPlaySpeech(buffer,volume,feel==='emocion'?1.05:1));
+                const live=!ARENA_PACK_FIXED.includes(moment)&&arenaLiveReady();
+                if(live&&tag===null){
+                    const buffer=await wait(arenaLiveClip(text,arenaLiveMood(text,mood,moment)));if(gone())return false;
+                    if(buffer)return arenaLiveFits(buffer)?speak(()=>arenaPlaySpeech(buffer,volume)):false;
                 }
-                const clip=await arenaPackClip(moment);if(!soundEnabled||arenaRuntime.masterVolume===0||turn!==arenaNarrator.turn)return false;
-                // Lines without names show exactly what is heard.
-                if(clip)return speak(()=>arenaPlaySpeech(clip.buffer,volume),['soon','go','talk','draw'].includes(moment)&&!/\.[a-z0-9]{2,5}$/i.test(clip.name)?clip.name:text);
-                if(arenaNarratorSettings.rest==='text'){const time=['three','two','one','go'].includes(mood)?800:Math.min(5000,1200+text.length*45);return speak(()=>new Promise(resolve=>setTimeout(()=>resolve(true),time)));}
+                const name=live&&tag?arenaLiveClip(tag,'emocion'):null,clip=await arenaPackClip(moment);if(gone())return false;
+                if(clip){
+                    // On screen, exactly what is heard; a name that nobody says aloud is still shown.
+                    const own=!/\.[a-z0-9]{2,5}$/i.test(clip.name),line=own&&['soon','go','talk','draw'].includes(moment)?clip.name:own&&name?clip.name+' '+tag:text;
+                    // A number of the countdown always fits in its second.
+                    const said=await speak(()=>arenaPlaySpeech(clip.buffer,volume,count?Math.min(1.35,Math.max(1,clip.buffer.duration/.9)):1),line);
+                    if(!name||gone())return said;
+                    const buffer=await wait(name);if(!buffer||gone()||!arenaLiveFits(buffer))return said;
+                    return speak(()=>arenaPlaySpeech(buffer,volume),line);
+                }
+                const buffer=name&&await wait(name);if(gone())return false;if(buffer)return speak(()=>arenaPlaySpeech(buffer,volume),tag);
+                if(arenaNarratorSettings.rest==='text'){const time=count||moment==='go'?700:Math.min(5000,1200+text.length*45);return speak(()=>new Promise(resolve=>setTimeout(()=>resolve(true),time)));}
             }
-            return speak(()=>arenaSpeakDevice(text,currentLanguage,volume,mood));
+            return speak(()=>arenaSpeakDevice(text,arenaNarratorLanguage(),volume,mood));
         }
+        // Names and chat never run into the countdown: what would still be sounding at «three» is let go.
+        function arenaLiveFits(buffer){return !(gameState==='LOBBY'&&countdownsEnabled&&arenaNarratorSettings.host&&lobbyCountdown<=ARENA_HOST.quiet&&buffer.duration>lobbyCountdown-3.2);}
+        const ARENA_COUNT_MOMENTS=['three','two','one'];
+        // What waits for the end of the phrase being said, and for how long. A number is never skipped for a few tenths.
+        const ARENA_NARRATOR_WAITS={three:700,two:700,one:700,go:1500,duel:4000,win:7000,draw:7000};
         // Pablo: he never cuts himself off. What he starts he finishes, and what comes up meanwhile is let go;
-        // only the final duel and the champion wait for the end of the phrase.
-        async function arenaNarratorTurn(text,mood,moment=''){
-            if(arenaNarrator.speaking){if(['duel','win','draw'].includes(moment))arenaNarrator.next={text,mood,moment,until:Date.now()+(moment==='duel'?4000:7000)};return;}
-            const turn=arenaNarrator.turn=(arenaNarrator.turn||0)+1;arenaNarrator.speaking=true;
-            try{await arenaNarratorSay(text,mood,moment);}catch(_e){/* A voice that fails never stops the match. */}
-            finally{if(turn===arenaNarrator.turn){arenaNarrator.speaking=false;const next=arenaNarrator.next;arenaNarrator.next=null;
-                if(next&&Date.now()<next.until&&arenaNarratorActive()&&!isGamePaused&&(next.moment!=='duel'||gameState==='COMBAT')){void arenaNarratorTurn(next.text,next.mood,next.moment);return;}
+        // only the countdown, the final duel and the champion wait for the end of the phrase.
+        async function arenaNarratorTurn(text,mood,moment='',tag=null){
+            const patience=ARENA_NARRATOR_WAITS[moment];
+            if(arenaNarrator.speaking&&!(arenaNarrator.waiting&&(patience||moment==='soon'))){if(patience&&!(arenaNarrator.next?.until>Date.now()+patience))arenaNarrator.next={text,mood,moment,tag,until:Date.now()+patience};return;}
+            const turn=arenaNarrator.turn=(arenaNarrator.turn||0)+1;arenaNarrator.speaking=true;arenaNarrator.waiting=false;
+            try{await arenaNarratorSay(text,mood,moment,tag);}catch(_e){/* A voice that fails never stops the match. */}
+            finally{if(turn===arenaNarrator.turn){arenaNarrator.speaking=arenaNarrator.waiting=false;const next=arenaNarrator.next;arenaNarrator.next=null;
+                if(next&&Date.now()<next.until&&arenaNarratorActive()&&!isGamePaused&&(next.moment!=='duel'||gameState==='COMBAT')){void arenaNarratorTurn(next.text,next.mood,next.moment,next.tag);return;}
                 if(arenaNarrator.queue.length&&!arenaNarrator.timer)arenaNarrator.timer=setTimeout(pumpArenaNarrator,300);}}
         }
         async function pumpArenaNarrator(){
@@ -11051,7 +11097,7 @@
             // The last seconds of the lobby belong to the countdown.
             const counting=gameState==='LOBBY'&&countdownsEnabled&&arenaNarratorSettings.host&&lobbyCountdown<=ARENA_HOST.quiet;
             const ready=!counting&&!isGamePaused&&!document.hidden&&navigator.userActivation?.hasBeenActive!==false,group=ready?arenaNarratorPick():null;
-            if(group){await arenaNarratorTurn(arenaNarratorLine(group),group.kind==='ko'?'shock':['fresh','arrive','chat'].includes(group.kind)||group.rank?'joy':'calm',group.kind==='arrive'?'fresh':group.kind);return;}
+            if(group){await arenaNarratorTurn(arenaNarratorLine(group),group.kind==='ko'?'shock':['fresh','arrive','chat'].includes(group.kind)||group.rank?'joy':'calm',group.kind==='arrive'?'fresh':group.kind,arenaNarratorTag(group));return;}
             if(arenaNarrator.queue.length&&!arenaNarrator.timer)arenaNarrator.timer=setTimeout(pumpArenaNarrator,700);
         }
         async function testArenaNarrator(){
@@ -11080,9 +11126,9 @@
         const ARENA_PACK_ALIASES=Object.freeze({three:/^(3|tres|three)$/,two:/^(2|dos|two)$/,one:/^(1|uno|one)$/,soon:/^(preparense|preparados?|soon|ready|aviso)/,go:/^(a ?pelear|pelear|pelea|empieza|inicio|go|fight|start)/,fresh:/^(bienvenid|nuevo|welcome|fresh)/,join:/^(entra|entrada|llega|join|enter)/,back:/^(vuelve|regresa|regreso|back)/,ko:/^(cae|caida|fuera|ko|k o|eliminad|out)/,duel:/^(duelo|duel|final$)/,win:/^(campeon|victoria|gana|ganador|win|champion|victory)/,draw:/^(empate|draw|tie)/,talk:/^(comentario|lobby|talk|charla)/});
         const ARENA_PACK_FIXED=['soon','three','two','one','go','draw','talk'];
         const arenaBuiltin={clips:null};
-        // The phrases to use: those the person saved or, in Spanish, Don Ulo's own.
+        // The phrases to use: those the person saved or the ones that come with the game.
         function arenaPackSource(){
-            if(arenaPack.clips.size)return arenaPack.clips;if(currentLanguage!=='es'||typeof ARENA_BUILTIN_VOICE==='undefined')return new Map();
+            if(arenaPack.clips.size)return arenaPack.clips;if(typeof ARENA_BUILTIN_VOICE==='undefined')return new Map();
             return arenaBuiltin.clips||=new Map(ARENA_BUILTIN_VOICE.clips.map(([moment,name,data])=>[moment+'|'+name,{key:moment+'|'+name,moment,name,type:ARENA_BUILTIN_VOICE.type,get data(){return arenaPackBase64.from(data);}}]));
         }
         const arenaPack={clips:new Map(),voice:'',loaded:null,old:false,note:''};
@@ -11105,7 +11151,14 @@
             if(saved&&(saved.base||'Don Ulo')!==arenaBuiltinName())saved.clips=[];if(saved?.clips?.length)for(const clip of saved.clips)if(ARENA_PACK_MOMENTS.includes(clip.moment)&&clip.data?.byteLength)arenaPack.clips.set(clip.key,clip);arenaPack.voice=arenaPack.clips.size?saved?.voice||'':'';}catch(_e){/* Without storage the pack lasts while the page is open. */}refreshArenaPack();})();
         }
         async function saveArenaPack(){try{await arenaPackStore('readwrite',store=>store.put({voice:arenaPack.voice,base:arenaBuiltinName(),clips:[...arenaPack.clips.values()].map(({key,moment,name,type,data})=>({key,moment,name,type,data}))},'pack'));return true;}catch(_e){return false;}}
-        async function arenaPackPlayable(clip){if(!clip.buffer){initAudio();if(!audioCtx)return null;clip.buffer=await audioCtx.decodeAudioData(clip.data.slice(0));}return clip.buffer;}
+        // Recordings carry up to half a second of silence at each end: without it the numbers fall on the beat and names follow at once.
+        function arenaTrimSpeech(buffer){
+            const data=buffer.getChannelData(0),rate=buffer.sampleRate;let peak=0;for(let i=0;i<data.length;i++)peak=Math.max(peak,Math.abs(data[i]));
+            const floor=peak*.015;let from=0,to=data.length;while(from<to&&Math.abs(data[from])<=floor)from++;while(to>from&&Math.abs(data[to-1])<=floor)to--;
+            from=Math.max(0,from-Math.round(rate*.03));to=Math.min(data.length,to+Math.round(rate*.08));if(!peak||(!from&&to===data.length))return buffer;
+            const short=audioCtx.createBuffer(buffer.numberOfChannels,to-from,rate);for(let ch=0;ch<buffer.numberOfChannels;ch++)short.copyToChannel(buffer.getChannelData(ch).subarray(from,to),ch);return short;
+        }
+        async function arenaPackPlayable(clip){if(!clip.buffer){initAudio();if(!audioCtx)return null;clip.buffer=arenaTrimSpeech(await audioCtx.decodeAudioData(clip.data.slice(0)));}return clip.buffer;}
         // A clip for this moment, never the same twice in a row when there are several.
         async function arenaPackClip(moment){
             if(!moment)return null;await loadArenaPack();const source=arenaPackSource(),pool=[...source.values()].filter(clip=>clip.moment===moment);if(!pool.length)return null;
@@ -11120,7 +11173,7 @@
         // A narrator made with one's own voice brings its two recordings: with them the Windows app also says names and chat.
         async function useArenaPackSamples(pack){
             if(!arenaPackHasServer()||!pack.samples?.emocion||!pack.samples?.normal||!arenaPack.voice)return;
-            try{for(const kind of ['emocion','normal'])await arenaPackAsk('live/sample',arenaPackBase64.from(pack.samples[kind]),{'Content-Type':'audio/wav','X-Voice-Kind':kind,'X-Voice-Name':encodeURIComponent(arenaPack.voice),'X-Voice-Allowed':'yes'});await watchArenaLiveVoice();}catch(_e){/* The phrases still play; names stay on screen. */}
+            try{for(const kind of ['emocion','normal'])await arenaPackAsk('live/sample',arenaPackBase64.from(pack.samples[kind]),{'Content-Type':'audio/wav','X-Voice-Kind':kind,'X-Voice-Name':encodeURIComponent(arenaPack.voice),'X-Voice-Words':encodeURIComponent(String(pack.words?.[kind]||'').slice(0,600)),'X-Voice-Allowed':'yes'});await watchArenaLiveVoice();}catch(_e){/* The phrases still play; names stay on screen. */}
         }
         async function importArenaPack(files){
             await loadArenaPack();const unknown=[];let added=0;
@@ -11160,12 +11213,12 @@
         // It speaks Spanish, always with the person of the phrases: the narrator of the game, or the one imported if it brought
         // its recordings. Those left by a narrator no longer in use are ignored. Two people are never heard as one.
         function arenaLiveSpeaker(){return arenaPack.clips.size?arenaPack.voice:arenaBuiltinName();}
-        function arenaLiveReady(){return !!arenaLive.state?.ready&&arenaLive.state.supported!==false&&currentLanguage==='es'&&Date.now()>arenaLive.resting&&[arenaLive.state.own,arenaLive.state.voice||'Don Ulo'].includes(arenaLiveSpeaker()||null);}
+        function arenaLiveReady(){return !!arenaLive.state?.ready&&arenaLive.state.running&&!arenaLive.state.slow&&arenaLive.state.supported!==false&&arenaNarratorLanguage()==='es'&&Date.now()>arenaLive.resting&&[arenaLive.state.own,arenaLive.state.voice||'Don Ulo'].includes(arenaLiveSpeaker()||null);}
         async function watchArenaLiveVoice(){
-            clearTimeout(arenaLive.timer);if(!arenaLiveHasServer()||currentLanguage!=='es'||!arenaNarratorSettings.on||arenaNarratorSettings.engine!=='pack')return;
+            clearTimeout(arenaLive.timer);if(!arenaLiveHasServer()||arenaNarratorLanguage()!=='es'||!arenaNarratorSettings.on||arenaNarratorSettings.engine!=='pack')return;
             try{arenaLive.state=await (await arenaPackAsk('live/status')).json();}catch(_e){arenaLive.state=null;}
             const live=arenaLive.state;
-            // The first time, the app brings the voice by itself (165 MB, once). Then it is only woken up.
+            // The first time, the app brings the voice by itself, or uses the one the Narrator Creator left on this PC. Then it is only woken up.
             if(live&&live.supported!==false&&!live.busy&&!live.running&&!arenaLive.asked){arenaLive.asked=true;void arenaPackAsk('live/prepare',{}).catch(()=>{});arenaLive.timer=setTimeout(watchArenaLiveVoice,1200);}
             else if(live?.busy||(live?.ready&&!live.running&&!live.error))arenaLive.timer=setTimeout(watchArenaLiveVoice,1500);
             refreshArenaPack();
@@ -11173,10 +11226,10 @@
         // The thrill of each moment: hits, champions, new people and shouted messages with all the emotion; the rest, cheerful.
         function arenaLiveMood(text,mood,moment){return ['hype','shock','win','go'].includes(mood)||['fresh','ko','duel','win','soon','go','draw'].includes(moment)||(moment==='join'&&mood==='joy')||/[!¡]/.test(!moment||moment==='chat'?text:'')?'emocion':'normal';}
         async function arenaLiveClip(text,feel){
-            const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),7000);
+            const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),9000);
             try{
                 const answer=await fetch('/api/voice/live/speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input:text,mood:feel,own:arenaLive.state?.own===arenaLiveSpeaker()}),signal:stop.signal});if(!answer.ok)throw Error(String(answer.status));
-                initAudio();const buffer=await audioCtx.decodeAudioData(await answer.arrayBuffer());arenaLive.misses=0;return buffer;
+                initAudio();const buffer=arenaTrimSpeech(await audioCtx.decodeAudioData(await answer.arrayBuffer()));arenaLive.misses=0;return buffer;
             }catch(_e){if(++arenaLive.misses>=2){arenaLive.misses=0;arenaLive.resting=Date.now()+60000;}return null;}finally{clearTimeout(timer);}
         }
         async function useArenaBuiltinVoice(){try{if(arenaPackHasServer())await arenaPackAsk('live/reset',{});}catch(_e){/* The saved phrases still go. */}await clearArenaPack();await watchArenaLiveVoice();}
@@ -11186,13 +11239,13 @@
             const count=arenaPack.clips.size,set=(id,text)=>{const node=document.getElementById(id);if(node&&node.textContent!==text)node.textContent=text;},show=(id,yes)=>{const node=document.getElementById(id);if(node)node.hidden=!yes;};
             set('arenaPackCount',count?copy('packCount').replace('{n}',String(count))+(arenaPack.voice?' '+arenaPack.voice:''):arenaPackSource().size?copy('packBuiltin').replace('{v}',arenaBuiltinName()):copy('packEmpty'));show('arenaPackExport',arenaPackSource().size>0);show('arenaPackClear',count>0||!!arenaLive.state?.own);
             for(const node of document.querySelectorAll('#arenaNarratorSettings [data-narrator-pack]'))node.hidden=arenaLiveReady();
-            const live=arenaLive.state;show('arenaLiveStatus',currentLanguage==='es');
-            set('arenaLiveStatus',!arenaLiveHasServer()?ARENA_LIVE_COPY.onlyApp:!live||live.supported===false?ARENA_LIVE_COPY.off:live.busy?ARENA_LIVE_COPY.loading.replace('{p}',String(live.percent??0)):live.error&&!live.running?copy('failed').replace('{e}',live.error):arenaLiveReady()?ARENA_LIVE_COPY.ready:live.ready?ARENA_LIVE_COPY.other:ARENA_LIVE_COPY.waiting);
+            const live=arenaLive.state;show('arenaLiveStatus',arenaNarratorLanguage()==='es');const words=ARENA_LIVE_COPY[currentLanguage]||ARENA_LIVE_COPY.en;
+            set('arenaLiveStatus',!arenaLiveHasServer()?words.onlyApp:!live||live.supported===false?words.off:live.busy?words.loading.replace('{p}',String(live.percent??0)):live.error&&!live.running?copy('failed').replace('{e}',live.error):live.slow?words.slow:arenaLiveReady()?words.ready:live.ready&&live.running?words.other:words.waiting);
             set('arenaPackStatus',arenaPack.note);show('arenaPackRemove',arenaPack.old);
         }
-        // The live voice only speaks Spanish, and so do its texts.
         const ARENA_LIVE_COPY=Object.freeze({
-            loading:'Descargando la voz para nombres y chat: {p} %',waiting:'Preparando la voz para nombres y chat…',ready:'Don Ulo dice en voz alta los nombres y el chat.',other:'Las frases son de otra voz: los nombres y el chat salen en pantalla.',off:'En este equipo, los nombres y el chat salen en pantalla.',onlyApp:'Aquí Don Ulo dice sus frases grabadas. Los nombres y el chat en voz alta funcionan en la app de Windows.'
+            es:{loading:'Descargando la voz que dice los nombres y el chat (2,7 GB, una sola vez): {p} %',waiting:'Preparando la voz para nombres y chat…',ready:'Listo: dice en voz alta los nombres de quienes se unen y el chat, con la misma voz de las frases.',other:'Las frases son de otra voz: los nombres y el chat salen en pantalla.',slow:'Esta PC tarda demasiado en decir nombres: salen en pantalla y se oyen las frases grabadas.',off:'Decir nombres en voz alta necesita una tarjeta gráfica con unos 6 GB libres. Aquí salen en pantalla y se oyen las frases grabadas.',onlyApp:'Aquí se oyen las frases grabadas. Los nombres y el chat en voz alta funcionan en la app de Windows.'},
+            en:{loading:'Downloading the voice that says names and chat (2.7 GB, only once): {p}%',waiting:'Getting the voice for names and chat ready…',ready:'Ready: the names of those who join and the chat are said aloud, in the same voice as the phrases.',other:'The phrases are another voice: names and chat are shown on screen.',slow:'This PC takes too long to say names: they are shown on screen and the recorded phrases are heard.',off:'Saying names aloud needs a graphics card with about 6 GB free. Here they are shown on screen and the recorded phrases are heard.',onlyApp:'The recorded phrases are heard here. Names and chat aloud work in the Windows app.'}
         });
         function buildArenaPackBox(text){
             const box=document.createElement('div');box.id='arenaPackBox';box.className='arena-pack-box';box.hidden=true;
@@ -11223,40 +11276,44 @@
         const arenaHost={readAt:new Map(),talkAt:0};
         function arenaHostActive(){return arenaNarratorActive()&&arenaNarratorSettings.host;}
         function arenaHostLine(kind,vars={}){
-            const pool=(ARENA_HOST_LINES[currentLanguage]||ARENA_HOST_LINES.es)[kind];
-            return arenaDeal(currentLanguage+'|'+kind,pool).replace(/\{([nmabk])\}/g,(_,key)=>vars[key]??'');
+            const tongue=arenaNarratorLanguage(),pool=(ARENA_HOST_LINES[tongue]||ARENA_HOST_LINES.es)[kind];
+            return arenaDeal(tongue+'|'+kind,pool).replace(/\{([nmabk])\}/g,(_,key)=>vars[key]??'');
         }
         // What the host says by himself. If he is still talking, arenaNarratorTurn decides.
-        function arenaHostNow(text,mood='hype',moment=''){
+        function arenaHostNow(text,mood='hype',moment='',tag=null){
             if(!arenaHostActive()||isGamePaused||document.hidden||navigator.userActivation?.hasBeenActive===false)return false;
-            if(!arenaNarrator.speaking){clearTimeout(arenaNarrator.timer);arenaNarrator.timer=0;}void arenaNarratorTurn(text,mood,moment);return true;
+            if(!arenaNarrator.speaking){clearTimeout(arenaNarrator.timer);arenaNarrator.timer=0;}void arenaNarratorTurn(text,mood,moment,tag);return true;
         }
         // Once per second of the lobby, with the seconds left.
         function arenaHostLobbySecond(left){
             if(!arenaHostActive()||!countdownsEnabled)return;
-            const copy=ARENA_HOST_LINES[currentLanguage]||ARENA_HOST_LINES.es;
+            const copy=ARENA_HOST_LINES[arenaNarratorLanguage()]||ARENA_HOST_LINES.es;
             if(left===Math.min(10,arenaEngage.lobbySeconds-1))warmArenaPack();
             if(left===ARENA_HOST.soon){arenaHostNow(arenaHostLine('soon'),'hype','soon');return;}
             if(left<=3&&left>=1){playSound('count',{n:left});arenaHostNow(copy.count[left-1],['one','two','three'][left-1],['one','two','three'][left-1]);return;}
             if(left<=ARENA_HOST.quiet||arenaNarrator.speaking||arenaNarrator.queue.length||Date.now()-arenaHost.talkAt<5000)return;
             // Nothing to announce: a remark of his own.
-            const options=['talk'],champion=arenaLobbyChampion&&!arenaLobbyChampion.isStreamer?arenaNarratorName(arenaLobbyChampion.name):arenaLobbyChampion?protagonistShortLabel():'';
+            const options=['talk'],champion=arenaLobbyChampion&&!arenaLobbyChampion.isStreamer?arenaNarratorName(arenaLobbyChampion.name):arenaLobbyChampion?protagonistShortLabel(arenaNarratorLanguage()):'';
             if(champion)options.push('champ');if(arenaEngage.vote)options.push('vote');
-            const kind=options[Math.floor(arenaVisualRandom()*options.length)%options.length],[a,b]=arenaVote.options.map(arenaModName);
+            const kind=options[Math.floor(arenaVisualRandom()*options.length)%options.length],[a,b]=arenaVote.options.map(key=>arenaModName(key,arenaNarratorLanguage()));
             arenaHost.talkAt=Date.now();arenaHostNow(arenaHostLine(kind,{n:champion,a,b}),'joy',kind==='talk'?'talk':'');
         }
         function arenaHostGo(){
-            if(fighters.some(f=>f.isBoss)){arenaHostNow(arenaBossText('hostGo'),'go','go');return;}
+            if(fighters.some(f=>f.isBoss)){arenaHostNow(arenaBossText('hostGo',{},arenaNarratorLanguage()),'go','go');return;}
             arenaHostNow(arenaHostLine('go'),'go','go');}
         function arenaHostDuel(pair){
-            if(!arenaHostActive()||pair.length!==2)return;const [a,b]=pair.map(f=>arenaNarratorNameOf(f)||(ARENA_NARRATOR_LINES[currentLanguage]||ARENA_NARRATOR_LINES.es).someone);
-            arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind!=='ko');arenaHostNow(arenaHostLine('duel',{a,b}),'hype','duel');
+            if(!arenaHostActive()||pair.length!==2)return;const [a,b]=pair.map(f=>arenaNarratorNameOf(f)||(ARENA_NARRATOR_LINES[arenaNarratorLanguage()]||ARENA_NARRATOR_LINES.es).someone);
+            arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind!=='ko');
+            // Two bots left: the recorded phrase alone. With a viewer in it, both are named.
+            arenaHostNow(arenaHostLine('duel',{a,b}),'hype','duel',pair.every(f=>arenaFighterIsBot(f))?'':arenaNameTag('duel',{a,b}));
         }
         function arenaHostWinner(winner){
             arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind==='fresh'||e.kind==='arrive');if(!arenaHostActive())return;
-            const name=winner?arenaNarratorNameOf(winner)||(ARENA_NARRATOR_LINES[currentLanguage]||ARENA_NARRATOR_LINES.es).someone:'';
-            const boss=arenaBossOutcome(arenaRoundResult);if(boss){arenaHostNow(arenaBossText(boss==='chat'?'hostChat':'hostBoss',{n:name}),'win','win');return;}
-            arenaHostNow(winner?arenaHostLine(winner.kills>=3&&arenaVisualRandom()<.5?'winK':'win',{n:name,k:winner.kills}):arenaHostLine('draw'),winner?'win':'shock',winner?'win':'draw');
+            const name=winner?arenaNarratorNameOf(winner)||(ARENA_NARRATOR_LINES[arenaNarratorLanguage()]||ARENA_NARRATOR_LINES.es).someone:'';
+            const boss=arenaBossOutcome(arenaRoundResult);if(boss){arenaHostNow(arenaBossText(boss==='chat'?'hostChat':'hostBoss',{n:name},arenaNarratorLanguage()),'win','win');return;}
+            if(!winner){arenaHostNow(arenaHostLine('draw'),'shock','draw');return;}
+            const kind=winner.kills>=3&&arenaVisualRandom()<.5?'winK':'win',vars={n:name,k:winner.kills};
+            arenaHostNow(arenaHostLine(kind,vars),'win','win',arenaFighterIsBot(winner)?'':arenaNameTag(kind,vars));
         }
         // What may be read aloud from the chat: a real sentence, clean, with no links, numbers of phones or commands.
         const ARENA_HOST_RUDE=/\b(culos?|tetas?|hdp|ctm|joder|cono|hijue\w*|malparid\w*|gonorrea|conchetu\w*|mamahuev\w*|mamaguev\w*|follar|violar\w*|viola[dt]\w*|suicid\w*|matate|terroris\w*|pedofil\w*|nudes?|onlyfans|rape\w*|kill yourself|kys|porn\w*)\b/i;
@@ -11457,7 +11514,7 @@
                 pushArenaTicker({icon:'🗳',name:'',text:arenaStayText('voteWon',{m:name}),priority:3,tone:'vote',ms:4600});
             }
         }
-        function arenaModName(key){return key==='boss'?arenaBossText('title'):arenaStayText('mods')[key];}
+        function arenaModName(key,language=currentLanguage){return key==='boss'?arenaBossText('title',{},language):(ARENA_STAY_COPY[language]||ARENA_STAY_COPY.es).mods[key];}
         function resetArenaRoundMod(){arenaRoundMod=ARENA_ROUND_MODS.normal;arenaRoundModKey='normal';}
 
         // ==================== TODOS CONTRA PROTA + LIVE GIFT STREAKS (v1.21) ====================
@@ -11473,9 +11530,9 @@
             pt:{title:'Todos contra {p}',soon:'PRÓXIMA RODADA: TODOS CONTRA {P}',note:'Você é o chefe: maior, mais vida e mais força. O chat luta unido.',noteOn:'Pronta para a próxima rodada. Toque de novo para cancelar.',start:'Derrubem o chefe juntos!',chatWins:'O CHAT VENCEU!',bossWins:'{P} AGUENTOU!',mvp:'Mais dano no chefe',reward:'derrubou {p} → +{n} para todos',chat:'O chat',best:'Mais dano',rivals:'rivais',fall:'QUEDA!',giftStreak:'Contador ao vivo das sequências de presentes',bossVote:'O chat pode votar “Todos contra {p}”',bossPower:'Força do chefe (%)',hostGo:'Todos contra {p}! Derrubem o chefe!',hostChat:'O chat derrubou o chefe! {n} causou mais dano!',hostBoss:'Ninguém conseguiu vencer {n}! O chefe continua de pé!'},
             it:{title:'Tutti contro {p}',soon:'PROSSIMO ROUND: TUTTI CONTRO {P}',note:'Sei il boss: più grande, più vita e colpi più forti. La chat combatte unita.',noteOn:'Pronto per il prossimo round. Premi ancora per annullare.',start:'Abbattetelo tutti insieme!',chatWins:'VINCE LA CHAT!',bossWins:'{P} HA RESISTITO!',mvp:'Più danni al boss',reward:'ha abbattuto {p} → +{n} per tutti',chat:'La chat',best:'Più danni',rivals:'rivali',fall:'CADUTA!',giftStreak:'Contatore dal vivo delle serie di regali',bossVote:'La chat può votare “Tutti contro {p}”',bossPower:'Forza del boss (%)',hostGo:'Tutti contro {p}! Abbattete il boss!',hostChat:'La chat ha abbattuto il boss! {n} ha fatto più danni!',hostBoss:'Nessuno ha battuto {n}! Il boss è ancora in piedi!'}
         });
-        function arenaBossText(key,vars={}){
-            const p=protagonistShortLabel(),all={p,P:p.toLocaleUpperCase(),...vars};
-            return ((ARENA_BOSS_COPY[currentLanguage]||ARENA_BOSS_COPY.es)[key]||'').replace(/\{([pPn])\}/g,(_,k)=>all[k]??'');
+        function arenaBossText(key,vars={},language=currentLanguage){
+            const p=protagonistShortLabel(language),all={p,P:p.toLocaleUpperCase(),...vars};
+            return ((ARENA_BOSS_COPY[language]||ARENA_BOSS_COPY.es)[key]||'').replace(/\{([pPn])\}/g,(_,k)=>all[k]??'');
         }
         function setArenaBossNext(on){
             if(arenaPlayGameActive())return false;
@@ -11705,7 +11762,7 @@
             for(let i=0;i<ARENA_RANKS.length;i++)if(n>=ARENA_RANKS[i].min)index=i;
             return index;
         }
-        function arenaRankName(index){return (arenaProgressText('ranks')||[])[index]||'';}
+        function arenaRankName(index,language=currentLanguage){return ((ARENA_PROGRESS_COPY[language]||ARENA_PROGRESS_COPY.es).ranks||[])[index]||'';}
         // v0.56 · Skins come with rank: Novato wears skin 1, Bronce unlocks 2, Plata 3,
         // Oro and Leyenda 4. The newest unlocked skin is worn automatically.
         const ARENA_SKIN_COUNT=4;
@@ -12426,7 +12483,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.27.0',
+            version: '1.28.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

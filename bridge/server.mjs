@@ -176,17 +176,17 @@ async function liveVoiceRoute(req,res,route){
     const kind=voiceHeader(req,'x-voice-kind',10),name=voiceHeader(req,'x-voice-name',60);
     if(req.headers['x-voice-allowed']!=='yes')return json(res,400,{error:'Hace falta el permiso de quien habla.'});
     if(!name||!['emocion','normal'].includes(kind)||String(req.headers['content-type']).split(';')[0]!=='audio/wav')return json(res,400,{error:'Falta el nombre o la grabación.'});
-    const data=await rawBody(req,5e6);if(kind==='emocion'){liveSample=data;return json(res,200,{saved:kind});}
+    const words=voiceHeader(req,'x-voice-words',600),data=await rawBody(req,5e6);if(kind==='emocion'){liveSample={data,words};return json(res,200,{saved:kind});}
     if(!liveSample)return json(res,400,{error:'Falta la grabación con emoción.'});
-    try{await liveVoice.setVoice({name,emocion:liveSample,normal:data});}catch(error){return json(res,400,{error:error.message});}finally{liveSample=null;}
+    try{await liveVoice.setVoice({name,emocion:liveSample.data,normal:data,words:{emocion:liveSample.words,normal:words}});}catch(error){return json(res,400,{error:error.message});}finally{liveSample=null;}
     return json(res,200,{saved:kind});
   }
   const body=await requestBody(req);
-  if(route==='prepare'){void liveVoice.prepare().then(ok=>ok&&liveVoice.speech({input:'Hola.'})).catch(()=>{});return json(res,202,{started:true});}
+  if(route==='prepare'){void liveVoice.prepare();return json(res,202,{started:true});}
   if(route==='reset'){await liveVoice.clearVoice();return json(res,200,{reset:true});}
   if(route==='speech'){
     const input=voiceText(body.input,220);if(!input)return json(res,400,{error:'Falta el texto.'});
-    const audio=await liveVoice.speech({input,mood:body.mood==='normal'?'normal':'emocion',own:body.own===true});res.writeHead(200,{...noCache,'Content-Type':audio.type});return res.end(audio.data);
+    const audio=await liveVoice.speech({input,mood:body.mood==='normal'?'normal':'emocion',own:body.own===true,wanted:()=>!res.destroyed});if(res.destroyed)return;res.writeHead(200,{...noCache,'Content-Type':audio.type});return res.end(audio.data);
   }
   return json(res,404,{error:'Ruta inexistente.'});
 }
@@ -319,7 +319,7 @@ server.listen(PORT, HOST, () => {
 const heartbeat=setInterval(()=>{for(const ws of connectedSockets){if(!ws.isAlive){ws.terminate();continue;}ws.isAlive=false;ws.ping();}},30000);heartbeat.unref();
 let stopping=false;
 async function shutdown() {
-  if(stopping)return;stopping=true;clearInterval(heartbeat);
+  if(stopping)return;stopping=true;clearInterval(heartbeat);liveVoice.close();
   for(const ws of connectedSockets)ws.close(1001,'Servidor detenido');
   const deadline=setTimeout(()=>{server.closeAllConnections();for(const ws of connectedSockets)ws.terminate();},1000);deadline.unref();
   await Promise.allSettled([disconnectLive(),new Promise(r=>wss.close(r)),new Promise(r=>server.close(r))]);

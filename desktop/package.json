@@ -24,8 +24,11 @@
       "game/**/*"
     ],
     "asar": true,
-    "asarUnpack": [
-      "game/node_modules/sherpa-onnx-*/**"
+    "extraResources": [
+      {
+        "from": "../creador-de-narradores/motor",
+        "to": "motor"
+      }
     ],
     "npmRebuild": false,
     "win": {

@@ -26,14 +26,14 @@ export function readNarrator(text,phrases){
   // El Creador 2.0.0 y los anteriores guardaban a 32 kbps y 22 kHz, casi sin sonido.
   const mute=clips.filter(([,,data])=>(Buffer.from(data.slice(0,8),'base64').readUIntBE(0,3)&0xfffffc)===0xfff340).length;
   if(mute)throw Error('Este narrador se guardó casi sin sonido con una versión antigua del Creador de Narradores. Vuelve a crearlo con la 2.0.1 o una más nueva.');
-  let samples=null;
+  let samples=null;const words=Object.fromEntries(['emocion','normal'].map(kind=>[kind,String(pack.words?.[kind]||'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,600)]));
   if(pack.samples){
     samples=Object.fromEntries(['emocion','normal'].map(kind=>{const wav=base64(pack.samples[kind])?Buffer.from(pack.samples[kind],'base64'):Buffer.alloc(0);
       if(wav.toString('latin1',0,4)!=='RIFF'||wav.toString('latin1',8,12)!=='WAVE'||wav.length>1e6)throw Error('Los dos audios del narrador no son válidos.');return [kind,wav];}));
   }
   const script=`// The narrator's voice, included with the game. Written by tools/add-narrator.mjs: [moment, phrase, mp3 in base64].\nconst ARENA_BUILTIN_VOICE=Object.freeze({voice:${JSON.stringify(voice).replace(/</g,'\\u003c')},language:'es',type:'audio/mpeg',clips:[\n${clips.map(clip=>JSON.stringify(clip)).join(',\n')}\n]});\n`;
   if(Buffer.byteLength(script)>=MAX_VOICE_BYTES)throw Error('El narrador pesa demasiado para la versión del celular.');
-  return {voice,script,samples,clips:clips.length};
+  return {voice,script,samples,words,clips:clips.length};
 }
 export async function addNarrator(file){
   if(!file){
@@ -43,7 +43,7 @@ export async function addNarrator(file){
   const narrator=readNarrator(await readFile(file,'utf8'),gamePhrases(await readFile(join(root,'engine/arena-game.js'),'utf8')));
   await writeFile(join(root,'engine/arena-voice.js'),narrator.script);
   // Sin sus dos audios, la app de Windows deja nombres y chat en pantalla en vez de mezclar dos voces.
-  if(narrator.samples){for(const [kind,wav] of Object.entries(narrator.samples))await writeFile(join(root,'bridge/voices',kind+'.wav'),wav);await writeFile(join(root,'bridge/voices/voz.json'),JSON.stringify({name:narrator.voice})+'\n');}
+  if(narrator.samples){for(const [kind,wav] of Object.entries(narrator.samples))await writeFile(join(root,'bridge/voices',kind+'.wav'),wav);await writeFile(join(root,'bridge/voices/voz.json'),JSON.stringify({name:narrator.voice,words:narrator.words})+'\n');}
   // La descarga para el celular lleva la voz dentro.
   const {buildMobile}=await import('./build-mobile.mjs'),{version}=JSON.parse(await readFile(join(root,'package.json'),'utf8'));
   await buildMobile(join(root,'mobile-builds',`Arena-Live-v${version}-movil.html`));

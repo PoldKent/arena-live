@@ -258,11 +258,11 @@ async function smokeTest(win) {
   await win.loadURL(origin + '/');
   await wait(8000);
   await shot('arena-live-windows.png');
-  // La voz en vivo de Don Ulo: la app la baja sola y tiene que decir un nombre.
+  // La voz en vivo: con el motor que va dentro de la app tiene que decir un nombre.
   const voice = await win.webContents.executeJavaScript(`(async()=>{
     const ask=(route,body)=>fetch('/api/voice/live/'+route,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});
     let state={};await ask('prepare',{});
-    for(let i=0;i<150;i++){state=await(await ask('status')).json();if(!state.supported||state.running||(state.error&&!state.busy))break;await new Promise(r=>setTimeout(r,1000));}
+    for(let i=0;i<300;i++){state=await(await ask('status')).json();if(!state.supported||state.running||(state.error&&!state.busy))break;await new Promise(r=>setTimeout(r,1000));}
     const t=performance.now(),answer=await ask('speech',{input:'¡Bienvenido a la arena, Pablo!',mood:'emocion'});
     return {state,status:answer.status,bytes:(await answer.arrayBuffer()).byteLength,ms:Math.round(performance.now()-t)};
   })().catch(error=>({error:String(error)}))`);
@@ -292,6 +292,8 @@ async function start() {
   // Donde versiones anteriores guardaban el motor de voz: la app solo ofrece liberar ese espacio.
   process.env.ARENA_VOICE_DIR = join(app.getPath('userData'), 'voz');
   process.env.ARENA_LIVE_VOICE_DIR = join(app.getPath('userData'), 'voz-en-vivo');
+  // Si el Creador de Narradores ya bajó su modelo en esta PC, la voz de los nombres usa ese mismo archivo.
+  process.env.ARENA_CREATOR_DIR ||= join(app.getPath('appData'), 'Creador de Narradores', 'narrador');
   origin = `http://${HOST}:${port}`;
   try {
     await import(pathToFileURL(join(GAME_DIR, 'bridge', 'server.mjs')).href);

@@ -59,6 +59,12 @@ export function mejorParte(wav,kind='normal'){
   for(let i=0;i<part.length;i++)out.writeInt16LE(Math.round(part[i]*32767),44+i*2);return out;
 }
 
+// Una frase con la voz de la muestra. Con lo que se dice en ella (words) copia también la entonación; sin eso, solo la huella de la voz.
+export async function decir(motor,{line,wav,words=''}){
+  const audio=await motor.speech({input:line,language:'es',voice_ref:{type:'base64',data:wav},...(words?{reference_text:words}:{options:{x_vector_only_mode:true}}),max_tokens:Math.min(400,60+line.length*3)});
+  let sound=null;try{sound=samplesFrom(audio);}catch{/* No es un wav. */}if(!sound?.samples.length)throw Error('La voz no respondió.');
+  return sound;
+}
 export function createVoz({dir,fetchImpl=fetch,motor=null}){
   const models=join(dir,'modelo-qwen'),sample=kind=>join(dir,'audio-'+kind+'.wav'),words=kind=>join(dir,'audio-'+kind+'.txt'),[model]=Object.keys(VOZ.files),KINDS=['emocion','normal'];
   let samples=null;motor??=createMotor({dir,model:'modelo-qwen/'+model});
@@ -76,6 +82,7 @@ export function createVoz({dir,fetchImpl=fetch,motor=null}){
     await Promise.all(KINDS.map(kind=>rm(words(kind),{force:true})));samples=null;
   }
   async function audios(){try{return {emocion:await readFile(sample('emocion')),normal:await readFile(sample('normal'))};}catch{return null;}}
+  const palabras=async()=>Object.fromEntries(await Promise.all(KINDS.map(async kind=>[kind,await readFile(words(kind),'utf8').catch(()=>'')])));
   // Lo que se dice en cada audio: con eso la voz copia también la forma de hablar.
   async function learn(hear){
     for(const [kind,wav] of Object.entries(await audios()||{}))if(!await access(words(kind)).then(()=>true,()=>false)){await writeFile(words(kind),await hear(wav));samples=null;}
@@ -90,9 +97,8 @@ export function createVoz({dir,fetchImpl=fetch,motor=null}){
       samples={};for(const kind of KINDS)samples[kind]={wav:saved[kind].toString('base64'),words:await readFile(words(kind),'utf8').catch(()=>'')};
     }
     const {wav,words:said}=samples[mood],short=line.replace(/\P{L}/gu,'').length<=8,print=!said||(turn%2===0)===short;
-    const audio=await motor.speech({input:line,language:'es',voice_ref:{type:'base64',data:wav},...(print?{options:{x_vector_only_mode:true}}:{reference_text:said}),max_tokens:Math.min(400,60+line.length*3)});
-    let sound=null;try{sound=samplesFrom(audio);}catch{/* No es un wav. */}if(!sound?.samples.length)throw Error('La voz no respondió.');
+    const sound=await decir(motor,{line,wav,words:print?'':said});
     return wavFrom(sound.samples,sound.rate);
   }
-  return {prepare,setAudios,audios,learn,clear,say,ready,close:()=>motor.close(),device:()=>motor.device(),useProcessor:()=>motor.useProcessor()};
+  return {prepare,setAudios,audios,palabras,learn,clear,say,ready,close:()=>motor.close(),device:()=>motor.device(),useProcessor:()=>motor.useProcessor()};
 }
