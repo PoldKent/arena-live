@@ -77,7 +77,7 @@ try{
   await until('se borra la versión vieja',()=>!existsSync(now.exe));
   assert.deepEqual(exes(now.dir),[basename(NEW)],'queda un solo .exe');
   const target=ps(`(New-Object -ComObject WScript.Shell).CreateShortcut(${quote(link)}).TargetPath`);
-  assert.equal(basename(target),basename(NEW),'el acceso directo abre la nueva');
+  assert.equal(basename(target),basename(NEW),'el acceso directo abre la nueva: '+target);
   rmSync(link,{force:true});
   console.log('Actualizar ahora: abre la nueva, borra la vieja y corrige el acceso directo.');
   ps("Stop-Process -Name 'Arena Live' -Force -ErrorAction SilentlyContinue; exit 0");

@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process');
 const { createServer } = require('node:net');
 const { request } = require('node:http');
 const { mkdirSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
-const { join, resolve } = require('node:path');
+const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const updater = require('./updater.cjs');
 
@@ -263,7 +263,7 @@ async function handOverToPending() {
 async function finishUpdate() {
   if (!PORTABLE_FILE || !app.isPackaged || SMOKE_DIR) return;
   const state = updater.readState(updateState());
-  const mine = state && resolve(state.file).toLowerCase() === resolve(PORTABLE_FILE).toLowerCase();
+  const mine = state && updater.samePath(state.file, PORTABLE_FILE);
   if (mine && state.replaces) {
     const roaming = join(app.getPath('appData'), 'Microsoft');
     updater.retargetShortcuts(shell, [

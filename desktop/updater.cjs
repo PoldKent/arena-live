@@ -9,7 +9,7 @@
 // Hasta la v1.28.1 lo hacía un script de PowerShell oculto: si no llegaba a correr, quedaban los dos .exe.
 // Solo usa Releases publicadas: los borradores no llegan a nadie.
 const { createHash } = require('node:crypto');
-const { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } = require('node:fs');
+const { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } = require('node:fs');
 const { dirname, join, resolve } = require('node:path');
 const delta = require('./delta.cjs');
 
@@ -60,7 +60,9 @@ async function checkLatest(fetchImpl, currentVersion) {
   return { version, asset, newer: Boolean(asset) && isNewer(version, currentVersion) };
 }
 
-const samePath = (a, b) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
+// Windows puede dar la misma ruta en largo o en corto (RUNNER~1): se compara la ruta real cuando el archivo existe.
+function realPath(file) { try { return realpathSync.native(file); } catch { return resolve(file); } }
+const samePath = (a, b) => realPath(a).toLowerCase() === realPath(b).toLowerCase();
 
 // El .exe nuevo va junto al abierto, con el nombre de su versión. Si esa carpeta no deja escribir, en fallbackDir.
 function updatePath(portableFile, fallbackDir, name) {
@@ -231,6 +233,6 @@ function retargetShortcuts(shell, roots, oldFile, newFile) {
 }
 
 module.exports = {
-  LATEST_URL, OLD_UPDATE_FILE, PARTS_SUFFIX, parseVersion, isNewer, pickAsset, checkLatest, updatePath, download,
+  LATEST_URL, OLD_UPDATE_FILE, samePath, PARTS_SUFFIX, parseVersion, isNewer, pickAsset, checkLatest, updatePath, download,
   fetchUpdate, fileIsGood, readState, writeState, pendingUpdate, launchUpdate, removeWhenFree, olderFiles, retargetShortcuts
 };
