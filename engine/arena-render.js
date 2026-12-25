@@ -330,7 +330,7 @@
 // (x forward, y up, z to the fighter's right) and painted in pixels with a depth buffer, so a body can
 // turn, spin and lunge instead of only stretching. Five flat tones per material and one ink outline.
 const W=160,H=148,CX=74,FEET=136,PI=Math.PI,TAU=PI*2;
-const FRAMES=Object.freeze({idle:12,run:12,attack:12,hurt:9,guard:4,dash:4,dizzy:8,hit2:12,hit3:12,hitUp:12,hitDown:12,jump:6,fall:4,land:3,turn:3,launched:6,down:3,getup:5,
+const FRAMES=Object.freeze({idle:12,run:12,attack:12,hurt:9,guard:4,dash:4,dizzy:8,hit2:12,hit3:12,hitUp:12,hitDown:12,jump:6,fall:4,land:3,crouch:3,turn:3,launched:6,down:3,getup:5,
  k0:12,k1:12,k2:12,k3:12,k4:12,k5:12,k6:12,k7:12,k8:12,k9:12,k10:12,k11:12,k12:12,k13:12,
  hitUpF:12,hitDownF:12,airF:12,airN:12,airUp:12,airDown:12,airUpF:12,airDownF:12,airBack:12,airUpB:12,airDownB:12,hang:4,climb:6,power:24});
 // The class power has its own drawing: up to this frame it charges, from here on it is released.
@@ -696,6 +696,8 @@ const JUMP_KEYS=[{bob:-.05,lean:.05,tF:.35,kF:.15,tB:-.4,kB:.25,sF:2.1,eF:.5,sB:
  {bob:-.2,lean:.06,tF:1.05,kF:1.6,tB:.2,kB:1.5,sF:1.4,eF:1.1,sB:.2,eB:1.6,head:0,wpn:-.1},
  {bob:-.05,lean:-.04,tF:.42,kF:.55,tB:-.22,kB:.75,sF:1.55,eF:.6,sB:-.95,eB:.7,head:-.08,wpn:-.3},
  {bob:0,lean:0,tF:.25,kF:.2,tB:-.3,kB:.3,sF:1.3,eF:.4,sB:-.6,eB:.5,head:-.02,wpn:-.3}];
+// v1.31 · Crouching: down on both heels, the back bent and the fists before the face.
+const CROUCH_POSE={bob:.72,lean:.86,tF:1.7,kF:2.35,tB:.45,kB:2.2,sF:.2,eF:1.45,sB:-.1,eB:1.6,head:-.75,wpn:-.55};
 const LAND_KEYS=[{bob:.5,lean:.28,tF:.85,kF:1.55,tB:-.6,kB:1.3,sF:.4,eF:.8,sB:-.5,eB:.7,head:.15,wpn:-.4},
  {bob:.3,lean:.18,tF:.65,kF:1,tB:-.52,kB:.8,sF:.6,eF:1.5,sB:0,eB:1.8,head:.1,wpn:-.25},REST];
 const TURN_KEYS=[{bob:.2,lean:-.08,tF:.2,kF:.45,tB:-.2,kB:.45,sF:.35,eF:2.2,sB:.55,eB:2.2,head:-.04,wpn:-.4},
@@ -805,6 +807,7 @@ function pose(cls,st,p,fr,n){const rest=REST_OF[cls],free=o=>fromKey(cls,o,1);
  if(st==='hurt'){const R=cachedPose(cls,HURT_PEAK[Math.min(2,Math.floor(fr/3))],cls!=='esmeralda'&&cls!=='guardian'),k=fr%3;return{...mixPose(rest,R,k===0?1.2:k===1?1:.55),hurt:1,plant:1,sm:0};}
  if(st==='jump'||st==='fall'){let q;if(st==='jump')q=mixPose(rest,keyPose(JUMP_KEYS.map(o=>cachedPose(cls,o)),p,n),1);else{const s=S(p*TAU),c=C(p*TAU);q=fromKey(cls,{bob:0,lean:-.04+s*.03,tF:.42-c*.1,kF:.55+c*.14,tB:-.22+c*.1,kB:.75-c*.14,sF:1.55+s*.2,eF:.6+c*.14,sB:-.95-s*.2,eB:.7-c*.1,head:-.08,wpn:-.3});}
   q.hip=AIR_HIP;q.flow=st==='fall'?-.35:.35-p*.7;if(cls==='ninja'&&st==='jump'&&fr>0&&fr<5)Object.assign(q,{lean:.9+(fr-1)/4*TAU,tL:1.9,kL:2.4,tR:1.7,kR:2.4,sL:1.2,sR:1.1,eL:1.6,eR:1.6,hd:.2,hip:.85});return q;}
+ if(st==='crouch')return{...mixPose(rest,cachedPose(cls,CROUCH_POSE),[.55,1,.97][fr]),...(cls==='esmeralda'?{bob:.3}:{}),plant:1,squ:[-.06,-.12,-.1][fr]};
  if(st==='land')return{...mixPose(rest,cachedPose(cls,LAND_KEYS[0]),[1,.62,.24][fr]),plant:1,squ:[-.13,-.05,.03][fr]};
  if(st==='turn')return{...mixPose(rest,cachedPose(cls,TURN_KEYS[0]),[.9,.55,.2][fr]),yaw:[2.1,1.2,.45][fr],plant:0};
  // Launched: the body tips back, limbs flail; frames 0-2 going up, 3-5 coming down.
@@ -1022,6 +1025,7 @@ function lizardPose(st,p,fr,n){const B=CRAWL,s=S(p*TAU),c=C(p*TAU);
  if(st==='dizzy')return{...B,nk:.1+s*.3,roll:c*.16,tail:s*.6,y:-.1,hurt:1};
  if(st==='jump')return{...B,air:1,pit:[.6,.4,.2,0,-.2,-.35][fr],y:.1,tup:[-.1,.1,.3,.5,.7,.9][fr],paw:.35};
  if(st==='fall')return{...B,air:1,pit:-.3+s*.06,y:.1,tup:.9+c*.15,tail:s*.4,paw:.2};
+ if(st==='crouch')return{...B,y:[-.25,-.45,-.42][fr],nk:[-.2,-.4,-.36][fr],pit:-.05,tup:.15};
  if(st==='land')return{...B,y:[-.42,-.24,-.08][fr],nk:[-.3,-.05,.12][fr],pit:[-.1,-.05,0][fr]};
  if(st==='turn')return{...B,yw:[2,1.1,.4][fr],tail:-.5};
  if(st==='launched')return{...B,air:1,y:.4,roll:fr*1.05+.6,pit:fr<3?.5:-.4,nk:.7,jaw:.8,hurt:1};

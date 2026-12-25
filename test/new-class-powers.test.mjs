@@ -4,17 +4,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 
-const html = await readEngineSource();
+const html = await readEngineSource(), part = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
+const zones = part('        function arenaHurtBox(f){', '        function arenaCrouchTick(') + part('        const ARENA_ISO_HEIGHT', '        // The line of a strike in world units')
+    + part('        const ARENA_POWER_ZONE', '        function arenaPowerReaches(') + part('        function arenaPowerLevel(', '        // The quake runs along');
 const from = html.indexOf('        function arenaPowerLook(f)'), to = html.indexOf('        // MODULE BLOCK G: COMBAT ACTIONS', from);
 assert.ok(from > 0 && to > from, 'live powers are missing');
 
-function engine(fighters, targets = null) {
+function engine(fighters, targets = null, activeMode = 'smash') {
     const hits = [], effects = [];
-    const e = vm.createContext({fighters, gameState:'COMBAT', koSequenceActive:false, arenaSpecialCaster:null,
+    const e = vm.createContext({fighters, activeMode, gameState:'COMBAT', koSequenceActive:false, arenaSpecialCaster:null,
         SKILL_REQUIRED_CLASS:{'!katana':'bushido', '!giro':'guardian'}, addActiveEffect:fx => effects.push(fx), arenaClassPowersAllowed:() => true,
         getFighterSpecialRule:() => ({damage:40, targets}), canFighterAttack:(a, b) => a.id !== b.id && !b.eliminated,
         applyDamage:(target, amount, attacker, crit, type) => hits.push({id:target.id, amount, type, caster:e.arenaSpecialCaster?.id, factor:attacker.activeSpecialFactor})});
-    vm.runInContext(html.slice(from, to) + ';globalThis.live=arenaLivePowers;', e);
+    vm.runInContext(zones + html.slice(from, to) + ';globalThis.live=arenaLivePowers;', e);
     return {e, hits, effects};
 }
 const fighter = (id, x, y = 300, archetypeKey = 'kame') => ({id, x, y, archetypeKey, facing:1, lifeSerial:1, activeSpecialFactor:1});
@@ -69,4 +71,17 @@ test('nothing keeps hurting once the fight is over', () => {
     e.arenaStartLivePower('katanaWave', samurai, 'forward');
     e.gameState = 'VICTORY'; run(e, 40);
     assert.equal(hits.length, 0); assert.equal(e.live.length, 0);
+});
+
+test('v1.31 the cut and the spin touch the body that is drawn, and in the big arena a jump clears them', () => {
+    const samurai = fighter('b', 100, 300, 'bushido'), jumper = {...fighter('jump', 200, 215), onGround:false}, low = {...fighter('low', 230), onGround:true, crouching:true};
+    const flat = engine([samurai, jumper, low]);
+    flat.e.arenaStartLivePower('katanaWave', samurai, 'forward'); run(flat.e, 30);
+    assert.deepEqual(flat.hits.map(h => h.id), ['low'], 'as tall as a body, never above a jump');
+    for (const [kind, key] of [['katanaWave', 'bushido'], ['bladeSpin', 'guardian']]) {
+        const caster = {...fighter('c', 100, 300, key), z:0}, up = {...fighter('up', 150), z:45}, floor = {...fighter('floor', 160), z:0}, thrown = {...fighter('thrown', 170), z:45, knockbackTimer:10};
+        const iso = engine([caster, up, floor, thrown], null, 'iso');
+        iso.e.arenaStartLivePower(kind, caster, 'forward'); run(iso.e, 30);
+        assert.deepEqual(iso.hits.map(h => h.id).sort(), ['floor', 'thrown'], kind);
+    }
 });

@@ -73,6 +73,22 @@ try {
         assert.deepEqual(r.falls,[[true,false,false],[true,false,false]]);
         assert.deepEqual(r.behind,[true,true,true,true]);assert.deepEqual(r.above,[true,true,true]);
     });
+    await check('v1.31 a jump clears hits and powers in the big arena, holding down crouches on the platforms, and a bot still reaches who crouches',async()=>{
+        const r=await page.evaluate(()=>{
+            const pair=(mode,key='kame')=>{fixture(2);activeMode=mode;autoAttackEnabled=false;setArenaRandomSeed(4);const [b,me]=fighters;me.isStreamer=true;streamerManualControl=true;for(const k in keys)keys[k]=false;
+                const g=mode==='iso'?WORLD_H*.56:WORLD_H*.79-17.5;b.archetypeKey=key;Object.assign(b,{x:440,y:g,facing:1,onGround:true,attackCooldown:0,z:0,vz:0,immunityTimer:0});Object.assign(me,{x:482,y:g,facing:-1,onGround:true,z:0,vz:0,vx:0,vy:0,immunityTimer:0,shieldTimer:0,hp:me.maxHp});return [b,me];};
+            const strike=b=>{performMeleeAttack(b,'forward');for(const p of pendingMeleeAttacks)p.due=arenaSimulationTick;resolveMeleeAttacks();};
+            const power=b=>{b.activeSpecialAim='forward';arenaSpecialCaster=b;executeFighterSkill(b,CLASS_COMMANDS[b.archetypeKey].powers[0]);arenaSpecialCaster=null;};
+            const iso=(key,z,act)=>{const [b,me]=pair('iso',key);me.z=z;act(b);return me.hp<me.maxHp;};
+            const keysOf=['kame','ninja','titan','trueno','esmeralda','bushido','guardian'];
+            const crouch=mode=>{const [b,me]=pair(mode);keys.s=true;for(let i=0;i<4;i++)updatePhysicsAndAI();const low=me.crouching,pose=getArenaFighterPixelPose(me,1000).state;b.attackCooldown=0;b.facing=1;strike(b);const safe=me.hp===me.maxHp;
+                autoAttackEnabled=true;for(let i=0;i<900&&me.hp===me.maxHp;i++)updatePhysicsAndAI();const reached=me.hp<me.maxHp;keys.s=false;autoAttackEnabled=false;return [low,pose,safe,reached];};
+            const walk=(()=>{const [,me]=pair('iso');keys.s=true;for(let i=0;i<6;i++)updatePhysicsAndAI();keys.s=false;return !!me.crouching;})();
+            const out={hit:[iso('kame',0,strike),iso('kame',40,strike)],floor:keysOf.map(k=>iso(k,0,power)),air:keysOf.map(k=>iso(k,45,power)),crouch:['1v1','smash'].map(crouch),walk};streamerManualControl=false;return out;
+        });
+        assert.deepEqual(r.hit,[true,false]);assert.deepEqual(r.floor,Array(7).fill(true));assert.deepEqual(r.air,[false,false,false,true,false,false,false],'only lightning reaches a jump');
+        assert.deepEqual(r.crouch,[[true,'crouch',true,true],[true,'crouch',true,true]]);assert.equal(r.walk,false,'down walks in the big arena');
+    });
     await check('Timed result is immutable, shows an eliminated champion and never repeats them in the podium',async()=>{
         const r=await page.evaluate(()=>{fixture();const leader=fighters[0];handleFighterKO(leader,fighters[1]);leader.kills=20;setRejoinRuleMode('timed');matchTimeSeconds=1;tickArenaRoundSecond();const original=pendingArenaResult.winner.kills;leader.kills=999;testFinals[0]();renderBothScreensSimultaneously();return {phase:gameState,id:currentWinner.id,dead:currentWinner.eliminated,kills:currentWinner.kills,original,drawn:arenaDrawOrder.map(f=>({id:f.id,dead:f.eliminated})),podium:arenaRoundResult.podium.map(f=>f.id),runners:[...document.querySelectorAll('[data-podium-id]')].map(n=>n.dataset.podiumId)};});
         assert.equal(r.phase,'VICTORY');assert.equal(r.dead,true);assert.equal(r.kills,r.original);

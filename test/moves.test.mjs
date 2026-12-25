@@ -322,7 +322,7 @@ test('v1.12 the body is hit from head to feet, and a strike only where its drawi
   assert.equal(touch(35, 0, 'forward'), true); assert.equal(touch(70, 0, 'forward'), false, 'no phantom reach');
   assert.equal(touch(-40, 0, 'forward'), false, 'nor behind');
   const box = e.arenaHurtBox(a);
-  assert.ok(box.top < 400 - 17.5 * 1.8 && box.bottom === 417.5, 'head to feet');
+  assert.ok(box.top <= 400 - 17.5 * 1.8 && box.bottom === 417.5, 'head to feet');
   // A rival up high is reached by up and by the diagonal on its side, not by the straight punch.
   assert.equal(touch(0, -70, 'up'), true); assert.equal(touch(0, -70, 'forward'), false);
   assert.equal(touch(35, -60, 'upForward'), true); assert.equal(touch(-35, -60, 'upForward'), false);
@@ -330,6 +330,9 @@ test('v1.12 the body is hit from head to feet, and a strike only where its drawi
   assert.equal(touch(-35, -60, 'upBack'), true); assert.equal(touch(-35, 55, 'downBack'), true);
   assert.equal(touch(0, 65, 'down'), true); assert.equal(touch(35, 55, 'downForward'), true); assert.equal(touch(-35, 0, 'back'), true);
   a.onGround = true;
+  // v1.31 · Crouched, the straight punch passes over the head and the low strikes still land; in the air the tucked legs are out of reach.
+  assert.equal(touch(35, 0, 'forward', {onGround:true, crouching:true}), false); assert.equal(touch(35, 0, 'downForward', {onGround:true, crouching:true}), true);
+  assert.equal(touch(35, 0, 'down', {onGround:true, crouching:true}), true); assert.equal(touch(35, -55, 'forward', {onGround:false}), false);
   // Lying down: the sweep reaches it, a high kick does not.
   assert.equal(touch(35, 0, 'down', {downTimer:20}), true); assert.equal(touch(35, 0, 'upForward', {downTimer:20}), false);
 });

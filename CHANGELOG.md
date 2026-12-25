@@ -1,3 +1,13 @@
+## v1.31.0 — Saltar y agacharse sirven para esquivar (2026-12-25)
+
+PolKent notó que en la arena saltar no evitaba los golpes y pidió revisar las zonas de golpe de todos los modos, en el aire y agachado.
+
+- **Arena:** ningún golpe ni poder miraba la altura, así que saltar no servía. Ahora un salto pasa por encima de los golpes, las embestidas y los poderes. El rayo alcanza a todos porque cae del cielo. Quien vuela por un golpe se puede seguir golpeando.
+- **Agacharse, en Smash y 1 vs 1:** mantén Abajo en el piso principal. El golpe recto y el golpe diagonal hacia arriba pasan por encima; el golpe abajo, el diagonal hacia abajo y los poderes sí llegan. En una plataforma de Smash, Abajo te baja de ella; en la arena, camina hacia la cámara.
+- **En el aire, en Smash y 1 vs 1:** el cuerpo que se puede golpear es el que se ve. Las piernas recogidas ya no cuentan, y al colgarse del borde la zona llega hasta las manos.
+- **Poderes a la altura del dibujo:** el temblor del Titán corre por el piso y se salta; la embestida del Shinobi ya no alcanza a quien está muy arriba.
+- **Equilibrio:** el Titán pega 80 en Smash, y en 1 vs 1 el Rayo pega 48 y el Espíritu 50. Con 14 000 partidas de bots, en 1 vs 1 cada clase gana entre 48 % y 52 %. Los datos están en [el resumen](docs/balance-v1.31-summary.json) y [las partidas](docs/balance-v1.31-matches.csv.gz). No son partidas de un LIVE.
+
 ## v1.30.1 — Un solo Arena Live.exe (2026-12-25)
 
 PolKent actualizó desde la v1.27: quedó el .exe anterior y el nuevo se llamaba «actualizacion». Pidió que en la carpeta quede un solo .exe.

@@ -466,7 +466,7 @@ await check('Mobile special action follows the no-powers rule while movement and
   assert.equal(await page.evaluate(()=>Object.isFrozen(ArenaLive.getBalanceRules())&&Object.isFrozen(ArenaLive.getBalanceRules().iso.ninja)),true);
  });
  await check('Playable powers apply the measured damage, windup and target caps in all three modes',async()=>{
-  const tuning=JSON.parse(await readFile(new URL('../docs/balance-v1.29-profile.json',import.meta.url),'utf8'));
+  const tuning=JSON.parse(await readFile(new URL('../docs/balance-v1.31-profile.json',import.meta.url),'utf8'));
   const probes=await page.evaluate(()=>{
    arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};isGamePaused=true;gameState='COMBAT';soundEnabled=false;
    const rows=[];
@@ -586,7 +586,7 @@ await check('A manual command targeting another fighter records the real caster,
   const row=records[0];
   return {charging,pending,count:records.length,command:row?.dataset.command,caster:row?.dataset.fighterId===actor.id,name:row?.textContent.includes(getFighterDisplayName(actor)),damage:target.maxHp-target.hp,request:[...document.querySelectorAll('#chatFeed>[data-chat-kind="command"]:not([data-chat-event])')].some(n=>n.textContent.includes('!coloso'))};
  });
- assert.deepEqual(result,{charging:true,pending:0,count:1,command:'!coloso',caster:true,name:true,damage:76,request:true});
+ assert.deepEqual(result,{charging:true,pending:0,count:1,command:'!coloso',caster:true,name:true,damage:80,request:true});
 });
 await check('Direct localized aliases execute and show accepted commands; fighter names remain escaped',async()=>{
  const result=await page.evaluate(()=>{
@@ -598,7 +598,7 @@ await check('Direct localized aliases execute and show accepted commands; fighte
   const row=document.querySelector('#chatFeed>[data-chat-event="special"]');
   const result={command,logged:row?.dataset.command,localized:row?.textContent.includes('!colossus')&&row.textContent.includes('Special executed'),safe:!row?.querySelector('img'),damage:target.maxHp-target.hp};currentLanguage='es';return result;
  });
- assert.deepEqual(result,{command:'!coloso',logged:'!coloso',localized:true,safe:true,damage:76});
+ assert.deepEqual(result,{command:'!coloso',logged:'!coloso',localized:true,safe:true,damage:80});
 });
 const prepareIso=()=>page.evaluate(()=>{
  arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};gameState='LOBBY';koSequenceActive=false;isGamePaused=true;
@@ -821,7 +821,7 @@ const assertBalanceRadar=async()=>{
 await check('Balance inspection compares actual damage in all modes on a common scale without changing the match',async()=>{
  await openBalance();await page.waitForTimeout(400); // let the settings drawer finish resizing the stage
  const before=await state(),beforeRects=await rects();
- const expected={'1v1':[50,42,72,46,48,56,54],smash:[46,54,76,28,50,50,42],iso:[40,52,74,30,42,46,34]};
+ const expected={'1v1':[50,42,72,48,50,56,54],smash:[46,54,80,28,50,50,42],iso:[40,52,74,30,42,46,34]};
  for(const [mode,values] of Object.entries(expected)){
   await page.locator('#arenaBalanceMode').selectOption(mode);
   assert.deepEqual(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),values);

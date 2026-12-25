@@ -60,7 +60,7 @@ function balance(){
  vm.runInContext([constant('ARENA_CLASS_BALANCE'),constant('ARENA_CLASS_STYLE'),constant('ARENA_CLASS_RIVALRIES'),source('getArenaClassDamageMultiplier'),source('arenaClassPowersAllowed'),source('getArenaBalanceSnapshot')].join('\n'),e);return e;
 }
 test('all 21 class/mode inspection rows read the native engine profile and the punch of each class',()=>{
- const e=balance(),expected={'1v1':[50,42,72,46,48,56,54],smash:[46,54,76,28,50,50,42],iso:[40,52,74,30,42,46,34]};
+ const e=balance(),expected={'1v1':[50,42,72,48,50,56,54],smash:[46,54,80,28,50,50,42],iso:[40,52,74,30,42,46,34]};
  for(const mode of Object.keys(expected)){
   const snapshot=e.getArenaBalanceSnapshot(mode);
   assert.equal(snapshot.mode,mode);assert.deepEqual(Array.from(snapshot.rows,r=>r.base),[13,12,13,12,12,13,12]);

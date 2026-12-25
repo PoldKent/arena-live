@@ -3414,6 +3414,7 @@
                 for(const other of fighters){
                     if(other===f||other.eliminated||other.fallDrop>0||f.dashHits.includes(other.id)||!canFighterAttack(f,other))continue;
                     if(Math.abs(other.x-f.x)>(f.radius+other.radius)*1.1||Math.abs(other.y-f.y)>(f.radius+other.radius)*1.1)continue;
+                    if(!arenaIsoReachesHeight(f,other,ARENA_ISO_HEIGHT.hit))continue;
                     f.dashHits.push(other.id);
                     arenaLaunchBoost=.8;try{applyDamage(other,Math.round(ARENA_MOVES.dashShove*getFighterAttackDamageMultiplier(f)),f,false,'normal','forward');}finally{arenaLaunchBoost=1;}
                 }
@@ -3593,11 +3594,37 @@
         function arenaMeleeApproach(f){return f.radius*(ARENA_STRIKE_REACH+1.07);}
         const ARENA_STRIKES=Object.freeze({forward:[-.15,-1.15,1,-1.25,.55],back:[.15,-.95,-1,-.8,.55],up:[.1,-1.4,.12,-3.35,.75],down:[0,.35,.95,.7,.5],airDown:[0,0,.1,2.05,.65],
             upForward:[0,-1.1,.86,-2.7,.6],downForward:[0,-.35,.9,.65,.55],airDownForward:[0,-.2,.88,1.5,.55],upBack:[0,-1.1,-.86,-2.7,.6],downBack:[0,-.2,-.88,1.5,.55]});
+        // v1.31 · PolKent: the zones follow the drawing of each posture, measured over every class: standing, crouched, in the
+        // air (the legs are tucked while it strikes), flying from a hit, hanging from the edge and lying down.
         function arenaHurtBox(f){
-            const r=f.radius||17.5;
-            if(f.downTimer>0)return {left:f.x-r*1.35,right:f.x+r*1.35,top:f.y+r*.15,bottom:f.y+r};
-            if(f.dodgeTimer>0&&!f.dodgeAir)return {left:f.x-r*.7,right:f.x+r*.7,top:f.y-r*1.4,bottom:f.y+r};
-            return {left:f.x-r*.62,right:f.x+r*.62,top:f.y-r*1.95,bottom:f.y+r};
+            const r=f.radius||17.5,box=(half,top,bottom)=>({left:f.x-r*half,right:f.x+r*half,top:f.y+r*top,bottom:f.y+r*bottom});
+            if(f.downTimer>0)return box(1.35,.1,1);
+            if(f.ledgeHang)return box(.55,-2.5,.9);
+            if(f.crouching)return f.attackAnimTimer>0?box(.8,-1.35,1):box(.8,ARENA_CROUCH.top,1);
+            if(f.dodgeTimer>0&&!f.dodgeAir)return box(.7,-1.4,1);
+            if(f.onGround===false&&!(f.staggerTimer>0)){
+                if(f.launchFly&&f.knockbackTimer>0)return box(.7,-1.4,1.1);
+                return box(.62,-2.05,f.attackAnimTimer>0?.5:.85);
+            }
+            return box(.62,-1.8,1);
+        }
+        // v1.31 · Crouching (Smash and 1v1): holding down on the main floor, without walking. The body gets low, so a punch
+        // at chest height passes over it; a low strike and the powers, drawn as tall as a body, still land. On a platform down lets go of it, and
+        // in the big arena down is walking toward the camera, so there is no crouch there.
+        const ARENA_CROUCH=Object.freeze({top:-.5});
+        function arenaCrouchTick(f,groundY){
+            const ctl=arenaHumanCtl(f);
+            f.crouching=!!ctl&&activeMode!=='iso'&&!!ctl.keys.s&&!ctl.keys.a&&!ctl.keys.d&&f.onGround&&!f.castingSkill&&!(f.knockbackTimer>0)
+                &&!f.ledgeHang&&!arenaMoveLocked(f)&&Math.abs(f.y+f.radius-groundY)<4;
+        }
+        // v1.31 · PolKent: in the big arena a jump did not save anybody, because no hit looked at the height. A hit now has
+        // one: it reaches a rival whose feet are at most this far above those of the attacker. A rival still flying
+        // from a hit can be reached higher, so a chain is not lost. Lightning falls from the sky and reaches everyone.
+        const ARENA_ISO_HEIGHT=Object.freeze({hit:20,below:30,juggle:45,kame:34,ninja:24,esmeralda:20,titan:10,bushido:30,guardian:24,trueno:Infinity});
+        function arenaIsoReachesHeight(f,o,limit){
+            if(activeMode!=='iso')return true;
+            const up=(o.z||0)-(f.z||0),caught=o.staggerTimer>0||o.knockbackTimer>0;
+            return up<=limit+(caught?ARENA_ISO_HEIGHT.juggle:0)&&up>=-Math.max(ARENA_ISO_HEIGHT.below,limit);
         }
         // The line of a strike in world units: start, end and thickness.
         function arenaStrikeLine(f,aim,scale=1){
@@ -4684,6 +4711,7 @@
             // Only a rival almost inside the attacker is hit from behind, iso included.
             const target=findPreferredCombatTarget(attacker,other=>{
                 if(activeMode!=='iso')return arenaStrikeTouches(attacker,other,aim,(attacker.berserkTimer>0?1.25:1)*(opts?.reach||1));
+                if(!arenaIsoReachesHeight(attacker,other,ARENA_ISO_HEIGHT.hit))return false;
                 const dx=other.x-attacker.x,dy=other.y-attacker.y;
                 const reach=baseReach+Math.max(0,(other.radius||17.5)-17.5);
                 const forward=Math.sign(dx)===attacker.facing||Math.abs(dx)<attacker.radius*.8;
@@ -4849,15 +4877,15 @@
                 kame: Object.freeze({damage:50,windup:36,targets:null}),
                 ninja: Object.freeze({damage:42,windup:23,targets:1}),
                 titan: Object.freeze({damage:72,windup:48,targets:null}),
-                trueno: Object.freeze({damage:46,windup:32,targets:3}),
-                esmeralda: Object.freeze({damage:48,windup:32,targets:1}),
+                trueno: Object.freeze({damage:48,windup:32,targets:3}),
+                esmeralda: Object.freeze({damage:50,windup:32,targets:1}),
                 bushido: Object.freeze({damage:56,windup:33,targets:null}),
                 guardian: Object.freeze({damage:54,windup:34,targets:null})
             }),
             smash: Object.freeze({
                 kame: Object.freeze({damage:46,windup:34,targets:null}),
                 ninja: Object.freeze({damage:54,windup:16,targets:1}),
-                titan: Object.freeze({damage:76,windup:40,targets:null}),
+                titan: Object.freeze({damage:80,windup:40,targets:null}),
                 trueno: Object.freeze({damage:28,windup:32,targets:2}),
                 esmeralda: Object.freeze({damage:50,windup:26,targets:1}),
                 bushido: Object.freeze({damage:50,windup:34,targets:null}),
@@ -5214,26 +5242,40 @@
         }
 
         // v1.29 · Would this power, thrown now with this aim, touch that rival? The same zones the powers use.
+        // v1.31 · One rule for the powers and for the bots that aim them. On the platforms a power touches the body as it is
+        // drawn (up, half: its height over and under its centre, in world units; an ultra is drawn bigger). In the arena
+        // the floor decides how near, and ARENA_ISO_HEIGHT how high.
+        const ARENA_POWER_ZONE=Object.freeze({kame:36,ninja:30,bushido:44,guardian:46,titan:34,ultra:1.6});
         function arenaPowerReaches(f,o,aim){
-            const dx=o.x-f.x,dy=o.y-f.y,dist=Math.hypot(dx,dy),flat=aim==='forward';
-            switch(f.archetypeKey){
-                case 'kame':return flat?dx*f.facing>-10&&Math.abs(dy)<75:arenaSpecialTargetInDirection(f,o,aim,720,75);
-                case 'ninja':return dist<170&&(flat?Math.sign(dx||f.facing)===f.facing:arenaSpecialTargetInDirection(f,o,aim,170,100));
+            const dx=o.x-f.x,dy=o.y-f.y,dist=Math.hypot(dx,dy),flat=aim==='forward',iso=activeMode==='iso',key=f.archetypeKey;
+            if(iso&&!arenaIsoReachesHeight(f,o,ARENA_ISO_HEIGHT[key]??ARENA_ISO_HEIGHT.hit))return false;
+            const half=(ARENA_POWER_ZONE[key]||0)*((f.castingSkill?.powerFactor??f.activeSpecialFactor??1)>1?ARENA_POWER_ZONE.ultra:1);
+            const level=()=>arenaPowerLevel(f,o,half);
+            switch(key){
+                case 'kame':return flat?dx*f.facing>-10&&(iso?Math.abs(dy)<75:level()):arenaSpecialTargetInDirection(f,o,aim,720,75);
+                case 'ninja':return dist<170&&(flat?Math.sign(dx||f.facing)===f.facing&&(iso||level()):arenaSpecialTargetInDirection(f,o,aim,170,100));
                 case 'trueno':return dist<300&&(flat||arenaSpecialTargetInDirection(f,o,aim,300,165));
-                case 'esmeralda':return flat?(activeMode==='iso'?dist<300:dx*f.facing>0&&dx*f.facing<340&&Math.abs(dy)<135):arenaSpecialTargetInDirection(f,o,aim,340,135);
-                case 'titan':return dist<=135&&(flat||arenaSpecialTargetInDirection(f,o,aim,135,105));
-                case 'bushido':{const w=ARENA_LIVE_POWER.katanaWave,far=w.frames*w.speed;return flat?dx*f.facing>0&&dx*f.facing<far&&Math.abs(dy)<=w.half:(aim==='up'?-dy:dy)>0&&Math.abs(dy)<far&&Math.abs(dx)<=w.half;}
-                case 'guardian':return dist<=ARENA_LIVE_POWER.bladeSpin.reach&&Math.abs(dy)<=ARENA_LIVE_POWER.bladeSpin.half;
+                case 'esmeralda':return flat?(iso?dist<300:dx*f.facing>0&&dx*f.facing<340&&Math.abs(dy)<135):arenaSpecialTargetInDirection(f,o,aim,340,135);
+                case 'titan':return iso?dist<=135&&(flat||arenaSpecialTargetInDirection(f,o,aim,135,105))
+                    :!flat&&arenaSpecialTargetInDirection(f,o,aim,135,105)||aim!=='up'&&arenaQuakeReaches(f,o,half);
+                case 'bushido':{const w=ARENA_LIVE_POWER.katanaWave,far=w.frames*w.speed;return flat?dx*f.facing>0&&dx*f.facing<far&&(iso?Math.abs(dy)<=w.half:level()):(aim==='up'?-dy:dy)>0&&Math.abs(dy)<far&&Math.abs(dx)<=w.half;}
+                case 'guardian':return dist<=ARENA_LIVE_POWER.bladeSpin.reach&&(iso?Math.abs(dy)<=ARENA_LIVE_POWER.bladeSpin.half:level());
                 default:return false;
             }
         }
+        // Does a power at chest height, this tall over and under its centre, cross the rival's body?
+        function arenaPowerLevel(at,o,half){const box=arenaHurtBox(o),y=at.y-6;return box.bottom>=y-half&&box.top<=y+half;}
+        // The quake runs along the floor: it catches the feet, so a jump clears it.
+        function arenaQuakeReaches(f,o,height){const box=arenaHurtBox(o),floor=f.y+f.radius;return Math.abs(o.x-f.x)<=140&&box.bottom>=floor-height&&box.top<=floor+16;}
         // At the moment of release the caster looks at its rival: if the aim it had would hit nobody, it takes the first
         // side or height that does. An aim that already reaches someone is never changed.
         function arenaAimPower(f,aim){
             const rivals=fighters.filter(o=>canFighterAttack(f,o)),hits=a=>rivals.some(o=>arenaPowerReaches(f,o,a));
             if(!rivals.length||hits(aim))return aim;
             const side=f.facing,options=activeMode==='iso'?['forward']:['forward',aim==='down'?'down':'up',aim==='down'?'up':'down'];
-            for(const a of options)for(const dir of [side,-side]){f.facing=dir;if(hits(a))return a;}
+            // v1.31 · A bot does not raise or lower its power to catch a person who jumped over it: the jump has to work.
+            const fair=a=>a==='forward'||arenaHumanCtl(f)?rivals:rivals.filter(o=>!arenaHumanCtl(o));
+            for(const a of options)for(const dir of [side,-side]){f.facing=dir;if(fair(a).some(o=>arenaPowerReaches(f,o,a)))return a;}
             f.facing=side;return aim;
         }
         // The powers that need to be close walk the last steps toward the rival while they charge (never off the stage).
@@ -5269,20 +5311,21 @@
                 ? {type:kind, x:fighter.x, y:fighter.y - 6, dir:fighter.facing, dirY, speed:spec.speed, timer:spec.frames, maxTimer:spec.frames, ...arenaPowerLook(fighter)}
                 : {type:kind, fighterId:fighter.id, x:fighter.x, y:fighter.y, reach:spec.reach, timer:spec.frames, maxTimer:spec.frames, ...arenaPowerLook(fighter)};
             addActiveEffect(effect);
-            const power = {kind, fighter, aim, effect, x:effect.x, y:effect.y, dir:fighter.facing, dirY, age:0, hit:new Set(),
+            const power = {kind, fighter, aim, effect, x:effect.x, y:effect.y, z:fighter.z || 0, dir:fighter.facing, dirY, age:0, hit:new Set(),
                 left:getFighterSpecialRule(fighter)?.targets ?? Infinity, factor:fighter.activeSpecialFactor ?? 1, life:fighter.lifeSerial};
             arenaLivePowers.push(power);
             arenaLivePowerHits(power, 0);
         }
         function arenaLivePowerHits(power, dt) {
+            const iso = activeMode === 'iso', tall = key => ARENA_POWER_ZONE[key] * (power.factor > 1 ? ARENA_POWER_ZONE.ultra : 1);
             const spec = ARENA_LIVE_POWER[power.kind], f = power.fighter, from = power.age * (spec.speed || 0), to = (power.age + dt) * (spec.speed || 0);
             const reached = power.kind === 'katanaWave'
                 ? other => {
                     const dx = other.x - power.x, dy = other.y - power.y, along = power.dirY ? dy * power.dirY : dx * power.dir, across = power.dirY ? dx : dy;
-                    return along >= from - spec.back && along <= to + spec.front && Math.abs(across) <= spec.half;
+                    return along >= from - spec.back && along <= to + spec.front && (iso || power.dirY ? Math.abs(across) <= spec.half : arenaPowerLevel(power, other, tall('bushido')));
                 }
-                : other => Math.abs(other.y - f.y) <= spec.half && Math.hypot(other.x - f.x, other.y - f.y) <= spec.reach;
-            const near = fighters.filter(other => !power.hit.has(other.id) && canFighterAttack(f, other) && reached(other))
+                : other => Math.hypot(other.x - f.x, other.y - f.y) <= spec.reach && (iso ? Math.abs(other.y - f.y) <= spec.half : arenaPowerLevel(f, other, tall('guardian')));
+            const near = fighters.filter(other => !power.hit.has(other.id) && canFighterAttack(f, other) && arenaIsoReachesHeight(power.kind === 'katanaWave' ? power : f, other, ARENA_ISO_HEIGHT[f.archetypeKey] ?? ARENA_ISO_HEIGHT.hit) && reached(other))
                 .sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y));
             const caster = arenaSpecialCaster, factor = f.activeSpecialFactor;
             try {
@@ -5350,12 +5393,8 @@
                 });
                 spawnFloatingText(fighter.x, fighter.y - 44, `☄️ ${arenaTechniqueShout(fighter)}`, '#f5b83d', 18, 'power');
 
-                getFighterSpecialTargets(fighter,target=>aim==='forward'
-                    ?(target.x-fighter.x)*dir>-10&&Math.abs(target.y-fighter.y)<75
-                    :arenaSpecialTargetInDirection(fighter,target,aim,720,75)).forEach(target=>{
-                    if(!canFighterAttack(fighter,target))return;
-                    if(aim==='forward'?(target.x-fighter.x)*dir>-10&&Math.abs(target.y-fighter.y)<75
-                        :arenaSpecialTargetInDirection(fighter,target,aim,720,75))
+                getFighterSpecialTargets(fighter,target=>arenaPowerReaches(fighter,target,aim)).forEach(target=>{
+                    if(canFighterAttack(fighter,target)&&arenaPowerReaches(fighter,target,aim))
                         applyDamage(target,getFighterSpecialRule(fighter).damage,fighter,true,'special',aim);
                 });
 
@@ -5376,9 +5415,7 @@
                 });
                 spawnFloatingText(fighter.x, fighter.y - 44, `🌀 ${arenaTechniqueShout(fighter)}`, '#f08a2a', 18, 'power');
 
-                const target = findPreferredCombatTarget(fighter, other =>
-                    Math.hypot(other.x-fighter.x,other.y-fighter.y)<170
-                    &&(aim==='forward'?Math.sign(other.x-fighter.x||dir)===dir:arenaSpecialTargetInDirection(fighter,other,aim,170,100)));
+                const target = findPreferredCombatTarget(fighter, other => arenaPowerReaches(fighter,other,aim));
                 if (target) applyDamage(target, getFighterSpecialRule(fighter).damage, fighter, true, 'special',aim);
 
             } else if (cmd === '!trueno') {
@@ -5389,9 +5426,7 @@
                 spawnFloatingText(fighter.x, fighter.y - 44, `⚡ ${arenaTechniqueShout(fighter)}`, '#c084fc', 18, 'power');
 
                 let struck = 0;
-                getFighterSpecialTargets(fighter,target=>
-                    Math.hypot(target.x-fighter.x,target.y-fighter.y)<300
-                    &&(aim==='forward'||arenaSpecialTargetInDirection(fighter,target,aim,300,165))).forEach(target=>{
+                getFighterSpecialTargets(fighter,target=>arenaPowerReaches(fighter,target,aim)).forEach(target=>{
                         struck++;
                         addActiveEffect({
                             type: 'lightning',
@@ -5419,11 +5454,7 @@
                 playSound('vine');
                 screenShake = Math.max(screenShake, 9);
                 const dir = fighter.facing;
-                const targets=getFighterSpecialTargets(fighter,other=>{
-                    const dx=(other.x-fighter.x)*dir,dy=Math.abs(other.y-fighter.y);
-                    if(aim!=='forward')return arenaSpecialTargetInDirection(fighter,other,aim,340,135);
-                    return activeMode==='iso'?Math.hypot(other.x-fighter.x,other.y-fighter.y)<300:dx>0&&dx<340&&dy<135;
-                });
+                const targets=getFighterSpecialTargets(fighter,other=>arenaPowerReaches(fighter,other,aim));
                 let previous=fighter;
                 for(const target of targets){
                     reserveParticleSlots(12);
@@ -5454,15 +5485,10 @@
                 playSound('colossus');
                 screenShake = Math.max(screenShake, 14);
                 addActiveEffect({ type: 'titanQuake', x: fighter.x, y: fighter.y + fighter.radius, color: '#f43f5e', timer: 25, maxTimer: 25, ...arenaPowerLook(fighter) });
-                getFighterSpecialTargets(fighter,target=>
-                    Math.hypot(target.x-fighter.x,target.y-fighter.y)<=135
-                    &&(aim==='forward'||arenaSpecialTargetInDirection(fighter,target,aim,135,105))).forEach(target=>{
+                getFighterSpecialTargets(fighter,target=>arenaPowerReaches(fighter,target,aim)).forEach(target => {
                     if (!canFighterAttack(fighter, target)) return;
-                    const distance = Math.hypot(target.x - fighter.x, target.y - fighter.y);
-                    if (distance <= 135) {
-                        target.vx += Math.sign(target.x - fighter.x || fighter.facing) * 16 * arenaCombatRules.knockback;
-                        applyDamage(target, getFighterSpecialRule(fighter).damage, fighter, true, 'special',aim);
-                    }
+                    target.vx += Math.sign(target.x - fighter.x || fighter.facing) * 16 * arenaCombatRules.knockback;
+                    applyDamage(target, getFighterSpecialRule(fighter).damage, fighter, true, 'special',aim);
                 });
                 reserveParticleSlots(22);
                 for (let i = 0; i < 22; i++) spawnParticle(fighter.x + (arenaVisualRandom() - 0.5) * 150, fighter.y + fighter.radius, '#8a7660', 4.5, 24, 0.15);
@@ -6206,6 +6232,7 @@
                 // CASE A: ISOMETRIC 2.5D ARENA PHYSICS (9+ Players)
                 if (activeMode === 'iso') {
                     if (f.doubleJumpCooldown > 0) f.doubleJumpCooldown -= dt;
+                    f.crouching = false;
                     if (arenaHumanCtl(f)?.keys.jumpPressed) {
                         arenaHumanCtl(f).keys.jumpPressed = false;
                         performIsometricJump(f, true);
@@ -6292,6 +6319,7 @@
                 else {
                     if (f.doubleJumpCooldown > 0) f.doubleJumpCooldown -= dt;
                     // v0.91 · Hanging from or climbing the ledge skips the platform physics this tick.
+                    arenaCrouchTick(f, groundY);
                     if (arenaLedgeTick(f, dt, passiveSpectator)) continue;
                     const isOffStage = (f.x < STAGE_LEFT + 6 || f.x > STAGE_RIGHT - 6);
                     // Even while stunned by knockback, an expelled spectator attempts
@@ -7256,6 +7284,7 @@
             const guarding = !!f.guarding, dashing = f.dodgeTimer > 0 || f.dashTimer > 0;
             if (guarding && !m.guard) m.guardAt = t; m.guard = guarding;
             if (dashing && !m.dash) m.dashAt = t; m.dash = dashing;
+            if (f.crouching && !m.crouch) m.crouchAt = t; m.crouch = !!f.crouching;
             if (f.dizzyTimer > 0) return {state:'dizzy', frame:Math.floor(t / 110) % 8};
             // v0.80 · Lying on the floor after a launch (it bounces once), then getting up in five steps.
             if (f.downTimer > 0) {
@@ -7295,6 +7324,7 @@
                 if (r < -1.1) return {state:'fall', frame:Math.floor(t / 120) % 4};
                 return {state:'jump', frame:r > .75 ? 0 : r > .45 ? 1 : r > .15 ? 2 : r > -.15 ? 3 : r > -.6 ? 4 : 5};
             }
+            if (f.crouching) { const since = t - m.crouchAt; return {state:'crouch', frame:since < 45 ? 0 : 1 + Math.floor(t / 260) % 2}; }
             const presenting = gameState === 'LOBBY' || gameState === 'VICTORY';
             const moving = !presenting && (Math.abs(f.vx || 0) > 0.5 || (iso && Math.abs(f.vy || 0) > 0.5));
             // v1.07 · Knees give on landing, and the body pivots when it turns around.
@@ -9614,7 +9644,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.30';
+        const ARENA_RELEASE_VERSION = '1.31';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -12628,7 +12658,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.30.1',
+            version: '1.31.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
