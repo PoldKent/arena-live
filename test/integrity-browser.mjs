@@ -278,6 +278,24 @@ try {
         assert.ok(r.after<=2,j);assert.equal(r.refilled,3,j);assert.equal(r.back,5,j);assert.deepEqual(r.removed,[3,false],j);assert.equal(r.saved,true);assert.deepEqual(r.withTester,[3,true],j);assert.deepEqual(r.off,[false,false]);assert.equal(r.end,'full');
         console.log(JSON.stringify({calmRoundSeconds:Math.round(r.seconds),falls:r.falls}));
     });
+    await check('v1.38: Automática goes over to 3 constant bots when a viewer writes, closes the entries on time and comes back in a lobby without audience',async()=>{
+        const r=await page.evaluate(()=>{
+            fixture(12);arenaActivity.clear();viewerProfiles.clear();setArenaShowType('full');setArenaEngageOption('calmMinutes',3);autoChatEnabled=true;countdownsEnabled=true;setRejoinRuleMode('free');
+            openLobby(true);for(let i=0;i<8;i++)tickArenaShow();startCombatFromLobby();const guide=document.getElementById('arenaAudienceGuide16'),state=()=>[arenaShowActive(),arenaCalmActive(),arenaCalmClosed()];
+            const alone=state();chatRateLimits.clear();processChatCommand('@publico_x','tiktok','hola a todos',null,true);const written=state(),type=arenaShowType();
+            const note=(tickArenaShow(),document.querySelector('#arenaShowSettings .arena-engage-help').textContent);
+            const inTime=!!addOrBoostFighter('@publico_a','tiktok',false,'ninja',true);let left=0;while(!arenaCalmClosed()&&left<400){tickArenaShow();left++;}renderArenaInvites();
+            const shut=[!!addOrBoostFighter('@publico_b','tiktok',false,'ninja',true),!!addOrBoostFighter('@operador','tiktok',true,'ninja',true),guide.hasAttribute('data-closed'),guide.querySelector('.arena-guide-next').textContent,arenaOpenRuleLabel()];
+            const alive=fighters.filter(f=>!f.eliminated).length;openLobby(false);renderArenaInvites();const stays=[...state(),fighters.filter(arenaIsCalmBot).length,guide.hasAttribute('data-closed'),!!addOrBoostFighter('@publico_b','tiktok',false,'ninja',true)];
+            startCombatFromLobby();for(const row of arenaActivity.values())row.lastActiveAt-=ARENA_SHOW.quietMs;const midFight=state();openLobby(false);const back=state();
+            setArenaEngageOption('ranks',false);noteArenaActivity('@publico_c','tiktok');const noRanks=state();setArenaEngageOption('ranks',true);setArenaShowType('full');
+            autoChatEnabled=false;arenaActivity.clear();setRejoinRuleMode('3_lives');
+            return {alone,written,type,note,inTime,left,shut,alive,stays,midFight,back,noRanks};
+        });
+        const j=JSON.stringify(r);assert.deepEqual(r.alone,[true,false,false],j);assert.deepEqual(r.written,[false,true,false],j);assert.equal(r.type,'full');assert.match(r.note,/Ahora hay público/);assert.equal(r.inTime,true);
+        assert.ok(r.left>=98&&r.left<=100,j);assert.deepEqual(r.shut.slice(0,3),[false,true,true],j);assert.match(r.shut[3],/ENTRADA CERRADA.*PRÓXIMA/);assert.equal(r.shut[4],'ENTRADA CERRADA');assert.ok(r.alive>2,j);
+        assert.deepEqual(r.stays,[false,true,false,3,false,true],j);assert.deepEqual(r.midFight,[false,true,false],j);assert.deepEqual(r.back,[true,false,false],j);assert.deepEqual(r.noRanks,[false,true,false],j);
+    });
     await check('Invalid or unsupported configuration is rejected without changing current settings',async()=>{
         const r=await page.evaluate(()=>{const before=JSON.stringify(exportArenaConfiguration());const answers=[null,[],{format:'wrong',schema:1,rules:{},runtime:{}},{format:'arena-live-configuration',schema:2,rules:{},runtime:{}},{format:'arena-live-configuration',schema:1,rules:{},runtime:{},obs:[]}].map(v=>importArenaConfiguration(v));return {answers,unchanged:before===JSON.stringify(exportArenaConfiguration())};});assert.ok(r.answers.every(v=>v===false));assert.equal(r.unchanged,true);
     });

@@ -1,3 +1,11 @@
+## v1.38.0 — El campeón sale a su hora, también con público (2026-12-25)
+
+PolKent eligió cerrar las entradas al llegar la hora y que la rotación automática pase sola a 3 constantes cuando alguien escribe.
+
+- **3 constantes:** al acercarse el tiempo elegido nadie más entra ni vuelve hasta la próxima ronda, salvo Prota. La guía de arriba lo dice: «Entrada cerrada · Entra en la próxima». Antes, con público que volvía a entrar, el campeón podía tardar muchísimo. Con la regla «Por tiempo» sigue mandando el reloj.
+- **Automática:** cuando alguien del público escribe, da taps o participa, pasa sola a 3 constantes, con sus mismos minutos. Vuelve en la sala siguiente si pasan 2 minutos sin nadie, nunca en mitad de una pelea. Ajustes avisa cuándo está así.
+- **De fábrica:** un campeón cada 3 minutos, en vez de 5. Quien ya tenía guardado otro tiempo lo conserva.
+
 ## v1.37.0 — Rotación de bots (2026-12-25)
 
 PolKent no entendía la casilla «Función automática» y pidió que se llame Rotación de bots, con una rotación automática o 3 bots constantes y un campeón cada ciertos minutos.

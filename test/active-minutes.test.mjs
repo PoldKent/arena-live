@@ -15,7 +15,7 @@ function progressContext({gameState='COMBAT',ranks=true}={}){
     const profiles=new Map();
     const ctx=vm.createContext({
         state,currentLanguage:'es',gameState,koSequenceActive:false,
-        arenaEngage:{ranks},ARENA_MAX_ACTIVE_MINUTES:100000,PLATFORMS:{tiktok:{icon:'🎵'}},
+        arenaEngage:{ranks},arenaCalm:{},manualSpectatorIdentity:null,ARENA_MAX_ACTIVE_MINUTES:100000,PLATFORMS:{tiktok:{icon:'🎵'}},
         viewerProfiles:profiles,fighters:[],
         normalizeChatUsername:n=>String(n).trim(),
         isBuiltInSpectatorBot:n=>n==='@ArenaBot',

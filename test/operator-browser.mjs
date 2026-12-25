@@ -391,10 +391,12 @@ await check('Health, damage, shield absorption, zero knockback, movement and pas
  assert.deepEqual(hit,{hp:270,shield:0,vx:0,vy:0,knockback:0,movement:2});
  const tickEnergy=()=>page.evaluate(()=>{
   pendingMeleeAttacks.length=0;specialCastHits.clear(); // a hit still on its way would add its own energy
+  // Nor may the round voted by the lobby, a fall or a ledge change what one tick adds.
+  resetArenaRoundMod();for(const f of fighters){f.ledgeSafe=0;f.ledgeClimb=0;f.ledgeHang=0;f.ledgeAt=null;f.fallDrop=0;f.downTimer=0;}
   autoAttackEnabled=false;gamePace=1;slowMoFactor=1;fighters.forEach((f,i)=>{f.x=300+i*40;f.y=400;f.z=0;f.vx=0;f.vy=0;f.knockbackTimer=0;f.hp=f.maxHp;f.castingSkill=null;f.energyRegenerationTimer=0;f.hitlag=0;f.hitlagAim=null;});
   const f=fighters[0];f.energy=20;isGamePaused=false;updatePhysicsAndAI();isGamePaused=true;return f.energy;
  });
- assert.equal(await tickEnergy(),20);await ruleRange('energyRegen',2);assert.ok(Math.abs(await tickEnergy()-20.0456)<1e-8);
+ assert.equal(await tickEnergy(),20);await ruleRange('energyRegen',2);const gained=await tickEnergy();assert.ok(Math.abs(gained-20.0456)<1e-8,String(gained));
  await ruleRange('knockback',1);const launched=await page.evaluate(()=>{const a=fighters[0],b=fighters[1];b.shieldTimer=0;b.shieldHP=0;applyDamage(b,20,a,false,'normal');return b.knockbackTimer>0&&Math.abs(b.vx)>0;});assert.equal(launched,true);
  await shot('combat-rules');
 });
