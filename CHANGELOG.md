@@ -1,3 +1,8 @@
+## v1.34.1 — El enlace de la sala sirve también desde la app de Windows (2026-12-25)
+
+- **Copiar enlace:** en la app de Windows, el enlace de «Jugar con amigos» apuntaba a la propia PC (`http://127.0.0.1…`) y a los amigos no les abría. Ahora lleva al juego de la web, con la sala y la contraseña puestas. Lo mismo al jugar desde el servidor local.
+- **Sin otros cambios:** en la web y en el archivo del celular el enlace ya era el correcto y queda igual.
+
 ## v1.34.0 — Un bot para cada skin (2026-12-25)
 
 PolKent definió en una encuesta gráfica el nombre, la clase y la skin de 38 bots, y pidió que no se repita ninguna skin y que cada una la lleve un bot con un nombre relacionado.

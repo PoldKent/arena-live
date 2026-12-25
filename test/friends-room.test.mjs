@@ -118,6 +118,17 @@ test('the game shows the friends room entry and room links open the phone game',
     assert.match(runtime,/id="arenaRoomDice"/);
 });
 
+test('v1.34.1 a room link never points at the player\'s own computer',()=>{
+    const source=runtime.match(/const ARENA_ROOM_WEB=.*/)[0]+runtime.match(/function arenaRoomLink\([\s\S]*?\n\}/)[0];
+    const link=(href,pass='')=>{const location=new URL(href),ctx={URL,location,encodeURIComponent,arenaRoomPassword:'',arenaRoomCleanPassword:v=>String(v||'')};
+        runInNewContext(source+';this.link=arenaRoomLink;',ctx);return ctx.link('TIGREROJO27',pass);};
+    const web='https://poldkent.github.io/arena-live/?sala=TIGREROJO27';
+    assert.equal(link('http://127.0.0.1:4173/mobile'),web,'the Windows app');
+    assert.equal(link('http://192.168.1.5:4173/mobile','hola'),web+'&clave=hola','the local server');
+    assert.equal(link('file:///C:/Arena-Live-movil.html'),web,'the phone file');
+    assert.equal(link('https://poldkent.github.io/arena-live/mobile.html?sala=OTRA'),web,'the web page');
+});
+
 test('v1.01.1 room styles reach only their own spans, not the pixel icons inside the text',()=>{
     // The pixel icons wrap each emoji in spans (.aic-run, .aic, .aic-t). A rule on every span of the
     // room code showed the hidden emoji next to its icon (🌐 twice), and a grid on every player span

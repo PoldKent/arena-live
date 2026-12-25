@@ -1316,7 +1316,9 @@ function arenaRoomProfile(){
 }
 function arenaRoomSavedName(){let name='';try{name=arenaRoomCleanName(localStorage.getItem(ARENA_ROOM_NAME_KEY));}catch(_){}return name||'Jugador '+(10+Math.floor(Math.random()*90));}
 function arenaRoomLink(code,password=arenaRoomPassword){
-    const base=/^https?:$/.test(location.protocol)?new URL('./',location.href).href:ARENA_ROOM_WEB;
+    // Only a published page (https) can be opened by a friend: the Windows app and the local server run at
+    // http://127.0.0.1, which leads each friend to their own device, so there the link goes to the web game.
+    const base=location.protocol==='https:'?new URL('./',location.href).href:ARENA_ROOM_WEB;
     const pass=arenaRoomCleanPassword(password);
     return base+'?sala='+code+(pass?'&clave='+encodeURIComponent(pass):'');
 }
