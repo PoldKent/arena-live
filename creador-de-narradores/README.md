@@ -1,6 +1,6 @@
 # Creador de Narradores
 
-Dos audios tuyos y sale un narrador completo para [Arena Live](https://github.com/PoldKent/arena-live): 90 frases con tu voz, gratis y sin que tus audios salgan de tu PC.
+Dos audios tuyos y sale un narrador completo para [Arena Live](https://github.com/PoldKent/arena-live): 185 frases con tu voz, gratis y sin que tus audios salgan de tu PC.
 
 ## Usarlo
 

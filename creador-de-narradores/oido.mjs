@@ -1,7 +1,7 @@
 // El oído: transcribe cada frase (Whisper base, MIT, con sherpa-onnx) para repetir las que no se entienden.
 import {join} from 'node:path';
 import {complete,download} from './descarga.mjs';
-import {samplesFrom,secondsOf} from './voz.mjs';
+import {comoSuena,samplesFrom,secondsOf} from './voz.mjs';
 
 export const OIDO=Object.freeze({
   source:'https://huggingface.co/csukuangfj/sherpa-onnx-whisper-base/resolve/main/',
@@ -22,7 +22,7 @@ function distance(a,b){
 }
 // De 0 a 1: cuánto se parece lo que se oyó a la frase. Una duración rara también resta.
 export function score(text,heard,seconds){
-  const wanted=sounds(text),got=sounds(heard),letters=text.replace(/\P{L}/gu,'').length,odd=seconds<letters*.035||seconds>letters*.14+2;
+  const wanted=sounds(comoSuena(text)),got=sounds(comoSuena(heard)),letters=text.replace(/\P{L}/gu,'').length,odd=seconds<letters*.035||seconds>letters*.14+2;
   return Math.max(0,1-distance(wanted,got)/wanted.length-(odd?.5:0));
 }
 export function createOido({dir,load=()=>import('sherpa-onnx-node'),fetchImpl=fetch,threads=4}){

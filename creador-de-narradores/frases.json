@@ -68,7 +68,15 @@
     "¡Hasta aquí llegó! ¡Qué golpe tan duro!",
     "¡Directo al suelo! ¡Qué manera de pegar!",
     "¡Adiós, amigo! ¡Nos vemos en la próxima!",
-    "¡Lo sacó de la arena sin despeinarse!"
+    "¡Lo sacó de la arena sin despeinarse!",
+    "¡K.O.! ¡Qué golpazo!",
+    "¡K.O.! ¡Lo mandó a dormir!",
+    "¡K.O.! ¡Que alguien le diga dónde está!",
+    "¡Uy! ¡Eso tuvo que doler!",
+    "¡Pum! ¡Directo a la lona!",
+    "¡No, no, no! ¡Qué manera de caer!",
+    "¡Voló tan alto que ya no se ve!",
+    "¡Fuera! ¡Fuera! ¡Fuera de la arena!"
   ],
   "duel": [
     "¡Duelo final! ¡Solo quedan dos!",
@@ -114,5 +122,110 @@
     "¿Listos para ver volar a alguien? ¡Yo sí!",
     "¡Dejen sus corazones en la pantalla, que los luchadores los sienten!",
     "¡Hoy cualquiera puede ser campeón! ¡Hasta tú!"
+  ],
+  "smash": [
+    "¡Cambiamos a modo Smash!",
+    "¡Modo Smash! ¡Cuidado con los bordes!",
+    "¡La arena se transforma! ¡Modo Smash!",
+    "¡Arriba las plataformas! ¡Empieza el modo Smash!",
+    "¡Ahora sí, modo Smash! ¡El que se cae, pierde!",
+    "¡Modo Smash activado! ¡A volar!",
+    "¡Cambio de escenario! ¡Bienvenidos al modo Smash!",
+    "¡Doble salto listo! ¡Esto ya es modo Smash!"
+  ],
+  "versus": [
+    "¡Duelo final!",
+    "¡Llegó el duelo final!",
+    "¡Pasamos al duelo final!",
+    "¡Comienza el duelo final!",
+    "¡Uno contra uno!",
+    "¡Cambiamos a uno contra uno!",
+    "¡Modo duelo final!",
+    "¡Cambio de modo! ¡Duelo final!"
+  ],
+  "iso": [
+    "¡Volvemos al modo Arena!",
+    "¡Cambiamos a modo Arena! ¡Todos contra todos!",
+    "¡Modo Arena! ¡Esto se llenó de luchadores!",
+    "¡Se abre el coliseo! ¡Modo Arena!",
+    "¡Llegaron refuerzos! ¡Pasamos al modo Arena!",
+    "¡La arena crece! ¡Modo Arena activado!",
+    "¡Cambio de escenario! ¡Bienvenidos al modo Arena!",
+    "¡Más luchadores, más espacio! ¡Modo Arena!"
+  ],
+  "ultra": [
+    "¡Ultra K.O.! ¡Qué poder tan descomunal!",
+    "¡Ultra K.O.! ¡Nadie sobrevive a eso!",
+    "¡Ultra K.O.! ¡El Ryuhado lo barrió de la arena!",
+    "¡Ultra K.O.! ¡Estalló la Supernova!",
+    "¡Ultra K.O.! ¡El Taizan le cayó como una montaña!",
+    "¡Ultra K.O.! ¡Fenrir se lo tragó entero!",
+    "¡Ultra K.O.! ¡El Arashi se lo llevó volando!",
+    "¡Ultra K.O.! ¡Lo quemó el fuego de Inari!",
+    "¡Ultra K.O.! ¡Hayate, más rápido que el viento!",
+    "¡Ultra K.O.! ¡El Tengu no perdona a nadie!",
+    "¡Ultra K.O.! ¡Ragnarok! ¡El fin del mundo!",
+    "¡Ultra K.O.! ¡La Pachamama hizo temblar la tierra!",
+    "¡Ultra K.O.! ¡Ymir lo dejó congelado!",
+    "¡Ultra K.O.! ¡El Golem lo hizo polvo!",
+    "¡Ultra K.O.! ¡Tesla lo fulminó!",
+    "¡Ultra K.O.! ¡Inferno! ¡No quedaron ni las cenizas!",
+    "¡Ultra K.O.! ¡La Aurora encendió toda la arena!",
+    "¡Ultra K.O.! ¡Kukulkan bajó del cielo!",
+    "¡Ultra K.O.! ¡Avalon dictó sentencia!",
+    "¡Ultra K.O.! ¡El Eclipse le apagó la luz!",
+    "¡Ultra K.O.! ¡Ardió el Fénix!",
+    "¡Ultra K.O.! ¡Gaia lo mandó bajo tierra!",
+    "¡Ultra K.O.! ¡Amaterasu lo quemó todo!",
+    "¡Ultra K.O.! ¡Hanabi! ¡Qué fuegos artificiales!",
+    "¡Ultra K.O.! ¡Despertó el dragón Ryujin!",
+    "¡Ultra K.O.! ¡Rashomon le cerró la puerta!",
+    "¡Ultra K.O.! ¡Excalibur partió la arena en dos!",
+    "¡Ultra K.O.! ¡Camelot lo aplastó!",
+    "¡Ultra K.O.! ¡Invictus! ¡Imposible de parar!",
+    "¡Ultra K.O.! ¡Rugió el león de Nemea!"
+  ],
+  "left": [
+    "¡Ya cayó la mitad! ¡Y esto recién calienta!",
+    "¡Quedan cincuenta! ¡Esto es una licuadora!",
+    "¡Treinta en pie! ¡Cuiden esa espalda!",
+    "¡Quedan veinte! ¡Ya se ven las caras!",
+    "¡Quedan diez! ¡Dos menos y nos vamos a Smash!"
+  ],
+  "rain": [
+    "¡Están cayendo como moscas!",
+    "¡Llueven luchadores! ¡Saquen el paraguas!",
+    "¡Uno, otro y otro más! ¡Ya perdí la cuenta!",
+    "¡Hoy los golpes vienen al dos por uno!",
+    "¡Qué limpieza! ¡Barrieron media arena!",
+    "¡Que alguien traiga una escoba, por favor!"
+  ],
+  "streak": [
+    "¡Está imparable! ¡Otro más para la colección!",
+    "¡Que alguien lo pare, por favor!",
+    "¡Ese salió a pelear con hambre!",
+    "¡No le dura nadie ni un segundo!",
+    "¡Racha de derribos! ¡Mejor ni se le acerquen!",
+    "¡Está regalando golpes y nadie los quiere!"
+  ],
+  "crowd": [
+    "¡Esto es un caos y me encanta!",
+    "¡Hay más golpes que en una fila de ofertas!",
+    "¡Yo ahí no me meto ni con casco!",
+    "¡Aquí no hay amigos, solo rivales!",
+    "¡Si alguien ve a su luchador, que le mande saludos!",
+    "¡Repartan bien, que hay para todos!",
+    "¡El que se quede quieto, pierde!",
+    "¡Alguien acaba de perder un zapato!"
+  ],
+  "heat": [
+    "¡Mi abuela pega más fuerte! ¡Vamos, luchadores!",
+    "¡Si parpadean, se lo pierden!",
+    "¡Qué nervios! ¡Ya me comí las uñas!",
+    "¡Menos baile y más golpes, por favor!",
+    "¡Eso no lo enseñan en la escuela!",
+    "¡Nadie se quiere ir a casa esta noche!",
+    "¡Estoy gritando tanto que me quedo sin voz!",
+    "¡Esto se pone cada vez mejor!"
   ]
 }

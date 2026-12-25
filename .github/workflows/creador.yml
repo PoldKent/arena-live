@@ -4,7 +4,7 @@ name: Creador de Narradores · App de Windows
 # Lo prueba en Windows, hace seis frases de verdad con una voz inventada, arma el .exe y lo publica como Release
 # creador-vX.Y.Z sin marcarla como la «última», que es la que usa la app de Arena Live para actualizarse sola.
 # Después borra la versión anterior. Con [borrador] en el mensaje del commit queda en borrador.
-# El narrador completo de 90 frases tarda mucho sin tarjeta gráfica, así que se hace aparte y el .exe no lo espera.
+# El narrador completo de 185 frases tarda mucho sin tarjeta gráfica, así que se hace aparte y el .exe no lo espera.
 on:
   push:
     branches: [main]
@@ -52,7 +52,7 @@ jobs:
           for ($i = 0; $i -lt 90 -and -not (Test-Path $file); $i++) { Start-Sleep -Seconds 1 }
           if (-not (Test-Path $file)) { throw 'La app no terminó de arrancar.' }
           Start-Sleep -Seconds 1; Get-Content $file; $app = Get-Content $file -Raw | ConvertFrom-Json
-          if ($app.error -or $app.shown -ne 90 -or $app.sherpa -ne 'function' -or $app.motor -match 'Error') { throw 'La app no arrancó bien.' }
+          if ($app.error -or $app.shown -ne 185 -or $app.sherpa -ne 'function' -or $app.motor -match 'Error') { throw 'La app no arrancó bien.' }
           if (-not $app.sonido -or $app.sonido.error -or -not ($app.sonido.peak -gt 0.05) -or -not ($app.sonido.at -gt 0)) { throw 'El botón de escuchar no reproduce la frase.' }
           Copy-Item (Join-Path $out '*') release\
           Copy-Item ensayo.arenavoz release\

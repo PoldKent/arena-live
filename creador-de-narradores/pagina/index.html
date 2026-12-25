@@ -106,7 +106,7 @@ function draw(){
   $('barra').hidden=!s.busy;$('barra').value=s.step==='frases'||!s.step?s.done/s.total*100:s.percent??0;
   $('estado').className=s.error?'error':'';
   $('estado').textContent=s.error?'No se pudo: '+s.error:s.busy?(s.step==='voz'?'Descargando la voz (2,7 GB, solo la primera vez; si se corta, sigue donde iba): '+(s.percent??0)+' %':s.step==='oido'?'Descargando el oído que revisa las frases (161 MB, solo la primera vez): '+(s.percent??0)+' %':'Frase '+Math.min(s.done+1,s.total)+' de '+s.total+': '+s.current+(s.device?' · con '+s.device:' · despertando la voz…'))
-    :all?'«'+s.name+'» está completo: '+s.total+' frases.'+(s.doubts?' Escucha las '+s.doubts+' marcadas para revisar.':''):s.done?s.done+' de '+s.total+' frases listas.':s.redo?'La versión anterior guardó tus frases sin sonido. Pulsa «Seguir creando» para hacerlas de nuevo con tus mismos audios.':'Todavía no hay narrador.';
+    :all?'«'+s.name+'» está completo: '+s.total+' frases.'+(s.doubts?' Escucha las '+s.doubts+' marcadas para revisar.':''):s.done?s.done+' de '+s.total+' frases listas. Pulsa «Seguir creando» y hago solo las que faltan, con tus mismos audios.':s.redo?'La versión anterior guardó tus frases sin sonido. Pulsa «Seguir creando» para hacerlas de nuevo con tus mismos audios.':'Todavía no hay narrador.';
   const list=$('frases');
   if(!list.children.length)for(const c of s.clips){
     const li=document.createElement('li'),text=document.createElement('span'),play=document.createElement('button'),again=document.createElement('button');text.textContent=c.text;play.textContent='▶';play.className=again.className='chico';play.setAttribute('aria-label','Escuchar: '+c.text);again.textContent='Otra toma';again.setAttribute('aria-label','Otra toma: '+c.text);

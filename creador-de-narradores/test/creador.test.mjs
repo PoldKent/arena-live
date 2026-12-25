@@ -10,7 +10,7 @@ import {score} from '../oido.mjs';
 import {serve} from '../servidor.mjs';
 import {createMotor,pickDevice} from '../motor.mjs';
 import {EventEmitter} from 'node:events';
-import {createVoz,mejorParte,samplesFrom,secondsOf,wavFrom} from '../voz.mjs';
+import {comoSuena,createVoz,mejorParte,samplesFrom,secondsOf,textoParaVoz,tono,wavFrom} from '../voz.mjs';
 
 const tone=seconds=>wavFrom(Float32Array.from({length:Math.round(seconds*24000)},(_,i)=>Math.sin(i/18)*.3),24000);
 const frases={three:['¡Tres!'],join:['¡Entra otro luchador!'],win:['¡Tenemos campeón!','¡Victoria!']};
@@ -53,6 +53,26 @@ test('una frase que no se entiende se repite hasta ocho veces y queda marcada',a
     await f.creador.setAudios(audios);await f.creador.create();const count=text=>f.said.filter(s=>s.text===text).length;
     assert.deepEqual([count('¡Tres!'),count('¡Victoria!'),count('¡Tenemos campeón!')],[2,8,1]);assert.equal((await f.creador.status()).doubts,1);assert.deepEqual(f.said.filter(s=>s.text==='¡Victoria!').map(s=>s.mood[0]).join(''),'eeeneneN'.toLowerCase());
   }finally{await f.done();}
+});
+test('los K.O. se gritan: queda la toma más aguda que se entienda, y los de antes se repiten una vez',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'creador ')),at=hz=>wavFrom(Float32Array.from({length:24000},(_,i)=>Math.sin(i*2*Math.PI*hz/24000)*.3),24000);
+  assert.ok(Math.abs(tono(at(200))-200)<8);assert.ok(Math.abs(tono(at(320))-320)<12);
+  // Tomas a 180, 390 (no se entiende), 300 y 240 Hz: gana la de 300.
+  const hz=[180,390,300,240],voz=createVoz({dir}),said=[];Object.assign(voz,{ready:async()=>true,learn:async()=>{},say:async line=>{said.push(line);return at(hz[(said.length-1)%4]);}});
+  const open=()=>createCreador({dir,voz,frases:{ko:['¡K.O.!'],go:['¡A pelear!']},oido:{ready:async()=>true,judge:async(text,wav)=>({heard:text,score:text==='¡K.O.!'&&tono(wav)>350?.2:1})}});
+  try{
+    const c=open();const sample=wavFrom(Float32Array.from({length:8*24000},(_,i)=>Math.sin(i*2*Math.PI*310/24000)*.3),24000);await c.setAudios({name:'Yo',emocion:sample,normal:tone(8)});assert.equal(await c.create(),true,c.state.error);
+    const ko=(await c.status()).clips[0];assert.equal(said.filter(s=>s.text==='¡K.O.!').length,4);assert.ok(said.slice(0,4).every(s=>s.mood==='emocion'));
+    assert.deepEqual(await c.clip(ko.id),mp3From(at(300)));
+    // Un narrador de la 2.1.0: su K.O. no lleva la marca, así que se hace otra vez; lo demás no se toca.
+    const file=join(dir,'narrador.json'),old=JSON.parse(await readFile(file,'utf8'));delete old.clips[ko.id].grito;await writeFile(file,JSON.stringify(old));
+    const next=open();assert.equal((await next.status()).done,1);await assert.rejects(next.pack(),/Faltan 1/);const before=said.length;assert.equal(await next.create(),true);
+    assert.ok(said.slice(before).every(s=>s.text==='¡K.O.!'));assert.equal((await next.pack()).clips.length,2);
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+test('«K.O.» y los poderes se dicen como suenan',()=>{
+  assert.equal(textoParaVoz('¡Ultra K.O.! ¡Ragnarok!'),'Ultra cao! Rágnarok!');assert.equal(textoParaVoz('¡K.O.!'),'Cao!');assert.equal(comoSuena('Kokoro y Hayate'),'Kokoro y Jayate');
+  assert.ok(score('¡Ultra K.O.! ¡El Ryuhado lo barrió!','Ultra cao, el Riujado lo barrió',3)>.95);
 });
 test('una pausa o un cierre no pierde frases, y otros audios empiezan de cero',async()=>{
   const f=await maker();try{
@@ -117,7 +137,7 @@ test('el motor usa la tarjeta gráfica con memoria y pasa al procesador si falla
   }finally{await rm(dir,{recursive:true,force:true});}
 });
 test('están todas las frases y cada momento tiene su ánimo',()=>{
-  assert.equal(Object.values(FRASES).flat().length,90);assert.equal(Object.keys(FRASES).length,13);assert.equal(moodOf('ko'),'emocion');assert.equal(moodOf('talk'),'normal');
+  assert.equal(Object.values(FRASES).flat().length,185);assert.equal(Object.keys(FRASES).length,22);assert.equal(moodOf('ko'),'emocion');assert.equal(moodOf('talk'),'normal');
 });
 test('la página solo obedece a esta PC y pide el permiso de quien habla',async()=>{
   const f=await maker(),{server,origin}=await serve({port:0,creador:f.creador});

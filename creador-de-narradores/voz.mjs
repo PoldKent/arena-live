@@ -19,10 +19,13 @@ export function spanishNumber(digits){
   if(n<1000)return HUNDREDS[Math.floor(n/100)]+(n%100?' '+spanishNumber(String(n%100)):'');
   return (n<2000?'mil':ONES[Math.floor(n/1000)]+' mil')+(n%1000?' '+spanishNumber(String(n%1000)):'');
 }
+// «K.O.» se dice «cao», y los nombres de los poderes se escriben como suenan en español.
+const SUENA=Object.freeze({ryuhado:'riujado',hayate:'jayate',ragnarok:'rágnarok',ymir:'ímir',golem:'gólem',kukulkan:'cuculcán',avalon:'ávalon',hanabi:'janabi',ryujin:'riuyín',rashomon:'rashomón',excalibur:'excálibur',camelot:'cámelot'});
+export const comoSuena=text=>String(text??'').replace(/(?<!\p{L})k\s?\.?\s?o(?:\.(?!\p{L}))?(?!\p{L})/giu,'cao').replace(/\p{L}+/gu,word=>{const said=SUENA[word.toLowerCase()];return !said?word:/^\p{Lu}/u.test(word)?said.charAt(0).toUpperCase()+said.slice(1):said;});
 // The model reads plain sentences: no opening marks or quotes, and always an ending.
 export function textoParaVoz(text){
   // The model spells out words in capitals, so shouting is written in small letters.
-  const plain=String(text??'').replace(/\p{Lu}{2,}/gu,word=>word.toLowerCase()).replace(/\d+/g,digits=>' '+spanishNumber(digits)+' ').replace(/["“”„«»()[\]¡¿*_~|<>]/g,' ').replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu,' ').replace(/([!?.])\1+/g,'$1').replace(/[‘’]/g,"'").replace(/[–—]/g,',').replace(/\s+/g,' ').replace(/ ([,.!?])/g,'$1').replace(/([!?]) *[.,]/g,'$1').replace(/([.!?…] )(\p{Ll})/gu,(_,end,letter)=>end+letter.toUpperCase()).trim();
+  const plain=comoSuena(text).replace(/\p{Lu}{2,}/gu,word=>word.toLowerCase()).replace(/\d+/g,digits=>' '+spanishNumber(digits)+' ').replace(/["“”„«»()[\]¡¿*_~|<>]/g,' ').replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu,' ').replace(/([!?.])\1+/g,'$1').replace(/[‘’]/g,"'").replace(/[–—]/g,',').replace(/\s+/g,' ').replace(/ ([,.!?])/g,'$1').replace(/([!?]) *[.,]/g,'$1').replace(/([.!?…] )(\p{Ll})/gu,(_,end,letter)=>end+letter.toUpperCase()).trim();
   if(!/[\p{L}\p{N}]/u.test(plain))return '';
   return plain.charAt(0).toUpperCase()+plain.slice(1)+(/[.!?…]$/.test(plain)?'':'.');
 }
@@ -36,6 +39,18 @@ export function wavFrom(samples,rate){
 export function samplesFrom(wav){
   let at=12;while(wav.toString('latin1',at,at+4)!=='data')at+=8+wav.readUInt32LE(at+4);
   const n=Math.floor(Math.min(wav.readUInt32LE(at+4),wav.length-at-8)/2),out=new Float32Array(n);for(let i=0;i<n;i++)out[i]=wav.readInt16LE(at+8+i*2)/32768;return {samples:out,rate:wav.readUInt32LE(24)};
+}
+// El tono de la voz (Hz, mediana de los tramos con voz): al gritar, sube.
+export function tono(wav){
+  const {samples,rate}=samplesFrom(wav),step=Math.max(1,Math.round(rate/8000)),hz=rate/step,size=320,low=[],loud=[],found=[];let top=0;
+  for(let i=0;i+step<=samples.length;i+=step){let sum=0;for(let k=0;k<step;k++)sum+=samples[i+k];low.push(sum/step);}
+  for(let i=0;i+size*2<low.length;i+=160){let power=0;for(let k=0;k<size;k++)power+=low[i+k]**2;loud.push([i,power]);top=Math.max(top,power);}
+  for(const [i,power] of loud){
+    if(power<=top*.06)continue;let best=0,lag=0;
+    for(let shift=Math.round(hz/420);shift<=hz/75;shift++){let match=0,other=0;for(let k=0;k<size;k++){match+=low[i+k]*low[i+k+shift];other+=low[i+k+shift]**2;}match/=Math.sqrt(power*other)||1;if(match>best+.02){best=match;lag=shift;}}
+    if(best>.6)found.push(hz/lag);
+  }
+  return found.sort((a,b)=>a-b)[found.length>>1]||0;
 }
 export const secondsOf=wav=>{const {samples,rate}=samplesFrom(wav);return samples.length/rate;};
 

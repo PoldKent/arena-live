@@ -4,10 +4,12 @@ import {createHash} from 'node:crypto';
 import {mkdir,readFile,rm,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {Mp3Encoder} from '@breezystack/lamejs';
-import {samplesFrom} from './voz.mjs';
+import {samplesFrom,tono} from './voz.mjs';
 
 export const FRASES=JSON.parse(await readFile(new URL('./frases.json',import.meta.url),'utf8'));
 const CALM=new Set(['join','back','talk']),GOOD=.85,TAKES=8;
+// Lo que va gritado: se hacen tres tomas que se entiendan y queda la de más emoción, la de tono más alto sin pasar del de la muestra.
+const GRITA=new Set(['ko','ultra','rain','streak']),GRITOS=3;
 export const moodOf=moment=>CALM.has(moment)?'normal':'emocion';
 // Si tres tomas no se entienden, las siguientes alternan con el otro audio: a veces una frase solo sale bien con uno.
 const moodFor=(moment,turn)=>turn>2&&turn%2?(moodOf(moment)==='normal'?'emocion':'normal'):moodOf(moment);
@@ -23,7 +25,9 @@ export function mp3From(wav){
 export function createCreador({dir,voz,oido,frases=FRASES}){
   const lines=Object.entries(frases).flatMap(([moment,pool])=>pool.map(text=>({id:createHash('sha256').update(moment+'|'+text).digest('hex').slice(0,16),moment,text})));
   const state={busy:false,step:'',percent:null,error:'',current:''},folder=join(dir,'frases'),file=join(dir,'narrador.json');
-  let project={name:'',clips:{},kbps:MP3_KBPS},job=null,stopping=false,redo=false;
+  let project={name:'',clips:{},kbps:MP3_KBPS},job=null,stopping=false,redo=false,techo=0;
+  // Los K.O. de antes de la 2.2.0 no se gritaban: son las únicas frases ya hechas que se repiten.
+  const lista=line=>!!project.clips[line.id]&&(!GRITA.has(line.moment)||!!project.clips[line.id].grito);
   const loaded=(async()=>{
     try{
       const saved=JSON.parse(await readFile(file,'utf8'));if(!saved?.clips)return;if(saved.kbps===MP3_KBPS){project=saved;return;}
@@ -47,26 +51,29 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
     state.percent=null;
   }
   async function make(line,takes,before=null){
-    let best=null;state.current=line.text;
+    let best=null;const grita=GRITA.has(line.moment),gritos=[];state.current=line.text;
+    if(grita)techo||=tono((await voz.audios()).emocion)||300;
     for(let turn=0;turn<takes&&!(stopping&&best);turn++){
-      const wav=await voz.say({text:line.text,mood:moodFor(line.moment,turn),turn}),heard=await oido.judge(line.text,wav);
-      if(!best||heard.score>best.score)best={wav,...heard};
-      if(best.score>=GOOD)break;
+      const wav=await voz.say({text:line.text,mood:grita?'emocion':moodFor(line.moment,turn),turn}),take={wav,...await oido.judge(line.text,wav)};
+      if(!best||take.score>best.score)best=take;
+      if(grita&&take.score>=GOOD)gritos.push({...take,tono:Math.min(techo,tono(wav))});
+      if(grita?gritos.length>=GRITOS:best.score>=GOOD)break;
       // Una tarjeta gráfica que no se lleva bien con el motor da ruido: tras cuatro tomas sin nada, sigue el procesador.
       if(turn===3&&best.score<.4)voz.useProcessor?.();
     }
+    if(gritos.length)best=gritos.reduce((a,b)=>b.tono>a.tono?b:a);
     await mkdir(folder,{recursive:true});await writeFile(join(folder,line.id+'.mp3'),mp3From(best.wav));
-    project.clips[line.id]={score:+best.score.toFixed(2),heard:best.heard,take:(before?.take||0)+1};await save();
+    project.clips[line.id]={score:+best.score.toFixed(2),heard:best.heard,take:(before?.take||0)+1,...(grita?{grito:true}:{})};await save();
   }
   return {
     state,lines,wait:()=>job,
     setAudios({name,emocion,normal}){return begin(async()=>{
-      await voz.setAudios({emocion,normal});await rm(folder,{recursive:true,force:true});project={name,clips:{},kbps:MP3_KBPS};redo=false;await save();return true;
+      await voz.setAudios({emocion,normal});await rm(folder,{recursive:true,force:true});project={name,clips:{},kbps:MP3_KBPS};redo=false;techo=0;await save();return true;
     });},
     create(){return begin(async()=>{
       if(!await voz.audios())throw Error('Faltan los dos audios.');
       await prepare();state.step='frases';await voz.learn?.(oido.hear);
-      for(const line of lines){if(stopping)return false;if(!project.clips[line.id])await make(line,TAKES);}
+      for(const line of lines){if(stopping)return false;if(!lista(line))await make(line,TAKES,project.clips[line.id]);}
       return true;
     });},
     again(id){return begin(async()=>{
@@ -76,12 +83,12 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
     stop(){stopping=true;},close(){stopping=true;voz.close?.();},
     async clip(id){await loaded;if(!project.clips[id])return null;return readFile(join(folder,id+'.mp3')).catch(()=>null);},
     async status(){
-      await loaded;const clips=lines.map(line=>({...line,...project.clips[line.id],ready:!!project.clips[line.id]}));
+      await loaded;const clips=lines.map(line=>({...line,...project.clips[line.id],ready:lista(line)}));
       return {...state,redo,device:voz.device?.()||'',name:project.name,audios:!!await voz.audios(),done:clips.filter(c=>c.ready).length,total:lines.length,doubts:clips.filter(c=>c.ready&&c.score<GOOD).length,good:GOOD,clips};
     },
     // El archivo que se agrega a Arena Live. Con las muestras, la app de Windows también dice nombres y chat con esta voz.
     async pack({samples=true}={}){
-      await loaded;const missing=lines.filter(line=>!project.clips[line.id]).length;if(missing)throw Error('Faltan '+missing+' frases.');
+      await loaded;const missing=lines.filter(line=>!lista(line)).length;if(missing)throw Error('Faltan '+missing+' frases.');
       const clips=[];for(const line of lines)clips.push({moment:line.moment,name:line.text,type:'audio/mpeg',data:(await readFile(join(folder,line.id+'.mp3'))).toString('base64')});
       const saved=samples?await voz.audios():null;
       return {format:'arena-live-voice',version:1,voice:project.name,clips,...(saved?{samples:{emocion:saved.emocion.toString('base64'),normal:saved.normal.toString('base64')},words:await voz.palabras?.()}:{})};
