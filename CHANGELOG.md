@@ -1,3 +1,11 @@
+## v1.35.0 — Elige el tipo de partida del stream (2026-12-25)
+
+PolKent pidió poder elegir en Ajustes entre la partida que recorre los modos y otra más tranquila, que siempre intenta tener 3 bots para atraer gente y a la que él agrega más bots a mano.
+
+- **Ajustes › Partida › Tipo de partida en el stream:** «Completa» es la de antes y sigue siendo la predeterminada. «Tranquila» es la nueva. «Sin función automática» es lo que antes se hacía al desmarcar la casilla de Público, que pasa aquí.
+- **Tranquila:** 3 bots en cada ronda, aparte del público y de Prota. Durante 3 minutos, si cae uno entra otro, así la pelea se queda en Smash; después quedan el Duelo, el campeón y una ronda nueva. Con la regla «Por tiempo» se reponen hasta que acaba el reloj. No depende del chat simulado ni se apaga cuando llega público.
+- **Bots a mano:** con los botones nuevos de ese ajuste, «+1 prueba» y «+4 pruebas» de la sala de espera o el panel Jugadores. Se suman a los 3 y vuelven en cada ronda hasta quitarlos; si caen en la pelea, no se reponen hasta la siguiente. Al recargar el juego se empieza otra vez con 3.
+
 ## v1.34.1 — El enlace de la sala sirve también desde la app de Windows (2026-12-25)
 
 - **Copiar enlace:** en la app de Windows, el enlace de «Jugar con amigos» apuntaba a la propia PC (`http://127.0.0.1…`) y a los amigos no les abría. Ahora lleva al juego de la web, con la sala y la contraseña puestas. Lo mismo al jugar desde el servidor local.
