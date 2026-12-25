@@ -71,16 +71,21 @@ async function download(fetchImpl, asset, destination) {
   const hash = createHash('sha256');
   let bytes = 0;
   const out = createWriteStream(partial);
+  // Un fallo al escribir (disco lleno, o un trozo pendiente al cancelar) nunca cierra la app.
+  let failed = null;
+  out.on('error', error => { failed = error; });
   try {
     for await (const chunk of res.body) {
       hash.update(chunk);
       bytes += chunk.length;
       if (bytes > asset.size) throw new Error('La descarga es más grande de lo esperado.');
-      if (!out.write(chunk)) await new Promise(r => out.once('drain', r));
+      if (failed) throw failed;
+      if (!out.write(chunk)) await new Promise(r => { const go = () => { out.off('drain', go); out.off('close', go); r(); }; out.once('drain', go); out.once('close', go); });
     }
+    if (failed) throw failed;
     await new Promise((resolve, reject) => out.end(error => (error ? reject(error) : resolve())));
   } catch (error) {
-    out.destroy();
+    await new Promise(r => { if (out.closed) r(); else { out.once('close', r); out.destroy(); } });
     rmSync(partial, { force: true });
     throw error;
   }
