@@ -59,7 +59,7 @@ function balance(){
  vm.runInContext([constant('ARENA_CLASS_BALANCE'),constant('ARENA_CLASS_STYLE'),constant('ARENA_CLASS_RIVALRIES'),source('getArenaClassDamageMultiplier'),source('arenaClassPowersAllowed'),source('getArenaBalanceSnapshot')].join('\n'),e);return e;
 }
 test('all 21 class/mode inspection rows read the native engine profile and the punch of each class',()=>{
- const e=balance(),expected={'1v1':[46,52,32,35,37,47,46],smash:[45,70,40,28,44,42,42],iso:[38,72,38,32,38,38,35]};
+ const e=balance(),expected={'1v1':[50,50,50,50,50,50,50],smash:[45,70,40,28,44,42,42],iso:[38,72,38,32,38,38,35]};
  for(const mode of Object.keys(expected)){
   const snapshot=e.getArenaBalanceSnapshot(mode);
   assert.equal(snapshot.mode,mode);assert.deepEqual(Array.from(snapshot.rows,r=>r.base),[13,12,13,12,12,13,12]);
@@ -69,7 +69,7 @@ test('all 21 class/mode inspection rows read the native engine profile and the p
 });
 test('round inspection applies damage, disabled powers and allowed classes without changing the underlying rules',()=>{
  const e=balance();e.arenaCombatRules.damage=1.25;
- let data=e.getArenaBalanceSnapshot('1v1','round');assert.equal(data.rows[0].base,16);assert.equal(data.rows[1].base,15);assert.equal(data.rows[0].special,58);
+ let data=e.getArenaBalanceSnapshot('1v1','round');assert.equal(data.rows[0].base,16);assert.equal(data.rows[1].base,15);assert.equal(data.rows[0].special,63);
  e.arenaCombatRules.powerMode='noSpecials';data=e.getArenaBalanceSnapshot('iso','round');assert.ok(data.rows.every(row=>row.special===0&&row.base===(row.nominalBase===13?16:15)));
  e.arenaCombatRules.classRule='kame';data=e.getArenaBalanceSnapshot('iso','round');assert.equal(data.rows[0].base,16);assert.ok(data.rows.slice(1).every(row=>row.base===0&&!row.allowed));
  const before=JSON.stringify(e.arenaCombatRules);data=e.getArenaBalanceSnapshot('iso','nominal');assert.equal(data.rows[1].special,72);assert.equal(JSON.stringify(e.arenaCombatRules),before);

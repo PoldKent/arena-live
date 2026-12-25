@@ -1,3 +1,14 @@
+## v1.26.0 — Equilibrio, segunda ronda (2026-12-25)
+
+PolKent respondió el segundo cuestionario y pidió que el poder de todas las clases llegue a 50.
+
+- **Poder de 50 en duelo para las siete clases.** El ultra quita 70. En Smash y en la arena grande cada poder conserva su daño, porque alcanzan a varios rivales a la vez.
+- **Lo que cambia entre clases en duelo es el tiempo de carga:** Shinobi carga más rápido (0,43 s), Titán más lento (0,77 s) y sale despedido más lejos. Guerrero, Shinobi y Espíritu tienen un ajuste pequeño en golpe o peso.
+- **Remate de 30** en vez de 23.
+- **Bloqueo más fácil:** la guardia aguanta más y hay más margen para el bloqueo justo y la contra.
+- **Barra más lenta:** se llena sola en unos 73 s y cada golpe da 5 puntos en vez de 7.
+- **Medido con bots:** 14 000 partidas; en duelo cada clase gana entre 47,7 % y 51,2 %. Los datos están en [el resumen](docs/balance-v1.26-summary.json) y [las partidas](docs/balance-v1.26-matches.csv.gz). No son partidas de un LIVE.
+
 ## v1.25.0 — ULTRA K.O. (2026-12-25)
 
 PolKent pidió que el K.O. logrado con un ultra sea un ULTRA K.O., con animación especial, y la aprobó antes de subirla.

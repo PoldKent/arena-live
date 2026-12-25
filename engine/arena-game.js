@@ -2835,22 +2835,22 @@
         // in 1v1 a full energy bar casts a super. Hits launch farther the less life is left.
         // In the isometric arena launched fighters knock others over and the arena changes.
         // Bots and chat fighters use all of it on their own.
-        const ARENA_MOVES=Object.freeze({guardDrain:.2,guardRegen:.45,guardRegenDelay:40,guardHitCost:.8,guardBreakFrames:96,
-            perfectFrames:10,counterStun:22,counterDamage:1.3,dodgeFrames:16,dodgeInvulnerable:12,dodgeSpeed:7.2,airDodgeSpeed:5.5,dodgeCooldown:42,
-            dashFrames:14,dashInvulnerable:8,dashSpeed:9.5,dashCooldown:48,dashShove:6,chainGap:10,chainWindow:42,chainFinisherDamage:1.9,
+        const ARENA_MOVES=Object.freeze({guardDrain:.14,guardRegen:.45,guardRegenDelay:40,guardHitCost:.55,guardBreakFrames:96,
+            perfectFrames:11,counterStun:22,counterDamage:1.3,dodgeFrames:16,dodgeInvulnerable:12,dodgeSpeed:7.2,airDodgeSpeed:5.5,dodgeCooldown:42,
+            dashFrames:14,dashInvulnerable:8,dashSpeed:9.5,dashCooldown:48,dashShove:6,chainGap:10,chainWindow:42,chainFinisherDamage:2.5,
             chainFinisherLaunch:1.45,chainFinisherCooldown:16,chargeMin:27,chargeMax:72,chargeDamage:1.8,chargeLaunch:1.6,chargeCooldown:20,
             superEnergy:100,superFreeze:120,superFactor:2,superDamageShare:.4,bowlSpeed:5.5,bowlShare:.55,bowlDamage:3,eventEvery:18*60,eventWarn:120,eventFrames:300,
             windForce:.09,shrinkScale:.78,holeRadius:.15});
         // v1.24 · Pablo: the bar starts at a third and fills half as fast; a power that is cut gives back half of what it cost.
-        const ARENA_ENERGY=Object.freeze({start:33,regen:.0325,hit:7,chainHit:3,justBlock:6,cutRefund:.5});
+        const ARENA_ENERGY=Object.freeze({start:33,regen:.0228,hit:5,chainHit:2,justBlock:4,cutRefund:.5});
         // v1.24 · Pablo: a strong character for each class. Shares over the common values: damage of the punches, walking
         // speed and weight (a heavier fighter flies less). Tuned with thousands of simulated fights.
         const ARENA_CLASS_STYLE = Object.freeze({
-            kame:Object.freeze({damage:1.08,speed:1,weight:1.02}),
-            ninja:Object.freeze({damage:1,speed:1.1,weight:.96}),
-            titan:Object.freeze({damage:1.1,speed:.92,weight:1}),
+            kame:Object.freeze({damage:1.06,speed:1,weight:1.02}),
+            ninja:Object.freeze({damage:1,speed:1.1,weight:1}),
+            titan:Object.freeze({damage:1.1,speed:.92,weight:.9}),
             trueno:Object.freeze({damage:1,speed:1.04,weight:1}),
-            esmeralda:Object.freeze({damage:1,speed:1,weight:.97}),
+            esmeralda:Object.freeze({damage:1.03,speed:1,weight:1}),
             bushido:Object.freeze({damage:1.05,speed:1,weight:.95}),
             guardian:Object.freeze({damage:1.03,speed:1.08,weight:1.06})
         });
@@ -2915,7 +2915,7 @@
         // forward, a launcher, two hits in the air and the finisher, which goes where you aim it.
         const ARENA_COMBO=Object.freeze({hits:8,stun:18,stunByHit:Object.freeze([15,17,20,23,27,30,34]),push:1.6,follow:1.4,armorFrom:10,scaleFrom:3,scale:.42,armorHits:3,armorDamage:.6,clashPush:.5,
             heavy:4,launcher:5,heavyPush:4.6,launchVY:7,airVY:3,airGravity:.24,airFrames:34,cooldown:4.6,finishFreeze:22,
-            justWindow:Object.freeze([13,13,12,12,11,10,9]),justRetry:28,justStun:24,justPush:4.2,justAI:.08,downHits:2,linkAI:.82});
+            justWindow:Object.freeze([15,15,14,14,13,12,11]),justRetry:28,justStun:24,justPush:4.2,justAI:.14,downHits:2,linkAI:.82});
         // Which hit of a chain (1-8) is landing right now, for the stun, the push and the drawing; 0 outside a chain.
         let arenaComboStep=0;
         let arenaComboOn=true;
@@ -4760,15 +4760,16 @@
         const ARENA_BONUS_DURATION_FRAMES = 10 * 60; // Fixed-step engine: 60 FPS.
         // One native profile for AI, Prota, chat and test powers. Null targets
         // means every valid target; finite caps choose the nearest, with stable ties.
+        // v1.26 · Pablo: in the duel every power takes 50. What tells them apart there is the time to charge and the class style.
         const ARENA_CLASS_BALANCE = Object.freeze({
             '1v1': Object.freeze({
-                kame: Object.freeze({damage:46,windup:34,targets:null}),
-                ninja: Object.freeze({damage:52,windup:34,targets:1}),
-                titan: Object.freeze({damage:32,windup:34,targets:null}),
-                trueno: Object.freeze({damage:35,windup:34,targets:3}),
-                esmeralda: Object.freeze({damage:37,windup:34,targets:1}),
-                bushido: Object.freeze({damage:47,windup:34,targets:null}),
-                guardian: Object.freeze({damage:46,windup:28,targets:null})
+                kame: Object.freeze({damage:50,windup:34,targets:null}),
+                ninja: Object.freeze({damage:50,windup:26,targets:1}),
+                titan: Object.freeze({damage:50,windup:46,targets:null}),
+                trueno: Object.freeze({damage:50,windup:34,targets:3}),
+                esmeralda: Object.freeze({damage:50,windup:34,targets:1}),
+                bushido: Object.freeze({damage:50,windup:34,targets:null}),
+                guardian: Object.freeze({damage:50,windup:28,targets:null})
             }),
             smash: Object.freeze({
                 kame: Object.freeze({damage:45,windup:34,targets:null}),
@@ -9457,7 +9458,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.25';
+        const ARENA_RELEASE_VERSION = '1.26';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -12403,7 +12404,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.25.0',
+            version: '1.26.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

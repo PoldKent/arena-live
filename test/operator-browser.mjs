@@ -393,7 +393,7 @@ await check('Health, damage, shield absorption, zero knockback, movement and pas
   autoAttackEnabled=false;gamePace=1;slowMoFactor=1;fighters.forEach((f,i)=>{f.x=300+i*40;f.y=400;f.z=0;f.vx=0;f.vy=0;f.knockbackTimer=0;f.hp=f.maxHp;f.castingSkill=null;f.energyRegenerationTimer=0;f.hitlag=0;f.hitlagAim=null;});
   const f=fighters[0];f.energy=20;isGamePaused=false;updatePhysicsAndAI();isGamePaused=true;return f.energy;
  });
- assert.equal(await tickEnergy(),20);await ruleRange('energyRegen',2);assert.ok(Math.abs(await tickEnergy()-20.065)<1e-8);
+ assert.equal(await tickEnergy(),20);await ruleRange('energyRegen',2);assert.ok(Math.abs(await tickEnergy()-20.0456)<1e-8);
  await ruleRange('knockback',1);const launched=await page.evaluate(()=>{const a=fighters[0],b=fighters[1];b.shieldTimer=0;b.shieldHP=0;applyDamage(b,20,a,false,'normal');return b.knockbackTimer>0&&Math.abs(b.vx)>0;});assert.equal(launched,true);
  await shot('combat-rules');
 });
@@ -466,7 +466,7 @@ await check('Mobile special action follows the no-powers rule while movement and
   assert.equal(await page.evaluate(()=>Object.isFrozen(ArenaLive.getBalanceRules())&&Object.isFrozen(ArenaLive.getBalanceRules().iso.ninja)),true);
  });
  await check('Playable powers apply the measured damage, windup and target caps in all three modes',async()=>{
-  const tuning=JSON.parse(await readFile(new URL('../docs/balance-v1.24-profile.json',import.meta.url),'utf8'));
+  const tuning=JSON.parse(await readFile(new URL('../docs/balance-v1.26-profile.json',import.meta.url),'utf8'));
   const probes=await page.evaluate(()=>{
    arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};isGamePaused=true;gameState='COMBAT';soundEnabled=false;
    const rows=[];
@@ -567,8 +567,8 @@ await check('Autonomous AI logs one special on release; charging, interruptions,
   setArenaCombatRule('powerMode','full');isGamePaused=true;
   return {queued,charging,released,damage,command:event?.dataset.command,caster:event?.dataset.fighterId===actor.id,interrupted,final,cancelled};
  });
- // v0.72: in 1v1 a full-energy special is the super. v1.09: it launches twice as hard but its damage is × 1.4 (46 × 1.4 = 64).
- assert.deepEqual(result,{queued:true,charging:0,released:1,damage:64,command:'!kame',caster:true,interrupted:1,final:1,cancelled:true});
+ // v0.72: in 1v1 a full-energy special is the super. v1.09: it launches twice as hard but its damage is × 1.4 (50 × 1.4 = 70).
+ assert.deepEqual(result,{queued:true,charging:0,released:1,damage:70,command:'!kame',caster:true,interrupted:1,final:1,cancelled:true});
 });
 await check('A manual command targeting another fighter records the real caster, canonical alias and a single damage application',async()=>{
  const result=await page.evaluate(()=>{
@@ -821,7 +821,7 @@ const assertBalanceRadar=async()=>{
 await check('Balance inspection compares actual damage in all modes on a common scale without changing the match',async()=>{
  await openBalance();await page.waitForTimeout(400); // let the settings drawer finish resizing the stage
  const before=await state(),beforeRects=await rects();
- const expected={'1v1':[46,52,32,35,37,47,46],smash:[45,70,40,28,44,42,42],iso:[38,72,38,32,38,38,35]};
+ const expected={'1v1':[50,50,50,50,50,50,50],smash:[45,70,40,28,44,42,42],iso:[38,72,38,32,38,38,35]};
  for(const [mode,values] of Object.entries(expected)){
   await page.locator('#arenaBalanceMode').selectOption(mode);
   assert.deepEqual(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),values);

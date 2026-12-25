@@ -340,10 +340,10 @@ test('v1.12 Bloqueo justo: Defensa right before a chain hit blocks it and frees 
   assert.equal(d.hp, 100); assert.equal(d.staggerTimer, 0, 'free again'); assert.ok(a.counterStunTimer > 0 && a.chainCount === 0, 'the chain is cut');
   assert.ok(e.texts.some(t => t.includes('BLOQUEO JUSTO')));
   ({e, a, d} = setup());
-  e.arenaDefensePress(d); e.run('arenaSimulationTick+=14'); hit(e, a, d);
+  e.arenaDefensePress(d); e.run('arenaSimulationTick+=16'); hit(e, a, d);
   assert.equal(d.hp, 90, 'too early');
   ({e, a, d} = setup());
-  e.arenaDefensePress(d); e.run('arenaSimulationTick+=14'); e.arenaDefensePress(d); hit(e, a, d);
+  e.arenaDefensePress(d); e.run('arenaSimulationTick+=16'); e.arenaDefensePress(d); hit(e, a, d);
   assert.equal(d.hp, 90, 'mashing does not work');
 });
 test('v1.12 the fighter hit bends its launch with the direction held, a little', () => {
