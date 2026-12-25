@@ -4328,7 +4328,7 @@
             for(const sfx of ['16','9']) {
                 document.getElementById('victoryHeading'+sfx).textContent=bossRound?arenaBossText(bossRound==='chat'?'chatWins':'bossWins'):currentWinner?'¡CAMPEÓN DE LA ARENA!':'¡EMPATE EN LA ARENA!';
                 document.getElementById('victoryWinnerName'+sfx).textContent=currentWinner?getFighterDisplayName(currentWinner):arenaResultText('draw');
-                document.getElementById('victoryWinnerPlatform'+sfx).textContent=currentWinner?(bossRound==='chat'?'⚔ '+arenaBossText('mvp')+' • ':'')+(arenaFighterIsBot(currentWinner)?'🤖 '+arenaEngageText('bot'):currentWinner.platform.icon+' '+currentWinner.platform.name)+' • '+getFighterClassTitle(currentWinner):arenaResultText('help');
+                document.getElementById('victoryWinnerPlatform'+sfx).textContent=currentWinner?(bossRound==='chat'?'⚔ '+arenaBossText('mvp')+' • ':'')+(arenaFighterIsBot(currentWinner)?arenaEngageText('bot'):currentWinner.platform.icon+' '+currentWinner.platform.name)+' • '+getFighterClassTitle(currentWinner):arenaResultText('help');
                 document.getElementById('victoryStatKills'+sfx).textContent=currentWinner?currentWinner.kills:0;
                 document.getElementById('victoryStatDamage'+sfx).textContent=currentWinner?Math.round(currentWinner.damageDealt):0;
                 document.getElementById('victoryStatLikes'+sfx).textContent='❤️ '+(currentWinner?currentWinner.likesReceived:0);
@@ -7104,11 +7104,11 @@
             const displayName = getFighterDisplayName(f, true);
             const nameLimit = packedFighterCount >= 70 ? 9 : packedFighterCount >= 30 ? 11 : 16;
             const compactName = displayName.length > nameLimit ? `${displayName.slice(0, nameLimit - 1)}…` : displayName;
-            const badge = arenaFighterBadge(f);
+            const badge = arenaFighterBadge(f), tagStart = badge ? badge + ' ' : '';
             // v0.62: Jugar ahora drops the chat badge and the rejoin counter from name tags.
             const displayTag = arenaPlayGameActive() ? compactName : f.coopCount > 1
-                ? `${badge} ${compactName} ${oppShort} x${f.coopCount}`
-                : `${badge} ${compactName} ${oppShort}`;
+                ? `${tagStart}${compactName} ${oppShort} x${f.coopCount}`
+                : `${tagStart}${compactName} ${oppShort}`;
 
             targetCtx.font = `400 ${Math.round(nameFont*1.25)}px "Jersey 15", "Inter", sans-serif`;
             const key = `${arenaRenderFontRevision}|${currentLanguage}|${nameFont}|${classFont}|${displayTag}|${f.archetypeKey}|${f.classTitle}`;
@@ -7140,11 +7140,11 @@
             const displayName = getFighterDisplayName(f, true);
             const nameLimit = packedFighterCount >= 70 ? 9 : packedFighterCount >= 30 ? 11 : 16;
             const compactName = displayName.length > nameLimit ? `${displayName.slice(0, nameLimit - 1)}…` : displayName;
-            const badge = arenaFighterBadge(f);
+            const badge = arenaFighterBadge(f), tagStart = badge ? badge + ' ' : '';
             // v0.62: Jugar ahora drops the chat badge and the rejoin counter from name tags.
             const displayTag = arenaPlayGameActive() ? compactName : f.coopCount > 1
-                ? `${badge} ${compactName} ${oppShort} x${f.coopCount}`
-                : `${badge} ${compactName} ${oppShort}`;
+                ? `${tagStart}${compactName} ${oppShort} x${f.coopCount}`
+                : `${tagStart}${compactName} ${oppShort}`;
             const key = `${arenaRenderFontRevision}|${currentLanguage}|${nameFont}|${classFont}|${displayTag}|${f.archetypeKey}|${f.classTitle}|${f.color}|${f.isStreamer}|${rejoinRuleMode}`;
             let entries = arenaFighterLabelCache.get(f);
             if (!entries) { entries = []; arenaFighterLabelCache.set(f, entries); }
@@ -9672,7 +9672,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.32';
+        const ARENA_RELEASE_VERSION = '1.33';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10874,10 +10874,10 @@
             if(key==='lobbySeconds'&&gameState==='LOBBY')lobbyCountdown=Math.min(lobbyCountdown,arenaEngage.lobbySeconds);
             saveArenaEngage();refreshArenaEngageSettings();return true;
         }
-        // Bots fill empty slots; they are labelled as bots, never as YouTube/Twitch viewers.
+        // Bots fill empty slots; they never show a YouTube/Twitch icon.
         function arenaFighterIsBot(f){return !!f&&!f.isStreamer&&(f.isNPC===true||isBuiltInSpectatorBot(f.name));}
         function arenaFighterBadge(f){
-            if(arenaFighterIsBot(f))return '🤖';
+            if(arenaFighterIsBot(f))return ''; // PolKent: bots carry no icon beside their name
             const progress=f.isStreamer?'':arenaProgressBadge(f);
             return progress?f.platform.icon+' '+progress:f.platform.icon;
         }
@@ -12772,7 +12772,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.32.0',
+            version: '1.33.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

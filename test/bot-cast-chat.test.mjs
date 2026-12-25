@@ -40,3 +40,9 @@ test('every stage of the fight has lines in the eight languages, and none works 
     }
     for(const [key,skins] of Object.entries(voice)){assert.equal(skins.length,4,key);for(const v of skins)assert.equal(v.filter(Boolean).length,7,key);}
 });
+test('bots carry no icon beside their name, and viewers keep theirs',()=>{
+    const box=vm.createContext({arenaFighterIsBot:f=>f.isNPC,arenaProgressBadge:()=>''});
+    vm.runInContext(slice('        function arenaFighterBadge(f){','        function arenaClassSkillCommand(f)')+';globalThis.badge=arenaFighterBadge;',box);
+    assert.equal(box.badge({isNPC:true,platform:{icon:'🎵'}}),'');assert.equal(box.badge({isNPC:false,platform:{icon:'🎵'}}),'🎵');
+    assert.equal(source.includes("'🤖 '+arenaEngageText('bot')"),false);
+});

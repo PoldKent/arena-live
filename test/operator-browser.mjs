@@ -390,6 +390,7 @@ await check('Health, damage, shield absorption, zero knockback, movement and pas
  });
  assert.deepEqual(hit,{hp:270,shield:0,vx:0,vy:0,knockback:0,movement:2});
  const tickEnergy=()=>page.evaluate(()=>{
+  pendingMeleeAttacks.length=0;specialCastHits.clear(); // a hit still on its way would add its own energy
   autoAttackEnabled=false;gamePace=1;slowMoFactor=1;fighters.forEach((f,i)=>{f.x=300+i*40;f.y=400;f.z=0;f.vx=0;f.vy=0;f.knockbackTimer=0;f.hp=f.maxHp;f.castingSkill=null;f.energyRegenerationTimer=0;f.hitlag=0;f.hitlagAim=null;});
   const f=fighters[0];f.energy=20;isGamePaused=false;updatePhysicsAndAI();isGamePaused=true;return f.energy;
  });
