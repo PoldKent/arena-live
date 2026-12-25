@@ -46,6 +46,9 @@ test('downward floor bounce hits one grounded opponent per side',()=>{
         fighters:[fighter,...targets],canFighterAttack:(a,b)=>a!==b&&!b.eliminated});
     vm.runInContext(sourceFunction('arenaGroundBounceTargets'),ctx);
     assert.deepEqual(Array.from(ctx.arenaGroundBounceTargets(fighter,null,50),x=>x.id),['L','R']);
+    targets[0].x=420;targets[1].x=380;targets[2].x=540;targets[3].x=600;
+    assert.equal(ctx.arenaGroundBounceTargets(fighter,null,50).length,0,'v1.29: it reaches no farther than a punch');
+    targets[0].x=430;targets[2].x=515;
     assert.deepEqual(Array.from(ctx.arenaGroundBounceTargets(fighter,targets[0],50),x=>x.id),['R'],
         'a direct grounded hit already uses the left-side damage slot');
     fighter.y=240;assert.equal(ctx.arenaGroundBounceTargets(fighter,null,50).length,0);
@@ -105,9 +108,10 @@ test('v0.74 Jugar ahora: no push on your fighter at the start, much less push on
     const fn=sourceFunction('arenaPlayKnockbackScale');
     const run=(state,target)=>{const ctx=vm.createContext(state);vm.runInContext(fn,ctx);return ctx.arenaPlayKnockbackScale(target);};
     const you={isStreamer:true},bot={isStreamer:false};
-    const base={arenaPlayGameActive:()=>true,arenaSimulationTick:100,arenaPlayGraceUntil:340,arenaPlayAliveCount:()=>12};
+    const base={activeMode:'1v1',arenaPlayGameActive:()=>true,arenaSimulationTick:100,arenaPlayGraceUntil:340,arenaPlayAliveCount:()=>12};
     assert.equal(run(base,you),0);
     assert.equal(run(base,bot),0.75);
+    assert.equal(run({...base,activeMode:'smash'},bot),1,'v1.29: on the Smash stage a bot flies as far as anyone');
     assert.equal(run({...base,arenaSimulationTick:800},you),0.2);
     assert.equal(run({...base,arenaSimulationTick:800,arenaPlayAliveCount:()=>4},you),0.3);
     assert.equal(run({...base,arenaSimulationTick:800,arenaPlayAliveCount:()=>2},you),0.4);

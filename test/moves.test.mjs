@@ -23,7 +23,7 @@ const movesBlock = (() => {
 function engine(mode = 'smash') {
   const texts = [];
   const e = vm.createContext({
-    gameState:'COMBAT', activeMode:mode, koSequenceActive:false, arenaSimulationTick:100, arenaSpecialCaster:null,
+    gameState:'COMBAT', activeMode:mode, koSequenceActive:false, arenaSimulationTick:100, arenaRoundRevision:1, arenaSpecialCaster:null,
     specialCastHits:new Map(), pendingMeleeAttacks:[], fighters:[], keys:{w:false,a:false,s:false,d:false,space:false,jumpPressed:false},
     arenaRoundMod:{damage:1,knockback:1,energyRegen:1,movement:1}, arenaCombatRules:{damage:1,knockback:1,powerMode:'full'},
     ARENA_GROUND_JUMP_IMPULSE:9.4, ARENA_SPECIAL_LAUNCH_MULTIPLIER:2, ARENA_MELEE_AIMS:['forward','up','down','upForward','downForward'],
@@ -231,7 +231,7 @@ test('v1.12 duel: a knocked-down fighter cannot act, but a hit lands with its pu
   const a = fighter(e, 400), d = fighter(e, 430, {downTimer:20});
   assert.equal(e.arenaMoveLocked(d), true);
   e.applyDamage(d, 10, a, false, 'normal', 'forward');
-  assert.equal(d.hp, 90); assert.ok(d.vx > 4 && d.vy <= -5, 'pops up and away');
+  assert.equal(d.hp, 90); assert.ok(d.vx > 4 && d.vy <= -4.2, 'pops up and away');
   assert.equal(d.downTimer, 0); assert.equal(d.launchFly, true);
   d.downTimer = 20; e.applyDamage(d, 10, a, false, 'special', 'forward');
   assert.ok(d.hp < 90, 'a special also lands on the floor'); const hp = d.hp;
@@ -310,7 +310,7 @@ test('v1.09 blast zones, no ceiling or duel wall for a flying fighter, round-sta
   assert.match(html, /const flying=f=>f\.launchFly\|\|/);
   assert.match(html, /if \(f\.knockbackTimer > 0 && !f\.floorBounced && f\.vy > SL\.bounceMin\) \{/);
   assert.match(html, /for \(const f of fighters\) f\.immunityTimer = Math\.max\(f\.immunityTimer \|\| 0, ARENA_ROUND_START_GUARD_TICKS\);/);
-  assert.match(html, /if\(target\.attackAnimTimer>0&&r<\(duel\?\.035:\.03\)\)/);
+  assert.match(html, /if\(target\.attackAnimTimer>0&&r<\(duel\?\.035:\.03\)\*\(arenaHumanCtl\(target\)\?\.4:1\)\)/);
   assert.match(html, /return lost>=\.4\|\|nearEdge\|\|arenaSimulationTick-fighter\.superFullSince>=480;/);
   // The stream keeps "Solo comandos y controles": only Jugar lets bots use the 1v1 super on their own.
   assert.match(html, /function arenaAiSupersInPlay\(\)\{return arenaRuntime\.specialSource==='commands'&&activeMode==='1v1'&&arenaPlayGameActive\(\);\}/);
@@ -394,9 +394,39 @@ test('v1.24 bar: a cut power gives back half of what it cost, and style damage a
   const e = engine();
   const a = fighter(e, 400), d = fighter(e, 440, {energy:10, castingSkill:{cmd:'!kame', timer:20, maxTimer:34, spent:33}});
   e.applyDamage(d, 5, a, false, 'normal', 'forward');
-  assert.equal(d.castingSkill, null); assert.equal(d.energy, 26.5);
+  assert.ok(d.castingSkill, 'v1.29: the first punch does not stop a super'); assert.equal(d.vx, 0, 'nor push it');
+  e.applyDamage(d, 5, a, false, 'normal', 'forward');
+  assert.equal(d.castingSkill, null, 'the second one cuts it'); assert.equal(d.energy, 26.5);
+  const ultra = fighter(e, 440, {castingSkill:{cmd:'!kame', timer:20, maxTimer:34, spent:100, powerFactor:2}});
+  for (let i = 0; i < 4; i++) e.applyDamage(ultra, 5, a, false, 'normal', 'forward');
+  assert.ok(ultra.castingSkill, 'punches never stop an ultra');
+  e.applyDamage(ultra, 5, a, false, 'special', 'forward'); assert.equal(ultra.castingSkill, null, 'another power does');
   const t = {archetypeKey:'titan'}; let total = 0; for (let i = 0; i < 100; i++) total += e.arenaStyledDamage(t, 12);
   assert.ok(Math.abs(total - 1320) <= 1, `10 % more over 100 punches: ${total}`);
   const styles = e.run('ARENA_CLASS_STYLE'); assert.equal(Math.max(...Object.values(styles).map(s => s.damage)), styles.titan.damage, 'Titán hits hardest');
   assert.equal(Math.max(...Object.values(styles).map(s => s.speed)), styles.ninja.speed, 'Shinobi is the fastest');
+});
+
+// v1.29 · PolKent: chains that connect, a floor blow that is no trap, a decisive hit you can see.
+test('v1.29 bots almost never block a person\'s chain by luck, and an early press waits for its turn', () => {
+  const e = engine(), me = fighter(e, 400, {isStreamer:true}), bot = fighter(e, 440, {staggerTimer:10});
+  e.run('arenaComboStep=4');
+  e.arenaRandom = () => .1;
+  assert.equal(e.arenaJustBlock(bot, me), false, 'against a person');
+  const other = fighter(e, 400); assert.equal(e.arenaJustBlock(bot, other), true, 'bots among themselves as before');
+  me.chainCount = 2; me.chainAt = 100; me.attackCooldown = 3;
+  assert.equal(e.performMeleeAttack(me, 'forward'), false); assert.equal(me.hitlagAim, 'forward', 'kept for when it is ready');
+});
+test('v1.29 a bot needs a moment before it opens against a person', () => {
+  const e = engine(), me = fighter(e, 440, {isStreamer:true}), bot = fighter(e, 400), other = fighter(e, 420);
+  assert.equal(e.arenaBotReady(bot, other), true); assert.equal(e.arenaBotReady(bot, me), false);
+  let wait = 0; while (!e.arenaBotReady(bot, me) && wait < 60) { e.arenaSimulationTick++; wait++; }
+  assert.ok(wait >= 9 && wait <= 24, `reaction of ${wait} ticks`);
+});
+test('v1.29 in Smash a hit that will send the rival out holds the picture and slows the flight, once', () => {
+  const e = engine('smash'), a = fighter(e, 700), weak = fighter(e, 300, {comboTaken:7}), out = fighter(e, 740, {comboTaken:7, hp:12});
+  e.applyDamage(weak, 5, fighter(e, 280), false, 'normal', 'forward');
+  assert.equal(e.arenaDecisivePace(), 1, 'an ordinary launch keeps its pace');
+  e.applyDamage(out, 10, a, false, 'normal', 'forward');
+  assert.ok(out.hitlag >= 14 && a.hitlag >= 14); assert.ok(e.arenaDecisivePace() < 1);
 });

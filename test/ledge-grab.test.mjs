@@ -115,7 +115,7 @@ test('while hanging the fighter stays put; Salto jumps up toward the stage', () 
   e.keys.jumpPressed = true;
   assert.equal(e.arenaLedgeTick(f, 1, false), false, 'physics runs again');
   assert.equal(f.ledgeHang, 0);
-  assert.ok(f.vy < -9 && f.vx > 0, 'jumps up and inward');
+  assert.ok(f.vy < -8 && f.vx > 0, 'jumps up and inward');
   assert.equal(f.jumpsLeft, 1, 'keeps the double jump');
 });
 

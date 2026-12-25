@@ -60,7 +60,7 @@ function balance(){
  vm.runInContext([constant('ARENA_CLASS_BALANCE'),constant('ARENA_CLASS_STYLE'),constant('ARENA_CLASS_RIVALRIES'),source('getArenaClassDamageMultiplier'),source('arenaClassPowersAllowed'),source('getArenaBalanceSnapshot')].join('\n'),e);return e;
 }
 test('all 21 class/mode inspection rows read the native engine profile and the punch of each class',()=>{
- const e=balance(),expected={'1v1':[50,42,68,46,48,54,54],smash:[46,54,66,28,50,50,42],iso:[40,52,64,30,42,46,34]};
+ const e=balance(),expected={'1v1':[50,42,72,46,48,56,54],smash:[46,54,76,28,50,50,42],iso:[40,52,74,30,42,46,34]};
  for(const mode of Object.keys(expected)){
   const snapshot=e.getArenaBalanceSnapshot(mode);
   assert.equal(snapshot.mode,mode);assert.deepEqual(Array.from(snapshot.rows,r=>r.base),[13,12,13,12,12,13,12]);
@@ -80,7 +80,7 @@ test('the inspector includes each counter and prey while neutral inspection pres
  let data=e.getArenaBalanceSnapshot('iso','nominal','titan');
  assert.equal(data.targetClass,'titan');assert.equal(data.rows[0].base,14);assert.equal(data.rows[0].special,44);assert.equal(data.rows[0].matchupMultiplier,1.1);
  assert.equal(data.rows[3].base,11);assert.equal(data.rows[3].special,27);assert.equal(data.rows[3].matchupMultiplier,.9);
- assert.equal(data.rows[2].special,64);assert.equal(data.rows[2].matchupMultiplier,1);
+ assert.equal(data.rows[2].special,74);assert.equal(data.rows[2].matchupMultiplier,1);
  e.arenaCombatRules.damage=1.25;data=e.getArenaBalanceSnapshot('smash','round','titan');assert.equal(data.rows[0].special,63);
  data=e.getArenaBalanceSnapshot('iso','nominal','neutral');assert.equal(data.targetClass,null);assert.equal(data.rows[1].special,52);
 });

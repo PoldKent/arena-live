@@ -466,7 +466,7 @@ await check('Mobile special action follows the no-powers rule while movement and
   assert.equal(await page.evaluate(()=>Object.isFrozen(ArenaLive.getBalanceRules())&&Object.isFrozen(ArenaLive.getBalanceRules().iso.ninja)),true);
  });
  await check('Playable powers apply the measured damage, windup and target caps in all three modes',async()=>{
-  const tuning=JSON.parse(await readFile(new URL('../docs/balance-v1.27-profile.json',import.meta.url),'utf8'));
+  const tuning=JSON.parse(await readFile(new URL('../docs/balance-v1.29-profile.json',import.meta.url),'utf8'));
   const probes=await page.evaluate(()=>{
    arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};isGamePaused=true;gameState='COMBAT';soundEnabled=false;
    const rows=[];
@@ -480,7 +480,7 @@ await check('Mobile special action follows the no-powers rule while movement and
    }return rows;
   });
   for(const p of probes){
-   const rule=tuning[p.mode][p.key];assert.equal(p.windup,rule.windup||34);
+   const rule=tuning[p.mode][p.key];assert.equal(p.windup,p.mode==='1v1'?Math.round((rule.windup||34)*.5):rule.windup||34); // v1.29 · a full bar in 1v1 is an ultra: its scene is half of its charge
    const hits=p.key==='ninja'?1:p.key==='esmeralda'?(rule.targets||1):p.key==='trueno'?(rule.targets||3):(rule.targets||6);
    assert.equal(p.damage.length,hits,p.mode+'/'+p.key+' target cap');assert.ok(p.damage.every(d=>d===rule.damage),p.mode+'/'+p.key+' damage');
    assert.equal(p.logged,true,p.mode+'/'+p.key+' actual special has its command and caster');
@@ -586,7 +586,7 @@ await check('A manual command targeting another fighter records the real caster,
   const row=records[0];
   return {charging,pending,count:records.length,command:row?.dataset.command,caster:row?.dataset.fighterId===actor.id,name:row?.textContent.includes(getFighterDisplayName(actor)),damage:target.maxHp-target.hp,request:[...document.querySelectorAll('#chatFeed>[data-chat-kind="command"]:not([data-chat-event])')].some(n=>n.textContent.includes('!coloso'))};
  });
- assert.deepEqual(result,{charging:true,pending:0,count:1,command:'!coloso',caster:true,name:true,damage:66,request:true});
+ assert.deepEqual(result,{charging:true,pending:0,count:1,command:'!coloso',caster:true,name:true,damage:76,request:true});
 });
 await check('Direct localized aliases execute and show accepted commands; fighter names remain escaped',async()=>{
  const result=await page.evaluate(()=>{
@@ -598,7 +598,7 @@ await check('Direct localized aliases execute and show accepted commands; fighte
   const row=document.querySelector('#chatFeed>[data-chat-event="special"]');
   const result={command,logged:row?.dataset.command,localized:row?.textContent.includes('!colossus')&&row.textContent.includes('Special executed'),safe:!row?.querySelector('img'),damage:target.maxHp-target.hp};currentLanguage='es';return result;
  });
- assert.deepEqual(result,{command:'!coloso',logged:'!coloso',localized:true,safe:true,damage:66});
+ assert.deepEqual(result,{command:'!coloso',logged:'!coloso',localized:true,safe:true,damage:76});
 });
 const prepareIso=()=>page.evaluate(()=>{
  arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};gameState='LOBBY';koSequenceActive=false;isGamePaused=true;
@@ -821,12 +821,12 @@ const assertBalanceRadar=async()=>{
 await check('Balance inspection compares actual damage in all modes on a common scale without changing the match',async()=>{
  await openBalance();await page.waitForTimeout(400); // let the settings drawer finish resizing the stage
  const before=await state(),beforeRects=await rects();
- const expected={'1v1':[50,42,68,46,48,54,54],smash:[46,54,66,28,50,50,42],iso:[40,52,64,30,42,46,34]};
+ const expected={'1v1':[50,42,72,46,48,56,54],smash:[46,54,76,28,50,50,42],iso:[40,52,74,30,42,46,34]};
  for(const [mode,values] of Object.entries(expected)){
   await page.locator('#arenaBalanceMode').selectOption(mode);
   assert.deepEqual(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),values);
   assert.deepEqual(await page.locator('[data-balance-value="basic"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),[13,12,13,12,12,13,12]);
-  assert.equal(await page.locator('#arenaBalanceScale').textContent(),'0–80 HP');await assertBalanceRadar();
+  assert.equal(await page.locator('#arenaBalanceScale').textContent(),'0–90 HP');await assertBalanceRadar();
  }
  await page.locator('[data-balance-class="esmeralda"]').click();
  assert.equal(await page.locator('.arena-balance-row[aria-pressed="true"]').count(),1);assert.match(await page.locator('#arenaBalanceDetail').innerText(),/Enredadera/);
@@ -886,7 +886,7 @@ await check('Every rival and mode in the chart agrees with real basic and specia
   },{mode,rival});
   assert.deepEqual(await page.locator('[data-balance-value="basic"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),measured.map(r=>r.base));
   assert.deepEqual(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),measured.map(r=>r.special));
-  assert.equal(await page.locator('#arenaBalanceScale').textContent(),'0–80 HP');await assertBalanceRadar();
+  assert.equal(await page.locator('#arenaBalanceScale').textContent(),'0–90 HP');await assertBalanceRadar();
   assert.equal((await state()).settingsOpen,true);assert.deepEqual(await rects(),before);
  }
  await page.locator('#arenaBalanceTarget').selectOption('titan');await page.locator('[data-balance-class="kame"]').click();

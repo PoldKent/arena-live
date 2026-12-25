@@ -1,3 +1,16 @@
+## v1.29.0 — Combos que conectan, aire con calma y salidas con emoción (2026-12-25)
+
+PolKent contó cómo se sentía jugar: el aire pasaba muy rápido, sacar a alguien en Smash no era divertido, los combos no se completaban, el golpe abajo era una trampa y los súper y ultras fallaban a menudo.
+
+- **Aire más lento:** saltos, caídas y vuelos duran cerca de un 20 % más, con la misma altura y la misma distancia.
+- **Sacar a alguien en Smash:** el golpe que lo va a expulsar detiene la imagen un instante, el vuelo empieza en cámara lenta y al salir se lee «¡FUERA!». En Jugar ahora, los rivales vuelan tan lejos como cualquiera.
+- **Combos:** los rivales bloqueaban al azar cada golpe de tu cadena, así que 2 de cada 3 combos se cortaban incluso contra uno quieto. Ahora casi nunca. Si pulsas Golpe un poco antes de tiempo, el golpe espera su turno.
+- **Rivales con reflejos humanos:** tardan entre 0,15 y 0,4 s en abrir el ataque contra ti. Antes golpeaban en el mismo instante en que te acercabas.
+- **Alcance:** el golpe abajo llegaba a más del doble que los demás; ahora llega lo mismo. Todos los golpes son un 10 % más largos.
+- **Súper y ultra:** el primer golpe ya no corta un súper, el segundo sí. A un ultra solo lo corta otro poder. Al soltarlo, el luchador apunta al rival si iba a fallar, y Titán, Guardián y Shinobi avanzan mientras cargan.
+- **Caer al piso o de pie, una sola regla en Smash y 1 vs 1:** si un golpe te lanza y no haces nada, caes al piso. Si saltas o esquivas en el aire, o pulsas Defensa justo antes de tocar el suelo, caes de pie.
+- **Equilibrio:** Titán sube a 72 en duelo, 76 en Smash y 74 en la arena. Con 14 000 partidas de bots, en duelo cada clase gana entre 48 % y 52 %. Los datos están en [el resumen](docs/balance-v1.29-summary.json) y [las partidas](docs/balance-v1.29-matches.csv.gz). No son partidas de un LIVE.
+
 ## v1.28.2 — Actualizaciones que se abren solas y bajan poco (2026-12-25)
 
 PolKent notó que al actualizar la app de Windows no se borraba el .exe anterior ni se abría el nuevo, y pidió no tener que bajar todo otra vez, manteniendo la app portable.

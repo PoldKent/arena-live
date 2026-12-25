@@ -56,6 +56,23 @@ try {
         assert.deepEqual(r.slice(0,3),[{out:true,ultra:false,plain:true},{out:true,ultra:false,plain:true},{out:true,ultra:true,plain:false}]);
         assert.equal(r[3].held,true);assert.ok(r[3].left<200,'slow motion must not stretch the scene');assert.ok(r[3].name);
     });
+    await check('v1.29 a thrown fighter falls flat unless it jumps or presses Defensa on the way down; powers look for the rival',async()=>{
+        const r=await page.evaluate(()=>{
+            const fall=(mode,act)=>{fixture(2);activeMode=mode;autoAttackEnabled=false;setArenaRandomSeed(9);const [a,v]=fighters;v.isStreamer=true;streamerManualControl=true;v.archetypeKey='kame';
+                const g=WORLD_H*.79-v.radius;Object.assign(a,{x:430,y:g,onGround:true});Object.assign(v,{x:470,y:g,onGround:true,immunityTimer:0,jumpsLeft:2});
+                arenaLaunchBoost=1.2;applyDamage(v,12,a,false,'normal','up');arenaLaunchBoost=1;let flat=false,n=0;
+                for(;n<500&&!v.eliminated;n++){if(act==='jump'&&v.vy>1&&v.launchFly&&v.knockbackTimer<=0){performFighterJump(v,true,false);act='';}
+                    if(act==='tech'&&v.vy>1&&v.launchFly)triggerProtagonistDefense(true);
+                    updatePhysicsAndAI();if(v.downTimer>0){flat=true;break;}if(v.onGround)break;}
+                triggerProtagonistDefense(false);streamerManualControl=false;return flat;};
+            const falls=['1v1','smash'].map(m=>[fall(m),fall(m,'jump'),fall(m,'tech')]);
+            const aim=(key,dx,dy,facing)=>{fixture(2);activeMode='smash';autoAttackEnabled=false;const [a,v]=fighters;a.archetypeKey=key;const g=WORLD_H*.79-a.radius;Object.assign(a,{x:480,y:g,facing,onGround:true,energy:40,aiSpecialCooldown:0});Object.assign(v,{x:480+dx,y:g+dy,immunityTimer:0,shieldTimer:0,hp:v.maxHp});
+                a.activeSpecialAim=arenaAimPower(a,'forward');arenaSpecialCaster=a;executeFighterSkill(a,CLASS_COMMANDS[key].powers[0]);arenaSpecialCaster=null;a.activeSpecialAim='forward';for(let i=0;i<30&&v.hp===v.maxHp;i++)arenaStepLivePowers(1);return v.hp<v.maxHp;};
+            return {falls,behind:['kame','ninja','esmeralda','bushido'].map(k=>aim(k,-120,0,1)),above:['kame','bushido','esmeralda'].map(k=>aim(k,20,-150,1))};
+        });
+        assert.deepEqual(r.falls,[[true,false,false],[true,false,false]]);
+        assert.deepEqual(r.behind,[true,true,true,true]);assert.deepEqual(r.above,[true,true,true]);
+    });
     await check('Timed result is immutable, shows an eliminated champion and never repeats them in the podium',async()=>{
         const r=await page.evaluate(()=>{fixture();const leader=fighters[0];handleFighterKO(leader,fighters[1]);leader.kills=20;setRejoinRuleMode('timed');matchTimeSeconds=1;tickArenaRoundSecond();const original=pendingArenaResult.winner.kills;leader.kills=999;testFinals[0]();renderBothScreensSimultaneously();return {phase:gameState,id:currentWinner.id,dead:currentWinner.eliminated,kills:currentWinner.kills,original,drawn:arenaDrawOrder.map(f=>({id:f.id,dead:f.eliminated})),podium:arenaRoundResult.podium.map(f=>f.id),runners:[...document.querySelectorAll('[data-podium-id]')].map(n=>n.dataset.podiumId)};});
         assert.equal(r.phase,'VICTORY');assert.equal(r.dead,true);assert.equal(r.kills,r.original);

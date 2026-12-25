@@ -67,10 +67,11 @@ function jumpPeak(e, vy, releaseAt = Infinity) {
 test('jumps keep the v0.96 height, fall quicker with a top fall speed (v1.09), and a very quick tap gives a Smash-style short hop', () => {
   const e = engine();
   const P = e.ARENA_SMASH_PHYS;
-  assert.equal(P.jumpV, 9.4); assert.equal(P.doubleV, 10.4);
-  assert.equal(P.gUp, .36); assert.equal(P.gDown, .46); assert.equal(P.gLaunch, .36);
+  // v1.29 · the same heights at 84 % of the old pace: speeds x .84 and gravity x .84².
+  assert.equal(P.jumpV, 7.9); assert.equal(P.doubleV, 8.74);
+  assert.equal(P.gUp, .254); assert.equal(P.gDown, .325); assert.equal(P.gLaunch, .254);
   const full = jumpPeak(e, P.jumpV);
-  assert.ok(full.height > 115 && full.height < 121, `full jump as today, got ${full.height}`);
+  assert.ok(full.height > 115 && full.height < 122, `full jump as today, got ${full.height}`);
   assert.ok(full.height > (0.63 - 0.44) * 540, 'a full jump still reaches the top platform from a side one');
   assert.equal(P.shortWindow, 3, 'only a release within 3 frames (0.05 s) shortens the jump, as in Smash');
   const short = jumpPeak(e, P.jumpV, 1);
@@ -84,5 +85,5 @@ test('jumps keep the v0.96 height, fall quicker with a top fall speed (v1.09), a
   assert.ok(f.vy < 20 && f.vy >= P.fallCap, `free fall eases to the top fall speed, got ${f.vy}`);
   const g = {vy:20, knockbackTimer:10};
   e.arenaSmashGravity(g, 1);
-  assert.ok(Math.abs(g.vy - 20.36) < 1e-9, 'a launched fighter keeps falling as before');
+  assert.ok(Math.abs(g.vy - 20.254) < 1e-9, 'a launched fighter keeps falling as before');
 });
