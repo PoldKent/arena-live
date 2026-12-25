@@ -1,3 +1,5 @@
+**Arregla la 2.0.0, que guardaba las frases casi sin sonido.** Si ya creaste tu narrador, abre esta versión y pulsa «Seguir creando»: usa tus mismos audios y no vuelve a descargar la voz.
+
 Programa aparte de Arena Live: con dos audios tuyos hace un narrador completo, 90 frases con tu voz, gratis y sin que tus audios salgan de tu PC.
 
 1. Descarga **`Creador-de-Narradores.exe`** y ábrelo. No está firmado, así que Windows puede avisar: «Más información» y luego «Ejecutar de todas formas».

@@ -28,9 +28,17 @@ app.whenReady().then(async () => {
       await new Promise(resolve => setTimeout(resolve, 2500));
       writeFileSync(join(SMOKE, 'app.png'), (await win.webContents.capturePage()).toPNG());
       const page = await win.webContents.executeJavaScript("fetch('/api/estado').then(r=>r.json()).then(s=>({title:document.title,total:s.total,shown:document.querySelectorAll('#frases li').length}))");
+      // Si ya hay una frase hecha, se pulsa su botón de escuchar y se mide que el archivo tenga sonido.
+      const sonido = await win.webContents.executeJavaScript(`(async () => {
+        const li = document.querySelector('#frases li.lista'); if (!li) return null;
+        document.getElementById('detalle').open = true; li.children[1].click(); await new Promise(r => setTimeout(r, 1500));
+        const player = document.getElementById('player'), bytes = await (await fetch(player.src)).arrayBuffer(), ctx = new AudioContext();
+        const peak = (await ctx.decodeAudioData(bytes)).getChannelData(0).reduce((max, v) => Math.max(max, Math.abs(v)), 0);
+        return { peak, seconds: player.duration, at: player.currentTime, error: player.error?.message || '', says: document.getElementById('sonando').textContent };
+      })()`, true);
       const sherpa = await import('sherpa-onnx-node').then(m => typeof (m.default || m).OfflineRecognizer, error => String(error));
       const motor = await import('node:child_process').then(({ execFileSync }) => execFileSync(join(process.resourcesPath, 'motor', 'audiocpp_server.exe'), ['--version'], { windowsHide: true, timeout: 60000 }).toString().trim(), String).catch(String);
-      writeFileSync(join(SMOKE, 'app.json'), JSON.stringify({ ...page, sherpa, motor }));
+      writeFileSync(join(SMOKE, 'app.json'), JSON.stringify({ ...page, sonido, sherpa, motor }));
       app.exit(0);
     }
   } catch (error) {

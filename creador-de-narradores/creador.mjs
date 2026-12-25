@@ -12,8 +12,10 @@ export const moodOf=moment=>CALM.has(moment)?'normal':'emocion';
 // Si tres tomas no se entienden, las siguientes alternan con el otro audio: a veces una frase solo sale bien con uno.
 const moodFor=(moment,turn)=>turn>2&&turn%2?(moodOf(moment)==='normal'?'emocion':'normal'):moodOf(moment);
 
+// Con menos de 40 kbps, este codificador baja la voz de 24 a 22 kHz y al hacerlo la deja casi muda.
+export const MP3_KBPS=48;
 export function mp3From(wav){
-  const {samples,rate}=samplesFrom(wav),encoder=new Mp3Encoder(1,rate,32),pcm=Int16Array.from(samples,v=>Math.round(v*32767)),parts=[];
+  const {samples,rate}=samplesFrom(wav),encoder=new Mp3Encoder(1,rate,MP3_KBPS),pcm=Int16Array.from(samples,v=>Math.round(v*32767)),parts=[];
   for(let i=0;i<pcm.length;i+=1152)parts.push(Buffer.from(encoder.encodeBuffer(pcm.subarray(i,i+1152))));
   parts.push(Buffer.from(encoder.flush()));return Buffer.concat(parts);
 }
@@ -21,8 +23,14 @@ export function mp3From(wav){
 export function createCreador({dir,voz,oido,frases=FRASES}){
   const lines=Object.entries(frases).flatMap(([moment,pool])=>pool.map(text=>({id:createHash('sha256').update(moment+'|'+text).digest('hex').slice(0,16),moment,text})));
   const state={busy:false,step:'',percent:null,error:'',current:''},folder=join(dir,'frases'),file=join(dir,'narrador.json');
-  let project={name:'',clips:{}},job=null,stopping=false;
-  const loaded=(async()=>{try{const saved=JSON.parse(await readFile(file,'utf8'));if(saved?.clips)project=saved;}catch{/* Todavía no hay narrador. */}})();
+  let project={name:'',clips:{},kbps:MP3_KBPS},job=null,stopping=false,redo=false;
+  const loaded=(async()=>{
+    try{
+      const saved=JSON.parse(await readFile(file,'utf8'));if(!saved?.clips)return;if(saved.kbps===MP3_KBPS){project=saved;return;}
+      // Hasta la 2.0.0 las frases se guardaban casi mudas: se hacen otra vez, con los mismos audios.
+      project.name=saved.name||'';redo=Object.keys(saved.clips).length>0;
+    }catch{/* Todavía no hay narrador. */}
+  })();
   const save=()=>writeFile(file,JSON.stringify(project));
 
   function begin(work){
@@ -53,7 +61,7 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
   return {
     state,lines,wait:()=>job,
     setAudios({name,emocion,normal}){return begin(async()=>{
-      await voz.setAudios({emocion,normal});await rm(folder,{recursive:true,force:true});project={name,clips:{}};await save();return true;
+      await voz.setAudios({emocion,normal});await rm(folder,{recursive:true,force:true});project={name,clips:{},kbps:MP3_KBPS};redo=false;await save();return true;
     });},
     create(){return begin(async()=>{
       if(!await voz.audios())throw Error('Faltan los dos audios.');
@@ -69,7 +77,7 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
     async clip(id){await loaded;if(!project.clips[id])return null;return readFile(join(folder,id+'.mp3')).catch(()=>null);},
     async status(){
       await loaded;const clips=lines.map(line=>({...line,...project.clips[line.id],ready:!!project.clips[line.id]}));
-      return {...state,device:voz.device?.()||'',name:project.name,audios:!!await voz.audios(),done:clips.filter(c=>c.ready).length,total:lines.length,doubts:clips.filter(c=>c.ready&&c.score<GOOD).length,good:GOOD,clips};
+      return {...state,redo,device:voz.device?.()||'',name:project.name,audios:!!await voz.audios(),done:clips.filter(c=>c.ready).length,total:lines.length,doubts:clips.filter(c=>c.ready&&c.score<GOOD).length,good:GOOD,clips};
     },
     // El archivo que se agrega a Arena Live. Con las muestras, la app de Windows también dice nombres y chat con esta voz.
     async pack({samples=true}={}){

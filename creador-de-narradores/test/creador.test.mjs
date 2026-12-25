@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
-import {mkdtemp,readdir,readFile,rm} from 'node:fs/promises';
+import {mkdtemp,readdir,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {createCreador,FRASES,moodOf} from '../creador.mjs';
+import {createCreador,FRASES,moodOf,mp3From} from '../creador.mjs';
 import {download} from '../descarga.mjs';
 import {score} from '../oido.mjs';
 import {serve} from '../servidor.mjs';
@@ -27,9 +27,25 @@ test('dos audios dan un narrador completo, con las muestras si se piden',async()
     await assert.rejects(f.creador.pack(),/Faltan 4/);assert.equal(await f.creador.create(),false);assert.match(f.creador.state.error,/dos audios/);
     assert.equal(await f.creador.setAudios(audios),true);assert.equal(await f.creador.create(),true,f.creador.state.error);
     const pack=await f.creador.pack();assert.deepEqual([pack.format,pack.version,pack.voice,pack.clips.length],['arena-live-voice',1,'Pol Kent',4]);
-    for(const c of pack.clips){const mp3=Buffer.from(c.data,'base64');assert.equal(mp3[0],0xff,c.name);assert.ok(mp3.length>3500&&mp3.length<6000,'32 kbps: '+mp3.length);}
+    for(const c of pack.clips){const mp3=Buffer.from(c.data,'base64');assert.equal(mp3[0],0xff,c.name);assert.ok(mp3.length>5500&&mp3.length<8000,'48 kbps: '+mp3.length);}
     assert.deepEqual(Buffer.from(pack.samples.emocion,'base64'),audios.emocion);assert.equal((await f.creador.pack({samples:false})).samples,undefined);
     assert.deepEqual(f.said.map(s=>s.mood),['emocion','normal','emocion','emocion']);
+  }finally{await f.done();}
+});
+// Parte de los trozos del mp3 que llevan sonido («big_values» en su cabecera). A 24 kHz y 48 kbps cada uno mide 144 bytes.
+function voiced(mp3){
+  let full=0;const frames=Math.floor(mp3.length/144);
+  for(let at=0;at<frames*144;at+=144){assert.equal(mp3.readUInt32BE(at)>>>8,0xfff364,'24 kHz y 48 kbps');if(mp3.readUInt32BE(at+4)>>>2&511)full++;}
+  return full/frames;
+}
+test('el mp3 de cada frase conserva la voz, no sale mudo',async()=>{
+  for(const kind of ['normal','emocion'])assert.ok(voiced(mp3From(await readFile(new URL('./voz-de-prueba/'+kind+'.wav',import.meta.url))))>.7,kind);
+});
+test('las frases mudas de la versión anterior se hacen otra vez, con los mismos audios',async()=>{
+  const f=await maker();try{
+    await f.creador.setAudios(audios);await f.creador.create();const file=join(f.dir,'narrador.json'),old=JSON.parse(await readFile(file,'utf8'));delete old.kbps;await writeFile(file,JSON.stringify(old));
+    const next=f.open(),status=await next.status();assert.deepEqual([status.done,status.redo,status.audios,status.name],[0,true,true,'Pol Kent']);
+    assert.equal(await next.create(),true);assert.equal(f.said.length,8);assert.equal((await f.open().status()).redo,false);
   }finally{await f.done();}
 });
 test('una frase que no se entiende se repite hasta ocho veces y queda marcada',async()=>{

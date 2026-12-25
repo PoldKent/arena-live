@@ -12,7 +12,8 @@ button,.boton{display:inline-block;padding:10px 16px;border:3px solid #0d0b12;ba
 button.principal{background:#b9431f;color:#fff}button:disabled{opacity:.5;cursor:default}button.chico{padding:4px 10px;font-size:14px}
 button:focus-visible,input:focus-visible,.boton:focus-within{outline:3px solid #ffd98a;outline-offset:2px}
 audio{width:100%;margin-top:10px;height:36px}progress{width:100%;height:16px;accent-color:#e8b04a}.error{color:#ff9c85}.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-ul{list-style:none;margin:12px 0 0;padding:0}li{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #353046}li.duda span::after{content:"  · revisar";color:#ffb35c}li:not(.lista) span{color:#8f8799}
+#oir{background:#262233;padding:12px;margin-top:12px}
+ul{list-style:none;margin:12px 0 0;padding:0}li{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #353046}li.duda span::after{content:"  · revisar";color:#ffb35c}li:not(.lista) span{color:#8f8799}li:not(.lista) span::after{content:"  · pendiente"}li:not(.lista) button{visibility:hidden}
 .oculto{position:absolute;width:1px;height:1px;opacity:0}
 </style></head><body><main>
 <header><h1>Creador de Narradores</h1><p>Dos audios tuyos y sale un narrador completo para Arena Live. Todo se hace en esta PC y es gratis.</p></header>
@@ -28,15 +29,27 @@ ul{list-style:none;margin:12px 0 0;padding:0}li{display:grid;grid-template-colum
 
 <section><h2>2. Las frases</h2><p id="estado" role="status">Todavía no hay narrador.</p><progress id="barra" max="100" value="0" hidden></progress>
 <div class="fila"><button id="seguir" hidden>Seguir creando</button><button id="parar" hidden>Pausar</button></div>
-<details id="detalle"><summary>Escuchar y repetir frases</summary><ul id="frases"></ul></details></section>
+<details id="detalle"><summary>Escuchar y repetir frases</summary>
+<div id="oir"><span id="sonando" role="status">Pulsa ▶ en una frase lista.</span><audio id="player" controls></audio></div><ul id="frases"></ul></details></section>
 
 <section><h2>3. Agregarlo a Arena Live</h2><p>Guarda el archivo y súbelo a la carpeta <b>narrador</b> del proyecto Arena Live. Queda como la voz de siempre en la web.</p>
 <label><input type="checkbox" id="muestras" checked> Incluir mis dos audios, para que la app de Windows también diga nombres y chat con mi voz</label>
 <p>Arena Live es un proyecto público: lo que subas lo puede descargar cualquiera, también esos dos audios.</p>
-<button class="principal" id="guardar" disabled>Guardar narrador</button></section>
+<button class="principal" id="guardar" disabled>Guardar narrador</button> <span id="guardado" role="status"></span></section>
 </main><script>
 const $=id=>document.getElementById(id),chosen={};let state=null,timer=0,pending=false;
-const player=new Audio();
+const player=$('player');
+// Un botón de escuchar nunca se queda callado sin decir por qué.
+const NO_SE_OYE='Windows no está reproduciendo el sonido. Revisa la salida de audio y el volumen de la PC.';let playing=null;
+function heard(text,bad=false){$('sonando').textContent=text;$('sonando').className=bad?'error':'';}
+function marks(){for(const li of $('frases').children)li.children[1].textContent=playing===li.dataset.id&&!player.paused?'■':'▶';}
+async function listen(clip){
+  if(playing===clip.id&&!player.paused){player.pause();return;}
+  playing=clip.id;heard('Abriendo: '+clip.text);player.src='/api/frase?id='+clip.id+'&t='+Date.now();
+  try{await player.play();if(playing!==clip.id)return;heard('Suena: '+clip.text);setTimeout(()=>{if(playing===clip.id&&!player.paused&&!player.ended&&player.currentTime===0)heard(NO_SE_OYE,true);},2500);}
+  catch(error){if(error.name!=='AbortError'&&playing===clip.id)heard('No pude reproducir esa frase: '+error.message,true);}
+}
+for(const type of ['play','pause','ended'])player.addEventListener(type,marks);
 function note(text,bad=false){$('aviso').textContent=text;$('aviso').className=bad?'error':'';}
 // Cualquier grabación pasa a lo que usa la voz: un canal a 24 kHz. Si es largo, el creador elige después su mejor tramo.
 async function toWav(blob){
@@ -50,7 +63,7 @@ async function toWav(blob){
 }
 for(const box of document.querySelectorAll('.audio')){
   const kind=box.dataset.tipo,row=document.createElement('div'),record=document.createElement('button'),pick=document.createElement('label'),file=document.createElement('input'),info=document.createElement('p'),sound=document.createElement('audio');
-  row.className='fila';record.textContent='Grabar';pick.className='boton';pick.style.margin='0';pick.textContent='Elegir archivo';file.type='file';file.accept='audio/*';file.className='oculto';pick.append(file);sound.controls=true;sound.hidden=true;row.append(record,pick);box.append(row,info,sound);
+  row.className='fila';record.textContent='Grabar';pick.className='boton';pick.style.margin='0';pick.textContent='Elegir archivo';file.type='file';file.accept='audio/*';file.className='oculto';pick.append(file);sound.controls=true;sound.hidden=true;sound.addEventListener('error',()=>{if(sound.src){info.textContent='No pude reproducir ese audio.';info.className='error';}});row.append(record,pick);box.append(row,info,sound);
   const use=async blob=>{try{const wav=await toWav(blob);chosen[kind]=wav;sound.src=URL.createObjectURL(wav);sound.hidden=false;const long=(wav.size-44)/48000;info.textContent=long>15?'Listo: '+Math.floor(long/60)+' min '+Math.floor(long%60)+' s. Usaré el mejor tramo.':'Listo.';info.className='';}catch(error){info.textContent=/decode/i.test(error.message)?'No pude abrir ese audio. Prueba con mp3, wav o m4a.':error.message;info.className='error';}};
   file.addEventListener('change',()=>{if(file.files[0])void use(file.files[0]);file.value='';});
   let recorder=null;
@@ -76,18 +89,28 @@ $('usar').addEventListener('click',async()=>{
 let sure=0;function confirmed(){if(Date.now()-sure<8000)return true;sure=Date.now();note('Esto reemplaza al narrador «'+state.name+'». Pulsa otra vez para seguir.',true);return false;}
 $('seguir').addEventListener('click',()=>ask('/api/crear').then(look,error=>note(error.message,true)));
 $('parar').addEventListener('click',()=>ask('/api/parar').then(look));
-$('guardar').addEventListener('click',()=>{const link=document.createElement('a');link.href='/api/narrador?muestras='+($('muestras').checked?'si':'no');link.download='';link.click();});
+// Antes de guardar se comprueba que cada frase tenga sonido de verdad.
+async function silent(){
+  const ctx=new AudioContext(),mute=[];
+  try{for(const c of state.clips){const audio=await ctx.decodeAudioData(await (await fetch('/api/frase?id='+c.id)).arrayBuffer());let peak=0;for(const v of audio.getChannelData(0))peak=Math.max(peak,Math.abs(v));if(peak<.05)mute.push(c.text);}}finally{void ctx.close();}
+  return mute;
+}
+$('guardar').addEventListener('click',async()=>{
+  $('guardado').textContent='Comprobando el sonido…';$('guardado').className='';
+  try{const mute=await silent();if(mute.length)throw Error((mute.length===1?'Esta frase no tiene':'Estas '+mute.length+' frases no tienen')+' sonido. Pulsa «Otra toma» en: '+mute.slice(0,3).join(' '));}
+  catch(error){$('guardado').textContent=error.message;$('guardado').className='error';return;}
+  $('guardado').textContent='';const link=document.createElement('a');link.href='/api/narrador?muestras='+($('muestras').checked?'si':'no');link.download='';link.click();});
 function draw(){
   const s=state;if(!s)return;const all=s.done===s.total;
   $('usar').disabled=s.busy||pending;$('parar').hidden=!s.busy||s.step!=='frases';$('seguir').hidden=s.busy||!s.audios||all;$('guardar').disabled=!all||s.busy;
   $('barra').hidden=!s.busy;$('barra').value=s.step==='frases'||!s.step?s.done/s.total*100:s.percent??0;
   $('estado').className=s.error?'error':'';
   $('estado').textContent=s.error?'No se pudo: '+s.error:s.busy?(s.step==='voz'?'Descargando la voz (2,7 GB, solo la primera vez; si se corta, sigue donde iba): '+(s.percent??0)+' %':s.step==='oido'?'Descargando el oído que revisa las frases (161 MB, solo la primera vez): '+(s.percent??0)+' %':'Frase '+Math.min(s.done+1,s.total)+' de '+s.total+': '+s.current+(s.device?' · con '+s.device:' · despertando la voz…'))
-    :all?'«'+s.name+'» está completo: '+s.total+' frases.'+(s.doubts?' Escucha las '+s.doubts+' marcadas para revisar.':''):s.done?s.done+' de '+s.total+' frases listas.':'Todavía no hay narrador.';
+    :all?'«'+s.name+'» está completo: '+s.total+' frases.'+(s.doubts?' Escucha las '+s.doubts+' marcadas para revisar.':''):s.done?s.done+' de '+s.total+' frases listas.':s.redo?'La versión anterior guardó tus frases sin sonido. Pulsa «Seguir creando» para hacerlas de nuevo con tus mismos audios.':'Todavía no hay narrador.';
   const list=$('frases');
   if(!list.children.length)for(const c of s.clips){
     const li=document.createElement('li'),text=document.createElement('span'),play=document.createElement('button'),again=document.createElement('button');text.textContent=c.text;play.textContent='▶';play.className=again.className='chico';play.setAttribute('aria-label','Escuchar: '+c.text);again.textContent='Otra toma';again.setAttribute('aria-label','Otra toma: '+c.text);
-    play.addEventListener('click',()=>{player.src='/api/frase?id='+c.id+'&t='+Date.now();void player.play();});again.addEventListener('click',()=>ask('/api/otra?id='+c.id).then(look,error=>note(error.message,true)));li.append(text,play,again);list.append(li);
+    li.dataset.id=c.id;play.addEventListener('click',()=>void listen(c));again.addEventListener('click',()=>ask('/api/otra?id='+c.id).then(look,error=>note(error.message,true)));li.append(text,play,again);list.append(li);
   }
   s.clips.forEach((c,i)=>{const li=list.children[i];li.className=(c.ready?'lista':'')+(c.ready&&c.score<s.good?' duda':'');li.children[1].disabled=!c.ready;li.children[2].disabled=!c.ready||s.busy;});
 }
