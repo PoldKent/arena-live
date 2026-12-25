@@ -229,18 +229,31 @@ try {
         assert.ok(r.spoken.some(t=>/ana nueva/i.test(t)),JSON.stringify(r));assert.ok(r.spoken.some(t=>/modo arena/i.test(t))&&r.spoken.some(t=>/modo smash/i.test(t)),JSON.stringify(r));assert.ok(r.spoken.length>=3);assert.ok(r.seen.flat().every(Boolean),JSON.stringify(r.seen));
         assert.equal(r.hidden,true);assert.equal(r.obs,true);assert.equal(r.settings,12);
     });
-    await check('v1.14: without audience each round goes Arena, Smash, Arena, Smash, Duel and a winner; a real viewer stops the act',async()=>{
+    await check('v1.33: without audience each round drops to 3 and fills up three times (12, up to 24, 9) before the Duel, also with one life; a real viewer stops the act',async()=>{
         const r=await page.evaluate(async()=>{
             fixture(4);arenaActivity.clear();viewerProfiles.clear();autoChatEnabled=true;autoAttackEnabled=true;setRejoinRuleMode('free');arenaEngage.botShow=true;countdownsEnabled=true;setArenaRandomSeed(77);
             triggerVictoryScreen(fighters[0]);openLobby(false);const active=arenaShowActive(),lobby=fighters.length,modes=[];let start=0,last='';
-            for(let t=0;t<60*900&&gameState!=='VICTORY';t++){updatePhysicsAndAI();if(koSequenceActive&&pendingArenaResult){triggerVictoryScreen(pendingArenaResult.winner);break;}
+            const waves=[],peaks=[0,0,0,0];let low=99;for(let t=0;t<60*900&&gameState!=='VICTORY';t++){updatePhysicsAndAI();{const n=fighters.filter(f=>!f.eliminated).length;if(gameState==='COMBAT'){peaks[arenaShow.wave]=Math.max(peaks[arenaShow.wave],n);if(arenaShowPending())low=Math.min(low,n);if(arenaShow.wave&&waves[arenaShow.wave-1]===undefined)waves[arenaShow.wave-1]=arenaShow.waveTarget;}}if(koSequenceActive&&pendingArenaResult){triggerVictoryScreen(pendingArenaResult.winner);break;}
                 if(gameState==='COMBAT'){start||=fighters.length;if(activeMode!==last)modes.push(last=activeMode);}if(t%900===0)await new Promise(r=>setTimeout(r,0));}
             const winner=!!currentWinner,size=fighters.length;openLobby(false);const again=fighters.length,joined=ArenaLive.joinOnTap({username:'@publico_real'}),stopped=!arenaShowActive(),before=fighters.length;
             for(let i=0;i<5;i++)tickArenaShow();const held=fighters.length===before;autoChatEnabled=false;arenaActivity.clear();
-            return {active,lobby,start,modes,winner,size,again,joined,stopped,held};
+            return {active,lobby,start,modes,winner,size,again,joined,stopped,held,waves,peaks,low};
         });
-        assert.equal(r.active,true);assert.ok(r.lobby<=5&&r.start>=9,JSON.stringify(r));assert.deepEqual(r.modes,['iso','smash','iso','smash','1v1'],JSON.stringify(r));
-        assert.equal(r.winner,true);assert.ok(r.again<=5&&r.size<=34,JSON.stringify(r));assert.equal(r.joined,true);assert.equal(r.stopped,true);assert.equal(r.held,true);
+        assert.equal(r.active,true);assert.ok(r.lobby<=5&&r.start>=9,JSON.stringify(r));assert.deepEqual(r.modes.filter((m,i)=>i===0||m!==r.modes[i-1]).slice(-1),['1v1'],JSON.stringify(r));assert.ok(r.modes.filter(m=>m==='iso').length>=4,JSON.stringify(r));
+        assert.equal(r.waves.length,3);assert.equal(r.waves[0],12);assert.ok(r.waves[1]>=12&&r.waves[1]<=24);assert.equal(r.waves[2],9);assert.ok(r.peaks.slice(1).every((n,i)=>n>=r.waves[i]),JSON.stringify(r));assert.ok(r.low>=3,JSON.stringify(r));
+        assert.equal(r.winner,true);assert.ok(r.again<=5&&r.size<=80,JSON.stringify(r));assert.equal(r.joined,true);assert.equal(r.stopped,true);assert.equal(r.held,true);
+    });
+    await check('v1.33: a full arena with one life still gets its wave, and packed hits weigh less only there',async()=>{
+        const r=await page.evaluate(()=>{
+            fixture(128);arenaActivity.clear();autoChatEnabled=true;arenaEngage.botShow=true;setPlayerLives(1);startArenaShowRound();
+            const packed=arenaPaceDamage(),alive=()=>fighters.filter(f=>!f.eliminated).length;
+            for(const f of fighters.slice(3))handleFighterKO(f,fighters[0]);
+            const at=alive(),wave=arenaShow.wave,full=fighters.length;for(let i=0;i<20;i++)tickArenaShow();const filled=alive();
+            arenaShow.wave=3;arenaShow.joining=false;for(const f of fighters.filter(f=>!f.eliminated).slice(2))handleFighterKO(f,fighters[0]);
+            const duel=[activeMode,arenaPaceDamage()];autoChatEnabled=false;arenaShowOn=false;fixture(12);arenaSimulationTick++;const few=arenaPaceDamage();
+            return {packed,at,wave,full,filled,duel,few};
+        });
+        assert.ok(r.packed<.5,JSON.stringify(r));assert.ok(r.at>=3);assert.equal(r.wave,1);assert.equal(r.full,128);assert.equal(r.filled,12,JSON.stringify(r));assert.deepEqual(r.duel,['1v1',1]);assert.equal(r.few,1);
     });
     await check('Invalid or unsupported configuration is rejected without changing current settings',async()=>{
         const r=await page.evaluate(()=>{const before=JSON.stringify(exportArenaConfiguration());const answers=[null,[],{format:'wrong',schema:1,rules:{},runtime:{}},{format:'arena-live-configuration',schema:2,rules:{},runtime:{}},{format:'arena-live-configuration',schema:1,rules:{},runtime:{},obs:[]}].map(v=>importArenaConfiguration(v));return {answers,unchanged:before===JSON.stringify(exportArenaConfiguration())};});assert.ok(r.answers.every(v=>v===false));assert.equal(r.unchanged,true);

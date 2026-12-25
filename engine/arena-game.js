@@ -5498,6 +5498,20 @@
             }
         }
 
+        // v1.33 · PolKent: 128 fighters fell to 8 in half a minute. While the isometric arena is packed every hit weighs
+        // less, and it is back to normal before Smash. The phone game and the boss round keep their own balance.
+        const ARENA_CROWD=Object.freeze({from:12,full:48,damage:.2,push:.6});
+        let arenaCrowdTick=-1,arenaCrowdShare=0,arenaShowOn=false; // arenaShowOn: refreshed once per second
+        function arenaCrowdFactor(full,normal=1){
+            if(activeMode!=='iso'||arenaPlayGameActive())return normal;
+            if(arenaCrowdTick!==arenaSimulationTick){
+                let alive=0;for(const f of fighters){if(f.isBoss){alive=0;break;}if(!f.eliminated)alive++;}
+                arenaCrowdTick=arenaSimulationTick;arenaCrowdShare=Math.min(1,Math.max(0,(alive-ARENA_CROWD.from)/(ARENA_CROWD.full-ARENA_CROWD.from)));
+            }
+            return normal-(normal-full)*arenaCrowdShare;
+        }
+        // The show without audience hits a little harder until the duel, so its three waves fit in one round.
+        function arenaPaceDamage(){return arenaCrowdFactor(ARENA_CROWD.damage,activeMode!=='1v1'&&arenaShowOn?ARENA_SHOW.pace:1);}
         function applyDamage(target, amount, attacker, isCrit = false, attackType = 'normal',requestedAim='forward') {
             if(target.eliminated||gameState!=='COMBAT'||koSequenceActive)return;
             if(attackType==='special'&&arenaCombatRules.powerMode==='melee')return;
@@ -5527,7 +5541,7 @@
                 ? Math.max(1, Math.round(amount * getFighterAttackDamageMultiplier(attacker, 'special') * arenaSpecialDamageFactor(attacker)))
                 : amount;
             const rivalry = getArenaClassDamageMultiplier(attacker?.archetypeKey, target.archetypeKey);
-            amount = Math.max(1,Math.round(boostedAmount*arenaCombatRules.damage*arenaRoundMod.damage*rivalry));
+            amount = Math.max(1,Math.round(boostedAmount*arenaCombatRules.damage*arenaRoundMod.damage*rivalry*(typeof arenaPaceDamage==='function'?arenaPaceDamage():1)));
             if (attacker?.isBoss) amount = Math.round(amount * arenaBossForce());
             // Jugar ahora: each bot hit on your fighter counts less, so a round stays winnable.
             if (!!(target&&(target.isStreamer||target.netCtl)) && attacker && !!!(attacker&&(attacker.isStreamer||attacker.netCtl)) && typeof arenaPlayDamageScale === 'function' && arenaPlayGameActive()) {
@@ -5621,7 +5635,7 @@
             const launchBoost = movesReady ? arenaLaunchBoost : 1;
             if(arenaCombatRules.knockback>0&&playPushScale>0&&!(movesReady&&arenaSkipKnockback)&&!guardChip&&!armored&&!steady){
                 const launchPower = Math.min((special ? 27 * Math.max(1, 1 + ((attacker?.activeSpecialFactor ?? 1) - 1) * ARENA_SMASH_LAUNCH.superCap) : ARENA_SMASH_LAUNCH.normalCap) * (1 + lostRatio * ARENA_SMASH_LAUNCH.capLost) * Math.max(1, launchBoost),
-                    baselineImpulse * damageFactor * accumulatedFactor * criticalFactor * (1 + tapBonus) * launchBoost)*arenaCombatRules.knockback*arenaRoundMod.knockback*playPushScale/(movesReady?arenaClassStyle(target).weight:1);
+                    baselineImpulse * damageFactor * accumulatedFactor * criticalFactor * (1 + tapBonus) * launchBoost)*arenaCombatRules.knockback*arenaRoundMod.knockback*(typeof arenaCrowdFactor==='function'?arenaCrowdFactor(ARENA_CROWD.push):1)*playPushScale/(movesReady?arenaClassStyle(target).weight:1);
                 if (movesReady) { arenaStopGuard(target); target.chargeFrames = 0; target.aiCharge = 0; }
                 if (lying) { target.downTimer = 0; target.downHits = (target.downHits || 0) + 1; target.comboTaken = 0; }
                 // v0.97 · Smash and 1v1: the stronger the launch, the longer the fighter can't act (never less than before).
@@ -6003,6 +6017,7 @@
 
             if (victim.isBoss) { finishArenaBossRound(); return; }
             // Check how many fighters remain alive
+            if (typeof refillArenaShow === 'function') refillArenaShow();
             const remaining = fighters.filter(f => !f.eliminated);
             updateTargetSelectDropdown();
 
@@ -9136,12 +9151,14 @@
         // 1-Second State Timer Loop (Synchronized across 16:9 and 9:16 HUDs)
         let arenaRoundClockTicks=0;
         function advanceArenaRoundClock(){if(isGamePaused||koSequenceActive)return;if(++arenaRoundClockTicks<60)return;arenaRoundClockTicks=0;tickArenaRoundSecond();}
-        // ==================== SHOW WITHOUT AUDIENCE (v1.14) ====================
+        // ==================== SHOW WITHOUT AUDIENCE (v1.14, three waves since v1.33) ====================
         // Pablo: with no real viewers the LIVE cabin and the phone's spectator mode never sit still. Bots
-        // drop in at random in the lobby; the fight goes Arena, Smash, then a wave of arrivals brings it back
-        // to Arena, and from there only falls: Smash, Duel and one winner. A real viewer ends the act at once.
-        const ARENA_SHOW=Object.freeze({open:4,size:[10,14],waveAlive:6,waveSeconds:16,waveSize:[10,12],waveLimit:16,quietMs:120000});
-        const arenaShow={target:12,wave:'wait',waveTarget:10,joined:0,smashSeconds:0};
+        // drop in at random in the lobby; the fight goes Arena and Smash down to 3 fighters, and then a wave of
+        // arrivals brings it back: to 12, to between 12 and 24, and to 9. After the third one only falls are left,
+        // down to the Duel and one champion. A real viewer ends the act at once.
+        // pace: hits weigh more until the duel, so the whole trip stays near four minutes.
+        const ARENA_SHOW=Object.freeze({open:4,size:[10,14],waves:[[12,12],[12,24],[9,9]],waveAlive:3,wavePerSecond:3,waveSeconds:40,pace:1.75,quietMs:120000});
+        const arenaShow={target:12,wave:0,joining:false,waveTarget:0,seconds:0};
         function arenaIsAudience(f){return !!f&&!f.isStreamer&&!arenaFighterIsBot(f)&&!f.netCtl&&viewerIdentityKey(f.name,f.platformKey)!==manualSpectatorIdentity;}
         function arenaHasAudience(now=Date.now()){
             if(fighters.some(arenaIsAudience))return true;
@@ -9158,34 +9175,43 @@
             while(keep.size<ARENA_SHOW.open&&bots.length)keep.add(bots.splice(Math.floor(arenaRandom()*bots.length)%bots.length,1)[0]);
             fighters=fighters.filter(f=>keep.has(f));totalParticipants=fighters.reduce((sum,f)=>sum+(f.coopCount||1),0);
         }
-        function startArenaShowRound(){arenaShow.wave=fighters.some(f=>f.isBoss)?'done':'wait';arenaShow.joined=0;arenaShow.smashSeconds=0;arenaShow.waveTarget=arenaShowBetween(ARENA_SHOW.waveSize);}
-        // Someone new, or a bot already out that comes back when the rules let it.
+        function startArenaShowRound(){arenaShow.wave=fighters.some(f=>f.isBoss)?ARENA_SHOW.waves.length:0;arenaShow.joining=false;arenaShow.waveTarget=0;}
+        // A wave is coming in or still to come: the round cannot close into its duel yet.
+        function arenaShowPending(){return gameState==='COMBAT'&&(arenaShow.joining||arenaShow.wave<ARENA_SHOW.waves.length)&&arenaShowActive();}
+        // Someone new, or a bot already out that comes back. With no free place or name left, a fallen bot returns under any rule.
         function joinArenaShowBot(){
-            const out=gameState==='COMBAT'?fighters.filter(f=>f.eliminated&&!f.permanentlyOut&&arenaFighterIsBot(f)&&(rejoinRuleMode!=='3_lives'||f.joinsUsed<MAX_OPPORTUNITIES)):[];
-            const back=out.length&&(arenaRandom()<.4||fighters.length>=getArenaPlayerLimit())?out[Math.floor(arenaRandom()*out.length)%out.length]:null;
-            if(back)return addOrBoostFighter(back.name,back.platformKey,false,back.archetypeKey,true);
-            return fighters.length<getArenaPlayerLimit()?triggerQuickJoin():null;
+            const fallen=gameState==='COMBAT'?fighters.filter(f=>f.eliminated&&arenaFighterIsBot(f)):[],pick=list=>list[Math.floor(arenaRandom()*list.length)%list.length];
+            const allowed=fallen.filter(f=>!f.permanentlyOut&&(rejoinRuleMode!=='3_lives'||f.joinsUsed<MAX_OPPORTUNITIES));
+            const full=fighters.length>=getArenaPlayerLimit();
+            let back=allowed.length&&(full||arenaRandom()<.4)?pick(allowed):null;
+            if(!back&&!full){const fresh=triggerQuickJoin();if(fresh)return fresh;}
+            if(!back&&fallen.length){back=pick(fallen);back.joinsUsed=0;back.permanentlyOut=false;}
+            return back?addOrBoostFighter(back.name,back.platformKey,false,back.archetypeKey,true):null;
+        }
+        // After every fall: with 3 left the next wave starts, and nobody has to wait for it alone.
+        function refillArenaShow(){
+            if(!arenaShowPending()||koSequenceActive||arenaDoubleKO)return;
+            const alive=fighters.reduce((n,f)=>n+(f.eliminated?0:1),0);
+            if(!arenaShow.joining&&alive<=ARENA_SHOW.waveAlive){arenaShow.joining=true;arenaShow.seconds=0;arenaShow.waveTarget=Math.min(getArenaPlayerLimit(),arenaShowBetween(ARENA_SHOW.waves[arenaShow.wave++]));}
+            if(arenaShow.joining)for(let i=alive;i<ARENA_SHOW.waveAlive;i++)joinArenaShowBot();
         }
         // Once per second of the round.
         function tickArenaShow(){
+            arenaShowOn=arenaShowActive()&&!fighters.some(f=>f.isBoss);
             if(!arenaShowActive())return false;
             if(gameState==='LOBBY'){
                 const missing=arenaShow.target-fighters.length,left=countdownsEnabled?Math.max(1,lobbyCountdown-1):8;
                 if(missing>0&&(missing>=left||arenaRandom()<missing/left+.15))for(let i=Math.max(1,Math.ceil(missing/left));i>0;i--)joinArenaShowBot();
                 return true;
             }
-            if(gameState!=='COMBAT'||koSequenceActive||arenaEntryLocked())return true;
-            const alive=fighters.reduce((n,f)=>n+(f.eliminated?0:1),0);
-            if(arenaShow.wave==='wait'){
-                if(activeMode!=='smash'){arenaShow.smashSeconds=0;return true;}
-                arenaShow.smashSeconds++;
-                if(arenaShow.smashSeconds>=3&&(alive<=ARENA_SHOW.waveAlive||arenaShow.smashSeconds>=ARENA_SHOW.waveSeconds))arenaShow.wave='join';
-            }
-            if(arenaShow.wave==='join'){
-                if(alive>=arenaShow.waveTarget||arenaShow.joined>=ARENA_SHOW.waveLimit){arenaShow.wave='done';return true;}
-                // The last places hurry a little, so the wave always beats the falls.
-                for(let i=alive<=4?2:1;i>0;i--)if(arenaRandom()<.85&&joinArenaShowBot())arenaShow.joined++;
-            }
+            if(!arenaShowPending()||koSequenceActive||arenaEntryLocked())return true;
+            refillArenaShow(); // a round that opens with 3 or fewer starts its first wave here
+            if(!arenaShow.joining)return true;
+            // About one more each second; if they fall as fast as they come, a few hurry in, and the wave always ends.
+            arenaShow.seconds++;
+            let alive=fighters.reduce((n,f)=>n+(f.eliminated?0:1),0);const wanted=Math.min(arenaShow.waveTarget,ARENA_SHOW.waveAlive+arenaShow.seconds);
+            for(let i=0;i<ARENA_SHOW.wavePerSecond&&alive<wanted&&joinArenaShowBot();i++)alive++;
+            if(alive>=arenaShow.waveTarget||arenaShow.seconds>=ARENA_SHOW.waveSeconds)arenaShow.joining=false;
             return true;
         }
 
@@ -10818,14 +10844,14 @@
         // Everything here renders inside the two captures: highlight whoever interacts,
         // gift tiers by value, an alert strip with names, and a phase-aware guide.
         const ARENA_ENGAGE_COPY=Object.freeze({
-            es:{bubbles:'Globos de texto sobre los luchadores',botShow:'Función automática: sin público, los bots se van uniendo y cada ronda pasa por Arena, Smash, Arena, Smash y Duelo',tiers:['Chispa','Poder','Furia','Leyenda'],fx:['+golpe','especial al instante','vida, escudo y furia','¡meteoros!'],follow:'siguió el LIVE → +energía',share:'compartió el LIVE → +vida',subscribe:'se suscribió → +escudo',join:'entra a la arena',welcome:'llegó · ¡dale tap tap para pelear!',stay:'¡QUÉDATE!',newRound:'NUEVA RONDA',inSec:'EN {n} S',yourPower:'Tu poder:',title:'Público en pantalla',ticker:'Cinta de avisos (regalos, seguidores, compartidos)',spotlight:'Resaltar a quien interactúa',camera:'La cámara vertical enfoca regalos y compartidos',welcomeOpt:'Saludar a quien entra a la sala',lobbySec:'Lobby (segundos)',victorySec:'Pantalla de campeón (segundos)',help:'Todo aparece dentro de las dos capturas.',bot:'Bot'},
-            en:{bubbles:'Speech bubbles over fighters',botShow:'Automatic show: with no viewers, bots keep joining and each round goes Arena, Smash, Arena, Smash and Duel',tiers:['Spark','Power','Fury','Legend'],fx:['+hit','instant special','health, shield and fury','meteors!'],follow:'followed the LIVE → +energy',share:'shared the LIVE → +health',subscribe:'subscribed → +shield',join:'enters the arena',welcome:'is here · tap tap to fight!',stay:'STAY!',newRound:'NEW ROUND',inSec:'IN {n} S',yourPower:'Your power:',title:'Audience on screen',ticker:'Alert strip (gifts, follows, shares)',spotlight:'Highlight whoever interacts',camera:'Vertical camera focuses on gifts and shares',welcomeOpt:'Greet people entering the room',lobbySec:'Lobby (seconds)',victorySec:'Champion screen (seconds)',help:'Everything appears inside both captures.',bot:'Bot'},
-            fr:{bubbles:'Bulles de texte sur les combattants',botShow:'Spectacle automatique : sans public, les bots arrivent et chaque manche passe par Arène, Smash, Arène, Smash et Duel',tiers:['Étincelle','Pouvoir','Furie','Légende'],fx:['+coup','spécial immédiat','vie, bouclier et furie','météores !'],follow:'suit le LIVE → +énergie',share:'a partagé le LIVE → +vie',subscribe:"s'est abonné → +bouclier",join:"entre dans l'arène",welcome:'est arrivé · tape tape pour combattre !',stay:'RESTE !',newRound:'NOUVELLE MANCHE',inSec:'DANS {n} S',yourPower:'Ton pouvoir :',title:"Public à l'écran",ticker:"Bandeau d'alertes (cadeaux, abonnés, partages)",spotlight:'Mettre en avant qui interagit',camera:'La caméra verticale suit les cadeaux et partages',welcomeOpt:'Saluer qui entre dans le live',lobbySec:'Lobby (secondes)',victorySec:'Écran du champion (secondes)',help:'Tout apparaît dans les deux captures.',bot:'Bot'},
-            de:{bubbles:'Sprechblasen über den Kämpfern',botShow:'Automatische Show: ohne Publikum kommen Bots dazu und jede Runde läuft über Arena, Smash, Arena, Smash und Duell',tiers:['Funke','Kraft','Wut','Legende'],fx:['+Schlag','Spezial sofort','Leben, Schild und Wut','Meteore!'],follow:'folgt dem LIVE → +Energie',share:'hat das LIVE geteilt → +Leben',subscribe:'hat abonniert → +Schild',join:'betritt die Arena',welcome:'ist da · tipp tipp zum Kämpfen!',stay:'BLEIB!',newRound:'NEUE RUNDE',inSec:'IN {n} S',yourPower:'Deine Kraft:',title:'Publikum im Bild',ticker:'Hinweisleiste (Geschenke, Follows, Shares)',spotlight:'Wer interagiert, wird hervorgehoben',camera:'Hochformat-Kamera folgt Geschenken und Shares',welcomeOpt:'Neue Zuschauer begrüßen',lobbySec:'Lobby (Sekunden)',victorySec:'Siegerbildschirm (Sekunden)',help:'Alles erscheint in beiden Aufnahmen.',bot:'Bot'},
-            zh:{bubbles:'战士头上的对话气泡',botShow:'自动表演：没有观众时机器人陆续加入，每轮依次经过竞技场、乱斗、竞技场、乱斗和决斗',tiers:['火花','力量','狂怒','传奇'],fx:['+攻击','立即释放必杀','生命、护盾与狂怒','流星雨！'],follow:'关注了直播 → +能量',share:'分享了直播 → +生命',subscribe:'订阅了 → +护盾',join:'进入竞技场',welcome:'来了 · 点点屏幕来战斗！',stay:'别走！',newRound:'新一轮',inSec:'{n} 秒后',yourPower:'你的技能：',title:'画面中的观众',ticker:'提示条（礼物、关注、分享）',spotlight:'高亮正在互动的观众',camera:'竖屏镜头跟随礼物和分享',welcomeOpt:'欢迎进入直播间的观众',lobbySec:'大厅（秒）',victorySec:'冠军画面（秒）',help:'全部显示在两个画面内。',bot:'机器人'},
-            ja:{bubbles:'ファイターの吹き出し',botShow:'自動ショー：視聴者がいない間はボットが次々参戦し、毎回アリーナ、スマッシュ、アリーナ、スマッシュ、デュエルと進みます',tiers:['スパーク','パワー','フューリー','レジェンド'],fx:['+攻撃','必殺技を即発動','体力・シールド・フューリー','流星群！'],follow:'がLIVEをフォロー → +エネルギー',share:'がLIVEをシェア → +体力',subscribe:'がサブスク → +シールド',join:'がアリーナに参戦',welcome:'が来た · タップタップで参戦！',stay:'残って！',newRound:'次のラウンド',inSec:'あと{n}秒',yourPower:'あなたの技：',title:'画面上の視聴者',ticker:'お知らせ帯（ギフト・フォロー・シェア）',spotlight:'操作した人を強調',camera:'縦カメラがギフトとシェアを追う',welcomeOpt:'入室した人にあいさつ',lobbySec:'ロビー（秒）',victorySec:'優勝画面（秒）',help:'すべて2つの画面内に表示されます。',bot:'ボット'},
-            pt:{bubbles:'Balões de fala sobre os lutadores',botShow:'Show automático: sem público, os bots vão entrando e cada rodada passa por Arena, Smash, Arena, Smash e Duelo',tiers:['Faísca','Poder','Fúria','Lenda'],fx:['+golpe','especial na hora','vida, escudo e fúria','meteoros!'],follow:'seguiu a LIVE → +energia',share:'compartilhou a LIVE → +vida',subscribe:'assinou → +escudo',join:'entra na arena',welcome:'chegou · toque toque para lutar!',stay:'FIQUE!',newRound:'NOVA RODADA',inSec:'EM {n} S',yourPower:'Seu poder:',title:'Público na tela',ticker:'Faixa de avisos (presentes, seguidores, compartilhamentos)',spotlight:'Destacar quem interage',camera:'A câmera vertical segue presentes e compartilhamentos',welcomeOpt:'Saudar quem entra na sala',lobbySec:'Lobby (segundos)',victorySec:'Tela do campeão (segundos)',help:'Tudo aparece dentro das duas capturas.',bot:'Bot'},
-            it:{bubbles:'Fumetti sopra i lottatori',botShow:'Spettacolo automatico: senza pubblico i bot continuano a entrare e ogni round passa per Arena, Smash, Arena, Smash e Duello',tiers:['Scintilla','Potere','Furia','Leggenda'],fx:['+colpo','speciale subito','vita, scudo e furia','meteore!'],follow:'segue la LIVE → +energia',share:'ha condiviso la LIVE → +vita',subscribe:'si è abbonato → +scudo',join:"entra nell'arena",welcome:'è arrivato · tap tap per combattere!',stay:'RESTA!',newRound:'NUOVO ROUND',inSec:'TRA {n} S',yourPower:'Il tuo potere:',title:'Pubblico sullo schermo',ticker:'Striscia avvisi (regali, follower, condivisioni)',spotlight:'Evidenzia chi interagisce',camera:'La telecamera verticale segue regali e condivisioni',welcomeOpt:'Saluta chi entra nella stanza',lobbySec:'Lobby (secondi)',victorySec:'Schermata campione (secondi)',help:'Tutto appare dentro le due catture.',bot:'Bot'}
+            es:{bubbles:'Globos de texto sobre los luchadores',botShow:'Función automática: sin público, los bots se van uniendo y cada ronda baja a 3 luchadores y se vuelve a llenar tres veces (12, hasta 24 y 9) antes del Duelo',tiers:['Chispa','Poder','Furia','Leyenda'],fx:['+golpe','especial al instante','vida, escudo y furia','¡meteoros!'],follow:'siguió el LIVE → +energía',share:'compartió el LIVE → +vida',subscribe:'se suscribió → +escudo',join:'entra a la arena',welcome:'llegó · ¡dale tap tap para pelear!',stay:'¡QUÉDATE!',newRound:'NUEVA RONDA',inSec:'EN {n} S',yourPower:'Tu poder:',title:'Público en pantalla',ticker:'Cinta de avisos (regalos, seguidores, compartidos)',spotlight:'Resaltar a quien interactúa',camera:'La cámara vertical enfoca regalos y compartidos',welcomeOpt:'Saludar a quien entra a la sala',lobbySec:'Lobby (segundos)',victorySec:'Pantalla de campeón (segundos)',help:'Todo aparece dentro de las dos capturas.',bot:'Bot'},
+            en:{bubbles:'Speech bubbles over fighters',botShow:'Automatic show: with no viewers, bots keep joining and each round drops to 3 fighters and fills up again three times (12, up to 24 and 9) before the Duel',tiers:['Spark','Power','Fury','Legend'],fx:['+hit','instant special','health, shield and fury','meteors!'],follow:'followed the LIVE → +energy',share:'shared the LIVE → +health',subscribe:'subscribed → +shield',join:'enters the arena',welcome:'is here · tap tap to fight!',stay:'STAY!',newRound:'NEW ROUND',inSec:'IN {n} S',yourPower:'Your power:',title:'Audience on screen',ticker:'Alert strip (gifts, follows, shares)',spotlight:'Highlight whoever interacts',camera:'Vertical camera focuses on gifts and shares',welcomeOpt:'Greet people entering the room',lobbySec:'Lobby (seconds)',victorySec:'Champion screen (seconds)',help:'Everything appears inside both captures.',bot:'Bot'},
+            fr:{bubbles:'Bulles de texte sur les combattants',botShow:'Spectacle automatique : sans public, les bots arrivent et chaque manche descend à 3 combattants puis se remplit trois fois (12, jusqu’à 24 et 9) avant le Duel',tiers:['Étincelle','Pouvoir','Furie','Légende'],fx:['+coup','spécial immédiat','vie, bouclier et furie','météores !'],follow:'suit le LIVE → +énergie',share:'a partagé le LIVE → +vie',subscribe:"s'est abonné → +bouclier",join:"entre dans l'arène",welcome:'est arrivé · tape tape pour combattre !',stay:'RESTE !',newRound:'NOUVELLE MANCHE',inSec:'DANS {n} S',yourPower:'Ton pouvoir :',title:"Public à l'écran",ticker:"Bandeau d'alertes (cadeaux, abonnés, partages)",spotlight:'Mettre en avant qui interagit',camera:'La caméra verticale suit les cadeaux et partages',welcomeOpt:'Saluer qui entre dans le live',lobbySec:'Lobby (secondes)',victorySec:'Écran du champion (secondes)',help:'Tout apparaît dans les deux captures.',bot:'Bot'},
+            de:{bubbles:'Sprechblasen über den Kämpfern',botShow:'Automatische Show: ohne Publikum kommen Bots dazu; jede Runde fällt auf 3 Kämpfer und füllt sich dreimal neu (12, bis zu 24 und 9), dann folgt das Duell',tiers:['Funke','Kraft','Wut','Legende'],fx:['+Schlag','Spezial sofort','Leben, Schild und Wut','Meteore!'],follow:'folgt dem LIVE → +Energie',share:'hat das LIVE geteilt → +Leben',subscribe:'hat abonniert → +Schild',join:'betritt die Arena',welcome:'ist da · tipp tipp zum Kämpfen!',stay:'BLEIB!',newRound:'NEUE RUNDE',inSec:'IN {n} S',yourPower:'Deine Kraft:',title:'Publikum im Bild',ticker:'Hinweisleiste (Geschenke, Follows, Shares)',spotlight:'Wer interagiert, wird hervorgehoben',camera:'Hochformat-Kamera folgt Geschenken und Shares',welcomeOpt:'Neue Zuschauer begrüßen',lobbySec:'Lobby (Sekunden)',victorySec:'Siegerbildschirm (Sekunden)',help:'Alles erscheint in beiden Aufnahmen.',bot:'Bot'},
+            zh:{bubbles:'战士头上的对话气泡',botShow:'自动表演：没有观众时机器人陆续加入，每轮减到 3 人后会重新补满三次（12 人、最多 24 人、9 人），最后进入决斗',tiers:['火花','力量','狂怒','传奇'],fx:['+攻击','立即释放必杀','生命、护盾与狂怒','流星雨！'],follow:'关注了直播 → +能量',share:'分享了直播 → +生命',subscribe:'订阅了 → +护盾',join:'进入竞技场',welcome:'来了 · 点点屏幕来战斗！',stay:'别走！',newRound:'新一轮',inSec:'{n} 秒后',yourPower:'你的技能：',title:'画面中的观众',ticker:'提示条（礼物、关注、分享）',spotlight:'高亮正在互动的观众',camera:'竖屏镜头跟随礼物和分享',welcomeOpt:'欢迎进入直播间的观众',lobbySec:'大厅（秒）',victorySec:'冠军画面（秒）',help:'全部显示在两个画面内。',bot:'机器人'},
+            ja:{bubbles:'ファイターの吹き出し',botShow:'自動ショー：視聴者がいない間はボットが次々参戦し、毎回3人まで減ると3度増え（12人、最大24人、9人）、最後はデュエルになります',tiers:['スパーク','パワー','フューリー','レジェンド'],fx:['+攻撃','必殺技を即発動','体力・シールド・フューリー','流星群！'],follow:'がLIVEをフォロー → +エネルギー',share:'がLIVEをシェア → +体力',subscribe:'がサブスク → +シールド',join:'がアリーナに参戦',welcome:'が来た · タップタップで参戦！',stay:'残って！',newRound:'次のラウンド',inSec:'あと{n}秒',yourPower:'あなたの技：',title:'画面上の視聴者',ticker:'お知らせ帯（ギフト・フォロー・シェア）',spotlight:'操作した人を強調',camera:'縦カメラがギフトとシェアを追う',welcomeOpt:'入室した人にあいさつ',lobbySec:'ロビー（秒）',victorySec:'優勝画面（秒）',help:'すべて2つの画面内に表示されます。',bot:'ボット'},
+            pt:{bubbles:'Balões de fala sobre os lutadores',botShow:'Show automático: sem público, os bots vão entrando e cada rodada cai para 3 lutadores e enche de novo três vezes (12, até 24 e 9) antes do Duelo',tiers:['Faísca','Poder','Fúria','Lenda'],fx:['+golpe','especial na hora','vida, escudo e fúria','meteoros!'],follow:'seguiu a LIVE → +energia',share:'compartilhou a LIVE → +vida',subscribe:'assinou → +escudo',join:'entra na arena',welcome:'chegou · toque toque para lutar!',stay:'FIQUE!',newRound:'NOVA RODADA',inSec:'EM {n} S',yourPower:'Seu poder:',title:'Público na tela',ticker:'Faixa de avisos (presentes, seguidores, compartilhamentos)',spotlight:'Destacar quem interage',camera:'A câmera vertical segue presentes e compartilhamentos',welcomeOpt:'Saudar quem entra na sala',lobbySec:'Lobby (segundos)',victorySec:'Tela do campeão (segundos)',help:'Tudo aparece dentro das duas capturas.',bot:'Bot'},
+            it:{bubbles:'Fumetti sopra i lottatori',botShow:'Spettacolo automatico: senza pubblico i bot continuano a entrare e ogni round scende a 3 lottatori e si riempie tre volte (12, fino a 24 e 9) prima del Duello',tiers:['Scintilla','Potere','Furia','Leggenda'],fx:['+colpo','speciale subito','vita, scudo e furia','meteore!'],follow:'segue la LIVE → +energia',share:'ha condiviso la LIVE → +vita',subscribe:'si è abbonato → +scudo',join:"entra nell'arena",welcome:'è arrivato · tap tap per combattere!',stay:'RESTA!',newRound:'NUOVO ROUND',inSec:'TRA {n} S',yourPower:'Il tuo potere:',title:'Pubblico sullo schermo',ticker:'Striscia avvisi (regali, follower, condivisioni)',spotlight:'Evidenzia chi interagisce',camera:'La telecamera verticale segue regali e condivisioni',welcomeOpt:'Saluta chi entra nella stanza',lobbySec:'Lobby (secondi)',victorySec:'Schermata campione (secondi)',help:'Tutto appare dentro le due catture.',bot:'Bot'}
         });
         function arenaEngageText(key){return (ARENA_ENGAGE_COPY[currentLanguage]||ARENA_ENGAGE_COPY.es)[key];}
         function saveArenaEngage(){try{localStorage.setItem(ARENA_ENGAGE_KEY,JSON.stringify(arenaEngageStored));}catch(_e){/* Private browsing may block storage. */}}

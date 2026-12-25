@@ -1,3 +1,14 @@
+## v1.33.0 — Tres subidas por ronda y una bajada de 128 con calma (2026-12-25)
+
+PolKent pidió que, sin público, la ronda viaje por los modos: bajar a 3, volver a 12, bajar a 3, subir hasta 24, bajar a 3, subir a 9 y terminar en duelo, en unos 4 minutos y sin que se sienta apurada. También que bajar de 128 a 8 tarde más.
+
+- **Tres subidas:** cada vez que quedan 3, los bots entran de a poco, cerca de uno por segundo: primero hasta 12, luego hasta un número entre 12 y 24, y al final hasta 9. Después solo hay caídas, el duelo y un campeón. Mientras falte una subida, la ronda no se cierra en duelo.
+- **Con cualquier regla:** también con «1 vida» y con los 128 lugares ocupados. Si ya no hay nombres o lugares libres, vuelve un bot caído. Si entra una persona real, los bots dejan de sumarse, como antes.
+- **Ritmo:** en esa función los golpes pesan 1,75 veces hasta el duelo; el duelo no cambia. Una ronda que empieza con 10 a 14 dura 4:16 de promedio con lobby y campeón (antes 2:50).
+- **De 128 a 8:** pasa de 35 a unos 89 segundos. Con mucha gente en la arena cada golpe quita y empuja menos, y vuelve a lo normal al quedar 12. No cambia Jugar ni Todos contra Prota.
+- **Medido con bots:** 24 rondas simuladas; en todas salieron las tres subidas. No son partidas de un LIVE.
+- **Bots sin robot:** los bots ya no llevan el icono 🤖 junto a su nombre ni en la pantalla de campeón.
+
 ## v1.32.0 — El narrador vive la pelea (2026-12-25)
 
 PolKent pidió un narrador más entretenido: que anuncie los cambios de modo, que grite los K.O. y diga qué ultra fue, y que acompañe la bajada de 128 a 8. Las 105 frases nuevas las generó él con el Creador de Narradores 2.2.0 y su voz «Anunciador».
