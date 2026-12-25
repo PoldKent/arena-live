@@ -96,27 +96,41 @@ try{
     await closeAll();
   }
 
-  // 2. Recién bajada, con nombre de versión y un acceso directo: queda «Arena Live.exe», y «Actualizar ahora» lo cambia.
+  // 2. Recién bajada, con nombre de versión y un acceso directo: queda «Arena Live.exe». Si la PC se apaga con la
+  // nueva ya lista, al abrir otra vez el mismo archivo se termina el cambio.
   dir=folder('recién bajada',{[basename(OLD)]:OLD});
   const link=join(ps("[Environment]::GetFolderPath('Desktop')"),'Arena prueba.lnk');
   ps(`$l=(New-Object -ComObject WScript.Shell).CreateShortcut(${quote(link)});$l.TargetPath=${quote(join(dir,basename(OLD)))};$l.Save()`);
   open(join(dir,basename(OLD)));
-  await ready('Recién bajada',versionOf(OLD));
+  await until('abre la recién bajada',async()=>await status()===versionOf(OLD));
   await until('toma el nombre de siempre',()=>only(dir,OLD));
   const target=ps(`(New-Object -ComObject WScript.Shell).CreateShortcut(${quote(link)}).TargetPath`);
   assert.equal(basename(target),HOME,'el acceso directo abre el .exe que quedó: '+target);
   rmSync(link,{force:true});
+  await until('la nueva queda lista',()=>JSON.parse(readFileSync(note,'utf8')).version===versionOf(NEW));
+  await closeAll();
+  assert.ok(only(dir,OLD),'la vieja sigue entera');
+  open(join(dir,HOME));
+  await until('al volver a abrir, abre la nueva',async()=>await status()===versionOf(NEW));
+  await finished('Recién bajada',dir);
+  console.log('Recién bajada: toma el nombre de siempre y termina el cambio aunque se corte.');
+  await closeAll();
+
+  // 3. «Actualizar ahora».
+  dir=folder('actualizar ahora',{[HOME]:OLD});
+  open(join(dir,HOME));
+  await ready('Actualizar ahora',versionOf(OLD));
+  assert.ok(only(dir,OLD),'mientras baja no aparece otro .exe en la carpeta');
   await updateNow();
   await until('se abre la nueva sola',async()=>await status()===versionOf(NEW));
   await finished('Actualizar ahora',dir);
   console.log('Actualizar ahora: queda solo «Arena Live.exe», ya nuevo y abierto.');
   await closeAll();
 
-  // 3. Cerrar la ventana sin más, y volver a abrir desde el mismo archivo.
+  // 4. Cerrar la ventana sin más, y volver a abrir desde el mismo archivo.
   dir=folder('al cerrar',{[HOME]:OLD});
   open(join(dir,HOME));
   await ready('Al cerrar',versionOf(OLD));
-  assert.ok(only(dir,OLD),'mientras baja no aparece otro .exe en la carpeta');
   await page('window.close()').catch(()=>{});
   await finished('Al cerrar',dir);
   await until('no queda nada abierto',()=>running()===0);
