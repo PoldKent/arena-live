@@ -1190,6 +1190,30 @@ await check('Reasons to stay: lobby vote, round modifier, Top of the night, crow
  assert.equal(r.support,true);assert.ok(r.supportEnergy>=15);assert.equal(r.supportAgain,false,'8 s cooldown per supporter');
  assert.ok(r.saved>=3);
 });
+await check('The texts inform and invite without covering the arena, and only offer what works right now',async()=>{
+ const r=await page.evaluate(async()=>{
+  const wait=ms=>new Promise(done=>setTimeout(done,ms)),before=monitorFocus;setMonitorFocus('dual');clearInterval(arenaInvite.timer);
+  for(const k of ['teams','season','top','crown','vote','hype','ranks'])setArenaEngageOption(k,true);
+  const covered=()=>['16x9','9x16'].map(v=>{const view=document.getElementById('viewport'+v).getBoundingClientRect(),card=[...document.querySelectorAll(`#viewport${v} .arena-onboarding-card,#viewport${v} .arena-victory-card`)].find(n=>n.offsetParent).getBoundingClientRect(),guide=document.querySelector(`#viewport${v} .arena-audience-guide`).getBoundingClientRect();return {share:card.width*card.height/(view.width*view.height),under:card.top>=guide.bottom-1,gap:Math.round(card.top-guide.bottom)};});
+  const line=()=>document.querySelector('#arenaAudienceGuide9 .arena-guide-explain').textContent,shown=()=>document.querySelectorAll('#lobbyOverlay9 .arena-lobby-news .is-on').length;
+  const turn=n=>{const seen=[];for(let i=0;i<n;i++){turnArenaInvites();seen.push(line());}return seen;};
+  setRejoinRuleMode('free');openLobby(true);applyPlayerCountPreset(12);isGamePaused=false;await wait(150);
+  const out={lobby:covered(),news:[shown()],lobbyTips:turn(8)};out.news.push(shown());
+  startCombatFromLobby();isGamePaused=false;out.free=turn(12);out.closed=[document.getElementById('arenaAudienceGuide16').hasAttribute('data-closed')];
+  setRejoinRuleMode('3_lives');MAX_OPPORTUNITIES=1;out.lives=turn(12);setRejoinRuleMode('free');
+  openLobby(true);applyPlayerCountPreset(2);startCombatFromLobby();isGamePaused=false;renderArenaInvites();
+  out.closed.push(document.getElementById('arenaAudienceGuide16').hasAttribute('data-closed'));out.duel=document.querySelector('#arenaAudienceGuide16 .arena-guide-next').textContent;out.duelTips=turn(6);out.box=document.getElementById('hudTimerLabel16').textContent;
+  triggerVictoryScreen(fighters[0]);await wait(150);out.victory=covered();out.next=document.querySelector('#arenaAudienceGuide16 .arena-guide-next').textContent;
+  const keys=Object.keys(ARENA_INVITE_COPY.es).sort().join();out.languages=Object.values(ARENA_INVITE_COPY).every(c=>Object.keys(c).sort().join()===keys&&Object.values(c).every(Boolean));
+  openLobby(false);arenaInvite.timer=setInterval(turnArenaInvites,ARENA_INVITE_MS);setMonitorFocus(before);return out;
+ });
+ for(const v of [...r.lobby,...r.victory]){assert.ok(v.share<1/3,JSON.stringify(r));assert.ok(v.under,JSON.stringify(r));}
+ assert.deepEqual(r.news,[1,1],'one piece of news at a time');
+ assert.ok(new Set(r.lobbyTips).size>=5,r.lobbyTips.join('|'));
+ assert.ok(r.free.some(t=>/vuelve a entrar/.test(t)));assert.ok(!r.lives.some(t=>/vuelve a entrar/.test(t)),'with one life nobody comes back');
+ assert.deepEqual(r.closed,[false,true]);assert.match(r.duel,/DUELO FINAL.*PRÓXIMA/);assert.ok(r.duelTips.some(t=>/ULTRA/.test(t)));assert.ok(!r.duelTips.some(t=>/vuelve a entrar|elige a tu luchador/.test(t)));
+ assert.equal(r.box,'ENTRADA CERRADA');assert.match(r.next,/QUÉDATE.*(NUEVA RONDA|GRAN FINAL)/);assert.equal(r.languages,true);
+});
 await check('Community: sides score across rounds, a season ends in a double-points final and the LIVE report counts it',async()=>{
  const r=await page.evaluate(()=>{
   for(const k of ['teams','season','top','crown'])setArenaEngageOption(k,true);

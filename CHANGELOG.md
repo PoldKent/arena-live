@@ -1,3 +1,14 @@
+## v1.36.0 — Textos en pantalla al día, sin tapar la arena (2026-12-25)
+
+PolKent pidió que todas las informaciones en pantalla vayan de acuerdo con lo que ya tiene el juego, que informen e inviten a los espectadores y que no tapen toda la pantalla.
+
+- **Sala de espera:** «Preparar combate» pasa de una tarjeta en el centro a una franja: bajo la guía en 16:9 y bajo la arena en 9:16. Tiene modo, cuenta atrás, regla y votación. Temporada, bandos, campeón y Top de la noche salen de a uno, en una sola línea que cambia cada 4 segundos.
+- **Invitaciones que rotan:** la segunda línea de la guía, que antes desaparecía en la pelea, ahora va cambiando: elegir luchador, soltar el poder o el ultra, seguir, compartir, regalos, lluvia de poderes, volver a entrar, ayudar con +, bandos, rangos y trajes, y que Don Ulo lee los comentarios. Solo sale lo que funciona en ese momento, según la fase, las reglas y los ajustes. En los 8 idiomas.
+- **Duelo final:** la guía pedía tap tap para unirse, pero en el duelo no entra nadie. Ahora invita a la próxima ronda. El recuadro que decía «Sin límite» dice la regla de entrada: entrada libre, vidas o entrada cerrada.
+- **Campeón:** un cartel más bajo, arriba, para que se vea al ganador celebrar.
+- **Don Ulo:** su cuadro y sus gritos ocupan menos durante la pelea.
+- **Modo espectador:** la misma franja, arriba, con sus botones. De las tres reglas se ve solo la activa; se cambia en Ajustes › Partida.
+
 ## v1.35.0 — Elige el tipo de partida del stream (2026-12-25)
 
 PolKent pidió poder elegir en Ajustes entre la partida que recorre los modos y otra más tranquila, que siempre intenta tener 3 bots para atraer gente y a la que él agrega más bots a mano.

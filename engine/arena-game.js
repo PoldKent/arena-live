@@ -44,14 +44,14 @@
         });
         const PROTAGONIST_SHORT_LABELS = Object.freeze({ es: 'Prota', pt: 'Prota', it: 'Prota', en: 'MC', fr: 'MC', de: 'MC', ja: '主人公', zh: '主角' });
         const UI_COPY = Object.freeze({
-            es: { join: 'Unirse como Prota', rejoin: 'Reingresar Prota', lobbyJoined: 'Prota inscrito', inArena: 'Prota en arena', available: 'Disponible en lobby', finalizing: 'Partida finalizando', joinTitle: 'Prota puede unirse en el lobby o durante Arena/Smash, excepto 1vs1.', ai: 'IA', manual: 'manual', manualTitle: '🎮 Lo controlo yo', timerRemaining: 'Tiempo restante', timerUnlimited: 'Sin límite', joinStatus: 'Prota puede unirse con cualquier regla, excepto durante 1vs1.', specialAttack: 'ataque especial', specialAttackTitle: 'Ataque especial (R)' , "classShort": "Clase", "audio": "Audio", "playerTarget": "🎯 Jugador objetivo"},
-            en: { join: 'Join as MC', rejoin: 'Rejoin MC', lobbyJoined: 'MC joined', inArena: 'MC in arena', available: 'Available in lobby', finalizing: 'Match ending', joinTitle: 'MC can join in the lobby or during Arena/Smash, except 1v1.', ai: 'AI', manual: 'manual', manualTitle: '🎮 MC manual controls', timerRemaining: 'Time remaining', timerUnlimited: 'No time limit', joinStatus: 'MC can join with any rule except during 1v1.', specialAttack: 'special attack', specialAttackTitle: 'Special attack (R)' , "classShort": "Class", "audio": "Audio", "playerTarget": "🎯 Target Player"},
-            fr: { join: 'Rejoindre avec MC', rejoin: 'Réintégrer avec MC', lobbyJoined: 'MC inscrit', inArena: 'MC dans l’arène', available: 'Disponible au lobby', finalizing: 'Fin du match', joinTitle: 'MC peut rejoindre depuis le lobby ou pendant tout mode de combat.', ai: 'IA', manual: 'manuel', manualTitle: '🎮 Commandes manuelles MC', timerRemaining: 'Temps restant', timerUnlimited: 'Sans limite', joinStatus: 'MC peut rejoindre le lobby ou le combat, quelle que soit la règle.', specialAttack: 'attaque spéciale', specialAttackTitle: 'Attaque spéciale (R)' , "classShort": "Classe", "audio": "Audio", "playerTarget": "🎯 Joueur ciblé"},
-            de: { join: 'Als MC beitreten', rejoin: 'MC erneut beitreten', lobbyJoined: 'MC angemeldet', inArena: 'MC in der Arena', available: 'In der Lobby verfügbar', finalizing: 'Match endet', joinTitle: 'MC kann in der Lobby oder in jedem Kampfmodus beitreten.', ai: 'KI', manual: 'manuell', manualTitle: '🎮 MC-Steuerung', timerRemaining: 'Verbleibende Zeit', timerUnlimited: 'Kein Zeitlimit', joinStatus: 'MC kann unabhängig von der Regel in der Lobby oder im Kampf beitreten.', specialAttack: 'Spezialangriff', specialAttackTitle: 'Spezialangriff (R)' , "classShort": "Klasse", "audio": "Audio", "playerTarget": "🎯 Zielspieler"},
-            zh: { join: '加入主角', rejoin: '主角重新加入', lobbyJoined: '主角已加入', inArena: '主角在竞技场', available: '大厅可加入', finalizing: '对局结束中', joinTitle: '主角可在大厅或任何战斗模式中加入。', ai: 'AI', manual: '手动', manualTitle: '🎮 主角手动控制', timerRemaining: '剩余时间', timerUnlimited: '不限时', joinStatus: '主角可在大厅或战斗中加入，不受规则限制。', specialAttack: '特殊攻击', specialAttackTitle: '特殊攻击 (R)' , "classShort": "职业", "audio": "音频", "playerTarget": "🎯 目标玩家"},
-            ja: { join: '主人公として参加', rejoin: '主人公再参加', lobbyJoined: '主人公参加中', inArena: '主人公アリーナ参加中', available: 'ロビーで参加可能', finalizing: '試合終了処理中', joinTitle: '主人公はロビーまたはどの対戦モードでも参加できます。', ai: 'AI', manual: '手動', manualTitle: '🎮 主人公手動操作', timerRemaining: '残り時間', timerUnlimited: '時間制限なし', joinStatus: '主人公はルールに関係なくロビーまたは対戦中に参加できます。', specialAttack: '必殺技', specialAttackTitle: '必殺技 (R)' , "classShort": "クラス", "audio": "音声", "playerTarget": "🎯 対象プレイヤー"},
-            pt: { join: 'Entrar como Prota', rejoin: 'Prota voltar', lobbyJoined: 'Prota inscrito', inArena: 'Prota na arena', available: 'Disponível no lobby', finalizing: 'Partida encerrando', joinTitle: 'Prota pode entrar no lobby ou durante qualquer modo de combate.', ai: 'IA', manual: 'manual', manualTitle: '🎮 Controles manuais do Prota', timerRemaining: 'Tempo restante', timerUnlimited: 'Sem limite de tempo', joinStatus: 'Prota pode entrar no lobby ou durante o combate, com qualquer regra.', specialAttack: 'ataque especial', specialAttackTitle: 'Ataque especial (R)' , "classShort": "Classe", "audio": "Áudio", "playerTarget": "🎯 Jogador alvo"},
-            it: { join: 'Entra come Prota', rejoin: 'Fai rientrare Prota', lobbyJoined: 'Prota registrato', inArena: 'Prota nell’arena', available: 'Disponibile nella lobby', finalizing: 'Partita in chiusura', joinTitle: 'Prota può entrare nella lobby o durante qualsiasi modalità di combattimento.', ai: 'IA', manual: 'manuale', manualTitle: '🎮 Comandi manuali di Prota', timerRemaining: 'Tempo rimanente', timerUnlimited: 'Nessun limite di tempo', joinStatus: 'Prota può entrare nella lobby o durante il combattimento, con qualsiasi regola.', specialAttack: 'attacco speciale', specialAttackTitle: 'Attacco speciale (R)', classShort: 'Classe', audio: 'Audio', playerTarget: '🎯 Giocatore bersaglio' }
+            es: { join: 'Unirse como Prota', rejoin: 'Reingresar Prota', lobbyJoined: 'Prota inscrito', inArena: 'Prota en arena', available: 'Disponible en lobby', finalizing: 'Partida finalizando', joinTitle: 'Prota puede unirse en el lobby o durante Arena/Smash, excepto 1vs1.', ai: 'IA', manual: 'manual', manualTitle: '🎮 Lo controlo yo', timerRemaining: 'Tiempo restante', joinStatus: 'Prota puede unirse con cualquier regla, excepto durante 1vs1.', specialAttack: 'ataque especial', specialAttackTitle: 'Ataque especial (R)' , "classShort": "Clase", "audio": "Audio", "playerTarget": "🎯 Jugador objetivo"},
+            en: { join: 'Join as MC', rejoin: 'Rejoin MC', lobbyJoined: 'MC joined', inArena: 'MC in arena', available: 'Available in lobby', finalizing: 'Match ending', joinTitle: 'MC can join in the lobby or during Arena/Smash, except 1v1.', ai: 'AI', manual: 'manual', manualTitle: '🎮 MC manual controls', timerRemaining: 'Time remaining', joinStatus: 'MC can join with any rule except during 1v1.', specialAttack: 'special attack', specialAttackTitle: 'Special attack (R)' , "classShort": "Class", "audio": "Audio", "playerTarget": "🎯 Target Player"},
+            fr: { join: 'Rejoindre avec MC', rejoin: 'Réintégrer avec MC', lobbyJoined: 'MC inscrit', inArena: 'MC dans l’arène', available: 'Disponible au lobby', finalizing: 'Fin du match', joinTitle: 'MC peut rejoindre depuis le lobby ou pendant tout mode de combat.', ai: 'IA', manual: 'manuel', manualTitle: '🎮 Commandes manuelles MC', timerRemaining: 'Temps restant', joinStatus: 'MC peut rejoindre le lobby ou le combat, quelle que soit la règle.', specialAttack: 'attaque spéciale', specialAttackTitle: 'Attaque spéciale (R)' , "classShort": "Classe", "audio": "Audio", "playerTarget": "🎯 Joueur ciblé"},
+            de: { join: 'Als MC beitreten', rejoin: 'MC erneut beitreten', lobbyJoined: 'MC angemeldet', inArena: 'MC in der Arena', available: 'In der Lobby verfügbar', finalizing: 'Match endet', joinTitle: 'MC kann in der Lobby oder in jedem Kampfmodus beitreten.', ai: 'KI', manual: 'manuell', manualTitle: '🎮 MC-Steuerung', timerRemaining: 'Verbleibende Zeit', joinStatus: 'MC kann unabhängig von der Regel in der Lobby oder im Kampf beitreten.', specialAttack: 'Spezialangriff', specialAttackTitle: 'Spezialangriff (R)' , "classShort": "Klasse", "audio": "Audio", "playerTarget": "🎯 Zielspieler"},
+            zh: { join: '加入主角', rejoin: '主角重新加入', lobbyJoined: '主角已加入', inArena: '主角在竞技场', available: '大厅可加入', finalizing: '对局结束中', joinTitle: '主角可在大厅或任何战斗模式中加入。', ai: 'AI', manual: '手动', manualTitle: '🎮 主角手动控制', timerRemaining: '剩余时间', joinStatus: '主角可在大厅或战斗中加入，不受规则限制。', specialAttack: '特殊攻击', specialAttackTitle: '特殊攻击 (R)' , "classShort": "职业", "audio": "音频", "playerTarget": "🎯 目标玩家"},
+            ja: { join: '主人公として参加', rejoin: '主人公再参加', lobbyJoined: '主人公参加中', inArena: '主人公アリーナ参加中', available: 'ロビーで参加可能', finalizing: '試合終了処理中', joinTitle: '主人公はロビーまたはどの対戦モードでも参加できます。', ai: 'AI', manual: '手動', manualTitle: '🎮 主人公手動操作', timerRemaining: '残り時間', joinStatus: '主人公はルールに関係なくロビーまたは対戦中に参加できます。', specialAttack: '必殺技', specialAttackTitle: '必殺技 (R)' , "classShort": "クラス", "audio": "音声", "playerTarget": "🎯 対象プレイヤー"},
+            pt: { join: 'Entrar como Prota', rejoin: 'Prota voltar', lobbyJoined: 'Prota inscrito', inArena: 'Prota na arena', available: 'Disponível no lobby', finalizing: 'Partida encerrando', joinTitle: 'Prota pode entrar no lobby ou durante qualquer modo de combate.', ai: 'IA', manual: 'manual', manualTitle: '🎮 Controles manuais do Prota', timerRemaining: 'Tempo restante', joinStatus: 'Prota pode entrar no lobby ou durante o combate, com qualquer regra.', specialAttack: 'ataque especial', specialAttackTitle: 'Ataque especial (R)' , "classShort": "Classe", "audio": "Áudio", "playerTarget": "🎯 Jogador alvo"},
+            it: { join: 'Entra come Prota', rejoin: 'Fai rientrare Prota', lobbyJoined: 'Prota registrato', inArena: 'Prota nell’arena', available: 'Disponibile nella lobby', finalizing: 'Partita in chiusura', joinTitle: 'Prota può entrare nella lobby o durante qualsiasi modalità di combattimento.', ai: 'IA', manual: 'manuale', manualTitle: '🎮 Comandi manuali di Prota', timerRemaining: 'Tempo rimanente', joinStatus: 'Prota può entrare nella lobby o durante il combattimento, con qualsiasi regola.', specialAttack: 'attacco speciale', specialAttackTitle: 'Attacco speciale (R)', classShort: 'Classe', audio: 'Audio', playerTarget: '🎯 Giocatore bersaglio' }
         });
         // Critical runtime notices are translated as complete sentences, not token-by-token.
         const RUNTIME_COPY = Object.freeze({
@@ -2594,15 +2594,18 @@
             if (advancedTimerGroup) advancedTimerGroup.classList.toggle('hidden', !isTimed);
         }
 
+        // Without a clock, the box tells viewers how they get in: free entry, how many lives, or that the duel is closed.
+        function arenaOpenRuleLabel() { return activeMode === '1v1' ? (ARENA_INVITE_COPY[currentLanguage] || ARENA_INVITE_COPY.es).shut : rejoinRuleMode === '3_lives' ? arenaLifeCount(MAX_OPPORTUNITIES) : arenaText('freeEntry'); }
         function updateCombatTimerDisplay() {
             if (gameState !== 'COMBAT') return;
+            if (typeof renderArenaInvites === 'function') renderArenaInvites();
             const timed = rejoinRuleMode === 'timed';
             const mins = String(Math.floor(matchTimeSeconds / 60)).padStart(2, '0');
             const secs = String(matchTimeSeconds % 60).padStart(2, '0');
             ['16', '9'].forEach(sfx => {
                 const label = document.getElementById(`hudTimerLabel${sfx}`);
                 const timer = document.getElementById(`hudTimer${sfx}`);
-                if (label) label.textContent = timed ? uiCopy('timerRemaining') : uiCopy('timerUnlimited');
+                if (label) label.textContent = timed ? uiCopy('timerRemaining') : arenaOpenRuleLabel();
                 if (timer) timer.textContent = timed ? `${mins}:${secs}` : '∞';
             });
         }
@@ -4396,7 +4399,7 @@
                     timerLabel.textContent = 'Auto-Inicio';
                     bars1v1.classList.add('hidden');
                 } else if (gameState === 'COMBAT') {
-                    timerLabel.textContent = rejoinRuleMode === 'timed' ? uiCopy('timerRemaining') : uiCopy('timerUnlimited');
+                    timerLabel.textContent = rejoinRuleMode === 'timed' ? uiCopy('timerRemaining') : arenaOpenRuleLabel();
                     bars1v1.classList.toggle('hidden', activeMode !== '1v1');
                 } else if (gameState === 'VICTORY') {
                     timerLabel.textContent = 'Nuevo Lobby';
@@ -9761,7 +9764,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.35';
+        const ARENA_RELEASE_VERSION = '1.36';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -11766,7 +11769,7 @@
             const seconds=Math.max(0,victoryCountdown),copy=ARENA_ENGAGE_COPY[currentLanguage]||ARENA_ENGAGE_COPY.es;
             for(const sfx of ['16','9']){
                 const guide=document.getElementById('arenaAudienceGuide'+sfx);if(!guide)continue;
-                if(guide.dataset.phase!==gameState)guide.dataset.phase=gameState;
+                if(guide.dataset.phase!==gameState){guide.dataset.phase=gameState;if(gameState==='LOBBY')arenaInvite.news=0;}
                 const next=guide.querySelector('.arena-guide-next');if(!next)continue;
                 const finalNext=typeof arenaNextRoundIsFinal==='function'&&arenaNextRoundIsFinal();
                 const key=currentLanguage+'|'+(countdownsEnabled?seconds:'∞')+'|'+finalNext;
@@ -11777,7 +11780,64 @@
                 when.textContent=countdownsEnabled?copy.inSec.replace('{n}',String(seconds)):'';
                 next.replaceChildren(stay,round,when);
             }
+            renderArenaInvites();
         }
+
+        // --- v1.36 · Invitations: the guide's second line takes turns with everything a viewer can do right now ---
+        // PolKent: the texts must match the game, inform and invite, without covering the arena. Only what works at this
+        // moment is offered: the rules, the settings and the phase decide.
+        const ARENA_INVITE_MS=4000;
+        const ARENA_INVITE_COPY=Object.freeze({
+            es:{letter:'Escribe una letra y elige a tu luchador',power:'Con energía, escribe P y suelta tu poder',ultra:'¡Barra llena! Escribe P y suelta tu ULTRA',follow:'Sigue el LIVE: +energía para tu luchador',share:'Comparte el LIVE: +vida para tu luchador',gift:'Tu regalo da poder: ¡hasta meteoros!',hype:'{n} tap taps entre todos: lluvia de poderes',back:'¿Caíste? Dale tap tap y vuelve a entrar',help:'¿Estás fuera? Escribe + y ayuda a otro',sides:'Rojos contra Azules: escribe R o A',rank:'Sigue activo: subes de rango y estrenas traje',modes:'9 o más: Arena · 3 a 8: Smash · 2: Duelo',crown:'Derriba al campeón: +300 puntos',talk:'Comenta y Don Ulo te lee en voz alta',final:'Gran final: los puntos valen doble',duel:'¡DUELO FINAL!',duelNext:'ENTRA EN LA PRÓXIMA',shut:'ENTRADA CERRADA'},
+            en:{letter:'Type one letter to pick your fighter',power:'Got energy? Type P to use your power',ultra:'Full bar? Type P for your ULTRA',follow:'Follow the LIVE: +energy for your fighter',share:'Share the LIVE: +health for your fighter',gift:'Your gift gives power: even meteors!',hype:'{n} taps from everyone: power rain',back:'Knocked out? Tap tap to come back',help:'Out of the fight? Type + to help someone',sides:'Reds vs Blues: type R or A',rank:'Stay active: rank up and get a new outfit',modes:'9 or more: Arena · 3 to 8: Smash · 2: Duel',crown:'Take down the champion: +300 points',talk:'Comment and Don Ulo reads it out loud',final:'Grand final: points count double',duel:'FINAL DUEL!',duelNext:'JOIN THE NEXT ROUND',shut:'ENTRY CLOSED'},
+            fr:{letter:'Écris une lettre et choisis ton combattant',power:'De l’énergie ? Écris P pour ton pouvoir',ultra:'Barre pleine ? Écris P pour ton ULTRA',follow:'Suis le LIVE : +énergie pour ton combattant',share:'Partage le LIVE : +vie pour ton combattant',gift:'Ton cadeau donne du pouvoir : météores !',hype:'{n} tapes ensemble : pluie de pouvoirs',back:'Éliminé ? Tape tape pour revenir',help:'Éliminé ? Écris + pour aider quelqu’un',sides:'Rouges contre Bleus : écris R ou A',rank:'Reste actif : monte en rang, change de tenue',modes:'9 ou plus : Arène · 3 à 8 : Smash · 2 : Duel',crown:'Bats le champion : +300 points',talk:'Commente et Don Ulo te lit à voix haute',final:'Grande finale : points doublés',duel:'DUEL FINAL !',duelNext:'ENTRE À LA PROCHAINE',shut:'ENTRÉE FERMÉE'},
+            de:{letter:'Schreib einen Buchstaben: dein Kämpfer',power:'Energie da? Schreib P für deine Kraft',ultra:'Leiste voll? Schreib P für dein ULTRA',follow:'Folge dem LIVE: +Energie im Kampf',share:'Teile das LIVE: +Leben im Kampf',gift:'Dein Geschenk gibt Kraft: sogar Meteore!',hype:'{n} Tipps von allen: Kraftregen',back:'K.o.? Tipp tipp und du bist zurück',help:'Raus? Schreib + und hilf jemandem',sides:'Rote gegen Blaue: schreib R oder A',rank:'Bleib aktiv: Rang hoch, neues Outfit',modes:'Ab 9: Arena · 3 bis 8: Smash · 2: Duell',crown:'Besiege den Champion: +300 Punkte',talk:'Kommentiere: Don Ulo liest es laut vor',final:'Großes Finale: doppelte Punkte',duel:'FINALES DUELL!',duelNext:'NÄCHSTE RUNDE DABEI',shut:'EINTRITT ZU'},
+            zh:{letter:'输入一个字母，选择你的战士',power:'有能量？输入 P 释放技能',ultra:'能量满了？输入 P 释放终极技',follow:'关注直播：你的战士 +能量',share:'分享直播：你的战士 +生命',gift:'送礼物获得力量：还有流星雨！',hype:'大家一起点 {n} 下：能量雨',back:'被击倒了？点点屏幕重新加入',help:'出局了？输入 + 支援别人',sides:'红队对蓝队：输入 R 或 A',rank:'保持活跃：升段位，换新装',modes:'9人以上：竞技场 · 3–8人：Smash · 2人：决斗',crown:'击倒冠军：+300 分',talk:'发评论，Don Ulo 会大声读出来',final:'总决赛：积分翻倍',duel:'最终决斗！',duelNext:'下一轮加入',shut:'暂停加入'},
+            ja:{letter:'1文字入力でファイターを選ぼう',power:'エネルギーがあれば P で必殺技',ultra:'満タンなら P でウルトラ',follow:'LIVEをフォロー：エネルギー +',share:'LIVEをシェア：体力 +',gift:'ギフトでパワー：流星群も！',hype:'みんなで {n} タップ：パワーの雨',back:'倒れた？タップタップで復帰',help:'脱落した？ + で誰かを応援',sides:'赤 対 青：R か A を入力',rank:'参加し続けてランクアップ、新衣装',modes:'9人以上：アリーナ · 3〜8人：Smash · 2人：デュエル',crown:'王者を倒せば +300 ポイント',talk:'コメントを Don Ulo が読み上げる',final:'グランドファイナル：ポイント2倍',duel:'最終決闘！',duelNext:'次のラウンドで参戦',shut:'参加終了'},
+            pt:{letter:'Escreva uma letra e escolha seu lutador',power:'Com energia, escreva P e solte seu poder',ultra:'Barra cheia? Escreva P e solte seu ULTRA',follow:'Siga a LIVE: +energia para seu lutador',share:'Compartilhe a LIVE: +vida para seu lutador',gift:'Seu presente dá poder: até meteoros!',hype:'{n} toques de todos: chuva de poderes',back:'Caiu? Toque toque e volte a entrar',help:'Está fora? Escreva + e ajude alguém',sides:'Vermelhos contra Azuis: escreva R ou A',rank:'Fique ativo: suba de nível e mude de traje',modes:'9 ou mais: Arena · 3 a 8: Smash · 2: Duelo',crown:'Derrube o campeão: +300 pontos',talk:'Comente e o Don Ulo lê em voz alta',final:'Grande final: pontos em dobro',duel:'DUELO FINAL!',duelNext:'ENTRE NA PRÓXIMA',shut:'ENTRADA FECHADA'},
+            it:{letter:'Scrivi una lettera e scegli il lottatore',power:'Hai energia? Scrivi P e usa il tuo potere',ultra:'Barra piena? Scrivi P per il tuo ULTRA',follow:'Segui la LIVE: +energia al tuo lottatore',share:'Condividi la LIVE: +vita al tuo lottatore',gift:'Il tuo regalo dà potere: anche meteore!',hype:'{n} tap di tutti: pioggia di poteri',back:'Sei caduto? Tap tap e rientri',help:'Sei fuori? Scrivi + e aiuta qualcuno',sides:'Rossi contro Blu: scrivi R o A',rank:'Resta attivo: sali di grado, cambi costume',modes:'9 o più: Arena · 3 a 8: Smash · 2: Duello',crown:'Abbatti il campione: +300 punti',talk:'Commenta e Don Ulo ti legge ad alta voce',final:'Gran finale: punti doppi',duel:'DUELLO FINALE!',duelNext:'ENTRA NEL PROSSIMO',shut:'INGRESSO CHIUSO'}
+        });
+        const ARENA_INVITE_PLAN=Object.freeze({
+            LOBBY:['letter','hype','modes','talk','letter','sides','rank','share'],
+            COMBAT:['power','back','follow','hype','help','gift','letter','talk','share','crown','final'],
+            DUEL:['ultra','help','gift','follow','talk','share'],
+            VICTORY:['letter','rank','follow','sides','talk','share']
+        });
+        const arenaInvite={step:0,news:0,timer:0};
+        function arenaDuelClosed(){return gameState==='COMBAT'&&activeMode==='1v1';}
+        function arenaInviteWorks(key){
+            const powers=arenaClassPowersAllowed(),social=arenaSocialPowersAllowed();
+            if(key==='letter')return arenaCombatRules.classRule==='any';
+            if(key==='power'||key==='ultra')return powers;
+            if(key==='follow'||key==='share'||key==='gift')return social;
+            if(key==='hype')return arenaEngage.hype;
+            if(key==='back')return rejoinRuleMode!=='3_lives'||MAX_OPPORTUNITIES>1;
+            if(key==='sides')return arenaEngage.teams;
+            if(key==='rank')return arenaEngage.ranks;
+            if(key==='crown')return arenaEngage.crown&&arenaEngage.top&&fighters.some(f=>!f.eliminated&&arenaIsChampion(f));
+            if(key==='talk')return arenaHostActive()&&arenaNarratorSettings.chat;
+            if(key==='final')return arenaSeasonIsFinal();
+            return true;
+        }
+        function arenaInvites(){return ARENA_INVITE_PLAN[arenaDuelClosed()?'DUEL':gameState].filter(arenaInviteWorks);}
+        function renderArenaInvites(){
+            const copy=ARENA_INVITE_COPY[currentLanguage]||ARENA_INVITE_COPY.es,list=arenaInvites(),closed=arenaDuelClosed();
+            const text=list.length?copy[list[arenaInvite.step%list.length]].replace('{n}',String(arenaEngage.hypeGoal)):'';
+            for(const sfx of ['16','9']){
+                const guide=document.getElementById('arenaAudienceGuide'+sfx),line=guide?.querySelector('.arena-guide-explain');if(!line)continue;
+                if(line.textContent!==text)line.textContent=text;
+                // The duel admits nobody: the guide says so instead of asking for taps to join.
+                if(guide.hasAttribute('data-closed')!==closed)guide.toggleAttribute('data-closed',closed);
+                const next=guide.querySelector('.arena-guide-next'),key='duel|'+currentLanguage;
+                if(closed&&next&&next.dataset.key!==key){
+                    const title=document.createElement('strong'),when=document.createElement('span');title.textContent=copy.duel;when.textContent=copy.duelNext;
+                    next.dataset.key=key;next.replaceChildren(title,when);
+                }
+            }
+            const total=[...document.querySelectorAll('#lobbyOverlay16 .arena-lobby-news :is(.arena-lobby-community:not([hidden])>p,.arena-onboarding-hint:not(.hidden),.arena-session-top:not([hidden]))')].length;
+            for(const sfx of ['16','9'])document.querySelectorAll('#lobbyOverlay'+sfx+' .arena-lobby-news :is(.arena-lobby-community:not([hidden])>p,.arena-onboarding-hint:not(.hidden),.arena-session-top:not([hidden]))').forEach((node,i)=>node.classList.toggle('is-on',i===arenaInvite.news%Math.max(1,total)));
+        }
+        function turnArenaInvites(){if(isGamePaused||document.hidden)return;arenaInvite.step++;arenaInvite.news++;renderArenaInvites();}
 
         // --- Settings: one block in Settings › Audience ---
         function refreshArenaEngageSettings(){
@@ -11875,6 +11935,7 @@
             loadArenaSession();arenaHype.goal=arenaEngage.hypeGoal;
             installArenaEngageSettings();installArenaShowSettings();installArenaNarratorSettings();setTimeout(watchArenaLiveVoice,2500);installArenaStaySettings();installArenaCommunitySettings();syncArenaGuidePhase();
             prepareArenaVote();renderArenaHypeBar();renderArenaCommunityHud();
+            clearInterval(arenaInvite.timer);arenaInvite.timer=setInterval(turnArenaInvites,ARENA_INVITE_MS);
         }
         // ==================== LIVE ENGAGEMENT (v0.50 · fase 2) ====================
         // Reasons to stay: Top of the night, dethrone the champion, a shared tap bar,
@@ -12429,15 +12490,7 @@
             const pts=arenaStayText('pts');
             for(const sfx of ['16','9']){
                 const card=document.querySelector('#lobbyOverlay'+sfx+' .arena-onboarding-card');if(!card)continue;
-                let extras=card.querySelector('.arena-lobby-extras');
-                if(!extras){
-                    extras=document.createElement('div');extras.className='arena-lobby-extras';
-                    const v=document.createElement('div');v.className='arena-lobby-vote';const t=document.createElement('div');t.className='arena-session-top';
-                    extras.append(v,t);card.insertBefore(extras,card.querySelector('.arena-onboarding-tools'));
-                }
-                const vote=extras.querySelector('.arena-lobby-vote'),top=extras.querySelector('.arena-session-top');
-                let community=extras.querySelector('.arena-lobby-community');
-                if(!community){community=document.createElement('div');community.className='arena-lobby-community';extras.prepend(community);}
+                const vote=card.querySelector('.arena-lobby-vote'),top=card.querySelector('.arena-session-top'),community=card.querySelector('.arena-lobby-community');
                 const line=arenaLobbyCommunityLine(),boss=arenaBoss.next&&!arenaPlayGameActive()?'👑 '+arenaBossText('soon'):'';
                 community.hidden=!line.bits.length&&!line.champ&&!boss;
                 community.replaceChildren(...[...line.bits,line.champ].filter(Boolean).map((text,i)=>{const p=document.createElement('p');p.textContent=text;if(i===0&&arenaEngage.season)p.className='arena-community-season';return p;}));
@@ -12457,7 +12510,6 @@
                     vote.replaceChildren(head,row);
                 }
                 top.hidden=!ranking.length;
-                card.classList.toggle('arena-has-extras',arenaEngage.vote||!!ranking.length||!community.hidden);
                 if(ranking.length){
                     const head=document.createElement('p');head.className='arena-top-head';head.textContent='🏆 '+arenaStayText('top');
                     const list=document.createElement('ol');
@@ -12466,6 +12518,7 @@
                     top.replaceChildren(head,list);
                 }
             }
+            renderArenaInvites();
         }
         function renderArenaVictorySession(winner){
             const ranking=arenaSessionRanking(),id=winner&&!arenaFighterIsBot(winner)?viewerIdentityKey(winner.name,winner.platformKey):null;
@@ -12902,7 +12955,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.35.0',
+            version: '1.36.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

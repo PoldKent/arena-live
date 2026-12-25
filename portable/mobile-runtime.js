@@ -1617,7 +1617,7 @@ function arenaPortableReady() {
     const trim=document.createElement('style');trim.textContent='html[data-mobile-mode=director] :is([data-settings-tab=controls],.arena-settings-section[data-settings-category=controls],#arenaSettingsRoomRow,div:has(>.grid>#btnViewDual),#arenaObsCalibrationPanel,#arenaDownloadReport,.arena-settings-section:has(#arenaWorkspaceReset)){display:none!important}';document.head.appendChild(trim);
     for(const id of ['lobbyOverlay9','lobbyOverlay16']){
         const lobby=document.getElementById(id);
-        if(lobby){lobby.setAttribute('aria-label','Preparar combate');const heading=lobby.querySelector('.arena-onboarding-card h2');if(heading)heading.textContent='Preparar combate';}
+        if(lobby)lobby.setAttribute('aria-label','Preparar combate');
     }
     installArenaPortableFloatingUI();
     arenaMobileInstallBackAndMenuClose();
