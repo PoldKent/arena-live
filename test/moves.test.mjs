@@ -192,7 +192,7 @@ test('the Cómo pelear guide is translated into all eight languages',async()=>{
         assert.ok(keys.has(text),'Missing translation: '+text);
         assert.ok(keys.get(text).every(value=>value.trim()),'Empty translation: '+text);
     }
-    assert.equal(help.flatMap(([,moves])=>moves).length,18);
+    assert.equal(help.flatMap(([,moves])=>moves).length,19);
 });
 
 test('v0.80 duel: a basic hit pauses the fight, staggers the rival a short step and leaves a spark', () => {
@@ -352,4 +352,51 @@ test('v1.12 the fighter hit bends its launch with the direction held, a little',
   const straight = fly(''), up = fly('w'), down = fly('s');
   assert.ok(up > straight + 4 && down < straight - 4, `${down} < ${straight} < ${up}`);
   assert.ok(up - straight < 16, 'it never turns the launch around');
+});
+
+test('v1.24 grab: Golpe while guarding goes through a guard, holds the rival and throws it where it is aimed', () => {
+  const e = engine();
+  // Near the right corner, where a bot throws outward.
+  const a = fighter(e, 600), d = fighter(e, 640, {facing:-1, energy:0});
+  const step = n => { for (let i = 0; i < n; i++) { e.arenaMovesTick(a, 1); e.arenaMovesTick(d, 1); e.run('arenaSimulationTick+=1'); } };
+  e.arenaStartGuard(d, true); assert.equal(d.guarding, true);
+  assert.equal(e.arenaStartGrab(a), true);
+  assert.equal(e.arenaStartGrab(a), false, 'one at a time');
+  step(6);
+  assert.equal(d.guarding, false, 'the guard does not stop a grab'); assert.ok(d.heldTimer > 0);
+  assert.equal(e.performMeleeAttack(d, 'forward'), false, 'the rival held cannot answer');
+  assert.equal(d.hp, 100);
+  step(20);
+  assert.equal(d.hp, 81, '18 points, with the Guerrero\'s 8 %'); assert.ok(d.vx > 0 && d.vy < 0 && d.onGround === false, `thrown forward and up: ${d.vx} ${d.vy} ${d.onGround}`);
+  assert.equal(d.heldTimer, 0);
+  // Thrown fighters are safe from another grab for a moment.
+  Object.assign(d, {onGround:true, knockbackTimer:0, x:630}); a.grabCooldown = 0; a.attackCooldown = 0;
+  assert.equal(e.arenaGrabbable(a, d), false);
+});
+
+test('v1.24 grab: back throw, a miss leaves the fighter open, a hit frees the rival and the big arena has none', () => {
+  const e = engine();
+  const a = fighter(e, 400), d = fighter(e, 440, {facing:-1}), c = fighter(e, 900);
+  const step = n => { for (let i = 0; i < n; i++) for (const f of [a, d]) e.arenaMovesTick(f, 1); };
+  a.isStreamer = true; e.keys.a = true; e.arenaStartGrab(a); step(30);
+  assert.ok(d.vx < 0 && d.x < a.x, 'thrown over the shoulder'); assert.equal(a.facing, -1);
+  e.keys.a = false;
+  Object.assign(a, {x:200, grabCooldown:0, attackCooldown:0, facing:1}); e.arenaStartGrab(a); step(6);
+  assert.ok(a.counterStunTimer > 0, 'a miss');
+  Object.assign(a, {x:400, grabCooldown:0, counterStunTimer:0}); Object.assign(d, {x:440, y:400, onGround:true, knockbackTimer:0, hurtTimer:0, grabSafe:0, vx:0, vy:0});
+  e.arenaStartGrab(a); step(6); assert.ok(d.heldTimer > 0);
+  e.applyDamage(a, 5, c, false, 'normal', 'forward'); step(2);
+  assert.equal(d.heldTimer, 0, 'hitting the grabber frees the rival'); assert.equal(d.hp, 81);
+  const iso = engine('iso'); assert.equal(iso.arenaStartGrab(fighter(iso, 400)), false);
+});
+
+test('v1.24 bar: a cut power gives back half of what it cost, and style damage adds up exactly', () => {
+  const e = engine();
+  const a = fighter(e, 400), d = fighter(e, 440, {energy:10, castingSkill:{cmd:'!kame', timer:20, maxTimer:34, spent:33}});
+  e.applyDamage(d, 5, a, false, 'normal', 'forward');
+  assert.equal(d.castingSkill, null); assert.equal(d.energy, 26.5);
+  const t = {archetypeKey:'titan'}; let total = 0; for (let i = 0; i < 100; i++) total += e.arenaStyledDamage(t, 12);
+  assert.ok(Math.abs(total - 1320) <= 1, `10 % more over 100 punches: ${total}`);
+  const styles = e.run('ARENA_CLASS_STYLE'); assert.equal(Math.max(...Object.values(styles).map(s => s.damage)), styles.titan.damage, 'Titán hits hardest');
+  assert.equal(Math.max(...Object.values(styles).map(s => s.speed)), styles.ninja.speed, 'Shinobi is the fastest');
 });

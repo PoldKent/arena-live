@@ -58,7 +58,7 @@ test('simultaneous mutual basics clash with no mutual damage and both recoil',()
       {attacker:b,hits:[{target:a,aim:'forward'}],damage:12,isCrit:false},
       {attacker:c,hits:[{target:a,aim:'forward'}],damage:12,isCrit:false}
     ],specialCastHits:new Map(),gameState:'COMBAT',koSequenceActive:false,arenaCombatRules:{knockback:1},
-      ARENA_GROUND_JUMP_IMPULSE:9.4,activeMode:'smash',canFighterAttack:(a,b)=>a!==b,arenaComboOn:true,ARENA_COMBO:{clashPush:.5},
+      ARENA_GROUND_JUMP_IMPULSE:9.4,activeMode:'smash',canFighterAttack:(a,b)=>a!==b,arenaComboOn:true,ARENA_COMBO:{clashPush:.5},ARENA_ENERGY:{hit:7,chainHit:3},
       applyDamage:(target,amount,attacker)=>damage.push([attacker.id,target.id,amount]),
       arenaDamageAim:aim=>aim,arenaComboImpact:()=>{},spawnFloatingText:()=>{},playSound:()=>{}});
     vm.runInContext(sourceFunction('resolveMeleeAttacks'),ctx);
@@ -82,7 +82,7 @@ test('a special beats a basic thrown at its caster in the same tick',()=>{
     ],specialCastHits,gameState:'COMBAT',koSequenceActive:false,arenaCombatRules:{knockback:1},
       ARENA_GROUND_JUMP_IMPULSE:9.4,activeMode:'smash',canFighterAttack:(a,b)=>a!==b,
       applyDamage:(target,amount,attacker)=>damage.push([attacker.id,target.id,amount]),
-      arenaDamageAim:aim=>aim,arenaComboImpact:()=>{},spawnFloatingText:(x,y,text)=>texts.push(text),playSound:()=>{}});
+      ARENA_ENERGY:{hit:7,chainHit:3},arenaDamageAim:aim=>aim,arenaComboImpact:()=>{},spawnFloatingText:(x,y,text)=>texts.push(text),playSound:()=>{}});
     vm.runInContext(sourceFunction('resolveMeleeAttacks'),ctx);
     ctx.resolveMeleeAttacks();
     assert.deepEqual(damage,[['o','k',9],['z','o',7]]);

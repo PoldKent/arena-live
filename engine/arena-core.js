@@ -5,8 +5,9 @@
         'critBoostTimer','shieldTimer','shieldHP','berserkTimer','tapKnockbackTimer','tapKnockbackBonus',
         'likeBoostTimer','immunityTimer','specialAmplifyTimer','energyRegenerationTimer','healthRegenerationTimer',
         'classChangeCooldown','ringOutTimer','fallDrop','z','vx','vy','vz','doubleJumpCooldown','smashDropTimer','aiJumpCooldown',
-        'staggerTimer','downTimer','downHits','comboTaken','comboFloat','launchFly','stepIn','hitlag','dizzyTimer','counterStunTimer','chargeFrames','dodgeTimer','chainCount']);
-    function resetLife(f,{round=false,energy=50,protection=false}={}) {
+        'staggerTimer','downTimer','downHits','comboTaken','comboFloat','launchFly','stepIn','hitlag','dizzyTimer','counterStunTimer','chargeFrames','dodgeTimer','chainCount',
+        'heldTimer','grabWindup','grabHold','grabCooldown','grabSafe','damageRest']);
+    function resetLife(f,{round=false,energy=33,protection=false}={}) {
         for(const key of transientNumbers)f[key]=0;
         Object.assign(f,{eliminated:false,permanentlyOut:false,hp:f.maxHp,energy,lastAttacker:null,
             lastHitTick:null,lastHitLife:null,castingSkill:null,activeSpecialFactor:1,recoveryJumpUsed:false,

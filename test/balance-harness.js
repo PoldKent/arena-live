@@ -96,6 +96,8 @@ window.ArenaBalanceHarness = (() => {
     autoAttackEnabled = true; autoChatEnabled = false; soundEnabled = false; countdownsEnabled = false;
     streamerManualControl = false; rejoinRuleMode = 'free'; MAX_OPPORTUNITIES = 1;
     arenaCombatRules = { ...ARENA_COMBAT_RULE_DEFAULTS, powerMode: config.powerMode || 'full' };
+    // Bots cast their powers too; with the LIVE default ('commands') a duel would be measured without any.
+    if (!setArenaRuntimeOption('specialSource', 'both', false)) throw Error('Bots must be able to cast');
     let keys;
     if (config.pair) keys = config.first ? [...config.pair].reverse() : [...config.pair];
     else keys = shuffle(Array.from({ length: config.count }, (_, i) => classes[(i + config.rotation) % classes.length]));
@@ -118,7 +120,7 @@ window.ArenaBalanceHarness = (() => {
       deathSeconds: null, deathCause: null
     });
     // Default counters and all seven archetypes are checked on every match.
-    if (fighters.some(f => f.hp !== ARENA_COMBAT_RULE_DEFAULTS.maxHp || f.baseDamage !== 12 || f.energy !== 50 || f.coopCount !== 1)) throw Error('Unequal initial combat stats');
+    if (fighters.some(f => f.hp !== ARENA_COMBAT_RULE_DEFAULTS.maxHp || f.baseDamage !== 12 || f.energy !== ARENA_ENERGY.start || f.coopCount !== 1)) throw Error('Unequal initial combat stats');
   }
 
   function run(config) {

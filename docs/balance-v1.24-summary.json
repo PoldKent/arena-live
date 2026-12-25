@@ -1,0 +1,796 @@
+{
+  "version": "1.24.0",
+  "engineGitBlob": "c2954b803fc07c664d79d29a5ecbd1dbde7a6d2a",
+  "balance": {
+    "1v1": {
+      "kame": {
+        "damage": 46,
+        "windup": 34,
+        "targets": null
+      },
+      "ninja": {
+        "damage": 52,
+        "windup": 34,
+        "targets": 1
+      },
+      "titan": {
+        "damage": 32,
+        "windup": 34,
+        "targets": null
+      },
+      "trueno": {
+        "damage": 35,
+        "windup": 34,
+        "targets": 3
+      },
+      "esmeralda": {
+        "damage": 37,
+        "windup": 34,
+        "targets": 1
+      },
+      "bushido": {
+        "damage": 47,
+        "windup": 34,
+        "targets": null
+      },
+      "guardian": {
+        "damage": 46,
+        "windup": 28,
+        "targets": null
+      }
+    },
+    "smash": {
+      "kame": {
+        "damage": 45,
+        "windup": 34,
+        "targets": null
+      },
+      "ninja": {
+        "damage": 70,
+        "windup": 18,
+        "targets": 1
+      },
+      "titan": {
+        "damage": 40,
+        "windup": 34,
+        "targets": null
+      },
+      "trueno": {
+        "damage": 28,
+        "windup": 34,
+        "targets": 2
+      },
+      "esmeralda": {
+        "damage": 44,
+        "windup": 22,
+        "targets": 1
+      },
+      "bushido": {
+        "damage": 42,
+        "windup": 30,
+        "targets": null
+      },
+      "guardian": {
+        "damage": 42,
+        "windup": 24,
+        "targets": null
+      }
+    },
+    "iso": {
+      "kame": {
+        "damage": 38,
+        "windup": 34,
+        "targets": 2
+      },
+      "ninja": {
+        "damage": 72,
+        "windup": 20,
+        "targets": 1
+      },
+      "titan": {
+        "damage": 38,
+        "windup": 34,
+        "targets": 2
+      },
+      "trueno": {
+        "damage": 32,
+        "windup": 34,
+        "targets": 2
+      },
+      "esmeralda": {
+        "damage": 38,
+        "windup": 28,
+        "targets": 2
+      },
+      "bushido": {
+        "damage": 38,
+        "windup": 30,
+        "targets": 2
+      },
+      "guardian": {
+        "damage": 35,
+        "windup": 24,
+        "targets": 3
+      }
+    }
+  },
+  "targeting": "class-priority-local",
+  "rivalries": {
+    "advantage": 1.1,
+    "disadvantage": 0.9,
+    "beats": {
+      "kame": "titan",
+      "titan": "trueno",
+      "trueno": "esmeralda",
+      "esmeralda": "ninja",
+      "ninja": "guardian",
+      "guardian": "bushido",
+      "bushido": "kame"
+    }
+  },
+  "targetingRules": {
+    "shinobiSimilarDistancePercent": 15,
+    "warriorSimilarDistancePercent": 25
+  },
+  "sampling": {
+    "matches": 8960,
+    "duelSeeds": 50,
+    "arenaSeeds": 20,
+    "seedStart": 50000,
+    "seedRanges": null,
+    "maxSeconds": 180,
+    "browser": "159.0.8154.112",
+    "pace": 1
+  },
+  "provenance": {
+    "variant": "published",
+    "productionGitBlob": "c2954b803fc07c664d79d29a5ecbd1dbde7a6d2a",
+    "modules": {
+      "/engine/arena-core.js": "d4cf8bc9423b969867291d6d18ff428950b932a3",
+      "/engine/arena-render.js": "96eea6396bbdb25308fde138c16a49459a7eb34d",
+      "/engine/arena-audio.js": "af1138b6d27a9ddda3af3c5c362b4cc1c8ec4d0b",
+      "/engine/arena-settings.js": "97c8ed594f612c5ae251e817d09a429c51d199c8",
+      "/engine/arena-voice.js": "f0a8fb0d4af3d83a62819891cd8ec9647a7a974e"
+    },
+    "harnessSha256": "ca1c3038397ef0db1d76be85542260adff78bff95c6fe3a411bdf1716a1b9b57",
+    "control": null
+  },
+  "method": "Seeded AI; mirrored duel side/update order; balanced arena classes and seven rotations. Actual mode transitions, no audience bonuses/re-entry. 2000 bootstrap resamples of whole seed clusters. Rates describe full matches and include unfinished cases in the denominator; timeouts are reported separately.",
+  "duels": {
+    "matches": 4200,
+    "timeouts": 0,
+    "classes": [
+      {
+        "classKey": "kame",
+        "name": "Guerrero",
+        "matches": 1200,
+        "wins": 625,
+        "winPct": 52.0833,
+        "ci95": {
+          "seedClusters": 50,
+          "low": 49.0833,
+          "high": 55.0833
+        },
+        "meanHpDamage": 260.6792,
+        "meanKills": 0.5208
+      },
+      {
+        "classKey": "ninja",
+        "name": "Shinobi",
+        "matches": 1200,
+        "wins": 611,
+        "winPct": 50.9167,
+        "ci95": {
+          "seedClusters": 50,
+          "low": 48.3333,
+          "high": 53.6667
+        },
+        "meanHpDamage": 259.7083,
+        "meanKills": 0.5092
+      },
+      {
+        "classKey": "titan",
+        "name": "Titán",
+        "matches": 1200,
+        "wins": 579,
+        "winPct": 48.25,
+        "ci95": {
+          "seedClusters": 50,
+          "low": 44.75,
+          "high": 51.5833
+        },
+        "meanHpDamage": 250.8792,
+        "meanKills": 0.4825
+      },
+      {
+        "classKey": "trueno",
+        "name": "Rayo",
+        "matches": 1200,
+        "wins": 576,
+        "winPct": 48,
+        "ci95": {
+          "seedClusters": 50,
+          "low": 45,
+          "high": 51.0833
+        },
+        "meanHpDamage": 239.805,
+        "meanKills": 0.48
+      },
+      {
+        "classKey": "esmeralda",
+        "name": "Espíritu",
+        "matches": 1200,
+        "wins": 556,
+        "winPct": 46.3333,
+        "ci95": {
+          "seedClusters": 50,
+          "low": 43.9167,
+          "high": 48.75
+        },
+        "meanHpDamage": 249.65,
+        "meanKills": 0.4633
+      },
+      {
+        "classKey": "bushido",
+        "name": "Bushido",
+        "matches": 1200,
+        "wins": 643,
+        "winPct": 53.5833,
+        "ci95": {
+          "seedClusters": 50,
+          "low": 50.4167,
+          "high": 56.8333
+        },
+        "meanHpDamage": 261.6967,
+        "meanKills": 0.5358
+      },
+      {
+        "classKey": "guardian",
+        "name": "Guardián",
+        "matches": 1200,
+        "wins": 610,
+        "winPct": 50.8333,
+        "ci95": {
+          "seedClusters": 50,
+          "low": 48,
+          "high": 53.8333
+        },
+        "meanHpDamage": 253.76,
+        "meanKills": 0.5083
+      }
+    ]
+  },
+  "noSpecials": {
+    "matches": 4200,
+    "timeouts": 0,
+    "classes": [
+      {
+        "classKey": "kame",
+        "name": "Guerrero",
+        "matches": 1200,
+        "wins": 657,
+        "winPct": 54.75,
+        "ci95": {
+          "seedClusters": 50,
+          "low": 51.5,
+          "high": 57.75
+        },
+        "meanHpDamage": 267.8683,
+        "meanKills": 0.5475
+      },
+      {
+        "classKey": "ninja",
+        "name": "Shinobi",
+        "matches": 1200,
+        "wins": 595,
+        "winPct": 49.5833,
+        "ci95": {
+          "seedClusters": 50,
+          "low": 46.5833,
+          "high": 52.4167
+        },
+        "meanHpDamage": 255.1825,
+        "meanKills": 0.4958
+      },
+      {
+        "classKey": "titan",
+        "name": "Titán",
+        "matches": 1200,
+        "wins": 650,
+        "winPct": 54.1667,
+        "ci95": {
+          "seedClusters": 50,
+          "low": 51.25,
+          "high": 57.0833
+        },
+        "meanHpDamage": 268.34,
+        "meanKills": 0.5417
+      },
+      {
+        "classKey": "trueno",
+        "name": "Rayo",
+        "matches": 1200,
+        "wins": 565,
+        "winPct": 47.0833,
+        "ci95": {
+          "seedClusters": 50,
+          "low": 44,
+          "high": 50
+        },
+        "meanHpDamage": 252.4817,
+        "meanKills": 0.4708
+      },
+      {
+        "classKey": "esmeralda",
+        "name": "Espíritu",
+        "matches": 1200,
+        "wins": 572,
+        "winPct": 47.6667,
+        "ci95": {
+          "seedClusters": 50,
+          "low": 44.9167,
+          "high": 50.25
+        },
+        "meanHpDamage": 251.2067,
+        "meanKills": 0.4767
+      },
+      {
+        "classKey": "bushido",
+        "name": "Bushido",
+        "matches": 1200,
+        "wins": 600,
+        "winPct": 50,
+        "ci95": {
+          "seedClusters": 50,
+          "low": 46.5833,
+          "high": 53.0833
+        },
+        "meanHpDamage": 261.7483,
+        "meanKills": 0.5
+      },
+      {
+        "classKey": "guardian",
+        "name": "Guardián",
+        "matches": 1200,
+        "wins": 561,
+        "winPct": 46.75,
+        "ci95": {
+          "seedClusters": 50,
+          "low": 43.9167,
+          "high": 49.5
+        },
+        "meanHpDamage": 254.4692,
+        "meanKills": 0.4675
+      }
+    ]
+  },
+  "arenas": {
+    "7": {
+      "matches": 140,
+      "timeouts": 0,
+      "classes": [
+        {
+          "classKey": "kame",
+          "name": "Guerrero",
+          "matches": 140,
+          "wins": 21,
+          "winPct": 15,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 8.5714,
+            "high": 21.4286
+          },
+          "meanHpDamage": 376.8,
+          "meanKills": 0.8714
+        },
+        {
+          "classKey": "ninja",
+          "name": "Shinobi",
+          "matches": 140,
+          "wins": 21,
+          "winPct": 15,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 10.7143,
+            "high": 19.2857
+          },
+          "meanHpDamage": 356.7714,
+          "meanKills": 0.9143
+        },
+        {
+          "classKey": "titan",
+          "name": "Titán",
+          "matches": 140,
+          "wins": 17,
+          "winPct": 12.1429,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 7.8571,
+            "high": 16.4286
+          },
+          "meanHpDamage": 312.7929,
+          "meanKills": 0.6429
+        },
+        {
+          "classKey": "trueno",
+          "name": "Rayo",
+          "matches": 140,
+          "wins": 13,
+          "winPct": 9.2857,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 5.7143,
+            "high": 12.8571
+          },
+          "meanHpDamage": 326.4429,
+          "meanKills": 0.7714
+        },
+        {
+          "classKey": "esmeralda",
+          "name": "Espíritu",
+          "matches": 140,
+          "wins": 20,
+          "winPct": 14.2857,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 7.8571,
+            "high": 21.4286
+          },
+          "meanHpDamage": 328.6929,
+          "meanKills": 0.7929
+        },
+        {
+          "classKey": "bushido",
+          "name": "Bushido",
+          "matches": 140,
+          "wins": 24,
+          "winPct": 17.1429,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 11.4286,
+            "high": 22.8571
+          },
+          "meanHpDamage": 364.2071,
+          "meanKills": 0.8286
+        },
+        {
+          "classKey": "guardian",
+          "name": "Guardián",
+          "matches": 140,
+          "wins": 24,
+          "winPct": 17.1429,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 9.2857,
+            "high": 25.7143
+          },
+          "meanHpDamage": 402.8143,
+          "meanKills": 1.1786
+        }
+      ]
+    },
+    "14": {
+      "matches": 140,
+      "timeouts": 0,
+      "classes": [
+        {
+          "classKey": "kame",
+          "name": "Guerrero",
+          "matches": 140,
+          "wins": 26,
+          "winPct": 18.5714,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 11.4286,
+            "high": 25.7143
+          },
+          "meanHpDamage": 399.2929,
+          "meanKills": 1.0071
+        },
+        {
+          "classKey": "ninja",
+          "name": "Shinobi",
+          "matches": 140,
+          "wins": 20,
+          "winPct": 14.2857,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 10,
+            "high": 19.2857
+          },
+          "meanHpDamage": 376.075,
+          "meanKills": 0.8143
+        },
+        {
+          "classKey": "titan",
+          "name": "Titán",
+          "matches": 140,
+          "wins": 23,
+          "winPct": 16.4286,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 11.4286,
+            "high": 22.1429
+          },
+          "meanHpDamage": 380.0714,
+          "meanKills": 0.9536
+        },
+        {
+          "classKey": "trueno",
+          "name": "Rayo",
+          "matches": 140,
+          "wins": 12,
+          "winPct": 8.5714,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 4.2857,
+            "high": 13.5714
+          },
+          "meanHpDamage": 340.1893,
+          "meanKills": 0.8429
+        },
+        {
+          "classKey": "esmeralda",
+          "name": "Espíritu",
+          "matches": 140,
+          "wins": 18,
+          "winPct": 12.8571,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 7.8571,
+            "high": 17.8571
+          },
+          "meanHpDamage": 348.2393,
+          "meanKills": 0.9429
+        },
+        {
+          "classKey": "bushido",
+          "name": "Bushido",
+          "matches": 140,
+          "wins": 15,
+          "winPct": 10.7143,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 5.7143,
+            "high": 16.4286
+          },
+          "meanHpDamage": 338.55,
+          "meanKills": 0.8107
+        },
+        {
+          "classKey": "guardian",
+          "name": "Guardián",
+          "matches": 140,
+          "wins": 26,
+          "winPct": 18.5714,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 12.8571,
+            "high": 25
+          },
+          "meanHpDamage": 414.6321,
+          "meanKills": 1.125
+        }
+      ]
+    },
+    "28": {
+      "matches": 140,
+      "timeouts": 0,
+      "classes": [
+        {
+          "classKey": "kame",
+          "name": "Guerrero",
+          "matches": 140,
+          "wins": 21,
+          "winPct": 15,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 8.5714,
+            "high": 22.1429
+          },
+          "meanHpDamage": 343.8589,
+          "meanKills": 0.9625
+        },
+        {
+          "classKey": "ninja",
+          "name": "Shinobi",
+          "matches": 140,
+          "wins": 17,
+          "winPct": 12.1429,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 6.4286,
+            "high": 18.5714
+          },
+          "meanHpDamage": 340.8696,
+          "meanKills": 0.7589
+        },
+        {
+          "classKey": "titan",
+          "name": "Titán",
+          "matches": 140,
+          "wins": 13,
+          "winPct": 9.2857,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 5,
+            "high": 13.5714
+          },
+          "meanHpDamage": 322.9321,
+          "meanKills": 0.8929
+        },
+        {
+          "classKey": "trueno",
+          "name": "Rayo",
+          "matches": 140,
+          "wins": 28,
+          "winPct": 20,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 14.2857,
+            "high": 26.4286
+          },
+          "meanHpDamage": 324.4518,
+          "meanKills": 0.9214
+        },
+        {
+          "classKey": "esmeralda",
+          "name": "Espíritu",
+          "matches": 140,
+          "wins": 19,
+          "winPct": 13.5714,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 9.2857,
+            "high": 17.8571
+          },
+          "meanHpDamage": 330.5518,
+          "meanKills": 0.9482
+        },
+        {
+          "classKey": "bushido",
+          "name": "Bushido",
+          "matches": 140,
+          "wins": 21,
+          "winPct": 15,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 10,
+            "high": 20
+          },
+          "meanHpDamage": 335.2196,
+          "meanKills": 0.8946
+        },
+        {
+          "classKey": "guardian",
+          "name": "Guardián",
+          "matches": 140,
+          "wins": 21,
+          "winPct": 15,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 10,
+            "high": 20
+          },
+          "meanHpDamage": 411.8911,
+          "meanKills": 1.3714
+        }
+      ]
+    },
+    "126": {
+      "matches": 140,
+      "timeouts": 0,
+      "classes": [
+        {
+          "classKey": "kame",
+          "name": "Guerrero",
+          "matches": 140,
+          "wins": 19,
+          "winPct": 13.5714,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 8.5714,
+            "high": 18.5714
+          },
+          "meanHpDamage": 292.3294,
+          "meanKills": 0.9754
+        },
+        {
+          "classKey": "ninja",
+          "name": "Shinobi",
+          "matches": 140,
+          "wins": 12,
+          "winPct": 8.5714,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 4.2857,
+            "high": 13.5714
+          },
+          "meanHpDamage": 289.1472,
+          "meanKills": 0.9036
+        },
+        {
+          "classKey": "titan",
+          "name": "Titán",
+          "matches": 140,
+          "wins": 20,
+          "winPct": 14.2857,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 9.2857,
+            "high": 19.2857
+          },
+          "meanHpDamage": 297.1829,
+          "meanKills": 1.0238
+        },
+        {
+          "classKey": "trueno",
+          "name": "Rayo",
+          "matches": 140,
+          "wins": 21,
+          "winPct": 15,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 8.5714,
+            "high": 22.1429
+          },
+          "meanHpDamage": 277.6631,
+          "meanKills": 0.9433
+        },
+        {
+          "classKey": "esmeralda",
+          "name": "Espíritu",
+          "matches": 140,
+          "wins": 15,
+          "winPct": 10.7143,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 5.7143,
+            "high": 16.4286
+          },
+          "meanHpDamage": 275.6754,
+          "meanKills": 0.9532
+        },
+        {
+          "classKey": "bushido",
+          "name": "Bushido",
+          "matches": 140,
+          "wins": 25,
+          "winPct": 17.8571,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 12.1429,
+            "high": 23.5714
+          },
+          "meanHpDamage": 289.4663,
+          "meanKills": 0.9897
+        },
+        {
+          "classKey": "guardian",
+          "name": "Guardián",
+          "matches": 140,
+          "wins": 28,
+          "winPct": 20,
+          "ci95": {
+            "seedClusters": 20,
+            "low": 12.1429,
+            "high": 27.8571
+          },
+          "meanHpDamage": 309.1702,
+          "meanKills": 1.1556
+        }
+      ]
+    }
+  },
+  "checks": {
+    "deterministic": true,
+    "telemetryParity": true,
+    "crossScenarioParity": true,
+    "errors": []
+  },
+  "evidence": {
+    "archive": "balance-v1.24-matches.csv.gz",
+    "rows": 8960,
+    "sha256": "a82880f092461e909f551478f32662baa216cfb62c46196065f0172cb0a36f0a"
+  }
+}

@@ -1,3 +1,16 @@
+## v1.24.0 — Equilibrio elegido por PolKent, y agarres (2026-12-25)
+
+PolKent respondió un cuestionario sobre clases, golpes, bloqueo y poderes. Esta versión aplica sus respuestas.
+
+- **Cada clase pega y se mueve distinto:** Titán pega 10 % más, Shinobi corre 10 % más, Bushido pega más y vuela más lejos, Guardián es ligero de pies y firme. El poder de cada clase se ajustó para compensar. Lo que PolKent sentía débil sube un poco y lo que sentía fuerte baja un poco.
+- **Agarre (Smash y 1 vs 1):** Golpe mientras cubres (J + K, o 🛡 + ⚔). Atraviesa la defensa, sujeta al rival y lo lanza adelante, atrás o arriba. Si falla, quedas quieto un momento. Los bots lo usan contra quien se cubre mucho.
+- **Remate más fuerte:** el octavo golpe de la cadena quita 23 en vez de 16.
+- **Golpes 15 % más cortos** en todos los modos: hay que acercarse más.
+- **Bloqueo algo más fácil:** la guardia aguanta más golpes y hay más margen para el bloqueo justo y la contra.
+- **Barra de energía:** empieza en un tercio y se llena a la mitad de ritmo.
+- **Poder interrumpido:** si te pegan mientras cargas, lo pierdes y recuperas la mitad de lo gastado, también con el ultra.
+- **Medición corregida:** los estudios anteriores de equilibrio se hacían sin que los bots lanzaran poderes. Ahora sí los lanzan. Resultado: 8960 partidas; en duelo cada clase gana entre 46 % y 54 %. Ajustes muestra estos datos; el detalle está en [`docs/balance-v1.24-summary.json`](docs/balance-v1.24-summary.json). Es una simulación con la IA del juego, no un LIVE real.
+
 ## v1.23.1 — El narrador de PolKent, de fábrica (2026-12-24)
 
 PolKent creó su narrador completo con el Creador de Narradores, a partir de dos audios suyos.

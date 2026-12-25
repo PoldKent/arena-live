@@ -386,14 +386,14 @@ await check('Health, damage, shield absorption, zero knockback, movement and pas
   b.dodgeTimer=0;b.dashTimer=0;b.guarding=false;
   // v0.97: bots can hang from the platform ledges (protected while hanging) and every hit leaves a short hit pause.
   for(const f of [a,b]){f.ledgeSafe=0;f.ledgeClimb=0;f.ledgeHang=0;f.ledgeAt=null;f.hitlag=0;f.hitlagAim=null;f.fallDrop=0;f.downTimer=0;}
-  applyDamage(b,20,a,false,'normal');return {hp:b.hp,shield:b.shieldHP,vx:b.vx,vy:b.vy,knockback:b.knockbackTimer,movement:getFighterMoveSpeedMultiplier(a)};
+  applyDamage(b,20,a,false,'normal');return {hp:b.hp,shield:b.shieldHP,vx:b.vx,vy:b.vy,knockback:b.knockbackTimer,movement:Math.round(getFighterMoveSpeedMultiplier(a)/arenaClassStyle(a).speed*1e6)/1e6};
  });
  assert.deepEqual(hit,{hp:270,shield:0,vx:0,vy:0,knockback:0,movement:2});
  const tickEnergy=()=>page.evaluate(()=>{
   autoAttackEnabled=false;gamePace=1;slowMoFactor=1;fighters.forEach((f,i)=>{f.x=300+i*40;f.y=400;f.z=0;f.vx=0;f.vy=0;f.knockbackTimer=0;f.hp=f.maxHp;f.castingSkill=null;f.energyRegenerationTimer=0;f.hitlag=0;f.hitlagAim=null;});
   const f=fighters[0];f.energy=20;isGamePaused=false;updatePhysicsAndAI();isGamePaused=true;return f.energy;
  });
- assert.equal(await tickEnergy(),20);await ruleRange('energyRegen',2);assert.ok(Math.abs(await tickEnergy()-20.13)<1e-8);
+ assert.equal(await tickEnergy(),20);await ruleRange('energyRegen',2);assert.ok(Math.abs(await tickEnergy()-20.065)<1e-8);
  await ruleRange('knockback',1);const launched=await page.evaluate(()=>{const a=fighters[0],b=fighters[1];b.shieldTimer=0;b.shieldHP=0;applyDamage(b,20,a,false,'normal');return b.knockbackTimer>0&&Math.abs(b.vx)>0;});assert.equal(launched,true);
  await shot('combat-rules');
 });
@@ -466,7 +466,7 @@ await check('Mobile special action follows the no-powers rule while movement and
   assert.equal(await page.evaluate(()=>Object.isFrozen(ArenaLive.getBalanceRules())&&Object.isFrozen(ArenaLive.getBalanceRules().iso.ninja)),true);
  });
  await check('Playable powers apply the measured damage, windup and target caps in all three modes',async()=>{
-  const tuning=JSON.parse(await readFile(new URL('../docs/balance-v1.20-profile.json',import.meta.url),'utf8'));
+  const tuning=JSON.parse(await readFile(new URL('../docs/balance-v1.24-profile.json',import.meta.url),'utf8'));
   const probes=await page.evaluate(()=>{
    arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};isGamePaused=true;gameState='COMBAT';soundEnabled=false;
    const rows=[];
@@ -567,8 +567,8 @@ await check('Autonomous AI logs one special on release; charging, interruptions,
   setArenaCombatRule('powerMode','full');isGamePaused=true;
   return {queued,charging,released,damage,command:event?.dataset.command,caster:event?.dataset.fighterId===actor.id,interrupted,final,cancelled};
  });
- // v0.72: in 1v1 a full-energy special is the super. v1.09: it launches twice as hard but its damage is × 1.4 (41 × 1.4 = 57).
- assert.deepEqual(result,{queued:true,charging:0,released:1,damage:57,command:'!kame',caster:true,interrupted:1,final:1,cancelled:true});
+ // v0.72: in 1v1 a full-energy special is the super. v1.09: it launches twice as hard but its damage is × 1.4 (46 × 1.4 = 64).
+ assert.deepEqual(result,{queued:true,charging:0,released:1,damage:64,command:'!kame',caster:true,interrupted:1,final:1,cancelled:true});
 });
 await check('A manual command targeting another fighter records the real caster, canonical alias and a single damage application',async()=>{
  const result=await page.evaluate(()=>{
@@ -586,7 +586,7 @@ await check('A manual command targeting another fighter records the real caster,
   const row=records[0];
   return {charging,pending,count:records.length,command:row?.dataset.command,caster:row?.dataset.fighterId===actor.id,name:row?.textContent.includes(getFighterDisplayName(actor)),damage:target.maxHp-target.hp,request:[...document.querySelectorAll('#chatFeed>[data-chat-kind="command"]:not([data-chat-event])')].some(n=>n.textContent.includes('!coloso'))};
  });
- assert.deepEqual(result,{charging:true,pending:0,count:1,command:'!coloso',caster:true,name:true,damage:42,request:true});
+ assert.deepEqual(result,{charging:true,pending:0,count:1,command:'!coloso',caster:true,name:true,damage:40,request:true});
 });
 await check('Direct localized aliases execute and show accepted commands; fighter names remain escaped',async()=>{
  const result=await page.evaluate(()=>{
@@ -598,7 +598,7 @@ await check('Direct localized aliases execute and show accepted commands; fighte
   const row=document.querySelector('#chatFeed>[data-chat-event="special"]');
   const result={command,logged:row?.dataset.command,localized:row?.textContent.includes('!colossus')&&row.textContent.includes('Special executed'),safe:!row?.querySelector('img'),damage:target.maxHp-target.hp};currentLanguage='es';return result;
  });
- assert.deepEqual(result,{command:'!coloso',logged:'!coloso',localized:true,safe:true,damage:42});
+ assert.deepEqual(result,{command:'!coloso',logged:'!coloso',localized:true,safe:true,damage:40});
 });
 const prepareIso=()=>page.evaluate(()=>{
  arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};gameState='LOBBY';koSequenceActive=false;isGamePaused=true;
@@ -821,12 +821,12 @@ const assertBalanceRadar=async()=>{
 await check('Balance inspection compares actual damage in all modes on a common scale without changing the match',async()=>{
  await openBalance();await page.waitForTimeout(400); // let the settings drawer finish resizing the stage
  const before=await state(),beforeRects=await rects();
- const expected={'1v1':[41,38,41,33,37,41,42],smash:[44,50,42,25,44,43,42],iso:[38,60,42,29,32,38,38]};
+ const expected={'1v1':[46,52,32,35,37,47,46],smash:[45,70,40,28,44,42,42],iso:[38,72,38,32,38,38,35]};
  for(const [mode,values] of Object.entries(expected)){
   await page.locator('#arenaBalanceMode').selectOption(mode);
   assert.deepEqual(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),values);
-  assert.deepEqual(await page.locator('[data-balance-value="basic"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),Array(7).fill(12));
-  assert.equal(await page.locator('#arenaBalanceScale').textContent(),'0–70 HP');await assertBalanceRadar();
+  assert.deepEqual(await page.locator('[data-balance-value="basic"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),[13,12,13,12,12,13,12]);
+  assert.equal(await page.locator('#arenaBalanceScale').textContent(),'0–80 HP');await assertBalanceRadar();
  }
  await page.locator('[data-balance-class="esmeralda"]').click();
  assert.equal(await page.locator('.arena-balance-row[aria-pressed="true"]').count(),1);assert.match(await page.locator('#arenaBalanceDetail').innerText(),/Enredadera/);
@@ -836,14 +836,14 @@ await check('Balance inspection compares actual damage in all modes on a common 
 await check('Balance radar reflects round damage, blocked specials and class restrictions while the nominal profile stays available',async()=>{
  await page.locator('#arenaBalanceProfile').selectOption('round');
  await page.evaluate(()=>setArenaCombatRule('damage',1.25));
- assert.equal(await page.locator('[data-balance-class="kame"] [data-balance-value="basic"]').textContent(),'15');
+ assert.equal(await page.locator('[data-balance-class="kame"] [data-balance-value="basic"]').textContent(),'16');
  assert.equal(await page.locator('[data-balance-class="kame"] [data-balance-value="special"]').textContent(),'48');
  await page.evaluate(()=>setArenaCombatRule('powerMode','noSpecials'));
  assert.equal(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.every(n=>n.textContent==='0')),true);
  await page.evaluate(()=>setArenaCombatRule('classRule','kame'));
  assert.equal(await page.locator('[data-balance-class="ninja"] [data-balance-value="basic"]').textContent(),'0');
  await page.locator('#arenaBalanceProfile').selectOption('nominal');
- assert.equal(await page.locator('[data-balance-class="ninja"] [data-balance-value="special"]').textContent(),'60');
+ assert.equal(await page.locator('[data-balance-class="ninja"] [data-balance-value="special"]').textContent(),'72');
  await page.evaluate(()=>resetArenaCombatRules());
 });
 await check('The radar keeps seven class axes, two HP polygons and valid zero-damage shapes without consuming combat randomness',async()=>{
@@ -886,7 +886,7 @@ await check('Every rival and mode in the chart agrees with real basic and specia
   },{mode,rival});
   assert.deepEqual(await page.locator('[data-balance-value="basic"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),measured.map(r=>r.base));
   assert.deepEqual(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),measured.map(r=>r.special));
-  assert.equal(await page.locator('#arenaBalanceScale').textContent(),'0–70 HP');await assertBalanceRadar();
+  assert.equal(await page.locator('#arenaBalanceScale').textContent(),'0–80 HP');await assertBalanceRadar();
   assert.equal((await state()).settingsOpen,true);assert.deepEqual(await rects(),before);
  }
  await page.locator('#arenaBalanceTarget').selectOption('titan');await page.locator('[data-balance-class="kame"]').click();
@@ -907,13 +907,13 @@ await check('Shinobi prioritize outsiders but damage fellow Shinobi with melee a
   const actor=new Fighter('@shinobi_a','tiktok',false,'ninja'),ally=new Fighter('@shinobi_b','tiktok',false,'ninja'),outsider=new Fighter('@outsider','tiktok',false,'titan');
   actor.x=300;actor.y=250;actor.facing=1;actor.critChance=0;actor.activeSpecialFactor=1;actor.attackCooldown=0;ally.x=320;ally.y=250;outsider.x=322;outsider.y=250;
   fighters=[actor,ally,outsider];const preferred=findPreferredCombatTarget(actor).id===outsider.id;
-  executeFighterSkill(actor,'!rasen');const allySpared=ally.hp===ally.maxHp,outsiderHit=outsider.hp===outsider.maxHp-50;
+  executeFighterSkill(actor,'!rasen');const allySpared=ally.hp===ally.maxHp,outsiderHit=outsider.hp===outsider.maxHp-70;
   outsider.eliminated=true;const finalTarget=findPreferredCombatTarget(actor).id===ally.id;
   isGamePaused=false;performMeleeAttack(actor);arenaSimulationTick+=2;resolveMeleeAttacks();isGamePaused=true;const basic=ally.maxHp-ally.hp;
   executeFighterSkill(actor,'!rasen');const special=ally.maxHp-basic-ally.hp;
   ally.hp=1;executeFighterSkill(actor,'!rasen');
   return {preferred,allySpared,outsiderHit,finalTarget,basic,special,ended:ally.eliminated&&fighters.filter(f=>!f.eliminated).length===1};
- });assert.deepEqual(result,{preferred:true,allySpared:true,outsiderHit:true,finalTarget:true,basic:12,special:50,ended:true});
+ });assert.deepEqual(result,{preferred:true,allySpared:true,outsiderHit:true,finalTarget:true,basic:12,special:70,ended:true});
 });
 await check('Shinobi choose a nearby Shinobi over a far outsider, preferring other classes only within the 15 percent distance margin',async()=>{
  const rows=await page.evaluate(()=>{

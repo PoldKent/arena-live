@@ -2682,7 +2682,7 @@
                 // Combat Stats (Balanced for slower, readable fights)
                 this.maxHp = arenaCombatRules.maxHp;
                 this.hp = this.maxHp;
-                this.energy = 50;
+                this.energy = ARENA_ENERGY.start;
                 this.baseDamage = ARENA_BASE_MELEE_DAMAGE; // Equal base stats for every class, including host.
                 this.critChance = 0.14;
                 this.coopCount = 1;
@@ -2835,12 +2835,32 @@
         // in 1v1 a full energy bar casts a super. Hits launch farther the less life is left.
         // In the isometric arena launched fighters knock others over and the arena changes.
         // Bots and chat fighters use all of it on their own.
-        const ARENA_MOVES=Object.freeze({guardDrain:.28,guardRegen:.45,guardRegenDelay:40,guardHitCost:1.1,guardBreakFrames:96,
-            perfectFrames:8,counterStun:22,counterDamage:1.3,dodgeFrames:16,dodgeInvulnerable:12,dodgeSpeed:7.2,airDodgeSpeed:5.5,dodgeCooldown:42,
-            dashFrames:14,dashInvulnerable:8,dashSpeed:9.5,dashCooldown:48,dashShove:6,chainGap:10,chainWindow:42,chainFinisherDamage:1.3,
+        const ARENA_MOVES=Object.freeze({guardDrain:.2,guardRegen:.45,guardRegenDelay:40,guardHitCost:.8,guardBreakFrames:96,
+            perfectFrames:10,counterStun:22,counterDamage:1.3,dodgeFrames:16,dodgeInvulnerable:12,dodgeSpeed:7.2,airDodgeSpeed:5.5,dodgeCooldown:42,
+            dashFrames:14,dashInvulnerable:8,dashSpeed:9.5,dashCooldown:48,dashShove:6,chainGap:10,chainWindow:42,chainFinisherDamage:1.9,
             chainFinisherLaunch:1.45,chainFinisherCooldown:16,chargeMin:27,chargeMax:72,chargeDamage:1.8,chargeLaunch:1.6,chargeCooldown:20,
             superEnergy:100,superFreeze:120,superFactor:2,superDamageShare:.4,bowlSpeed:5.5,bowlShare:.55,bowlDamage:3,eventEvery:18*60,eventWarn:120,eventFrames:300,
             windForce:.09,shrinkScale:.78,holeRadius:.15});
+        // v1.24 · Pablo: the bar starts at a third and fills half as fast; a power that is cut gives back half of what it cost.
+        const ARENA_ENERGY=Object.freeze({start:33,regen:.0325,hit:7,chainHit:3,justBlock:6,cutRefund:.5});
+        // v1.24 · Pablo: a strong character for each class. Shares over the common values: damage of the punches, walking
+        // speed and weight (a heavier fighter flies less). Tuned with thousands of simulated fights.
+        const ARENA_CLASS_STYLE = Object.freeze({
+            kame:Object.freeze({damage:1.08,speed:1,weight:1.02}),
+            ninja:Object.freeze({damage:1,speed:1.1,weight:.96}),
+            titan:Object.freeze({damage:1.1,speed:.92,weight:1}),
+            trueno:Object.freeze({damage:1,speed:1.04,weight:1}),
+            esmeralda:Object.freeze({damage:1,speed:1,weight:.97}),
+            bushido:Object.freeze({damage:1.05,speed:1,weight:.95}),
+            guardian:Object.freeze({damage:1.03,speed:1.08,weight:1.06})
+        });
+        const ARENA_STYLE_NONE=Object.freeze({damage:1,speed:1,weight:1});
+        function arenaClassStyle(f){return ARENA_CLASS_STYLE[f?.archetypeKey]||ARENA_STYLE_NONE;}
+        // Damage is whole points of life: what the rounding leaves over goes to the next punch, so 10 % more is really 10 % more.
+        function arenaStyledDamage(f,amount){
+            const exact=amount*arenaClassStyle(f).damage+(f.damageRest||0),whole=Math.max(1,Math.round(exact));
+            f.damageRest=Math.max(-.5,Math.min(.5,exact-whole));return whole;
+        }
         // v1.09 · Smash-style launches, blast zones and floor bounce (Smash and 1v1). A launched fighter
         // that crosses the side or top limit is KO, like leaving the screen in Smash; one that hits the
         // floor hard bounces once before landing.
@@ -2895,12 +2915,12 @@
         // forward, a launcher, two hits in the air and the finisher, which goes where you aim it.
         const ARENA_COMBO=Object.freeze({hits:8,stun:18,stunByHit:Object.freeze([15,17,20,23,27,30,34]),push:1.6,follow:1.4,armorFrom:10,scaleFrom:3,scale:.42,armorHits:3,armorDamage:.6,clashPush:.5,
             heavy:4,launcher:5,heavyPush:4.6,launchVY:7,airVY:3,airGravity:.24,airFrames:34,cooldown:4.6,finishFreeze:22,
-            justWindow:Object.freeze([10,10,9,9,8,7,6]),justRetry:28,justStun:24,justPush:4.2,justAI:.035,downHits:2,linkAI:.82});
+            justWindow:Object.freeze([13,13,12,12,11,10,9]),justRetry:28,justStun:24,justPush:4.2,justAI:.08,downHits:2,linkAI:.82});
         // Which hit of a chain (1-8) is landing right now, for the stun, the push and the drawing; 0 outside a chain.
         let arenaComboStep=0;
         let arenaComboOn=true;
         function arenaComboHits(){return arenaComboOn?ARENA_COMBO.hits:3;}
-        function arenaMoveLocked(f){return !!f&&(!!f.guarding||f.staggerTimer>0||f.dizzyTimer>0||f.downTimer>0||f.dodgeTimer>0||f.dashTimer>0||f.counterStunTimer>0||f.chargeFrames>=ARENA_MOVES.chargeMin);}
+        function arenaMoveLocked(f){return !!f&&(!!f.guarding||f.staggerTimer>0||f.dizzyTimer>0||f.downTimer>0||f.dodgeTimer>0||f.dashTimer>0||f.counterStunTimer>0||f.heldTimer>0||f.grabWindup>0||f.grabHold>0||f.chargeFrames>=ARENA_MOVES.chargeMin);}
         function arenaMoveInvulnerable(f){return f.dodgeTimer>ARENA_MOVES.dodgeFrames-ARENA_MOVES.dodgeInvulnerable||f.dashTimer>ARENA_MOVES.dashFrames-ARENA_MOVES.dashInvulnerable||f.ledgeSafe>0||f.ledgeClimb>0;}
         // v0.91 · Ledge grab, Smash style (Smash and 1v1, not the big arena): a fighter falling past
         // the stage corner hangs from it. While hanging: Salto jumps up, toward the stage or up climbs,
@@ -3069,7 +3089,7 @@
             if(!f||activeMode==='iso'||f.onGround||!dirX||Math.sign(dirX)===f.facing)return aim;
             return aim==='forward'?'back':aim==='upForward'?'upBack':aim==='downForward'?'downBack':aim;
         }
-        function arenaCanUseMove(f){return !!f&&!f.eliminated&&gameState==='COMBAT'&&!koSequenceActive&&!(f.fallDrop>0)&&!f.castingSkill&&!(f.staggerTimer>0)&&!(f.dizzyTimer>0)&&!(f.downTimer>0)&&!(f.counterStunTimer>0);}
+        function arenaCanUseMove(f){return !!f&&!f.eliminated&&gameState==='COMBAT'&&!koSequenceActive&&!(f.fallDrop>0)&&!f.castingSkill&&!(f.staggerTimer>0)&&!(f.dizzyTimer>0)&&!(f.downTimer>0)&&!(f.counterStunTimer>0)&&!(f.heldTimer>0)&&!(f.grabWindup>0)&&!(f.grabHold>0);}
         function arenaStartGuard(f,automatic=false){
             if(activeMode==='iso'||!arenaCanUseMove(f)||f.knockbackTimer>0||f.guarding||!f.onGround||f.dodgeTimer>0||f.chargeFrames>0)return false;
             if((f.guardMeter??100)<8)return false;
@@ -3114,7 +3134,7 @@
             const pressed=arenaSimulationTick-(target.justTick??-999)<=window+(target.hitlag>0?target.hitlag:0);
             if(!(human?pressed:arenaRandom()<ARENA_COMBO.justAI))return false;
             const dir=target.x>=attacker.x?1:-1;
-            Object.assign(target,{staggerTimer:0,hurtTimer:0,knockbackTimer:0,comboTaken:0,comboFloat:0,justTick:-999,guardFlash:10,facing:-dir,energy:Math.min(100,(target.energy||0)+12)});
+            Object.assign(target,{staggerTimer:0,hurtTimer:0,knockbackTimer:0,comboTaken:0,comboFloat:0,justTick:-999,guardFlash:10,facing:-dir,energy:Math.min(100,(target.energy||0)+ARENA_ENERGY.justBlock)});
             Object.assign(attacker,{chainCount:0,comboFloat:0,chargeFrames:0,aiCharge:0,counterStunTimer:ARENA_COMBO.justStun,attackCooldown:Math.max(attacker.attackCooldown||0,ARENA_COMBO.justStun*ARENA_PUNCH_TEMPO)});
             target.vx=dir*ARENA_COMBO.justPush*.5;attacker.vx=-dir*ARENA_COMBO.justPush;
             if(typeof arenaDuelActive==='function'&&arenaDuelActive())arenaDuelHitstop=Math.max(arenaDuelHitstop,8);
@@ -3151,6 +3171,73 @@
             const aim=String(window.ArenaMobileJoystickAim||'');
             return [(keys.d?1:0)-(keys.a?1:0),keys.s?1:(keys.w||aim.startsWith('up'))?-1:0];
         }
+        // v1.24 · Agarre (Smash and 1v1): Golpe while guarding. It goes through a guard, holds the rival a moment and throws
+        // it: forward, back or up, with the direction held. A miss leaves the fighter open; two grabs at once push both apart.
+        const ARENA_GRAB=Object.freeze({reach:2.5,height:1.2,startup:5,hold:16,miss:26,damage:18,launch:1.15,cooldown:70,safe:75,gap:1.45,ai:.07,aiDuel:.09});
+        const ARENA_GRAB_COPY=Object.freeze({es:'¡AGARRE!',en:'GRAB!',fr:'SAISIE !',de:'GRIFF!',zh:'抓投！',ja:'つかみ！',pt:'AGARRÃO!',it:'PRESA!'});
+        function arenaGrabbable(f,o){
+            return o!==f&&!o.eliminated&&!o.isBoss&&!!o.onGround&&!(o.fallDrop>0)&&!(o.heldTimer>0)&&!(o.grabHold>0)&&!(o.grabSafe>0)&&!(o.downTimer>0)&&!(o.staggerTimer>0)
+                &&!(o.knockbackTimer>0)&&!o.ledgeHang&&!arenaMoveInvulnerable(o)&&canFighterAttack(f,o);
+        }
+        function arenaGrabReaches(f,o){const dx=(o.x-f.x)*f.facing;return dx>-f.radius*.3&&dx<=f.radius*ARENA_GRAB.reach&&Math.abs(o.y-f.y)<=f.radius*ARENA_GRAB.height;}
+        function arenaStartGrab(f){
+            if(activeMode==='iso'||!arenaCanUseMove(f)||!f.onGround||f.knockbackTimer>0||f.dodgeTimer>0||f.grabCooldown>0)return false;
+            arenaStopGuard(f);
+            Object.assign(f,{guardAITimer:0,chargeFrames:0,aiCharge:0,grabWindup:ARENA_GRAB.startup,grabCooldown:ARENA_GRAB.cooldown,grabAim:'forward',attackMove:'attack',attackAnimTimer:8});
+            f.vx*=.3;return true;
+        }
+        function arenaGrabConnect(f){
+            let o=null;for(const other of fighters)if(arenaGrabbable(f,other)&&arenaGrabReaches(f,other)&&(!o||Math.abs(other.x-f.x)<Math.abs(o.x-f.x)))o=other;
+            if(!o){f.counterStunTimer=ARENA_GRAB.miss;return false;}
+            if(o.grabWindup>0){
+                const dir=o.x>=f.x?1:-1;f.grabWindup=o.grabWindup=0;f.vx=-dir*ARENA_COMBO.justPush;o.vx=dir*ARENA_COMBO.justPush;
+                f.counterStunTimer=o.counterStunTimer=10;playSound('clash');return false;
+            }
+            arenaStopGuard(o);arenaCutPower(o);
+            Object.assign(o,{guardAITimer:0,chargeFrames:0,aiCharge:0,attackAnimTimer:0,heldTimer:ARENA_GRAB.hold+6,heldBy:f.id,vx:0});
+            f.grabHold=ARENA_GRAB.hold;f.grabTarget=o.id;f.vx=0;
+            spawnFloatingText(o.x,o.y-46,'✊ '+(ARENA_GRAB_COPY[currentLanguage]||ARENA_GRAB_COPY.es),'#f5b83d',17);playSound('blocked');
+            return true;
+        }
+        function arenaGrabThrow(f,o){
+            const back=f.grabAim==='back';
+            if(back)f.facing*=-1;
+            Object.assign(o,{heldTimer:0,heldBy:null,grabSafe:ARENA_GRAB.safe,x:f.x+f.facing*f.radius*ARENA_GRAB.gap});
+            Object.assign(f,{grabTarget:null,attackMove:'hit3',attackAnimTimer:8,attackCooldown:Math.max(f.attackCooldown||0,ARENA_MOVES.chainFinisherCooldown)});
+            arenaLaunchBoost=ARENA_GRAB.launch;
+            try{applyDamage(o,arenaStyledDamage(f,ARENA_GRAB.damage*getFighterAttackDamageMultiplier(f)),f,false,'normal',f.grabAim==='up'?'up':'forward');}finally{arenaLaunchBoost=1;}
+            f.energy=Math.min(100,(f.energy||0)+ARENA_ENERGY.hit);screenShake=Math.max(screenShake,8);
+        }
+        function arenaGrabTick(f,dt){
+            if(f.grabCooldown>0)f.grabCooldown=Math.max(0,f.grabCooldown-dt);
+            if(f.grabSafe>0)f.grabSafe=Math.max(0,f.grabSafe-dt);
+            if(f.heldTimer>0){f.heldTimer=Math.max(0,f.heldTimer-dt);if(f.heldTimer===0)f.heldBy=null;}
+            if(!(f.grabWindup>0)&&!(f.grabHold>0))return;
+            const hurt=f.eliminated||f.knockbackTimer>0||f.staggerTimer>0||f.heldTimer>0||activeMode==='iso';
+            if(f.grabWindup>0){
+                if(hurt){f.grabWindup=0;return;}
+                f.vx*=Math.pow(.7,dt);f.grabWindup=Math.max(0,f.grabWindup-dt);
+                if(f.grabWindup===0)arenaGrabConnect(f);
+                return;
+            }
+            const o=fighters.find(other=>other.id===f.grabTarget);
+            if(hurt||!o||o.eliminated||o.heldBy!==f.id||!(o.heldTimer>0)){
+                f.grabHold=0;f.grabTarget=null;if(o&&o.heldBy===f.id){o.heldTimer=0;o.heldBy=null;}return;
+            }
+            const ctl=arenaHumanCtl(f);
+            if(ctl){const [dx,dy]=arenaCtlDirection(ctl);if(dy<0)f.grabAim='up';else if(dx)f.grabAim=dx===f.facing?'forward':'back';}
+            else{const room=side=>side>0?STAGE_RIGHT-f.x:f.x-STAGE_LEFT;f.grabAim=room(f.facing)>room(-f.facing)?'back':'forward';}
+            const spot=Math.max(STAGE_LEFT+4,Math.min(STAGE_RIGHT-4,f.x+f.facing*f.radius*ARENA_GRAB.gap));
+            o.x+=(spot-o.x)*Math.min(1,.45*dt);o.vx=0;f.vx=0;o.facing=-f.facing;o.hurtTimer=Math.max(o.hurtTimer||0,3);f.attackAnimTimer=5;
+            f.grabHold=Math.max(0,f.grabHold-dt);
+            if(f.grabHold===0)arenaGrabThrow(f,o);
+        }
+        // A power that is being charged and gets cut: half of what it cost goes back to the bar.
+        function arenaCutPower(f){
+            const cast=f.castingSkill;if(!cast)return false;
+            f.castingSkill=null;f.energy=Math.min(100,(f.energy||0)+(cast.spent||0)*ARENA_ENERGY.cutRefund);
+            spawnFloatingText(f.x,f.y-34,'⚡✕','#fb7185',15);return true;
+        }
         // Defensa from the keyboard (J), the 🛡 button or a still left thumb in Táctil.
         function triggerProtagonistDefense(pressed=true){
             arenaProtaGuardHeld=!!pressed;
@@ -3163,6 +3250,7 @@
         // Golpe: a press hits at once; held past chargeMin it charges a finisher, released on letting go.
         function arenaProtaAttackPress(aim){
             const f=arenaProta();if(!f||isGamePaused||isSettingsOpen||gameState!=='COMBAT'||!streamerManualControl)return false;
+            if(f.guarding)return arenaStartGrab(f);
             aim=arenaAirBackAim(f,aim,arenaProtaDirection()[0]);
             const hit=performMeleeAttack(f,aim);
             arenaProtaChargeHeld=true;f.chargeFrames=.01;f.chargeAim=aim;f.armorHits=0;return hit;
@@ -3194,7 +3282,7 @@
                 attacker.chargeFrames=0;attacker.aiCharge=0;
                 spawnFloatingText(target.x,target.y-42,'✨ '+arenaMoveText('counter'),'#5fd8c4',17);
                 screenShake=Math.max(screenShake,6);playSound('clash');
-                return {blocked:true,counter:Math.max(1,Math.round(target.baseDamage*getFighterAttackDamageMultiplier(target)*ARENA_MOVES.counterDamage))};
+                return {blocked:true,counter:arenaStyledDamage(target,target.baseDamage*getFighterAttackDamageMultiplier(target)*ARENA_MOVES.counterDamage)};
             }
             target.guardMeter=(target.guardMeter??100)-amount*ARENA_MOVES.guardHitCost*(special?1.5:1);
             target.guardRestTick=arenaSimulationTick;target.guardFlash=6;
@@ -3227,6 +3315,7 @@
         // Per-tick timers, held inputs and bot charges.
         function arenaMovesTick(f,dt){
             if(f.dodgeCooldown>0)f.dodgeCooldown=Math.max(0,f.dodgeCooldown-dt);
+            arenaGrabTick(f,dt);
             if(f.dashCooldown>0)f.dashCooldown=Math.max(0,f.dashCooldown-dt);
             if(f.counterStunTimer>0)f.counterStunTimer=Math.max(0,f.counterStunTimer-dt);
             if(f.guardFlash>0)f.guardFlash=Math.max(0,f.guardFlash-dt);
@@ -3278,7 +3367,7 @@
         // Bots and chat fighters use the moves on their own.
         function arenaMovesAI(f,target){
             if(!!(f&&(f.isStreamer||f.netCtl))||!target||!autoAttackEnabled||arenaMoveLocked(f)||f.knockbackTimer>0||f.castingSkill||f.fallDrop>0)return false;
-            const dx=target.x-f.x,dy=target.y-f.y,dist=Math.hypot(dx,dy),reach=f.radius*3.15,r=arenaRandom();
+            const dx=target.x-f.x,dy=target.y-f.y,dist=Math.hypot(dx,dy),reach=arenaMeleeApproach(f),r=arenaRandom();
             if(activeMode==='iso'){
                 if(f.dashCooldown>0||dist<f.radius*2.2||getIsometricArenaPosition(f).radius>.72)return false;
                 if((dist>150&&r<.012)||(dist<110&&r<.005))return arenaStartDash(f,dx/dist,dy/dist);
@@ -3286,6 +3375,10 @@
             }
             if(!f.onGround)return false;
             const duel=activeMode==='1v1';
+            // v1.24 · Bots grab a rival that hides behind its guard, and once in a while one that is just standing close.
+            if(!(f.grabCooldown>0)&&Math.abs(dx)<f.radius*(ARENA_GRAB.reach-.2)&&arenaGrabbable(f,target)&&r<(target.guarding?(duel?ARENA_GRAB.aiDuel:ARENA_GRAB.ai):.0012)){
+                f.facing=dx>=0?1:-1;return arenaStartGrab(f);
+            }
             // v1.09 · Bots read the rival: a super being charged makes them roll away or guard, a charged
             // punch makes them step out, and a swing in progress makes them guard (sometimes in time for a
             // perfect guard and its counter). Guarding at random is now rare.
@@ -3417,7 +3510,10 @@
         // v1.12 · Real hit zones on the platforms (Smash and 1v1). The body is the drawing: head to feet (3 radii tall),
         // lying flat when down. A strike is a thick line from the body to the tip of the fist, foot or blade, in the
         // direction of the drawing. A hit lands when that line touches the rival's body, never by distance alone.
-        const ARENA_STRIKE_REACH=2.08;// radii; the same for every class: measured, a longer blade alone won 2 of 3 duels
+        const ARENA_STRIKE_REACH=1.77;// radii; v1.24 · 15 % shorter than before (2.08). The same for every class: measured, 2 % more reach alone won 6 of 10 duels
+        const ARENA_ISO_REACH=2.34;// radii in the big arena, also 15 % shorter than before (2.75)
+        // How close a bot walks before it swings: the tip of its punch touches the rival's body.
+        function arenaMeleeApproach(f){return f.radius*(ARENA_STRIKE_REACH+1.07);}
         const ARENA_STRIKES=Object.freeze({forward:[-.15,-1.15,1,-1.25,.55],back:[.15,-.95,-1,-.8,.55],up:[.1,-1.4,.12,-3.35,.75],down:[0,.35,.95,.7,.5],airDown:[0,0,.1,2.05,.65],
             upForward:[0,-1.1,.86,-2.7,.6],downForward:[0,-.35,.9,.65,.55],airDownForward:[0,-.2,.88,1.5,.55],upBack:[0,-1.1,-.86,-2.7,.6],downBack:[0,-.2,-.88,1.5,.55]});
         function arenaHurtBox(f){
@@ -4501,7 +4597,7 @@
             const aim=air&&['back','upBack','downBack'].includes(requestedAim)?requestedAim:arenaAttackAim(requestedAim);attacker.lastAttackAim=aim;
             attacker.attackCooldown=attacker.berserkTimer>0?4:arenaComboOn&&attacker.chainCount>0&&arenaSimulationTick-(attacker.chainAt||-999)<=ARENA_MOVES.chainWindow?ARENA_COMBO.cooldown:6;
             attacker.attackAnimTimer=8;
-            const baseReach=(attacker.radius*2.75)*(attacker.berserkTimer>0?1.25:1)*(opts?.reach||1);
+            const baseReach=(attacker.radius*ARENA_ISO_REACH)*(attacker.berserkTimer>0?1.25:1)*(opts?.reach||1);
             // v0.77 · Reach counts the rival's body: a bigger rival is hit at its edge.
             // Only a rival almost inside the attacker is hit from behind, iso included.
             const target=findPreferredCombatTarget(attacker,other=>{
@@ -4635,6 +4731,7 @@
                             label='🔥 '+arenaMoveText('chain');a0.attackCooldown=Math.max(a0.attackCooldown||0,ARENA_MOVES.chainFinisherCooldown);
                         }else if(activeMode==='1v1'&&!(a0.isStreamer||a0.netCtl)&&(!arenaComboOn||arenaRandom()>ARENA_COMBO.linkAI))a0.attackCooldown=Math.max(a0.attackCooldown||0,12+arenaRandom()*8);
                     }
+                    if(movesReady)damage=arenaStyledDamage(a0,damage);
                     const hpBefore=target.hp;
                     if(movesReady)arenaLaunchBoost=launch;
                     try{applyDamage(target,damage,attack.attacker,attack.isCrit,'normal',arenaDamageAim(aim));}finally{if(movesReady)arenaLaunchBoost=1;arenaComboStep=0;}
@@ -4644,7 +4741,7 @@
                         screenShake=Math.max(screenShake,attack.charged?9:6);
                     }
                     // v1.12 · From the fourth hit of a chain on, each one charges less, so a full chain is not a free super.
-                    attack.attacker.energy=Math.min(100,attack.attacker.energy+(finisher||(a0.chainCount||0)>=4?6:14));
+                    attack.attacker.energy=Math.min(100,attack.attacker.energy+(finisher||(a0.chainCount||0)>=4?ARENA_ENERGY.chainHit:ARENA_ENERGY.hit));
                     // v0.56 · Hits from the same fighter less than a second apart build a combo for the sound;
                     // the fight itself never reads this. Since v0.88 the combo finisher and the charged blow sound
                     // heavy, the hit sits on the side where the target is, and hits of the streamer keep their weight.
@@ -4665,31 +4762,31 @@
         // means every valid target; finite caps choose the nearest, with stable ties.
         const ARENA_CLASS_BALANCE = Object.freeze({
             '1v1': Object.freeze({
-                kame: Object.freeze({damage:41,windup:34,targets:null}),
-                ninja: Object.freeze({damage:38,windup:34,targets:1}),
-                titan: Object.freeze({damage:41,windup:34,targets:null}),
-                trueno: Object.freeze({damage:33,windup:34,targets:3}),
+                kame: Object.freeze({damage:46,windup:34,targets:null}),
+                ninja: Object.freeze({damage:52,windup:34,targets:1}),
+                titan: Object.freeze({damage:32,windup:34,targets:null}),
+                trueno: Object.freeze({damage:35,windup:34,targets:3}),
                 esmeralda: Object.freeze({damage:37,windup:34,targets:1}),
-                bushido: Object.freeze({damage:41,windup:34,targets:null}),
-                guardian: Object.freeze({damage:42,windup:28,targets:null})
+                bushido: Object.freeze({damage:47,windup:34,targets:null}),
+                guardian: Object.freeze({damage:46,windup:28,targets:null})
             }),
             smash: Object.freeze({
-                kame: Object.freeze({damage:44,windup:34,targets:null}),
-                ninja: Object.freeze({damage:50,windup:18,targets:1}),
-                titan: Object.freeze({damage:42,windup:34,targets:null}),
-                trueno: Object.freeze({damage:25,windup:34,targets:2}),
+                kame: Object.freeze({damage:45,windup:34,targets:null}),
+                ninja: Object.freeze({damage:70,windup:18,targets:1}),
+                titan: Object.freeze({damage:40,windup:34,targets:null}),
+                trueno: Object.freeze({damage:28,windup:34,targets:2}),
                 esmeralda: Object.freeze({damage:44,windup:22,targets:1}),
-                bushido: Object.freeze({damage:43,windup:30,targets:null}),
+                bushido: Object.freeze({damage:42,windup:30,targets:null}),
                 guardian: Object.freeze({damage:42,windup:24,targets:null})
             }),
             iso: Object.freeze({
                 kame: Object.freeze({damage:38,windup:34,targets:2}),
-                ninja: Object.freeze({damage:60,windup:20,targets:1}),
-                titan: Object.freeze({damage:42,windup:34,targets:2}),
-                trueno: Object.freeze({damage:29,windup:34,targets:2}),
-                esmeralda: Object.freeze({damage:32,windup:28,targets:2}),
+                ninja: Object.freeze({damage:72,windup:20,targets:1}),
+                titan: Object.freeze({damage:38,windup:34,targets:2}),
+                trueno: Object.freeze({damage:32,windup:34,targets:2}),
+                esmeralda: Object.freeze({damage:38,windup:28,targets:2}),
                 bushido: Object.freeze({damage:38,windup:30,targets:2}),
-                guardian: Object.freeze({damage:38,windup:24,targets:3})
+                guardian: Object.freeze({damage:35,windup:24,targets:3})
             })
         });
         // Chain A: every class has one prey, one counter and five neutral matchups.
@@ -4738,13 +4835,13 @@
             const multiplier = useRound ? arenaCombatRules.damage : 1;
             const targetClass = Object.hasOwn(ARENA_CLASS_RIVALRIES.beats, rival) ? rival : null;
             const rows = CLASS_KEY_ORDER.map(key => {
-                const rule = ARENA_CLASS_BALANCE[selectedMode][key];
+                const rule = ARENA_CLASS_BALANCE[selectedMode][key], nominalBase = Math.round(ARENA_BASE_MELEE_DAMAGE * ARENA_CLASS_STYLE[key].damage);
                 const allowed = !useRound || arenaCombatRules.classRule === 'any' || arenaCombatRules.classRule === key;
                 const powers = allowed && (!useRound || arenaClassPowersAllowed());
                 const matchupMultiplier = getArenaClassDamageMultiplier(key, targetClass);
-                return Object.freeze({key, base: allowed ? Math.max(1, Math.round(ARENA_BASE_MELEE_DAMAGE * multiplier * matchupMultiplier)) : 0,
+                return Object.freeze({key, base: allowed ? Math.max(1, Math.round(nominalBase * multiplier * matchupMultiplier)) : 0,
                     special: powers ? Math.max(1, Math.round(rule.damage * multiplier * matchupMultiplier)) : 0,
-                    nominalBase:ARENA_BASE_MELEE_DAMAGE, nominalSpecial:rule.damage,
+                    nominalBase:nominalBase, nominalSpecial:rule.damage,
                     windup:rule.windup, targets:rule.targets, allowed, powers, matchupMultiplier,
                     command:CLASS_COMMANDS[key].powers[0]});
             });
@@ -4941,8 +5038,8 @@
         }
 
         function getFighterMoveSpeedMultiplier(fighter) {
-            // v1.20 · Guardián is light on its feet: it walks 8 % faster than the other classes.
-            return (fighter && fighter.likeBoostTimer > 0 ? 1.23 : 1)*(fighter && fighter.archetypeKey === 'guardian' ? 1.08 : 1)*arenaCombatRules.movement*arenaRoundMod.movement;
+            // v1.24 · Each class walks at its own pace (Shinobi quick, Titán slow).
+            return (fighter && fighter.likeBoostTimer > 0 ? 1.23 : 1)*arenaClassStyle(fighter).speed*arenaCombatRules.movement*arenaRoundMod.movement;
         }
 
         function getFighterAttackDamageMultiplier(fighter, attackType = 'normal') {
@@ -4998,7 +5095,7 @@
         function arenaActionText(key){return (ARENA_ACTION_COPY[currentLanguage]||ARENA_ACTION_COPY.es)[['energy','cooldown','paused','unavailable','charging','queued','skipped','simulation','noData','timeUp'].indexOf(key)]||key;}
         function validateArenaSpecialAction(f,cmd,origin='operator'){
             if(arenaRuntime.specialSource==='none'||(arenaRuntime.specialSource==='commands'&&origin==='ai'&&!arenaAiSupersInPlay()))return {allowed:false,reason:'unavailable'};
-            if(!arenaClassPowersAllowed()||!f||f.eliminated||f.fallDrop>0||!getFighterSpecialRule(f)||SKILL_REQUIRED_CLASS[cmd]!==f.archetypeKey||gameState!=='COMBAT'||koSequenceActive||f.castingSkill||f.dizzyTimer>0)return {allowed:false,reason:'unavailable'};
+            if(!arenaClassPowersAllowed()||!f||f.eliminated||f.fallDrop>0||!getFighterSpecialRule(f)||SKILL_REQUIRED_CLASS[cmd]!==f.archetypeKey||gameState!=='COMBAT'||koSequenceActive||f.castingSkill||f.dizzyTimer>0||f.heldTimer>0||f.grabHold>0)return {allowed:false,reason:'unavailable'};
             if(isGamePaused)return {allowed:false,reason:'paused'};
             if(arenaRuntime.specialPolicy==='fair'||origin==='ai'){
                 if(f.energy<AI_SPECIAL_RULES.minEnergy)return {allowed:false,reason:'energy'};
@@ -5340,9 +5437,9 @@
             // The boss shrugs off ordinary hits: only a special interrupts, flinches or pushes it.
             const steady = !!target.isBoss && !special;
             if (amount > 0 && target.castingSkill && !steady) {
-                target.castingSkill = null;
-                spawnFloatingText(target.x, target.y - 34, '⚡✕', '#fb7185', 15);
+                if (movesReady) arenaCutPower(target); else target.castingSkill = null;
             }
+            if (movesReady && target.heldTimer > 0) { target.heldTimer = 0; target.heldBy = null; }
             const effectiveDamage=Math.min(Math.max(0,target.hp),amount);
             target.hp=Math.max(0,target.hp-amount);
             target.damageTaken = damageBeforeHit + amount;
@@ -5369,7 +5466,7 @@
             const launchBoost = movesReady ? arenaLaunchBoost : 1;
             if(arenaCombatRules.knockback>0&&playPushScale>0&&!(movesReady&&arenaSkipKnockback)&&!guardChip&&!armored&&!steady){
                 const launchPower = Math.min((special ? 27 * Math.max(1, 1 + ((attacker?.activeSpecialFactor ?? 1) - 1) * ARENA_SMASH_LAUNCH.superCap) : ARENA_SMASH_LAUNCH.normalCap) * (1 + lostRatio * ARENA_SMASH_LAUNCH.capLost) * Math.max(1, launchBoost),
-                    baselineImpulse * damageFactor * accumulatedFactor * criticalFactor * (1 + tapBonus) * launchBoost)*arenaCombatRules.knockback*arenaRoundMod.knockback*playPushScale;
+                    baselineImpulse * damageFactor * accumulatedFactor * criticalFactor * (1 + tapBonus) * launchBoost)*arenaCombatRules.knockback*arenaRoundMod.knockback*playPushScale/(movesReady?arenaClassStyle(target).weight:1);
                 if (movesReady) { arenaStopGuard(target); target.chargeFrames = 0; target.aiCharge = 0; }
                 if (lying) { target.downTimer = 0; target.downHits = (target.downHits || 0) + 1; target.comboTaken = 0; }
                 // v0.97 · Smash and 1v1: the stronger the launch, the longer the fighter can't act (never less than before).
@@ -5899,7 +5996,7 @@
                     f.healthRegenerationTimer = Math.max(0, f.healthRegenerationTimer - 1);
                     f.hp = Math.min(f.maxHp, f.hp + 0.08);
                 }
-                f.energy = Math.min(100, f.energy + (f.energyRegenerationTimer > 0 ? 0.32 : 0.065) * dt * arenaCombatRules.energyRegen * arenaRoundMod.energyRegen);
+                f.energy = Math.min(100, f.energy + (f.energyRegenerationTimer > 0 ? 0.32 : ARENA_ENERGY.regen) * dt * arenaCombatRules.energyRegen * arenaRoundMod.energyRegen);
                 f.radius = 17.5 * (f.isBoss ? ARENA_BOSS.size : f.berserkTimer > 0 ? 1.28 : 1) * Math.min(1.35, 1 + (f.coopCount - 1) * 0.06);
 
                 // Isometric charges still obey movement, gravity and the real floor edge.
@@ -5984,7 +6081,7 @@
                             f.walkCycle += 0.14 * dt;
                         } else {
                             // Don't pin the fighter in place while the attack cooldown is active.
-                            if (autoAttackEnabled) performMeleeAttack(f,arenaChooseMeleeAim(f,target,f.radius*3.15));
+                            if (autoAttackEnabled) performMeleeAttack(f,arenaChooseMeleeAim(f,target,arenaMeleeApproach(f)));
                             if (dist > f.radius * 1.45) {
                                 f.vx += (dx / dist) * 0.08 * dt;
                                 f.vy += (dy / dist) * 0.06 * dt;
@@ -6088,7 +6185,7 @@
                             const nearLeftEdge = f.x < STAGE_LEFT + edgeBuffer && dx < 0;
                             const nearRightEdge = f.x > STAGE_RIGHT - edgeBuffer && dx > 0;
 
-                            const attackReach = f.radius * 3.15;
+                            const attackReach = arenaMeleeApproach(f);
                             if (Math.abs(dx) > attackReach && !nearLeftEdge && !nearRightEdge) {
                                 f.vx += Math.sign(dx) * 0.34 * dt;
                                 if (!flying) f.vx = Math.max(-maxSpeed, Math.min(maxSpeed, f.vx));
@@ -9340,7 +9437,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.23';
+        const ARENA_RELEASE_VERSION = '1.24';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -12286,7 +12383,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.23.1',
+            version: '1.24.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
