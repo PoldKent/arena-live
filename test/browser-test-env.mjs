@@ -24,9 +24,10 @@ export async function openTestApp(port=4176) {
 
 // v0.67 changed the start of every mode (12 fighters, Auto-Audiencia on, specials only from commands,
 // slower pace, performance graphics, Ventaja cerca targeting, damage numbers shown). The browser checks
+// v1.27 changed it again (English, pace and movement 0.75×, 4× bots). The browser checks
 // were written for the start before that, so they put it back and keep testing what each check names.
 export const classicStartScript=()=>{
-    window.arenaTestStart={gamePace:.75,autoChat:false,autoAudienceRate:1,socialBoost:1,fighters:2};
+    window.arenaTestStart={gamePace:.75,autoChat:false,autoAudienceRate:1,socialBoost:1,fighters:2,language:'es'};
     window.arenaClassicRuntime={specialSource:'both',quality:'balanced',warriorTargeting:'local',shinobiTargeting:'local',titanTargeting:'nearest',lightningTargeting:'nearest',spiritTargeting:'nearest',bushidoTargeting:'nearest',guardianTargeting:'nearest'};
 };
 export async function useClassicStart(page){
@@ -34,5 +35,7 @@ export async function useClassicStart(page){
     await page.evaluate(()=>{
         for(const [key,value] of Object.entries(arenaClassicRuntime))setArenaRuntimeOption(key,value);
         setCombatDisplayOption('numbers',false);setCombatDisplayOption('powerText',false);
+        // The stage checks measure the tall 9:21 carrier; v1.27 starts at 9:16. The event icons were off before v1.27.
+        setArenaObsCalibration('format','21');setCombatDisplayOption('eventIcons',false);
     });
 }

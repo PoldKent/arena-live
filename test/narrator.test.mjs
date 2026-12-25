@@ -76,7 +76,7 @@ test('the arena echo and the megaphone start on, are remembered one by one and r
 test('the narrator uses no paid service: saved settings of the old one fall back and its key is erased',()=>{
     assert.doesNotMatch(source,/fish\.audio|api\.fish|Bearer /i);
     const n=narrator({stored:{arenaLiveNarratorV1:'{"volume":999,"engine":"fish","voice":"x","rest":"otro","on":false}',arenaLiveNarratorKeyV1:'secreta'}}),v=n.arenaNarratorSettings;
-    assert.deepEqual([v.volume,v.engine,v.rest,v.on,'voice' in v],[100,'pack','text',false,false]);assert.equal(n.store.has('arenaLiveNarratorKeyV1'),false);
+    assert.deepEqual([v.volume,v.engine,v.rest,v.on,'voice' in v],[100,'pack','device',false,false]);assert.equal(n.store.has('arenaLiveNarratorKeyV1'),false);
 });
 test('the saved phrases cover every moment in eight languages and recordings find theirs by name',()=>{
     const {ARENA_PACK_LINES:lines,ARENA_PACK_MOMENTS:moments,arenaPackMoment:of}=narrator();

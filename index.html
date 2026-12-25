@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.26 — TikTok LIVE</title>
+    <title>Arena Live v1.27 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.26">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.27">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEVzYlDQUjRCKCnPNDb/+92NeWAAAAD9wD7m1ryOXR6KdmCSg2TxQUDVoTcRDyD/joYVEh0PDBoaFyKKdmAnGSGBblrlqzr4uT0wISViUkOGc12ciXD05snMSy3qNzciFh03kCZAAAAAIHRSTlP5/////yAA////2SH//////v/+/v/+/////v3//////xQC618AAAE7SURBVHhehZPbdoQgDEVRqnNvkxhE6Aj//5dd4WLVsZ39kojHkwRQ9Z3xJqMq5dl40/XqpggKU6UuAKmbMoAFOD8zZ6pLCEZ5QMwaen5knhMiRh10RPDiABcRwbQ4tACov+5Bi4MhhAjIDzs2cyPMzWgfHO4hhEgikJaQx9PYcqaVXIcQ9EZgx+mTBGTJWQfNyCsHO9bxkgCZGSCXqF9xGkfKiSBtRhIguWxbe5h2gupgx4rdOpQp7JpUItYe8pg7AUC8xO0UtpkzTSmxd1ht1EsPZXPyaC9jAlBLq9kPBG8dtraLA1HZ6j8FjrbH/dvkKeVvHcphsZwF8TzPnK7DOod0H/IVBmZe7veSSw+8/AUHsFHD978ManiDGpxTLnMUB+UH44wXjqPqrt75VOYoXjvVd/m1KF5j1/8AB8hL2eLrcgwAAAAASUVORK5CYII=">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -2235,7 +2235,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                     <span id="autoChatDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
                     <span id="autoChatLabel">Chat simulado: apagado</span>
                 </button><div><small id="autoAttackStatusLive">Los bots pelean solos.</small><button id="autoAttackToggleLive" type="button" aria-pressed="true" onclick="toggleAutoAttackLive()" class="shrink-0 rounded-lg border border-amber-500/50 bg-amber-900/60 px-3 py-2 font-extrabold text-amber-100">⚔️ Ataque ON</button></div><label for="autoAudienceRateLive">💬 Ritmo del chat</label><select id="autoAudienceRateLive" onchange="setAutoAudienceRate(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-cyan-200">
-                                <option value="0.5">Lento · 0.5×</option><option value="1" selected>Normal · 1×</option><option value="2">Rápido · 2×</option><option value="4">Caos · 4×</option>
+                                <option value="0.5">Lento · 0.5×</option><option value="1">Normal · 1×</option><option value="2">Rápido · 2×</option><option value="4" selected>Caos · 4×</option>
                             </select><label for="socialBoostLive">⚡ Fuerza del público</label><select id="socialBoostLive" onchange="setSocialBoostMultiplier(this.value)" class="rounded-lg border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-amber-200">
                                 <option value="0.5">Suave · 0.5×</option><option value="1" selected>Normal · 1×</option><option value="1.5">Fuerte · 1.5×</option><option value="2">Épico · 2×</option><option value="3">Máximo · 3×</option>
                             </select><div id="advancedTimerTestGroup" class="hidden"><button type="button" id="advancedFastForwardTimerButton" onclick="fastForwardMatchTimer(15)" title="⏩ +15 s">⏩ +15 s</button></div></div></details><details id="arenaPanelBridge" class="arena-work-panel" data-dock="right" >
@@ -2447,10 +2447,10 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                         <span class="text-[11px] font-semibold text-slate-300">Velocidad de la pelea:</span>
                         <div class="arena-pace-options grid grid-cols-2 sm:grid-cols-4 gap-2">
                             <button type="button" id="paceBtn-0.5" aria-pressed="false" onclick="setGamePace(0.5)" class="pace-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-950 border border-slate-800 text-slate-300 text-center">🐌 0.5× Muy lento</button>
-                            <button id="paceBtn-0.75" type="button" aria-pressed="false" onclick="setGamePace(0.75)" class="pace-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-950 border border-slate-800 text-slate-300 hover:text-white transition-all text-center">
+                            <button id="paceBtn-0.75" type="button" aria-pressed="true" onclick="setGamePace(0.75)" class="pace-btn px-2.5 py-2 rounded-xl text-xs font-bold transition-all bg-amber-950/80 text-amber-200 border border-amber-400 text-center">
                                 🐢 0.75× Táctico
                             </button>
-                            <button id="paceBtn-1" type="button" aria-pressed="true" onclick="setGamePace(1.0)" class="pace-btn px-2.5 py-2 rounded-xl text-xs font-bold transition-all bg-amber-950/80 text-amber-200 border border-amber-400 text-center">
+                            <button id="paceBtn-1" type="button" aria-pressed="false" onclick="setGamePace(1.0)" class="pace-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-950 border border-slate-800 text-slate-300 hover:text-white transition-all text-center">
                                 ⚖️ 1.0× Normal
                             </button>
                             <button id="paceBtn-1.25" type="button" aria-pressed="false" onclick="setGamePace(1.25)" class="pace-btn px-2.5 py-2 rounded-xl text-xs font-semibold bg-slate-950 border border-slate-800 text-slate-300 hover:text-white transition-all text-center">
@@ -2549,7 +2549,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                     <h3 class="font-display font-bold text-xs text-cyan-300" data-operator-label="audioLanguage">🔊 Sonido e idioma</h3>
                     <label for="languageSelect" data-operator-label="language">🌐 Idioma</label>
                     <select id="languageSelect" onchange="setLanguage(this.value)" class="bg-slate-950 border border-slate-700 rounded-lg px-2 py-2 text-xs font-semibold text-slate-200" title="Idioma" data-no-translate>
-                        <option value="es">🇪🇸 Español</option><option value="en">🇬🇧 English</option><option value="fr">🇫🇷 Français</option><option value="de">🇩🇪 Deutsch</option><option value="zh">🇨🇳 中文</option><option value="ja">🇯🇵 日本語</option><option value="pt">🇧🇷 Português</option><option value="it">🇮🇹 Italiano</option>
+                        <option value="es">🇪🇸 Español</option><option value="en" selected>🇬🇧 English</option><option value="fr">🇫🇷 Français</option><option value="de">🇩🇪 Deutsch</option><option value="zh">🇨🇳 中文</option><option value="ja">🇯🇵 日本語</option><option value="pt">🇧🇷 Português</option><option value="it">🇮🇹 Italiano</option>
                     </select>
                     <div class="flex flex-col gap-2 pt-2 border-t border-slate-800/80">
                         <button id="btnAudioToggle" onclick="toggleSound()" class="px-3 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 flex items-center justify-center gap-2 text-xs font-bold text-cyan-300 transition-all">
@@ -2572,7 +2572,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <label for="autoAudienceRateSettings" class="flex flex-col gap-1.5 text-[11px] font-semibold text-slate-300">🤝 Frecuencia de bots
                             <select id="autoAudienceRateSettings" onchange="setAutoAudienceRate(this.value)" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-cyan-200">
-                                <option value="0.5">Lento · 0.5×</option><option value="1" selected>Normal · 1×</option><option value="2">Rápido · 2×</option><option value="4">Caos · 4×</option>
+                                <option value="0.5">Lento · 0.5×</option><option value="1">Normal · 1×</option><option value="2">Rápido · 2×</option><option value="4" selected>Caos · 4×</option>
                             </select>
                         </label>
                         <label for="socialBoostSettings" class="flex flex-col gap-1.5 text-[11px] font-semibold text-slate-300">⚡ Fuerza del público
@@ -2582,7 +2582,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                         </label>
                         <label for="chatRetentionSettings" class="flex flex-col gap-1.5 text-[11px] font-semibold text-slate-300">💬 Mensajes guardados
                             <select id="chatRetentionSettings" onchange="setChatRetention(this.value)" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-cyan-200">
-                                <option value="20">20 mensajes</option><option value="40" selected>40 mensajes</option><option value="80">80 mensajes</option><option value="120">120 mensajes</option>
+                                <option value="20">20 mensajes</option><option value="40">40 mensajes</option><option value="80">80 mensajes</option><option value="120" selected>120 mensajes</option>
                             </select>
                         </label>
                     </div>
@@ -2590,7 +2590,7 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
                         <div class="flex flex-wrap gap-x-4 gap-y-2 border-t border-slate-800 pt-3 text-[11px] text-slate-300">
                             <label class="flex items-center gap-2"><input id="showCombatNumbersToggle" type="checkbox" onchange="setCombatDisplayOption('numbers', this.checked)" class="accent-cyan-400"> Mostrar números de daño/curación</label>
                             <label class="flex items-center gap-2"><input id="showPowerTextToggle" type="checkbox" onchange="setCombatDisplayOption('powerText', this.checked)" class="accent-violet-400"> Mostrar texto de los poderes</label>
-                            <label class="flex items-center gap-2"><input id="showEventIconsToggle" type="checkbox" onchange="setCombatDisplayOption('eventIcons', this.checked)" class="accent-cyan-400"> Mostrar íconos de los eventos</label>
+                            <label class="flex items-center gap-2"><input id="showEventIconsToggle" type="checkbox" checked onchange="setCombatDisplayOption('eventIcons', this.checked)" class="accent-cyan-400"> Mostrar íconos de los eventos</label>
                             <label class="flex items-center gap-2"><input id="showStatusIconsToggle" type="checkbox" onchange="setCombatDisplayOption('statusIcons', this.checked)" class="accent-cyan-400"> Mostrar íconos de estado sobre la cabeza</label>
                         </div>
                         <span class="arena-context-help" title="Los ajustes de audiencia, interacciones y chat se aplican al instante; no reinician la partida." aria-label="Ayuda: ajustes en vivo">ⓘ</span>
@@ -2639,19 +2639,19 @@ html:not(.arena-mobile-offline) #viewport9x16 .arena-onboarding-card{font-size:c
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.26 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.27 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.26"></script>
-    <script src="engine/arena-render.js?v=1.26"></script>
-    <script src="engine/arena-audio.js?v=1.26"></script>
-    <script src="engine/arena-settings.js?v=1.26"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.26"></script>
-    <script defer src="engine/arena-voice.js?v=1.26"></script>
-    <script src="engine/arena-game.js?v=1.26"></script>
+    <script src="engine/arena-core.js?v=1.27"></script>
+    <script src="engine/arena-render.js?v=1.27"></script>
+    <script src="engine/arena-audio.js?v=1.27"></script>
+    <script src="engine/arena-settings.js?v=1.27"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.27"></script>
+    <script defer src="engine/arena-voice.js?v=1.27"></script>
+    <script src="engine/arena-game.js?v=1.27"></script>
 </body>
 </html>
 

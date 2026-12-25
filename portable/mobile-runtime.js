@@ -15,7 +15,7 @@ try{arenaPortableGuideVisible=localStorage.getItem(ARENA_PORTABLE_GUIDE_KEY)==='
 // streamerTools off (the default) makes the phone a plain game; skin is the player's chosen look.
 // v1.02: 8 fighters joins the list (Smash with 8).
 const ARENA_PORTABLE_COUNTS=[2,4,8,12,32,64,128];
-let arenaPortableProfile={resolution:720,count:12,classKey:'kame',mode:ARENA_MOBILE_MODES.PLAYER,join:true,touchMode:'joystick',streamerTools:false,skin:0,look:0};
+let arenaPortableProfile={resolution:720,count:12,classKey:'bushido',mode:ARENA_MOBILE_MODES.PLAYER,join:true,touchMode:'joystick',streamerTools:false,skin:0,look:0};
 try {
     const saved=JSON.parse(localStorage.getItem(ARENA_PORTABLE_KEY)||'null');
     if([540,720,1080].includes(saved?.resolution))arenaPortableProfile.resolution=saved.resolution;

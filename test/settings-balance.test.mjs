@@ -45,8 +45,9 @@ test('explicit power kind supports translated labels and display preferences per
  saved.set('test-display','{"numbers":"true","powerText":1}');e.loadCombatDisplayOptions();assert.equal(e.showPowerText,true);assert.equal(e.showCombatNumbers,true);
  saved.set('test-display','{"numbers":false,"powerText":false}');e.loadCombatDisplayOptions();assert.equal(e.showPowerText,false);assert.equal(e.showCombatNumbers,false);
  saved.set('test-display','{bad');e.loadCombatDisplayOptions();assert.equal(e.showCombatNumbers,true);
- // v0.66: the event and status icons are opt-in, saved with the other display choices.
- saved.delete('test-display');e.loadCombatDisplayOptions();assert.equal(e.showEventIcons,false);assert.equal(e.showStatusIcons,false);
+ // v1.27: the event icons start on and the status icons are opt-in; both are saved with the other display choices.
+ saved.delete('test-display');e.loadCombatDisplayOptions();assert.equal(e.showEventIcons,true);assert.equal(e.showStatusIcons,false);
+ saved.set('test-display','{"eventIcons":false}');e.loadCombatDisplayOptions();assert.equal(e.showEventIcons,false);
  e.setCombatDisplayOption('eventIcons',true);e.setCombatDisplayOption('statusIcons',true);assert.deepEqual([JSON.parse(saved.get('test-display')).eventIcons,JSON.parse(saved.get('test-display')).statusIcons],[true,true]);
  e.showEventIcons=e.showStatusIcons=false;e.loadCombatDisplayOptions();assert.equal(e.showEventIcons,true);assert.equal(e.showStatusIcons,true);
  const before=e.floatingTexts.length;for(let i=0;i<500;i++)e.spawnFloatingText(1,1,'−12');assert.equal(e.floatingTexts.length,120);assert.ok(before<120);
@@ -59,7 +60,7 @@ function balance(){
  vm.runInContext([constant('ARENA_CLASS_BALANCE'),constant('ARENA_CLASS_STYLE'),constant('ARENA_CLASS_RIVALRIES'),source('getArenaClassDamageMultiplier'),source('arenaClassPowersAllowed'),source('getArenaBalanceSnapshot')].join('\n'),e);return e;
 }
 test('all 21 class/mode inspection rows read the native engine profile and the punch of each class',()=>{
- const e=balance(),expected={'1v1':[50,50,50,50,50,50,50],smash:[45,70,40,28,44,42,42],iso:[38,72,38,32,38,38,35]};
+ const e=balance(),expected={'1v1':[50,42,68,46,48,54,54],smash:[46,54,66,28,50,50,42],iso:[40,52,64,30,42,46,34]};
  for(const mode of Object.keys(expected)){
   const snapshot=e.getArenaBalanceSnapshot(mode);
   assert.equal(snapshot.mode,mode);assert.deepEqual(Array.from(snapshot.rows,r=>r.base),[13,12,13,12,12,13,12]);
@@ -72,20 +73,31 @@ test('round inspection applies damage, disabled powers and allowed classes witho
  let data=e.getArenaBalanceSnapshot('1v1','round');assert.equal(data.rows[0].base,16);assert.equal(data.rows[1].base,15);assert.equal(data.rows[0].special,63);
  e.arenaCombatRules.powerMode='noSpecials';data=e.getArenaBalanceSnapshot('iso','round');assert.ok(data.rows.every(row=>row.special===0&&row.base===(row.nominalBase===13?16:15)));
  e.arenaCombatRules.classRule='kame';data=e.getArenaBalanceSnapshot('iso','round');assert.equal(data.rows[0].base,16);assert.ok(data.rows.slice(1).every(row=>row.base===0&&!row.allowed));
- const before=JSON.stringify(e.arenaCombatRules);data=e.getArenaBalanceSnapshot('iso','nominal');assert.equal(data.rows[1].special,72);assert.equal(JSON.stringify(e.arenaCombatRules),before);
+ const before=JSON.stringify(e.arenaCombatRules);data=e.getArenaBalanceSnapshot('iso','nominal');assert.equal(data.rows[1].special,52);assert.equal(JSON.stringify(e.arenaCombatRules),before);
 });
 test('the inspector includes each counter and prey while neutral inspection preserves the native profile',()=>{
  const e=balance();
  let data=e.getArenaBalanceSnapshot('iso','nominal','titan');
- assert.equal(data.targetClass,'titan');assert.equal(data.rows[0].base,14);assert.equal(data.rows[0].special,42);assert.equal(data.rows[0].matchupMultiplier,1.1);
- assert.equal(data.rows[3].base,11);assert.equal(data.rows[3].special,29);assert.equal(data.rows[3].matchupMultiplier,.9);
- assert.equal(data.rows[2].special,38);assert.equal(data.rows[2].matchupMultiplier,1);
- e.arenaCombatRules.damage=1.25;data=e.getArenaBalanceSnapshot('smash','round','titan');assert.equal(data.rows[0].special,62);
- data=e.getArenaBalanceSnapshot('iso','nominal','neutral');assert.equal(data.targetClass,null);assert.equal(data.rows[1].special,72);
+ assert.equal(data.targetClass,'titan');assert.equal(data.rows[0].base,14);assert.equal(data.rows[0].special,44);assert.equal(data.rows[0].matchupMultiplier,1.1);
+ assert.equal(data.rows[3].base,11);assert.equal(data.rows[3].special,27);assert.equal(data.rows[3].matchupMultiplier,.9);
+ assert.equal(data.rows[2].special,64);assert.equal(data.rows[2].matchupMultiplier,1);
+ e.arenaCombatRules.damage=1.25;data=e.getArenaBalanceSnapshot('smash','round','titan');assert.equal(data.rows[0].special,63);
+ data=e.getArenaBalanceSnapshot('iso','nominal','neutral');assert.equal(data.targetClass,null);assert.equal(data.rows[1].special,52);
 });
 test('Settings has one footer version and no header version; the balance vocabulary covers all eight locales',()=>{
  assert.doesNotMatch(html,/id="arenaSettingsVersion"/);assert.match(html,/id="arenaVersionInfo" data-no-translate[^>]*>Arena Live v\d+\.\d+/);
  assert.doesNotMatch(html,/id="arenaObsCalibrationTitle"[^>]*>[^<]*v0\./);
  const e=vm.createContext({});vm.runInContext(constant('ARENA_BALANCE_COPY')+'\nglobalThis.copy=ARENA_BALANCE_COPY;',e);
  assert.equal(Object.keys(e.copy).length,8);for(const words of Object.values(e.copy)){assert.equal(words.length,29);assert.ok(words.every(w=>typeof w==='string'&&w.length>0));}
+});
+test('v1.27 saved settings that still hold the old factory value follow the new one, once, and changed ones stay',()=>{
+ const code=html.match(/\(function migrateArenaFactorySettings\(\)\{[\s\S]*?\n        \}\)\(\);/)[0];
+ const run=(entries)=>{const m=new Map(entries.map(([k,v])=>[k,JSON.stringify(v)]));
+  const e=vm.createContext({ARENA_RUNTIME_KEY:'arenaLiveRuntimeV1',localStorage:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}});vm.runInContext(code,e);
+  return {get:k=>JSON.parse(m.get(k)),again:()=>vm.runInContext(code,e),m};};
+ const a=run([['arenaLiveCombatRulesV04',{movement:.5,maxHp:500}],['arenaLiveObsCalibrationV01',{offset:9,footer:80,format:'21'}],['arenaLiveNarratorV1',{rest:'text',volume:40}],['arenaLiveRuntimeV1',{quality:'performance'}]]);
+ assert.deepEqual([a.get('arenaLiveCombatRulesV04'),a.get('arenaLiveObsCalibrationV01'),a.get('arenaLiveNarratorV1'),a.get('arenaLiveRuntimeV1')],[{movement:.75,maxHp:500},{offset:9,footer:80,format:'16'},{rest:'device',volume:40},{quality:'high'}]);
+ a.m.set('arenaLiveCombatRulesV04','{"movement":0.5}');a.again();assert.equal(a.get('arenaLiveCombatRulesV04').movement,.5,'a later choice of the old value is kept');
+ const b=run([['arenaLiveCombatRulesV04',{movement:1.5}],['arenaLivePortableV1',{count:8}],['arenaLiveRuntimeV1',{quality:'performance'}]]);
+ assert.equal(b.get('arenaLiveCombatRulesV04').movement,1.5);assert.equal(b.get('arenaLiveRuntimeV1').quality,'performance','phones keep light graphics');
 });

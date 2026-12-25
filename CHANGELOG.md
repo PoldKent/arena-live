@@ -1,3 +1,13 @@
+## v1.27.0 — Ajustes de fábrica de PolKent y poderes con carácter (2026-12-25)
+
+PolKent respondió la encuesta de ajustes de fábrica y pidió poderes distintos con cargas distintas: el más grande pega más duro y carga más lento.
+
+- **Poderes en duelo:** Titán quita 68 y carga en 0,83 s; Guardián y Bushido 54; Guerrero 50; Espíritu 48; Rayo 46; Shinobi 42 y carga en 0,40 s. El ultra quita 40 % más. En Smash y en la arena grande también es Titán el que pega más duro y carga más lento.
+- **De fábrica desde ahora:** velocidad 0,75×, movimiento 0,75×, bots en Caos (4×), fuerza del público 1×, íconos en los avisos, 120 mensajes guardados, marco vertical 9:16, efectos en Alta, nombres y chat con la voz del equipo, idioma inglés y Bushido marcado al entrar en el celular.
+- **Si ya usabas el juego:** lo que seguía con el valor de fábrica anterior pasa al nuevo; lo que cambiaste a mano y tu idioma se quedan. El celular conserva los gráficos ligeros.
+- **Ojo con el inglés:** la voz «Anunciador» solo está grabada en español; en inglés narra la voz del equipo.
+- **Medido con bots:** 14 000 partidas con la velocidad y el movimiento nuevos; en duelo cada clase gana entre 47,3 % y 52,0 %. Los datos están en [el resumen](docs/balance-v1.27-summary.json) y [las partidas](docs/balance-v1.27-matches.csv.gz). No son partidas de un LIVE.
+
 ## v1.26.1 — El narrador vuelve a decir los nombres (2026-12-25)
 
 PolKent notó que en la app de Windows el narrador ya no decía los nombres.

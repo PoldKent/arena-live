@@ -1,0 +1,113 @@
+{
+  "1v1": {
+    "kame": {
+      "damage": 50,
+      "windup": 34,
+      "targets": null
+    },
+    "ninja": {
+      "damage": 42,
+      "windup": 24,
+      "targets": 1
+    },
+    "titan": {
+      "damage": 68,
+      "windup": 50,
+      "targets": null
+    },
+    "trueno": {
+      "damage": 46,
+      "windup": 30,
+      "targets": 3
+    },
+    "esmeralda": {
+      "damage": 48,
+      "windup": 32,
+      "targets": 1
+    },
+    "bushido": {
+      "damage": 54,
+      "windup": 36,
+      "targets": null
+    },
+    "guardian": {
+      "damage": 54,
+      "windup": 34,
+      "targets": null
+    }
+  },
+  "smash": {
+    "kame": {
+      "damage": 46,
+      "windup": 34,
+      "targets": null
+    },
+    "ninja": {
+      "damage": 54,
+      "windup": 16,
+      "targets": 1
+    },
+    "titan": {
+      "damage": 66,
+      "windup": 44,
+      "targets": null
+    },
+    "trueno": {
+      "damage": 28,
+      "windup": 32,
+      "targets": 2
+    },
+    "esmeralda": {
+      "damage": 50,
+      "windup": 26,
+      "targets": 1
+    },
+    "bushido": {
+      "damage": 50,
+      "windup": 34,
+      "targets": null
+    },
+    "guardian": {
+      "damage": 42,
+      "windup": 28,
+      "targets": null
+    }
+  },
+  "iso": {
+    "kame": {
+      "damage": 40,
+      "windup": 34,
+      "targets": 2
+    },
+    "ninja": {
+      "damage": 52,
+      "windup": 18,
+      "targets": 1
+    },
+    "titan": {
+      "damage": 64,
+      "windup": 44,
+      "targets": 2
+    },
+    "trueno": {
+      "damage": 30,
+      "windup": 32,
+      "targets": 2
+    },
+    "esmeralda": {
+      "damage": 42,
+      "windup": 28,
+      "targets": 2
+    },
+    "bushido": {
+      "damage": 46,
+      "windup": 34,
+      "targets": 2
+    },
+    "guardian": {
+      "damage": 34,
+      "windup": 28,
+      "targets": 3
+    }
+  }
+}

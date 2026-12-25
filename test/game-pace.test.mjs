@@ -5,10 +5,10 @@ import {readEngineSource} from './read-engine-source.mjs';
 
 const source = await readEngineSource();
 
-test('v0.81 the game starts at 1× and the 1× button is the pressed one', () => {
-  assert.match(source, /const ARENA_START_DEFAULTS = Object\.freeze\(\{gamePace:1,/);
-  assert.match(source, /<button id="paceBtn-1" type="button" aria-pressed="true"/);
-  assert.match(source, /<button id="paceBtn-0\.75" type="button" aria-pressed="false"/);
+test('v1.27 the game starts at 0.75× and the 0.75× button is the pressed one', () => {
+  assert.match(source, /const ARENA_START_DEFAULTS = Object\.freeze\(\{gamePace:0\.75,/);
+  assert.match(source, /<button id="paceBtn-1" type="button" aria-pressed="false"/);
+  assert.match(source, /<button id="paceBtn-0\.75" type="button" aria-pressed="true"/);
 });
 
 test('v0.81 at 1× punches keep a Smash-jab rhythm: their timers run at half the movement pace', () => {

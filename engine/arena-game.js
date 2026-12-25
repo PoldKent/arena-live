@@ -1507,6 +1507,23 @@
                 localStorage.setItem(FLAG,'1');
             }catch(_){/* Blocked storage simply starts from the defaults. */}
         })();
+        // v1.27: once per browser, a saved setting that still holds the old factory value follows the new one.
+        // Whatever the player changed stays, and so does the language. Phones keep their light graphics.
+        (function migrateArenaFactorySettings(){
+            const FLAG='arenaLiveStartDefaultsV127';
+            try{
+                if(localStorage.getItem(FLAG))return;
+                const old=[['arenaLiveCombatRulesV04','movement',0.5,0.75],['arenaLiveCombatDisplayV1','eventIcons',false,true],
+                    ['arenaLiveObsCalibrationV01','format','21','16'],['arenaLiveNarratorV1','rest','text','device']];
+                if(!localStorage.getItem('arenaLivePortableV1'))old.push([ARENA_RUNTIME_KEY,'quality','performance','high']);
+                for(const [store,key,value,next] of old){
+                    const saved=JSON.parse(localStorage.getItem(store)||'null');
+                    if(!saved||typeof saved!=='object'||saved[key]!==value)continue;
+                    saved[key]=next;localStorage.setItem(store,JSON.stringify(saved));
+                }
+                localStorage.setItem(FLAG,'1');
+            }catch(_){/* Blocked storage simply starts from the defaults. */}
+        })();
         const ARENA_RUNTIME_DEFAULTS=Object.freeze(ArenaCore.normalizeRuntime());
         let arenaRuntime={...ARENA_RUNTIME_DEFAULTS};
         function setArenaRuntimeOption(key,value,remember=true){
@@ -1559,8 +1576,8 @@
         let rejoinRuleMode = 'free'; // Default: free-to-join; alternatives are '3_lives' and 'timed'.
         let MAX_OPPORTUNITIES = 1; // Smash-style lives are separate from HP; the default is one life.
         let totalParticipants = 0; // Actual number of registered fighter bodies, capped at 128.
-        // v0.67: Pablo's settings are the starting point in every mode; all of them can still be changed.
-        const ARENA_START_DEFAULTS = Object.freeze({gamePace:1, autoChat:true, autoAudienceRate:0.5, socialBoost:3, fighters:12,
+        // v1.27: PolKent chose these in the settings survey; they are the starting point in every mode and all can still be changed.
+        const ARENA_START_DEFAULTS = Object.freeze({gamePace:0.75, autoChat:true, autoAudienceRate:4, socialBoost:1, fighters:12, language:'en',
             // The browser checks replay the start from before v0.67, so each check keeps testing what it names.
             ...(window.arenaTestStart && typeof window.arenaTestStart === 'object' ? window.arenaTestStart : {})});
         // v0.68: a game started on the phone keeps the number of fighters it chose (2, 4…) in every round.
@@ -1576,7 +1593,7 @@
         let autoAudienceRate = ARENA_START_DEFAULTS.autoAudienceRate; // 0.5x, 1x, 2x, or 4x simulator cadence.
         let lastAutoAudienceAt = 0;
         let socialBoostMultiplier = ARENA_START_DEFAULTS.socialBoost; // Scales crowd-generated energy and temporary effects.
-        let chatRetention = 40;         // Number of messages kept in the native scroll area.
+        let chatRetention = 120;        // Number of messages kept in the native scroll area.
         // Client-side demo guardrails only. Production integrations must repeat these checks server-side.
         const CHAT_RATE_WINDOW_MS = 5000;
         const CHAT_MAX_MESSAGES_PER_WINDOW = 12;
@@ -1706,7 +1723,7 @@
         const MAX_INDIVIDUAL_FIGHTERS = 128;
         // MODULE BLOCK: operator rules. Every admission/attack path uses these shared rules.
         const ARENA_COMBAT_RULES_KEY = 'arenaLiveCombatRulesV04';
-        const ARENA_COMBAT_RULE_DEFAULTS = Object.freeze({maxPlayers:128,classRule:'any',powerMode:'full',maxHp:360,damage:1,knockback:1,movement:0.5,energyRegen:1,modeHeal:'full',finisher:'auto'});
+        const ARENA_COMBAT_RULE_DEFAULTS = Object.freeze({maxPlayers:128,classRule:'any',powerMode:'full',maxHp:360,damage:1,knockback:1,movement:0.75,energyRegen:1,modeHeal:'full',finisher:'auto'});
         const ARENA_COMBAT_PARAM_LIMITS = Object.freeze({maxPlayers:[2,128,1],maxHp:[50,1000,10],damage:[0.25,3,0.25],knockback:[0,2,0.25],movement:[0.5,2,0.25],energyRegen:[0,3,0.25]});
         let arenaCombatRules = {...ARENA_COMBAT_RULE_DEFAULTS};
         let arenaUnrestrictedProtaClass = 'kame';
@@ -1835,7 +1852,7 @@
         let showCombatNumbers = true;
         let showPowerText = true;
         // v0.66: events and boosts show drawn effects; their old icons are optional.
-        let showEventIcons = false;
+        let showEventIcons = true;
         let showStatusIcons = false;
         let showFighterNames = true;
         let showSimulatedFighterNames = true;
@@ -1931,7 +1948,7 @@
             const legacyShowBots=saved?.tiktokNamesOnly !== true;
             setCombatDisplayOption('numbers', typeof saved?.numbers === 'boolean' ? saved.numbers : true, false);
             setCombatDisplayOption('powerText', typeof saved?.powerText === 'boolean' ? saved.powerText : true, false);
-            setCombatDisplayOption('eventIcons', saved?.eventIcons === true, false);
+            setCombatDisplayOption('eventIcons', saved?.eventIcons !== false, false);
             setCombatDisplayOption('statusIcons', saved?.statusIcons === true, false);
             setCombatDisplayOption('names', saved?.names !== false, false);
             setCombatDisplayOption('simulatedNames', saved?.simulatedNames ?? legacyShowBots, false);
@@ -2526,7 +2543,7 @@
 
         function setChatRetention(value) {
             const parsed = Number(value);
-            chatRetention = [20, 40, 80, 120].includes(parsed) ? parsed : 40;
+            chatRetention = [20, 40, 80, 120].includes(parsed) ? parsed : 120;
             const control = document.getElementById('chatRetentionSettings');
             if (control) control.value = String(chatRetention);
             const feed = document.getElementById('chatFeed');
@@ -4760,34 +4777,35 @@
         const ARENA_BONUS_DURATION_FRAMES = 10 * 60; // Fixed-step engine: 60 FPS.
         // One native profile for AI, Prota, chat and test powers. Null targets
         // means every valid target; finite caps choose the nearest, with stable ties.
-        // v1.26 · Pablo: in the duel every power takes 50. What tells them apart there is the time to charge and the class style.
+        // v1.27 · PolKent: the bigger the class, the harder its power and the slower its charge (Titán); the quick ones charge fast
+        // and take less (Shinobi). Both numbers move together, so every class wins about as often.
         const ARENA_CLASS_BALANCE = Object.freeze({
             '1v1': Object.freeze({
                 kame: Object.freeze({damage:50,windup:34,targets:null}),
-                ninja: Object.freeze({damage:50,windup:26,targets:1}),
-                titan: Object.freeze({damage:50,windup:46,targets:null}),
-                trueno: Object.freeze({damage:50,windup:34,targets:3}),
-                esmeralda: Object.freeze({damage:50,windup:34,targets:1}),
-                bushido: Object.freeze({damage:50,windup:34,targets:null}),
-                guardian: Object.freeze({damage:50,windup:28,targets:null})
+                ninja: Object.freeze({damage:42,windup:24,targets:1}),
+                titan: Object.freeze({damage:68,windup:50,targets:null}),
+                trueno: Object.freeze({damage:46,windup:30,targets:3}),
+                esmeralda: Object.freeze({damage:48,windup:32,targets:1}),
+                bushido: Object.freeze({damage:54,windup:36,targets:null}),
+                guardian: Object.freeze({damage:54,windup:34,targets:null})
             }),
             smash: Object.freeze({
-                kame: Object.freeze({damage:45,windup:34,targets:null}),
-                ninja: Object.freeze({damage:70,windup:18,targets:1}),
-                titan: Object.freeze({damage:40,windup:34,targets:null}),
-                trueno: Object.freeze({damage:28,windup:34,targets:2}),
-                esmeralda: Object.freeze({damage:44,windup:22,targets:1}),
-                bushido: Object.freeze({damage:42,windup:30,targets:null}),
-                guardian: Object.freeze({damage:42,windup:24,targets:null})
+                kame: Object.freeze({damage:46,windup:34,targets:null}),
+                ninja: Object.freeze({damage:54,windup:16,targets:1}),
+                titan: Object.freeze({damage:66,windup:44,targets:null}),
+                trueno: Object.freeze({damage:28,windup:32,targets:2}),
+                esmeralda: Object.freeze({damage:50,windup:26,targets:1}),
+                bushido: Object.freeze({damage:50,windup:34,targets:null}),
+                guardian: Object.freeze({damage:42,windup:28,targets:null})
             }),
             iso: Object.freeze({
-                kame: Object.freeze({damage:38,windup:34,targets:2}),
-                ninja: Object.freeze({damage:72,windup:20,targets:1}),
-                titan: Object.freeze({damage:38,windup:34,targets:2}),
-                trueno: Object.freeze({damage:32,windup:34,targets:2}),
-                esmeralda: Object.freeze({damage:38,windup:28,targets:2}),
-                bushido: Object.freeze({damage:38,windup:30,targets:2}),
-                guardian: Object.freeze({damage:35,windup:24,targets:3})
+                kame: Object.freeze({damage:40,windup:34,targets:2}),
+                ninja: Object.freeze({damage:52,windup:18,targets:1}),
+                titan: Object.freeze({damage:64,windup:44,targets:2}),
+                trueno: Object.freeze({damage:30,windup:32,targets:2}),
+                esmeralda: Object.freeze({damage:42,windup:28,targets:2}),
+                bushido: Object.freeze({damage:46,windup:34,targets:2}),
+                guardian: Object.freeze({damage:34,windup:28,targets:3})
             })
         });
         // Chain A: every class has one prey, one counter and five neutral matchups.
@@ -9220,11 +9238,11 @@
             if (arenaLiveInitialized) return;
             loadArenaRuntimeOptions();refreshArenaAudienceMetrics();
             arenaLiveInitialized = true;
-            let preferredLanguage = 'es';
+            let preferredLanguage = ARENA_START_DEFAULTS.language;
             try {
                 const savedLanguage = localStorage.getItem('arenaLiveLanguage');
                 if (savedLanguage && Object.prototype.hasOwnProperty.call(LANGUAGE_LABELS, savedLanguage)) preferredLanguage = savedLanguage;
-            } catch (_e) { /* Continue with Spanish when storage is unavailable. */ }
+            } catch (_e) { /* Continue with the factory language when storage is unavailable. */ }
             loadArenaCombatRules();
             setGamePace(gamePace);
             loadArenaCameraSettings();
@@ -9458,9 +9476,9 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.26';
+        const ARENA_RELEASE_VERSION = '1.27';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
-        const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
+        const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
         const ARENA_OBS_COPY = Object.freeze({
           es:['Calibración para OBS','Restablecer','Ajústalo antes de salir en vivo. Se ve en Modo OBS.','Posición horizontal de Vertical','Espacio inferior de 16:9','Abre Modo OBS para ver los tamaños.','Pantallas','Preparación'],
@@ -10806,7 +10824,7 @@
         // spectator mode. New viewers (welcomed by name) and the most active ones always go first; what is
         // left is read together or let go, so the voice never trails behind the fight.
         const ARENA_NARRATOR_KEY='arenaLiveNarratorV1',ARENA_NARRATOR_OLD_KEY='arenaLiveNarratorKeyV1';
-        const ARENA_NARRATOR_DEFAULTS=Object.freeze({on:true,joins:true,kos:true,bots:true,show:true,host:true,chat:true,volume:90,engine:'pack',rest:'text',echo:true,mega:true});
+        const ARENA_NARRATOR_DEFAULTS=Object.freeze({on:true,joins:true,kos:true,bots:true,show:true,host:true,chat:true,volume:90,engine:'pack',rest:'device',echo:true,mega:true});
         const ARENA_NARRATOR_CHOICES=Object.freeze({engine:['device','pack'],rest:['text','device']});
         // Milliseconds an event stays worth saying, and how many names one line reads.
         const ARENA_NARRATOR_LIFE=Object.freeze({fresh:45000,arrive:40000,join:25000,back:15000,ko:9000,chat:15000,bot:7000});
@@ -12408,7 +12426,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.26.1',
+            version: '1.27.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
