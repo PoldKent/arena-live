@@ -86,7 +86,7 @@ async function exists(file){try{await access(file);return true;}catch{return fal
 
 export function inspectDeviceMobile(html,sources,version){
     try{
-        const packed=html.match(/"([A-Za-z0-9+/=]{10000,})"/)?.[1];
+        const packed=html.split('"').find(text=>text.length>=10000&&!/[^A-Za-z0-9+/=]/.test(text));
         if(!packed)return{status:'invalid'};
         const raw=unpackMobile(packed).match(/<script id="arena-mobile-build">const ARENA_PORTABLE_BUILD=Object\.freeze\((\{[^;]+\})\);<\/script>/)?.[1];
         const build=JSON.parse(raw);

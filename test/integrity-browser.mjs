@@ -225,7 +225,8 @@ try {
             const hidden=['16','9'].every(s=>document.getElementById('arenaNarrator'+s).hidden);arenaSpeakDevice=say;soundEnabled=false;clearArenaNarrator();setArenaNarratorOption('engine','pack');
             return {spoken,seen,hidden,obs:before===JSON.stringify(arenaObsCalibration),settings:document.querySelectorAll('#arenaNarratorSettings [data-narrator-option]').length};
         });
-        assert.match(r.spoken[0],/ana nueva/i,JSON.stringify(r));assert.ok(r.spoken.length>=2);assert.ok(r.seen.flat().every(Boolean),JSON.stringify(r.seen));
+        // v1.32: her arrival makes nine and the K.O. leaves eight, so he also announces both changes of mode.
+        assert.ok(r.spoken.some(t=>/ana nueva/i.test(t)),JSON.stringify(r));assert.ok(r.spoken.some(t=>/modo arena/i.test(t))&&r.spoken.some(t=>/modo smash/i.test(t)),JSON.stringify(r));assert.ok(r.spoken.length>=3);assert.ok(r.seen.flat().every(Boolean),JSON.stringify(r.seen));
         assert.equal(r.hidden,true);assert.equal(r.obs,true);assert.equal(r.settings,12);
     });
     await check('v1.14: without audience each round goes Arena, Smash, Arena, Smash, Duel and a winner; a real viewer stops the act',async()=>{

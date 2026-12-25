@@ -7,7 +7,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import vm from 'node:vm';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
-export const MAX_VOICE_BYTES=3200000;
+export const MAX_VOICE_BYTES=6000000;
 export function gamePhrases(source){
   const from=source.indexOf('ARENA_PACK_LINES=Object.freeze(')+17;
   return vm.runInNewContext(source.slice(from,source.indexOf('});',from)+2)).es;

@@ -9,7 +9,7 @@ const mobile=await readFile(new URL('../portable/mobile.css',import.meta.url),'u
 // Never require a previously committed copy of the new version to run the suite.
 const currentBuild=await buildMobile();
 const wrapped=await readFile(currentBuild.path,'utf8');
-const encoded=wrapped.match(/"([A-Za-z0-9+/=]{10000,})"/)?.[1];
+const encoded=wrapped.split('"').find(text=>text.length>=10000&&!/[^A-Za-z0-9+/=]/.test(text));
 if(!encoded)throw Error('Missing complete portable game');
 const expanded=unpackMobile(encoded);
 

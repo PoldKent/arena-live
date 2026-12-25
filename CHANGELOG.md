@@ -1,3 +1,18 @@
+## v1.32.0 — El narrador vive la pelea (2026-12-25)
+
+PolKent pidió un narrador más entretenido: que anuncie los cambios de modo, que grite los K.O. y diga qué ultra fue, y que acompañe la bajada de 128 a 8. Las 105 frases nuevas las generó él con el Creador de Narradores 2.2.0 y su voz «Anunciador».
+
+- **Cambios de modo:** anuncia el paso a Smash, la vuelta a la arena y el duelo final, que siempre se presenta como tal. Si el modo ya cambió otra vez, no lo dice.
+- **Ultra K.O.:** lo grita en el momento, con el nombre del poder. Hay una frase para cada uno de los 28 ultras: «¡Ultra K.O.! ¡Tesla lo fulminó!».
+- **K.O.:** los diez de siempre están grabados de nuevo, gritados, y hay ocho más.
+- **De 128 a 8:** avisa cuando cae la mitad y cuando quedan 50, 30, 20 y 10; comenta si caen muchos a la vez o si alguien lleva tres derribos seguidos, y llena los silencios con comentarios.
+
+PolKent preguntó si el narrador lee los comentarios reales de TikTok como los de los bots. Al probarlo, se perdían los de la gente nueva y los escritos durante la pelea.
+
+- **Gente nueva:** la bienvenida y su comentario van juntos («¡Es Ana, y nos dice: hola desde Bolivia!»). Si la voz en vivo no está lista, primero la bienvenida y después el comentario.
+- **Durante la pelea:** guarda los ocho comentarios más recientes, uno por persona, y los lee al terminar, hasta cuatro minutos después.
+- **Sala llena:** las bienvenidas y los comentarios se turnan, y el que no alcanza a leerse antes de la cuenta regresiva queda para la siguiente pausa.
+
 ## v1.31.0 — Saltar y agacharse sirven para esquivar (2026-12-25)
 
 PolKent notó que en la arena saltar no evitaba los golpes y pidió revisar las zonas de golpe de todos los modos, en el aire y agachado.

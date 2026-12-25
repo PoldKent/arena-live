@@ -18,7 +18,8 @@ test('current release is under 850 KB plus the recorded voice, fully offline and
         assert.ok(Buffer.byteLength(wrapped)<=limit);
         assert.ok(wrapped.includes('Arena Live v'+a.version+' · Móvil'),'wrapper title must match build version');
         assert.doesNotMatch(wrapped,/<(?:script|link)\b[^>]+(?:src|href)\s*=/i);
-        const encoded=wrapped.match(/"([A-Za-z0-9+/=]{10000,})"/)?.[1];
+        // The recorded voice makes this text too long for one regular expression.
+        const encoded=wrapped.split('"').find(text=>text.length>=10000&&!/[^A-Za-z0-9+/=]/.test(text));
         assert.ok(encoded,'offline payload embedded in the HTML');
         const html=unpackMobile(encoded);
         assert.ok(html.length>500000,'full unabridged game restored');

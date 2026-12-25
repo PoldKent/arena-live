@@ -4237,7 +4237,7 @@
 
             gameState = 'COMBAT';
             arenaBotRoundTick=arenaSimulationTick;arenaBotQueue.length=0;
-            startArenaShowRound();arenaNarrateStart();arenaHostGo();
+            startArenaShowRound();arenaNarrateStart();arenaHostGo();arenaFightStart();
             for(let i=0,bots=fighters.filter(arenaFighterIsBot);i<2&&bots.length;i++)arenaBotMoment('start',bots.splice(Math.floor(arenaVisualRandom()*bots.length)%bots.length,1)[0]);
             // v0.69: start protection for your fighter in Jugar ahora (shown with the usual shield).
             arenaPlayGraceUntil = arenaPlayGameActive() ? arenaSimulationTick + ARENA_PLAY_GRACE_TICKS : 0;
@@ -4504,6 +4504,7 @@
             skyFlashTimer = 14;
             skyFlashColor = toMode === '1v1' ? '#ffbe0b' : '#00f3ff';
             if (toMode === '1v1' && typeof arenaHostDuel === 'function') arenaHostDuel((aliveFighters || []).filter(f => !f.eliminated));
+            else if (typeof arenaHostMode === 'function') arenaHostMode(toMode);
             // v1.13 · The two finalists speak to each other; when few are left, one of them says so.
             if (typeof arenaBotMoment === 'function') {
                 const left = (aliveFighters || []).filter(f => !f.eliminated);
@@ -5931,7 +5932,7 @@
                 if(!creditKiller.eliminated&&creditKiller!==doubleSurvivor)creditKiller.hp=Math.min(creditKiller.maxHp,creditKiller.hp+30);
                 recordArenaKO(victim,creditKiller);
             }
-            if (typeof arenaNarrateKO === 'function') arenaNarrateKO(victim, creditKiller);
+            if (typeof arenaNarrateKO === 'function') arenaNarrateKO(victim, creditKiller, ultraKO ? arenaTechnique(creditKiller, true) : '');
             // v1.13 · Both sides of the K.O. have something to say.
             if (typeof arenaBotMoment === 'function') {
                 const by = creditKiller && creditKiller.id !== victim.id ? creditKiller : null;
@@ -9216,6 +9217,7 @@
             } else if (gameState === 'COMBAT') {
                 if (!koSequenceActive) {
                     if (typeof tickArenaShow === 'function') tickArenaShow();
+                    if (typeof arenaFightSecond === 'function') arenaFightSecond();
                     if (rejoinRuleMode === 'timed') {
                         matchTimeSeconds = Math.max(0, matchTimeSeconds - 1);
                         updateCombatTimerDisplay();
@@ -9644,7 +9646,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.31';
+        const ARENA_RELEASE_VERSION = '1.32';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10995,7 +10997,9 @@
         const ARENA_NARRATOR_DEFAULTS=Object.freeze({on:true,joins:true,kos:true,bots:true,show:true,host:true,chat:true,volume:90,engine:'pack',rest:'device',echo:true,mega:true});
         const ARENA_NARRATOR_CHOICES=Object.freeze({engine:['device','pack'],rest:['text','device']});
         // Milliseconds an event stays worth saying, and how many names one line reads.
-        const ARENA_NARRATOR_LIFE=Object.freeze({fresh:45000,arrive:40000,join:25000,back:15000,ko:9000,chat:15000,bot:7000});
+        const ARENA_NARRATOR_LIFE=Object.freeze({fresh:45000,arrive:40000,join:25000,back:15000,ko:9000,chat:240000,bot:7000});
+        // Comments of viewers waiting for their turn: what is written during a fight is read when it ends.
+        const ARENA_NARRATOR_CHATS=8;
         const ARENA_NARRATOR_NAMES=3,ARENA_NARRATOR_QUEUE=60,ARENA_NARRATOR_BOT_GAP=4500;
         const ARENA_NARRATOR_BASE=Object.freeze({fresh:100,arrive:70,join:60,back:45,ko:55,chat:50});
         // {n} names, {w} who did it, {k} rank. The s lines are for several people at once.
@@ -11075,6 +11079,7 @@
             // One pending line per person: joining replaces the greeting still waiting, falling replaces the join of a bot.
             for(let i=queue.length-1;i>=0;i--)if(queue[i].id===item.id&&(queue[i].kind===item.kind||queue[i].kind==='arrive'||item.bot))queue.splice(i,1);
             queue.push(item);
+            if(item.kind==='chat'&&!bot){const chats=queue.filter(e=>e.kind==='chat'&&!e.bot);if(chats.length>ARENA_NARRATOR_CHATS)queue.splice(queue.indexOf(chats[0]),1);}
             if(queue.length>ARENA_NARRATOR_QUEUE){queue.sort((a,b)=>b.score-a.score||a.serial-b.serial);queue.length=ARENA_NARRATOR_QUEUE;}
             // A short breath gathers those who arrive or fall together.
             if(!arenaNarrator.timer)arenaNarrator.timer=setTimeout(pumpArenaNarrator,350);
@@ -11099,10 +11104,13 @@
             const minutes=viewerProfiles.get(id)?.minutes||0,first=!bot&&arenaNarratorMeet(id),kind=back?'back':first&&!(minutes>0)?'fresh':'join',rank=arenaRankIndex(minutes);
             return arenaNarratorAdd({kind,id,bot,name:arenaNarratorNameOf(f),boost:arenaNarratorActivity(f),rank:kind==='join'&&first&&rank>1?arenaRankName(rank,arenaNarratorLanguage()):''});
         }
-        function arenaNarrateKO(victim,killer){
+        function arenaNarrateKO(victim,killer,power=''){
+            if(victim&&gameState==='COMBAT')arenaFightKO(victim,killer);
             if(!victim||!arenaNarratorActive()||!arenaNarratorSettings.kos)return false;
             const by=killer&&killer!==victim?killer:null,bot=arenaFighterIsBot(victim)&&(!by||arenaFighterIsBot(by));
             if(bot&&!arenaNarratorSettings.bots)return false;
+            // PolKent: an ultra K.O. is shouted at once, with the name of the power that did it.
+            if(power&&arenaNarrateUltra(victim,by,power))return true;
             return arenaNarratorAdd({kind:'ko',id:viewerIdentityKey(victim.name,victim.platformKey),bot,name:arenaNarratorNameOf(victim),by:by?arenaNarratorNameOf(by):'',called:arenaFighterIsBot(victim)?'':arenaNarratorNameOf(victim),calledBy:by&&!arenaFighterIsBot(by)?arenaNarratorNameOf(by):'',boost:Math.round(arenaNarratorActivity(victim)+arenaNarratorActivity(by)/2)});
         }
         // A match of bots alone (the phone's spectator mode) opens with who is fighting.
@@ -11114,10 +11122,19 @@
             arenaNarrator.opening=true;try{for(const f of fighters)arenaNarrateJoin(f);}finally{arenaNarrator.opening=false;}
         }
         function arenaNarratorPick(now=Date.now()){
-            const queue=arenaNarrator.queue=arenaNarrator.queue.filter(e=>now<e.until&&(e.kind!=='ko'||gameState==='COMBAT'||!e.bot)&&(e.kind!=='chat'||gameState!=='COMBAT'));
-            const open=now-arenaNarrator.lastBotAt>=ARENA_NARRATOR_BOT_GAP?queue:queue.filter(e=>!e.bot);
+            const queue=arenaNarrator.queue=arenaNarrator.queue.filter(e=>now<e.until&&(e.kind!=='ko'||gameState==='COMBAT'||!e.bot)&&(e.kind!=='chat'||gameState!=='COMBAT'||!e.bot));
+            const open=queue.filter(e=>(!e.bot||now-arenaNarrator.lastBotAt>=ARENA_NARRATOR_BOT_GAP)&&(e.kind!=='chat'||gameState!=='COMBAT'));
             if(!open.length)return null;
-            const best=[...open].sort((a,b)=>b.score-a.score||a.serial-b.serial)[0];
+            const ranked=[...open].sort((a,b)=>b.score-a.score||a.serial-b.serial);let best=ranked[0];
+            // Welcomes and comments take turns, so a full lobby never leaves the chat unread. Someone new is welcomed with what
+            // they wrote; when names cannot be said aloud, first the recorded welcome and then the comment.
+            const said=ranked.find(e=>e.kind==='chat'&&!e.bot);
+            if(said&&!arenaNarrator.lastChat){
+                const hello=open.find(e=>e.kind==='fresh'&&e.id===said.id);
+                if(hello&&arenaLiveReady()){arenaNarrator.queue=queue.filter(e=>e!==said&&e!==hello);arenaNarrator.lastChat=true;arenaHostRead(said.id);return {kind:'fresh',bot:false,rank:'',by:'',id:said.id,message:said.message,names:[said.name],more:0,called:[said.name],calledBy:''};}
+                best=hello||said;
+            }
+            arenaNarrator.lastChat=best.kind==='chat';
             // Someone with a rank gets a line of their own; the rest of the same news shares one.
             const same=best.rank||best.kind==='chat'?[best]:open.filter(e=>e.kind===best.kind&&e.bot===best.bot&&!e.rank).sort((a,b)=>b.score-a.score||a.serial-b.serial);
             // New viewers are always named, so only the ones read now leave the queue.
@@ -11147,6 +11164,7 @@
         const ARENA_NAME_TAGS=Object.freeze({
             fresh:['¡Con ustedes, {n}!','¡Un aplauso para {n}!','¡Démosle la bienvenida a {n}!','¡Abran paso a {n}!','¡Atención con {n}!','¡A demostrar de qué está hecho, {n}!'],
             join:['¡Con ustedes, {n}!','¡Abran paso a {n}!','¡Atención con {n}!','¡Cuidado con {n}!','¡A pelear, {n}!','¡Un aplauso para {n}!'],
+            said:['¡Es {n}, y nos dice: {m}!','¡Con ustedes, {n}, que escribe: {m}!','¡Atención a lo que dice {n}: {m}!'],
             rank:['¡Abran paso a {n}, rango {k}!','¡Con ustedes, {n}, rango {k}!','¡Cuidado con {n}, rango {k}!','¡Un aplauso para {n}, rango {k}!'],
             back:['¡Vamos, {n}!','¡Otra vez con ustedes, {n}!','¡Un aplauso para {n}!','¡A pelear, {n}!','¡Cuidado con {n}!'],
             ko:['¡{w} derriba a {n}!','¡{w} no perdona a {n}!','¡Gran golpe de {w} a {n}!','¡{w} acaba con {n}!'],
@@ -11159,10 +11177,11 @@
         // The narrator speaks the language of his voice, whatever the menus are in: the one that comes with the game and those of the
         // Narrator Creator are Spanish. With the device's voice he follows the language of the game.
         function arenaNarratorLanguage(){return arenaNarratorSettings.engine==='pack'&&(arenaPack.clips.size?arenaPack.voice:typeof ARENA_BUILTIN_VOICE!=='undefined')?'es':currentLanguage;}
-        function arenaNameTag(kind,vars){return arenaDeal('nombre|'+kind,ARENA_NAME_TAGS[kind]).replace(/\{([nwkab])\}/g,(_,key)=>vars[key]??'');}
+        function arenaNameTag(kind,vars){return arenaDeal('nombre|'+kind,ARENA_NAME_TAGS[kind]).replace(/\{([nwkabm])\}/g,(_,key)=>vars[key]??'');}
         // What follows the recorded phrase of this group: '' leaves the phrase alone, null has the whole line said live.
         function arenaNarratorTag(group){
             if(['chat','arrive'].includes(group.kind))return null;
+            if(group.message)return arenaNameTag('said',{n:group.names[0],m:group.message});
             const names=[...new Set((group.called||[]).filter(Boolean))],w=group.calledBy;
             if(names.length&&group.more>0)names.push(group.more===1?'uno más':group.more+' más');
             const n=names.length>1?names.slice(0,-1).join(', ')+' y '+names.at(-1):names[0]||'';
@@ -11224,19 +11243,24 @@
                 const live=!ARENA_PACK_FIXED.includes(moment)&&arenaLiveReady();
                 if(live&&tag===null){
                     const buffer=await wait(arenaLiveClip(text,arenaLiveMood(text,mood,moment)));if(gone())return false;
-                    if(buffer)return arenaLiveFits(buffer)?speak(()=>arenaPlaySpeech(buffer,volume)):false;
+                    if(buffer){if(arenaLiveFits(buffer))return speak(()=>arenaPlaySpeech(buffer,volume));arenaNarrator.late=true;return false;}
                 }
-                const name=live&&tag?arenaLiveClip(tag,'emocion'):null,clip=await arenaPackClip(moment);if(gone())return false;
+                const name=live&&tag?arenaLiveClip(tag,'emocion'):null,clip=await arenaPackClip(moment,text);if(gone())return false;
+                // Remarks are extras: a narrator without them keeps quiet instead of borrowing another voice.
+                if(!clip&&ARENA_FIGHT_REMARKS.includes(moment))return false;
                 if(clip){
                     // On screen, exactly what is heard; a name that nobody says aloud is still shown.
-                    const own=!/\.[a-z0-9]{2,5}$/i.test(clip.name),line=own&&['soon','go','talk','draw'].includes(moment)?clip.name:own&&name?clip.name+' '+tag:text;
+                    const own=!/\.[a-z0-9]{2,5}$/i.test(clip.name),line=own&&['soon','go','talk','draw','smash','iso','left','rain','crowd','heat'].includes(moment)||['ultra','streak'].includes(moment)&&!tag?clip.name:own&&name?clip.name+' '+tag:text;
+                    const lead=moment==='duel'&&!ARENA_DUEL_SAID.test(clip.name)?await arenaPackClip('versus'):null;if(gone())return false;
+                    if(lead){await speak(()=>arenaPlaySpeech(lead.buffer,volume),ARENA_DUEL_SAID.test(line)?line:lead.name+' '+line);if(gone())return false;}
                     // A number of the countdown always fits in its second.
                     const said=await speak(()=>arenaPlaySpeech(clip.buffer,volume,count?Math.min(1.35,Math.max(1,clip.buffer.duration/.9)):1),line);
                     if(!name||gone())return said;
-                    const buffer=await wait(name);if(!buffer||gone()||!arenaLiveFits(buffer))return said;
+                    const buffer=await wait(name);if(!buffer||gone())return said;if(!arenaLiveFits(buffer)){arenaNarrator.late=true;return said;}
                     return speak(()=>arenaPlaySpeech(buffer,volume),line);
                 }
-                const buffer=name&&await wait(name);if(gone())return false;if(buffer)return speak(()=>arenaPlaySpeech(buffer,volume),tag);
+                // A narrator made before this moment existed: the live voice says the whole line.
+                const buffer=live&&await wait(name||arenaLiveClip(text,'emocion'));if(gone())return false;if(buffer)return speak(()=>arenaPlaySpeech(buffer,volume),tag||text);
                 if(arenaNarratorSettings.rest==='text'){const time=count||moment==='go'?700:Math.min(5000,1200+text.length*45);return speak(()=>new Promise(resolve=>setTimeout(()=>resolve(true),time)));}
             }
             return speak(()=>arenaSpeakDevice(text,arenaNarratorLanguage(),volume,mood));
@@ -11244,18 +11268,24 @@
         // Names and chat never run into the countdown: what would still be sounding at «three» is let go.
         function arenaLiveFits(buffer){return !(gameState==='LOBBY'&&countdownsEnabled&&arenaNarratorSettings.host&&lobbyCountdown<=ARENA_HOST.quiet&&buffer.duration>lobbyCountdown-3.2);}
         const ARENA_COUNT_MOMENTS=['three','two','one'];
+        // The change of mode is only announced while the fight is still in it.
+        function arenaModeStill(moment,text=''){if(moment==='left')return gameState==='COMBAT'&&arenaLeftStill(text);const mode=moment==='duel'?'1v1':['smash','iso'].includes(moment)?moment:'';return !mode||(gameState==='COMBAT'&&activeMode===mode);}
+        // PolKent: the duel is a mode of its own and is always announced as such. A phrase that does not say it follows one that does.
+        const ARENA_DUEL_SAID=/duelo final|(uno|1) (contra|vs) (uno|1)|one on one|final duel|duel final|finales duell|最终决斗|最終決闘|duello finale/i;
         // What waits for the end of the phrase being said, and for how long. A number is never skipped for a few tenths.
-        const ARENA_NARRATOR_WAITS={three:700,two:700,one:700,go:1500,duel:4000,win:7000,draw:7000};
+        // v1.32 · What he says of the fight itself, beyond who falls. All of it may be left out.
+        const ARENA_FIGHT_REMARKS=['left','rain','streak','crowd','heat'];
+        const ARENA_NARRATOR_WAITS={ultra:4500,left:3500,streak:1500,rain:1500,three:700,two:700,one:700,go:1500,smash:8000,iso:8000,duel:9000,win:7000,draw:7000};
         // Pablo: he never cuts himself off. What he starts he finishes, and what comes up meanwhile is let go;
-        // only the countdown, the final duel and the champion wait for the end of the phrase.
+        // only the countdown, the change of mode and the champion wait for the end of the phrase.
         async function arenaNarratorTurn(text,mood,moment='',tag=null){
             const patience=ARENA_NARRATOR_WAITS[moment];
-            if(arenaNarrator.speaking&&!(arenaNarrator.waiting&&(patience||moment==='soon'))){if(patience&&!(arenaNarrator.next?.until>Date.now()+patience))arenaNarrator.next={text,mood,moment,tag,until:Date.now()+patience};return;}
+            if(arenaNarrator.speaking&&!(arenaNarrator.waiting&&(patience||moment==='soon'))){if(patience&&!(arenaNarrator.next?.until>Date.now()+patience&&arenaModeStill(arenaNarrator.next.moment,arenaNarrator.next.text)))arenaNarrator.next={text,mood,moment,tag,until:Date.now()+patience};return;}
             const turn=arenaNarrator.turn=(arenaNarrator.turn||0)+1;arenaNarrator.speaking=true;arenaNarrator.waiting=false;
             try{await arenaNarratorSay(text,mood,moment,tag);}catch(_e){/* A voice that fails never stops the match. */}
             finally{if(turn===arenaNarrator.turn){arenaNarrator.speaking=arenaNarrator.waiting=false;const next=arenaNarrator.next;arenaNarrator.next=null;
-                if(next&&Date.now()<next.until&&arenaNarratorActive()&&!isGamePaused&&(next.moment!=='duel'||gameState==='COMBAT')){void arenaNarratorTurn(next.text,next.mood,next.moment,next.tag);return;}
-                if(arenaNarrator.queue.length&&!arenaNarrator.timer)arenaNarrator.timer=setTimeout(pumpArenaNarrator,300);}}
+                if(next&&Date.now()<next.until&&arenaNarratorActive()&&!isGamePaused&&arenaModeStill(next.moment,next.text)){void arenaNarratorTurn(next.text,next.mood,next.moment,next.tag);return;}
+                arenaNarrator.quietAt=Date.now();if(arenaNarrator.queue.length&&!arenaNarrator.timer)arenaNarrator.timer=setTimeout(pumpArenaNarrator,300);}}
         }
         async function pumpArenaNarrator(){
             clearTimeout(arenaNarrator.timer);arenaNarrator.timer=0;
@@ -11265,7 +11295,10 @@
             // The last seconds of the lobby belong to the countdown.
             const counting=gameState==='LOBBY'&&countdownsEnabled&&arenaNarratorSettings.host&&lobbyCountdown<=ARENA_HOST.quiet;
             const ready=!counting&&!isGamePaused&&!document.hidden&&navigator.userActivation?.hasBeenActive!==false,group=ready?arenaNarratorPick():null;
-            if(group){await arenaNarratorTurn(arenaNarratorLine(group),group.kind==='ko'?'shock':['fresh','arrive','chat'].includes(group.kind)||group.rank?'joy':'calm',group.kind==='arrive'?'fresh':group.kind,arenaNarratorTag(group));return;}
+            if(group){arenaNarrator.late=false;await arenaNarratorTurn(arenaNarratorLine(group),group.kind==='ko'?'shock':['fresh','arrive','chat'].includes(group.kind)||group.rank?'joy':'calm',group.kind==='arrive'?'fresh':group.kind,arenaNarratorTag(group));
+                // A comment that no longer fitted before the countdown keeps its place for the next break.
+                if(arenaNarrator.late&&group.message&&!group.bot){arenaHost.readAt.delete(group.id);arenaNarratorAdd({kind:'chat',id:group.id,bot:false,name:group.names[0],message:group.message,boost:40});}
+                return;}
             if(arenaNarrator.queue.length&&!arenaNarrator.timer)arenaNarrator.timer=setTimeout(pumpArenaNarrator,700);
         }
         async function testArenaNarrator(){
@@ -11279,19 +11312,19 @@
         // (by the separate Narrator Creator, or recorded by a person) and kept in this browser: in the LIVE they
         // sound at once, without internet, and the same file works on the phone. v1.17: his invented voice comes with the
         // game (engine/arena-voice.js), and the Windows app also says names and chat with it (bridge/voice-live.mjs).
-        const ARENA_PACK_MOMENTS=Object.freeze(['soon','three','two','one','go','fresh','join','back','ko','duel','win','draw','talk']);
+        const ARENA_PACK_MOMENTS=Object.freeze(['soon','three','two','one','go','fresh','join','back','ko','duel','win','draw','talk','smash','versus','iso','ultra','left','rain','streak','crowd','heat']);
         const ARENA_PACK_LINES=Object.freeze({
-            es:{soon:['¡Prepárense, luchadores! ¡Esto está por empezar!','¡Silencio en la arena! ¡Ya viene la pelea!','¡Todos a sus puestos! ¡Se acerca el combate!','¡Respiren hondo, que en segundos estalla la arena!','¡Llegó el momento! ¡Que nadie se mueva de su asiento!','¡Ajusten los puños, que ya casi empezamos!','¡Se siente la tensión! ¡La pelea está a punto de estallar!','¡Última llamada, luchadores! ¡La arena los espera!'],three:['¡Tres!'],two:['¡Dos!'],one:['¡Uno!'],go:['¡A pelear!','¡Que empiece la pelea!','¡Ahora sí, a luchar!','¡Que hablen los puños!','¡Comienza la batalla!','¡Sin piedad, a la carga!','¡Arranca el combate!','¡A darlo todo!'],fresh:['¡Bienvenido a la arena!','¡Sangre nueva en la arena!','¡Un aplauso para el nuevo luchador!','¡Miren quién llegó! ¡Denle una gran bienvenida!','¡Tenemos cara nueva! ¡Que se escuche ese aplauso!','¡Llegan refuerzos! ¡Bienvenido a la batalla!','¡Primera vez en la arena! ¡A ver de qué está hecho!','¡Se abre la puerta y entra un nuevo retador!'],join:['¡Entra otro luchador a la arena!','¡Atención, llega un rival!','¡Abran paso, que entra otro guerrero!','¡Se suma uno más! ¡Esto se pone bueno!','¡Un retador más pisa la arena!','¡La arena se llena! ¡Llegó otro valiente!','¡Cuidado, que acaba de entrar competencia!','¡Otro que viene por la corona!'],back:['¡No se rinde y vuelve a la pelea!','¡Volvió! ¡Y viene por la revancha!','¡No quiere irse! ¡Regresa con más ganas!','¡Está de vuelta! ¡Esto no se termina así!','¡Cayó, se levantó y volvió a la arena!','¡La arena lo llamó y respondió! ¡De vuelta al combate!','¡Nadie lo detiene! ¡Otra vez en la pelea!','¡Pidió otra oportunidad y aquí la tiene!'],ko:['¡Fuera de combate!','¡Qué golpe! ¡Está fuera!','¡Se va volando de la arena!','¡No lo vio venir!','¡Qué golpe tan brutal! ¡Lo mandó a volar!','¡Increíble! ¡De esa no se levanta!','¡Hasta aquí llegó! ¡Qué golpe tan duro!','¡Directo al suelo! ¡Qué manera de pegar!','¡Adiós, amigo! ¡Nos vemos en la próxima!','¡Lo sacó de la arena sin despeinarse!'],duel:['¡Duelo final! ¡Solo quedan dos!','¡Frente a frente! ¡Uno será el campeón!','¡Llegó la hora de la verdad! ¡Solo uno quedará en pie!','¡Quedan dos, solo dos! ¡Contengan la respiración!','¡Este es el momento que todos esperaban! ¡Duelo final!','¡Mano a mano por la corona! ¡Que gane el mejor!','¡Se miran, se miden! ¡Aquí se define todo!','¡Ya no hay dónde esconderse! ¡Es uno contra uno!'],win:['¡Tenemos campeón! ¡Qué final, señoras y señores!','¡Victoria! ¡La arena tiene un nuevo rey!','¡Increíble! ¡Se lleva toda la gloria!','¡Se terminó! ¡Qué pelea tan espectacular! ¡Tenemos nuevo campeón!','¡De pie todos! ¡Así se gana una batalla!','¡Qué locura de final! ¡La corona ya tiene dueño!','¡Contra todo y contra todos! ¡Esto es ganar, señores!','¡La arena se rinde ante su campeón!','¡Lo hizo! ¡Lo hizo! ¡Victoria total!'],draw:['¡Increíble! ¡Es un empate!','¡No lo puedo creer! ¡Nadie quedó en pie!','¡Cayeron los dos! ¡Esto sí que no lo esperaba nadie!','¡Empate! ¡La corona se queda sin dueño!','¡Se derribaron al mismo tiempo! ¡Qué final de locos!','¡Nadie gana, nadie pierde! ¡Empate total!','¡Qué final tan parejo! ¡Habrá que desempatar!','¡Los dos al suelo! ¡La arena queda vacía!'],talk:['¿Quién se llevará esta ronda? ¡Escriban su favorito en el chat!','¡Huele a pelea grande esta noche!','¡Den tap tap y entren a la arena!','¿Se animan? ¡Una letra en el chat y tienen su propio luchador!','¡Esta arena está que arde y recién empezamos!','¡Compartan el live y traigan refuerzos para la próxima pelea!','¿Quién manda hoy en la arena? ¡Demuéstrenlo en la próxima ronda!','¡Elijan bien a su luchador, que aquí nadie perdona!','¡Hay lugar para uno más! ¡El que entra, pelea!','¿Listos para ver volar a alguien? ¡Yo sí!','¡Dejen sus corazones en la pantalla, que los luchadores los sienten!','¡Hoy cualquiera puede ser campeón! ¡Hasta tú!']},
-            en:{soon:['Get ready, fighters! It is about to begin!'],three:['Three!'],two:['Two!'],one:['One!'],go:['Fight!','Let the fight begin!'],fresh:['Welcome to the arena!','New blood in the arena!'],join:['Another fighter enters the arena!'],back:['Back in the fight!'],ko:['Knocked out!','What a hit! Out of the fight!','Sent flying out of the arena!'],duel:['Final duel! Only two remain!'],win:['We have a champion! What an ending!','Victory! The arena has a new king!'],draw:['Unbelievable! It is a draw!'],talk:['Who takes this round? Type your favourite in the chat!','I smell a big fight tonight!']},
-            fr:{soon:['Préparez-vous, combattants ! Ça va commencer !'],three:['Trois !'],two:['Deux !'],one:['Un !'],go:['Combattez !'],fresh:["Bienvenue dans l'arène !"],join:["Un autre combattant entre dans l'arène !"],back:['De retour au combat !'],ko:['Hors de combat !','Quel coup !'],duel:['Duel final ! Ils ne sont plus que deux !'],win:['Nous avons un champion ! Quel final !'],draw:['Incroyable ! Égalité !'],talk:['Qui gagnera cette manche ? Écrivez votre favori dans le chat !']},
-            de:{soon:['Macht euch bereit, Kämpfer! Gleich geht es los!'],three:['Drei!'],two:['Zwei!'],one:['Eins!'],go:['Kämpft!'],fresh:['Willkommen in der Arena!'],join:['Ein weiterer Kämpfer betritt die Arena!'],back:['Zurück im Kampf!'],ko:['Außer Gefecht!','Was für ein Schlag!'],duel:['Finales Duell! Nur zwei sind übrig!'],win:['Wir haben einen Champion! Was für ein Finale!'],draw:['Unglaublich! Unentschieden!'],talk:['Wer holt diese Runde? Schreibt euren Favoriten in den Chat!']},
-            zh:{soon:['战士们，准备好！马上开始！'],three:['三！'],two:['二！'],one:['一！'],go:['开战！'],fresh:['欢迎来到竞技场！'],join:['又一位战士进入竞技场！'],back:['重返战场！'],ko:['被击倒了！','好厉害的一击！'],duel:['最终决斗！只剩两人！'],win:['冠军诞生！太精彩了！'],draw:['不可思议！平局！'],talk:['这一轮谁会赢？在聊天里写下你的支持！']},
-            ja:{soon:['ファイター、準備はいいか！まもなく開始だ！'],three:['さん！'],two:['に！'],one:['いち！'],go:['ファイト！'],fresh:['アリーナへようこそ！'],join:['新たなファイターが参戦だ！'],back:['戦いに戻ってきた！'],ko:['ノックアウト！','なんという一撃だ！'],duel:['最終決闘！残るは二人！'],win:['チャンピオン誕生！なんという結末だ！'],draw:['なんと！引き分けだ！'],talk:['このラウンドは誰が勝つ？チャットで応援しよう！']},
-            pt:{soon:['Preparem-se, lutadores! Vai começar!'],three:['Três!'],two:['Dois!'],one:['Um!'],go:['Lutem!'],fresh:['Boas-vindas à arena!'],join:['Mais um lutador entra na arena!'],back:['De volta para a luta!'],ko:['Fora de combate!','Que golpe!'],duel:['Duelo final! Só restam dois!'],win:['Temos campeão! Que final!'],draw:['Inacreditável! É empate!'],talk:['Quem leva esta rodada? Escrevam o favorito no chat!']},
-            it:{soon:['Preparatevi, lottatori! Sta per cominciare!'],three:['Tre!'],two:['Due!'],one:['Uno!'],go:['Combattete!'],fresh:["Benvenuto nell'arena!"],join:["Un altro lottatore entra nell'arena!"],back:['Di nuovo in battaglia!'],ko:['Fuori combattimento!','Che colpo!'],duel:['Duello finale! Ne restano solo due!'],win:['Abbiamo un campione! Che finale!'],draw:['Incredibile! È un pareggio!'],talk:['Chi vince questo round? Scrivete il vostro favorito in chat!']}
+            es:{soon:['¡Prepárense, luchadores! ¡Esto está por empezar!','¡Silencio en la arena! ¡Ya viene la pelea!','¡Todos a sus puestos! ¡Se acerca el combate!','¡Respiren hondo, que en segundos estalla la arena!','¡Llegó el momento! ¡Que nadie se mueva de su asiento!','¡Ajusten los puños, que ya casi empezamos!','¡Se siente la tensión! ¡La pelea está a punto de estallar!','¡Última llamada, luchadores! ¡La arena los espera!'],three:['¡Tres!'],two:['¡Dos!'],one:['¡Uno!'],go:['¡A pelear!','¡Que empiece la pelea!','¡Ahora sí, a luchar!','¡Que hablen los puños!','¡Comienza la batalla!','¡Sin piedad, a la carga!','¡Arranca el combate!','¡A darlo todo!'],fresh:['¡Bienvenido a la arena!','¡Sangre nueva en la arena!','¡Un aplauso para el nuevo luchador!','¡Miren quién llegó! ¡Denle una gran bienvenida!','¡Tenemos cara nueva! ¡Que se escuche ese aplauso!','¡Llegan refuerzos! ¡Bienvenido a la batalla!','¡Primera vez en la arena! ¡A ver de qué está hecho!','¡Se abre la puerta y entra un nuevo retador!'],join:['¡Entra otro luchador a la arena!','¡Atención, llega un rival!','¡Abran paso, que entra otro guerrero!','¡Se suma uno más! ¡Esto se pone bueno!','¡Un retador más pisa la arena!','¡La arena se llena! ¡Llegó otro valiente!','¡Cuidado, que acaba de entrar competencia!','¡Otro que viene por la corona!'],back:['¡No se rinde y vuelve a la pelea!','¡Volvió! ¡Y viene por la revancha!','¡No quiere irse! ¡Regresa con más ganas!','¡Está de vuelta! ¡Esto no se termina así!','¡Cayó, se levantó y volvió a la arena!','¡La arena lo llamó y respondió! ¡De vuelta al combate!','¡Nadie lo detiene! ¡Otra vez en la pelea!','¡Pidió otra oportunidad y aquí la tiene!'],ko:['¡Fuera de combate!','¡Qué golpe! ¡Está fuera!','¡Se va volando de la arena!','¡No lo vio venir!','¡Qué golpe tan brutal! ¡Lo mandó a volar!','¡Increíble! ¡De esa no se levanta!','¡Hasta aquí llegó! ¡Qué golpe tan duro!','¡Directo al suelo! ¡Qué manera de pegar!','¡Adiós, amigo! ¡Nos vemos en la próxima!','¡Lo sacó de la arena sin despeinarse!','¡K.O.! ¡Qué golpazo!','¡K.O.! ¡Lo mandó a dormir!','¡K.O.! ¡Que alguien le diga dónde está!','¡Uy! ¡Eso tuvo que doler!','¡Pum! ¡Directo a la lona!','¡No, no, no! ¡Qué manera de caer!','¡Voló tan alto que ya no se ve!','¡Fuera! ¡Fuera! ¡Fuera de la arena!'],duel:['¡Duelo final! ¡Solo quedan dos!','¡Frente a frente! ¡Uno será el campeón!','¡Llegó la hora de la verdad! ¡Solo uno quedará en pie!','¡Quedan dos, solo dos! ¡Contengan la respiración!','¡Este es el momento que todos esperaban! ¡Duelo final!','¡Mano a mano por la corona! ¡Que gane el mejor!','¡Se miran, se miden! ¡Aquí se define todo!','¡Ya no hay dónde esconderse! ¡Es uno contra uno!'],win:['¡Tenemos campeón! ¡Qué final, señoras y señores!','¡Victoria! ¡La arena tiene un nuevo rey!','¡Increíble! ¡Se lleva toda la gloria!','¡Se terminó! ¡Qué pelea tan espectacular! ¡Tenemos nuevo campeón!','¡De pie todos! ¡Así se gana una batalla!','¡Qué locura de final! ¡La corona ya tiene dueño!','¡Contra todo y contra todos! ¡Esto es ganar, señores!','¡La arena se rinde ante su campeón!','¡Lo hizo! ¡Lo hizo! ¡Victoria total!'],draw:['¡Increíble! ¡Es un empate!','¡No lo puedo creer! ¡Nadie quedó en pie!','¡Cayeron los dos! ¡Esto sí que no lo esperaba nadie!','¡Empate! ¡La corona se queda sin dueño!','¡Se derribaron al mismo tiempo! ¡Qué final de locos!','¡Nadie gana, nadie pierde! ¡Empate total!','¡Qué final tan parejo! ¡Habrá que desempatar!','¡Los dos al suelo! ¡La arena queda vacía!'],talk:['¿Quién se llevará esta ronda? ¡Escriban su favorito en el chat!','¡Huele a pelea grande esta noche!','¡Den tap tap y entren a la arena!','¿Se animan? ¡Una letra en el chat y tienen su propio luchador!','¡Esta arena está que arde y recién empezamos!','¡Compartan el live y traigan refuerzos para la próxima pelea!','¿Quién manda hoy en la arena? ¡Demuéstrenlo en la próxima ronda!','¡Elijan bien a su luchador, que aquí nadie perdona!','¡Hay lugar para uno más! ¡El que entra, pelea!','¿Listos para ver volar a alguien? ¡Yo sí!','¡Dejen sus corazones en la pantalla, que los luchadores los sienten!','¡Hoy cualquiera puede ser campeón! ¡Hasta tú!'],smash:['¡Cambiamos a modo Smash!','¡Modo Smash! ¡Cuidado con los bordes!','¡La arena se transforma! ¡Modo Smash!','¡Arriba las plataformas! ¡Empieza el modo Smash!','¡Ahora sí, modo Smash! ¡El que se cae, pierde!','¡Modo Smash activado! ¡A volar!','¡Cambio de escenario! ¡Bienvenidos al modo Smash!','¡Doble salto listo! ¡Esto ya es modo Smash!'],versus:['¡Duelo final!','¡Llegó el duelo final!','¡Pasamos al duelo final!','¡Comienza el duelo final!','¡Uno contra uno!','¡Cambiamos a uno contra uno!','¡Modo duelo final!','¡Cambio de modo! ¡Duelo final!'],iso:['¡Volvemos al modo Arena!','¡Cambiamos a modo Arena! ¡Todos contra todos!','¡Modo Arena! ¡Esto se llenó de luchadores!','¡Se abre el coliseo! ¡Modo Arena!','¡Llegaron refuerzos! ¡Pasamos al modo Arena!','¡La arena crece! ¡Modo Arena activado!','¡Cambio de escenario! ¡Bienvenidos al modo Arena!','¡Más luchadores, más espacio! ¡Modo Arena!'],ultra:['¡Ultra K.O.! ¡Qué poder tan descomunal!','¡Ultra K.O.! ¡Nadie sobrevive a eso!','¡Ultra K.O.! ¡El Ryuhado lo barrió de la arena!','¡Ultra K.O.! ¡Estalló la Supernova!','¡Ultra K.O.! ¡El Taizan le cayó como una montaña!','¡Ultra K.O.! ¡Fenrir se lo tragó entero!','¡Ultra K.O.! ¡El Arashi se lo llevó volando!','¡Ultra K.O.! ¡Lo quemó el fuego de Inari!','¡Ultra K.O.! ¡Hayate, más rápido que el viento!','¡Ultra K.O.! ¡El Tengu no perdona a nadie!','¡Ultra K.O.! ¡Ragnarok! ¡El fin del mundo!','¡Ultra K.O.! ¡La Pachamama hizo temblar la tierra!','¡Ultra K.O.! ¡Ymir lo dejó congelado!','¡Ultra K.O.! ¡El Golem lo hizo polvo!','¡Ultra K.O.! ¡Tesla lo fulminó!','¡Ultra K.O.! ¡Inferno! ¡No quedaron ni las cenizas!','¡Ultra K.O.! ¡La Aurora encendió toda la arena!','¡Ultra K.O.! ¡Kukulkan bajó del cielo!','¡Ultra K.O.! ¡Avalon dictó sentencia!','¡Ultra K.O.! ¡El Eclipse le apagó la luz!','¡Ultra K.O.! ¡Ardió el Fénix!','¡Ultra K.O.! ¡Gaia lo mandó bajo tierra!','¡Ultra K.O.! ¡Amaterasu lo quemó todo!','¡Ultra K.O.! ¡Hanabi! ¡Qué fuegos artificiales!','¡Ultra K.O.! ¡Despertó el dragón Ryujin!','¡Ultra K.O.! ¡Rashomon le cerró la puerta!','¡Ultra K.O.! ¡Excalibur partió la arena en dos!','¡Ultra K.O.! ¡Camelot lo aplastó!','¡Ultra K.O.! ¡Invictus! ¡Imposible de parar!','¡Ultra K.O.! ¡Rugió el león de Nemea!'],left:['¡Ya cayó la mitad! ¡Y esto recién calienta!','¡Quedan cincuenta! ¡Esto es una licuadora!','¡Treinta en pie! ¡Cuiden esa espalda!','¡Quedan veinte! ¡Ya se ven las caras!','¡Quedan diez! ¡Dos menos y nos vamos a Smash!'],rain:['¡Están cayendo como moscas!','¡Llueven luchadores! ¡Saquen el paraguas!','¡Uno, otro y otro más! ¡Ya perdí la cuenta!','¡Hoy los golpes vienen al dos por uno!','¡Qué limpieza! ¡Barrieron media arena!','¡Que alguien traiga una escoba, por favor!'],streak:['¡Está imparable! ¡Otro más para la colección!','¡Que alguien lo pare, por favor!','¡Ese salió a pelear con hambre!','¡No le dura nadie ni un segundo!','¡Racha de derribos! ¡Mejor ni se le acerquen!','¡Está regalando golpes y nadie los quiere!'],crowd:['¡Esto es un caos y me encanta!','¡Hay más golpes que en una fila de ofertas!','¡Yo ahí no me meto ni con casco!','¡Aquí no hay amigos, solo rivales!','¡Si alguien ve a su luchador, que le mande saludos!','¡Repartan bien, que hay para todos!','¡El que se quede quieto, pierde!','¡Alguien acaba de perder un zapato!'],heat:['¡Mi abuela pega más fuerte! ¡Vamos, luchadores!','¡Si parpadean, se lo pierden!','¡Qué nervios! ¡Ya me comí las uñas!','¡Menos baile y más golpes, por favor!','¡Eso no lo enseñan en la escuela!','¡Nadie se quiere ir a casa esta noche!','¡Estoy gritando tanto que me quedo sin voz!','¡Esto se pone cada vez mejor!']},
+            en:{soon:['Get ready, fighters! It is about to begin!'],three:['Three!'],two:['Two!'],one:['One!'],go:['Fight!','Let the fight begin!'],fresh:['Welcome to the arena!','New blood in the arena!'],join:['Another fighter enters the arena!'],back:['Back in the fight!'],ko:['Knocked out!','What a hit! Out of the fight!','Sent flying out of the arena!'],duel:['Final duel! Only two remain!'],win:['We have a champion! What an ending!','Victory! The arena has a new king!'],draw:['Unbelievable! It is a draw!'],talk:['Who takes this round? Type your favourite in the chat!','I smell a big fight tonight!'],smash:['Smash mode! Watch the edges!','The arena transforms! Smash mode!'],versus:['Final duel!','One on one!'],iso:['Back to Arena mode!'],ultra:['Ultra K.O.! What a power!'],left:['Half of them are gone!','Fifty left!','Thirty left!','Twenty left!','Ten left! Two more and it is Smash!'],rain:['They are dropping like flies!'],streak:['Unstoppable! Someone stop that fighter!'],crowd:['What a mess, and I love it!'],heat:['Blink and you will miss it!']},
+            fr:{soon:['Préparez-vous, combattants ! Ça va commencer !'],three:['Trois !'],two:['Deux !'],one:['Un !'],go:['Combattez !'],fresh:["Bienvenue dans l'arène !"],join:["Un autre combattant entre dans l'arène !"],back:['De retour au combat !'],ko:['Hors de combat !','Quel coup !'],duel:['Duel final ! Ils ne sont plus que deux !'],win:['Nous avons un champion ! Quel final !'],draw:['Incroyable ! Égalité !'],talk:['Qui gagnera cette manche ? Écrivez votre favori dans le chat !'],smash:['Mode Smash ! Attention aux bords !'],versus:['Duel final !'],iso:['Retour au mode Arène !'],ultra:['Ultra K.-O. ! Quelle puissance !'],left:['La moitié est tombée !','Plus que cinquante !','Plus que trente !','Plus que vingt !','Plus que dix ! Encore deux et on passe en Smash !'],rain:['Ils tombent comme des mouches !'],streak:['Impossible à arrêter !'],crowd:['Quel chaos, et j\'adore ça !'],heat:['Ne clignez pas des yeux !']},
+            de:{soon:['Macht euch bereit, Kämpfer! Gleich geht es los!'],three:['Drei!'],two:['Zwei!'],one:['Eins!'],go:['Kämpft!'],fresh:['Willkommen in der Arena!'],join:['Ein weiterer Kämpfer betritt die Arena!'],back:['Zurück im Kampf!'],ko:['Außer Gefecht!','Was für ein Schlag!'],duel:['Finales Duell! Nur zwei sind übrig!'],win:['Wir haben einen Champion! Was für ein Finale!'],draw:['Unglaublich! Unentschieden!'],talk:['Wer holt diese Runde? Schreibt euren Favoriten in den Chat!'],smash:['Smash-Modus! Achtet auf den Rand!'],versus:['Finales Duell!'],iso:['Zurück im Arena-Modus!'],ultra:['Ultra-K.o.! Was für eine Kraft!'],left:['Die Hälfte ist raus!','Noch fünfzig!','Noch dreißig!','Noch zwanzig!','Noch zehn! Zwei weniger und es wird Smash!'],rain:['Sie fallen wie die Fliegen!'],streak:['Nicht zu stoppen!'],crowd:['Was für ein Chaos, ich liebe es!'],heat:['Nicht blinzeln, sonst verpasst ihr es!']},
+            zh:{soon:['战士们，准备好！马上开始！'],three:['三！'],two:['二！'],one:['一！'],go:['开战！'],fresh:['欢迎来到竞技场！'],join:['又一位战士进入竞技场！'],back:['重返战场！'],ko:['被击倒了！','好厉害的一击！'],duel:['最终决斗！只剩两人！'],win:['冠军诞生！太精彩了！'],draw:['不可思议！平局！'],talk:['这一轮谁会赢？在聊天里写下你的支持！'],smash:['大乱斗模式！小心边缘！'],versus:['最终决斗！'],iso:['回到竞技场模式！'],ultra:['终极 K.O.！太强了！'],left:['一半人倒下了！','还剩五十人！','还剩三十人！','还剩二十人！','还剩十人！再倒两个就进入大乱斗！'],rain:['他们一个接一个地倒下！'],streak:['势不可挡！'],crowd:['一片混乱，我太喜欢了！'],heat:['别眨眼，会错过的！']},
+            ja:{soon:['ファイター、準備はいいか！まもなく開始だ！'],three:['さん！'],two:['に！'],one:['いち！'],go:['ファイト！'],fresh:['アリーナへようこそ！'],join:['新たなファイターが参戦だ！'],back:['戦いに戻ってきた！'],ko:['ノックアウト！','なんという一撃だ！'],duel:['最終決闘！残るは二人！'],win:['チャンピオン誕生！なんという結末だ！'],draw:['なんと！引き分けだ！'],talk:['このラウンドは誰が勝つ？チャットで応援しよう！'],smash:['スマッシュモード！足場の端に注意！'],versus:['最終決闘！'],iso:['アリーナモードに戻るぞ！'],ultra:['ウルトラK.O.！すさまじい力だ！'],left:['もう半分が倒れた！','残り五十人！','残り三十人！','残り二十人！','残り十人！あと二人でスマッシュだ！'],rain:['次々と倒れていく！'],streak:['もう止められない！'],crowd:['大混乱だ、最高！'],heat:['まばたき禁止だ！']},
+            pt:{soon:['Preparem-se, lutadores! Vai começar!'],three:['Três!'],two:['Dois!'],one:['Um!'],go:['Lutem!'],fresh:['Boas-vindas à arena!'],join:['Mais um lutador entra na arena!'],back:['De volta para a luta!'],ko:['Fora de combate!','Que golpe!'],duel:['Duelo final! Só restam dois!'],win:['Temos campeão! Que final!'],draw:['Inacreditável! É empate!'],talk:['Quem leva esta rodada? Escrevam o favorito no chat!'],smash:['Modo Smash! Cuidado com as bordas!'],versus:['Duelo final!'],iso:['De volta ao modo Arena!'],ultra:['Ultra K.O.! Que poder!'],left:['Metade já caiu!','Restam cinquenta!','Restam trinta!','Restam vinte!','Restam dez! Mais dois e vamos ao Smash!'],rain:['Estão caindo como moscas!'],streak:['Ninguém segura!'],crowd:['Isto é um caos e eu adoro!'],heat:['Se piscar, perde!']},
+            it:{soon:['Preparatevi, lottatori! Sta per cominciare!'],three:['Tre!'],two:['Due!'],one:['Uno!'],go:['Combattete!'],fresh:["Benvenuto nell'arena!"],join:["Un altro lottatore entra nell'arena!"],back:['Di nuovo in battaglia!'],ko:['Fuori combattimento!','Che colpo!'],duel:['Duello finale! Ne restano solo due!'],win:['Abbiamo un campione! Che finale!'],draw:['Incredibile! È un pareggio!'],talk:['Chi vince questo round? Scrivete il vostro favorito in chat!'],smash:['Modalità Smash! Attenti ai bordi!'],versus:['Duello finale!'],iso:['Si torna alla modalità Arena!'],ultra:['Ultra K.O.! Che potenza!'],left:['Metà è già caduta!','Ne restano cinquanta!','Ne restano trenta!','Ne restano venti!','Ne restano dieci! Altri due e si va in Smash!'],rain:['Cadono come mosche!'],streak:['Inarrestabile!'],crowd:['Che caos, e mi piace!'],heat:['Non battete le ciglia!']}
         });
         // File names people would use, in any of the languages: "campeón 2.mp3" is a second line for the win.
-        const ARENA_PACK_ALIASES=Object.freeze({three:/^(3|tres|three)$/,two:/^(2|dos|two)$/,one:/^(1|uno|one)$/,soon:/^(preparense|preparados?|soon|ready|aviso)/,go:/^(a ?pelear|pelear|pelea|empieza|inicio|go|fight|start)/,fresh:/^(bienvenid|nuevo|welcome|fresh)/,join:/^(entra|entrada|llega|join|enter)/,back:/^(vuelve|regresa|regreso|back)/,ko:/^(cae|caida|fuera|ko|k o|eliminad|out)/,duel:/^(duelo|duel|final$)/,win:/^(campeon|victoria|gana|ganador|win|champion|victory)/,draw:/^(empate|draw|tie)/,talk:/^(comentario|lobby|talk|charla)/});
+        const ARENA_PACK_ALIASES=Object.freeze({three:/^(3|tres|three)$/,two:/^(2|dos|two)$/,one:/^(1|uno|one)$/,soon:/^(preparense|preparados?|soon|ready|aviso)/,go:/^(a ?pelear|pelear|pelea|empieza|inicio|go|fight|start)/,fresh:/^(bienvenid|nuevo|welcome|fresh)/,join:/^(entra|entrada|llega|join|enter)/,back:/^(vuelve|regresa|regreso|back)/,ko:/^(cae|caida|fuera|ko|k o|eliminad|out)/,duel:/^(duelo|duel|final$)/,win:/^(campeon|victoria|gana|ganador|win|champion|victory)/,draw:/^(empate|draw|tie)/,talk:/^(comentario|lobby|talk|charla)/,smash:/^(modo )?smash/,versus:/^(uno contra uno|1 ?(vs?|contra) ?1|versus)/,iso:/^(modo )?(arena|iso)/,ultra:/^ultra/,left:/^(quedan|left)/,rain:/^(lluvia|llueven|rain)/,streak:/^(racha|imparable|streak)/,crowd:/^(caos|multitud|crowd)/,heat:/^(en plena pelea|heat)/});
         const ARENA_PACK_FIXED=['soon','three','two','one','go','draw','talk'];
         const arenaBuiltin={clips:null};
         // The phrases to use: those the person saved or the ones that come with the game.
@@ -11328,9 +11361,12 @@
         }
         async function arenaPackPlayable(clip){if(!clip.buffer){initAudio();if(!audioCtx)return null;clip.buffer=arenaTrimSpeech(await audioCtx.decodeAudioData(clip.data.slice(0)));}return clip.buffer;}
         // A clip for this moment, never the same twice in a row when there are several.
-        async function arenaPackClip(moment){
-            if(!moment)return null;await loadArenaPack();const source=arenaPackSource();let pool=[...source.values()].filter(clip=>clip.moment===moment);if(!pool.length)return null;
+        const ARENA_PACK_EXACT=['ultra','left'];
+        async function arenaPackClip(moment,text=''){
+            if(!moment)return null;await loadArenaPack();const source=arenaPackSource();let pool=[...source.values()].filter(clip=>clip.moment===moment);if(!pool.length)return moment==='ultra'?arenaPackClip('ko'):null;
             if(moment==='draw'){const fit=pool.filter(clip=>arenaDrawFits(clip.name));if(fit.length)pool=fit;}
+            // Only the recording that names this power or this number will do; for an ultra there is always a K.O. to shout.
+            if(ARENA_PACK_EXACT.includes(moment)){const own=pool.filter(clip=>clip.name===text),plain=pool.filter(clip=>ARENA_PACK_LINES.es.ultra.slice(0,2).includes(clip.name));pool=own.length?own:moment==='ultra'?plain:[];if(!pool.length)return moment==='ultra'?arenaPackClip('ko'):null;}
             const clip=arenaDeal('voz|'+moment,pool);
             try{return await arenaPackPlayable(clip)?clip:null;}catch(_e){source.delete(clip.key);return null;}
         }
@@ -11351,7 +11387,7 @@
                     if(file.size>60e6)throw Error('size');
                     if(/\.arenavoz$/i.test(file.name)){const pack=JSON.parse(await file.text());if(pack?.format!=='arena-live-voice'||!Array.isArray(pack.clips))throw Error('format');
                         const voice=String(pack.voice||'').slice(0,60);if(voice&&voice!==arenaPack.voice)arenaPack.clips.clear();
-                        for(const clip of pack.clips.slice(0,200))if(ARENA_PACK_MOMENTS.includes(clip?.moment)){await addArenaPackClip(clip.moment,String(clip.name||'').slice(0,120),arenaPackBase64.from(clip.data),String(clip.type||'audio/wav').slice(0,40));added++;}
+                        for(const clip of pack.clips.slice(0,400))if(ARENA_PACK_MOMENTS.includes(clip?.moment)){await addArenaPackClip(clip.moment,String(clip.name||'').slice(0,120),arenaPackBase64.from(clip.data),String(clip.type||'audio/wav').slice(0,40));added++;}
                         arenaPack.voice=voice||arenaPack.voice;await useArenaPackSamples(pack);continue;}
                     const moment=arenaPackMoment(file.name);if(!moment)throw Error('name');await addArenaPackClip(moment,file.name.slice(0,120),await file.arrayBuffer(),file.type||'audio/wav');added++;
                 }catch(_e){unknown.push(file.name);}
@@ -11393,7 +11429,7 @@
             refreshArenaPack();
         }
         // The thrill of each moment: hits, champions, new people and shouted messages with all the emotion; the rest, cheerful.
-        function arenaLiveMood(text,mood,moment){return ['hype','shock','win','go'].includes(mood)||['fresh','ko','duel','win','soon','go','draw'].includes(moment)||(moment==='join'&&mood==='joy')||/[!¡]/.test(!moment||moment==='chat'?text:'')?'emocion':'normal';}
+        function arenaLiveMood(text,mood,moment){return ['hype','shock','win','go'].includes(mood)||['fresh','ko','duel','win','soon','go','draw','smash','iso','ultra','left','rain','streak','crowd','heat'].includes(moment)||(moment==='join'&&mood==='joy')||/[!¡]/.test(!moment||moment==='chat'?text:'')?'emocion':'normal';}
         async function arenaLiveClip(text,feel){
             const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),9000);
             try{
@@ -11476,14 +11512,65 @@
         function arenaHostGo(){
             if(fighters.some(f=>f.isBoss)){arenaHostNow(arenaBossText('hostGo',{},arenaNarratorLanguage()),'go','go');return;}
             arenaHostNow(arenaHostLine('go'),'go','go');}
+        // The fight moves to Smash (8 to 3 alive) or, when more fighters come in, back to the arena (9 or more).
+        function arenaHostMode(mode){
+            const lines=(ARENA_PACK_LINES[arenaNarratorLanguage()]||ARENA_PACK_LINES.es)[mode];
+            if(lines)arenaHostNow(arenaDeal('modo|'+mode,lines),'hype',mode,'');
+        }
         function arenaHostDuel(pair){
             if(!arenaHostActive()||pair.length!==2)return;const [a,b]=pair.map(f=>arenaNarratorNameOf(f)||(ARENA_NARRATOR_LINES[arenaNarratorLanguage()]||ARENA_NARRATOR_LINES.es).someone);
             arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind!=='ko');
             // Two bots left: the recorded phrase alone. With a viewer in it, both are named.
-            arenaHostNow(arenaHostLine('duel',{a,b}),'hype','duel',pair.every(f=>arenaFighterIsBot(f))?'':arenaNameTag('duel',{a,b}));
+            const line=arenaHostLine('duel',{a,b}),lines=ARENA_PACK_LINES[arenaNarratorLanguage()]||ARENA_PACK_LINES.es;
+            arenaHostNow(ARENA_DUEL_SAID.test(line)?line:arenaDeal('duelo',lines.versus)+' '+line,'hype','duel',pair.every(f=>arenaFighterIsBot(f))?'':arenaNameTag('duel',{a,b}));
+        }
+        // ==================== THE FIGHT ITSELF (v1.32) ====================
+        // PolKent: a more entertaining narrator, above all while 128 fighters come down to 8. He counts who is left, notices
+        // when many fall at once or one fighter cannot be stopped, and fills the silences with a remark.
+        const ARENA_FIGHT=Object.freeze({left:[50,30,20,10],half:24,rainMs:2500,rain:4,rainEvery:14000,streakMs:12000,streak:3,streakEvery:11000,quiet:6000,quietFew:9000});
+        const arenaFight={start:0,seen:Infinity,told:new Set(),falls:[],by:new Map(),rainAt:0,streakAt:0};
+        const arenaFightAlive=()=>fighters.filter(f=>!f.eliminated).length;
+        function arenaFightStart(){Object.assign(arenaFight,{start:arenaFightAlive(),seen:Infinity,told:new Set(),falls:[],by:new Map(),rainAt:0,streakAt:0});arenaNarrator.quietAt=Date.now();}
+        const arenaFightLines=kind=>(ARENA_PACK_LINES[arenaNarratorLanguage()]||ARENA_PACK_LINES.es)[kind];
+        // With recorded phrases, a narrator made before v1.32 has none of these: then he does not try.
+        function arenaFightCan(kind){return arenaNarratorSettings.engine!=='pack'||[...arenaPackSource().values()].some(clip=>clip.moment===kind);}
+        function arenaFightSay(kind,text='',tag=''){return arenaFightCan(kind)&&arenaHostNow(text||arenaDeal('pelea|'+kind,arenaFightLines(kind)),'hype',kind,tag);}
+        // A number is only said while it is true, give or take the one who falls as he speaks.
+        function arenaLeftStill(text){const at=arenaFightLines('left').indexOf(text)-1,alive=arenaFightAlive();if(at<0)return alive>10;const n=ARENA_FIGHT.left[at];return alive<=n&&alive>(n===10?8:n-3)&&(n!==10||activeMode==='iso');}
+        function arenaNarrateUltra(victim,by,power){
+            const named=fold=>fold.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase(),lines=arenaFightLines('ultra'),own=lines.find(line=>named(line).includes(named(power)));
+            const text=own||(arenaNarratorLanguage()==='es'?arenaDeal('pelea|ultra',lines.slice(0,2)):'Ultra K.O.! '+power+'!');
+            if(isGamePaused||document.hidden||navigator.userActivation?.hasBeenActive===false)return false;
+            const n=arenaFighterIsBot(victim)?'':arenaNarratorNameOf(victim),w=by&&!arenaFighterIsBot(by)?arenaNarratorNameOf(by):'';
+            arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind!=='ko'||!e.bot);if(!arenaNarrator.speaking){clearTimeout(arenaNarrator.timer);arenaNarrator.timer=0;}
+            void arenaNarratorTurn(text,'shock','ultra',n?arenaNameTag(w?'ko':'fall',{n,w}):w?arenaNameTag('hit',{w}):'');return true;
+        }
+        // Called with every fall of the fight, before the body leaves the count.
+        function arenaFightKO(victim,killer){
+            const now=Date.now(),by=killer&&killer!==victim?killer:null;arenaFight.falls=arenaFight.falls.filter(at=>now-at<ARENA_FIGHT.rainMs);arenaFight.falls.push(now);
+            if(!arenaHostActive()||!by)return;
+            const mine=(arenaFight.by.get(by.id)||[]).filter(at=>now-at<ARENA_FIGHT.streakMs);mine.push(now);arenaFight.by.set(by.id,mine);
+            if(mine.length>=ARENA_FIGHT.streak&&now-arenaFight.streakAt>ARENA_FIGHT.streakEvery&&arenaFightAlive()>3){
+                if(arenaFightSay('streak','',arenaFighterIsBot(by)?'':arenaNameTag('hit',{w:arenaNarratorNameOf(by)}))){arenaFight.streakAt=now;arenaFight.by.delete(by.id);}
+            }
+        }
+        // Once per second of the fight.
+        function arenaFightSecond(){
+            if(!arenaHostActive()||isGamePaused||!arenaFight.start)return;
+            const now=Date.now(),alive=arenaFightAlive(),before=arenaFight.seen;arenaFight.seen=alive;
+            const lines=arenaFightLines('left'),mark=(key,text)=>{if(arenaFight.told.has(key))return false;arenaFight.told.add(key);return arenaFightSay('left',text);};
+            // Going down only: when new fighters come in, the count waits for them.
+            if(alive<before&&before!==Infinity){
+                const n=ARENA_FIGHT.left.find((n,i)=>before>n&&alive<=n&&arenaLeftStill(lines[i+1]));
+                if(n&&mark(n,lines[ARENA_FIGHT.left.indexOf(n)+1]))return;
+                if(arenaFight.start>=ARENA_FIGHT.half&&alive<=arenaFight.start/2&&alive>arenaFight.start*.4&&!ARENA_FIGHT.left.some(n=>alive<=n&&alive>n-3)&&mark('half',lines[0]))return;
+            }
+            if(arenaFight.falls.filter(at=>now-at<ARENA_FIGHT.rainMs).length>=ARENA_FIGHT.rain&&now-arenaFight.rainAt>ARENA_FIGHT.rainEvery&&alive>8){if(arenaFightSay('rain'))arenaFight.rainAt=now;return;}
+            if(arenaNarrator.speaking||arenaNarrator.queue.some(e=>e.kind!=='chat')||alive<2||now-(arenaNarrator.quietAt||0)<(alive>8?ARENA_FIGHT.quiet:ARENA_FIGHT.quietFew))return;
+            const kind=alive>8&&arenaVisualRandom()<.6?'crowd':'heat';if(arenaFightSay(kind))arenaNarrator.quietAt=now;
         }
         function arenaHostWinner(winner){
-            arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind==='fresh'||e.kind==='arrive');if(!arenaHostActive())return;
+            arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind==='fresh'||e.kind==='arrive'||(e.kind==='chat'&&!e.bot));if(!arenaHostActive())return;
             const name=winner?arenaNarratorNameOf(winner)||(ARENA_NARRATOR_LINES[arenaNarratorLanguage()]||ARENA_NARRATOR_LINES.es).someone:'';
             const boss=arenaBossOutcome(arenaRoundResult);if(boss){arenaHostNow(arenaBossText(boss==='chat'?'hostChat':'hostBoss',{n:name},arenaNarratorLanguage()),'win','win');return;}
             if(!winner){arenaHostNow(arenaHostLine('draw'),'shock','draw');return;}
@@ -11500,16 +11587,17 @@
             if(text.length>ARENA_HOST.chatMax){const cut=text.slice(0,ARENA_HOST.chatMax);text=cut.slice(0,Math.max(40,cut.lastIndexOf(' ')));}
             return text;
         }
-        // Between fights he reads the chat: new and active viewers first; bots only when nobody real is around.
+        // Between fights he reads the chat, also what was written during the fight; bots only when nobody real is around.
         function arenaHostChat(username,platformKey,message,bot=false){
-            if(!arenaHostActive()||!arenaNarratorSettings.chat||!['LOBBY','VICTORY'].includes(gameState)||(bot&&(!arenaNarratorSettings.bots||arenaHasAudience())))return false;
+            if(!arenaHostActive()||!arenaNarratorSettings.chat||(bot&&(!['LOBBY','VICTORY'].includes(gameState)||!arenaNarratorSettings.bots||arenaHasAudience())))return false;
             const lower=canonicalizeChatCommandText(message);if(lower.startsWith('!')||CLASS_SELECTION_COMMANDS[lower]||isArenaPowerRequest(lower))return false;
             const text=arenaHostReadable(message),name=arenaNarratorName(username),id=viewerIdentityKey(username,platformKey),now=Date.now();
             if(!text||!name||now-(arenaHost.readAt.get(id)||0)<ARENA_HOST.chatEvery)return false;
             return arenaNarratorAdd({kind:'chat',id,bot,name,message:text,boost:arenaNarratorActivity({name:username,platformKey})});
         }
+        function arenaHostRead(id){arenaHost.readAt.set(id,Date.now());while(arenaHost.readAt.size>500)arenaHost.readAt.delete(arenaHost.readAt.keys().next().value);}
         function arenaHostChatLine(group){
-            const now=Date.now();arenaHost.readAt.set(group.id,now);while(arenaHost.readAt.size>500)arenaHost.readAt.delete(arenaHost.readAt.keys().next().value);
+            arenaHostRead(group.id);
             return arenaHostLine(/[?？¿]/.test(group.message)?'ask':'chat',{n:group.names[0],m:group.message});
         }
 
@@ -12658,7 +12746,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.31.0',
+            version: '1.32.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

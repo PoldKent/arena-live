@@ -15,7 +15,7 @@ const game=await read('engine/arena-game.js');
 const server=await read('bridge/server.mjs');
 const officialPath='mobile-builds/Arena-Live-v'+pkg.version+'-movil.html';
 const compressed=await read(officialPath);
-const encoded=compressed.match(/"([A-Za-z0-9+/=]{10000,})"/)?.[1];
+const encoded=compressed.split('"').find(text=>text.length>=10000&&!/[^A-Za-z0-9+/=]/.test(text));
 if(!encoded)throw Error('Official mobile compressed payload missing');
 const offline=unpackMobile(encoded);
 
