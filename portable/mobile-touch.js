@@ -372,6 +372,25 @@ function arenaMobileMountTestDrawer(){
     // Position and opacity persist across opening, rotation and fullscreen.
     requestAnimationFrame(arenaMobilePositionTestDrawer);
 }
+// The drawer borrows a panel. On a PC it goes back to the same place in its side dock when the drawer lets it go;
+// on a phone the docks are not used and it waits in arenaMobilePanelHost.
+let arenaMobileBorrowedPanel=null;
+function arenaMobileBorrowTestPanel(panel,mount){
+    const marker=document.createComment('arena-test-panel');
+    if(panel.parentElement?.classList.contains('arena-dock'))panel.before(marker);
+    arenaMobileBorrowedPanel={panel,marker,open:panel.open,style:panel.style.cssText};
+    mount.appendChild(panel);
+}
+function arenaMobileReturnTestPanel(mount){
+    const panel=mount?.querySelector('.arena-work-panel'),borrowed=arenaMobileBorrowedPanel;
+    arenaMobileBorrowedPanel=null;
+    if(panel&&borrowed?.panel===panel&&borrowed.marker.isConnected&&!arenaWorkspace.mobile){
+        borrowed.marker.replaceWith(panel);panel.open=borrowed.open;panel.style.cssText=borrowed.style;
+        return;
+    }
+    borrowed?.marker.remove();
+    if(panel)document.getElementById('arenaMobilePanelHost')?.appendChild(panel);
+}
 function arenaMobileSelectTestPanel(id){
     // v0.71: Modo espectador shows only what a viewer does; join, K.O. and scenario loaders stay on the PC.
     const allowed=['arenaPanelPowers','arenaPanelSocial','arenaPanelSimulation'];
@@ -379,11 +398,10 @@ function arenaMobileSelectTestPanel(id){
     const host=document.getElementById('arenaMobilePanelHost');
     const mount=document.getElementById('arenaPortableTestBody');
     if(!host||!mount)return false;
-    const prior=mount.querySelector('.arena-work-panel');
-    if(prior)host.appendChild(prior);
+    arenaMobileReturnTestPanel(mount);
     const panel=document.getElementById(id);
     if(!panel)return false;
-    mount.appendChild(panel);panel.hidden=false;panel.open=true;
+    arenaMobileBorrowTestPanel(panel,mount);panel.hidden=false;panel.open=true;
     panel.style.cssText='';panel.querySelector('.arena-panel-body')?.style.removeProperty('height');
     arenaMobileTestState.active=id;
     document.getElementById('arenaPortableTestSelect').value=id;
@@ -401,8 +419,7 @@ function arenaMobileShowTestDrawer(open=true){
         arenaMobileMountTestDrawer();
         arenaMobileSelectTestPanel(arenaMobileTestState.active);
     }else{
-        const panel=drawer.querySelector('.arena-work-panel');
-        if(panel)document.getElementById('arenaMobilePanelHost')?.appendChild(panel);
+        arenaMobileReturnTestPanel(document.getElementById('arenaPortableTestBody'));
     }
     drawer.hidden=!open;
     drawer.classList.remove('is-collapsed'); // Always reopen with actual options visible.

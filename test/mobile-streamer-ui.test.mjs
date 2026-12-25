@@ -54,7 +54,7 @@ test('player has four action handlers and modes stay exclusive',()=>{
 test('Streamer retains the original five commands and labels',()=>{
     assert.match(touch,/const source=document\.querySelector\('#arenaPanelPowers \.arena-skill-buttons'\)/);
     assert.match(touch,/dock\.appendChild\(source\)/);
-    assert.match(css,/repeat\(5,minmax\(0,1fr\)\)/);
+    assert.match(css,/repeat\(7,minmax\(0,1fr\)\)/);
     for(let i=1;i<=5;i++)assert.ok(css.includes('>button:nth-child('+i+')'));
 });
 test('Streamer panel is transparent across nested backgrounds, not text',()=>{

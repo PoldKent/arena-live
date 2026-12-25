@@ -1072,6 +1072,28 @@ html.arena-mobile-offline #arenaPortableTestDrawer #arenaPortableTestHead #arena
 /* v1.02.1 Celular de lado: el panel del Modo espectador usa todo el alto libre, Ajustes no queda bajo los poderes y Cómo pelear va en 2 columnas. */
 @media (orientation:landscape) and (max-height:540px){html.arena-mobile-offline #arenaPortableTestDrawer:not([hidden]):not(.is-collapsed){width:min(48vw,440px)!important;height:calc(100dvh - var(--arena-tests-bottom,76px) - 14px)!important;max-height:calc(100dvh - var(--arena-tests-bottom,76px) - 14px)!important}html.arena-mobile-offline #arenaPortableTestDrawer .arena-portable-test-picker{flex-direction:row!important}}
 html.arena-mobile-offline body:has(#settingsPauseModal:not(.hidden)) #arenaStreamerSkillsDock{display:none!important}
+html.arena-mobile-offline[data-mobile-mode="director"] #arenaStreamerSkillsDock .arena-skill-buttons>button:nth-child(6){background:#2f2b3d!important;border-color:#0d0b12!important;box-shadow:inset 0 4px 0 #f97316,0 3px 0 #0d0b12!important}
+html.arena-mobile-offline[data-mobile-mode="director"] #arenaStreamerSkillsDock .arena-skill-buttons>button:nth-child(7){background:#2f2b3d!important;border-color:#0d0b12!important;box-shadow:inset 0 4px 0 #60a5fa,0 3px 0 #0d0b12!important}
+/* Modo espectador on a PC: menu icons sit level with their text. The hidden emoji inside each icon wrapped to a
+   second line wherever the menu has letter spacing, and that pushed the icon above the title. */
+html.arena-mobile-offline :is(.arena-dock,#settingsPauseModal,#arenaOperatorPopover,#arenaMobileQuickPanel,#arenaPortableTestDrawer) .aic{white-space:nowrap;letter-spacing:0;vertical-align:middle}
+html.arena-mobile-offline .arena-dock .arena-panel-title .aic{margin-right:.2em}
+/* The game header is fixed over the page: side panels and Ajustes start under it instead of behind it. */
+@media(min-width:768px){
+html.arena-mobile-offline :is(#arenaDockLeft,#arenaDockRight){margin-top:54px}
+html.arena-mobile-offline #arenaDockFloat{top:54px}
+html.arena-mobile-offline .arena-dock-resizer{top:62px}
+html.arena-mobile-offline .arena-dock #arenaPanelSimulation .arena-panel-body>div:has(>#autoAttackToggleLive){display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+}
+@media(min-width:1024px){
+html.arena-mobile-offline body:not(:has(#broadcastStageSection:fullscreen)) #settingsPauseModal{padding-top:60px!important}
+html.arena-mobile-offline body:not(:has(#broadcastStageSection:fullscreen)) #settingsPauseModal>div{height:calc(100dvh - 66px);max-height:calc(100dvh - 66px)!important}
+}
+/* Smaller windows: with Ajustes open the right column steps aside, so the fight keeps a usable size. */
+@media(min-width:1024px) and (max-width:1399px){
+html.arena-mobile-offline.arena-settings-open body>main#arenaWorkspace{grid-template-columns:var(--arena-left-width) minmax(0,1fr) 0}
+html.arena-mobile-offline.arena-settings-open :is(#arenaDockRight,#arenaRightResizer){display:none}
+}
 @media (orientation:landscape) and (min-width:600px){#arenaGameHelp .arena-game-sheet{width:min(94vw,860px)}.arena-game-help{grid-template-columns:1fr 1fr;align-items:start}.arena-game-help h3{grid-column:1/-1}}
 #arenaGameRoom{--g-ink:#0d0b12;--g-gold:#e8b04a;--g-gold-lit:#ffd98a;--g-ember:#e2603a;--g-teal:#5fd8c4;position:fixed;inset:0;z-index:1720;font-family:"Jersey 15",system-ui,sans-serif;color:#efe6d2}
 #arenaGameRoom:not([hidden]){display:flex;align-items:center;justify-content:center;padding:16px;background:#0b0a10c4}#arenaGameRoom[hidden]{display:none!important}#arenaGameRoster{z-index:1730}

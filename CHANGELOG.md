@@ -1,3 +1,14 @@
+## v1.28.1 — Los menús del Modo espectador en PC (2026-12-25)
+
+PolKent encontró desordenados los menús del espectador en el Modo Juego de PC.
+
+- **Títulos:** el ícono de cada panel (Público, Jugadores, Chat simulado, TikTok LIVE, Arenas…) queda a la altura de su texto, y también los de Ajustes y los botones.
+- **Nada tapado:** los paneles de los lados y Ajustes empiezan debajo de la barra superior; antes su cabecera quedaba escondida detrás.
+- **Los siete poderes a la vista:** Katana y Giro se salían por abajo de la pantalla, en PC y en celular.
+- **Paneles que no se pierden:** al abrir y cerrar las opciones del Modo espectador (el matraz), Poderes, Público o Chat simulado desaparecían de su columna. Ahora vuelven a su sitio.
+- **Ventanas pequeñas:** con Ajustes abierto, la columna derecha se aparta para que la pelea no quede diminuta; vuelve al cerrar.
+- El Modo OBS y las capturas no cambian.
+
 ## v1.28.0 — Los nombres, con la voz del narrador (2026-12-25)
 
 PolKent avisó que los nombres sonaban muy mal, que faltaban sus frases preparadas y que la cuenta saltaba del 3 al 1.

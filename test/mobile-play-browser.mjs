@@ -168,6 +168,27 @@ try{
         await press(0);await p.waitForFunction(()=>ArenaPlay.getSession().stage===1&&gameState==='COMBAT');
     });
     await pc.context.close();
+    // ----- Modo espectador on a PC -----
+    await check('spectator menus on a PC: nothing under the header, icons level with titles, seven powers inside, panels return',async()=>{
+        const s=await open({width:1600,height:900}),q=s.page;
+        await q.evaluate(()=>arenaPortableStart({count:8,classKey:'kame',mode:ARENA_MOBILE_MODES.DIRECTOR}));await q.waitForTimeout(400);
+        const powers=await q.evaluate(()=>[...document.querySelectorAll('#arenaStreamerSkillsDock .arena-skill-buttons>button')].map(b=>b.getBoundingClientRect().bottom));
+        assert.equal(powers.length,7);assert.ok(powers.every(b=>b<=900),JSON.stringify(powers));
+        const order=()=>q.evaluate(()=>[...document.querySelectorAll('#arenaDockRight>.arena-work-panel')].map(n=>n.id)),before=await order();
+        assert.ok(before.includes('arenaPanelPowers'));
+        await q.locator('#arenaMobileTestsShortcut').click();
+        for(const id of ['arenaPanelSocial','arenaPanelSimulation'])await q.locator('#arenaPortableTestSelect').selectOption(id);
+        await q.locator('#arenaPortableTestClose').click();assert.deepEqual(await order(),before);
+        await q.evaluate(()=>toggleSettingsModal(true));await q.waitForTimeout(200);
+        const r=await q.evaluate(()=>{const top=e=>e.getBoundingClientRect().top;return {
+            header:document.querySelector('body>header').getBoundingClientRect().bottom,
+            tops:['#arenaDockLeft','#arenaDockRight','#settingsPauseModal>div'].map(k=>top(document.querySelector(k))),
+            settingsBottom:document.querySelector('#settingsPauseModal>div').getBoundingClientRect().bottom,
+            icons:[...document.querySelectorAll('.arena-dock .arena-panel-title')].map(t=>{const i=t.querySelector('.aic').getBoundingClientRect(),b=t.getBoundingClientRect();return Math.abs(i.top+i.height/2-b.top-b.height/2);})};});
+        assert.ok(r.tops.every(y=>y>=r.header),JSON.stringify(r));assert.ok(r.settingsBottom<=900,JSON.stringify(r));
+        assert.ok(r.icons.length>=7&&r.icons.every(d=>d<5),JSON.stringify(r));
+        await s.context.close();
+    });
     // ----- Without storage -----
     await check('without storage the path still plays',async()=>{
         const s=await open({width:844,height:390},()=>{Object.defineProperty(window,'localStorage',{configurable:true,get(){throw new DOMException('blocked','SecurityError');}});});
