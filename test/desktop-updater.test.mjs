@@ -153,6 +153,16 @@ test('the note of older versions, with a single file to replace, is still unders
   }finally{await rm(dir,{recursive:true,force:true});}
 });
 
+test('only temporary folders abandoned over a day ago are cleaned',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'arena-tmp-')),put=async name=>{await mkdir(join(dir,name,'app'),{recursive:true});await writeFile(join(dir,name,'app','Arena Live.exe'),'x');};
+  try{
+    await put('nsA1.tmp');await put('nsB2.tmp');await put('otra');await mkdir(join(dir,'nsC3.tmp'));
+    const mine=join(dir,'nsB2.tmp','app','Arena Live.exe'),later=Date.now()+2*86_400_000;
+    assert.deepEqual(updater.abandonedUnpacks(dir,mine),[]);
+    assert.deepEqual(updater.abandonedUnpacks(dir,mine,later),[join(dir,'nsA1.tmp')]);
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
 test('shortcuts to the replaced exe open the new one; the rest stay as they were',async()=>{
   const dir=await mkdtemp(join(tmpdir(),'arena-lnk-')),old=join(dir,'viejo.exe'),next=join(dir,'nuevo.exe'),written=[];
   try{

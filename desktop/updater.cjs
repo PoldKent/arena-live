@@ -226,6 +226,17 @@ function extraFiles(homeFile, currentVersion, keep = []) {
   return found;
 }
 
+// Cada .exe portable se descomprime en su propia carpeta temporal (nsXXXX.tmp\app), así dos copias pueden cruzarse un
+// momento al actualizar. Si la PC se apaga de golpe, esa carpeta queda: aquí están las de hace más de un día.
+function abandonedUnpacks(tempDir, ownExe, now = Date.now()) {
+  let names = [];
+  try { names = readdirSync(tempDir); } catch { return []; }
+  return names.filter(name => /^ns\w+\.tmp$/i.test(name)).map(name => join(tempDir, name)).filter(dir => {
+    const exe = join(dir, 'app', APP_FILE);
+    try { return !samePath(exe, ownExe) && now - statSync(exe).ctimeMs > 86_400_000 && now - statSync(dir).ctimeMs > 86_400_000; } catch { return false; }
+  });
+}
+
 // Los accesos directos que abrían el .exe anterior pasan a abrir el nuevo.
 function retargetShortcuts(shell, roots, oldFile, newFile) {
   let changed = 0;
@@ -249,5 +260,5 @@ function retargetShortcuts(shell, roots, oldFile, newFile) {
 
 module.exports = {
   LATEST_URL, APP_FILE, PARTS_SUFFIX, samePath, parseVersion, isNewer, pickAsset, checkLatest, homeOf, install, download,
-  fetchUpdate, fileIsGood, readState, writeState, pendingUpdate, launchUpdate, removeWhenFree, extraFiles, retargetShortcuts
+  fetchUpdate, fileIsGood, readState, writeState, pendingUpdate, launchUpdate, removeWhenFree, extraFiles, abandonedUnpacks, retargetShortcuts
 };

@@ -47,6 +47,7 @@ test('Windows app has a multi-size icon and publishes only what passed every che
   assert.ok(icon.readUInt16LE(4)>=5,'icon.ico needs several sizes for Windows');
   const pkg=JSON.parse(desktopPkg);
   assert.equal(pkg.build.win.icon,'icon.ico');
+  assert.equal(pkg.build.portable.unpackDirName,true,'two copies that overlap during an update must not share their temporary folder');
   assert.equal(pkg.build.win.target[0].target,'portable');
   const release=workflow.slice(workflow.indexOf('\n  release:'));
   assert.match(release,/needs: \[validate, build\]/,'only a version that passed every check is published');

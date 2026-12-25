@@ -14,13 +14,14 @@ const [OLD,NEW,PUBLISHED]=process.argv.slice(2);
 const versionOf=file=>/v(\d+\.\d+\.\d+)-/.exec(basename(file))[1];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(what,check,seconds=120){
-  for(let i=0;i<seconds*2;i++){try{const value=await check();if(value)return value;}catch{/* todavía no */}await wait(500);}
-  throw Error('No pasó a tiempo: '+what);
+  for(const end=Date.now()+seconds*1000;Date.now()<end;){try{const value=await check();if(value)return value;}catch{/* todavía no */}await wait(500);}
+  const open=ps("Get-Process | Where-Object {$_.Name -like 'Arena*'} | ForEach-Object {$_.Name+' '+$_.Path} | Out-String");
+  throw Error(`No pasó a tiempo: ${what}. En la carpeta: ${dir?readdirSync(dir).join(', '):''}. Nota: ${existsSync(note)?readFileSync(note,'utf8'):'no hay'}. Abiertos: ${open}`);
 }
 const ps=command=>execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',command],{encoding:'utf8'}).trim();
 const quote=text=>`'${text.replace(/'/g,"''")}'`;
 
-let sent=0;
+let sent=0,dir;
 const manifest=JSON.parse(readFileSync(NEW+'.partes.json','utf8')),size=statSync(NEW).size;
 const server=createServer((req,res)=>{
   const origin='http://127.0.0.1:'+server.address().port,name=basename(NEW),tag='v'+versionOf(NEW);
@@ -42,7 +43,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 
 // Habla con la ventana de la app como lo haría un clic.
 async function page(expression){
-  const target=(await(await fetch('http://127.0.0.1:9333/json')).json()).find(t=>t.type==='page');
+  const target=(await(await fetch('http://127.0.0.1:9333/json',{signal:AbortSignal.timeout(5000)})).json()).find(t=>t.type==='page');
   const socket=new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((ok,no)=>{socket.onopen=ok;socket.onerror=no;});
   try{
@@ -54,7 +55,7 @@ async function page(expression){
   }finally{socket.close();}
 }
 const running=()=>Number(ps("@(Get-Process -Name 'Arena Live','Arena-Live-v*' -ErrorAction SilentlyContinue).Count"));
-const status=async()=>(await(await fetch('http://127.0.0.1:4173/api/status')).json()).version;
+const status=async()=>(await(await fetch('http://127.0.0.1:4173/api/status',{signal:AbortSignal.timeout(5000)})).json()).version;
 const HOME='Arena Live.exe',note=join(process.env.APPDATA,'Arena Live','actualizacion.json');
 const sha=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
 const only=(dir,file)=>{const names=readdirSync(dir);return names.length===1&&names[0]===HOME&&sha(join(dir,HOME))===sha(file);};
@@ -79,9 +80,8 @@ async function ready(label,version){
 }
 const updateNow=()=>page("document.querySelector('#update-now a').click()").catch(()=>{});
 async function finished(label,dir){
-  await until(label+': queda solo el .exe nuevo',()=>only(dir,NEW)&&!existsSync(note)).catch(error=>{throw Error(`${error.message}. En la carpeta: ${readdirSync(dir).join(', ')}`);});
+  await until(label+': queda solo el .exe nuevo',()=>only(dir,NEW)&&!existsSync(note));
 }
-let dir;
 
 try{
   // 1. Lo que encontró PolKent: la versión publicada abierta como «actualizacion» y el .exe viejo al lado.

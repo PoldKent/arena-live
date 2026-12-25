@@ -45,7 +45,8 @@
       "signAndEditExecutable": true
     },
     "portable": {
-      "artifactName": "Arena-Live-Windows-portable.exe"
+      "artifactName": "Arena-Live-Windows-portable.exe",
+      "unpackDirName": true
     }
   }
 }

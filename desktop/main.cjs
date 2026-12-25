@@ -7,7 +7,7 @@ const { app, BrowserWindow, Menu, dialog, net, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const { createServer } = require('node:net');
 const { request } = require('node:http');
-const { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } = require('node:fs');
+const { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } = require('node:fs');
 const { dirname, join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const updater = require('./updater.cjs');
@@ -317,6 +317,10 @@ async function finishUpdate() {
   for (const file of leftovers) { try { rmSync(file, { force: true }); } catch { /* la próxima vez */ } }
   // Las versiones viejas van a la Papelera, por si alguien quiere volver.
   for (const file of versions) await shell.trashItem(file).catch(() => {});
+  for (const dir of updater.abandonedUnpacks(app.getPath('temp'), process.execPath)) {
+    // Si otra copia la está usando, Windows no deja cambiarle el nombre y no se toca.
+    try { renameSync(dir, dir + '.viejo'); rmSync(dir + '.viejo', { recursive: true, force: true }); } catch { /* en uso */ }
+  }
   if (!isStaged()) {
     const waiting = updater.readState(updateState());
     let staged = [];
