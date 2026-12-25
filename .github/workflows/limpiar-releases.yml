@@ -1,13 +1,13 @@
 name: Limpiar Releases antiguas
 
 # Deja solo la última Release de la app y la última del Creador de Narradores (ver tools/limpiar-releases.mjs).
-# Corre al publicar una Release a mano, al terminar «App de Windows» lanzada a mano (publicar desde ese flujo
-# no avisa con el evento release) y con el botón Run workflow. No borra etiquetas de git.
+# Corre al publicar una Release a mano, al terminar bien los flujos que publican (publicar desde un flujo no
+# avisa con el evento release) y con el botón Run workflow. No borra etiquetas de git.
 on:
   release:
     types: [published]
   workflow_run:
-    workflows: ['Arena Live · App de Windows']
+    workflows: ['Arena Live · App de Windows', 'Creador de Narradores · App de Windows']
     types: [completed]
   workflow_dispatch:
 
@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   limpiar:
-    if: github.event_name != 'workflow_run' || (github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.conclusion == 'success')
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

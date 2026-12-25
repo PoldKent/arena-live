@@ -1,9 +1,9 @@
 name: Creador de Narradores · App de Windows
 
 # El Creador es un programa aparte: solo se arma cuando cambia su carpeta, y no toca la versión ni la app del juego.
-# Lo prueba en Windows, hace seis frases de verdad con una voz inventada, arma el .exe y lo deja en un borrador de Release
-# creador-vX.Y.Z marcado como preliminar: así nunca es la «última» Release, que es la que usa la app de
-# Arena Live para actualizarse sola. Publicarlo es a mano.
+# Lo prueba en Windows, hace seis frases de verdad con una voz inventada, arma el .exe y lo publica como Release
+# creador-vX.Y.Z marcada como preliminar: así nunca es la «última» Release, que es la que usa la app de
+# Arena Live para actualizarse sola. Con [borrador] en el mensaje del commit queda en borrador.
 # El narrador completo de 90 frases tarda mucho sin tarjeta gráfica, así que se hace aparte y el .exe no lo espera.
 on:
   push:
@@ -93,7 +93,7 @@ jobs:
           path: creador-de-narradores/prueba.arenavoz
           if-no-files-found: error
 
-  borrador:
+  publicar:
     needs: app
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -106,16 +106,8 @@ jobs:
         with:
           name: creador-de-narradores
           path: release
-      - name: Crear o actualizar el borrador
+      - name: Publicar la versión
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          TAG="creador-v$(jq -r .version creador-de-narradores/package.json)"
-          gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > releases.json
-          STATE=$(jq -r --arg t "$TAG" 'map(select(.tag_name == $t))[0] | if . == null then "none" elif .draft then "draft" else "published" end' releases.json)
-          case "$STATE" in
-            published) echo "::notice::${TAG} ya está publicada; no se toca." ;;
-            draft) gh release upload "$TAG" release/Creador-de-Narradores.exe --clobber; gh release edit "$TAG" --draft=true --prerelease --target "${GITHUB_SHA}" --notes-file creador-de-narradores/notas.md ;;
-            none) gh release create "$TAG" release/Creador-de-Narradores.exe --draft --prerelease --latest=false --target "${GITHUB_SHA}" \
-                    --title "Creador de Narradores ${TAG#creador-v}" --notes-file creador-de-narradores/notas.md ;;
-          esac
+          BORRADOR: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[borrador]') && '1' || '0' }}
+        run: bash tools/publicar-release.sh creador "$(jq -r .version creador-de-narradores/package.json)" release/Creador-de-Narradores.exe creador-de-narradores/notas.md

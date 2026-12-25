@@ -1,9 +1,9 @@
 name: Arena Live · App de Windows
 
-# Cada subida a main arma y prueba la app portable de Windows (queda como artefacto).
-# Si esa versión todavía no está publicada, deja el .exe en un borrador de Release
-# (no lo ve nadie más). Publicar sigue siendo a mano: lanzar este flujo con
-# "publicar" marcado, o pulsar Publicar en el borrador desde GitHub.
+# Cada subida a main arma la app portable de Windows (queda como artefacto) y, si pasa todas las pruebas,
+# publica su versión en Releases: PolKent pidió que lo aprobado no se quede en borrador. La app instalada se
+# actualiza sola desde ahí. Una versión ya publicada no se toca. Con [borrador] en el mensaje del commit, la
+# versión queda en borrador hasta que PolKent la vea. A mano solo publica con "publicar" marcado.
 on:
   push:
     branches: [main]
@@ -23,6 +23,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
+  validate:
+    if: github.event_name == 'push' || inputs.publicar
+    uses: ./.github/workflows/checks.yml
   build:
     name: Armar y probar la app portable
     runs-on: windows-latest
@@ -81,51 +84,10 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  draft:
-    name: Dejar la app como borrador de Release
-    needs: build
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v4
-        with:
-          name: arena-live-windows
-          path: release
-      - name: Crear o actualizar el borrador
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.build.outputs.version }}
-        run: |
-          TAG="v${VERSION}"
-          EXE="release/Arena-Live-v${VERSION}-Windows-portable.exe"
-          test -f "$EXE"
-          sed "s/{{VERSION}}/${VERSION}/g" desktop/release-notes.md > notes.md
-          gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > releases.json
-          STATE=$(jq -r --arg t "$TAG" 'map(select(.tag_name == $t))[0] | if . == null then "none" elif .draft then "draft" else "published" end' releases.json)
-          case "$STATE" in
-            published)
-              echo "::notice::${TAG} ya está publicada en Releases; no se toca."
-              ;;
-            draft)
-              gh release upload "$TAG" "$EXE" --clobber
-              gh release edit "$TAG" --draft=true --target "${GITHUB_SHA}" --notes-file notes.md
-              echo "::notice::Borrador ${TAG} actualizado con la app de ${GITHUB_SHA::7}."
-              ;;
-            none)
-              gh release create "$TAG" "$EXE" --draft --target "${GITHUB_SHA}" \
-                --title "Arena Live v${VERSION} para Windows" --notes-file notes.md
-              echo "::notice::Borrador ${TAG} creado. Publicarlo es a mano."
-              ;;
-          esac
-
   release:
     name: Publicar en Releases
-    needs: build
-    if: github.event_name == 'workflow_dispatch' && inputs.publicar
+    needs: [validate, build]
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publicar)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -136,29 +98,11 @@ jobs:
         with:
           name: arena-live-windows
           path: release
-      - name: Crear o actualizar la Release
+      - name: Publicar la versión
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.build.outputs.version }}
+          BORRADOR: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[borrador]') && '1' || '0' }}
         run: |
-          TAG="v${VERSION}"
           sed "s/{{VERSION}}/${VERSION}/g" desktop/release-notes.md > notes.md
-          EXE="release/Arena-Live-v${VERSION}-Windows-portable.exe"
-          test -f "$EXE"
-          gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > releases.json
-          STATE=$(jq -r --arg t "$TAG" 'map(select(.tag_name == $t))[0] | if . == null then "none" elif .draft then "draft" else "published" end' releases.json)
-          case "$STATE" in
-            published)
-              gh release upload "$TAG" "$EXE" --clobber
-              gh release edit "$TAG" --notes-file notes.md
-              ;;
-            draft)
-              gh release upload "$TAG" "$EXE" --clobber
-              gh release edit "$TAG" --target "${GITHUB_SHA}" --notes-file notes.md
-              gh release edit "$TAG" --draft=false --latest
-              ;;
-            none)
-              gh release create "$TAG" "$EXE" --target "${GITHUB_SHA}" \
-                --title "Arena Live v${VERSION} para Windows" --notes-file notes.md --latest
-              ;;
-          esac
+          bash tools/publicar-release.sh app "$VERSION" "release/Arena-Live-v${VERSION}-Windows-portable.exe" notes.md

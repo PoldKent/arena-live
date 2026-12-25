@@ -6,3 +6,4 @@
 - Preservar ambas capturas sincronizadas, calibración OBS, claves de almacenamiento, paneles, controles y funciones existentes.
 - Validar con `npm test` y las pruebas de navegador; ejecutar carga con 128 jugadores cuando cambien combate, física o dibujo. Diferenciar simulaciones de una conexión LIVE real y de los FPS del equipo del usuario.
 - Actualizar `main` sin forzar el historial y con comprobación de su referencia actual. Conservar cambios locales y el `package-lock.json` no rastreado del usuario al preparar actualizaciones.
+- Una subida a `main` que pase las pruebas publica sola su versión en Releases y borra las anteriores: subir solo lo que el usuario ya aprobó. Si quiere verlo antes en la app, poner `[borrador]` en el mensaje del commit.

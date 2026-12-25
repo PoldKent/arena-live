@@ -41,15 +41,15 @@ test('Windows app updates itself only from published releases of this repo',()=>
   assert.match(main,/applyUpdateOnQuit\(\)/);
 });
 
-test('Windows app has a multi-size icon and publishes only on request',()=>{
+test('Windows app has a multi-size icon and publishes only what passed every check',()=>{
   assert.equal(icon.readUInt16LE(2),1,'icon.ico must be an icon file');
   assert.ok(icon.readUInt16LE(4)>=5,'icon.ico needs several sizes for Windows');
   const pkg=JSON.parse(desktopPkg);
   assert.equal(pkg.build.win.icon,'icon.ico');
   assert.equal(pkg.build.win.target[0].target,'portable');
-  assert.match(workflow,/if: github\.event_name == 'workflow_dispatch' && inputs\.publicar/);
-  const draft=workflow.slice(workflow.indexOf('\n  draft:'),workflow.indexOf('\n  release:'));
-  assert.match(draft,/if: github\.event_name == 'push'/);
-  assert.match(draft,/gh release create "\$TAG" "\$EXE" --draft /,'each new version waits as a draft');
-  assert.doesNotMatch(draft,/--draft=false|--latest/,'a push never publishes the app');
+  const release=workflow.slice(workflow.indexOf('\n  release:'));
+  assert.match(release,/needs: \[validate, build\]/,'only a version that passed every check is published');
+  assert.match(release,/github\.ref == 'refs\/heads\/main' && \(github\.event_name == 'push' \|\| inputs\.publicar\)/);
+  assert.match(release,/publicar-release\.sh app /);assert.match(release,/\[borrador\]/);
+  assert.doesNotMatch(workflow.slice(0,workflow.indexOf('\n  release:')),/contents: write/);
 });
