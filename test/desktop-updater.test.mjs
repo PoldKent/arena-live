@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {createHash,randomBytes} from 'node:crypto';
 import {createServer} from 'node:http';
-import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
+import {mkdir,mkdtemp,readdir,readFile,writeFile,rm} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
@@ -120,16 +120,36 @@ test('an update that never opened is offered again, at most twice, and only if i
   }finally{await rm(dir,{recursive:true,force:true});}
 });
 
-test('only older Arena Live files are cleaned up, never the open one or anything else',async()=>{
-  const dir=await mkdtemp(join(tmpdir(),'arena-limpia-')),exe=v=>`Arena-Live-v${v}-Windows-portable.exe`,mine=join(dir,exe('1.28.0'));
+test('the folder keeps a single Arena Live.exe: versioned copies go, the rest is not touched',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'arena-limpia-')),exe=(v,extra='')=>`Arena-Live-v${v}-Windows-portable${extra}.exe`,home=join(dir,'Arena Live.exe');
   try{
-    for(const name of [exe('1.28.0'),exe('1.27.0'),exe('1.29.0'),'Arena-Live-actualizacion.exe',exe('1.30.0')+'.part','Creador-de-Narradores.exe','mi '+exe('1.2.0')])await writeFile(join(dir,name),'x');
-    const {versions,leftovers}=updater.olderFiles(mine,'1.28.0');
-    assert.deepEqual(versions,[join(dir,exe('1.27.0'))]);
-    assert.deepEqual(leftovers.sort(),[join(dir,'Arena-Live-actualizacion.exe'),join(dir,exe('1.30.0')+'.part')].sort());
-    assert.deepEqual(updater.olderFiles(join(dir,'Arena-Live-actualizacion.exe'),'1.28.0').leftovers,[join(dir,exe('1.30.0')+'.part')]);
-    assert.equal(updater.updatePath(mine,dir,exe('1.29.0')),join(dir,exe('1.29.0')));
-    assert.notEqual(updater.updatePath(mine,dir,exe('1.28.0')),mine,'never writes over the open exe');
+    for(const name of [exe('1.27.0'),exe('1.27.0',' (1)'),exe('1.28.0'),'Arena-Live-actualizacion.exe',exe('1.29.0'),exe('1.30.0')+'.part','Arena Live.exe.12.nueva','Arena Live.exe','Creador-de-Narradores.exe','mi '+exe('1.2.0')])await writeFile(join(dir,name),'x');
+    const {versions,leftovers}=updater.extraFiles(home,'1.28.0');
+    assert.deepEqual(versions.sort(),[exe('1.27.0'),exe('1.27.0',' (1)'),exe('1.28.0'),'Arena-Live-actualizacion.exe'].map(n=>join(dir,n)).sort());
+    assert.deepEqual(leftovers.sort(),[exe('1.30.0')+'.part','Arena Live.exe.12.nueva'].map(n=>join(dir,n)).sort());
+    assert.ok(!updater.extraFiles(home,'1.28.0',[join(dir,exe('1.28.0'))]).versions.includes(join(dir,exe('1.28.0'))),'never the open one');
+    for(const name of [exe('1.28.0'),exe('1.28.0',' (2)'),exe('1.28.0','-nueva'),'Arena-Live-actualizacion.exe'])assert.equal(updater.homeOf(join(dir,name)),home,name);
+    for(const name of ['Arena Live.exe','Mi arena.exe'])assert.equal(updater.homeOf(join(dir,name)),join(dir,name),'a name of your own stays');
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('installing replaces the old exe in one step and leaves it whole if it cannot',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'arena-inst-')),source=join(dir,'nuevo.exe'),home=join(dir,'Arena Live.exe');
+  try{
+    await writeFile(source,'nuevo');await writeFile(home,'viejo');
+    await updater.install(source,home);
+    assert.equal(await readFile(home,'utf8'),'nuevo');assert.equal(await readFile(source,'utf8'),'nuevo');
+    await rm(home);await mkdir(home);await writeFile(join(home,'x'),'');
+    await assert.rejects(updater.install(source,home,{tries:2,wait:1}));
+    assert.deepEqual((await readdir(dir)).sort(),['Arena Live.exe','nuevo.exe'],'no half copies left');
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('the note of older versions, with a single file to replace, is still understood',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'arena-nota-')),file=join(dir,'actualizacion.json');
+  try{
+    updater.writeState(file,{version:'1.30.0',file:'n.exe',replaces:'v.exe'});assert.deepEqual(updater.readState(file).replaces,['v.exe']);
+    updater.writeState(file,{version:'1.30.0',file:'n.exe'});assert.deepEqual(updater.readState(file).replaces,[]);
   }finally{await rm(dir,{recursive:true,force:true});}
 });
 

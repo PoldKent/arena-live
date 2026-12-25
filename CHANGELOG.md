@@ -1,3 +1,12 @@
+## v1.30.1 — Un solo Arena Live.exe (2026-12-25)
+
+PolKent actualizó desde la v1.27: quedó el .exe anterior y el nuevo se llamaba «actualizacion». Pidió que en la carpeta quede un solo .exe.
+
+- **Siempre «Arena Live.exe»:** el .exe descargado toma ese nombre la primera vez que se abre, y cada versión nueva ocupa el lugar de la anterior. Si le pusiste un nombre tuyo, se respeta.
+- **Nada más en la carpeta:** la versión nueva se arma en la carpeta de datos de la app y pasa a la tuya ya completa.
+- **Se limpia lo que quedó de antes:** *Arena-Live-actualizacion.exe* y los .exe de versiones anteriores que estén junto a la app van a la Papelera.
+- **Se prueba en Windows antes de publicar**, también desde la versión publicada y con los dos archivos que encontró PolKent.
+
 ## v1.30.0 — Empate por doble K.O. (2026-12-25)
 
 PolKent pidió que el empate del que habla el narrador pueda pasar de verdad.

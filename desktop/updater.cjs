@@ -1,16 +1,19 @@
 'use strict';
 // Actualización sola de la app portable de Windows.
-// 1. Al abrir, mira la última Release publicada. Si es más nueva, arma en segundo plano el .exe nuevo junto al
-//    que está abierto: copia lo que no cambió y baja solo el resto (delta.cjs); si no se puede, lo baja entero.
+// PolKent pidió que en su carpeta quede siempre un solo .exe, con el mismo nombre: «Arena Live.exe».
+// 1. Al abrir, mira la última Release publicada. Si es más nueva, arma el .exe nuevo en segundo plano en la carpeta
+//    de datos de la app: copia lo que no cambió y baja solo el resto (delta.cjs); si no se puede, lo baja entero.
 //    Comprueba tamaño y huella SHA-256 y lo anota en actualizacion.json.
-// 2. Al cerrar, la app abre el .exe nuevo. Él borra el anterior y corrige los accesos directos; con
-//    «Actualizar ahora» además se queda abierto. Un .exe no puede borrarse a sí mismo: por eso lo hace el nuevo.
+// 2. Al cerrar, la app abre el .exe nuevo desde ahí. Él se copia sobre el anterior cuando queda libre y corrige los
+//    accesos directos; con «Actualizar ahora» además se queda abierto. Un .exe abierto no puede cambiarse a sí mismo.
 // 3. Si eso no llegó a pasar (se apagó la PC), al volver a abrir el viejo le pasa la posta al nuevo.
-// Hasta la v1.28.1 lo hacía un script de PowerShell oculto: si no llegaba a correr, quedaban los dos .exe.
+// Un .exe con nombre de versión (recién bajado, o el que dejaban las versiones hasta la v1.30.0) se copia como
+// «Arena Live.exe», abre esa copia y ella borra el original.
 // Solo usa Releases publicadas: los borradores no llegan a nadie.
 const { createHash } = require('node:crypto');
 const { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } = require('node:fs');
-const { dirname, join, resolve } = require('node:path');
+const { copyFile } = require('node:fs/promises');
+const { basename, dirname, join, resolve } = require('node:path');
 const delta = require('./delta.cjs');
 
 const REPO = 'PoldKent/arena-live';
@@ -19,9 +22,12 @@ const TEST_ORIGIN = /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.ARENA_UPDATE_
 const LATEST_URL = `${TEST_ORIGIN || 'https://api.github.com'}/repos/${REPO}/releases/latest`;
 const DOWNLOAD_PREFIX = `${TEST_ORIGIN || 'https://github.com'}/${REPO}/releases/download/`;
 const ASSET_NAME = /^Arena-Live-v(\d+\.\d+\.\d+)-Windows-portable\.exe$/;
+const APP_FILE = 'Arena Live.exe';
+// Nombres que ponían GitHub, el navegador al repetir una descarga y las versiones anteriores.
+const VERSIONED_NAME = /^Arena-Live-v(\d+\.\d+\.\d+)-Windows-portable(?:-nueva)?(?: ?\(\d+\))?\.exe$/i;
+const UPDATE_NAME = /^Arena-Live-actualizacion(?: ?\(\d+\))?\.exe$/i;
+const LEFTOVER = /^(?:Arena-Live-(?:v\d+\.\d+\.\d+-Windows-portable(?:-nueva)?|actualizacion)\.exe\.part|.+\.exe\.\d+\.nueva)$/i;
 const PARTS_SUFFIX = '.partes.json';
-// Nombre que usaban las versiones hasta la 1.28.1: si quedó por ahí, sobra.
-const OLD_UPDATE_FILE = 'Arena-Live-actualizacion.exe';
 
 function parseVersion(value) {
   const match = String(value ?? '').trim().replace(/^v/i, '').match(/^(\d+)\.(\d+)\.(\d+)$/);
@@ -64,20 +70,28 @@ async function checkLatest(fetchImpl, currentVersion) {
 function realPath(file) { try { return realpathSync.native(file); } catch { return resolve(file); } }
 const samePath = (a, b) => realPath(a).toLowerCase() === realPath(b).toLowerCase();
 
-// El .exe nuevo va junto al abierto, con el nombre de su versión. Si esa carpeta no deja escribir, en fallbackDir.
-function updatePath(portableFile, fallbackDir, name) {
-  let dir = dirname(portableFile);
+// Dónde debe quedar la app: misma carpeta y siempre «Arena Live.exe». Si le pusieron un nombre propio, se respeta.
+function homeOf(file) {
+  const name = basename(file);
+  return VERSIONED_NAME.test(name) || UPDATE_NAME.test(name) ? join(dirname(file), APP_FILE) : file;
+}
+
+// Deja una copia de `source` en `target`. El cambio es de un solo paso: nunca queda un .exe a medias. Mientras el
+// anterior siga ocupado, espera.
+async function install(source, target, { tries = 180, wait = 500 } = {}) {
+  const fresh = `${target}.${process.pid}.nueva`;
   try {
-    const probe = join(dir, '.arena-live-escritura');
-    writeFileSync(probe, '');
-    rmSync(probe, { force: true });
-  } catch {
-    mkdirSync(fallbackDir, { recursive: true });
-    dir = fallbackDir;
+    await copyFile(source, fresh);
+    if (statSync(fresh).size !== statSync(source).size) throw new Error('La copia quedó incompleta.');
+    for (let i = 1; ; i++) {
+      try { renameSync(fresh, target); return; }
+      catch (error) { if (i >= tries) throw error; }
+      await new Promise(r => setTimeout(r, wait));
+    }
+  } catch (error) {
+    rmSync(fresh, { force: true });
+    throw error;
   }
-  const file = join(dir, name);
-  // El abierto puede llevar ya ese nombre: hasta la v1.28.1 se cambiaba el contenido y no el nombre.
-  return samePath(file, portableFile) ? join(dir, name.replace(/\.exe$/, '-nueva.exe')) : file;
 }
 
 async function download(fetchImpl, asset, destination) {
@@ -156,11 +170,13 @@ async function fetchUpdate(fetchImpl, asset, currentFile, destination, onSize = 
   return download(fetchImpl, asset, destination);
 }
 
-// actualizacion.json: {version, file, size, sha256, replaces, tries}. Vive en la carpeta de datos de la app.
+// actualizacion.json: {version, file, size, sha256, replaces, tries}. `file` es el que debe abrirse y `replaces`, los
+// que sobran después (hasta la v1.30.0 era uno solo). Vive en la carpeta de datos de la app.
 function readState(stateFile) {
   try {
     const state = JSON.parse(readFileSync(stateFile, 'utf8'));
-    return state && typeof state.file === 'string' && parseVersion(state.version) ? state : null;
+    if (!state || typeof state.file !== 'string' || !parseVersion(state.version)) return null;
+    return { ...state, replaces: [state.replaces].flat().filter(file => typeof file === 'string' && file) };
   } catch { return null; }
 }
 function writeState(stateFile, state) {
@@ -176,9 +192,9 @@ async function pendingUpdate(stateFile, currentVersion, currentFile) {
   return await fileIsGood(state.file, state) ? state : null;
 }
 
-// Abre el .exe nuevo. mode «abrir»: queda abierto; «limpiar»: solo borra el anterior y termina, sin ventana.
-function launchUpdate(spawn, file, mode) {
-  const child = spawn(file, [], {
+// Abre el .exe nuevo. mode «abrir»: queda abierto; «limpiar»: solo ocupa el lugar del anterior y termina, sin ventana.
+function launchUpdate(spawn, file, mode, args = []) {
+  const child = spawn(file, args, {
     cwd: dirname(file), detached: true, stdio: 'ignore', env: { ...process.env, ARENA_UPDATE_MODE: mode }
   });
   child.on('error', error => console.error('No se pudo abrir la versión nueva:', error?.message || error));
@@ -194,19 +210,18 @@ async function removeWhenFree(file, { tries = 180, wait = 500 } = {}) {
   return false;
 }
 
-// Otros .exe de Arena Live más viejos en la misma carpeta, y restos de descargas.
-function olderFiles(currentFile, currentVersion) {
-  const dir = dirname(currentFile);
+// Lo que sobra junto a la app: otros .exe de Arena Live de esta versión o anteriores, y restos de descargas.
+function extraFiles(homeFile, currentVersion, keep = []) {
+  const dir = dirname(homeFile);
   const found = { versions: [], leftovers: [] };
   let names = [];
   try { names = readdirSync(dir); } catch { return found; }
   for (const name of names) {
     const file = join(dir, name);
-    if (samePath(file, currentFile)) continue;
-    const match = ASSET_NAME.exec(name);
-    if (match && isNewer(currentVersion, match[1])) found.versions.push(file);
-    else if (name === OLD_UPDATE_FILE || name === OLD_UPDATE_FILE + '.part' ||
-      (name.endsWith('.part') && /^Arena-Live-v\d+\.\d+\.\d+-Windows-portable(-nueva)?\.exe\.part$/.test(name))) found.leftovers.push(file);
+    if ([homeFile, ...keep].some(other => samePath(file, other))) continue;
+    const match = VERSIONED_NAME.exec(name);
+    if (match ? parseVersion(match[1]) && !isNewer(match[1], currentVersion) : UPDATE_NAME.test(name)) found.versions.push(file);
+    else if (LEFTOVER.test(name)) found.leftovers.push(file);
   }
   return found;
 }
@@ -233,6 +248,6 @@ function retargetShortcuts(shell, roots, oldFile, newFile) {
 }
 
 module.exports = {
-  LATEST_URL, OLD_UPDATE_FILE, samePath, PARTS_SUFFIX, parseVersion, isNewer, pickAsset, checkLatest, updatePath, download,
-  fetchUpdate, fileIsGood, readState, writeState, pendingUpdate, launchUpdate, removeWhenFree, olderFiles, retargetShortcuts
+  LATEST_URL, APP_FILE, PARTS_SUFFIX, samePath, parseVersion, isNewer, pickAsset, checkLatest, homeOf, install, download,
+  fetchUpdate, fileIsGood, readState, writeState, pendingUpdate, launchUpdate, removeWhenFree, extraFiles, retargetShortcuts
 };

@@ -1,15 +1,16 @@
-// Actualización de verdad en Windows: abre el .exe portable recién armado, le ofrece otro más nuevo desde un
-// GitHub simulado en esta PC y comprueba que baja solo lo que cambió, abre el nuevo, borra el viejo y corrige el
-// acceso directo. Uso (GitHub Actions): node test/windows-update-e2e.mjs <viejo.exe> <nuevo.exe>
-// Cada .exe lleva al lado su <nombre>.partes.json.
+// Actualización de verdad en Windows, desde un GitHub simulado en esta PC. PolKent quiere que en su carpeta quede
+// siempre un solo .exe con el mismo nombre: aquí se comprueba con el .exe recién armado y con el ya publicado.
+// Uso (GitHub Actions): node test/windows-update-e2e.mjs <armado.exe> <más nuevo.exe> [publicado.exe]
+// El más nuevo lleva al lado su <nombre>.partes.json.
 import assert from 'node:assert/strict';
 import {execFileSync,spawn} from 'node:child_process';
 import {copyFileSync,createReadStream,existsSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import {basename,join} from 'node:path';
 
-const [OLD,NEW]=process.argv.slice(2);
+const [OLD,NEW,PUBLISHED]=process.argv.slice(2);
 const versionOf=file=>/v(\d+\.\d+\.\d+)-/.exec(basename(file))[1];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(what,check,seconds=120){
@@ -54,42 +55,76 @@ async function page(expression){
 }
 const running=()=>Number(ps("@(Get-Process -Name 'Arena Live','Arena-Live-v*' -ErrorAction SilentlyContinue).Count"));
 const status=async()=>(await(await fetch('http://127.0.0.1:4173/api/status')).json()).version;
-const exes=dir=>readdirSync(dir).filter(name=>!name.endsWith('.json')).sort();
-
-async function openOld(label){
-  const dir=mkdtempSync(join(tmpdir(),`Arena ñ ${label} `)),exe=join(dir,basename(OLD));
-  copyFileSync(OLD,exe);sent=0;
-  spawn(exe,['--remote-debugging-port=9333'],{cwd:dir,detached:true,stdio:'ignore',env:{...process.env,ARENA_UPDATE_TEST_ORIGIN:'http://127.0.0.1:'+server.address().port}}).unref();
-  await until(label+': abre la versión vieja',async()=>await status()===versionOf(OLD));
+const HOME='Arena Live.exe',note=join(process.env.APPDATA,'Arena Live','actualizacion.json');
+const sha=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
+const only=(dir,file)=>{const names=readdirSync(dir);return names.length===1&&names[0]===HOME&&sha(join(dir,HOME))===sha(file);};
+async function closeAll(){
+  ps("Stop-Process -Name 'Arena Live' -Force -ErrorAction SilentlyContinue; exit 0");
+  await until('se cierra todo',()=>running()===0);
+}
+function folder(label,files){
+  const dir=mkdtempSync(join(tmpdir(),`Arena ñ ${label} `));
+  for(const [name,file] of Object.entries(files))copyFileSync(file,join(dir,name));
+  return dir;
+}
+function open(exe){
+  sent=0;
+  spawn(exe,['--remote-debugging-port=9333'],{cwd:tmpdir(),detached:true,stdio:'ignore',env:{...process.env,ARENA_UPDATE_TEST_ORIGIN:'http://127.0.0.1:'+server.address().port}}).unref();
+}
+async function ready(label,version){
+  await until(label+': abre la v'+version,async()=>await status()===version);
   await until(label+': la nueva queda lista',()=>page("!document.getElementById('update-now').hidden"));
   console.log(`${label}: bajó ${(sent/1e6).toFixed(1)} MB de ${(size/1e6).toFixed(1)} MB`);
   assert.ok(sent<size*0.2,'baja solo lo que cambió');
-  return {dir,exe};
 }
+const updateNow=()=>page("document.querySelector('#update-now a').click()").catch(()=>{});
+async function finished(label,dir){
+  await until(label+': queda solo el .exe nuevo',()=>only(dir,NEW)&&!existsSync(note)).catch(error=>{throw Error(`${error.message}. En la carpeta: ${readdirSync(dir).join(', ')}`);});
+}
+let dir;
 
 try{
-  // 1. «Actualizar ahora»: se cierra la vieja, se abre la nueva y la vieja desaparece.
-  const link=join(ps("[Environment]::GetFolderPath('Desktop')"),'Arena prueba.lnk');
-  const now=await openOld('Actualizar ahora');
-  ps(`$l=(New-Object -ComObject WScript.Shell).CreateShortcut(${quote(link)});$l.TargetPath=${quote(now.exe)};$l.Save()`);
-  await page("document.querySelector('#update-now a').click()").catch(()=>{});
-  await until('se abre la versión nueva sola',async()=>await status()===versionOf(NEW));
-  await until('se borra la versión vieja',()=>!existsSync(now.exe));
-  assert.deepEqual(exes(now.dir),[basename(NEW)],'queda un solo .exe');
-  const target=ps(`(New-Object -ComObject WScript.Shell).CreateShortcut(${quote(link)}).TargetPath`);
-  assert.equal(basename(target),basename(NEW),'el acceso directo abre la nueva: '+target);
-  rmSync(link,{force:true});
-  console.log('Actualizar ahora: abre la nueva, borra la vieja y corrige el acceso directo.');
-  ps("Stop-Process -Name 'Arena Live' -Force -ErrorAction SilentlyContinue; exit 0");
-  await until('se cierra todo',()=>running()===0);
+  // 1. Lo que encontró PolKent: la versión publicada abierta como «actualizacion» y el .exe viejo al lado.
+  if(PUBLISHED){
+    dir=folder('desde la publicada',{'Arena-Live-actualizacion.exe':PUBLISHED,'Arena-Live-v1.27.0-Windows-portable.exe':PUBLISHED});
+    open(join(dir,'Arena-Live-actualizacion.exe'));
+    await ready('Desde la publicada',versionOf(PUBLISHED));
+    await updateNow();
+    await until('se abre la nueva sola',async()=>await status()===versionOf(NEW));
+    await finished('Desde la publicada',dir);
+    console.log('Desde la publicada: queda solo «Arena Live.exe», ya nuevo y abierto.');
+    await closeAll();
+  }
 
-  // 2. Cerrar la ventana sin más: la vieja se cambia por la nueva y no queda nada abierto.
-  const later=await openOld('Al cerrar');
+  // 2. Recién bajada, con nombre de versión y un acceso directo: queda «Arena Live.exe», y «Actualizar ahora» lo cambia.
+  dir=folder('recién bajada',{[basename(OLD)]:OLD});
+  const link=join(ps("[Environment]::GetFolderPath('Desktop')"),'Arena prueba.lnk');
+  ps(`$l=(New-Object -ComObject WScript.Shell).CreateShortcut(${quote(link)});$l.TargetPath=${quote(join(dir,basename(OLD)))};$l.Save()`);
+  open(join(dir,basename(OLD)));
+  await ready('Recién bajada',versionOf(OLD));
+  await until('toma el nombre de siempre',()=>only(dir,OLD));
+  const target=ps(`(New-Object -ComObject WScript.Shell).CreateShortcut(${quote(link)}).TargetPath`);
+  assert.equal(basename(target),HOME,'el acceso directo abre el .exe que quedó: '+target);
+  rmSync(link,{force:true});
+  await updateNow();
+  await until('se abre la nueva sola',async()=>await status()===versionOf(NEW));
+  await finished('Actualizar ahora',dir);
+  console.log('Actualizar ahora: queda solo «Arena Live.exe», ya nuevo y abierto.');
+  await closeAll();
+
+  // 3. Cerrar la ventana sin más, y volver a abrir desde el mismo archivo.
+  dir=folder('al cerrar',{[HOME]:OLD});
+  open(join(dir,HOME));
+  await ready('Al cerrar',versionOf(OLD));
+  assert.ok(only(dir,OLD),'mientras baja no aparece otro .exe en la carpeta');
   await page('window.close()').catch(()=>{});
-  await until('al cerrar se borra la vieja',()=>!existsSync(later.exe));
+  await finished('Al cerrar',dir);
   await until('no queda nada abierto',()=>running()===0);
-  assert.deepEqual(exes(later.dir),[basename(NEW)]);
-  console.log('Al cerrar: queda solo la versión nueva y nada abierto.');
+  open(join(dir,HOME));
+  await until('el mismo archivo abre la nueva',async()=>await status()===versionOf(NEW));
+  await until('se borra la copia de trabajo',()=>readdirSync(join(process.env.APPDATA,'Arena Live','actualizacion')).length===0);
+  assert.ok(only(dir,NEW));
+  console.log('Al cerrar: queda solo «Arena Live.exe», ya nuevo, y nada abierto.');
 }finally{
   try{ps("Stop-Process -Name 'Arena Live' -Force -ErrorAction SilentlyContinue; exit 0");}catch{/* ya cerrada */}
   server.close();server.closeAllConnections();

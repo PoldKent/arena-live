@@ -4,7 +4,7 @@ App portable: no se instala y no necesita Node.js ni Git. Al abrirla eliges **Ju
 
 ### Cómo usarla
 
-1. Descarga **Arena-Live-v{{VERSION}}-Windows-portable.exe** (abajo, en *Assets*) y guárdalo en una carpeta tuya, por ejemplo *Documentos*.
+1. Descarga **Arena-Live-v{{VERSION}}-Windows-portable.exe** (abajo, en *Assets*) y guárdalo en una carpeta tuya, por ejemplo *Documentos*. Al abrirlo pasa a llamarse **Arena Live.exe**.
 2. Ábrela con doble clic. Tarda unos segundos en abrir.
 3. Elige **Jugar ahora** o **Hacer stream**. **F2** vuelve a esa pantalla.
 4. Para el LIVE: en la cabina queda abierto el panel **TikTok LIVE**; pulsa **Conectar LIVE** cuando estés en vivo. La cuenta que se conecta se ve y se cambia en la pantalla de inicio.
@@ -17,9 +17,7 @@ App portable: no se instala y no necesita Node.js ni Git. Al abrirla eliges **Ju
 
 ### Se actualiza sola
 
-Al abrir, la app mira si hay una versión más nueva publicada aquí y baja en segundo plano **solo lo que cambió**. Con **Actualizar ahora** se cierra, abre la versión nueva y borra la anterior; si solo la cierras, también queda la nueva en su lugar. El archivo nuevo queda en la misma carpeta con el nombre de su versión, y tus accesos directos del escritorio y del menú Inicio pasan a abrirlo. El archivo *.partes.json* de abajo lo usa la app: no hace falta bajarlo.
-
-**Si vienes de la v1.28.1 o anterior:** esa versión todavía baja la app entera y puede dejar el archivo *Arena-Live-actualizacion.exe* sin abrirlo. Ábrelo tú una vez: esa ya es la nueva, y manda la anterior a la Papelera.
+En tu carpeta queda siempre **un solo archivo: Arena Live.exe**. La primera vez que abres el que descargaste, toma ese nombre. Después, al abrir, la app mira si hay una versión más nueva publicada aquí y baja en segundo plano **solo lo que cambió**. Con **Actualizar ahora**, o al cerrarla, la versión nueva ocupa el lugar de la anterior con el mismo nombre. Las versiones viejas que hubiera en esa carpeta van a la Papelera. El archivo *.partes.json* de abajo lo usa la app: no hace falta bajarlo.
 
 ### Si Windows muestra un aviso
 

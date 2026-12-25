@@ -7,8 +7,8 @@ const { app, BrowserWindow, Menu, dialog, net, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const { createServer } = require('node:net');
 const { request } = require('node:http');
-const { mkdirSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
-const { join } = require('node:path');
+const { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } = require('node:fs');
+const { dirname, join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const updater = require('./updater.cjs');
 
@@ -21,7 +21,7 @@ const DEFAULT_TIKTOK = 'polkent.live';
 const TIKTOK_HANDLE = /^[A-Za-z0-9._]{2,24}$/;
 // Solo el .exe portable se actualiza solo (el lanzador de electron-builder pone esta variable).
 const PORTABLE_FILE = process.env.PORTABLE_EXECUTABLE_FILE || '';
-// Lo pone la versión anterior al abrir esta: «abrir» o «limpiar» (borrar la anterior y terminar, sin ventana).
+// Lo pone la versión anterior al abrir esta: «abrir» o «limpiar» (ocupar su lugar y terminar, sin ventana).
 const UPDATE_MODE = process.env.ARENA_UPDATE_MODE || '';
 delete process.env.ARENA_UPDATE_MODE;
 const CLEAN_ONLY = UPDATE_MODE === 'limpiar' && Boolean(PORTABLE_FILE);
@@ -221,6 +221,11 @@ function setUpdate(status, version = update.version) {
 }
 
 const updateState = () => join(app.getPath('userData'), 'actualizacion.json');
+// Aquí se arma la versión nueva, fuera de la carpeta del usuario: en la suya solo hay un .exe.
+const updateDir = () => join(app.getPath('userData'), 'actualizacion');
+const isStaged = () => updater.samePath(dirname(PORTABLE_FILE), updateDir());
+// El .exe de la carpeta del usuario. Justo después de actualizar, el que corre es el de updateDir.
+let homeFile = PORTABLE_FILE;
 
 async function checkForUpdate() {
   if (!PORTABLE_FILE || !app.isPackaged || SMOKE_DIR) return;
@@ -229,13 +234,14 @@ async function checkForUpdate() {
     const latest = await updater.checkLatest(net.fetch, gameVersion());
     if (!latest.newer) { setUpdate('latest', latest.version); return; }
     const { asset, version } = latest;
-    const file = updater.updatePath(PORTABLE_FILE, join(app.getPath('userData'), 'actualizacion'), asset.name);
+    mkdirSync(updateDir(), { recursive: true });
+    const file = join(updateDir(), asset.name);
     await updater.fetchUpdate(net.fetch, asset, PORTABLE_FILE, file, bytes => {
       update.bytes = bytes;
       setUpdate('downloading', version);
     });
     update.file = file;
-    updater.writeState(updateState(), { version, file, size: asset.size, sha256: asset.sha256, replaces: PORTABLE_FILE, tries: 0 });
+    updater.writeState(updateState(), { version, file, size: asset.size, sha256: asset.sha256, replaces: [homeFile], tries: 0 });
     setUpdate('ready', version);
   } catch (error) {
     console.error('Actualización:', error?.message || error);
@@ -249,35 +255,78 @@ function applyUpdateOnQuit() {
   catch (error) { console.error('Actualización al cerrar:', error?.message || error); }
 }
 
+const launchArgs = () => process.argv.slice(1);
+
 // En la versión vieja: si ya hay una nueva lista que no llegó a abrirse, la abre y termina.
 async function handOverToPending() {
   if (!PORTABLE_FILE || !app.isPackaged || SMOKE_DIR) return false;
   const pending = await updater.pendingUpdate(updateState(), gameVersion(), PORTABLE_FILE);
   if (!pending) return false;
-  updater.writeState(updateState(), { ...pending, replaces: PORTABLE_FILE, tries: (pending.tries || 0) + 1 });
-  updater.launchUpdate(spawn, pending.file, 'abrir');
+  updater.writeState(updateState(), { ...pending, replaces: [PORTABLE_FILE], tries: (pending.tries || 0) + 1 });
+  updater.launchUpdate(spawn, pending.file, 'abrir', launchArgs());
   return true;
 }
 
-// En la versión nueva: borra la anterior y corrige los accesos directos.
+// Si este .exe lleva nombre de versión, se copia como «Arena Live.exe», abre esa copia y termina; ella borra este.
+async function settleName(mode) {
+  if (!PORTABLE_FILE || !app.isPackaged || SMOKE_DIR || isStaged()) return false;
+  const target = updater.homeOf(PORTABLE_FILE);
+  if (target === PORTABLE_FILE) return false;
+  const state = updater.readState(updateState());
+  const again = state && state.version === gameVersion() && updater.samePath(state.file, target);
+  if (again && (state.tries || 0) >= 2) return false; // la copia no abre: se sigue con este
+  const inherited = state && (again || updater.samePath(state.file, PORTABLE_FILE)) ? state.replaces : [];
+  await updater.install(PORTABLE_FILE, target, { tries: 20 });
+  updater.writeState(updateState(), {
+    version: gameVersion(), file: target, tries: again ? (state.tries || 0) + 1 : 1,
+    replaces: [PORTABLE_FILE, ...inherited.filter(file => !updater.samePath(file, PORTABLE_FILE) && !updater.samePath(file, target))]
+  });
+  updater.launchUpdate(spawn, target, mode, launchArgs());
+  return true;
+}
+
+function fixShortcuts(oldFile, newFile) {
+  const roaming = join(app.getPath('appData'), 'Microsoft');
+  updater.retargetShortcuts(shell, [
+    { dir: app.getPath('desktop'), deep: false },
+    { dir: join(roaming, 'Windows', 'Start Menu'), deep: true },
+    { dir: join(roaming, 'Internet Explorer', 'Quick Launch'), deep: true }
+  ], oldFile, newFile);
+}
+
+// En la versión nueva: ocupa el lugar de la anterior, corrige los accesos directos y borra lo que sobra.
 async function finishUpdate() {
   if (!PORTABLE_FILE || !app.isPackaged || SMOKE_DIR) return;
   const state = updater.readState(updateState());
   const mine = state && updater.samePath(state.file, PORTABLE_FILE);
-  if (mine && state.replaces) {
-    const roaming = join(app.getPath('appData'), 'Microsoft');
-    updater.retargetShortcuts(shell, [
-      { dir: app.getPath('desktop'), deep: false },
-      { dir: join(roaming, 'Windows', 'Start Menu'), deep: true },
-      { dir: join(roaming, 'Internet Explorer', 'Quick Launch'), deep: true }
-    ], state.replaces, PORTABLE_FILE);
-    // Si no se dejó borrar, la nota queda y se intenta la próxima vez.
-    if (await updater.removeWhenFree(state.replaces)) updater.writeState(updateState(), null);
+  if (mine && state.replaces.length) {
+    homeFile = isStaged() ? updater.homeOf(state.replaces[0]) : PORTABLE_FILE;
+    // Mientras no termine, la nota queda: el .exe viejo sigue abriendo este y se intenta otra vez.
+    updater.writeState(updateState(), { ...state, tries: 0 });
+    if (isStaged()) await updater.install(PORTABLE_FILE, homeFile);
+    let clean = true;
+    for (const file of state.replaces) {
+      if (updater.samePath(file, homeFile)) continue;
+      fixShortcuts(file, homeFile);
+      if (!await updater.removeWhenFree(file)) clean = false;
+    }
+    if (clean) updater.writeState(updateState(), null);
   }
-  const { versions, leftovers } = updater.olderFiles(PORTABLE_FILE, gameVersion());
+  if (isStaged() && homeFile === PORTABLE_FILE) return; // lo abrieron a mano desde la carpeta de datos
+  const { versions, leftovers } = updater.extraFiles(homeFile, gameVersion(), [PORTABLE_FILE]);
   for (const file of leftovers) { try { rmSync(file, { force: true }); } catch { /* la próxima vez */ } }
-  // Las versiones viejas que se bajaron a mano van a la Papelera, por si alguien quiere volver.
+  // Las versiones viejas van a la Papelera, por si alguien quiere volver.
   for (const file of versions) await shell.trashItem(file).catch(() => {});
+  if (!isStaged()) {
+    const waiting = updater.readState(updateState());
+    let staged = [];
+    try { staged = readdirSync(updateDir()); } catch { /* no hay nada armado */ }
+    for (const name of staged) {
+      const file = join(updateDir(), name);
+      if (waiting && updater.samePath(waiting.file, file)) continue;
+      try { rmSync(file, { force: true }); } catch { /* todavía abierto: la próxima vez */ }
+    }
+  }
 }
 
 async function smokeTest(win) {
@@ -319,7 +368,8 @@ async function smokeTest(win) {
 
 async function start() {
   if (CLEAN_ONLY) {
-    await finishUpdate().catch(error => console.error('Limpieza:', error?.message || error));
+    if (!await settleName('limpiar').catch(() => false))
+      await finishUpdate().catch(error => console.error('Limpieza:', error?.message || error));
     app.exit(0);
     return;
   }
@@ -330,6 +380,7 @@ async function start() {
   }
   Menu.setApplicationMenu(null);
   if (await handOverToPending().catch(() => false)) { app.exit(0); return; }
+  if (await settleName('abrir').catch(error => { console.error('Nombre del .exe:', error?.message || error); return false; })) { app.exit(0); return; }
   const port = await choosePort();
   if (!port) { app.exit(1); return; }
   process.env.PORT = String(port);
@@ -351,7 +402,7 @@ async function start() {
   mainWindow = new BrowserWindow(windowOptions());
   wireWindow(mainWindow);
   app.on('browser-window-created', (_event, win) => { if (win !== mainWindow) wireWindow(win); });
-  await showStart(mainWindow, UPDATE_MODE ? `Listo: Arena Live se actualizó a la v${gameVersion()}.` : '');
+  await showStart(mainWindow, UPDATE_MODE ? `Listo: Arena Live v${gameVersion()} quedó como un solo archivo.` : '');
   if (SMOKE_DIR) void smokeTest(mainWindow);
   else setTimeout(async () => {
     await finishUpdate().catch(error => console.error('Limpieza:', error?.message || error));
