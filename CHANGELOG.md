@@ -1,3 +1,14 @@
+## v1.28.2 — Actualizaciones que se abren solas y bajan poco (2026-12-25)
+
+PolKent notó que al actualizar la app de Windows no se borraba el .exe anterior ni se abría el nuevo, y pidió no tener que bajar todo otra vez, manteniendo la app portable.
+
+- **Actualizar ahora** cierra la app, abre la versión nueva y borra la anterior. Si solo cierras la app, también queda la nueva en su lugar. Los accesos directos del escritorio y del menú Inicio pasan a abrir la nueva.
+- **Baja solo lo que cambió:** la app compara su propio .exe con el nuevo y pide solo los trozos distintos. Medido entre el contenido de la v1.26.1 y el de la v1.27.0: 4,9 MB en vez de 154 MB.
+- **Sigue siendo portable:** un solo .exe que no se instala. Pesa unos 30 MB más, porque así se empaqueta para que los trozos coincidan.
+- **Si algo falla a mitad**, la versión anterior sigue sirviendo; al abrirla otra vez termina el cambio.
+- **Se comprueba en Windows antes de publicar:** la prueba abre el .exe, lo actualiza y revisa que quede uno solo.
+- **Una última vez a mano:** la v1.28.1 y las anteriores todavía actualizan de la forma vieja. Si queda *Arena-Live-actualizacion.exe* en la carpeta, ábrelo: esa ya es la nueva.
+
 ## v1.28.1 — Los menús del Modo espectador en PC (2026-12-25)
 
 PolKent encontró desordenados los menús del espectador en el Modo Juego de PC.

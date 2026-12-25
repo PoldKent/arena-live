@@ -17,7 +17,9 @@ App portable: no se instala y no necesita Node.js ni Git. Al abrirla eliges **Ju
 
 ### Se actualiza sola
 
-Desde esta versión no hace falta bajarla otra vez. Al abrir, la app mira si hay una versión más nueva publicada aquí, la baja en segundo plano y comprueba que llegó completa. Cuando cierras Arena Live, reemplaza el mismo .exe (mismo nombre y lugar, así tus accesos directos siguen sirviendo). En la pantalla de inicio también está **Actualizar ahora**. El nombre del archivo puede seguir mostrando la versión vieja: la versión real se ve en la pantalla de inicio.
+Al abrir, la app mira si hay una versión más nueva publicada aquí y baja en segundo plano **solo lo que cambió**. Con **Actualizar ahora** se cierra, abre la versión nueva y borra la anterior; si solo la cierras, también queda la nueva en su lugar. El archivo nuevo queda en la misma carpeta con el nombre de su versión, y tus accesos directos del escritorio y del menú Inicio pasan a abrirlo. El archivo *.partes.json* de abajo lo usa la app: no hace falta bajarlo.
+
+**Si vienes de la v1.28.1 o anterior:** esa versión todavía baja la app entera y puede dejar el archivo *Arena-Live-actualizacion.exe* sin abrirlo. Ábrelo tú una vez: esa ya es la nueva, y manda la anterior a la Papelera.
 
 ### Si Windows muestra un aviso
 

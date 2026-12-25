@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process');
 const { createServer } = require('node:net');
 const { request } = require('node:http');
 const { mkdirSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
-const { join } = require('node:path');
+const { join, resolve } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const updater = require('./updater.cjs');
 
@@ -21,6 +21,10 @@ const DEFAULT_TIKTOK = 'polkent.live';
 const TIKTOK_HANDLE = /^[A-Za-z0-9._]{2,24}$/;
 // Solo el .exe portable se actualiza solo (el lanzador de electron-builder pone esta variable).
 const PORTABLE_FILE = process.env.PORTABLE_EXECUTABLE_FILE || '';
+// Lo pone la versión anterior al abrir esta: «abrir» o «limpiar» (borrar la anterior y terminar, sin ventana).
+const UPDATE_MODE = process.env.ARENA_UPDATE_MODE || '';
+delete process.env.ARENA_UPDATE_MODE;
+const CLEAN_ONLY = UPDATE_MODE === 'limpiar' && Boolean(PORTABLE_FILE);
 
 // El juego debe seguir corriendo aunque la ventana quede detrás de OBS
 // o de TikTok LIVE Studio, y la música no debe esperar un clic.
@@ -29,7 +33,7 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 
-if (!SMOKE_DIR && !app.requestSingleInstanceLock()) {
+if (!SMOKE_DIR && !UPDATE_MODE && !app.requestSingleInstanceLock()) {
   app.quit();
   process.exit(0);
 }
@@ -39,7 +43,7 @@ let origin = '';
 const pageErrors = [];
 let settings = { tiktok: DEFAULT_TIKTOK };
 let tiktokPanelShown = false;
-const update = { status: 'idle', version: '', file: '', relaunch: false };
+const update = { status: 'idle', version: '', file: '', bytes: 0, relaunch: false };
 
 function settingsFile() { return join(app.getPath('userData'), 'ajustes.json'); }
 function loadSettings() {
@@ -56,7 +60,7 @@ function gameVersion() {
   try { return JSON.parse(readFileSync(join(GAME_DIR, 'package.json'), 'utf8')).version; } catch { return ''; }
 }
 function showStart(win, notice = '') {
-  const query = { origin, account: settings.tiktok, version: gameVersion(), update: update.status, updateVersion: update.version };
+  const query = { origin, account: settings.tiktok, version: gameVersion(), update: update.status, updateVersion: update.version, updateBytes: update.bytes };
   if (notice) query.notice = notice;
   return win.loadFile(START_PAGE, { query });
 }
@@ -211,23 +215,28 @@ function wireWindow(win) {
 function setUpdate(status, version = update.version) {
   update.status = status;
   update.version = version;
-  const url = mainWindow?.webContents.getURL() || '';
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const url = mainWindow.webContents.getURL();
   if (isStartPage(url)) void showStart(mainWindow);
 }
 
+const updateState = () => join(app.getPath('userData'), 'actualizacion.json');
+
 async function checkForUpdate() {
   if (!PORTABLE_FILE || !app.isPackaged || SMOKE_DIR) return;
-  const fallback = join(app.getPath('temp'), 'arena-live-actualizacion');
-  for (const file of updater.leftoverUpdate(PORTABLE_FILE, fallback)) {
-    try { rmSync(file, { force: true }); } catch { /* se intenta la próxima vez */ }
-  }
   try {
     setUpdate('checking');
     const latest = await updater.checkLatest(net.fetch, gameVersion());
     if (!latest.newer) { setUpdate('latest', latest.version); return; }
-    setUpdate('downloading', latest.version);
-    update.file = await updater.download(net.fetch, latest.asset, updater.updatePath(PORTABLE_FILE, fallback));
-    setUpdate('ready', latest.version);
+    const { asset, version } = latest;
+    const file = updater.updatePath(PORTABLE_FILE, join(app.getPath('userData'), 'actualizacion'), asset.name);
+    await updater.fetchUpdate(net.fetch, asset, PORTABLE_FILE, file, bytes => {
+      update.bytes = bytes;
+      setUpdate('downloading', version);
+    });
+    update.file = file;
+    updater.writeState(updateState(), { version, file, size: asset.size, sha256: asset.sha256, replaces: PORTABLE_FILE, tries: 0 });
+    setUpdate('ready', version);
   } catch (error) {
     console.error('Actualización:', error?.message || error);
     setUpdate('error');
@@ -236,13 +245,39 @@ async function checkForUpdate() {
 
 function applyUpdateOnQuit() {
   if (update.status !== 'ready' || !update.file || !PORTABLE_FILE) return;
-  try {
-    const script = updater.writeSwapScript(join(app.getPath('temp'), 'arena-live-actualizacion'),
-      { waitPid: process.ppid, target: PORTABLE_FILE, source: update.file, relaunch: update.relaunch });
-    updater.runSwap(spawn, script);
-  } catch (error) {
-    console.error('Actualización al cerrar:', error?.message || error);
+  try { updater.launchUpdate(spawn, update.file, update.relaunch ? 'abrir' : 'limpiar'); }
+  catch (error) { console.error('Actualización al cerrar:', error?.message || error); }
+}
+
+// En la versión vieja: si ya hay una nueva lista que no llegó a abrirse, la abre y termina.
+async function handOverToPending() {
+  if (!PORTABLE_FILE || !app.isPackaged || SMOKE_DIR) return false;
+  const pending = await updater.pendingUpdate(updateState(), gameVersion(), PORTABLE_FILE);
+  if (!pending) return false;
+  updater.writeState(updateState(), { ...pending, replaces: PORTABLE_FILE, tries: (pending.tries || 0) + 1 });
+  updater.launchUpdate(spawn, pending.file, 'abrir');
+  return true;
+}
+
+// En la versión nueva: borra la anterior y corrige los accesos directos.
+async function finishUpdate() {
+  if (!PORTABLE_FILE || !app.isPackaged || SMOKE_DIR) return;
+  const state = updater.readState(updateState());
+  const mine = state && resolve(state.file).toLowerCase() === resolve(PORTABLE_FILE).toLowerCase();
+  if (mine && state.replaces) {
+    const roaming = join(app.getPath('appData'), 'Microsoft');
+    updater.retargetShortcuts(shell, [
+      { dir: app.getPath('desktop'), deep: false },
+      { dir: join(roaming, 'Windows', 'Start Menu'), deep: true },
+      { dir: join(roaming, 'Internet Explorer', 'Quick Launch'), deep: true }
+    ], state.replaces, PORTABLE_FILE);
+    // Si no se dejó borrar, la nota queda y se intenta la próxima vez.
+    if (await updater.removeWhenFree(state.replaces)) updater.writeState(updateState(), null);
   }
+  const { versions, leftovers } = updater.olderFiles(PORTABLE_FILE, gameVersion());
+  for (const file of leftovers) { try { rmSync(file, { force: true }); } catch { /* la próxima vez */ } }
+  // Las versiones viejas que se bajaron a mano van a la Papelera, por si alguien quiere volver.
+  for (const file of versions) await shell.trashItem(file).catch(() => {});
 }
 
 async function smokeTest(win) {
@@ -283,7 +318,18 @@ async function smokeTest(win) {
 }
 
 async function start() {
+  if (CLEAN_ONLY) {
+    await finishUpdate().catch(error => console.error('Limpieza:', error?.message || error));
+    app.exit(0);
+    return;
+  }
+  // La anterior puede tardar un momento en cerrarse.
+  if (UPDATE_MODE) {
+    for (let i = 0; i < 60 && !app.requestSingleInstanceLock(); i++) await new Promise(r => setTimeout(r, 500));
+    if (!app.hasSingleInstanceLock()) { app.exit(0); return; }
+  }
   Menu.setApplicationMenu(null);
+  if (await handOverToPending().catch(() => false)) { app.exit(0); return; }
   const port = await choosePort();
   if (!port) { app.exit(1); return; }
   process.env.PORT = String(port);
@@ -305,13 +351,16 @@ async function start() {
   mainWindow = new BrowserWindow(windowOptions());
   wireWindow(mainWindow);
   app.on('browser-window-created', (_event, win) => { if (win !== mainWindow) wireWindow(win); });
-  await showStart(mainWindow);
+  await showStart(mainWindow, UPDATE_MODE ? `Listo: Arena Live se actualizó a la v${gameVersion()}.` : '');
   if (SMOKE_DIR) void smokeTest(mainWindow);
-  else setTimeout(() => void checkForUpdate(), 5000);
+  else setTimeout(async () => {
+    await finishUpdate().catch(error => console.error('Limpieza:', error?.message || error));
+    await checkForUpdate();
+  }, 5000);
 }
 
 app.on('second-instance', () => {
-  if (!mainWindow) return;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
   if (mainWindow.isMinimized()) mainWindow.restore();
   mainWindow.focus();
 });

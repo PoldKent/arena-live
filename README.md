@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <b>v1.28.1</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
+  <b>v1.28.2</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
 </p>
 
 ---
 
-# Arena Live · v1.28.1
+# Arena Live · v1.28.2
 
 **Arena Live es un juego de combate en pixel con dos formas de jugar: en la PC haces stream y el público de tu TikTok LIVE entra a pelear con comandos de chat, taps y regalos; en el celular juegas ahora, como cualquier juego.** Las dos usan el mismo motor y la misma física.
 
@@ -100,7 +100,7 @@ La guía «Cómo pelear» del juego explica cada combinación según tu esquema.
 
 Descarga **Arena-Live-v…-Windows-portable.exe** desde [Releases](https://github.com/PoldKent/arena-live/releases/latest) y ábrelo con doble clic, sin Node.js ni Git. Al abrir eliges **Jugar ahora** (partida directa, con amigos o como espectador) o **Hacer stream** (la cabina con TikTok LIVE y las dos capturas para OBS). **F2** vuelve a esa pantalla.
 
-- **Se actualiza sola:** al abrir mira la última versión publicada en Releases, la baja en segundo plano y reemplaza el mismo .exe al cerrar la app (o con **Actualizar ahora** en la pantalla de inicio). Comprueba el tamaño y la huella SHA-256 que da GitHub antes de usarla. Los borradores de Release no llegan a nadie.
+- **Se actualiza sola:** al abrir mira la última versión publicada en Releases, baja en segundo plano solo los trozos que cambiaron y, al cerrar la app o con **Actualizar ahora**, deja el .exe nuevo en la misma carpeta, borra el anterior y corrige los accesos directos. Comprueba el tamaño y la huella SHA-256 que da GitHub antes de usarla. Los borradores de Release no llegan a nadie.
 - **TikTok LIVE:** en la cabina queda abierto el panel TikTok; pulsa **Conectar LIVE** en vivo. La cuenta se ve y se cambia en la pantalla de inicio (por defecto @polkent.live).
 - **OBS:** agrega **Captura de ventana** y elige **[Arena Live.exe]: Arena Live**. El juego sigue corriendo aunque la ventana quede detrás.
 - **F11** pantalla completa · **F5** recargar · **F2** inicio. La app guarda sus propios ajustes y calibración de OBS.
@@ -139,7 +139,7 @@ Si Git avisa de cambios locales, consérvalos y resuelve el conflicto; **no** us
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v1.28.1-movil.html`**, un solo archivo de unos 2,8 MB (más de la mitad es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
+Genera **`dist/Arena-Live-v1.28.2-movil.html`**, un solo archivo de unos 2,8 MB (más de la mitad es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
 
 ## Probar y mantener
 

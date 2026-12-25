@@ -67,8 +67,9 @@ kbd{border:1px solid #64748b;padding:1px 5px;font:600 12px monospace}
   document.getElementById('stream').href=origin+'/';
   var updateStatus=params.get('update')||'';
   var updateVersion=(params.get('updateVersion')||'').replace(/[^0-9.]/g,'');
+  var updateBytes=Number(params.get('updateBytes'))||0;
   var updateText={
-    downloading:'Bajando la versión v'+updateVersion+' en segundo plano. Puedes seguir usando la app.',
+    downloading:'Bajando la versión v'+updateVersion+(updateBytes?' ('+Math.max(1,Math.round(updateBytes/1e6))+' MB)':'')+' en segundo plano. Puedes seguir usando la app.',
     ready:'La versión v'+updateVersion+' está lista. Se pone sola cuando cierres Arena Live.',
     latest:'Tienes la última versión.'
   }[updateStatus];

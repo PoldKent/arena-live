@@ -20,6 +20,7 @@
       "icon.png",
       "start.html",
       "updater.cjs",
+      "delta.cjs",
       "package.json",
       "game/**/*"
     ],

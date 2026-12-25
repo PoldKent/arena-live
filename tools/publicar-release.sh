@@ -6,6 +6,9 @@ set -euo pipefail
 
 PROGRAM=$1; VERSION=$2; EXE=$3; NOTES=$4
 test -f "$EXE"; test -f "$NOTES"
+FILES=("$EXE")
+# La lista de trozos con la que la app instalada baja solo lo que cambió (desktop/delta.cjs).
+[ ! -f "$EXE.partes.json" ] || FILES+=("$EXE.partes.json")
 case "$PROGRAM" in
   app)
     PREFIX=v; TITLE="Arena Live v${VERSION} para Windows"; KIND=(--prerelease=false); LATEST=(--latest)
@@ -60,9 +63,9 @@ if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- .github/workflows; then
 fi
 
 if [ "$STATE" = none ]; then
-  gh release create "$TAG" "$EXE" --draft "${KIND[@]}" --target "$TARGET" --title "$TITLE" --notes-file "$NOTES"
+  gh release create "$TAG" "${FILES[@]}" --draft "${KIND[@]}" --target "$TARGET" --title "$TITLE" --notes-file "$NOTES"
 else
-  gh release upload "$TAG" "$EXE" --clobber
+  gh release upload "$TAG" "${FILES[@]}" --clobber
   gh release edit "$TAG" --draft=true "${KIND[@]}" --target "$TARGET" --title "$TITLE" --notes-file "$NOTES"
 fi
 if [ "${BORRADOR:-0}" = 1 ]; then

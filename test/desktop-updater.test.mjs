@@ -1,16 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {createHash} from 'node:crypto';
+import {createHash,randomBytes} from 'node:crypto';
 import {createServer} from 'node:http';
 import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
-import {execFileSync,spawn} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 
 const require=createRequire(import.meta.url);
-const updater=require('../desktop/updater.cjs');
+const updater=require('../desktop/updater.cjs'),delta=require('../desktop/delta.cjs');
 
 test('portable update compares versions as numbers',()=>{
   assert.equal(updater.isNewer('1.08.0','1.07.0'),true);
@@ -24,7 +23,10 @@ test('portable update only takes the portable exe of a published release',()=>{
   const asset={name:'Arena-Live-v1.08.0-Windows-portable.exe',size:112_000_000,digest:'sha256:'+'a'.repeat(64),
     browser_download_url:'https://github.com/PoldKent/arena-live/releases/download/v1.08.0/Arena-Live-v1.08.0-Windows-portable.exe'};
   assert.deepEqual(updater.pickAsset({tag_name:'v1.08.0',assets:[asset]}),
-    {name:asset.name,url:asset.browser_download_url,size:asset.size,sha256:'a'.repeat(64)});
+    {name:asset.name,url:asset.browser_download_url,size:asset.size,sha256:'a'.repeat(64),partsUrl:''});
+  const parts={name:asset.name+'.partes.json',size:200_000,browser_download_url:asset.browser_download_url+'.partes.json'};
+  assert.equal(updater.pickAsset({assets:[asset,parts]}).partsUrl,parts.browser_download_url);
+  assert.equal(updater.pickAsset({assets:[asset,{...parts,browser_download_url:'https://example.com/x'}]}).partsUrl,'');
   assert.equal(updater.pickAsset({draft:true,assets:[asset]}),null);
   assert.equal(updater.pickAsset({prerelease:true,assets:[asset]}),null);
   assert.equal(updater.pickAsset({assets:[{...asset,browser_download_url:'https://example.com/x.exe'}]}),null,'never from another site');
@@ -43,7 +45,7 @@ test('portable update checks size and SHA-256 before keeping the file',async()=>
   const {server,url}=await serve(body);
   try{
     const sha256=createHash('sha256').update(body).digest('hex');
-    const dest=join(dir,updater.UPDATE_FILE);
+    const dest=join(dir,'nuevo.exe');
     await updater.download(fetch,{url,size:body.length,sha256},dest);
     assert.deepEqual(await readFile(dest),body);
     await rm(dest);
@@ -55,26 +57,89 @@ test('portable update checks size and SHA-256 before keeping the file',async()=>
   }finally{server.close();await rm(dir,{recursive:true,force:true});}
 });
 
-test('portable update script replaces the same exe and quotes paths',()=>{
-  const script=updater.swapScript({waitPid:42,target:"C:\\Users\\Peña\\it's\\Arena.exe",source:'C:\\t\\new.exe',relaunch:true});
-  assert.match(script,/\$target = 'C:\\Users\\Peña\\it''s\\Arena\.exe'/);
-  assert.match(script,/Wait-Process -Id 42/);
-  assert.match(script,/Move-Item -LiteralPath \$source -Destination \$target -Force/);
-  assert.match(script,/Start-Process -FilePath \$target/);
-  assert.doesNotMatch(updater.swapScript({target:'a',source:'b',relaunch:false}),/Start-Process/);
+// Un .exe de mentira: bytes que no se repiten, con un cambio y un trozo insertado en medio.
+function pair(){
+  const old=randomBytes(3_000_000),next=Buffer.concat([old.subarray(0,1_000_000),randomBytes(5_000),old.subarray(1_000_000)]);
+  next.fill(9,2_000_000,2_000_100);
+  return {old,next};
+}
+async function updateServer(next,manifest,{ranges=true}={}){
+  const seen={bytes:0,full:0};
+  const server=createServer((req,res)=>{
+    if(req.url==='/partes'){res.end(JSON.stringify(manifest));return;}
+    const range=ranges&&/^bytes=(\d+)-(\d+)$/.exec(req.headers.range||'');
+    const body=range?next.subarray(Number(range[1]),Number(range[2])+1):next;
+    seen.bytes+=body.length;if(!range&&!req.headers.range)seen.full++;
+    res.writeHead(range?206:200,{'Content-Length':body.length,...(range?{'Content-Range':`bytes ${range[1]}-${range[2]}/${next.length}`}:{})});res.end(body);
+  });
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));
+  const base='http://127.0.0.1:'+server.address().port;
+  return {server,seen,asset:{url:base+'/exe',partsUrl:base+'/partes',size:next.length,sha256:createHash('sha256').update(next).digest('hex')}};
+}
+
+test('portable update fetches only the changed parts and rebuilds the exact file',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'arena-delta-')),{old,next}=pair();
+  const from=join(dir,'viejo.exe'),to=join(dir,'nuevo.exe');await writeFile(from,old);await writeFile(to,next);
+  const manifest=await delta.buildManifest(to);await rm(to);
+  const {server,seen,asset}=await updateServer(next,manifest);
+  try{
+    let told=0;await updater.fetchUpdate(fetch,asset,from,to,n=>{told=n;});
+    assert.ok((await readFile(to)).equals(next));
+    assert.equal(seen.bytes,told);assert.ok(told<400_000,`bajó ${told}`);assert.equal(seen.full,0);
+    await updater.fetchUpdate(fetch,asset,from,to);assert.equal(seen.bytes,told,'a file already complete is not fetched again');
+  }finally{server.close();await rm(dir,{recursive:true,force:true});}
 });
 
-test('portable update script swaps a locked exe once it is free (Windows)',{skip:process.platform!=='win32'},async()=>{
-  const dir=await mkdtemp(join(tmpdir(),'arena upd ñ '));
-  const target=join(dir,'Arena-Live-v1.07.0-Windows-portable.exe'),source=join(dir,updater.UPDATE_FILE);
-  await writeFile(target,'viejo');await writeFile(source,'nuevo');
-  // Un proceso que mantiene abierto el .exe viejo unos segundos, como el lanzador portable.
-  const holder=spawn('powershell.exe',['-NoProfile','-Command',`$f=[IO.File]::Open('${target.replace(/'/g,"''")}','Open','Read','None');Start-Sleep -Seconds 3;$f.Close()`]);
-  await new Promise(r=>setTimeout(r,1500));
-  const file=updater.writeSwapScript(dir,{waitPid:holder.pid,target,source,relaunch:false});
-  execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-File',file],{timeout:90_000});
-  assert.equal(await readFile(target,'utf8'),'nuevo');
-  assert.equal(existsSync(source),false);
-  assert.equal(existsSync(file),false,'the script deletes itself');
-  await rm(dir,{recursive:true,force:true});
+test('portable update falls back to the whole file when parts do not work',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'arena-delta-')),{old,next}=pair();
+  const from=join(dir,'viejo.exe'),to=join(dir,'nuevo.exe');await writeFile(from,old);await writeFile(to,next);
+  const manifest=await delta.buildManifest(to);
+  try{
+    for(const [bad,options] of [[{...manifest,sha256:'0'.repeat(64)},{}],[{...manifest,format:2},{}],[manifest,{ranges:false}]]){
+      await rm(to,{force:true});const {server,seen,asset}=await updateServer(next,bad,options);
+      try{await updater.fetchUpdate(fetch,asset,from,to);assert.ok((await readFile(to)).equals(next));assert.equal(seen.full,1);}finally{server.close();}
+    }
+    assert.equal(existsSync(to+'.part'),false);
+    await writeFile(from,randomBytes(1000));
+    assert.equal((await delta.plan(manifest,from)).worthIt,false,'nothing in common: fetch it whole');
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('an update that never opened is offered again, at most twice, and only if it is intact',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'arena-pend-')),stateFile=join(dir,'datos','actualizacion.json'),file=join(dir,'nuevo.exe'),mine=join(dir,'viejo.exe');
+  const body=Buffer.from('nuevo'),state={version:'1.29.0',file,size:body.length,sha256:createHash('sha256').update(body).digest('hex'),replaces:mine,tries:0};
+  try{
+    assert.equal(await updater.pendingUpdate(stateFile,'1.28.0',mine),null);
+    await writeFile(file,body);updater.writeState(stateFile,state);
+    assert.equal((await updater.pendingUpdate(stateFile,'1.28.0',mine)).file,file);
+    assert.equal(await updater.pendingUpdate(stateFile,'1.29.0',mine),null);
+    assert.equal(await updater.pendingUpdate(stateFile,'1.28.0',file),null,'the new one never hands over to itself');
+    updater.writeState(stateFile,{...state,tries:2});assert.equal(await updater.pendingUpdate(stateFile,'1.28.0',mine),null);
+    updater.writeState(stateFile,state);await writeFile(file,'roto!');assert.equal(await updater.pendingUpdate(stateFile,'1.28.0',mine),null);
+    updater.writeState(stateFile,null);assert.equal(existsSync(stateFile),false);
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('only older Arena Live files are cleaned up, never the open one or anything else',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'arena-limpia-')),exe=v=>`Arena-Live-v${v}-Windows-portable.exe`,mine=join(dir,exe('1.28.0'));
+  try{
+    for(const name of [exe('1.28.0'),exe('1.27.0'),exe('1.29.0'),'Arena-Live-actualizacion.exe',exe('1.30.0')+'.part','Creador-de-Narradores.exe','mi '+exe('1.2.0')])await writeFile(join(dir,name),'x');
+    const {versions,leftovers}=updater.olderFiles(mine,'1.28.0');
+    assert.deepEqual(versions,[join(dir,exe('1.27.0'))]);
+    assert.deepEqual(leftovers.sort(),[join(dir,'Arena-Live-actualizacion.exe'),join(dir,exe('1.30.0')+'.part')].sort());
+    assert.deepEqual(updater.olderFiles(join(dir,'Arena-Live-actualizacion.exe'),'1.28.0').leftovers,[join(dir,exe('1.30.0')+'.part')]);
+    assert.equal(updater.updatePath(mine,dir,exe('1.29.0')),join(dir,exe('1.29.0')));
+    assert.notEqual(updater.updatePath(mine,dir,exe('1.28.0')),mine,'never writes over the open exe');
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+
+test('shortcuts to the replaced exe open the new one; the rest stay as they were',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'arena-lnk-')),old=join(dir,'viejo.exe'),next=join(dir,'nuevo.exe'),written=[];
+  try{
+    for(const name of ['a.lnk','b.lnk','c.txt'])await writeFile(join(dir,name),'');
+    const shell={readShortcutLink:file=>({target:file.endsWith('a.lnk')?old:join(dir,'otro.exe'),icon:old,iconIndex:0}),
+      writeShortcutLink:(file,mode,link)=>{written.push([file,mode,link]);return true;}};
+    assert.equal(updater.retargetShortcuts(shell,[{dir,deep:false},{dir:join(dir,'no-existe'),deep:true}],old,next),1);
+    assert.deepEqual(written,[[join(dir,'a.lnk'),'update',{target:next,cwd:dir,icon:next,iconIndex:0}]]);
+  }finally{await rm(dir,{recursive:true,force:true});}
 });

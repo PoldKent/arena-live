@@ -1,20 +1,27 @@
 'use strict';
 // Actualización sola de la app portable de Windows.
-// Al abrir, mira la última Release publicada en GitHub. Si trae una versión más nueva,
-// baja el .exe portable en segundo plano junto al que está abierto y comprueba su tamaño
-// y su huella SHA-256. Al cerrar la app, un pequeño script de PowerShell espera a que el
-// .exe viejo quede libre, lo reemplaza por el nuevo (mismo nombre y lugar, así los accesos
-// directos siguen sirviendo) y, si se pidió, lo vuelve a abrir.
+// 1. Al abrir, mira la última Release publicada. Si es más nueva, arma en segundo plano el .exe nuevo junto al
+//    que está abierto: copia lo que no cambió y baja solo el resto (delta.cjs); si no se puede, lo baja entero.
+//    Comprueba tamaño y huella SHA-256 y lo anota en actualizacion.json.
+// 2. Al cerrar, la app abre el .exe nuevo. Él borra el anterior y corrige los accesos directos; con
+//    «Actualizar ahora» además se queda abierto. Un .exe no puede borrarse a sí mismo: por eso lo hace el nuevo.
+// 3. Si eso no llegó a pasar (se apagó la PC), al volver a abrir el viejo le pasa la posta al nuevo.
+// Hasta la v1.28.1 lo hacía un script de PowerShell oculto: si no llegaba a correr, quedaban los dos .exe.
 // Solo usa Releases publicadas: los borradores no llegan a nadie.
 const { createHash } = require('node:crypto');
-const { createWriteStream, existsSync, mkdirSync, renameSync, rmSync, statSync, writeFileSync } = require('node:fs');
-const { dirname, join } = require('node:path');
+const { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync } = require('node:fs');
+const { dirname, join, resolve } = require('node:path');
+const delta = require('./delta.cjs');
 
 const REPO = 'PoldKent/arena-live';
-const LATEST_URL = `https://api.github.com/repos/${REPO}/releases/latest`;
-const DOWNLOAD_PREFIX = `https://github.com/${REPO}/releases/download/`;
-const ASSET_NAME = /^Arena-Live-v\d+\.\d+\.\d+-Windows-portable\.exe$/;
-const UPDATE_FILE = 'Arena-Live-actualizacion.exe';
+// La prueba automática simula GitHub en esta misma PC; ninguna otra dirección se acepta.
+const TEST_ORIGIN = /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.ARENA_UPDATE_TEST_ORIGIN || '') ? process.env.ARENA_UPDATE_TEST_ORIGIN : '';
+const LATEST_URL = `${TEST_ORIGIN || 'https://api.github.com'}/repos/${REPO}/releases/latest`;
+const DOWNLOAD_PREFIX = `${TEST_ORIGIN || 'https://github.com'}/${REPO}/releases/download/`;
+const ASSET_NAME = /^Arena-Live-v(\d+\.\d+\.\d+)-Windows-portable\.exe$/;
+const PARTS_SUFFIX = '.partes.json';
+// Nombre que usaban las versiones hasta la 1.28.1: si quedó por ahí, sobra.
+const OLD_UPDATE_FILE = 'Arena-Live-actualizacion.exe';
 
 function parseVersion(value) {
   const match = String(value ?? '').trim().replace(/^v/i, '').match(/^(\d+)\.(\d+)\.(\d+)$/);
@@ -38,7 +45,10 @@ function pickAsset(release) {
     Number(item.size) > 1_000_000);
   if (!asset) return null;
   const digest = /^sha256:([a-f0-9]{64})$/i.exec(asset.digest || '');
-  return { name: asset.name, url: asset.browser_download_url, size: Number(asset.size), sha256: digest ? digest[1].toLowerCase() : '' };
+  const parts = release.assets.find(item => item?.name === asset.name + PARTS_SUFFIX &&
+    String(item.browser_download_url || '').startsWith(DOWNLOAD_PREFIX) && Number(item.size) < 5_000_000);
+  return { name: asset.name, url: asset.browser_download_url, size: Number(asset.size),
+    sha256: digest ? digest[1].toLowerCase() : '', partsUrl: parts ? parts.browser_download_url : '' };
 }
 
 async function checkLatest(fetchImpl, currentVersion) {
@@ -50,17 +60,22 @@ async function checkLatest(fetchImpl, currentVersion) {
   return { version, asset, newer: Boolean(asset) && isNewer(version, currentVersion) };
 }
 
-function updatePath(portableFile, fallbackDir) {
-  const dir = dirname(portableFile);
+const samePath = (a, b) => resolve(a).toLowerCase() === resolve(b).toLowerCase();
+
+// El .exe nuevo va junto al abierto, con el nombre de su versión. Si esa carpeta no deja escribir, en fallbackDir.
+function updatePath(portableFile, fallbackDir, name) {
+  let dir = dirname(portableFile);
   try {
     const probe = join(dir, '.arena-live-escritura');
     writeFileSync(probe, '');
     rmSync(probe, { force: true });
-    return join(dir, UPDATE_FILE);
   } catch {
     mkdirSync(fallbackDir, { recursive: true });
-    return join(fallbackDir, UPDATE_FILE);
+    dir = fallbackDir;
   }
+  const file = join(dir, name);
+  // El abierto puede llevar ya ese nombre: hasta la v1.28.1 se cambiaba el contenido y no el nombre.
+  return samePath(file, portableFile) ? join(dir, name.replace(/\.exe$/, '-nueva.exe')) : file;
 }
 
 async function download(fetchImpl, asset, destination) {
@@ -103,46 +118,119 @@ async function download(fetchImpl, asset, destination) {
   return destination;
 }
 
-const psQuote = value => `'${String(value).replace(/'/g, "''")}'`;
-
-// Script que corre después de cerrar la app. El lanzador portable sigue vivo unos segundos
-// mientras borra sus archivos temporales, por eso se reintenta hasta que el .exe quede libre.
-function swapScript({ waitPid, target, source, relaunch }) {
-  return [
-    "$ErrorActionPreference = 'SilentlyContinue'",
-    `$target = ${psQuote(target)}`,
-    `$source = ${psQuote(source)}`,
-    Number.isInteger(waitPid) && waitPid > 0 ? `Wait-Process -Id ${waitPid} -Timeout 60` : '',
-    '$ok = $false',
-    'for ($i = 0; $i -lt 120 -and -not $ok; $i++) {',
-    '  try { Move-Item -LiteralPath $source -Destination $target -Force -ErrorAction Stop; $ok = $true }',
-    '  catch { Start-Sleep -Milliseconds 500 }',
-    '}',
-    relaunch ? 'if ($ok) { Start-Process -FilePath $target }' : '',
-    'Remove-Item -LiteralPath $PSCommandPath -Force'
-  ].filter(Boolean).join('\r\n') + '\r\n';
+async function fileIsGood(file, { size, sha256 }) {
+  try {
+    if (!sha256 || statSync(file).size !== size) return false;
+    const hash = createHash('sha256');
+    for await (const part of createReadStream(file, { highWaterMark: 1 << 20 })) hash.update(part);
+    return hash.digest('hex') === sha256;
+  } catch { return false; }
 }
 
-function writeSwapScript(dir, options) {
-  mkdirSync(dir, { recursive: true });
-  const file = join(dir, 'arena-live-actualizar.ps1');
-  // Con BOM, PowerShell 5 lee bien rutas con tildes o ñ.
-  writeFileSync(file, '\ufeff' + swapScript(options), 'utf8');
-  return file;
+// Deja en `destination` el .exe nuevo bajando lo menos posible. Avisa con onSize(bytes) cuánto va a bajar.
+async function fetchUpdate(fetchImpl, asset, currentFile, destination, onSize = () => {}) {
+  if (await fileIsGood(destination, asset)) return destination;
+  if (asset.partsUrl && asset.sha256) {
+    const partial = destination + '.part';
+    try {
+      const res = await fetchImpl(asset.partsUrl, { headers: { 'User-Agent': 'Arena-Live-Windows' } });
+      if (!res.ok) throw new Error(`La lista de partes respondió ${res.status}`);
+      const manifest = await res.json();
+      if (!delta.validManifest(manifest, asset)) throw new Error('La lista de partes no corresponde a este archivo.');
+      const { steps, bytes, worthIt } = await delta.plan(manifest, currentFile);
+      if (worthIt) {
+        onSize(bytes);
+        if (await delta.assemble(fetchImpl, asset.url, steps, currentFile, partial) !== asset.sha256) throw new Error('La huella no coincide.');
+        rmSync(destination, { force: true });
+        renameSync(partial, destination);
+        return destination;
+      }
+    } catch (error) {
+      rmSync(partial, { force: true });
+      console.error('Actualización por partes, se baja entera:', error?.message || error);
+    }
+  }
+  onSize(asset.size);
+  return download(fetchImpl, asset, destination);
 }
 
-function runSwap(spawn, scriptFile) {
-  const child = spawn('powershell.exe',
-    ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-File', scriptFile],
-    { detached: true, stdio: 'ignore', windowsHide: true });
+// actualizacion.json: {version, file, size, sha256, replaces, tries}. Vive en la carpeta de datos de la app.
+function readState(stateFile) {
+  try {
+    const state = JSON.parse(readFileSync(stateFile, 'utf8'));
+    return state && typeof state.file === 'string' && parseVersion(state.version) ? state : null;
+  } catch { return null; }
+}
+function writeState(stateFile, state) {
+  if (!state) { rmSync(stateFile, { force: true }); return; }
+  mkdirSync(dirname(stateFile), { recursive: true });
+  writeFileSync(stateFile, JSON.stringify(state, null, 2));
+}
+
+// ¿Quedó lista una versión más nueva que nunca se abrió? Tras dos intentos fallidos se sigue con la vieja.
+async function pendingUpdate(stateFile, currentVersion, currentFile) {
+  const state = readState(stateFile);
+  if (!state || samePath(state.file, currentFile) || !isNewer(state.version, currentVersion) || (state.tries || 0) >= 2) return null;
+  return await fileIsGood(state.file, state) ? state : null;
+}
+
+// Abre el .exe nuevo. mode «abrir»: queda abierto; «limpiar»: solo borra el anterior y termina, sin ventana.
+function launchUpdate(spawn, file, mode) {
+  const child = spawn(file, [], {
+    cwd: dirname(file), detached: true, stdio: 'ignore', env: { ...process.env, ARENA_UPDATE_MODE: mode }
+  });
+  child.on('error', error => console.error('No se pudo abrir la versión nueva:', error?.message || error));
   child.unref();
 }
 
-function leftoverUpdate(portableFile, fallbackDir) {
-  return [join(dirname(portableFile), UPDATE_FILE), join(fallbackDir, UPDATE_FILE)].filter(file => existsSync(file));
+// El .exe anterior sigue ocupado unos segundos mientras su lanzador borra sus archivos temporales.
+async function removeWhenFree(file, { tries = 180, wait = 500 } = {}) {
+  for (let i = 0; i < tries; i++) {
+    try { rmSync(file, { force: true }); if (!existsSync(file)) return true; } catch { /* sigue ocupado */ }
+    await new Promise(r => setTimeout(r, wait));
+  }
+  return false;
+}
+
+// Otros .exe de Arena Live más viejos en la misma carpeta, y restos de descargas.
+function olderFiles(currentFile, currentVersion) {
+  const dir = dirname(currentFile);
+  const found = { versions: [], leftovers: [] };
+  let names = [];
+  try { names = readdirSync(dir); } catch { return found; }
+  for (const name of names) {
+    const file = join(dir, name);
+    if (samePath(file, currentFile)) continue;
+    const match = ASSET_NAME.exec(name);
+    if (match && isNewer(currentVersion, match[1])) found.versions.push(file);
+    else if (name === OLD_UPDATE_FILE || name === OLD_UPDATE_FILE + '.part' ||
+      (name.endsWith('.part') && /^Arena-Live-v\d+\.\d+\.\d+-Windows-portable(-nueva)?\.exe\.part$/.test(name))) found.leftovers.push(file);
+  }
+  return found;
+}
+
+// Los accesos directos que abrían el .exe anterior pasan a abrir el nuevo.
+function retargetShortcuts(shell, roots, oldFile, newFile) {
+  let changed = 0;
+  for (const { dir, deep } of roots) {
+    let names = [];
+    try { names = readdirSync(dir, { recursive: deep }); } catch { continue; }
+    for (const name of names) {
+      if (!/\.lnk$/i.test(name)) continue;
+      const file = join(dir, name);
+      try {
+        const link = shell.readShortcutLink(file);
+        if (!link.target || !samePath(link.target, oldFile)) continue;
+        const next = { target: newFile, cwd: dirname(newFile) };
+        if (link.icon && samePath(link.icon, oldFile)) Object.assign(next, { icon: newFile, iconIndex: link.iconIndex || 0 });
+        if (shell.writeShortcutLink(file, 'update', next)) changed++;
+      } catch { /* acceso directo ilegible: no se toca */ }
+    }
+  }
+  return changed;
 }
 
 module.exports = {
-  LATEST_URL, UPDATE_FILE, parseVersion, isNewer, pickAsset, checkLatest, updatePath,
-  download, swapScript, writeSwapScript, runSwap, leftoverUpdate
+  LATEST_URL, OLD_UPDATE_FILE, PARTS_SUFFIX, parseVersion, isNewer, pickAsset, checkLatest, updatePath, download,
+  fetchUpdate, fileIsGood, readState, writeState, pendingUpdate, launchUpdate, removeWhenFree, olderFiles, retargetShortcuts
 };

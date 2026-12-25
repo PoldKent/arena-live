@@ -1,6 +1,6 @@
 // Arma la app portable de Windows (desktop/release/Arena-Live-v<versión>-Windows-portable.exe).
 // Copia a desktop/app/game los mismos archivos que sirve `npm.cmd start`, instala solo
-// las dependencias de producción con el lockfile del juego y empaqueta con electron-builder.
+// las dependencias de producción con el lockfile del juego y empaqueta con electron-builder (tools/package-portable.mjs).
 // Uso: node tools/build-desktop.mjs [--stage-only]
 import {cp,mkdir,readFile,rm,writeFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
@@ -36,7 +36,7 @@ await rm(join(GAME,'npm-shrinkwrap.json'));
 
 await cp(join(DESKTOP,'main.cjs'),join(APP,'main.cjs'));
 await cp(join(DESKTOP,'icon.png'),join(APP,'icon.png'));
-for(const file of ['start.html','updater.cjs'])await cp(join(DESKTOP,file),join(APP,file));
+for(const file of ['start.html','updater.cjs','delta.cjs'])await cp(join(DESKTOP,file),join(APP,file));
 await writeFile(join(APP,'package.json'),JSON.stringify({
   name:'arena-live-desktop',
   productName:'Arena Live',
@@ -49,6 +49,5 @@ await writeFile(join(APP,'package.json'),JSON.stringify({
 console.log(`App lista en ${APP} (juego v${pkg.version}, archivo ${fileVersion}).`);
 
 if(!stageOnly){
-  run(npm,['exec','--','electron-builder','--win','portable','--x64','--publish','never',
-    `-c.portable.artifactName=Arena-Live-v${pkg.version}-Windows-portable.exe`],DESKTOP);
+  run(process.execPath,[join(ROOT,'tools','package-portable.mjs'),`Arena-Live-v${pkg.version}-Windows-portable.exe`],DESKTOP);
 }

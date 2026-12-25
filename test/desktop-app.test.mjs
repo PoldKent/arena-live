@@ -29,16 +29,17 @@ test('Windows app opens on a start screen with Jugar ahora, Hacer stream and Tik
   const start=await read('desktop/start.html');
   assert.match(start,/id="play"/);assert.match(start,/origin\+'\/mobile'/);
   assert.match(start,/id="stream"/);assert.match(start,/id="account-form"/);
-  assert.match(main,/showStart\(mainWindow\)/);assert.match(main,/'F2'/);
+  assert.match(main,/showStart\(mainWindow/);assert.match(main,/'F2'/);
   assert.match(main,/process\.env\.TIKTOK_USERNAME = settings\.tiktok/);
   assert.match(server,/const tiktokUsername = \(\) =>/,'the bridge reads the account on every connection');
-  for(const file of ['start.html','updater.cjs']){assert.match(builder,new RegExp(file.replace('.','\\.')));assert.ok(JSON.parse(desktopPkg).build.files.includes(file),file);}
+  for(const file of ['start.html','updater.cjs','delta.cjs']){assert.match(builder,new RegExp(file.replace('.','\\.')));assert.ok(JSON.parse(desktopPkg).build.files.includes(file),file);}
   assert.match(workflow,/\$smoke\.play\.mobile/);assert.match(workflow,/\$smoke\.status\.tiktokPanel/);
 });
 
 test('Windows app updates itself only from published releases of this repo',()=>{
   assert.match(main,/PORTABLE_EXECUTABLE_FILE/);
   assert.match(main,/applyUpdateOnQuit\(\)/);
+  assert.match(workflow,/windows-update-e2e\.mjs/,'a real update is tried on Windows before publishing');
 });
 
 test('Windows app has a multi-size icon and publishes only what passed every check',()=>{

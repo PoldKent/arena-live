@@ -10,7 +10,7 @@ const script = fileURLToPath(new URL('../tools/publicar-release.sh', import.meta
 const options = { skip: process.platform === 'win32' && 'el script corre en Linux' };
 
 // Un repositorio de mentira y un «gh» que solo anota lo que se le pide.
-function run({ releases = [], program = 'app', version = '1.23.0', after = {}, env = {}, latest = 'v1.22.1' } = {}) {
+function run({ releases = [], program = 'app', parts = false, version = '1.23.0', after = {}, env = {}, latest = 'v1.22.1' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'arena-release-'));
   try {
     const repo = join(dir, 'repo'), bin = join(dir, 'bin'), log = join(dir, 'gh.log');
@@ -22,7 +22,7 @@ function run({ releases = [], program = 'app', version = '1.23.0', after = {}, e
     const head = Object.keys(after).length ? put(after) : built;
     git('remote', 'add', 'origin', repo);
     git('checkout', '-q', '--detach', built);
-    writeFileSync(join(dir, 'list.json'), JSON.stringify(releases)); writeFileSync(join(dir, 'app.exe'), 'x'); writeFileSync(join(dir, 'notes.md'), 'x'); writeFileSync(log, '');
+    writeFileSync(join(dir, 'list.json'), JSON.stringify(releases)); writeFileSync(join(dir, 'app.exe'), 'x'); if (parts) writeFileSync(join(dir, 'app.exe.partes.json'), '{}'); writeFileSync(join(dir, 'notes.md'), 'x'); writeFileSync(log, '');
     writeFileSync(join(bin, 'gh'), `#!/bin/sh\nif [ "$1" = api ]; then case "$2" in */latest) echo "${latest}"; exit;; esac; cat "${dir}/list.json"; else echo "$*" >> "${log}"; fi\n`); chmodSync(join(bin, 'gh'), 0o755);
     const result = spawnSync('bash', [script, program, version, join(dir, 'app.exe'), join(dir, 'notes.md')],
       { cwd: repo, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_SHA: built, GITHUB_REPOSITORY: 'a/b', BORRADOR: '0', ...env } });
@@ -37,6 +37,11 @@ test('publica la app como última solo después de subir el .exe', options, () =
   assert.equal(calls.length, 2);
   assert.match(calls[0], new RegExp(`^release create v1\\.23\\.0 .*app\\.exe --draft --prerelease=false --target ${built}`));
   assert.equal(calls[1], 'release edit v1.23.0 --draft=false --latest');
+});
+
+test('la lista de trozos se sube junto al .exe', options, () => {
+  assert.match(run({ parts: true }).calls[0], /app\.exe \S*app\.exe\.partes\.json --draft/);
+  assert.match(run({ parts: true, releases: [{ tag_name: 'v1.23.0', draft: true }] }).calls[0], /^release upload v1\.23\.0 .*\.partes\.json --clobber/);
 });
 
 test('un borrador que ya existe se actualiza y se publica; con BORRADOR=1 espera', options, () => {
