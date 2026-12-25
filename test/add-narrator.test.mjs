@@ -24,6 +24,7 @@ test('a cut, foreign or incomplete file is refused with a reason',()=>{
     assert.throws(()=>readNarrator('{"format":',phrases),/dañado/);assert.throws(()=>read({...pack(),format:'otro'}),/no es un narrador/);assert.throws(()=>read(pack({voice:' '})),/nombre/);
     assert.throws(()=>read(pack({clips:pack().clips.slice(2)})),/faltan 2 frases/);
     for(const data of ['','no es base64!',Buffer.from('<script>').toString('base64')]){const bad=pack();bad.clips[0].data=data;assert.throws(()=>read(bad),/mp3/);}
+    const mute=pack();mute.clips[5].data=Buffer.concat([Buffer.from([0xff,0xf3,0x42,0xc4]),Buffer.alloc(2000)]).toString('base64');assert.throws(()=>read(mute),/casi sin sonido/);
     assert.throws(()=>read(pack({samples:{emocion:wav,normal:mp3}})),/dos audios/);
     const heavy=pack();for(const clip of heavy.clips)clip.data=Buffer.concat([Buffer.from(mp3,'base64'),Buffer.alloc(30000)]).toString('base64');assert.throws(()=>read(heavy),/pesa demasiado/);
 });

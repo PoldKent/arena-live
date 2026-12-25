@@ -123,7 +123,7 @@ test('with a narrator added to the game, the live voice speaks only when it is t
 });
 test('his own voice comes with the game: every phrase in Spanish, playable and light',async()=>{
     const file=await readFile(new URL('../engine/arena-voice.js',import.meta.url),'utf8'),{ARENA_PACK_LINES:lines}=narrator(),voice=vm.runInNewContext(file+';ARENA_BUILTIN_VOICE');
-    assert.ok(file.length<2200000,'keeps the phone file light');const have=new Set(voice.clips.map(([moment,text])=>moment+'|'+text));
+    assert.ok(file.length<3200000,'keeps the phone file light');const have=new Set(voice.clips.map(([moment,text])=>moment+'|'+text));
     for(const [moment,pool] of Object.entries(lines.es))for(const text of pool)assert.ok(have.has(moment+'|'+text),text);
     for(const [,text,data] of voice.clips){const raw=Buffer.from(data,'base64');assert.ok(raw.length>1500&&(raw.toString('latin1',0,3)==='ID3'||raw[0]===0xff),text);}
 });

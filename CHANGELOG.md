@@ -1,3 +1,12 @@
+## v1.23.1 — El narrador de PolKent, de fábrica (2026-12-24)
+
+PolKent creó su narrador completo con el Creador de Narradores, a partir de dos audios suyos.
+
+- **«Anunciador» es la voz de fábrica** en la web de PC y de celular y en la app de Windows: 90 frases, las mismas de antes.
+- Quien haya guardado frases encima de la voz anterior empieza con la nueva.
+- La app de Windows también dice los nombres y el chat con esta voz, aunque ahí se parece menos: usa un motor más ligero.
+- Un narrador guardado casi sin sonido por una versión antigua del Creador ya no se acepta.
+
 ## v1.23.0 — Súper y ultra, cada uno con su nombre (2026-12-24)
 
 PolKent pidió súper más vistosos, como en la propuesta de los personajes, y un ultra dedicado para cada clase, «como cuando en un juego de peleas sacas el ultra poder». Aprobó las animaciones antes de subirlas.
