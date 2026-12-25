@@ -2110,6 +2110,22 @@
             return findSkillCommandInCanonicalText(canonicalizeChatCommandText(value));
         }
 
+        // v1.23 · Each fighter calls their super and their ultra by name, from where they come from: [super, ultra],
+        // in the order of the four fighters of each class. They are proper names, the same in every language.
+        const ARENA_TECHNIQUES = Object.freeze({
+            kame: [['Kaihado', 'Ryuhado'], ['Alba Nova', 'Supernova'], ['Zenken', 'Taizan'], ['Lupaken', 'Fenrir']],
+            ninja: [['Kazeken', 'Arashi'], ['Kitsuken', 'Inari'], ['Zanken', 'Hayate'], ['Karasu', 'Tengu']],
+            titan: [['Jotun', 'Ragnarok'], ['Sajama', 'Pachamama'], ['Ulfrak', 'Ymir'], ['Rokken', 'Golem']],
+            trueno: [['Voltaken', 'Tesla'], ['Ignis', 'Inferno'], ['Boreal', 'Aurora'], ['Zumbazo', 'Kukulkan']],
+            esmeralda: [['Zarza', 'Avalon'], ['Lunaris', 'Eclipse'], ['Igniflor', 'Fénix'], ['Ceiba', 'Gaia']],
+            bushido: [['Ittoryu', 'Amaterasu'], ['Sakura', 'Hanabi'], ['Midoryu', 'Ryujin'], ['Akaoni', 'Rashomon']],
+            guardian: [['Solaris', 'Excalibur'], ['Rosalux', 'Camelot'], ['Fortis', 'Invictus'], ['Leonis', 'Nemea']]
+        });
+        function arenaTechnique(f, ultra = false) {
+            const own = ARENA_TECHNIQUES[f?.archetypeKey]?.[typeof arenaFighterSkin === 'function' ? arenaFighterSkin(f) : 0];
+            return own ? own[ultra ? 1 : 0] : arenaPowerName(CLASS_COMMANDS[f?.archetypeKey]?.powers?.[0] || '');
+        }
+        function arenaTechniqueShout(f) { return arenaTechnique(f, (f.activeSpecialFactor ?? 1) > 1); }
         function arenaPowerName(command, language = currentLanguage) {
             const canonical = getMatchedSkillCommand(command) || command;
             if (canonical === '!enred' && language === 'es') return 'Enredadera';
@@ -2823,7 +2839,7 @@
             perfectFrames:8,counterStun:22,counterDamage:1.3,dodgeFrames:16,dodgeInvulnerable:12,dodgeSpeed:7.2,airDodgeSpeed:5.5,dodgeCooldown:42,
             dashFrames:14,dashInvulnerable:8,dashSpeed:9.5,dashCooldown:48,dashShove:6,chainGap:10,chainWindow:42,chainFinisherDamage:1.3,
             chainFinisherLaunch:1.45,chainFinisherCooldown:16,chargeMin:27,chargeMax:72,chargeDamage:1.8,chargeLaunch:1.6,chargeCooldown:20,
-            superEnergy:100,superFreeze:36,superFactor:2,superDamageShare:.4,bowlSpeed:5.5,bowlShare:.55,bowlDamage:3,eventEvery:18*60,eventWarn:120,eventFrames:300,
+            superEnergy:100,superFreeze:120,superFactor:2,superDamageShare:.4,bowlSpeed:5.5,bowlShare:.55,bowlDamage:3,eventEvery:18*60,eventWarn:120,eventFrames:300,
             windForce:.09,shrinkScale:.78,holeRadius:.15});
         // v1.09 · Smash-style launches, blast zones and floor bounce (Smash and 1v1). A launched fighter
         // that crosses the side or top limit is KO, like leaving the screen in Smash; one that hits the
@@ -3387,14 +3403,14 @@
         }
         const ARENA_MOVE_WORDS=['guardBreak','counter','charged','chain','bowling','superReady','super','wind','holes','shrink','dodge','hits','justBlock'];
         const ARENA_MOVE_COPY=Object.freeze({
-            es:['¡GUARDIA ROTA!','¡CONTRA!','¡REMATE CARGADO!','¡REMATE!','¡BOLOS!','SÚPER LISTO','¡SÚPER!','¡VIENTO!','¡DERRUMBE!','¡LA ARENA SE ACHICA!','¡ESQUIVA!','GOLPES','¡BLOQUEO JUSTO!'],
-            en:['GUARD BROKEN!','COUNTER!','CHARGED FINISHER!','FINISHER!','STRIKE!','SUPER READY','SUPER!','WIND!','CAVE-IN!','THE ARENA SHRINKS!','DODGE!','HITS','JUST BLOCK!'],
-            fr:['GARDE BRISÉE !','CONTRE !','COUP CHARGÉ !','COUP FINAL !','STRIKE !','SUPER PRÊT','SUPER !','VENT !','EFFONDREMENT !','L’ARÈNE RÉTRÉCIT !','ESQUIVE !','COUPS','BLOCAGE PARFAIT !'],
-            de:['DECKUNG GEBROCHEN!','KONTER!','AUFGELADENER SCHLAG!','FINISHER!','STRIKE!','SUPER BEREIT','SUPER!','WIND!','EINSTURZ!','DIE ARENA SCHRUMPFT!','AUSGEWICHEN!','TREFFER','PERFEKT GEBLOCKT!'],
-            zh:['防御被破！','反击！','蓄力终结！','终结技！','全中！','超必杀就绪','超必杀！','狂风！','塌陷！','竞技场缩小！','闪避！','连击','精准防御！'],
-            ja:['ガードブレイク！','カウンター！','チャージ決め技！','決め技！','ストライク！','スーパー準備完了','スーパー！','強風！','崩落！','アリーナが縮む！','回避！','ヒット','ジャストガード！'],
-            pt:['GUARDA QUEBRADA!','CONTRA-ATAQUE!','GOLPE CARREGADO!','GOLPE FINAL!','STRIKE!','SUPER PRONTO','SUPER!','VENTO!','DESMORONAMENTO!','A ARENA ENCOLHE!','ESQUIVA!','GOLPES','BLOQUEIO EXATO!'],
-            it:['GUARDIA ROTTA!','CONTRATTACCO!','COLPO CARICATO!','COLPO FINALE!','STRIKE!','SUPER PRONTO','SUPER!','VENTO!','CROLLO!','L’ARENA SI RESTRINGE!','SCHIVATA!','COLPI','PARATA PERFETTA!']
+            es:['¡GUARDIA ROTA!','¡CONTRA!','¡REMATE CARGADO!','¡REMATE!','¡BOLOS!','ULTRA LISTO','¡ULTRA!','¡VIENTO!','¡DERRUMBE!','¡LA ARENA SE ACHICA!','¡ESQUIVA!','GOLPES','¡BLOQUEO JUSTO!'],
+            en:['GUARD BROKEN!','COUNTER!','CHARGED FINISHER!','FINISHER!','STRIKE!','ULTRA READY','ULTRA!','WIND!','CAVE-IN!','THE ARENA SHRINKS!','DODGE!','HITS','JUST BLOCK!'],
+            fr:['GARDE BRISÉE !','CONTRE !','COUP CHARGÉ !','COUP FINAL !','STRIKE !','ULTRA PRÊT','ULTRA !','VENT !','EFFONDREMENT !','L’ARÈNE RÉTRÉCIT !','ESQUIVE !','COUPS','BLOCAGE PARFAIT !'],
+            de:['DECKUNG GEBROCHEN!','KONTER!','AUFGELADENER SCHLAG!','FINISHER!','STRIKE!','ULTRA BEREIT','ULTRA!','WIND!','EINSTURZ!','DIE ARENA SCHRUMPFT!','AUSGEWICHEN!','TREFFER','PERFEKT GEBLOCKT!'],
+            zh:['防御被破！','反击！','蓄力终结！','终结技！','全中！','终极技就绪','终极技！','狂风！','塌陷！','竞技场缩小！','闪避！','连击','精准防御！'],
+            ja:['ガードブレイク！','カウンター！','チャージ決め技！','決め技！','ストライク！','ウルトラ準備完了','ウルトラ！','強風！','崩落！','アリーナが縮む！','回避！','ヒット','ジャストガード！'],
+            pt:['GUARDA QUEBRADA!','CONTRA-ATAQUE!','GOLPE CARREGADO!','GOLPE FINAL!','STRIKE!','ULTRA PRONTO','ULTRA!','VENTO!','DESMORONAMENTO!','A ARENA ENCOLHE!','ESQUIVA!','GOLPES','BLOQUEIO EXATO!'],
+            it:['GUARDIA ROTTA!','CONTRATTACCO!','COLPO CARICATO!','COLPO FINALE!','STRIKE!','ULTRA PRONTO','ULTRA!','VENTO!','CROLLO!','L’ARENA SI RESTRINGE!','SCHIVATA!','COLPI','PARATA PERFETTA!']
         });
         function arenaMoveText(key){return (ARENA_MOVE_COPY[currentLanguage]||ARENA_MOVE_COPY.es)[ARENA_MOVE_WORDS.indexOf(key)]||key;}
 
@@ -4937,7 +4953,7 @@
         }
 
         const AI_SPECIAL_RULES = Object.freeze({
-            minEnergy: 25,
+            minEnergy: 33, // v1.23 · A super asks for a third of the bar and spends it; the ultra of 1v1 takes it whole.
             cooldownFrames: 480,
             maxRangeByClass: Object.freeze({ kame: 260, ninja: 155, titan: 135, trueno: 300, esmeralda: 300, bushido: 300, guardian: 110 })
         });
@@ -4956,8 +4972,9 @@
                 || fighter.castingSkill || fighter.recoveryJumpUsed || fighter.edgeRecoveryPending
                 || fighter.knockbackTimer > 0 || fighter.staggerTimer > 0 || fighter.aiSpecialCooldown > 0
                 || fighter.energy < AI_SPECIAL_RULES.minEnergy
-                // v0.72 · Not while guarding or dodging; in 1v1 bots save their energy for the super.
-                || (typeof ARENA_MOVES !== 'undefined' && (arenaMoveLocked(fighter) || (activeMode === '1v1' && fighter.energy < ARENA_MOVES.superEnergy)))) return false;
+                // v0.72 · Not while guarding or dodging. v1.23 · In 1v1 a bot that is losing spends a third on a super; one that is not saves up for its ultra.
+                || (typeof ARENA_MOVES !== 'undefined' && (arenaMoveLocked(fighter) || (activeMode === '1v1' && fighter.energy < ARENA_MOVES.superEnergy
+                    && fighter.hp / Math.max(1, fighter.maxHp) >= target.hp / Math.max(1, target.maxHp) - .15)))) return false;
             const command = CLASS_COMMANDS[fighter.archetypeKey]?.powers?.[0];
             const range = AI_SPECIAL_RULES.maxRangeByClass[fighter.archetypeKey] || 140;
             if (!command || Math.hypot(target.x - fighter.x, target.y - fighter.y) > range) return false;
@@ -4969,14 +4986,14 @@
         }
 
         const ARENA_ACTION_COPY=Object.freeze({
-            es:['Sin energía: mínimo 25','Especial recargando','Partida pausada','Poder no disponible','Cargando','Acción en cola','Acción omitida durante la pausa','Bots','Sin datos LIVE','Tiempo terminado'],
-            en:['Not enough energy: minimum 25','Special on cooldown','Match paused','Power unavailable','Charging','Action queued','Action skipped during pause','Bots','No LIVE data','Time up'],
-            fr:['Énergie insuffisante : minimum 25','Pouvoir en recharge','Partie en pause','Pouvoir indisponible','Chargement','Action en attente','Action ignorée pendant la pause','Bots','Aucune donnée LIVE','Temps écoulé'],
-            de:['Zu wenig Energie: mindestens 25','Spezialangriff lädt nach','Spiel pausiert','Kraft nicht verfügbar','Lädt','Aktion vorgemerkt','Aktion während der Pause übersprungen','Bots','Keine LIVE-Daten','Zeit abgelaufen'],
-            zh:['能量不足：至少25','技能冷却中','比赛已暂停','技能不可用','蓄力中','操作已排队','暂停期间忽略操作','机器人','无直播数据','时间到'],
-            ja:['エネルギー不足：最低25','必殺技はクールダウン中','試合は一時停止中','技を使用できません','チャージ中','操作を待機中','一時停止中の操作をスキップ','ボット','ライブデータなし','時間切れ'],
-            pt:['Energia insuficiente: mínimo 25','Especial em recarga','Partida pausada','Poder indisponível','Carregando','Ação na fila','Ação ignorada durante a pausa','Bots','Sem dados LIVE','Tempo esgotado'],
-            it:['Energia insufficiente: minimo 25','Speciale in ricarica','Partita in pausa','Potere non disponibile','Caricamento','Azione in coda','Azione ignorata durante la pausa','Bot','Nessun dato LIVE','Tempo scaduto']
+            es:['Sin energía: mínimo 33','Especial recargando','Partida pausada','Poder no disponible','Cargando','Acción en cola','Acción omitida durante la pausa','Bots','Sin datos LIVE','Tiempo terminado'],
+            en:['Not enough energy: minimum 33','Special on cooldown','Match paused','Power unavailable','Charging','Action queued','Action skipped during pause','Bots','No LIVE data','Time up'],
+            fr:['Énergie insuffisante : minimum 33','Pouvoir en recharge','Partie en pause','Pouvoir indisponible','Chargement','Action en attente','Action ignorée pendant la pause','Bots','Aucune donnée LIVE','Temps écoulé'],
+            de:['Zu wenig Energie: mindestens 33','Spezialangriff lädt nach','Spiel pausiert','Kraft nicht verfügbar','Lädt','Aktion vorgemerkt','Aktion während der Pause übersprungen','Bots','Keine LIVE-Daten','Zeit abgelaufen'],
+            zh:['能量不足：至少33','技能冷却中','比赛已暂停','技能不可用','蓄力中','操作已排队','暂停期间忽略操作','机器人','无直播数据','时间到'],
+            ja:['エネルギー不足：最低33','必殺技はクールダウン中','試合は一時停止中','技を使用できません','チャージ中','操作を待機中','一時停止中の操作をスキップ','ボット','ライブデータなし','時間切れ'],
+            pt:['Energia insuficiente: mínimo 33','Especial em recarga','Partida pausada','Poder indisponível','Carregando','Ação na fila','Ação ignorada durante a pausa','Bots','Sem dados LIVE','Tempo esgotado'],
+            it:['Energia insufficiente: minimo 33','Speciale in ricarica','Partita in pausa','Potere non disponibile','Caricamento','Azione in coda','Azione ignorata durante la pausa','Bot','Nessun dato LIVE','Tempo scaduto']
         });
         function arenaActionText(key){return (ARENA_ACTION_COPY[currentLanguage]||ARENA_ACTION_COPY.es)[['energy','cooldown','paused','unavailable','charging','queued','skipped','simulation','noData','timeUp'].indexOf(key)]||key;}
         function validateArenaSpecialAction(f,cmd,origin='operator'){
@@ -4998,17 +5015,17 @@
             const rule=getFighterSpecialRule(fighter);
             const movesReady=typeof ARENA_MOVES!=='undefined';
             if(movesReady){arenaStopGuard(fighter);fighter.chargeFrames=0;fighter.aiCharge=0;}
-            // v0.72 · In 1v1 a full bar (from hits, gifts or !poder) becomes a super: double power and a short freeze.
+            // v0.72 · In 1v1 a full bar (from hits, gifts or !poder) becomes an ultra: double power, and the fight stands still for its scene.
             const isSuper=movesReady&&activeMode==='1v1'&&fighter.energy>=ARENA_MOVES.superEnergy;
-            const spent=isSuper?ARENA_MOVES.superEnergy:Math.min(45,Math.max(0,fighter.energy));
+            const spent=isSuper?ARENA_MOVES.superEnergy:Math.min(AI_SPECIAL_RULES.minEnergy,Math.max(0,fighter.energy));
             fighter.energy=Math.max(0,fighter.energy-spent);playSound(isSuper?'hype':'charge');
-            fighter.castingSkill={cmd,origin,aim:arenaSpecialAim(requestedAim),timer:rule.windup,maxTimer:rule.windup,powerFactor:isSuper?ARENA_MOVES.superFactor:Math.max(.25,spent/45)};
+            fighter.castingSkill={cmd,origin,aim:arenaSpecialAim(requestedAim),timer:rule.windup,maxTimer:rule.windup,powerFactor:isSuper?ARENA_MOVES.superFactor:Math.max(.25,spent/AI_SPECIAL_RULES.minEnergy),spent};
             fighter.aiSpecialCooldown=Math.max(fighter.aiSpecialCooldown,AI_SPECIAL_RULES.cooldownFrames);
             if(isSuper){
                 if(typeof arenaBotMoment==='function')arenaBotMoment('super',fighter,fighters.find(o=>o!==fighter&&!o.eliminated)||null);
                 fighter.duelSuperCam=arenaSimulationTick+rule.windup+ARENA_MOVES.superFreeze+60;// v1.08 · the 1v1 camera follows a super from the floor
                 arenaSuperFreeze=ARENA_MOVES.superFreeze;skyFlashTimer=Math.max(skyFlashTimer,18);skyFlashColor='#f5b83d';screenShake=Math.max(screenShake,10);
-                spawnFloatingText(fighter.x,fighter.y-58,'⚡ '+arenaMoveText('super')+' '+cmd.toUpperCase(),'#f5b83d',22);
+                // Its name is written in its own scene, and again when it is released.
             }else spawnFloatingText(fighter.x,fighter.y-48,'⚡ '+arenaActionText('charging')+' '+cmd.toUpperCase(),'#ffbe0b',16);
             return true;
         }
@@ -5021,6 +5038,11 @@
         }
         // v1.20 · Powers that keep hurting after they are released: the cut that flies out of the Bushido's
         // katana and the Guardián's 760° sword spin. Each rival is hit once, when the blade reaches it.
+        // Who throws a power, for its drawing only: class, fighter and outfit give it its colour, and `big` marks an ultra.
+        function arenaPowerLook(f) {
+            return {who:{k:f.archetypeKey, s:typeof arenaFighterSkin === 'function' ? arenaFighterSkin(f) : 0, l:typeof arenaFighterLook === 'function' ? arenaFighterLook(f) : 0},
+                big:(f.activeSpecialFactor ?? 1) > 1, cx:f.x};
+        }
         const ARENA_LIVE_POWER = Object.freeze({
             katanaWave: Object.freeze({frames:26, speed:15, front:46, back:30, half:66}),
             bladeSpin: Object.freeze({frames:30, reach:120, half:88})
@@ -5029,8 +5051,8 @@
         function arenaStartLivePower(kind, fighter, aim) {
             const spec = ARENA_LIVE_POWER[kind], dirY = aim === 'up' ? -1 : aim === 'down' ? 1 : 0;
             const effect = kind === 'katanaWave'
-                ? {type:kind, x:fighter.x, y:fighter.y - 6, dir:fighter.facing, dirY, speed:spec.speed, timer:spec.frames, maxTimer:spec.frames}
-                : {type:kind, fighterId:fighter.id, x:fighter.x, y:fighter.y, reach:spec.reach, timer:spec.frames, maxTimer:spec.frames};
+                ? {type:kind, x:fighter.x, y:fighter.y - 6, dir:fighter.facing, dirY, speed:spec.speed, timer:spec.frames, maxTimer:spec.frames, ...arenaPowerLook(fighter)}
+                : {type:kind, fighterId:fighter.id, x:fighter.x, y:fighter.y, reach:spec.reach, timer:spec.frames, maxTimer:spec.frames, ...arenaPowerLook(fighter)};
             addActiveEffect(effect);
             const power = {kind, fighter, aim, effect, x:effect.x, y:effect.y, dir:fighter.facing, dirY, age:0, hit:new Set(),
                 left:getFighterSpecialRule(fighter)?.targets ?? Infinity, factor:fighter.activeSpecialFactor ?? 1, life:fighter.lifeSerial};
@@ -5084,9 +5106,11 @@
             // Never route this history entry back through commands (which would execute it twice).
             appendFighterCommand(fighter, cmd, 'special',aim);
             fighter.powerAnimTimer = ARENA_POWER_POSE_FRAMES; // the drawing plays the release of the power
+            fighter.powerAnimBig = (fighter.activeSpecialFactor ?? 1) > 1;
             // Clear special-charge burst with class-colored particles. Both canvases render it.
             const specialColors = { kame:'#f5b83d', ninja:'#f08a2a', trueno:'#facc15', titan:'#d9482b', esmeralda:'#4ade80', bushido:'#ff7a3d', guardian:'#7dd3fc' };
-            const burstColor = specialColors[fighter.archetypeKey] || fighter.color;
+            const powerLook = arenaPowerLook(fighter).who;
+            const burstColor = typeof ArenaRender !== 'undefined' ? ArenaRender.PowerFx.color(ArenaRender.PowerFx.tone(powerLook.k, powerLook.s, powerLook.l), 3) : specialColors[fighter.archetypeKey] || fighter.color;
             reserveParticleSlots(22);
             for (let i = 0; i < 22; i++) {
                 const angle = Math.PI * 2 * i / 22;
@@ -5106,9 +5130,10 @@
                     dir:dir,dirY,
                     color: '#00f3ff',
                     timer: 36,
-                    maxTimer: 36
+                    maxTimer: 36,
+                    ...arenaPowerLook(fighter)
                 });
-                spawnFloatingText(fighter.x, fighter.y - 44, `☄️ ${arenaPowerName('!kame')}`, '#f5b83d', 18, 'power');
+                spawnFloatingText(fighter.x, fighter.y - 44, `☄️ ${arenaTechniqueShout(fighter)}`, '#f5b83d', 18, 'power');
 
                 getFighterSpecialTargets(fighter,target=>aim==='forward'
                     ?(target.x-fighter.x)*dir>-10&&Math.abs(target.y-fighter.y)<75
@@ -5131,9 +5156,10 @@
                     x: fighter.x,
                     y: fighter.y,
                     timer: 32,
-                    maxTimer: 32
+                    maxTimer: 32,
+                    ...arenaPowerLook(fighter)
                 });
-                spawnFloatingText(fighter.x, fighter.y - 44, `🌀 ${arenaPowerName('!rasen')}`, '#f08a2a', 18, 'power');
+                spawnFloatingText(fighter.x, fighter.y - 44, `🌀 ${arenaTechniqueShout(fighter)}`, '#f08a2a', 18, 'power');
 
                 const target = findPreferredCombatTarget(fighter, other =>
                     Math.hypot(other.x-fighter.x,other.y-fighter.y)<170
@@ -5145,7 +5171,7 @@
                 screenShake = 11;
                 skyFlashTimer = 10;
                 skyFlashColor = '#c084fc';
-                spawnFloatingText(fighter.x, fighter.y - 44, `⚡ ${arenaPowerName('!trueno')}`, '#c084fc', 18, 'power');
+                spawnFloatingText(fighter.x, fighter.y - 44, `⚡ ${arenaTechniqueShout(fighter)}`, '#c084fc', 18, 'power');
 
                 let struck = 0;
                 getFighterSpecialTargets(fighter,target=>
@@ -5157,7 +5183,8 @@
                             x: target.x,
                             y: target.y,
                             timer: 28,
-                            maxTimer: 28
+                            maxTimer: 28,
+                            ...arenaPowerLook(fighter)
                         });
                         applyDamage(target, getFighterSpecialRule(fighter).damage, fighter, true, 'special',aim);
                 });
@@ -5167,7 +5194,8 @@
                         x: fighter.x + (aim==='forward'?fighter.facing*90:0),
                         y: fighter.y + (aim==='up'?-90:aim==='down'?90:0),
                         timer: 28,
-                        maxTimer: 28
+                        maxTimer: 28,
+                        ...arenaPowerLook(fighter)
                     });
                 }
 
@@ -5185,17 +5213,17 @@
                 for(const target of targets){
                     reserveParticleSlots(12);
                     for(let step=1;step<=12;step++){const t=step/12;spawnParticle(previous.x+(target.x-previous.x)*t,previous.y+(target.y-previous.y)*t,'#4ade80',3.2+arenaVisualRandom()*1.4,22,.05);}
-                    addActiveEffect({type:'thornVine',x:target.x,y:target.y,color:'#4ade80',timer:28,maxTimer:28});
+                    addActiveEffect({type:'thornVine',x:target.x,y:target.y,color:'#4ade80',timer:28,maxTimer:28,...arenaPowerLook(fighter)});
                     applyDamage(target,getFighterSpecialRule(fighter).damage,fighter,true,'special',aim);previous=target;
                 }
                 if(!targets.length){reserveParticleSlots(8);for(let step=1;step<=8;step++)spawnParticle(fighter.x+(aim==='forward'?dir*step*22:0),fighter.y-6+(aim==='up'?-step*22:aim==='down'?step*22:0),'#4ade80',2.8,18,.05);}
-                spawnFloatingText(fighter.x, fighter.y - 44, `🌿 ${arenaPowerName('!enred')}`, '#4ade80', 20, 'power');
+                spawnFloatingText(fighter.x, fighter.y - 44, `🌿 ${arenaTechniqueShout(fighter)}`, '#4ade80', 20, 'power');
 
             } else if (cmd === '!katana') {
                 // Bushido: the cut leaves the katana and flies forward.
                 playSound('slash');
                 screenShake = Math.max(screenShake, 9);
-                spawnFloatingText(fighter.x, fighter.y - 44, `🗡️ ${arenaPowerName('!katana')}`, '#ff7a3d', 20, 'power');
+                spawnFloatingText(fighter.x, fighter.y - 44, `🗡️ ${arenaTechniqueShout(fighter)}`, '#ff7a3d', 20, 'power');
                 arenaStartLivePower('katanaWave', fighter, aim);
 
             } else if (cmd === '!giro') {
@@ -5204,13 +5232,13 @@
                 screenShake = Math.max(screenShake, 8);
                 if (aim === 'forward') fighter.vx = fighter.facing * 7;
                 else if (activeMode !== 'iso') fighter.vy = aim === 'up' ? -10 : 10;
-                spawnFloatingText(fighter.x, fighter.y - 44, `🛡️ ${arenaPowerName('!giro')}`, '#7dd3fc', 20, 'power');
+                spawnFloatingText(fighter.x, fighter.y - 44, `🛡️ ${arenaTechniqueShout(fighter)}`, '#7dd3fc', 20, 'power');
                 arenaStartLivePower('bladeSpin', fighter, aim);
 
             } else if (cmd === '!coloso' || cmd === '!golpecolosal') {
                 playSound('colossus');
                 screenShake = Math.max(screenShake, 14);
-                addActiveEffect({ type: 'titanQuake', x: fighter.x, y: fighter.y + fighter.radius, color: '#f43f5e', timer: 25, maxTimer: 25 });
+                addActiveEffect({ type: 'titanQuake', x: fighter.x, y: fighter.y + fighter.radius, color: '#f43f5e', timer: 25, maxTimer: 25, ...arenaPowerLook(fighter) });
                 getFighterSpecialTargets(fighter,target=>
                     Math.hypot(target.x-fighter.x,target.y-fighter.y)<=135
                     &&(aim==='forward'||arenaSpecialTargetInDirection(fighter,target,aim,135,105))).forEach(target=>{
@@ -5223,7 +5251,7 @@
                 });
                 reserveParticleSlots(22);
                 for (let i = 0; i < 22; i++) spawnParticle(fighter.x + (arenaVisualRandom() - 0.5) * 150, fighter.y + fighter.radius, '#8a7660', 4.5, 24, 0.15);
-                spawnFloatingText(fighter.x, fighter.y - 45, `💥 ${arenaPowerName('!coloso')}`, '#fb7185', 21, 'power');
+                spawnFloatingText(fighter.x, fighter.y - 45, `💥 ${arenaTechniqueShout(fighter)}`, '#fb7185', 21, 'power');
 
             }
         }
@@ -5791,7 +5819,11 @@
         function updatePhysicsAndAI() {
             if(isGamePaused)return;
             // v0.72 · A super holds the whole arena still for a moment.
-            if(typeof arenaSuperFreeze!=='undefined'&&arenaSuperFreeze>0){arenaSuperFreeze--;return;}
+            if(typeof arenaSuperFreeze!=='undefined'&&arenaSuperFreeze>0){
+                // The scene belongs to its caster: a new round or a cancelled charge never leaves the fight held.
+                if(fighters.some(arenaIsUltraCast)){arenaSuperFreeze--;return;}
+                arenaSuperFreeze=0;
+            }
             // v0.80 · Duel: both fighters hold still for a few frames when a hit lands.
             if(typeof arenaDuelHitstop!=='undefined'&&arenaDuelHitstop>0){arenaDuelHitstop--;if(arenaDuelActive()){arenaAgeComboFx();return;}arenaDuelHitstop=0;}
             // 128 simultaneous special releases can create hundreds of chat
@@ -6663,6 +6695,10 @@
             const visibleFighters=orderedFighters||(gameState==='VICTORY'?(arenaVictoryActor?[arenaVictoryActor]:[]):fighters.filter(f=>!f.eliminated).sort((a,b)=>a.y-b.y));
 
             const bounds=getArenaViewportBounds(viewW,viewH,camX,camY,camZoom,shake);
+            const ultra=gameState==='COMBAT'?arenaUltraShade():null;
+            if(ultra)ArenaRender.PowerFx.drawUltraShade(targetCtx,bounds,ArenaRender.PowerFx.tone(ultra.who.k,ultra.who.s,ultra.who.l),ultra.strength,animationTime);
+            drawArenaUltraGather(targetCtx,'back',bounds,ultra?.caster,animationTime);
+            drawSpecialEffectsOnCtx(targetCtx,bounds,animationTime,actorIndex,'back');
             drawArenaTeamRings(targetCtx,bounds,camZoom,visibleFighters);
             for (const fighter of visibleFighters)if(ArenaRender.intersects(bounds,fighter.x,fighter.y-(fighter.z||0)+(fighter.fallDrop||0),180))drawFighterOnCtx(targetCtx,fighter,animationTime);
             if(activeEffects.length){drawArenaKoBodies(targetCtx,bounds);drawArenaComboFx(targetCtx,bounds,camZoom);}
@@ -6676,6 +6712,7 @@
 
             // 5. Render Special Effects & Particles
             drawSpecialEffectsOnCtx(targetCtx,bounds,animationTime,actorIndex);
+            drawArenaUltraGather(targetCtx,'front',bounds,ultra?.caster,animationTime);
 
             ArenaRender.drawParticles(targetCtx,particles,bounds,arenaRuntime.quality);
 
@@ -6718,6 +6755,8 @@
             }
 
             targetCtx.restore();
+            // v1.23 · The scene of the ultra covers the whole capture while the fight stands still.
+            drawArenaUltraCut(targetCtx,viewW,viewH);
         }
 
         // Label metrics are bounded to two entries per fighter. Reuse status
@@ -6904,6 +6943,33 @@
             return pose;
         }
         const ARENA_POWER_POSE_FRAMES = 30;
+        // v1.23 · The ultra: a full bar in 1v1. It has its own scene while the fight stands still, and a dark stage until it ends.
+        function arenaIsUltraCast(f) { return !!f?.castingSkill && (f.castingSkill.powerFactor ?? 1) > 1; }
+        function arenaUltraShade() {
+            if (activeMode !== '1v1') return null;
+            const caster = fighters.find(arenaIsUltraCast);
+            if (caster) return {who:arenaPowerLook(caster).who, strength:1, caster};
+            const fx = activeEffects.filter(e => e.big && e.who).sort((a, b) => b.timer / b.maxTimer - a.timer / a.maxTimer)[0];
+            return fx ? {who:fx.who, strength:Math.min(1, fx.timer / fx.maxTimer * 2.5)} : null;
+        }
+        // Between its scene and the blow, the ultra keeps gathering on the real stage.
+        function drawArenaUltraGather(targetCtx, layer, bounds, f, animationTime) {
+            if (!f || arenaSuperFreeze > 0) return;
+            const y = f.y - (f.z || 0) + (f.fallDrop || 0) + f.radius, cast = f.castingSkill;
+            ArenaRender.PowerFx.drawUltraWorld(targetCtx, layer, bounds, {archetype:f.archetypeKey, skin:arenaFighterSkin(f), look:arenaFighterLook(f), x:f.x, y, y0:y - f.radius * 1.45, dir:f.facing,
+                gather:Math.min(1, 1 - cast.timer / Math.max(1, cast.maxTimer))}, animationTime);
+        }
+        function drawArenaUltraCut(targetCtx, viewW, viewH) {
+            if (!(arenaSuperFreeze > 0) || gameState !== 'COMBAT') return false;
+            const f = fighters.find(arenaIsUltraCast);
+            if (!f) return false;
+            targetCtx.save();
+            targetCtx.setTransform(targetCtx.canvas.width / viewW, 0, 0, targetCtx.canvas.height / viewH, 0, 0);
+            const drawn = ArenaRender.PowerFx.drawUltraCut(targetCtx, viewW, viewH, {archetype:f.archetypeKey, skin:arenaFighterSkin(f), look:arenaFighterLook(f), facing:f.facing, streamer:f.isStreamer,
+                t:1 - arenaSuperFreeze / ARENA_MOVES.superFreeze, title:ArenaRender.pixelFighterSkins(f.archetypeKey)[arenaFighterSkin(f)].toUpperCase(), name:arenaTechnique(f, true).toUpperCase()});
+            targetCtx.restore();
+            return drawn;
+        }
         function arenaPowerRelease(classKey) { return ArenaRender.PIXEL_FIGHTER.powerRelease[classKey] || 10; }
         function arenaFighterPixelPoseNow(f, t) {
             let m = arenaPixelAnimMemory.get(f);
@@ -6936,7 +7002,8 @@
                 const charge = 1 - f.castingSkill.timer / Math.max(1, f.castingSkill.maxTimer);
                 // v1.20 · Every class has its own power drawing: it gathers strength here and lets it go below.
                 const release = arenaPowerRelease(f.archetypeKey);
-                return {state:'power', frame:Math.max(0, Math.min(release - 1, Math.floor(charge * release)))};
+                // The ultra already gathered in its own scene: here it holds the last drawings of the charge.
+                return {state:'power', frame:Math.max(arenaIsUltraCast(f) ? release - 3 : 0, Math.min(release - 1, Math.floor(charge * release)))};
             }
             // v0.80 · During the duel wind-up the drawing pulls back (frames 2-3) before the hit.
             if (f.attackAnimTimer > 0 && f.attackWindupUntil > (typeof arenaSimulationTick!=='undefined'?arenaSimulationTick:0))
@@ -7001,17 +7068,6 @@
                 ArenaRender.pixelFloorMark(targetCtx, f.x, f.y + r * 0.9, r * 1.45, r * 0.46, 3, '#ffbe0b', '#0b0a14');
             }
 
-            if (f.castingSkill) {
-                // v0.59: eight square pips that light up in gold as the power charges.
-                const chargePct = 1 - (f.castingSkill.timer / f.castingSkill.maxTimer), ringR = r * (2.2 - chargePct * 0.8);
-                const lit = Math.ceil(Math.max(0, Math.min(1, chargePct)) * 8);
-                for (let pip = 0; pip < 8; pip++) {
-                    const a = pip * Math.PI / 4 - Math.PI / 2, px = Math.round(drawX + Math.cos(a) * ringR), py = Math.round(bodyY + Math.sin(a) * ringR);
-                    targetCtx.fillStyle = '#0b0a14'; targetCtx.fillRect(px - 5, py - 5, 10, 10);
-                    targetCtx.fillStyle = pip < lit ? '#f5b83d' : '#5c4d3f'; targetCtx.fillRect(px - 4, py - 4, 8, 8);
-                }
-            }
-
             if (f.berserkTimer > 0) {
                 // v0.59: pixel flames that flicker in steps around the body (no soft glow).
                 const flick = Math.floor(animationTime / 90), base = Math.round(drawY + r * 0.9), u = Math.max(3, Math.round(r / 6));
@@ -7027,10 +7083,16 @@
             if (gameState === 'COMBAT') drawArenaMoveTrail(targetCtx, f, drawX, drawY, r, pixelPose);
             // v1.12 · The whole body goes with the strike, in the direction it is thrown.
             const thrust = arenaStrikeThrust(f);
+            // v1.23 · The power gathers in the hands, the blade or the book, behind and in front of the body.
+            const powerArt = pixelPose.state === 'power' ? {x:drawX + thrust[0], y:drawY + r + thrust[1], r, archetype:f.archetypeKey, frame:pixelPose.frame, facing:f.facing,
+                skin:typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0, look:typeof arenaFighterLook==='function'?arenaFighterLook(f):0,
+                big:f.castingSkill ? arenaIsUltraCast(f) : !!f.powerAnimBig, time:animationTime} : null;
+            if (powerArt) ArenaRender.PowerFx.drawBody(targetCtx, 'back', powerArt);
             const pixelDrawn = ArenaRender.drawPixelFighter && ArenaRender.drawPixelFighter(targetCtx, {x:drawX + thrust[0], y:drawY + r + thrust[1], r,
                 archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing:f.facing, streamer:f.isStreamer,
                 skin:typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0,
                 look:typeof arenaFighterLook==='function'?arenaFighterLook(f):0});
+            if (powerArt) ArenaRender.PowerFx.drawBody(targetCtx, 'front', powerArt);
             if (!pixelDrawn) {
             const tailWave = Math.sin(animationTime * 0.01 + f.walkCycle) * 4.5;
             targetCtx.strokeStyle = f.headband;
@@ -7131,8 +7193,8 @@
             };
         }
 
-        function drawSpecialEffectsOnCtx(targetCtx, bounds = {left:0, right:WORLD_W, top:0, bottom:WORLD_H},animationTime=Date.now(),actorIndex=null) {
-            ArenaRender.drawSpecialEffects(targetCtx,activeEffects,bounds,animationTime,actorIndex,fighters);
+        function drawSpecialEffectsOnCtx(targetCtx, bounds = {left:0, right:WORLD_W, top:0, bottom:WORLD_H},animationTime=Date.now(),actorIndex=null,layer='front') {
+            ArenaRender.drawSpecialEffects(targetCtx,activeEffects,bounds,animationTime,actorIndex,fighters,layer);
         }
 
         function reserveParticleSlots(count) {
@@ -8906,7 +8968,7 @@
             watch:{"es":["Voy con {r} desde aquí","¡Dale, {r}, véngame!","Qué buena pelea, me quedo a ver","Yo lo esquivaba, digo nomás","{r} se ve fuerte hoy","Ya quiero la siguiente ronda","Traigo palomitas","¡Uy, eso tuvo que doler!","{r}, cuidado con el borde","¿Quién va ganando? Me distraje","Le aposté todo a {r}","Desde la tribuna se ve más fácil"],"en":["I’m rooting for {r}","Avenge me, {r}!","Great fight, staying to watch"],"fr":["Je suis pour {r}","Venge-moi, {r} !","Quel combat, je reste"],"de":["Ich bin für {r}","Räche mich, {r}!","Toller Kampf, ich schaue weiter"],"zh":["我支持 {r}","{r}，替我报仇！","打得真精彩，我接着看"],"ja":["{r} を応援するよ","{r}、仇を取って！","いい勝負、最後まで見る"],"pt":["Estou torcendo por {r}","Me vingue, {r}!","Que luta boa, fico para ver"],"it":["Tifo per {r}","Vendicami, {r}!","Che lotta, resto a guardare"]},
             combo:{"es":["¡OCHO GOLPES! ¿Los contaron?","Combo completo, de nada","{r}, ¿seguías ahí?","¡Repetición, por favor!","Lo practiqué frente al espejo","Uno, dos… ocho. Listo, {r}"],"en":["EIGHT HITS! Did you count?","Full combo, you’re welcome","{r}, still there?"],"fr":["HUIT COUPS ! Vous avez compté ?","Combo complet, de rien","{r}, toujours là ?"],"de":["ACHT TREFFER! Mitgezählt?","Volle Combo, bitte schön","{r}, noch da?"],"zh":["八连击！数了吗？","完整连招，不客气","{r}，你还在吗？"],"ja":["8連続！数えた？","フルコンボ、どういたしまして","{r}、まだいる？"],"pt":["OITO GOLPES! Contaram?","Combo completo, de nada","{r}, ainda está aí?"],"it":["OTTO COLPI! Li avete contati?","Combo completa, prego","{r}, ci sei ancora?"]},
             block:{"es":["¡Bloqueado! Hoy no, {r}","Te leí, {r}","Reflejos de campeón","¿Combo? ¿Cuál combo?","Casi, {r}. Casi","¿Vieron ese bloqueo?"],"en":["Blocked! Not today, {r}","I read you, {r}","What combo?"],"fr":["Bloqué ! Pas aujourd’hui, {r}","Je t’ai lu, {r}","Quel combo ?"],"de":["Geblockt! Heute nicht, {r}","Durchschaut, {r}","Welche Combo?"],"zh":["挡住了！今天不行，{r}","我看穿你了，{r}","什么连招？"],"ja":["ガード！甘いな {r}","読めてたぞ、{r}","コンボ？何それ"],"pt":["Bloqueado! Hoje não, {r}","Te li, {r}","Que combo?"],"it":["Parato! Oggi no, {r}","Ti ho letto, {r}","Quale combo?"]},
-            super:{"es":["¡SÚPER! Agárrense","Esto lo guardaba para ti, {r}","¡Energía al máximo!","{r}, corre"],"en":["SUPER! Hold on","Saved this for you, {r}","{r}, run"],"fr":["SUPER ! Accrochez-vous","Je gardais ça pour toi, {r}","{r}, cours"],"de":["SUPER! Festhalten","Den habe ich für dich aufgehoben, {r}","{r}, lauf"],"zh":["超必杀！抓稳了","这招留给你的，{r}","{r}，快跑"],"ja":["スーパー！つかまってろ","お前のために取っておいた、{r}","{r}、逃げろ"],"pt":["SUPER! Segurem-se","Guardei essa para você, {r}","{r}, corre"],"it":["SUPER! Tenetevi forte","La tenevo per te, {r}","{r}, scappa"]},
+            super:{"es":["¡ULTRA! Agárrense","Esto lo guardaba para ti, {r}","¡Energía al máximo!","{r}, corre"],"en":["ULTRA! Hold on","Saved this for you, {r}","{r}, run"],"fr":["ULTRA ! Accrochez-vous","Je gardais ça pour toi, {r}","{r}, cours"],"de":["ULTRA! Festhalten","Den habe ich für dich aufgehoben, {r}","{r}, lauf"],"zh":["终极技！抓稳了","这招留给你的，{r}","{r}，快跑"],"ja":["ウルトラ！つかまってろ","お前のために取っておいた、{r}","{r}、逃げろ"],"pt":["ULTRA! Segurem-se","Guardei essa para você, {r}","{r}, corre"],"it":["ULTRA! Tenetevi forte","La tenevo per te, {r}","{r}, scappa"]},
             win:{"es":["¡GANÉ! ¿Lo grabaron?","¡Campeón! Gracias, chat","Dedicado a los que no creían","¿Otra ronda? Defiendo el título","¡Sabía que hoy era el día!"],"en":["I WON! Did you record it?","Champion! Thanks, chat","Another round? I’ll defend the title"],"fr":["J’AI GAGNÉ ! C’est filmé ?","Champion ! Merci le chat","Une autre ? Je défends mon titre"],"de":["GEWONNEN! Habt ihr’s aufgenommen?","Champion! Danke, Chat","Noch eine Runde? Ich verteidige den Titel"],"zh":["我赢了！录下来了吗？","冠军！谢谢大家","再来一局？我来卫冕"],"ja":["勝った！録画した？","優勝！みんなありがとう","もう一戦？王座は守る"],"pt":["GANHEI! Gravaram?","Campeão! Obrigado, chat","Outra rodada? Defendo o título"],"it":["HO VINTO! L’avete registrato?","Campione! Grazie, chat","Un altro round? Difendo il titolo"]},
             lose:{"es":["Felicidades, {w}","{w} jugó mejor, lo admito","GG, {w}","¡Revancha ya!","La próxima es mía, {w}","{w} tuvo suerte, dije lo que dije"],"en":["Congrats, {w}","GG, {w}","Next one is mine, {w}"],"fr":["Bravo, {w}","GG, {w}","La prochaine est pour moi, {w}"],"de":["Glückwunsch, {w}","GG, {w}","Die nächste gehört mir, {w}"],"zh":["恭喜，{w}","GG，{w}","下一局是我的，{w}"],"ja":["おめでとう、{w}","GG、{w}","次は勝つぞ、{w}"],"pt":["Parabéns, {w}","GG, {w}","A próxima é minha, {w}"],"it":["Complimenti, {w}","GG, {w}","La prossima è mia, {w}"]},
         });
@@ -8991,7 +9053,7 @@
             if (gameState === 'COMBAT' && !actor.eliminated && arenaVisualRandom() < .34) {
                 // v0.73: simulated chat types the same letter real viewers use (P = my power). Only when it can really cast it.
                 const power = CLASS_COMMANDS[actor.archetypeKey]?.powers?.[0];
-                if (power && actor.energy >= 45 && !(actor.staggerTimer > 0) && validateArenaSpecialAction(actor, power, 'simulation').allowed)
+                if (power && actor.energy >= AI_SPECIAL_RULES.minEnergy && !(actor.staggerTimer > 0) && validateArenaSpecialAction(actor, power, 'simulation').allowed)
                     return processChatCommand(actor.name, actor.platformKey || 'tiktok', 'P', actor, true);
             }
             arenaBotTalkAt = now;
@@ -9278,7 +9340,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.22';
+        const ARENA_RELEASE_VERSION = '1.23';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -12224,7 +12286,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.22.1',
+            version: '1.23.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

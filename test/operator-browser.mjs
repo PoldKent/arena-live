@@ -554,7 +554,8 @@ await check('Autonomous AI logs one special on release; charging, interruptions,
   const count=()=>document.querySelectorAll('#chatFeed>[data-chat-event="special"]').length;
   isGamePaused=false;const queued=tryAutonomousFighterSpecial(actor,target),charging=count();
   isGamePaused=false;
-  for(let i=0;i<100&&actor.castingSkill;i++)updatePhysicsAndAI();
+  // The ultra scene holds the fight for two seconds before the charge goes on.
+  for(let i=0;i<220&&actor.castingSkill;i++)updatePhysicsAndAI();
   const released=count(),event=document.querySelector('#chatFeed>[data-chat-event="special"]'),damage=target.maxHp-target.hp;
   autoAttackEnabled=false;actor.knockbackTimer=0;actor.castingSkill=null;
   primeArenaSkill(actor,'!kame');applyDamage(actor,1,target,false,'normal');
@@ -714,8 +715,9 @@ await check('Lightning pixels reach the top of both native captures and strike t
    const pixels=ctx.getImageData(0,0,ctx.canvas.width,4).data;
    const top=Array.from({length:pixels.length/4},(_,i)=>i*4).some(i=>pixels[i]>160&&pixels[i+1]>120&&pixels[i+2]<100);
    const y=Math.round((height*.56+(300-302.4)*.64)*2),x=ctx.canvas.width/2;
+   // The ball at the point of impact has a gold rim and a pale core: either one is far brighter than the stage.
    const hit=ctx.getImageData(x-2,y-2,4,4).data;
-   return {top,hit:Array.from({length:hit.length/4},(_,i)=>i*4).some(i=>hit[i]>160&&hit[i+1]>120&&hit[i+2]<100)};
+   return {top,hit:Array.from({length:hit.length/4},(_,i)=>i*4).some(i=>hit[i]>200&&hit[i+1]>160)};
   };
   try{return {views:[check(ctx16),check(ctx9)],randomCalls};}finally{Math.random=random;}
  });
@@ -780,13 +782,13 @@ await check('Display settings reveal real attack names and damage numbers immedi
    const actor=new Fighter('@display_'+key,'tiktok',false,key),target=new Fighter('@display_target','tiktok',false,'ninja');
    actor.x=300;actor.y=300;actor.facing=1;target.x=330;target.y=300;target.hp=target.maxHp=100000;fighters=[actor,target];floatingTexts=[];
    executeFighterSkill(actor,CLASS_COMMANDS[key].powers[0]);
-   return {power:floatingTexts.some(ft=>ft.kind==='power'&&ft.text.includes(arenaPowerName(CLASS_COMMANDS[key].powers[0]))),damage:floatingTexts.some(ft=>ft.kind==='number'&&/\d/.test(ft.text))};
+   return {power:floatingTexts.some(ft=>ft.kind==='power'&&ft.text.includes(arenaTechniqueShout(actor))),damage:floatingTexts.some(ft=>ft.kind==='number'&&/\d/.test(ft.text))};
   });
  });assert.ok(labels.every(row=>row.power&&row.damage));
  await page.locator('#showPowerTextToggle').uncheck();await page.locator('#showCombatNumbersToggle').uncheck();
  assert.equal(await page.evaluate(()=>floatingTexts.every(ft=>!/[\p{L}\p{N}]/u.test(ft.text))),true);
  await page.locator('#showPowerTextToggle').check();await page.locator('#showCombatNumbersToggle').check();
- assert.equal(await page.evaluate(()=>floatingTexts.some(ft=>ft.text.includes('Giro'))),true);
+ assert.equal(await page.evaluate(()=>floatingTexts.some(ft=>/Solaris|Rosalux|Fortis|Leonis/.test(ft.text))),true);
  await page.reload({waitUntil:'load'});await page.waitForFunction(()=>arenaLiveInitialized);await page.evaluate(()=>countdownsEnabled=false);
  assert.equal(await page.evaluate(()=>showPowerText&&showCombatNumbers),true);assert.equal(await page.evaluate(()=>localStorage.getItem(ARENA_OBS_CALIBRATION_KEY)),calibration);
 });

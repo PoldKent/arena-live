@@ -59,7 +59,7 @@ try {
     });
     await check('Fair special validation enforces energy and cooldown for every action origin',async()=>{
         const rows=await page.evaluate(()=>{fixture();const f=fighters[0],cmd=CLASS_COMMANDS[f.archetypeKey].powers[0];return ['ai','chat','prota','operator'].map(origin=>{f.energy=0;f.aiSpecialCooldown=0;f.castingSkill=null;const empty=queueFighterSkillWindup(f,cmd,origin);f.energy=50;f.aiSpecialCooldown=100;const waiting=queueFighterSkillWindup(f,cmd,origin);f.aiSpecialCooldown=0;const ready=queueFighterSkillWindup(f,cmd,origin);return {empty,waiting,ready,energy:f.energy,cooldown:f.aiSpecialCooldown};});});
-        for(const r of rows)assert.deepEqual(r,{empty:false,waiting:false,ready:true,energy:5,cooldown:480});
+        for(const r of rows)assert.deepEqual(r,{empty:false,waiting:false,ready:true,energy:17,cooldown:480});
     });
     await check('Optional participatory policy retains weak zero-energy chat casts while AI keeps its limits',async()=>{
         const r=await page.evaluate(()=>{fixture();arenaRuntime.specialPolicy='audience';const f=fighters[0],cmd=CLASS_COMMANDS[f.archetypeKey].powers[0];f.energy=0;f.aiSpecialCooldown=480;const ai=queueFighterSkillWindup(f,cmd,'ai'),chat=queueFighterSkillWindup(f,cmd,'chat');return {ai,chat,power:f.castingSkill.powerFactor};});

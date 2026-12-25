@@ -1,3 +1,13 @@
+## v1.23.0 — Súper y ultra, cada uno con su nombre (2026-12-24)
+
+PolKent pidió súper más vistosos, como en la propuesta de los personajes, y un ultra dedicado para cada clase, «como cuando en un juego de peleas sacas el ultra poder». Aprobó las animaciones antes de subirlas.
+
+- **Súper:** todo poder gasta un tercio de la barra, en todos los modos. Los siete tienen dibujo nuevo en píxeles, con el color de cada luchador y la energía en sus manos, su espada o su libro. La onda del Guerrero pasa por detrás de los cuerpos para que nadie desaparezca dentro.
+- **Ultra:** solo en 1 vs 1 y con la barra llena. La pelea se detiene dos segundos para su escena y después el golpe ocupa casi toda la pantalla, con los dos luchadores a la vista. El Titán levanta un coloso de piedra y el Guardián da un gran tajo circular.
+- **56 nombres propios:** cada luchador tiene uno para su súper y otro para su ultra, cortos y según su origen: Kaihado y Ryuhado, Ittoryu y Amaterasu, Solaris y Excalibur. Los comandos del chat no cambian.
+- **Bots en 1 vs 1:** guardan la barra para el ultra. Si van perdiendo por más de un 15 % de vida, gastan un tercio en un súper.
+- El daño y el alcance de cada poder no cambian.
+
 ## v1.22.1 — La Katana golpea fuerte (2026-12-24)
 
 PolKent notó que el poder del Bushido sonaba débil al chocar: usaba el mismo sonido que un golpe crítico común.

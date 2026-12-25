@@ -42,18 +42,19 @@ test('lightning reaches the portrait top and its hit point without consuming com
   const e=engine(),ctx=recorder();vm.runInContext('globalThis.randomCalls=0;Math.random=()=>{randomCalls++;return .5;}',e);
   const b=e.getArenaViewportBounds(540,960,480,302.4,.64);
   e.activeEffects=[{type:'lightning',x:480,y:300,timer:28,maxTimer:28}];e.drawSpecialEffectsOnCtx(ctx,b);
-  assert.ok(ctx.paths[0][2]<b.top);assert.deepEqual(ctx.paths.at(-1),['line',480,300]);
-  // Ink outline, body and core retrace one culled bolt, plus the impact star.
-  assert.ok(ctx.paths.length<240,'visible segments stay bounded');assert.equal(e.randomCalls,0);
+  // v1.23 · The bolt is painted in pixels: it starts above the picture and its light covers the exact hit point.
+  assert.ok(Math.min(...ctx.rects.map(r=>r[1]))<b.top);
+  assert.ok(ctx.rects.some(([x,y,w,h])=>x<=480&&x+w>=480&&y<=300&&y+h>=300));
+  assert.equal(e.randomCalls,0);
 });
 test('beam endpoints and KO pillars reach viewport edges at different zooms and camera positions',()=>{
   const e=engine();
   for(const zoom of [.64,1,1.32]){
     const b=e.getArenaViewportBounds(540,960,600,320,zoom);
     for(const dir of [-1,1]){
-      const ctx=recorder();e.activeEffects=[{type:'energyWave',x:480,y:300,dir,timer:36,maxTimer:36}];e.drawSpecialEffectsOnCtx(ctx,b);
+      const ctx=recorder();e.activeEffects=[{type:'energyWave',x:480,y:300,dir,timer:36,maxTimer:36}];e.drawSpecialEffectsOnCtx(ctx,b,0,null,'back');
       // The beam's farthest drawn point (any layer) must leave the viewport.
-      const xs=ctx.paths.filter(p=>p[0]==='line').map(p=>p[1]);assert.ok(dir===1?Math.max(...xs)>b.right:Math.min(...xs)<b.left);
+      const xs=ctx.rects.flatMap(r=>[r[0],r[0]+r[2]]);assert.ok(dir===1?Math.max(...xs)>b.right:Math.min(...xs)<b.left);
     }
     const ctx=recorder();e.activeEffects=[{type:'ringOutPillar',x:480,y:300,color:'#f43f5e',timer:32,maxTimer:32}];e.drawSpecialEffectsOnCtx(ctx,b);
     assert.ok(ctx.rects[0][1]<b.top);assert.equal(ctx.rects[0][1]+ctx.rects[0][3],300);
@@ -66,9 +67,8 @@ test('vertical beams cast from offscreen reach the opposite portrait edge withou
   const y=dirY<0?bounds.bottom+200:bounds.top-200;
   const effect={type:'energyWave',x:600,y,dirY,timer:36,maxTimer:36};
   e.activeEffects=[effect];const ctx=recorder();
-  e.drawSpecialEffectsOnCtx(ctx,bounds,123);
-  assert.ok(ctx.paths.length>0);
-  const ends=ctx.paths.filter(p=>p[0]==='line'&&p[1]===600).map(p=>p[2]);
+  e.drawSpecialEffectsOnCtx(ctx,bounds,123,null,'back');
+  const ends=ctx.rects.filter(r=>r[0]<=600&&r[0]+r[2]>=600).flatMap(r=>[r[1],r[1]+r[3]]);
   assert.ok(ends.length>0);
   assert.ok(dirY<0?Math.min(...ends)<bounds.top:Math.max(...ends)>bounds.bottom);
   assert.deepEqual(effect,{type:'energyWave',x:600,y,dirY,timer:36,maxTimer:36});

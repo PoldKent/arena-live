@@ -8,11 +8,11 @@
     function effectVisible(effect,bounds,x=effect.x,y=effect.y){
         if(!bounds)return true;
         switch(effect.type){
-        case 'spinOrb': return intersects(bounds,x,y,70);
-        case 'titanQuake': return x+220>=bounds.left&&x-220<=bounds.right&&y+40>=bounds.top&&y-40<=bounds.bottom;
+        case 'spinOrb': return intersects(bounds,x,y,effect.big?90:70);
+        case 'titanQuake': return x+220>=bounds.left&&x-220<=bounds.right&&y+40>=bounds.top&&y-110<=bounds.bottom;
         case 'doubleJump': return intersects(bounds,x,y,55);
-        case 'thornVine': return intersects(bounds,x,y,90);
-        case 'bladeSpin': return intersects(bounds,x,y,(effect.reach||120)+30);
+        case 'thornVine': return intersects(bounds,x,y,110);
+        case 'bladeSpin': return intersects(bounds,x,y,(effect.reach||120)+(effect.big?70:30));
         case 'katanaWave': return intersects(bounds,x,y,95);
         case 'energyWave':
             if(effect.dirY)return x+75>=bounds.left && x-75<=bounds.right
@@ -20,7 +20,7 @@
             return y+75>=bounds.top && y-75<=bounds.bottom
                 && (effect.dir===1 ? x<=bounds.right+75 : x>=bounds.left-75);
         case 'lightning':
-            return x+32>=bounds.left && x-32<=bounds.right && y>=bounds.top-32;
+            return x+72>=bounds.left && x-72<=bounds.right && y>=bounds.top-50;
         case 'ringOutPillar':
             return x+60>=bounds.left && x-60<=bounds.right && y>=bounds.top-30;
         default: return true; // Preserve unknown and future effect types.
@@ -140,10 +140,12 @@
         ctx.fillStyle=fill;for(let i=0;i<blocks.length;i+=2)ctx.fillRect(blocks[i]-h,blocks[i+1]-h,u,u);
         ctx.fillRect(X-u*1.5,Y-u*1.5,u*3,u*3);ctx.fillStyle=core;ctx.fillRect(X-h,Y-h,u,u);
     }
-    function drawSpecialEffects(targetCtx,effects,bounds,animationTime,actorIndex=null,actors=[]) {
-    // Many simultaneous powers (big crowds) keep the silhouette and drop extra layers.
-    const busy = effects.length > 8;
+    function drawSpecialEffects(targetCtx,effects,bounds,animationTime,actorIndex=null,actors=[],layer='front') {
     effects.forEach(ef => {
+        // The Guardián's ring has a half that passes behind the bodies, an ultra is painted almost whole behind them,
+        // and a wave passes behind the bodies so nobody disappears inside it.
+        const wave = ef.type === 'energyWave' && !ef.big;
+        if (layer === 'back' ? !wave && ef.type !== 'bladeSpin' && !ef.big : wave) return;
         // Resolve mobile effects once and skip all Canvas2D state/path work
         // for effects strictly outside this camera. Beams/pillars are
         // handled separately by conservative effectVisible bounds.
@@ -153,180 +155,14 @@
         const spin = ef.type === 'bladeSpin', flown = ef.type === 'katanaWave' ? (ef.maxTimer - ef.timer) * ef.speed : 0;
         const fx = host ? host.x + (spin ? 0 : host.facing * 20) : ef.x + (ef.dirY ? 0 : (ef.dir || 0) * flown);
         const fy = host ? host.y - (host.z || 0) + (host.fallDrop || 0) : ef.y + (ef.dirY || 0) * flown;
-        if (!effectVisible(ef, bounds, fx, fy)) return;
+        if (!ef.big && !effectVisible(ef, bounds, fx, fy)) return;
         targetCtx.save();
         const progress = ef.timer / ef.maxTimer;
 
-        if (ef.type === 'energyWave') {
-            // Energy wave: ink outline, square ends, ember and gold body, pale core and a blocky burst at the hands.
-            const endX=ef.dirY?ef.x:(ef.dir===1?Math.max(ef.x,bounds.right+40):Math.min(ef.x,bounds.left - 40));
-            const endY=ef.dirY?(ef.dirY<0?Math.min(ef.y,bounds.top - 40):Math.max(ef.y,bounds.bottom+40)):ef.y;
-            const beamHeight = 44 * Math.max(progress, 0.35), pulse = 1 + (Math.floor(animationTime / 90) % 2) * 0.08;
-            targetCtx.lineCap = 'butt';
-            const layers = busy ? [[1.35, ARCADE_INK], [1.05, FX_PAL.gold], [0.45, FX_PAL.pale]]
-                : [[1.45, ARCADE_INK], [1.2, FX_PAL.ember], [0.85, FX_PAL.gold], [0.42, FX_PAL.pale]];
-            for (const [width, style] of layers) {
-                targetCtx.strokeStyle = style; targetCtx.lineWidth = beamHeight * width * pulse;
-                targetCtx.beginPath(); targetCtx.moveTo(ef.x, ef.y); targetCtx.lineTo(endX, endY); targetCtx.stroke();
-            }
-            if (!busy && beamHeight > 2) {
-                // Speed streaks race along the beam.
-                const len = Math.hypot(endX - ef.x, endY - ef.y) || 1, ux = (endX - ef.x) / len, uy = (endY - ef.y) / len;
-                // Stone chips race along the edges of the wave.
-                for (let k = 0; k < 6; k++) {
-                    const d = Math.floor(((animationTime * 0.6 + k * 157) % Math.min(len, 900)) / 8) * 8, off = (k % 2 ? 1 : -1) * beamHeight * 0.62;
-                    const cx = Math.round(ef.x + ux * d - uy * off), cy = Math.round(ef.y + uy * d + ux * off);
-                    targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(cx - 4, cy - 4, 8, 8);
-                    targetCtx.fillStyle = k % 3 ? FX_PAL.stone : FX_PAL.pale; targetCtx.fillRect(cx - 3, cy - 3, 6, 6);
-                }
-                pixelBurst(targetCtx, ef.x, ef.y, beamHeight * 1.1 + 6, FX_PAL.pale, FX_PAL.gold, Math.floor(animationTime / 120));
-            }
-
-        } else if (ef.type === 'spinOrb') {
-            // Spinning sphere: a pixel fire orb in ink, ember, flame and gold, with blocks that orbit in steps.
-            const rx = fx, ry = fy, rad = 30 * (1.2 - progress * 0.3), u = 4;
-            pixelDisc(targetCtx, rx, ry, rad + u, u, ARCADE_INK);
-            pixelDisc(targetCtx, rx, ry, rad, u, FX_PAL.ember);
-            pixelDisc(targetCtx, rx, ry, rad * 0.7, u, FX_PAL.flame);
-            if (!busy) pixelDisc(targetCtx, rx, ry, rad * 0.42, u, FX_PAL.gold);
-            targetCtx.fillStyle = FX_PAL.pale; targetCtx.fillRect(Math.round(rx - u), Math.round(ry - u), u * 2, u * 2);
-            const step = Math.floor(animationTime / 70) % 8;
-            for (let w = 0; w < (busy ? 2 : 4); w++) {
-                const a = (step + w * 2) * Math.PI / 4, bx = Math.round(rx + Math.cos(a) * rad * 1.4), by = Math.round(ry + Math.sin(a) * rad * 1.4);
-                targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(bx - 5, by - 5, 10, 10);
-                targetCtx.fillStyle = w % 2 ? FX_PAL.flame : FX_PAL.gold; targetCtx.fillRect(bx - 4, by - 4, 8, 8);
-            }
-
-        } else if (ef.type === 'lightning') {
-            // v0.60: a gold pixel bolt with an ink edge and a pale core, snapped to a 4px grid,
-            // and a blocky burst where it lands. No neon yellow or comic star.
-            const top = Math.floor(Math.min(ef.y, bounds.top) / 28) * 28 - 28;
-            const bottom = Math.min(ef.y, bounds.bottom + 28);
-            const phase = Math.floor((ef.maxTimer - ef.timer) / 3);
-            // The same world-height noise is shared by both cameras. Rendering never
-            // advances combat randomness, even when a taller crop needs more segments.
-            const trace = (end = bottom) => {
-                targetCtx.beginPath(); targetCtx.moveTo(ef.x, top);
-                for (let y = top + 28; y < end; y += 28) targetCtx.lineTo(ef.x + Math.round(Math.sin(y * 0.17 + ef.x * 0.13 + phase * 1.7) * 17 / 4) * 4, y);
-                targetCtx.lineTo(ef.x, end);
-            };
-            targetCtx.lineJoin = 'miter'; targetCtx.lineCap = 'butt';
-            const bolt = Math.ceil(Math.max(progress, 0.55) * 4) / 4;
-            if (!busy && progress > 0.2) {
-                pixelBurst(targetCtx, ef.x, bottom, 44 * bolt, FX_PAL.gold, FX_PAL.pale, phase);
-                for (let k = 0; k < 4; k++) {
-                    const sx = Math.round(ef.x + (k - 1.5) * 22 + ((phase + k) % 2) * 6), sy = Math.round(bottom - 10 - ((phase * 5 + k * 9) % 26));
-                    targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(sx - 4, sy - 4, 8, 8);
-                    targetCtx.fillStyle = k % 2 ? FX_PAL.flame : FX_PAL.pale; targetCtx.fillRect(sx - 3, sy - 3, 6, 6);
-                }
-            }
-            if (!busy) { trace(); targetCtx.strokeStyle = ARCADE_INK; targetCtx.lineWidth = Math.round(22 * bolt); targetCtx.stroke(); }
-            trace(); targetCtx.strokeStyle = FX_PAL.gold; targetCtx.lineWidth = Math.round(14 * bolt); targetCtx.stroke();
-            if (!busy) { trace(bottom - 14); targetCtx.strokeStyle = FX_PAL.pale; targetCtx.lineWidth = Math.max(4, Math.round(5 * bolt)); targetCtx.stroke(); }
-            // The gold tip lands exactly on the target, so the hit point reads as the bolt's body.
-            targetCtx.beginPath(); targetCtx.moveTo(ef.x, bottom - 14); targetCtx.lineTo(ef.x, bottom);
-            targetCtx.strokeStyle = FX_PAL.gold; targetCtx.lineWidth = Math.round(14 * bolt); targetCtx.stroke();
-
-        } else if (ef.type === 'titanQuake') {
-            // v0.60 ground slam: flat shock rings made of square blocks in ember and gold,
-            // stone chunks thrown out from the impact, fading in four steps.
-            const scale = 1 - progress * 0.25, rx = 205 * scale, ry = 25 * scale;
-            targetCtx.globalAlpha = Math.ceil(Math.min(1, progress * 2) * 4) / 4;
-            const rings = busy ? [[1, FX_PAL.ember]] : [[1, FX_PAL.ember], [0.62, FX_PAL.flame], [0.3, FX_PAL.gold]];
-            for (const [k, color] of rings) {
-                const u = progress > 0.5 && k === 1 ? 6 : 4;
-                pixelArc(targetCtx, ef.x, ef.y, rx * k, ry * k, 0, Math.PI * 2, u, color, ARCADE_INK);
-            }
-            if (!busy) {
-                const lift = Math.sin((1 - progress) * Math.PI);
-                for (let c = 0; c < 6; c++) {
-                    const side = c % 2 ? 1 : -1, dist = 40 + c * 26;
-                    const x = Math.round(ef.x + side * dist * (1.2 - progress * 0.4)), y = Math.round(ef.y - lift * (34 - c * 3));
-                    const size = Math.round((1.6 - c * 0.08) * 6 / 2) * 2;
-                    targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(x - size / 2 - 2, y - size / 2 - 2, size + 4, size + 4);
-                    targetCtx.fillStyle = c % 3 ? FX_PAL.stone : FX_PAL.stoneD; targetCtx.fillRect(x - size / 2, y - size / 2, size, size);
-                    targetCtx.fillStyle = FX_PAL.pale; targetCtx.fillRect(x - size / 2, y - size / 2, 2, 2);
-                }
-            }
-            targetCtx.globalAlpha = 1;
-
-        } else if (ef.type === 'thornVine') {
-            // v0.60: Espíritu's vines rise from the ground as stepped columns of green blocks
-            // with an ink edge, pale square thorns and leaf blocks. No smooth curves.
-            const grow = Math.min(1, (1 - progress) * 2.4 + 0.3), u = 4;
-            targetCtx.globalAlpha = Math.ceil(Math.min(1, progress * 1.8) * 4) / 4;
-            for (let v = 0; v < (busy ? 2 : 4); v++) {
-                const side = v % 2 ? 1 : -1, spread = 12 + v * 5, h = Math.round((62 + v * 10) * grow / u) * u;
-                const base = Math.round((ef.y + 16) / u) * u, rows = Math.max(1, h / u), blocks = [];
-                for (let j = 0; j < rows; j++) {
-                    const t = j / rows, sway = Math.sin(t * Math.PI * 1.3) * spread * 0.9 * (1 - t);
-                    const x = Math.round((ef.x + side * (spread * (1 - t) + 5 * t) + side * sway * 0.4) / u) * u;
-                    blocks.push(x, base - j * u);
-                }
-                const w = j => (blocks.length / 2 - j / 2 < 3 ? u : u * 2);
-                targetCtx.fillStyle = ARCADE_INK;
-                for (let j = 0; j < blocks.length; j += 2) targetCtx.fillRect(blocks[j] - w(j) / 2 - 2, blocks[j + 1] - 2, w(j) + 4, u + 4);
-                targetCtx.fillStyle = v % 2 ? FX_PAL.leafD : FX_PAL.leaf;
-                for (let j = 0; j < blocks.length; j += 2) targetCtx.fillRect(blocks[j] - w(j) / 2, blocks[j + 1], w(j), u);
-                if (!busy) {
-                    for (let t = 1; t < 4; t++) { // thorns
-                        const j = Math.min(blocks.length - 2, Math.floor(rows * t * 0.25) * 2), tx = blocks[j] + side * u * 1.5, ty = blocks[j + 1];
-                        targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(tx - 1, ty - 1, u + 2, u + 2);
-                        targetCtx.fillStyle = FX_PAL.pale; targetCtx.fillRect(tx, ty, u, u);
-                    }
-                    const j = Math.min(blocks.length - 2, Math.floor(rows * 0.5) * 2), lx = blocks[j] - side * u * 2, ly = blocks[j + 1];
-                    targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(lx - u - 2, ly - 2, u * 2 + 4, u + 4);
-                    targetCtx.fillStyle = FX_PAL.leaf; targetCtx.fillRect(lx - u, ly, u * 2, u);
-                    targetCtx.fillStyle = FX_PAL.pale; targetCtx.fillRect(lx - u, ly, 2, 2);
-                }
-            }
-            targetCtx.globalAlpha = 1;
-
-        } else if (ef.type === 'katanaWave') {
-            // v1.20 · Bushido: the cut leaves the katana as a crescent of light that flies forward,
-            // with thin speed cuts behind it. Its position comes from its age, so it needs no update.
-            const u = 4, rad = 46, fade = Math.ceil(Math.min(1, progress * 3) * 4) / 4;
-            const ux = ef.dirY ? 0 : ef.dir, uy = ef.dirY || 0;
-            targetCtx.globalAlpha = fade;
-            const layers = [[2, ARCADE_INK, 3], [0, FX_PAL.ember, 0], [0, FX_PAL.gold, -5], [0, FX_PAL.pale, -10]];
-            for (const [grow, color, inset] of busy ? [layers[0], layers[2], layers[3]] : layers) {
-                targetCtx.fillStyle = color;
-                for (let v = -rad; v <= rad; v += u) {
-                    // A crescent: the front is a wide arc and the back a flatter one, so both ends are sharp.
-                    const t = v / rad, arc = Math.sqrt(1 - t * t), front = arc * 44 + inset * .6, back = arc * 24 + (1 - arc) * 4 - (inset > 0 ? inset : -inset * .2);
-                    if (front <= back) continue;
-                    const a = Math.round(back / u) * u - grow, w = Math.max(u, Math.round((front - back) / u) * u) + grow * 2;
-                    if (ux) targetCtx.fillRect(Math.round(ux > 0 ? fx + a : fx - a - w), Math.round(fy + v - u / 2) - grow, w, u + grow * 2);
-                    else targetCtx.fillRect(Math.round(fx + v - u / 2) - grow, Math.round(uy > 0 ? fy + a : fy - a - w), u + grow * 2, w);
-                }
-            }
-            if (!busy) for (let k = 0; k < 4; k++) {
-                const off = (k - 1.5) * 20, len = Math.min(flown, 26 + (k % 2) * 22), gap = 8 + (k % 3) * 6;
-                if (len < 6) continue;
-                targetCtx.fillStyle = k % 2 ? FX_PAL.gold : FX_PAL.pale;
-                if (ux) targetCtx.fillRect(Math.round(ux > 0 ? fx - gap - len : fx + gap), Math.round(fy + off), Math.round(len), 3);
-                else targetCtx.fillRect(Math.round(fx + off), Math.round(uy > 0 ? fy - gap - len : fy + gap), 3, Math.round(len));
-            }
-            targetCtx.globalAlpha = 1;
-
-        } else if (spin) {
-            // v1.20 · Guardián: the sword draws a flat ring around the body, two laps and a bit (760°).
-            // The blade is the bright head of the ring and the trail behind it fades in blocks.
-            const total = 760 / 180 * Math.PI, turned = (1 - progress) * total, reach = ef.reach || 120, rx = reach * .92, ry = reach * .27;
-            const side = host && host.facing < 0 ? -1 : 1, steps = busy ? 20 : 60, tail = Math.min(turned, Math.PI * 1.55), cy = fy + 2;
-            targetCtx.globalAlpha = Math.ceil(Math.min(1, progress * 5) * 4) / 4;
-            for (const pass of [0, 1]) for (let k = steps; k >= 0; k--) {
-                const a = side * (turned - tail * k / steps), near = 1 - k / steps, size = Math.round((3 + near * 7) / 2) * 2;
-                const x = Math.round(fx + Math.cos(a) * rx * side), y = Math.round(cy + Math.sin(a) * side * ry);
-                if (!pass) { targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(x - size / 2 - 2, y - size / 2 - 2, size + 4, size + 4); }
-                else { targetCtx.fillStyle = near > .8 ? FX_PAL.pale : near > .45 ? '#bfe3ff' : FX_PAL.teal; targetCtx.fillRect(x - size / 2, y - size / 2, size, size); }
-            }
-            if (!busy) for (let k = 0; k < 5; k++) { // sparks thrown out by the blade
-                const a = side * (turned - k * .32), d = 1.12 + (k % 3) * .06;
-                targetCtx.fillStyle = k % 2 ? FX_PAL.gold : FX_PAL.pale;
-                targetCtx.fillRect(Math.round(fx + Math.cos(a) * rx * d * side) - 2, Math.round(cy + Math.sin(a) * side * ry * d - k * 3) - 2, 4, 4);
-            }
-            targetCtx.globalAlpha = 1;
+        if (ef.big && ef.who) PowerFx.drawUltraEffect(targetCtx, layer, ef, bounds, fx, fy, animationTime, host);
+        else if (spin) PowerFx.drawSpin(targetCtx, ef, fx, fy, host, layer === 'back');
+        else if (ef.type === 'energyWave' || ef.type === 'spinOrb' || ef.type === 'lightning' || ef.type === 'titanQuake' || ef.type === 'thornVine' || ef.type === 'katanaWave') {
+            PowerFx.draw(targetCtx, ef, bounds, fx, fy, animationTime, host);
 
         } else if (ef.type === 'doubleJump') {
             // Stone dust puff under the feet and a ring of gold dots, fading in steps.
@@ -1258,11 +1094,15 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
  let tx=0,ty=0,b=draw(0);
  for(let k=0;k<14;k++){const[x0,x1,y0,y1]=b.bb;if(x0>=2&&x1<=W-3&&y0>=2&&y1<=H-3)break;
   const loose=!!q0.hip||st==='down'||st==='launched'||q0.air===1&&c.creature;tx+=x0<2?2-x0:x1>W-3?W-3-x1:0;tx=Math.max(-14,Math.min(14,tx));if(loose)ty=Math.max(0,Math.min(12,ty+(y0<2?2-y0:0)));b=draw(k);}
- return b.out(facing<0,ramps);
+ const img=b.out(facing<0,ramps);if(st==='power')img.joints=anchors(b.J,b.tx,b.ty,q0.yaw||0);return img;
  function draw(k){const g=1-.07*k;let q=k?mixPose(rest,q0,g):{...q0};if(k)for(const f of['hip','plant','low','fx','hurt','sm','yaw','open','from','roll','run','air'])if(f in q0)q[f]=f==='air'&&!c.creature?q0.air*g*g:q0[f];
-  const b=new Buf(.34);b.tx=tx;b.ty=ty;if(!c.creature)smear(b,c,cls,q,st,p);const J=c.creature?lizard(b,c,q,st,p,streamer):figure(b,c,cls,q,st,p,streamer);light(b,c,cls,q,st,p,fr,J);return b;}}
+  const b=new Buf(.34);b.tx=tx;b.ty=ty;if(!c.creature)smear(b,c,cls,q,st,p);const J=c.creature?lizard(b,c,q,st,p,streamer):figure(b,c,cls,q,st,p,streamer);light(b,c,cls,q,st,p,fr,J);b.J=J;return b;}}
+// Where the hands, blade tip, book, hips and mouth ended up, measured from the feet: powers are born there.
+function anchors(J,tx,ty,yaw){const o={yaw};for(const k of['hR','hL','tip','book','pel','mouth','tail'])if(J[k])o[k]=[J[k][0]+tx-CX,J[k][1]+ty-FEET];return o;}
+const rgb=(m,k)=>(RAMP[m]||RAMP.glow)[k],TONE_CSS=new Map();
+function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k).join(',')})`;TONE_CSS.set(key,v);}return v;}
 
-    return{W,H,CX,FEET,FRAMES,CHARS,LOOKS,POWER_RELEASE,character,build,comboMove};
+    return{W,H,CX,FEET,FRAMES,CHARS,LOOKS,POWER_RELEASE,character,build,comboMove,rgb,tone};
     })();
     const PX_W=PxArt.W,PX_H=PxArt.H,PX_CX=PxArt.CX,PX_FEET=PxArt.FEET,PX_ART_HEIGHT=74;
     const PX_FRAMES=PxArt.FRAMES,PX_CLASSES=Object.freeze(['kame','ninja','titan','trueno','esmeralda','bushido','guardian']),PX_SKIN_COUNT=4;
@@ -1292,8 +1132,8 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
         const g=sprite.getContext('2d');if(!g)return null;
         // v1.13 · The same drawing facing the other way is mirrored, not painted again: many looks at once stay cheap.
         const twin=pixelFighterCache.get(`${type}|${st}|${fr}|${-f}|${streamer?1:0}|${sk}|${lk}`);
-        if(twin){g.translate(PX_W,0);g.scale(-1,1);g.drawImage(twin,0,0);g.setTransform(1,0,0,1,0,0);}
-        else{const data=g.createImageData(PX_W,PX_H);data.data.set(buildPixelFighter(type,st,fr,f,streamer,sk,lk));g.putImageData(data,0,0);}
+        if(twin){sprite.joints=twin.joints;g.translate(PX_W,0);g.scale(-1,1);g.drawImage(twin,0,0);g.setTransform(1,0,0,1,0,0);}
+        else{const data=g.createImageData(PX_W,PX_H);const art=buildPixelFighter(type,st,fr,f,streamer,sk,lk);data.data.set(art);sprite.joints=art.joints;g.putImageData(data,0,0);}
         pixelFighterCache.set(key,sprite);
         if(pixelFighterCache.size>MAX_PIXEL_FIGHTER_FRAMES)pixelFighterCache.delete(pixelFighterCache.keys().next().value);
         return sprite;
@@ -1310,6 +1150,470 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
         ctx.imageSmoothingEnabled=smoothing;
         return true;
     }
+    // --- v1.23 · Powers ------------------------------------------------------
+    // Every super and ultra is painted in the same pixels as the fighters and in the colour of whoever
+    // throws it. Drawings are kept as small stamps, so a crowd of powers costs a few image copies.
+    // `big` is the ultra of a 1v1: the same power, larger and with its own extra pieces.
+    const PowerFx=(function(){
+        const TAU=Math.PI*2,STAMPS=new Map(),MAX_STAMPS=700;
+        const TONES=Object.freeze({kame:'cyan',ninja:'orange',titan:'stone',trueno:'yel',esmeralda:'green',bushido:'cyan',guardian:'sky'});
+        const EFFECT_CLASS=Object.freeze({energyWave:'kame',spinOrb:'ninja',titanQuake:'titan',lightning:'trueno',thornVine:'esmeralda',katanaWave:'bushido',bladeSpin:'guardian'});
+        const rnd=n=>{const v=Math.sin(n*127.1+31.7)*43758.5453;return v-Math.floor(v);};
+        const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),col=(m,k)=>PxArt.tone(m,k);
+        function tone(archetype,skin=0,look=0){
+            const kind=pixelFighterKind(archetype),c=PxArt.character(kind,pxSkinIndex(skin),pxLookIndex(look));
+            if(kind==='titan')return c.crackMat||'stone';
+            if(kind==='ninja')return TONES.ninja;
+            return c.aura||c.fxc||c.spark||TONES[kind];
+        }
+        const effectTone=ef=>ef.who?tone(ef.who.k,ef.who.s,ef.who.l):TONES[EFFECT_CLASS[ef.type]];
+        // Joints of a power drawing in art pixels from the feet, facing right: hands, blade tip, book, hips.
+        function joints(archetype,skin,look,frame){return pixelFighterSprite(archetype,'power',frame,1,false,skin,look)?.joints||null;}
+        // A brush that paints whole pixels, and a stamp: a painted box that is kept and copied.
+        const brush=(ctx,ox=0,oy=0)=>(c,x,y,w,h)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x)+ox,Math.round(y)+oy,Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));};
+        // dir mirrors the stamp; dirY (-1 up, 1 down) turns it so that its "forward" points that way.
+        function stamp(ctx,key,[x0,y0,x1,y1],paint,x,y,s,dir=1,dirY=0){
+            let sprite=STAMPS.get(key);
+            if(!sprite&&typeof document!=='undefined'&&document.createElement){
+                sprite=document.createElement('canvas');sprite.width=x1-x0;sprite.height=y1-y0;
+                const g=sprite.getContext('2d');if(g)paint(brush(g,-x0,-y0));else sprite=null;
+                if(sprite){STAMPS.set(key,sprite);if(STAMPS.size>MAX_STAMPS)STAMPS.delete(STAMPS.keys().next().value);}
+            }
+            const ax=dirY?0:dir<0?-1:1,ay=dirY,bx=dirY?1:0,by=dirY?0:1;
+            if(sprite){
+                const smoothing=ctx.imageSmoothingEnabled;ctx.save();ctx.imageSmoothingEnabled=false;
+                ctx.transform(ax*s,ay*s,bx*s,by*s,x,y);ctx.drawImage(sprite,x0,y0);ctx.restore();ctx.imageSmoothingEnabled=smoothing;return;
+            }
+            // Without a document (tests, workers) the same pixels go straight to the context.
+            paint((c,px,py,w,h)=>{
+                px=Math.round(px);py=Math.round(py);w=Math.max(1,Math.round(w));h=Math.max(1,Math.round(h));
+                const X=[x+(ax*px+bx*py)*s,x+(ax*(px+w)+bx*(py+h))*s],Y=[y+(ay*px+by*py)*s,y+(ay*(px+w)+by*(py+h))*s];
+                ctx.fillStyle=c;ctx.fillRect(Math.min(...X),Math.min(...Y),Math.abs(X[1]-X[0]),Math.abs(Y[1]-Y[0]));
+            });
+        }
+        // ---- Pieces -----------------------------------------------------------
+        function disc(g,c,x,y,r){r=Math.max(1,r);for(let j=-Math.floor(r);j<=r;j++){const w=Math.sqrt(Math.max(0,r*r-j*j));g(c,x-w,y+j,w*2+1,1);}}
+        function line(g,c,x0,y0,x1,y1,w=1){const n=Math.max(1,Math.ceil(Math.max(Math.abs(x1-x0),Math.abs(y1-y0))));for(let i=0;i<=n;i++)g(c,x0+(x1-x0)*i/n-(w-1)/2,y0+(y1-y0)*i/n-(w-1)/2,w,w);}
+        function gleam(g,x,y,l,c='#fff'){g(c,x-l,y,l*2+1,1);g(c,x,y-l,1,l*2+1);if(l>5){g(c,x-l*.4,y-1,l*.8+1,3);g(c,x-1,y-l*.4,3,l*.8+1);}}
+        function energyBall(g,m,x,y,r,seed,sparks=6){
+            disc(g,col(m,2),x,y,r+2);disc(g,col(m,3),x,y,r);disc(g,'#fff',x,y,r*.55);
+            for(let i=0;i<sparks;i++){const a=rnd(i+seed)*TAU,d=(r+18)*(1-rnd(i*2+seed)*.8);g(col(m,4),x+Math.cos(a)*d,y+Math.sin(a)*d,2,2);}
+        }
+        function spiralOrb(g,m,x,y,r,turn,arms=3){
+            disc(g,col(m,2),x,y,r+1);disc(g,col(m,3),x,y,r-1);disc(g,col('gold',4),x,y,r*.45);
+            const n=Math.round(22+r);
+            for(let q=0;q<arms;q++)for(let i=0;i<n;i++){const z=turn+q*TAU/arms+i*2/n,d=r*(i/n)*1.35,w=r>18?2:1;g(i>n*.75?col(m,3):'#fff',x+Math.cos(z)*d,y+Math.sin(z)*d,w,w);}
+        }
+        // Four long blades of wind around the ultra orb.
+        function windBlades(g,m,x,y,r,turn){
+            for(let q=0;q<4;q++)for(let i=0;i<30;i++){const u=i/30,z=turn+q*TAU/4+u*.75,d=r*(.95+u*1.15),w=(1-u)*r*.34+1;g(i%30>22?col(m,3):'#fff',x+Math.cos(z)*d-w/2,y+Math.sin(z)*d-w/2,w,w);}
+            for(let i=0;i<64;i++){const z=i/64*TAU;if((i+Math.round(turn*4))%8<5)g(col(m,4),x+Math.cos(z)*r*1.75,y+Math.sin(z)*r*.5,2,2);}
+        }
+        function spike(g,m,edge,x,y,h,w,sd){for(let j=0;j<h;j++){const k=(1-j/h)*w+1,o=j*.12*sd;g(col(m,j>h*.6?3:2),x-k+o,y-j,k*2,1);g(col(m,1),x+o,y-j,k,1);if(edge&&j%3)g(col(edge,3),x-k+o+(sd>0?0:k*2-2),y-j,2,1);}}
+        function vine(g,m,x,y,h,q,sway,thick=5){
+            for(let j=0;j<h;j++){const w=thick*(1-j/h*.75),o=Math.sin(j*.16+q*2+sway)*5;
+                g(col(m,1),x+o-w/2-1,y-j,w+2,1);g(col(m,j%9<5?3:2),x+o-w/2,y-j,w,1);
+                if(j%11===4)g(col(m,4),x+o+(j%22<11?w/2:-w/2-4),y-j-1,4,2);}
+        }
+        function flower(g,m,x,y,r){for(let i=0;i<5;i++){const a=i/5*TAU-Math.PI/2;disc(g,col(m,i%2?4:3),x+Math.cos(a)*r,y+Math.sin(a)*r,r*.7);}disc(g,col('gold',4),x,y,r*.55);}
+        function pages(g,m,x,y,time,count,wide,tall){for(let i=0;i<count;i++){const t=(time+i/count)%1,a=t*4+i*2.4,d=6+t*wide,px=x+Math.cos(a)*d*.8,py=y-t*tall;g(col(m,4),px,py,3,1);g(col(m,3),px+1,py-1,1,4);}}
+        function runeRing(g,m,x,y,rx,ry,turn,part=0){const n=Math.round(rx*2.1);for(let i=0;i<n;i++){const a=i/n*TAU,s=Math.sin(a);if(part&&(s<0)!==(part<0))continue;g(col(m,(i+turn)%6<3?3:2),x+Math.cos(a)*rx,y+s*ry,2,1);}}
+        // A crescent of light seen from the side: wide in the middle, sharp at both ends.
+        function crescent(g,m,x,y,H,thick,k=0,core=true){for(let j=-H;j<=H;j++){const u=1-(j/H)**2,o=x+u*22*H/34,w=u*thick*(1-k*.4);if(w<.4)continue;
+            g(col(m,2),o-w-4*u,y+j,w+4*u,1);g(col(m,3),o-w*.7,y+j,w*.7,1);if(core)g('#fff',o-w*.28,y+j,Math.max(1,w*.28),1);}}
+        // The trail of a blade that turns around the body: a flat ring, fading behind its head.
+        function bladeTrail(g,m,x,y,rx,ry,head,length,thick,back,tilt=0){
+            const n=Math.round(length*rx*.8);
+            for(let i=0;i<n;i++){const z=head-length*i/n,s=Math.sin(z);if((s<0)!==back)continue;const w=1-i/n,c=Math.cos(z);
+                for(let q=0;q<thick*w;q++)g(q<thick*.12&&w>.7?'#fff':col(m,q<thick*.3?4:q<thick*.62?3:2),x+c*(rx-q),y+s*(ry-q*.35)+q*.25+c*tilt,2,1);}
+        }
+        // Flames of energy around the whole body; only the ultra has them.
+        function aura(g,m,seed,strength=1){
+            for(const[k,scale]of[[1,1],[2,.8],[3,.55]])for(let x=-34;x<=34;x+=2){
+                const u=1-(x/36)**2,h=(4+100*u*u)*scale*strength*(.72+.28*Math.sin(x*.55+seed*1.57+k)+.22*rnd(x+seed*7+k));
+                g(col(m,k),x*scale,-h,2,h+2);}
+            for(let i=0;i<14;i++)g(col(m,4),(rnd(i+seed)-.5)*92,-((rnd(i*3)+seed/4)%1)*118,2,3);
+        }
+        // Zigzag from (x,y) to the sky; each bolt has a dark sleeve, a body and a white thread.
+        function boltPath(x,seed,length,step=16,wide=24){const p=[x];for(let i=1;i<length/step;i++)p.push(x+(rnd(i+seed)-.5)*wide);p.push(x);return p;}
+        function boltLines(g,m,path,y,step,w){for(const[c,k]of[[col(m,2),w+4],[col(m,4),w],['#fff',Math.max(1,w*.4)]])for(let i=1;i<path.length;i++)line(g,c,path[i-1],y+(i-1)*step,path[i],y+i*step,k);}
+        // ---- Charging and releasing, tied to the hands, blade or book -----------
+        // `fr` is the power drawing (0-23) and `beat` a small counter that makes sparks move.
+        function body(g,cls,J,m,fr,beat,big,back){
+            const p=fr/24,go=fr>=PxArt.POWER_RELEASE[cls],hand=J.hR||J.mouth||[14,-40],left=J.hL||hand,grow=big?1.6:1;
+            if(back){
+                if(big)aura(g,m,beat%8,go?clamp((24-fr)/8,.3):clamp(.45+p*1.5,.45,1));
+                if(cls==='esmeralda'&&p>.08&&p<.92){const k=clamp((p-.08)/.15);runeRing(g,m,0,-1,34*k*grow,6*k*grow,beat);if(big)runeRing(g,m,0,-1,42*k,9*k,-beat+600);}
+                if(cls==='guardian'&&go&&fr<21&&J.pel){const t=J.tip||hand,cy=t[1]+(J.pel[1]-26-t[1])*.75;bladeTrail(g,m,J.pel[0],cy,62,13,(J.yaw||0)+1.15,Math.min(4.05,(fr-5)*1.2),9,true);}
+                return;
+            }
+            if(cls==='kame'&&!go){const r=(2.5+p*20+beat%2)*grow;energyBall(g,m,(hand[0]+left[0])/2,(hand[1]+left[1])/2,r,beat,big?14:6);}
+            if(cls==='ninja'&&!go&&p>.08){const r=(2+p*22)*grow;spiralOrb(g,m,hand[0]+4,hand[1]-2,r,beat*1.1);}
+            if(cls==='titan'&&!go)for(let i=0;i<(big?18:9);i++){const t=(rnd(i)+beat/8)%1,x=(rnd(i+4)-.5)*(big?110:70),s=2+Math.round(rnd(i+8)*3);g(col('stone',1),x-1,-t*46-1,s+2,s+2);g(col('stone',i%3?2:3),x,-t*46,s,s);}
+            if(cls==='trueno'&&!go){
+                for(let i=0;i<(big?9:5);i++){const a=rnd(i+beat*3)*TAU,d=13*grow;line(g,col(m,4),hand[0],hand[1],hand[0]+Math.cos(a)*d,hand[1]+Math.sin(a)*d);}
+                disc(g,col(m,3),hand[0],hand[1],(1+p*9)*grow);disc(g,'#fff',hand[0],hand[1],(p*6)*grow);
+                if(p>.2){let a=hand[0],b=hand[1];for(let i=0;i<9;i++){const a2=a+(rnd(i+beat)-.5)*18,b2=b-14;line(g,col(m,3),a,b,a2,b2,big?4:2);if(big)line(g,'#fff',a,b,a2,b2,1);a=a2;b=b2;}}
+            }
+            if(cls==='esmeralda'&&p>.05&&p<.95){const k=clamp((p-.05)/.2)*(p>.8?(.95-p)/.15:1),o=J.book||left;pages(g,m,o[0],o[1],beat/16,big?20:10,24*grow,46*grow);disc(g,col(m,2),hand[0],hand[1]-6,6*k*grow);disc(g,col(m,4),hand[0],hand[1]-6,3.4*k*grow);}
+            if(cls==='bushido'&&J.tip&&!go){
+                for(let i=0;i<4;i++){const t=(i/4+beat/8)%1,a=J.hR||J.tip;g(col(m,i%2?4:3),a[0]+(J.tip[0]-a[0])*t,a[1]+(J.tip[1]-a[1])*t-2,2,2);}
+                if(fr>=8)gleam(g,J.tip[0],J.tip[1],(fr-6)*2.4*grow);
+            }
+            if(cls==='guardian'){
+                if(!go&&J.tip)gleam(g,J.tip[0],J.tip[1],(2+fr)*grow,fr>2?'#fff':col(m,4));
+                if(go&&fr<21&&J.pel){const t=J.tip||hand,cy=t[1]+(J.pel[1]-26-t[1])*.75;bladeTrail(g,m,J.pel[0],cy,62,13,(J.yaw||0)+1.15,Math.min(4.05,(fr-5)*1.2),9,false);}
+            }
+        }
+        const BODY_BOX=[-110,-190,110,16];
+        // Called twice by the fighter painter: behind the body (layer 'back') and over it ('front').
+        function drawBody(ctx,layer,{x,y,r=17.5,archetype,skin=0,look=0,frame=0,facing=1,big=false,time=0}){
+            const cls=pixelFighterKind(archetype),fr=clamp(Math.floor(frame),0,23),back=layer==='back';
+            if(back&&!big&&cls!=='esmeralda'&&cls!=='guardian')return;
+            const go=fr>=PxArt.POWER_RELEASE[cls];
+            if(!back&&go&&cls!=='esmeralda'&&cls!=='guardian')return;
+            const J=joints(archetype,skin,look,fr);if(!J)return;
+            // A crowd shares its charge drawings: same tone and same hands, same stamp. Only the ultra keeps all 16 beats.
+            const beat=Math.floor(time/50),m=tone(archetype,skin,look),still=big?beat%16:cls==='guardian'&&go?0:cls==='esmeralda'?beat%8*2:beat%4*2;
+            const pose=[J.hR,J.hL,J.tip,J.book,J.mouth,J.pel].map(q=>q?Math.round(q[0])+','+Math.round(q[1]):'').join(';')+(J.yaw?J.yaw.toFixed(2):'');
+            stamp(ctx,`b|${cls}|${m}|${pose}|${layer}|${fr}|${still}|${big?1:0}`,BODY_BOX,g=>body(g,cls,J,m,fr,still,big,back),x,y,pixelFighterScale(r),facing<0?-1:1);
+        }
+        // ---- What leaves the body --------------------------------------------
+        function draw(ctx,ef,bounds,fx,fy,time,host){
+            if(ef.big)return; // drawUltraWorld paints it
+            const m=effectTone(ef),big=!!ef.big,s=pixelFighterScale(17.5),progress=clamp(ef.timer/ef.maxTimer),age=Math.max(0,Math.floor(ef.maxTimer-ef.timer)),beat=Math.floor(time/50)%8,B=big?1:0;
+            if(ef.type==='energyWave'){
+                const dir=ef.dir===-1?-1:1,dirY=ef.dirY||0,fade=Math.ceil(clamp(progress/.3)*4)/4,A=(big?46:44)*fade,L=128,W=64; // a tile holds two waves
+                const pos=dirY?ef.y:ef.x,sign=dirY||dir,low=dirY?bounds.top:bounds.left,high=dirY?bounds.bottom:bounds.right,step=L*s;
+                // Tiles that start before the camera are skipped, and the last one always passes its edge.
+                const skip=Math.max(0,Math.floor(((sign>0?low-pos:pos-high)-step)/step)),end=Math.ceil((sign>0?high+40-pos:pos-low+40)/step);
+                const lift=dirY?0:-6;
+                const paint=g=>{for(let a=0;a<L;a+=2){
+                    const w=A+Math.sin(a/W*TAU-beat/8*TAU)*A*.16,q=Math.sin(a/W*TAU*.5-beat/8*TAU)*A*.8;
+                    g(col(m,1),a,-w-5,2,w*2+10);g(col(m,2),a,-w-3,2,w*2+6);g(col(m,3),a,-w*.86,2,w*1.72);g(col(m,4),a,-w*.66,2,w*1.32);g('#fff',a,-w*.42,2,w*.84);
+                    if(big){const z=Math.cos((a+beat*4)/W*TAU);g('#fff',a,z*w*1.12-2,2,4);g(col(m,4),a,-z*w*1.12-2,2,4);}
+                    else if((a+beat*4)%16<6)g('#fff',a,(a%4?q:-q),2,2);}};
+                for(let i=skip;i<end;i++){const d=i*step*sign;stamp(ctx,`k|${m}|${beat}|${fade}|${B}`,[0,-60,L,60],paint,dirY?ef.x:ef.x+d,dirY?ef.y+d:ef.y+lift,s,dir,dirY);}
+                if(skip<2)stamp(ctx,`kb|${m}|${beat}|${fade}|${B}`,[-80,-80,80,80],g=>{const r=A*.95;disc(g,col(m,1),4,0,r+4);energyBall(g,m,4,0,r,beat*5,big?16:8);
+                    if(big)for(let i=0;i<48;i++){const a=i/48*TAU;if((i+beat)%6<4)g(i%2?'#fff':col(m,4),14+Math.cos(a)*14,Math.sin(a)*(r+14),3,3);}},dirY?ef.x:ef.x,ef.y+lift,s,dir,dirY);
+            }else if(ef.type==='spinOrb'){
+                const r=Math.round((big?34:21)*(1.15-progress*.35)),turn=age%12,dir=host&&host.facing<0?-1:1;
+                stamp(ctx,`n|${m}|${r}|${turn}|${B}`,[-80,-80,80,80],g=>{disc(g,col(m,1),0,0,r+3);spiralOrb(g,m,0,0,r,turn/12*TAU,big?4:3);if(big)windBlades(g,m,0,0,r,turn/12*TAU);
+                    else for(let i=0;i<8;i++){const a=(i+turn/3)/8*TAU,d=r*1.45;g(i%2?'#fff':col(m,3),Math.cos(a)*d-1,Math.sin(a)*d-1,3,3);}},fx,fy,s,dir);
+                if(age<12)stamp(ctx,`nw|${m}|${age>>1}`,[0,-34,226,34],g=>{const k=(age>>1)/6;
+                    for(let i=0;i<13;i++){const y=(i-6)*4.6,x=20+k*110+rnd(i)*50,l=(1-k*.6)*(46+rnd(i+5)*56);g(i%3?col(m,3):'#fff',x,y,Math.min(l,224-x),i%4?1:2);}},fx,fy,s,dir);
+            }else if(ef.type==='lightning'){
+                const T=256,step=T*s,phase=Math.floor(age/3),flash=progress>.72?1:progress>.3?.7:.4,shift=Math.abs(Math.round(ef.x))%7;
+                const last=Math.ceil((ef.y-bounds.top)/step),first=Math.max(0,Math.floor((ef.y-bounds.bottom)/step));
+                for(let i=first;i<last;i++){
+                    // The noise hangs from the height of the hit, so both cameras see the same bolt. The thin side bolt travels in the same stamp.
+                    const v=(i*5+phase*3+shift)%8;
+                    stamp(ctx,`l|${m}|${v}|${flash}`,[-18,-T,42,1],g=>{for(const[o,w]of[[24,2],[0,5]])boltLines(g,m,boltPath(o,v*13+o+1,T,16,26),-T,16,Math.max(1,Math.round(w*flash)));},ef.x,ef.y-i*step,s);
+                }
+                if(progress>.12&&first===0){const k=phase%8,f=Math.ceil(flash*3);stamp(ctx,`lb|${m}|${k}|${f}|${B}`,[-100,-70,100,30],g=>{
+                    const r=(big?22:12)*f/3;
+                    for(let i=0;i<(big?14:7);i++){const a=(rnd(i+k)-.5)*(big?170:84),h=rnd(i*5+k)*(big?54:28);line(g,col(m,2),0,0,a*.5,-h*.7,3);line(g,col(m,4),a*.5,-h*.7,a,-h*.2,2);}
+                    disc(g,col(m,2),0,0,r+3);disc(g,col(m,3),0,0,r);disc(g,'#fff',0,0,r*.6);},ef.x,ef.y,s);}
+            }else if(ef.type==='titanQuake'){
+                const step=Math.floor(age/2),k=step*2/ef.maxTimer,hot=m!=='stone'?m:big?'fire':null;
+                stamp(ctx,`t|${m}|${step}|${B}`,[-210,-150,210,16],g=>{
+                    for(let i=0;i<11;i++){const d=22+i*15,t=k*2.7-i*.12;if(t<0||t>1.5)continue;const h=Math.sin(Math.min(1,t/1.5)*Math.PI)*(big?88-i*4:38-i*1.6);
+                        for(const sd of[1,-1])spike(g,'stone',hot,sd*d,4+(i%2)*3,h*(.82+rnd(i+sd*3)*.3),big?10:7,sd);}
+                    for(let i=0;i<(big?40:20);i++){const t=k*(.8+rnd(i+30)*.6),y=4-t*(big?230:130)*rnd(i+9)+t*t*(big?170:95),sz=1+Math.round(rnd(i+2)*(big?5:3));if(y>10)continue;const x=(rnd(i)-.5)*360*(.45+t*.6);g(col('stone',1),x-1,y-1,sz+2,sz+2);g(col(i%4||!hot?'tan':hot,3),x,y,sz,sz);}
+                    if(hot)for(let x=-185;x<185;x+=3)if(Math.abs(x)<k*420)g(col(hot,x%2?3:4),x,6+Math.sin(x*.4)*3,3,2);
+                },ef.x,ef.y,s);
+            }else if(ef.type==='thornVine'){
+                const step=Math.floor(age/2),k=step*2/ef.maxTimer;
+                stamp(ctx,`v|${m}|${step}|${B}`,[-90,-150,90,24],g=>{
+                    const grow=clamp((k+.12)/.28)*(k>.8?clamp((1.05-k)*4):1),n=big?7:4,mid=(n-1)/2;
+                    runeRing(g,m,0,2,(big?70:44)*clamp(k*6+.4),(big?15:9)*clamp(k*6+.4),step*2);
+                    if(big){runeRing(g,m,0,2,54,11,60-step*2);for(let y=0;y<130*grow;y+=2){const w=(16-y*.07)*(1-k*.7);g(col(m,y%8<4?3:4),-w,-y,w*2,2);}}
+                    for(let q=0;q<n;q++){const H=((big?104:62)-Math.abs(q-mid)*(big?15:12))*grow,x=(q-mid)*(big?19:16);vine(g,m,x,3,H,q,step*.4,big?8:6);if(big&&grow>.7)flower(g,q%2?m:'pink',x+Math.sin(H*.16+q*2+step*.4)*5,3-H,5);}
+                    pages(g,m,0,0,step/14,big?18:8,big?52:30,big?120:66);
+                },ef.x,ef.y+17.5,s);
+            }else if(ef.type==='katanaWave'){
+                const dir=ef.dir===-1?-1:1,dirY=ef.dirY||0,k=Math.floor((1-progress)*6)/6,flown=age*ef.speed,H=big?92:62;
+                ctx.globalAlpha=Math.ceil(clamp(progress*3.5)*4)/4;
+                stamp(ctx,`c|${m}|${k}|${beat}|${B}`,[-130,-100,72,101],g=>{
+                    if(big){crescent(g,m,-62,0,H*.7,14,k,false);crescent(g,m,-30,0,H*.86,20,k,false);}
+                    crescent(g,m,0,0,H,big?38:25,k);
+                    for(let i=0;i<(big?18:10);i++)g(i%3?col(m,3):'#fff',-24-rnd(i+beat)*70,-H*.82+i*H*1.64/(big?18:10),8+rnd(i*3+beat)*26,big?2:1);
+                    if(big)for(let i=0;i<16;i++)g(col(i%2?m:'pink',4),-10-rnd(i+20)*110,(rnd(i+beat*.01)-.5)*180,4,2);
+                },fx,fy,s,dir,dirY);
+                if(age<9)stamp(ctx,`cg|${age>>1}|${B}`,[-60,-60,61,61],g=>gleam(g,0,0,(big?52:26)*(1-age/11)),ef.x+(dirY?0:dir*30),ef.y+dirY*30,s);
+                ctx.globalAlpha=1;
+            }
+        }
+        // The Guardián's ring has a half behind the body and a half in front of it.
+        function drawSpin(ctx,ef,fx,fy,host,back){
+            if(ef.big)return;
+            const m=effectTone(ef),big=false,s=pixelFighterScale(17.5),progress=clamp(ef.timer/ef.maxTimer),R=(ef.reach||120)*.94/s,dir=host&&host.facing<0?-1:1;
+            const step=Math.floor(Math.max(0,ef.maxTimer-ef.timer)),turned=step/ef.maxTimer*760/180*Math.PI,H=Math.round(R*.44)+14;
+            ctx.globalAlpha=Math.ceil(clamp(progress*5)*4)/4;
+            stamp(ctx,`g|${m}|${step}|${back?1:0}|${big?1:0}|${Math.round(R)}`,[-Math.ceil(R)-6,-H,Math.ceil(R)+6,H],g=>{
+                const tail=Math.min(turned+.5,4.6),ry=R*.33;
+                bladeTrail(g,m,0,0,R,ry,turned+.9,tail,big?36:24,back);
+                bladeTrail(g,m,0,-2,R*.72,ry*.72,turned+.5,tail*.8,big?14:9,back);
+                if(!back)for(let i=0;i<(big?16:8);i++){const a=turned-i*.3,d=1.02+rnd(i+step)*.05;g(i%2?'#fff':col(m,4),Math.cos(a)*(R*d-8),Math.sin(a)*ry-rnd(i*3+step)*(big?46:16),2,2);}
+            },fx,fy-7,s,dir);
+            ctx.globalAlpha=1;
+        }
+        // ---- Big pieces, only for the ultra ------------------------------------
+        // A block of living stone: broken outline, light from the upper left.
+        function boulder(g,m,x,y,rx,ry,seed=0){
+            for(let j=-Math.floor(ry);j<=ry;j++){const v=j/ry,w=rx*Math.sqrt(Math.max(0,1-Math.abs(v)**2.6))*(1+(rnd(Math.floor(j/4)+seed)-.5)*.13);if(w<1)continue;
+                g(col(m,0),x-w-1,y+j,w*2+3,1);if(Math.abs(j)>ry-1.5)continue;g(col(m,1),x-w,y+j,w*2,1);
+                if(v<.62)g(col(m,2),x-w,y+j,w*(1.62-Math.max(0,v)*1.1),1);if(v>-.82&&v<.08)g(col(m,3),x-w*.82,y+j,w*(.8-Math.abs(v+.4)*.9),1);
+                if(v>-.72&&v<-.45)g(col(m,4),x-w*.62,y+j,w*.3,1);}
+        }
+        function limb(g,m,x0,y0,x1,y1,r0,r1,seed){const n=3;for(let i=0;i<=n;i++){const k=i/n;boulder(g,m,x0+(x1-x0)*k,y0+(y1-y0)*k,r0+(r1-r0)*k,(r0+r1)/2*.95,seed+i);}}
+        // The mountain that answers the Titan. `u` is a hundredth of its height; arms go from low (0) to
+        // raised (1) and then to the ground with `slam`. Its cracks burn in the Titan's own colour.
+        function colossus(g,m,hot,x,y,u,rise,arms,slam,tick){
+            const top=y,G=(c,px,py,w,h)=>{if(py<top)g(c,px,py,w,Math.min(h,top-py));},Y=y+(1-rise)*112*u+slam*7*u,mixn=(a,b,k)=>a+(b-a)*k;
+            const pulse=Math.sin(tick*.4)>0?3:4,lean=slam*9*u;
+            boulder(G,m,x,Y-24*u,33*u,31*u,1);boulder(G,m,x,Y-50*u+lean*.4,40*u,25*u,5);
+            // Chest: two plates and a burning core with cracks.
+            const cy=Y-50*u+lean*.4;boulder(G,m,x-17*u,cy-3*u,16*u,13*u,8);boulder(G,m,x+17*u,cy-3*u,16*u,13*u,12);
+            for(const[a,b,c,d]of[[0,0,-14,12],[-14,12,-9,25],[0,0,15,10],[15,10,11,27],[0,0,2,-16],[-14,12,-27,15],[15,10,28,8]])line(G,col(hot,pulse-1),x+a*u,cy+b*u,x+c*u,cy+d*u,Math.max(1,1.7*u));
+            disc(G,col(hot,2),x,cy,7*u);disc(G,col(hot,pulse),x,cy,5*u);disc(G,'#fff',x,cy,2.4*u);
+            // Head: a helm of rock with horns, a deep brow and two burning eyes.
+            const hx=x+lean*.15,hy=Y-83*u+lean;
+            for(const sd of[-1,1])for(let k=0;k<22;k++){const t=k/22,w=(1-t)*5.4*u+1,px=hx+sd*(10+t*17-t*t*4)*u,py=hy-(3+t*t*25)*u;G(col('bone',0),px-w/2-1,py-1,w+2,2.4*u+2);G(col('bone',t>.6?3:2),px-w/2,py,w,2.4*u);}
+            boulder(G,m,hx,hy,13*u,15*u,21);G(col(m,1),hx-12*u,hy-3*u,24*u,4*u);G(col(m,3),hx-12*u,hy-5*u,24*u,2*u);G(col(m,0),hx-10*u,hy-1*u,20*u,5*u);
+            for(const sd of[-1,1]){G(col(hot,2),hx+sd*5.5*u-3.4*u,hy-.2*u,6.8*u,3.6*u);G(col(hot,4),hx+sd*5.5*u-2.2*u,hy+.5*u,4.4*u,2.2*u);}
+            G(col(m,0),hx-6*u,hy+8*u,12*u,1.6*u);
+            for(const sd of[-1,1]){
+                const sx=x+sd*39*u,sy=Y-66*u+lean*.6;
+                const ex=x+sd*mixn(mixn(58,60,arms),66,slam)*u,ey=Y-mixn(mixn(42,92,arms),44,slam)*u,fx=x+sd*mixn(mixn(60,38,arms),76,slam)*u,fy=mixn(Y-mixn(14,122,arms)*u,top-11*u,slam);
+                limb(G,m,sx,sy,ex,ey,14*u,11*u,30+sd);limb(G,m,ex,ey,fx,fy,11*u,13*u,40+sd);boulder(G,m,sx,sy,17*u,15*u,50+sd);
+                line(G,col(hot,pulse-1),sx-6*u,sy-3*u,sx+5*u,sy+6*u,Math.max(1,1.5*u));
+                boulder(G,m,fx,fy,17*u,14*u,60+sd);for(let k=-1;k<3;k++)G(col(m,0),fx+(k*8-5)*u,fy+1*u,1.4*u,9*u);G(col(hot,pulse-1),fx-13*u,fy-3*u,26*u,1.6*u);
+            }
+        }
+        // The Guardián's heroic blow: one long blade of light that opens a single, flat, gigantic circle around him.
+        // `turn` is where the blade is, `swept` how much it has turned, `k` how open the circle is and `fade` how much of its light is left.
+        function circleSlash(g,m,x,y,S,turn,swept,side,k,fade,back){
+            const R=S*.66*(.45+.55*k),cy=y-S*.17,flat=.3,T=S*.27*fade,span=Math.min(TAU*.9,swept+.5),n=Math.ceil(span*R/2.6);
+            for(let i=n;i>=0;i--){
+                const u=i/n,z=turn-side*span*u,sn=Math.sin(z);if((sn<0)!==back)continue;
+                const c=Math.cos(z),t=T*(1-u)**.75*(back?.75:1);if(t<1)continue;
+                for(let q=0;q<t;q+=2){const e=q/t,d=R-q;g(e<.08?col('gold',3):e<.26?'#fff':col(m,e<.42?4:e<.68?3:e<.9?2:1),x+c*d-2,cy+sn*d*flat-1,4,3);}
+                if(i%9===0)g(col('gold',4),x+c*(R+4+rnd(i)*S*.06),cy+sn*R*flat-rnd(i+3)*S*.05,3,3);
+            }
+            const c=Math.cos(turn),sn=Math.sin(turn);if((sn<0)!==back)return;
+            // The blade itself, broad at the guard and sharp at the edge of the circle.
+            for(let d=S*.05;d<R+S*.04;d+=2){const w=S*.036*Math.min(1,(R+S*.04-d)/(S*.16))+1,px=x+c*d,py=cy+sn*d*flat;g(col('gold',3),px-2,py-w/2-2,4,w+4);g(col(m,4),px-2,py-w/2-1,4,w+2);g('#fff',px-2,py-w/2,4,w);}
+            gleam(g,x+c*R,cy+sn*R*flat,S*.075*fade);
+        }
+        // The circle keeps growing along the floor after the blade has passed.
+        function floorRing(g,m,x,y,R,back,w=3){const n=Math.round(R*1.6);for(let i=0;i<n;i++){const a=i/n*TAU,sn=Math.sin(a);if((sn<0)!==back)continue;g(i%6<4?col('gold',4):col(m,4),x+Math.cos(a)*R,y+sn*R*.17,w+1,w-1);}}
+        function bigFlower(g,m,x,y,r,turn){for(const[n,d,k,o]of[[9,1,.42,0],[9,.68,.36,.35],[6,.36,.3,.1]])for(let i=0;i<n;i++){const a=i/n*TAU+o+turn,px=x+Math.cos(a)*r*d,py=y+Math.sin(a)*r*d*.8,q=r*k;disc(g,col(m,d>.9?1:2),px,py,q+1);disc(g,col(m,d>.9?2:d>.5?3:4),px-1,py-1,q);}disc(g,col('gold',2),x,y,r*.24);disc(g,col('gold',4),x-1,y-1,r*.16);}
+        // The blow of the ultra on the real stage. It fills most of the picture, but almost all of it is painted
+        // in the 'back' layer, so both fighters stay in sight; 'front' only adds thin light over them.
+        // Sizes follow the camera (S), not the reach of the hit, which stays where the simulation has it.
+        const ULTRA={
+            kame(g,v,back){const{S,q,beat}=v,dir=v.dir,A=S*.27*clamp(q*9+.25)*(q>.78?clamp((1.02-q)/.24):1),long=v.dirY?v.H:v.W,at=(c,a,b,w,h)=>v.dirY?g(c,v.x+b,v.y0+(v.dirY<0?-a-w:a),h,w):g(c,dir>0?v.x+a:v.x-a-w,v.y0+b,w,h);
+                if(v.gather!=null){if(back)gatherLight(g,v,v.x+dir*10,v.y0);return;}
+                if(back){for(let a=0;a<long*1.4;a+=3){const grow=clamp(a/(S*.22)+.35),w=(A+Math.sin(a*.09-beat*.9)*A*.1)*grow;at(col(v.m,1),a,-w*1.32,3,w*2.64);at(col(v.m,2),a,-w*1.14,3,w*2.28);at(col(v.m,3),a,-w*.92,3,w*1.84);at(col(v.m,4),a,-w*.66,3,w*1.32);at('#fff',a,-w*.4,3,w*.8);}
+                    const r=A*.95;disc(g,col(v.m,2),v.x+dir*8,v.y0,r);disc(g,col(v.m,3),v.x+dir*8,v.y0,r*.86);disc(g,col(v.m,4),v.x+dir*8,v.y0,r*.68);disc(g,'#fff',v.x+dir*8,v.y0,r*.48);}
+                else{for(let a=20;a<long*1.4;a+=3)for(const o of[0,2.1,4.2]){const z=a*.055-beat*.7+o;if(Math.cos(z)>0)at(o?col(v.m,4):'#fff',a,Math.sin(z)*A*1.25-1,3,3);}
+                    for(let i=0;i<26;i++){const a=((rnd(i)*long+beat*26)%long),b=(rnd(i+40)-.5)*A*3;at(i%3?col(v.m,4):'#fff',a,b,10+rnd(i+3)*24,2);}}},
+            ninja(g,v,back){const x=v.x+v.dir*22,y=v.y0,{S,q,beat}=v;if(v.gather!=null){if(back)gatherSpiral(g,v,x,y);return;}
+                const r=S*.2*clamp(q*7+.3)*(q>.85?(1-q)/.15:1);if(r<3)return;
+                if(back){for(let k=0;k<4;k++)for(let i=0;i<46;i++){const u=i/46,z=beat*.5+k*TAU/4+u*1.25,d=r*(.9+u*1.75),w=(1-u)*r*.5+1;g(col(v.m,i%12>8?3:2),x+Math.cos(z)*d-w/2-2,y+Math.sin(z)*d-w/2-2,w+4,w+4);g(u<.8?'#fff':col(v.m,4),x+Math.cos(z)*d-w/2,y+Math.sin(z)*d-w/2,w,w);}
+                    disc(g,col(v.m,1),x,y,r+4);spiralOrb(g,v.m,x,y,r,beat*.9,5);for(let i=0;i<34;i++){const z=rnd(i)*TAU+beat*.3,d=r*(1.5+rnd(i+7)*1.9);g(col(v.m,i%2?3:4),x+Math.cos(z)*d,y+Math.sin(z)*d*.8,3+rnd(i)*4,3);}}
+                else{for(let i=0;i<120;i++){const z=i/120*TAU+beat*.35;if(i%10<6)g(i%3?col(v.m,4):'#fff',x+Math.cos(z)*r*1.5,y+Math.sin(z)*r*.42,3,2);}}},
+            titan(g,v,back){const{S,q,beat}=v,hot=v.m==='stone'?'fire':v.m,u=S*.0073,X=v.x;
+                if(v.gather!=null){if(back)colossus(g,'stoneD',hot,X,v.y+2,u,clamp(v.gather*1.6),clamp(v.gather*1.7-.6),0,beat);else dust(g,v,.3);return;}
+                const slam=clamp(q*6)**2,gone=clamp((q-.78)/.22);
+                if(back){colossus(g,'stoneD',hot,X,v.y+2,u,1-gone*gone,1-slam,slam,beat);}
+                else{const k=clamp(q*3-.4)*(1-gone);for(const sd of[-1,1])for(let i=0;i<9;i++){const h=clamp(k*1.8-i*.1)*(14+(i%3)*7)*S/215;if(h>2)spike(g,'stone',hot,X+sd*(S*.52+i*S*.075),v.y+3,h*1.25,6,sd);}
+                    if(k>0){const R=S*(.3+q*.9);for(let a=0;a<R;a+=3)for(const sd of[-1,1])if(a>R*.45)g(col(hot,(a+beat)%3?3:4),X+sd*a,v.y+2+Math.sin(a*.35)*2,3,2);dust(g,v,q);}}},
+            trueno(g,v,back){const{S,q}=v,t=v.beat>>1,x=v.gather!=null?v.x:v.tx,y=v.y+2,top=v.top;
+                if(back){for(let i=0;i<Math.ceil(v.W/13)+2;i++){const r=S*(.05+rnd(i)*.06);disc(g,col('char',i%3?0:1),v.left+i*13+Math.sin(t*.2+i)*3,top+rnd(i+9)*S*.05,r);}}
+                if(v.gather!=null){if(back)for(const o of[-.7,-.35,.4,.8])if(rnd(t+o*9)>.45)bolt(g,v.m,v.x+o*S,top,y-S*.35,t+o*31,2);return;}
+                const on=q>.86?0:1,f=q<.35||t%2?1:.7;if(!on)return;
+                if(back){for(const[o,w,d]of[[-.62,5,.16],[.66,5,.1],[-.33,7,.05],[.35,7,.2],[0,20,0]])if(q>=d)bolt(g,v.m,x+o*S,top,y,t+o*37,w*f*S/215,S*(w>9?.2:.13));
+                    for(let r=S*.13;r>2;r-=S*.032)disc(g,r>S*.1?col(v.m,2):r>S*.06?col(v.m,3):'#fff',x,y-S*.05,r);}
+                else{for(let i=0;i<9;i++){const a=(rnd(i+t)-.5)*S*1.3;line(g,col(v.m,i%2?3:4),x,y,x+a,y-rnd(i+t*3)*S*.14,2);}bolt(g,v.m,x-S*.12,top,y,t*3+5,1.5,S*.1);}},
+            esmeralda(g,v,back){const{S,q,beat}=v,x=v.gather!=null?v.x:v.tx,y=v.y+2,k=v.gather!=null?v.gather*.35:clamp(q*4+.35)*(q>.84?clamp((1-q)/.16):1);if(k<=0)return;
+                if(back){const cy=y-S*.42,R=S*.4*clamp(k*1.6);for(const[z,d]of[[1,1],[.87,-1]])for(let i=0;i<Math.round(R*z*3);i++){const a=i/(R*z*3)*TAU;if((i+d*beat+999)%12<8)g(col(v.m,z<1?2:3),x+Math.cos(a)*R*z,cy+Math.sin(a)*R*z,2,2);}
+                    for(let i=0;i<6;i++){const a=i/6*TAU+beat*.03,b=a+TAU/3;line(g,col(v.m,2),x+Math.cos(a)*R*.87,cy+Math.sin(a)*R*.87,x+Math.cos(b)*R*.87,cy+Math.sin(b)*R*.87);}
+                    if(v.gather!=null)return;
+                    for(let i=0;i<11;i++){const o=(i-5)*S*.135,h=S*(.5-Math.abs(i-5)*.045+rnd(i)*.12)*k;vine(g,v.m,x+o,y,h,i,beat*.12,S*.045);if(k>.75&&i!==5)flower(g,i%2?'pink':v.m,x+o+Math.sin(h*.16+i*2+beat*.12)*5,y-h,S*.03);}
+                    vine(g,v.m,x,y,S*.5*k,1,beat*.1,S*.09);bigFlower(g,v.m==='pink'?'magenta':v.m,x,y-S*.52*k,S*.2*clamp(k*1.5-.4),beat*.02);}
+                else{pages(g,v.m,x,y,beat/26,22,S*.5,S*.75);if(v.gather==null)for(const o of[-1.6,1.6])vine(g,v.m,x+o*S*.09,y,S*.17*k,o+3,beat*.12,5);runeRing(g,v.m,x,y,S*.42*k,S*.06*k,beat);}},
+            bushido(g,v,back){const{S,q,beat}=v,dir=v.dir;
+                if(v.gather!=null){if(back){const r=S*.36*clamp(v.gather*2),y=v.y-S*.4;disc(g,col('crim',1),v.x,y,r+2);disc(g,col('red',2),v.x,y,r);for(let i=0;i<4;i++)g('#1a0d1f',v.x-r-3,y+r*(.3+i*.17),r*2+6,1+i);}petals(g,v,26);return;}
+                const H=S*.44,f=q>.75?clamp((1-q)/.25):1,mx=v.dirY?0:v.fly*dir,my=v.dirY*v.fly,x=v.x+mx,y=v.y0+my,put=(o,h,w,core)=>{for(let j=-Math.floor(h);j<=h;j++){const u=1-(j/h)**2,a=o+u*h*.62,t=u*w*f;if(t<.5)continue;
+                    const row=(c,s0,t0)=>v.dirY?g(c,x+j,v.dirY<0?y-s0-t0:y+s0,1,t0):g(c,dir>0?x+s0:x-s0-t0,y+j,t0,1);row(col(v.m,1),a-t-5*u,t+5*u);row(col(v.m,2),a-t,t);row(col(v.m,3),a-t*.68,t*.68);if(core)row('#fff',a-t*.26,Math.max(1,t*.26));}};
+                if(back){const r=S*.36*(1-q);if(r>4){const Y=v.y-S*.4;disc(g,col('crim',1),v.x,Y,r+2);disc(g,col('red',2),v.x,Y,r);}
+                    put(-S*.3,H*.72,S*.05,false);put(-S*.16,H*.88,S*.08,false);put(0,H,S*.15,true);
+                    if(!v.dirY)for(let i=0;i<34;i++){const l=S*(.12+rnd(i+beat)*.5);g(i%4?col(v.m,3):'#fff',dir>0?x-l-S*.1*rnd(i):x+S*.1*rnd(i),y-H*.9+i*H*1.8/34,l,i%4?1:2);}}
+                else{for(let j=-Math.floor(H);j<=H;j++){const u=1-(j/H)**2,a=u*H*.62;v.dirY?g('#fff',x+j,y+v.dirY*a,1,2):g('#fff',x+dir*a,y+j,2,1);}petals(g,v,22);}},
+            guardian(g,v,back){const{S,q,beat}=v,y=v.y+2;
+                if(back){const k=v.gather!=null?v.gather*.7:clamp(q*4+.6)*clamp((.62-q)/.3),cy=y-S*.3,n=16;if(k>0)for(let i=0;i<n;i++){const a=(i+beat*.04)/n*TAU,R=S*(i%2?.72:.5)*k;for(let d=4;d<R;d+=3){const w=(1-d/R)*Math.min(S*.045,d*.2)+1;g(col(i%2?'gold':v.m,d<R*.4?3:i%2?2:1),v.x+Math.cos(a)*d-w/2,cy+Math.sin(a)*d-w/2,w,w);}}}
+                if(v.gather!=null){for(let i=0;i<20;i++){const t=(rnd(i)+beat/40)%1;if((i%2===0)===back)g(col(i%3?'gold':v.m,4),v.x+(rnd(i+5)-.5)*S*.8,y-t*S*.7,2,5);}return;}
+                const fade=q>.72?clamp((1-q)/.28):1;circleSlash(g,v.m,v.x,y,S,v.dir<0?Math.PI-v.turn:v.turn,v.swept,v.dir,clamp(q*3.2),fade,back);
+                for(const o of[0,.22])if(q>o+.12)floorRing(g,v.m,v.x,y,S*(.25+(q-o)*1.1),back,q>.8?2:4);
+                if(!back)for(let i=0;i<26;i++){const a=rnd(i)*TAU,d=S*(.2+q*(.5+rnd(i+6)*.6));g(col(i%2?'gold':v.m,4),v.x+Math.cos(a)*d,y-S*.17+Math.sin(a)*d*.3-q*S*.25*rnd(i+2),4,3);}}
+        };
+        function bolt(g,m,x,y0,y1,seed,w,wide=26){const n=Math.max(2,Math.round((y1-y0)/(w>8?30:17))),step=(y1-y0)/n,p=[];for(let i=0;i<=n;i++)p.push(i===n?x:x+(rnd(i+seed)-.5)*wide);boltLines(g,m,p,y0,step,Math.max(1,w));}
+        function dust(g,v,q){for(let i=0;i<34;i++){const t=q*(.8+rnd(i+30)*.5),up=t*v.S*1.15*rnd(i+9)-t*t*v.S*.55;if(up<0)continue;const z=2+Math.round(rnd(i+2)*5),x=v.x+(rnd(i)-.5)*v.S*(1+t*.9);g(col('stone',0),x-1,v.y-up-1,z+2,z+2);g(col('stone',i%3?2:3),x,v.y-up,z,z);}}
+        function petals(g,v,n){for(let i=0;i<n;i++){const t=(rnd(i)+v.beat/(60+i%4*20))%1;g(col('pink',i%3?3:4),v.left+((rnd(i+7)+t*.4)%1)*v.W+Math.sin(v.beat*.2+i)*4,v.top+t*v.H,i%2?4:3,2);}}
+        function gatherLight(g,v,x,y){for(let i=0;i<3;i++){const r=(1-((v.beat/16+i/3)%1))*v.S*.6;for(let a=0;a<80;a++)if(a%5<3)g(col(v.m,3),x+Math.cos(a/80*TAU)*r,y+Math.sin(a/80*TAU)*r,3,3);}for(let i=0;i<14;i++){const a=rnd(i)*TAU,d=(1-((v.beat/10+rnd(i+4))%1))*v.S*.7;line(g,col(v.m,i%2?2:3),x+Math.cos(a)*d,y+Math.sin(a)*d,x+Math.cos(a)*d*1.25,y+Math.sin(a)*d*1.25,2);}}
+        function gatherSpiral(g,v,x,y){for(let q=0;q<4;q++)for(let i=0;i<70;i++){const a=q/4*TAU+i*.06+v.beat*.3,d=v.S*(.06+i*.0075);g(col(i%7<4?v.m:'violet',2),x+Math.cos(a)*d,y+Math.sin(a)*d*.75,2+i*.05,2+i*.05);}}
+        const layers=new Map();
+        // o: archetype, skin, look, x, y (feet), y0 (height of the blow), tx, dir, dirY, and gather 0-1 or q 0-1.
+        function drawUltraWorld(ctx,layer,bounds,o,time=0){
+            if(typeof document==='undefined')return false;
+            const s=pixelFighterScale(17.5),art=Math.min((bounds.bottom-bounds.top)/s,(bounds.right-bounds.left)/s*1.15),cell=s*Math.max(1,Math.round(art/260)),left=Math.floor(bounds.left/cell)-1,top=Math.floor(bounds.top/cell)-1;
+            const W=Math.ceil((bounds.right-bounds.left)/cell)+3,H=Math.ceil((bounds.bottom-bounds.top)/cell)+3,key=layer+(W>H?'w':'t');
+            let cv=layers.get(key);if(!cv){cv=document.createElement('canvas');layers.set(key,cv);}
+            if(cv.width<W||cv.height<H||cv.width>W*2){cv.width=W+24;cv.height=H+24;}
+            const x2=cv.getContext('2d');x2.clearRect(0,0,cv.width,cv.height);
+            const v={S:art*s/cell,W,H,left,top,m:tone(o.archetype,o.skin,o.look),x:o.x/cell,y:o.y/cell,y0:o.y0/cell,tx:(o.tx??o.x)/cell,dir:o.dir<0?-1:1,dirY:o.dirY||0,gather:o.gather??null,q:clamp(o.q||0),fly:(o.fly||0)/cell,turn:o.turn||0,swept:o.swept||0,beat:Math.floor(time/45)%4096};
+            ULTRA[pixelFighterKind(o.archetype)](brush(x2,-left,-top),v,layer==='back');
+            const smoothing=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=false;ctx.drawImage(cv,0,0,W,H,left*cell,top*cell,W*cell,H*cell);ctx.imageSmoothingEnabled=smoothing;return true;
+        }
+        // From an effect in play to its painting. The Guardián and the Shinobi carry theirs with them.
+        function drawUltraEffect(ctx,layer,ef,bounds,fx,fy,time,host){
+            const w=ef.who,age=ef.maxTimer-ef.timer,moving=ef.type==='spinOrb'||ef.type==='bladeSpin',R=17.5;
+            const x=moving&&host?host.x:ef.type==='energyWave'?ef.x:ef.cx??ef.x,floor=ef.type==='titanQuake'?ef.y:(moving&&host?fy:ef.type==='katanaWave'?ef.y+6:ef.y)+R;
+            // The blade of light prolongs the real sword, so it follows the turn of the drawing.
+            let turn=0;if(ef.type==='bladeSpin'){const from=PxArt.POWER_RELEASE.guardian,at=clamp(age/30)*(24-from),fr=Math.min(22,from+Math.floor(at)),a=joints(w.k,w.s,w.l,fr)?.yaw||0,b=joints(w.k,w.s,w.l,fr+1)?.yaw??a;turn=a+(b-a)*clamp(at+from-fr)+.1;}
+            return drawUltraWorld(ctx,layer,bounds,{archetype:w.k,skin:w.s,look:w.l,x,y:floor,y0:floor-R*1.45,tx:ef.x,dir:moving&&host?host.facing:ef.dir??1,dirY:ef.dirY||0,q:age/ef.maxTimer,fly:age*(ef.speed||0),turn,swept:age/ef.maxTimer*760/180*Math.PI},time);
+        }
+        // ---- The ultra --------------------------------------------------------
+        // The stage behind the fighters goes dark while an ultra is in play.
+        function drawUltraShade(ctx,bounds,m,strength,time){
+            const a=ctx.globalAlpha,w=bounds.right-bounds.left,h=bounds.bottom-bounds.top,k=Math.ceil(clamp(strength)*5)/5;if(k<=0)return;
+            ctx.globalAlpha=a*.74*k;ctx.fillStyle='#0b0714';ctx.fillRect(bounds.left-4,bounds.top-4,w+8,h+8);
+            ctx.globalAlpha=a*.5*k;const beat=Math.floor(time/60);
+            for(let i=0;i<22;i++){ctx.fillStyle=col(m,i%3?2:3);const x=bounds.left+((rnd(i)*w+beat*(6+i%5*3))%w),y=bounds.top+((rnd(i+50)*h-beat*(4+i%4*3))%h+h)%h,z=i%4?3:5;ctx.fillRect(Math.round(x),Math.round(y),z,z*(2+i%3));}
+            ctx.globalAlpha=a;
+        }
+        function sky(g,W,H,m){const n=9;for(let i=0;i<n;i++)g(i<2?'#0d0818':i<4?'#160d26':i<6?col(m,0):mixTone(m,i-5),0,i*H/n,W,H/n+1);}
+        const mixTone=(m,i)=>{const a=PxArt.rgb(m,0),b=PxArt.rgb(m,1),t=i/4;return`rgb(${a.map((v,j)=>Math.round(v+(b[j]-v)*t)).join(',')})`;};
+        function rays(g,m,x,y,W,H,turn,n=18){const R=Math.hypot(W,H);for(let i=0;i<n;i++){const a=(i+turn)/n*TAU,c=Math.cos(a),s=Math.sin(a);for(let d=26;d<R;d+=2){const px=x+c*d,py=y+s*d;if(px<-8||py<-8||px>W+8||py>H+8)break;const w=1+d*.045;g(col(m,i%2?1:2),px-w/2,py-w/2,w,w);}}}
+        // One scene per class: what is behind the fighter while the ultra gathers.
+        const SCENES={
+            // The Warrior pulls the light of the whole sky into both hands while the ground breaks loose.
+            kame(g,W,H,m,c){sky(g,W,H,m);rays(g,m,c.hx,c.hy,W,H,c.tick*.05);
+                for(let i=0;i<3;i++){const r=((1-(c.tick/26+i/3)%1))*Math.min(W,H)*.8;for(let a=0;a<90;a++)if(a%6<4)g(col(m,3),c.hx+Math.cos(a/90*TAU)*r,c.hy+Math.sin(a/90*TAU)*r,2,2);}
+                rocks(g,W,H,c.tick,16);floor(g,W,H,c.y,'stone');},
+            // The Shinobi multiplies: shadow clones stand around the eye of the storm.
+            ninja(g,W,H,m,c){sky(g,W,H,'violet');for(let q=0;q<5;q++)for(let i=0;i<150;i++){const a=q/5*TAU+i*.045+c.tick*.07,d=10+i*.95;g(col(i%9<5?m:'violet',i%9<5?1:2),c.hx+Math.cos(a)*d,c.hy+Math.sin(a)*d*.8,2+i*.03,2+i*.03);}
+                floor(g,W,H,c.y,'dpurp');},
+            // The mountain behind the Titan is alive, and it stands up with him.
+            titan(g,W,H,m,c){sky(g,W,H,'ember');const hot=m==='stone'?'fire':m,slam=clamp(c.q*5)**2;for(let i=0;i<14;i++){const a=(i+c.tick*.02)/14*TAU;for(let d=20;d<W;d+=4)g(col('ember',0),c.gx+Math.cos(a)*d-d*.03,c.y-70+Math.sin(a)*d-d*.03,2+d*.06,2+d*.06);}
+                for(let x=0;x<W;x++){const h=22+Math.abs(((x*1.7+12)%64)-32)*.7+rnd(Math.floor(x/3))*4;g(col('stoneD',0),x,c.y-h,1,h);}
+                colossus(g,'stoneD',hot,c.gx,c.y+2,c.gu,clamp(c.p*1.5),clamp(c.p*2-.75),slam,c.tick>>1);
+                rocks(g,W,H,c.tick,18);floor(g,W,H,c.y,'stoneD');for(let x=0;x<W;x+=2)if(Math.abs(x-c.x)<c.p*W*.7)g(col(hot,x%4?3:4),x,c.y+4+Math.sin(x*.5)*2,2,2);},
+            // The storm answers the raised hand.
+            trueno(g,W,H,m,c){sky(g,W,H,'dpurp');const t=c.tick>>2;
+                for(let b=0;b<4;b++)if((t+b)%3!==0){const x=W*(.1+b*.27)+rnd(t+b)*8,n=Math.ceil(c.y/14);boltLines(g,m,boltPath(x,t*3+b*17,n*14,14,22),0,14,b%2?1:2);}
+                for(let i=0;i<26;i++){const x=(i*W/22+Math.sin(c.tick*.03+i)*5)-6,r=9+rnd(i)*11;disc(g,col('char',i%2?0:1),x,rnd(i+9)*15,r);}
+                floor(g,W,H,c.y,'char');for(let i=0;i<10;i++){const a=rnd(i+t)*TAU;line(g,col(m,3),c.x,c.y,c.x+Math.cos(a)*54,c.y+Math.sin(a)*8);}},
+            // The mage opens a seal as tall as the sky and the garden wakes up.
+            esmeralda(g,W,H,m,c){sky(g,W,H,m);const R=Math.min(W,H)*.52*clamp(c.p*3),cy=c.y-46;
+                for(const[k,d]of[[1,1],[.86,-1],[.5,1]])for(let i=0;i<Math.round(R*k*5);i++){const a=i/(R*k*5)*TAU;if((i+d*c.tick+9999)%10<7)g(col(m,k===.86?2:3),c.x+Math.cos(a)*R*k,cy+Math.sin(a)*R*k,k===1?3:2,k===1?3:2);}
+                for(let q=0;q<6;q++){const a=q/6*TAU+c.tick*.02,b=a+TAU/3;line(g,col(m,2),c.x+Math.cos(a)*R*.86,cy+Math.sin(a)*R*.86,c.x+Math.cos(b)*R*.86,cy+Math.sin(b)*R*.86);}
+                floor(g,W,H,c.y,m==='violet'?'night':'forest');const n=Math.round(W/13);for(let q=0;q<n;q++){const x=(q+.5)*W/n;if(Math.abs(x-c.x)<22)continue;const h=clamp(c.p*2.2-rnd(q)*.6)*(26+rnd(q+3)*44);vine(g,m,x,c.y+6,h,q,c.tick*.08,6);if(h>30)flower(g,q%2?m:'pink',x+Math.sin(h*.16+q*2+c.tick*.08)*5,c.y+6-h,4);}},
+            // One breath in front of the red sun; petals fall and the blade is still in place.
+            bushido(g,W,H,m,c){for(let i=0;i<8;i++)g(i<3?'#0d0818':i<6?'#1a0d1f':'#2b1220',0,i*H/8,W,H/8+1);const r=Math.min(W,H)*.43;disc(g,col('crim',1),c.x,c.y-50,r+3);disc(g,col('red',2),c.x,c.y-50,r);
+                for(let y=0;y<4;y++)g(col('crim',1),c.x-r,c.y-50+r*(.3+y*.17),r*2,1+y*.6);
+                floor(g,W,H,c.y,'black');for(let x=0;x<W;x++){const h=3+rnd(x)*7;if(Math.abs(x-c.x)>20)g('#0b0610',x+Math.sin(c.tick*.08+x*.2)*1.5,c.y-h,1,h+2);}
+                for(let i=0;i<34;i++){const t=(rnd(i)+c.tick/(90+i%4*30))%1,x=((rnd(i+7)*1.3+t*.5)%1)*W;g(col('pink',i%3?3:4),x+Math.sin(c.tick*.1+i)*4,t*H,i%2?3:2,2);}},
+            // His coat of arms fills the sky: a round shield of light with a golden cross.
+            guardian(g,W,H,m,c){sky(g,W,H,m);rays(g,m,c.x,c.y-48,W,H,c.tick*.04,16);const R=Math.min(W,H)*.45*clamp(c.p*2.4),y=c.y-48;
+                disc(g,col('gold',1),c.x,y,R+2);disc(g,col('gold',3),c.x,y,R);disc(g,col(m,0),c.x,y,R*.86);disc(g,col(m,1),c.x,y,R*.8);
+                for(let i=0;i<12;i++){const a=i/12*TAU+c.tick*.01;disc(g,col('gold',4),c.x+Math.cos(a)*R*.93,y+Math.sin(a)*R*.93,1.6);}
+                g(col('gold',2),c.x-R*.1,y-R*.78,R*.2,R*1.56);g(col('gold',2),c.x-R*.78,y-R*.1,R*1.56,R*.2);g(col('gold',3),c.x-R*.05,y-R*.78,R*.07,R*1.56);g(col('gold',3),c.x-R*.78,y-R*.06,R*1.56,R*.07);
+                floor(g,W,H,c.y,'slate');runeRing(g,'gold',c.x,c.y+2,50,8,c.tick);}
+        };
+        const SCENE_FRONT={
+            guardian(g,W,H,m,c){for(let i=0;i<26;i++){const t=(rnd(i)+c.tick/70)%1;g(col(i%3?'gold':m,4),rnd(i+5)*W,c.y-t*c.y,1+i%2,3+i%3);}},
+            titan(g,W,H,m,c){for(let i=0;i<7;i++)g(col('stone',i%2?1:2),((i*37+c.tick)%(W+20))-10,H-6-rnd(i)*8,9+i%3*5,9);}
+        };
+        function rocks(g,W,H,tick,n){for(let i=0;i<n;i++){const t=(rnd(i)+tick/(60+i%5*14))%1,z=2+Math.round(rnd(i+3)*6),x=rnd(i+11)*W,y=H*(1-t);g(col('stone',0),x-1,y-1,z+2,z+2);g(col('stone',i%3?1:2),x,y,z,z);g(col('stone',3),x,y,z*.6,1);}}
+        function floor(g,W,H,y,m){g(col(m,1),0,y,W,H-y);g(col(m,3),0,y,W,1);g(col(m,2),0,y+1,W,2);for(let i=0;i<W/9;i++)g(col(m,0),(i*23)%W,y+5+(i*7)%Math.max(1,H-y-5),5+i%4*2,1);}
+        // The blow itself, seen as close as the charge. q goes 0-1 from the release to the end of the scene.
+        const STRIKES={
+            kame(g,W,H,m,c,q){const A=(16+Math.sin(c.tick)*2)*clamp(q*6)*(q>.85?(1-q)/.15:1),end=c.hx+q*W*5;for(let x=Math.round(c.hx);x<Math.min(W,end);x+=2){const w=A+Math.sin(x*.2-c.tick*.9)*4;g(col(m,1),x,c.hy-w-9,2,w*2+18);g(col(m,2),x,c.hy-w-6,2,w*2+12);g(col(m,3),x,c.hy-w-1,2,w*2+2);g(col(m,4),x,c.hy-w*.8,2,w*1.6);g('#fff',x,c.hy-w*.55,2,w*1.1);
+                    const z=Math.sin(x*.12-c.tick*.6);g('#fff',x,c.hy+z*(w+7)-1,2,3);g(col(m,4),x,c.hy-z*(w+7)-1,2,3);}
+                energyBall(g,m,c.hx+4,c.hy,A*1.35+2,c.tick,20);},
+            ninja(g,W,H,m,c,q){for(let i=0;i<26;i++)g(col(m,i%3?2:4),c.hx-20-rnd(i+c.tick)*W*.5,c.hy-34+i*2.8,14+rnd(i*3+c.tick)*34,i%3?1:2);const r=18+q*12;disc(g,col(m,1),c.hx+10,c.hy,r+3);spiralOrb(g,m,c.hx+10,c.hy,r,c.tick*.9,4);windBlades(g,m,c.hx+10,c.hy,r,c.tick*.55);},
+            titan(g,W,H,m,c,q){const hot=m==='stone'?'fire':m;for(const sd of[-1,1]){const fx=c.gx+sd*76*c.gu,k=clamp(q*4-.5);if(k>0)for(let i=0;i<9;i++){const a=Math.PI+(i+.5)/9*Math.PI,R=(12+q*46)*(.7+rnd(i+sd)*.6);line(g,col(i%2?hot:'stone',3),fx+Math.cos(a)*R*.5,c.y-4+Math.sin(a)*R*.5,fx+Math.cos(a)*R,c.y-4+Math.sin(a)*R,3);}}
+                for(let i=0;i<40;i++){const t=clamp(q*1.4-.1),y=c.y-t*190*rnd(i+9)+t*t*110,z=2+Math.round(rnd(i+2)*7),x=c.gx+(rnd(i)-.5)*W*(.6+q);if(y>c.y)continue;g(col('stone',0),x-1,y-1,z+2,z+2);g(col(i%4?'stone':hot,i%3?2:3),x,y,z,z);}},
+            trueno(g,W,H,m,c,q){const t=c.tick>>1,n=Math.ceil((c.y+4)/14),tall=H>W;for(const[i,o,w]of tall?[[0,30,9],[1,-34,4],[2,52,4]]:[[0,58,10],[1,96,5],[2,28,4],[3,-44,4]]){if(q<i*.12)continue;boltLines(g,m,boltPath(c.x+o,t*5+i*31,n*14,14,30),0,14,w);disc(g,col(m,3),c.x+o,c.y+3,w*1.5);disc(g,'#fff',c.x+o,c.y+3,w*.9);
+                    for(let k=0;k<5;k++){const a=rnd(k+t+i)*Math.PI;line(g,col(m,4),c.x+o,c.y+3,c.x+o+Math.cos(a)*34,c.y+3-Math.sin(a)*24);}}},
+            esmeralda(g,W,H,m,c,q){const n=7,wide=H>W?11:15,x0=H>W?c.x-14:c.x+34;for(let i=0;i<n;i++){const h=clamp(q*3-i*.12)*(H>W?96:78-Math.abs(i-3)*7),x=x0+i*wide;vine(g,m,x,c.y+7,h,i,c.tick*.2,9);if(h>40)flower(g,i%2?m:'pink',x+Math.sin(h*.16+i*2+c.tick*.2)*5,c.y+7-h,7);}pages(g,m,x0+3*wide,c.y,c.tick/22,26,64,c.y);runeRing(g,m,x0+3*wide,c.y+5,62,8,c.tick);},
+            bushido(g,W,H,m,c,q){const x=c.x+30+q*W*.95,y=c.y-42;for(let i=0;i<30;i++)g(i%4?col(m,3):'#fff',x-30-rnd(i+c.tick)*W*.8,y-44+i*3,16+rnd(i*3+c.tick)*60,i%4?1:2);crescent(g,m,x-34,y,38,12,q*.6,false);crescent(g,m,x-14,y,46,18,q*.6,false);crescent(g,m,x+8,y,54,30,q*.5);if(q<.2)gleam(g,c.x+20,y,(1-q/.2)*60);},
+            guardian(g,W,H,m,c,q){circleSlash(g,m,c.x,c.y+2,Math.min(W*.98,H*1.02),c.tick*.3,q*14,1,clamp(q*2.4+.2),1,c.back);}
+        };
+        let ultraCanvas=null;
+        // Full screen cut of the ultra: `t` goes 0-1 while the fight stands still. Both captures paint the
+        // same scene, each on its own grid of big square pixels (108 on the short side).
+        function drawUltraCut(ctx,viewW,viewH,{archetype,skin=0,look=0,facing=1,t=0,title='',name='',streamer=false}){
+            if(typeof document==='undefined')return false;
+            const cls=pixelFighterKind(archetype),m=tone(archetype,skin,look),cell=Math.min(viewW,viewH)/108,W=Math.ceil(viewW/cell),H=Math.ceil(viewH/cell),tall=H>W;
+            const cv=ultraCanvas||(ultraCanvas=document.createElement('canvas'));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;}
+            const x2=cv.getContext('2d'),g=brush(x2),tick=Math.floor(t*120),release=PxArt.POWER_RELEASE[cls];
+            const GO=.6,p=clamp((t-.05)/(GO-.05)),q=clamp((t-GO)/(1-GO)),go=t>=GO,dash=cls==='ninja'&&go?Math.round(clamp(q*3)*W*(tall?.1:.2)):0;
+            const frame=go?Math.min(cls==='guardian'?20:21,release+Math.floor(q*1.15*(22-release))):Math.min(release-1,Math.floor(p*1.15*release)),J=joints(archetype,skin,look,frame)||{};
+            const X=Math.round(tall?W/2-6:W*.35)+dash,base=tall?Math.round(H*.74):H-15,top=Math.min(...['hR','hL','tip'].map(k=>J[k]?J[k][1]:0),-70);
+            // The camera looks up when the arms or the jump leave the picture.
+            const Y=base+Math.round(clamp(14-(base+top),0,26));
+            const hand=cls==='kame'&&J.hL?[(J.hR[0]+J.hL[0])/2,(J.hR[1]+J.hL[1])/2]:J.hR||J.mouth||[14,-40];
+            const c={p:go?1:p,tick,x:X,y:Y,hx:X+hand[0],hy:Y+hand[1],back:true,q:go?q:0,gx:tall?Math.round(W/2):Math.round(W*.52),gu:tall?W/190:H/112},at=(px,py)=>(k,x,y,w,h)=>g(k,x+px,y+py,w,h);
+            x2.save();x2.clearRect(0,0,W,H);
+            if(tick%4<2&&(cls==='titan'||go))x2.translate(0,1);
+            SCENES[cls](g,W,H,m,c);
+            const put=(px,py,alpha=1)=>{const sp=pixelFighterSprite(archetype,'power',frame,1,streamer,skin,look);if(sp){x2.globalAlpha=alpha;x2.drawImage(sp,px-PX_CX,py-PX_FEET);x2.globalAlpha=1;}};
+            if(cls==='ninja')for(const[i,o]of[[0,-62],[1,62],[2,-32],[3,32]])if(p>.12+i*.13&&!(go&&o>0))put(X+o*(tall?.7:1),Y-(i<2?9:4),i<2?.45:.65);
+            body(at(X,Y),cls,J,m,go?Math.min(frame,17):frame,tick>>1,true,true);
+            if(go&&(cls==='guardian'||cls==='esmeralda'))STRIKES[cls](g,W,H,m,c,q);
+            put(X,Y);c.back=false;body(at(X,Y),cls,J,m,frame,tick>>1,true,false);
+            if(go&&cls!=='esmeralda')STRIKES[cls](g,W,H,m,c,q);
+            if(!go||cls!=='guardian')SCENE_FRONT[cls]?.(g,W,H,m,c);
+            // One burst of light joins the charge and the blow.
+            const burst=clamp((t-GO+.05)/.05)*clamp((GO+.06-t)/.06);if(burst>0&&cls!=='bushido'){const r=burst*Math.min(W,H)*.7;disc(g,col(m,3),c.hx,c.hy,r);disc(g,col(m,4),c.hx,c.hy,r*.8);disc(g,'#fff',c.hx,c.hy,r*.55);}
+            x2.restore();
+            // The scene is a slanted panel over most of the picture: the fight is still there around it.
+            const edge=(x,y,w,h)=>{for(const[k,c2]of[[2,'#0b0714'],[1,'#fff'],[0,col(m,3)]]){x2.fillStyle=c2;tall?x2.fillRect(x,y-(h<0?-k*2+1:k*2+1),w,2):x2.fillRect(x-(w<0?-k*2+1:k*2+1),y,2,h);}};
+            if(tall){for(let i=0;i<W;i++){const a=Math.round(H*.1+(W-i)*.2),b=Math.round(H*.98-i*.2);x2.clearRect(i,0,1,a);x2.clearRect(i,b,1,H);edge(i,a+5,1,1);edge(i,b-5,1,-1);}}
+            else for(let i=0;i<H;i++){const a=Math.round(4+(H-i)*.3),b=Math.round(W-4-i*.3);x2.clearRect(0,i,a,1);x2.clearRect(b,i,W,1);edge(a+5,i,1,1);edge(b-5,i,-1,1);}
+            // Opens as a slanted wipe; the Bushido's leaves the same way, cut in two.
+            const smoothing=ctx.imageSmoothingEnabled;ctx.save();ctx.imageSmoothingEnabled=false;
+            const cut=cls==='bushido'?clamp((t-.88)/.12):0,open=clamp(t/.06),leave=cls==='bushido'?0:clamp((t-.93)/.07);
+            if(facing<0){ctx.translate(viewW,0);ctx.scale(-1,1);}
+            if(open<1){for(let i=0;i<H;i+=3){const w=Math.round((W+H*.5)*open-(H-i)*.5);if(w>0)ctx.drawImage(cv,0,i,Math.min(W,w),3,0,i*cell,Math.min(W,w)*cell,3*cell);}}
+            else if(cut>0){
+                const slide=Math.round(cut*cut*W*.7),slope=.32;
+                for(let i=0;i<W;i+=2){const mid=Math.round(H*.5+(W/2-i)*slope),gap=Math.round(cut*cut*H*.6);
+                    ctx.drawImage(cv,i,0,2,mid,(i+slide)*cell,-gap*cell,2*cell,mid*cell);ctx.drawImage(cv,i,mid,2,H-mid,(i-slide)*cell,(mid+gap)*cell,2*cell,(H-mid)*cell);
+                    if(cut<.7){ctx.fillStyle='#fff';ctx.fillRect(i*cell,(mid-1)*cell,2*cell,(cut<.3?3:1)*cell);}}
+            }else if(leave>0){for(let i=0;i<H;i+=3){const w=Math.round((W+H*.5)*leave-(H-i)*.5);if(w<W){const x=Math.max(0,w);ctx.drawImage(cv,x,i,W-x,3,x*cell,i*cell,(W-x)*cell,3*cell);}}}
+            else ctx.drawImage(cv,0,0,W*cell,H*cell);
+            ctx.restore();ctx.imageSmoothingEnabled=smoothing;
+            // Title and name slide in on the free side.
+            const into=clamp((t-.08)/.07),out=clamp((t-.56)/.05);
+            if(into>0&&out<1&&title){
+                const side=facing<0?-1:1,u=Math.min(viewW,viewH)/540,cx=tall?viewW/2:viewW/2+side*viewW*.2,cy=tall?viewH*.25:viewH*.3,dx=side*(1-into)*viewW*.5+side*out*viewW*.7;
+                ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='miter';ctx.miterLimit=2;
+                const word=(text,y,size,fill,max)=>{
+                    const font=z=>`400 ${Math.round(z)}px "Jersey 15", "Inter", sans-serif`;
+                    ctx.font=font(size);const w=ctx.measureText(text).width,z=w>max?size*max/w:size;ctx.font=font(z);
+                    ctx.strokeStyle='#0b0714';ctx.lineWidth=z*.16;ctx.strokeText(text,cx+dx,y);ctx.fillStyle=fill;ctx.fillText(text,cx+dx,y);
+                };
+                const max=tall?viewW*.86:viewW*.46;word(title,cy-10*u,84*u,'#fff',max);word(name,cy+76*u,96*u,col(m,3),max);ctx.restore();
+            }
+            return true;
+        }
+        return{tone,color:col,joints,drawBody,draw,drawSpin,drawUltraWorld,drawUltraEffect,drawUltraShade,drawUltraCut,stamps:STAMPS};
+    })();
     // Highest painted row of each fighter (class and skin) while standing and
     // running, with the streamer crown (test/pixel-fighters.test.mjs re-measures
     // it). Labels sit above this line so a name never covers a head, and they do
@@ -1550,7 +1854,7 @@ return{backdrop,deck,ledge,isoFloor};
     }
     const PIXEL_SCENERY=Object.freeze({backdrop:PxScene.backdrop,deck:PxScene.deck,ledge:PxScene.ledge,isoFloor:PxScene.isoFloor});
 
-    root.ArenaRender=Object.freeze({paintPixelBackdrop,paintPixelStage,paintPixelLedge,paintPixelArenaFloor,PIXEL_SCENERY,pixelFighterSkins,pixelFighterLooks,pixelFighterCombo,PIXEL_SKIN_COUNT:PX_SKIN_COUNT,PIXEL_LOOK_COUNT:PX_LOOK_COUNT,drawPixelFighter,pixelFighterHeadroom,pixelFighterSprite,buildPixelFighter,pixelFighterScale,PIXEL_FIGHTER,drawFighterArt,FIGHTER_ART_EXTENT,shade,intersects,effectVisible,drawSpecialEffects,pixelArc,pixelDisc,pixelShadow,pixelCorners,pixelFloorMark,pixelPedestal,pixelFocusFrame,pixelShieldPlates,pixelImmunity,pixelStatusFx,FX_PAL,reserveParticleSlots,drawParticles,paintCachedViewport,createDiagnostics,budgets});
+    root.ArenaRender=Object.freeze({paintPixelBackdrop,paintPixelStage,paintPixelLedge,paintPixelArenaFloor,PIXEL_SCENERY,pixelFighterSkins,pixelFighterLooks,pixelFighterCombo,PIXEL_SKIN_COUNT:PX_SKIN_COUNT,PIXEL_LOOK_COUNT:PX_LOOK_COUNT,drawPixelFighter,pixelFighterHeadroom,pixelFighterSprite,buildPixelFighter,pixelFighterScale,PIXEL_FIGHTER,drawFighterArt,FIGHTER_ART_EXTENT,shade,intersects,effectVisible,drawSpecialEffects,PowerFx,pixelArc,pixelDisc,pixelShadow,pixelCorners,pixelFloorMark,pixelPedestal,pixelFocusFrame,pixelShieldPlates,pixelImmunity,pixelStatusFx,FX_PAL,reserveParticleSlots,drawParticles,paintCachedViewport,createDiagnostics,budgets});
 })(globalThis);
 // v0.56 · Original icons (drawn for Arena Live, not taken from any icon pack) and
 // drawn combat effects. Emoji stay in the game's text as plain markers; the

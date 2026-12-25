@@ -66,7 +66,7 @@ try{
     const record=[...document.querySelectorAll('#chatFeed>[data-chat-event="special"]')].at(-1);
     rows.push({accepted,casting,energy,classKey:actor.archetypeKey,id:record?.dataset.fighterId,command:record?.dataset.command,selected:document.getElementById('targetFighterSelect').value});
    }return {id,rows};
-  });for(const [i,row]of result.rows.entries()){assert.equal(row.accepted,true);assert.equal(row.casting,i?'!trueno':'!kame');assert.equal(row.classKey,i?'trueno':'kame');assert.equal(row.energy,55);assert.equal(row.id,result.id);assert.equal(row.selected,result.id);assert.equal(row.command,row.casting);}
+  });for(const [i,row]of result.rows.entries()){assert.equal(row.accepted,true);assert.equal(row.casting,i?'!trueno':'!kame');assert.equal(row.classKey,i?'trueno':'kame');assert.equal(row.energy,67);assert.equal(row.id,result.id);assert.equal(row.selected,result.id);assert.equal(row.command,row.casting);}
  });
  await check('disabling adaptation preserves an incompatible fixed class and explains the blocked power',async()=>{
   await page.locator('#arenaTestAdaptClass').uncheck();

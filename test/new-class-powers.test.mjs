@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 
 const html = await readEngineSource();
-const from = html.indexOf('        const ARENA_LIVE_POWER = Object.freeze('), to = html.indexOf('        // MODULE BLOCK G: COMBAT ACTIONS', from);
+const from = html.indexOf('        function arenaPowerLook(f)'), to = html.indexOf('        // MODULE BLOCK G: COMBAT ACTIONS', from);
 assert.ok(from > 0 && to > from, 'live powers are missing');
 
 function engine(fighters, targets = null) {
