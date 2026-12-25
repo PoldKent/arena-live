@@ -1,3 +1,13 @@
+## v1.37.0 — Rotación de bots (2026-12-25)
+
+PolKent no entendía la casilla «Función automática» y pidió que se llame Rotación de bots, con una rotación automática o 3 bots constantes y un campeón cada ciertos minutos.
+
+- **Un solo ajuste:** Ajustes › Partida › **Rotación de bots**, en lugar de «Tipo de partida en el stream». Conserva lo que cada quien tenía elegido.
+- **Automática:** X → 3 → 12 → 24 → 9 → 3 → duelo, donde X es con cuántos empieza la ronda y 24 es el máximo de esa subida. Sigue siendo la de fábrica.
+- **3 constantes:** se elige cada cuánto sale un campeón: 3, 5, 10 o 15 minutos aproximados (5 de fábrica). Poco más de un minuto antes dejan de entrar bots, y quedan el duelo y el campeón. Con la regla «Por tiempo» manda ese reloj.
+- **Sin rotación:** los bots no se reponen.
+- **Publicación:** al comprobar la app, GitHub espera hasta 3 minutos la primera frase de la voz en vivo, porque allí no hay tarjeta gráfica. En las PC de verdad sigue siendo 1 minuto.
+
 ## v1.36.0 — Textos en pantalla al día, sin tapar la arena (2026-12-25)
 
 PolKent pidió que todas las informaciones en pantalla vayan de acuerdo con lo que ya tiene el juego, que informen e inviten a los espectadores y que no tapen toda la pantalla.

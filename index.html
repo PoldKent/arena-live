@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.36 — TikTok LIVE</title>
+    <title>Arena Live v1.37 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.36">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.37">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEVzYlDQUjRCKCnPNDb/+92NeWAAAAD9wD7m1ryOXR6KdmCSg2TxQUDVoTcRDyD/joYVEh0PDBoaFyKKdmAnGSGBblrlqzr4uT0wISViUkOGc12ciXD05snMSy3qNzciFh03kCZAAAAAIHRSTlP5/////yAA////2SH//////v/+/v/+/////v3//////xQC618AAAE7SURBVHhehZPbdoQgDEVRqnNvkxhE6Aj//5dd4WLVsZ39kojHkwRQ9Z3xJqMq5dl40/XqpggKU6UuAKmbMoAFOD8zZ6pLCEZ5QMwaen5knhMiRh10RPDiABcRwbQ4tACov+5Bi4MhhAjIDzs2cyPMzWgfHO4hhEgikJaQx9PYcqaVXIcQ9EZgx+mTBGTJWQfNyCsHO9bxkgCZGSCXqF9xGkfKiSBtRhIguWxbe5h2gupgx4rdOpQp7JpUItYe8pg7AUC8xO0UtpkzTSmxd1ht1EsPZXPyaC9jAlBLq9kPBG8dtraLA1HZ6j8FjrbH/dvkKeVvHcphsZwF8TzPnK7DOod0H/IVBmZe7veSSw+8/AUHsFHD978ManiDGpxTLnMUB+UH44wXjqPqrt75VOYoXjvVd/m1KF5j1/8AB8hL2eLrcgwAAAAASUVORK5CYII=">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1498,6 +1498,7 @@ html.arena-toolbar-v2 .arena-onboarding-tools,html.arena-toolbar-v2 .arena-victo
 .arena-engage-number input{width:64px;padding:4px 6px;border-radius:0;border:1px solid #4a4358;background:#121019;color:#fff;font:700 12px Inter,system-ui,sans-serif;text-align:center}
 .arena-show-bots{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:#efe6d2;font:600 12px/1.3 Inter,system-ui,sans-serif}
 .arena-show-bots[hidden]{display:none}
+.arena-show-bots select{padding:5px 8px;border-radius:0;border:1px solid #4a4358;background:#121019;color:#fff;font:700 12px Inter,system-ui,sans-serif}
 .arena-show-bots output{min-width:28px;color:#ffd98a;font-weight:800;font-size:15px;text-align:center}
 .arena-show-bots button:disabled{opacity:.45;cursor:default}
 .arena-engage-help{margin:0;color:#b3a991;font:500 11px/1.35 Inter,system-ui,sans-serif}
@@ -2687,19 +2688,19 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.36 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.37 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.36"></script>
-    <script src="engine/arena-render.js?v=1.36"></script>
-    <script src="engine/arena-audio.js?v=1.36"></script>
-    <script src="engine/arena-settings.js?v=1.36"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.36"></script>
-    <script defer src="engine/arena-voice.js?v=1.36"></script>
-    <script src="engine/arena-game.js?v=1.36"></script>
+    <script src="engine/arena-core.js?v=1.37"></script>
+    <script src="engine/arena-render.js?v=1.37"></script>
+    <script src="engine/arena-audio.js?v=1.37"></script>
+    <script src="engine/arena-settings.js?v=1.37"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.37"></script>
+    <script defer src="engine/arena-voice.js?v=1.37"></script>
+    <script src="engine/arena-game.js?v=1.37"></script>
 </body>
 </html>
 

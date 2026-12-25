@@ -255,25 +255,25 @@ try {
         });
         assert.ok(r.packed<.5,JSON.stringify(r));assert.ok(r.at>=3);assert.equal(r.wave,1);assert.equal(r.full,128);assert.equal(r.filled,12,JSON.stringify(r));assert.deepEqual(r.duel,['1v1',1]);assert.equal(r.few,1);
     });
-    await check('v1.35: Partida tranquila keeps 3 bots besides viewers for three minutes, then a duel and a champion; bots added by hand stay for the next rounds',async()=>{
+    await check('v1.37: Rotación de bots, 3 constant: keeps 3 bots besides viewers until the closing, then a duel and a champion; bots added by hand stay for the next rounds',async()=>{
         const r=await page.evaluate(async()=>{
             fixture(12);arenaActivity.clear();viewerProfiles.clear();autoAttackEnabled=true;countdownsEnabled=true;setPlayerLives(1);setArenaRandomSeed(77);
             const byDefault=arenaShowType(),living=()=>fighters.filter(f=>!f.eliminated),bots=()=>fighters.filter(arenaFighterIsBot).length;
-            triggerVictoryScreen(fighters[0]);setArenaShowType('calm');openLobby(false);const lobby=bots(),title=fighters[0].name===arenaLobbyChampion.name;
+            triggerVictoryScreen(fighters[0]);setArenaShowType('calm');const holds=[3,5,10,15].map(n=>{const e=document.getElementById('arenaShowMinutes');e.value=n;e.dispatchEvent(new Event('change'));return arenaCalmHoldSeconds();});setArenaEngageOption('calmMinutes',5);openLobby(false);const lobby=bots(),title=fighters[0].name===arenaLobbyChampion.name;
             let low=99,high=0,falls=0,ticks=0;const modes=[];
             for(let t=0;t<60*900&&gameState!=='VICTORY';t++){updatePhysicsAndAI();if(koSequenceActive&&pendingArenaResult){triggerVictoryScreen(pendingArenaResult.winner);break;}
                 if(gameState==='COMBAT'){ticks++;if(modes.at(-1)!==activeMode)modes.push(activeMode);if(arenaCalmHolding()){low=Math.min(low,living().length);high=Math.max(high,living().length);falls=eliminationOrder.length;}}
                 if(t%900===0)await new Promise(r=>setTimeout(r,0));}
-            const champion=!!currentWinner,cast=bots();triggerQuickJoin();const closed=arenaCalm.extra;openLobby(false);const next=bots();triggerQuickJoin();const more=bots(),shown=document.querySelector('.arena-show-bots output').textContent;
+            const champion=!!currentWinner,cast=bots();triggerQuickJoin();const closed=arenaCalm.extra;openLobby(false);const next=bots();triggerQuickJoin();const more=bots(),shown=document.querySelector('#arenaShowSettings output').textContent;
             const viewer=ArenaLive.joinOnTap({username:'@publico_real'});tickArenaShow();const withViewer=[bots(),fighters.length,arenaCalmActive()];
             startCombatFromLobby();for(const f of living().filter(arenaFighterIsBot).slice(0,4))handleFighterKO(f,null);const after=living().filter(arenaFighterIsBot).length;
             for(let i=0;i<12;i++)tickArenaShow();const refilled=living().filter(arenaFighterIsBot).length;
             openLobby(false);const back=bots();removeArenaCalmBot();removeArenaCalmBot();const removed=[bots(),removeArenaCalmBot()];
             const saved=JSON.parse(localStorage.getItem(ARENA_ENGAGE_KEY)).calmShow;const tester=syncManualSpectatorIdentity();openLobby(false);const withTester=[fighters.filter(arenaIsCalmBot).length,fighters.includes(tester)||fighters.some(f=>f.name===tester.name)];setArenaShowType('off');const off=[arenaShowActive(),arenaCalmActive()];setArenaShowType('full');autoChatEnabled=false;arenaActivity.clear();
-            return {byDefault,lobby,title,low,high,falls,seconds:ticks/60,modes,champion,cast,closed,next,more,shown,viewer,withViewer,after,refilled,back,removed,saved,withTester,off,end:arenaShowType()};
+            return {holds,byDefault,lobby,title,low,high,falls,seconds:ticks/60,modes,champion,cast,closed,next,more,shown,viewer,withViewer,after,refilled,back,removed,saved,withTester,off,end:arenaShowType()};
         });
-        const j=JSON.stringify(r);assert.equal(r.byDefault,'full');assert.equal(r.lobby,3,j);assert.equal(r.title,true);assert.equal(r.low,3,j);assert.equal(r.high,3,j);assert.ok(r.falls>=2,j);
-        assert.ok(r.seconds>=180&&r.seconds<420,j);assert.deepEqual(r.modes,['smash','1v1'],j);assert.equal(r.champion,true);assert.ok(r.cast<=6,j);
+        const j=JSON.stringify(r);assert.equal(r.byDefault,'full');assert.deepEqual(r.holds,[100,220,520,820]);assert.equal(r.lobby,3,j);assert.equal(r.title,true);assert.equal(r.low,3,j);assert.equal(r.high,3,j);assert.ok(r.falls>=2,j);
+        assert.ok(r.seconds>=220&&r.seconds<460,j);assert.deepEqual(r.modes,['smash','1v1'],j);assert.equal(r.champion,true);assert.ok(r.cast<=6,j);
         assert.equal(r.closed,1);assert.equal(r.next,4,j);assert.equal(r.more,5,j);assert.equal(r.shown,'5');assert.equal(r.viewer,true);assert.deepEqual(r.withViewer,[5,6,true],j);
         assert.ok(r.after<=2,j);assert.equal(r.refilled,3,j);assert.equal(r.back,5,j);assert.deepEqual(r.removed,[3,false],j);assert.equal(r.saved,true);assert.deepEqual(r.withTester,[3,true],j);assert.deepEqual(r.off,[false,false]);assert.equal(r.end,'full');
         console.log(JSON.stringify({calmRoundSeconds:Math.round(r.seconds),falls:r.falls}));

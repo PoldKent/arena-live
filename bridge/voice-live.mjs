@@ -20,7 +20,8 @@ export function createLiveVoice({dir=process.env.ARENA_LIVE_VOICE_DIR||join(home
   const homes=[dir,creator].map(folder=>join(folder,'modelo-qwen'));
   const home=async()=>{for(const folder of homes)if(await complete(folder,files))return folder;return '';};
   // Relative, so accents in the Windows user name never reach the engine.
-  motor??=createMotor({dir,soloGrafica:true,descanso:12*3600e3,limite:60000,model:async()=>relative(dir,join(await home(),MODEL)).replaceAll('\\','/')});
+  // CREADOR_PROCESADOR is only set by the release check on GitHub, whose processor needs more than a minute for the first phrase.
+  motor??=createMotor({dir,soloGrafica:true,descanso:12*3600e3,limite:process.env.CREADOR_PROCESADOR?180000:60000,model:async()=>relative(dir,join(await home(),MODEL)).replaceAll('\\','/')});
   async function prepare(){
     if(state.busy||state.running)return state.running;Object.assign(state,{busy:true,percent:null,error:'',supported:true});
     try{
