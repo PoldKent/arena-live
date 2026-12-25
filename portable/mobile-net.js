@@ -467,7 +467,7 @@ function arenaNetGuestStep(){
     live=0;for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=(p.gravity||.1)*dt;p.life-=dt;if(p.life>0)particles[live++]=p;}particles.length=live;
     live=0;for(const ft of floatingTexts){ft.y-=.85*dt;ft.life-=dt;if(ft.life>0)floatingTexts[live++]=ft;}floatingTexts.length=live;
     if(typeof ArenaFx!=='undefined')ArenaFx.step(arenaFx);
-    live=0;for(const fx of activeEffects){fx.timer-=dt;if(fx.timer>0)activeEffects[live++]=fx;}activeEffects.length=live;
+    live=0;for(const fx of activeEffects){fx.timer-=fx.type==='ultraKO'?1:dt;if(fx.timer>0)activeEffects[live++]=fx;}activeEffects.length=live;
     arenaNetGuestPoll();
 }
 function arenaNetGuestEnd(reason){

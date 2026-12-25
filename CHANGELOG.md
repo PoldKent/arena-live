@@ -1,3 +1,12 @@
+## v1.25.0 — ULTRA K.O. (2026-12-25)
+
+PolKent pidió que el K.O. logrado con un ultra sea un ULTRA K.O., con animación especial, y la aprobó antes de subirla.
+
+- **Escena propia:** los dos luchadores quedan en silueta contra rayos de luz del color del ganador, la imagen se rompe en pedazos y caen las letras, con el nombre del ultra debajo. Se ve en las dos capturas y en Pelear juntos.
+- **Cuándo sale:** si el ultra acaba con la vida del rival o lo saca de la arena. Un súper, o un golpe posterior, dan el K.O. de siempre.
+- **Sonido propio:** cristal roto, golpe grave y el grito del público. El narrador sigue con sus frases de K.O.
+- El daño y el alcance de los poderes no cambian.
+
 ## v1.24.0 — Equilibrio elegido por PolKent, y agarres (2026-12-25)
 
 PolKent respondió un cuestionario sobre clases, golpes, bloqueo y poderes. Esta versión aplica sus respuestas.

@@ -1612,7 +1612,81 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
             }
             return true;
         }
-        return{tone,color:col,joints,drawBody,draw,drawSpin,drawUltraWorld,drawUltraEffect,drawUltraShade,drawUltraCut,stamps:STAMPS};
+        // ---- ULTRA K.O. --------------------------------------------------------
+        // Three beats, in ticks: both fighters stop as shadows against the light of the blow, that picture
+        // shatters, and the letters slam down over the stage, which is moving again behind them.
+        const ULTRA_KO=Object.freeze({hold:44,total:190});
+        const koScenes={};let koShadow=null; // one picture for each capture
+        function shadowOf(sprite,color){
+            if(!koShadow)koShadow=document.createElement('canvas');koShadow.width=sprite.width;koShadow.height=sprite.height;
+            const g=koShadow.getContext('2d');g.drawImage(sprite,0,0);g.globalCompositeOperation='source-in';g.fillStyle=color;g.fillRect(0,0,koShadow.width,koShadow.height);return koShadow;
+        }
+        // who and rival: {k,s,l}; dir is where the blow goes and `at` the tick of the animation.
+        function drawUltraKO(ctx,viewW,viewH,{who,rival,dir=1,at=0,name=''}){
+            if(typeof document==='undefined'||!who||!rival||at>=ULTRA_KO.total)return false;
+            const m=tone(who.k,who.s,who.l),cls=pixelFighterKind(who.k),cell=Math.min(viewW,viewH)/108,W=Math.ceil(viewW/cell),H=Math.ceil(viewH/cell),tall=H>W,smoothing=ctx.imageSmoothingEnabled,HOLD=ULTRA_KO.hold;
+            ctx.save();ctx.imageSmoothingEnabled=false;
+            const BREAK=HOLD-8;
+            if(at<HOLD+16){
+                const cv=koScenes[tall]||(koScenes[tall]=document.createElement('canvas'));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;cv.key='';}
+                if(at<=BREAK||cv.key!==name+m){
+                    cv.key=name+m;
+                    const x2=cv.getContext('2d'),g=brush(x2),tick=Math.min(BREAK,Math.floor(at)),flash=tick<3||(tick>=6&&tick<9),ink=flash?col(m,1):'#0b0714',far=tick/BREAK;
+                    const hx=Math.round(W*(tall?.55:.56)),hy=Math.round(H*(tall?.47:.44)),R=Math.hypot(W,H);
+                    x2.fillStyle=flash?'#fff':col(m,2);x2.fillRect(0,0,W,H);
+                    // Light bursts out of the point of impact and keeps opening.
+                    for(let i=0;i<22;i++){const a=(i+rnd(i)*.5+tick*.012)/22*TAU,w=.035+rnd(i+9)*.06;x2.fillStyle=flash?col(m,4):i%3?col(m,3):'#fff';x2.beginPath();x2.moveTo(hx,hy);x2.lineTo(hx+Math.cos(a-w)*R,hy+Math.sin(a-w)*R);x2.lineTo(hx+Math.cos(a+w)*R,hy+Math.sin(a+w)*R);x2.fill();}
+                    const r=Math.min(W,H)*(.13+.16*far);disc(g,col(m,4),hx,hy,r*1.25);disc(g,'#fff',hx,hy,r);
+                    const shake=tick<14?(tick%2?2:-2):0,put=(o,state,frame,x,y,facing)=>{const sp=pixelFighterSprite(o.k,state,frame,facing,false,o.s,o.l);if(sp)x2.drawImage(shadowOf(sp,ink),Math.round(x)-PX_CX,Math.round(y)-PX_FEET);};
+                    const feet=tall?Math.round(H*.7):H-10;
+                    g(ink,0,feet,W,H);for(let i=0;i<W;i+=3)g(ink,i,feet-rnd(i)*4,3,5);
+                    put(who,'power',Math.min(21,PxArt.POWER_RELEASE[cls]+3),tall?W*.27:W*.36,feet+1,1);
+                    put(rival,tick<12?'hurt':'launched',tick<12?7:1,(tall?W*.72:W*.69)+shake+far*6,feet-(tall?22:3)-far*(tall?14:7),-1);
+                    // A clean cut of white joins both.
+                    const cut=clamp((tick-9)/5);if(cut>0)for(let i=0;i<W*cut;i++){const y=hy+(i-hx)*(tall?-.5:-.2),t=Math.max(1,(1-Math.abs(i-hx)/W*1.5)*4*(1-far*.6));g('#fff',i,y-t/2,1,t);}
+                }
+                if(dir<0){ctx.translate(viewW,0);ctx.scale(-1,1);}
+                if(at<=BREAK)ctx.drawImage(cv,0,0,W*cell,H*cell);
+                else{
+                    // The picture breaks in triangles that fall away from the blow.
+                    const t=at-BREAK,nx=tall?4:7,ny=tall?7:4,px=(i,j)=>[viewW*(i+(i>0&&i<nx?(rnd(i*7+j*3)-.5)*.6:0))/nx,viewH*(j+(j>0&&j<ny?(rnd(i*5+j*11)-.5)*.6:0))/ny];
+                    for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)for(const p of[[px(i,j),px(i+1,j),px(i,j+1)],[px(i+1,j),px(i+1,j+1),px(i,j+1)]]){
+                        const cx=(p[0][0]+p[1][0]+p[2][0])/3,cy=(p[0][1]+p[1][1]+p[2][1])/3,k=rnd(cx+cy),d=Math.max(0,t-k*4),a=Math.atan2(cy-viewH*.45,cx-viewW*.56),go=d*d*.09*cell,z=clamp(1-d/20);if(z<=0)continue;
+                        ctx.save();ctx.translate(cx+Math.cos(a)*go,cy+Math.sin(a)*go+d*d*.12*cell);ctx.rotate((k-.5)*d*.12);ctx.scale(z,z);ctx.translate(-cx,-cy);
+                        ctx.beginPath();p.forEach((q,n)=>n?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.closePath();ctx.save();ctx.clip();ctx.drawImage(cv,0,0,W*cell,H*cell);ctx.restore();
+                        ctx.strokeStyle='#fff';ctx.lineWidth=cell*.7;ctx.stroke();ctx.restore();
+                    }
+                }
+                ctx.setTransform(ctx.canvas.width/viewW,0,0,ctx.canvas.height/viewH,0,0);
+            }
+            // The letters: ULTRA comes in from the side of the winner, K.O. falls on top.
+            const u=Math.min(viewW,viewH)/540,t=at-BREAK,leave=clamp((at-(ULTRA_KO.total-16))/16);
+            if(t>0){
+                const hitA=8,hitB=22,shakeB=t>=hitB&&t<hitB+9?(Math.floor(t)%2?1:-1)*(hitB+9-t)*1.1*u:0,mid=viewH*(tall?.34:.32),side=dir<0?1:-1,on=clamp(t/7)*(1-leave);
+                ctx.translate(shakeB,-shakeB*.6);
+                // A slanted band keeps the letters readable over any stage.
+                const h=(tall?150:118)*u*on,sl=viewW*.06;if(h>1){for(const[c,e]of[[col(m,3),7*u],['#0b0714',0]]){ctx.globalAlpha=c==='#0b0714'?.86:1;ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(-20,mid-h+sl-e);ctx.lineTo(viewW+20,mid-h-sl-e);ctx.lineTo(viewW+20,mid+h-sl+e);ctx.lineTo(-20,mid+h+sl+e);ctx.fill();}ctx.globalAlpha=1;
+                    for(let i=0;i<26;i++){const l=(60+rnd(i)*170)*u,x=((rnd(i+3)*viewW*1.4-side*at*(9+rnd(i+6)*12)*u)%(viewW*1.4)+viewW*1.4)%(viewW*1.4)-viewW*.2,y=mid+(rnd(i+20)-.5)*h*1.86-(x/viewW-.5)*sl*2;ctx.globalAlpha=.5;ctx.fillStyle=col(m,i%3?2:4);ctx.fillRect(x,y,l,2.5*u);}ctx.globalAlpha=1;}
+                const word=(text,x,y,size,max,scale=1,hot=true)=>{
+                    ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='miter';ctx.miterLimit=2;const font=z=>`400 ${Math.round(z)}px "Jersey 15", "Inter", sans-serif`;
+                    ctx.font=font(size);const w=ctx.measureText(text).width,z=w>max?size*max/w:size;ctx.font=font(z);ctx.translate(x,y);ctx.scale(scale,scale);
+                    if(hot){ctx.strokeStyle='#0b0714';ctx.lineWidth=z*.17;ctx.strokeText(text,z*.045,z*.055);ctx.fillStyle=col(m,2);for(let i=4;i>0;i--)ctx.fillText(text,z*.012*i,z*.015*i);}
+                    ctx.strokeStyle='#0b0714';ctx.lineWidth=z*(hot?.07:.16);ctx.strokeText(text,0,0);
+                    const paint=ctx.createLinearGradient(0,-z*.36,0,z*.36);if(hot)for(const[a,c]of[[0,'#ffffff'],[.34,'#fff3b8'],[.35,'#ffe08a'],[.52,'#ffe08a'],[.53,'#ffb02e'],[1,'#ff7a1a']])paint.addColorStop(a,c);
+                    ctx.fillStyle=hot?paint:col(m,4);ctx.fillText(text,0,0);ctx.restore();};
+                ctx.save();ctx.translate(viewW/2,mid);ctx.rotate(-Math.atan2(sl*2,viewW)*.9);if(leave>0){ctx.globalAlpha=Math.ceil((1-leave)*4)/4;ctx.scale(1+leave*1.2,1-leave*.7);}
+                const a=clamp(t/hitA),b=clamp((t-hitB+7)/7),yA=(tall?-112:-88)*u,yB=(tall?52:42)*u;
+                if(t>=hitB){ // the shock of the K.O.
+                    const d=t-hitB;if(d<18){ctx.globalAlpha*=1-d/18;ctx.fillStyle='#fff';for(let i=0;i<20;i++){const z=i/20*TAU,r0=(120+d*26)*u,l=(70-d*3)*u;ctx.save();ctx.translate(0,yB);ctx.rotate(z);ctx.fillRect(r0,-3*u,l,6*u);ctx.restore();}ctx.globalAlpha=1-leave;}
+                }
+                word('ULTRA',side*(1-a)*(1-a)*viewW,yA,(tall?160:142)*u,viewW*.86);
+                if(b>0)word('K.O.',0,yB,(tall?300:240)*u,viewW*.9,1+(1-b)*(1-b)*3.2+(t>hitB&&t<hitB+6?.05:0));
+                if(t>hitB+10&&name)word(name.toUpperCase(),0,(tall?178:148)*u,54*u,viewW*.7,1,false);
+                ctx.restore();
+            }
+            ctx.restore();ctx.imageSmoothingEnabled=smoothing;return true;
+        }
+        return{tone,color:col,joints,drawBody,draw,drawSpin,drawUltraWorld,drawUltraEffect,drawUltraShade,drawUltraCut,drawUltraKO,ULTRA_KO,stamps:STAMPS};
     })();
     // Highest painted row of each fighter (class and skin) while standing and
     // running, with the streamer crown (test/pixel-fighters.test.mjs re-measures

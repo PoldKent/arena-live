@@ -44,6 +44,18 @@ try {
         const r=await page.evaluate(()=>{fixture();const [a,v]=fighters;v.hp=1;applyDamage(v,60,a);const credited=a.damageDealt;const another=fighters[2];applyDamage(another,1,a);const before=a.kills;arenaSimulationTick+=481;handleFighterKO(another,a);return {credited,before,after:a.kills};});
         assert.equal(r.credited,1);assert.equal(r.after,r.before);
     });
+    await check('A K.O. from an ultra is an ULTRA K.O. with its own scene; a super, or a later punch, keeps the normal one',async()=>{
+        const r=await page.evaluate(()=>{
+            const end=(factor,type,after)=>{fixture(2);activeEffects.length=0;const [a,v]=fighters;a.activeSpecialFactor=factor;applyDamage(v,after?1:10000,a,false,type);a.activeSpecialFactor=1;if(after){v.invulnerableTimer=0;applyDamage(v,10000,a,false,'melee');}
+                const e=activeEffects.find(x=>x.type==='ultraKO');return {out:v.eliminated,ultra:!!e,plain:!document.getElementById('koSlowMoOverlay16').classList.contains('hidden'),e};};
+            const superKo=end(1,'special'),punch=end(2,'special',true),ultra=end(2,'special'),e=ultra.e,at=fighters.map(f=>[f.x,f.y]);
+            for(let i=0;i<20;i++)updatePhysicsAndAI();const held=JSON.stringify(at)===JSON.stringify(fighters.map(f=>[f.x,f.y]));renderBothScreensSimultaneously();
+            let left=0;while(activeEffects.includes(e)&&left++<400)updatePhysicsAndAI();
+            return [superKo,punch,ultra].map(({out,ultra,plain})=>({out,ultra,plain})).concat({held,left,name:e.name});
+        });
+        assert.deepEqual(r.slice(0,3),[{out:true,ultra:false,plain:true},{out:true,ultra:false,plain:true},{out:true,ultra:true,plain:false}]);
+        assert.equal(r[3].held,true);assert.ok(r[3].left<200,'slow motion must not stretch the scene');assert.ok(r[3].name);
+    });
     await check('Timed result is immutable, shows an eliminated champion and never repeats them in the podium',async()=>{
         const r=await page.evaluate(()=>{fixture();const leader=fighters[0];handleFighterKO(leader,fighters[1]);leader.kills=20;setRejoinRuleMode('timed');matchTimeSeconds=1;tickArenaRoundSecond();const original=pendingArenaResult.winner.kills;leader.kills=999;testFinals[0]();renderBothScreensSimultaneously();return {phase:gameState,id:currentWinner.id,dead:currentWinner.eliminated,kills:currentWinner.kills,original,drawn:arenaDrawOrder.map(f=>({id:f.id,dead:f.eliminated})),podium:arenaRoundResult.podium.map(f=>f.id),runners:[...document.querySelectorAll('[data-podium-id]')].map(n=>n.dataset.podiumId)};});
         assert.equal(r.phase,'VICTORY');assert.equal(r.dead,true);assert.equal(r.kills,r.original);

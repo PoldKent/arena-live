@@ -5373,7 +5373,7 @@
                 casters.add(attacker.id); specialCastHits.set(target.id, casters);
             }
             // Defensive priority: damage reduction -> absorb limited shield pool -> HP.
-            if(attacker){target.lastAttacker=attacker;target.lastHitTick=arenaSimulationTick;target.lastHitLife=target.lifeSerial;}
+            if(attacker){target.lastAttacker=attacker;target.lastHitTick=arenaSimulationTick;target.lastHitLife=target.lifeSerial;target.lastHitUltra=attackType==='special'&&(attacker.activeSpecialFactor??1)>1;}
             const damageBeforeHit = Math.max(0, Number(target.damageTaken) || 0);
             const special = attackType === 'special';
             const attackAim=['up','down','groundBounce','upForward','downForward'].includes(requestedAim)?requestedAim:'forward';
@@ -5740,10 +5740,14 @@
             eliminationOrder.push(ArenaCore.snapshot(victim));
             // v1.04 · A knockout by hits leaves the body on screen (Volando or Noqueado); a fall keeps its pillar.
             const koBody=fellOut?null:spawnArenaKoBody(victim,killer||victim.lastAttacker,bodyStyle);
-            playSound('ko',koBody?{style:koBody.style}:undefined);
-
             const recentHit=victim.lastHitTick==null||(victim.lastHitLife===victim.lifeSerial&&arenaSimulationTick-victim.lastHitTick<=480);
             const creditKiller=recentHit?(killer||victim.lastAttacker):null;
+            // v1.25 · PolKent: when an ultra decides it, by life or by sending the rival out, it is an ULTRA K.O.
+            const ultraKO=!!(victim.lastHitUltra&&victim.lastHitTick!=null&&creditKiller&&creditKiller.id!==victim.id&&creditKiller===victim.lastAttacker);
+            victim.lastHitUltra=false;
+            if(ultraKO){const pose=f=>({k:f.archetypeKey,s:arenaFighterSkin(f),l:arenaFighterLook(f)}),total=ArenaRender.PowerFx.ULTRA_KO.total;
+                addActiveEffect({type:'ultraKO',x:victim.x,y:victim.y,who:pose(creditKiller),rival:pose(victim),dir:victim.x<creditKiller.x?-1:1,name:arenaTechnique(creditKiller,true),timer:total,maxTimer:total});}
+            playSound('ko',koBody||ultraKO?{style:koBody?.style,ultra:ultraKO}:undefined);
             if (creditKiller && creditKiller.id !== victim.id) {
                 creditKiller.kills += 1;
                 if(!creditKiller.eliminated)creditKiller.hp=Math.min(creditKiller.maxHp,creditKiller.hp+30);
@@ -5848,6 +5852,8 @@
             updateStreamerJoinButton();
             slowMoFactor = 0.22;
             const roundRevision = arenaRoundRevision;
+            // An ULTRA K.O. brings its own letters and takes a little longer.
+            const ultraKO = reason !== 'timed' && activeEffects.some(e => e.type === 'ultraKO');
 
             ['16', '9'].forEach(sfx => {
                 const koOverlay = document.getElementById(`koSlowMoOverlay${sfx}`);
@@ -5858,7 +5864,7 @@
                     void koTitle.offsetWidth;
                     koTitle.style.animation = '';
                 }
-                koOverlay.classList.remove('hidden');
+                koOverlay.classList.toggle('hidden', ultraKO);
             });
 
             setTimeout(() => {
@@ -5867,7 +5873,7 @@
                     document.getElementById(`koSlowMoOverlay${sfx}`).classList.add('hidden');
                 });
                 triggerVictoryScreen(winner,pendingArenaResult);
-            }, 2600);
+            }, ultraKO ? 3400 : 2600);
         }
 
         /* MODULE BLOCK H: PHYSICS + AI + CAMERA TRACKING (future js/physics.js). */
@@ -5921,6 +5927,9 @@
                 if(fighters.some(arenaIsUltraCast)){arenaSuperFreeze--;return;}
                 arenaSuperFreeze=0;
             }
+            // v1.25 · The first beat of an ULTRA K.O. holds the fight; the rest plays over it at its own pace, even in slow motion.
+            const ultraKO=activeEffects.find(e=>e.type==='ultraKO');
+            if(ultraKO&&ultraKO.maxTimer-ultraKO.timer<ArenaRender.PowerFx.ULTRA_KO.hold){ultraKO.timer--;return;}
             // v0.80 · Duel: both fighters hold still for a few frames when a hit lands.
             if(typeof arenaDuelHitstop!=='undefined'&&arenaDuelHitstop>0){arenaDuelHitstop--;if(arenaDuelActive()){arenaAgeComboFx();return;}arenaDuelHitstop=0;}
             // 128 simultaneous special releases can create hundreds of chat
@@ -6353,7 +6362,7 @@
 
             let liveEffects = 0;
             for (const effect of activeEffects) {
-                effect.timer -= dt;
+                effect.timer -= effect.type === 'ultraKO' ? 1 : dt;
                 if (effect.timer > 0) activeEffects[liveEffects++] = effect;
             }
             activeEffects.length = liveEffects;
@@ -6854,6 +6863,7 @@
             targetCtx.restore();
             // v1.23 · The scene of the ultra covers the whole capture while the fight stands still.
             drawArenaUltraCut(targetCtx,viewW,viewH);
+            drawArenaUltraKO(targetCtx,viewW,viewH);
         }
 
         // Label metrics are bounded to two entries per fighter. Reuse status
@@ -7055,6 +7065,16 @@
             const y = f.y - (f.z || 0) + (f.fallDrop || 0) + f.radius, cast = f.castingSkill;
             ArenaRender.PowerFx.drawUltraWorld(targetCtx, layer, bounds, {archetype:f.archetypeKey, skin:arenaFighterSkin(f), look:arenaFighterLook(f), x:f.x, y, y0:y - f.radius * 1.45, dir:f.facing,
                 gather:Math.min(1, 1 - cast.timer / Math.max(1, cast.maxTimer))}, animationTime);
+        }
+        // The ULTRA K.O. is one more effect in play: friends in Pelear juntos see it, and a new round clears it.
+        function drawArenaUltraKO(targetCtx, viewW, viewH) {
+            const e = gameState === 'COMBAT' && activeEffects.find(fx => fx.type === 'ultraKO');
+            if (!e) return false;
+            targetCtx.save();
+            targetCtx.setTransform(targetCtx.canvas.width / viewW, 0, 0, targetCtx.canvas.height / viewH, 0, 0);
+            const drawn = ArenaRender.PowerFx.drawUltraKO(targetCtx, viewW, viewH, {who:e.who, rival:e.rival, dir:e.dir, at:e.maxTimer - e.timer, name:e.name});
+            targetCtx.restore();
+            return drawn;
         }
         function drawArenaUltraCut(targetCtx, viewW, viewH) {
             if (!(arenaSuperFreeze > 0) || gameState !== 'COMBAT') return false;
@@ -9437,7 +9457,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.24';
+        const ARENA_RELEASE_VERSION = '1.25';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'21'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -12383,7 +12403,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.24.0',
+            version: '1.25.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

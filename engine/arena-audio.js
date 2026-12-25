@@ -168,6 +168,9 @@
             jump(v,t){arenaTone(v,{f:110,f1:70,t,dur:.05,peak:.18});arenaHiss(v,{t,dur:.12,peak:.14,type:'bandpass',f:400,f1:1600,q:1.5});},
             doublejump(v,t){arenaHiss(v,{t,dur:.14,peak:.13,type:'bandpass',f:700,f1:2400,q:1.5});arenaTone(v,{f:520,f1:780,t,dur:.07,peak:.04});},
             ko(v,t,o={}){ARENA_SOUND_RECIPES.crit(v,t);
+                // v1.25 · ULTRA K.O.: the picture shatters, ULTRA lands and K.O. falls with all the weight.
+                if(o.ultra){const s=t+.6;for(let i=0;i<7;i++)arenaTone(v,{type:'triangle',f:1500+(i*677%1900),t:s+i*.028,dur:.16,peak:.05});arenaHiss(v,{t:s,dur:.5,peak:.3,f:7000,f1:900});arenaThump(v,s+.13,90,.7,.2);
+                    ARENA_SOUND_RECIPES.combo(v,s+.37,0);arenaThump(v,s+.37,42,1,1.1);[37,49,56,61,68].forEach(m=>arenaTone(v,{type:(arenaWaves.choir||'sawtooth'),f:arenaMidi(m),t:s+.38,dur:1.5,peak:.05,a:.01,filt:[1800,300]}));arenaCrowd(v,s+.5,2.2,.2);}
                 // v1.04 · Volando: a rising rush of air and a low boom where the body leaves. Noqueado: the body thuds on the floor and bounces once.
                 if(o.style==='smash'){arenaHiss(v,{t:t+.08,dur:.45,peak:.2,type:'bandpass',f:500,f1:2600,q:1.6});arenaThump(v,t+.5,48,.8,.35);arenaHiss(v,{t:t+.5,dur:.4,peak:.16,f:900,f1:120});}
                 else if(o.style==='ko'){arenaHiss(v,{t:t+.06,dur:.3,peak:.1,type:'bandpass',f:1400,f1:400,q:1.4});arenaThump(v,t+.5,70,.75,.18);arenaThump(v,t+.68,85,.35,.12);}
