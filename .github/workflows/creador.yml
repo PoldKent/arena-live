@@ -2,8 +2,8 @@ name: Creador de Narradores · App de Windows
 
 # El Creador es un programa aparte: solo se arma cuando cambia su carpeta, y no toca la versión ni la app del juego.
 # Lo prueba en Windows, hace seis frases de verdad con una voz inventada, arma el .exe y lo publica como Release
-# creador-vX.Y.Z marcada como preliminar: así nunca es la «última» Release, que es la que usa la app de
-# Arena Live para actualizarse sola. Con [borrador] en el mensaje del commit queda en borrador.
+# creador-vX.Y.Z sin marcarla como la «última», que es la que usa la app de Arena Live para actualizarse sola.
+# Después borra la versión anterior. Con [borrador] en el mensaje del commit queda en borrador.
 # El narrador completo de 90 frases tarda mucho sin tarjeta gráfica, así que se hace aparte y el .exe no lo espera.
 on:
   push:
@@ -112,3 +112,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BORRADOR: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[borrador]') && '1' || '0' }}
         run: bash tools/publicar-release.sh creador "$(jq -r .version creador-de-narradores/package.json)" release/Creador-de-Narradores.exe creador-de-narradores/notas.md
+      - name: Borrar las versiones anteriores
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/limpiar-releases.mjs --borrar

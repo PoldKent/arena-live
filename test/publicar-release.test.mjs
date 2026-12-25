@@ -10,7 +10,7 @@ const script = fileURLToPath(new URL('../tools/publicar-release.sh', import.meta
 const options = { skip: process.platform === 'win32' && 'el script corre en Linux' };
 
 // Un repositorio de mentira y un «gh» que solo anota lo que se le pide.
-function run({ releases = [], program = 'app', version = '1.23.0', after = {}, env = {} } = {}) {
+function run({ releases = [], program = 'app', version = '1.23.0', after = {}, env = {}, latest = 'v1.22.1' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'arena-release-'));
   try {
     const repo = join(dir, 'repo'), bin = join(dir, 'bin'), log = join(dir, 'gh.log');
@@ -23,7 +23,7 @@ function run({ releases = [], program = 'app', version = '1.23.0', after = {}, e
     git('remote', 'add', 'origin', repo);
     git('checkout', '-q', '--detach', built);
     writeFileSync(join(dir, 'list.json'), JSON.stringify(releases)); writeFileSync(join(dir, 'app.exe'), 'x'); writeFileSync(join(dir, 'notes.md'), 'x'); writeFileSync(log, '');
-    writeFileSync(join(bin, 'gh'), `#!/bin/sh\nif [ "$1" = api ]; then cat "${dir}/list.json"; else echo "$*" >> "${log}"; fi\n`); chmodSync(join(bin, 'gh'), 0o755);
+    writeFileSync(join(bin, 'gh'), `#!/bin/sh\nif [ "$1" = api ]; then case "$2" in */latest) echo "${latest}"; exit;; esac; cat "${dir}/list.json"; else echo "$*" >> "${log}"; fi\n`); chmodSync(join(bin, 'gh'), 0o755);
     const result = spawnSync('bash', [script, program, version, join(dir, 'app.exe'), join(dir, 'notes.md')],
       { cwd: repo, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, GITHUB_SHA: built, GITHUB_REPOSITORY: 'a/b', BORRADOR: '0', ...env } });
     return { status: result.status, out: result.stdout + result.stderr, calls: readFileSync(log, 'utf8').trim().split('\n').filter(Boolean), built, head };
@@ -47,10 +47,17 @@ test('un borrador que ya existe se actualiza y se publica; con BORRADOR=1 espera
   assert.ok(waiting.calls.length && !waiting.calls.some(call => call.includes('--draft=false')));
 });
 
-test('el Creador se publica como preliminar y nunca como la última', options, () => {
+test('el Creador se publica como release normal y nunca como la última', options, () => {
   const { calls } = run({ program: 'creador', version: '2.0.0', releases: [published('v9.0.0')] });
-  assert.match(calls[0], /^release create creador-v2\.0\.0 .*--prerelease /);
+  assert.match(calls[0], /^release create creador-v2\.0\.0 .*--prerelease=false /);
   assert.equal(calls[1], 'release edit creador-v2.0.0 --draft=false --latest=false');
+  const marked = run({ program: 'creador', version: '2.0.1', releases: [{ ...published('creador-v2.0.1'), prerelease: true }] });
+  assert.deepEqual(marked.calls, ['release edit creador-v2.0.1 --prerelease=false --latest=false']);
+});
+
+test('si GitHub pone al Creador como la última, la app vuelve a serlo', options, () => {
+  const { calls } = run({ program: 'creador', version: '2.0.2', latest: 'creador-v2.0.2', releases: [published('v1.9.0'), published('v1.22.1')] });
+  assert.equal(calls.at(-1), 'release edit v1.22.1 --latest');
 });
 
 test('no toca una versión publicada ni publica una más vieja que la actual', options, () => {

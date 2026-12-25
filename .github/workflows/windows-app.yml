@@ -106,3 +106,7 @@ jobs:
         run: |
           sed "s/{{VERSION}}/${VERSION}/g" desktop/release-notes.md > notes.md
           bash tools/publicar-release.sh app "$VERSION" "release/Arena-Live-v${VERSION}-Windows-portable.exe" notes.md
+      - name: Borrar las versiones anteriores
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/limpiar-releases.mjs --borrar

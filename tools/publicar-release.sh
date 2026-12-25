@@ -11,16 +11,31 @@ case "$PROGRAM" in
     PREFIX=v; TITLE="Arena Live v${VERSION} para Windows"; KIND=(--prerelease=false); LATEST=(--latest)
     SOURCES=(. ':!.github' ':!creador-de-narradores' ':!test' ':!docs' ':!tools/publicar-release.sh' ':!tools/limpiar-releases.mjs') ;;
   creador)
-    # Preliminar: nunca es la «última» Release, que es de donde se actualiza la app del juego.
-    PREFIX=creador-v; TITLE="Creador de Narradores ${VERSION}"; KIND=(--prerelease); LATEST=(--latest=false)
+    # Release normal, pero nunca la «última»: de esa se actualiza la app del juego.
+    PREFIX=creador-v; TITLE="Creador de Narradores ${VERSION}"; KIND=(--prerelease=false); LATEST=(--latest=false)
     SOURCES=(creador-de-narradores) ;;
   *) echo "Programa desconocido: $PROGRAM" >&2; exit 2 ;;
 esac
 TAG="${PREFIX}${VERSION}"
 
+# La app instalada mira releases/latest: si el Creador quedara ahí, dejaría de encontrar sus versiones nuevas.
+keep_app_latest() {
+  [ "$PROGRAM" = creador ] || return 0
+  local latest app
+  latest=$(gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq .tag_name || true)
+  [[ "$latest" == creador-v* ]] || return 0
+  app=$(jq -r '.[] | select(.draft | not) | .tag_name | select(test("^v[0-9]+[.][0-9]+[.][0-9]+$"))' <<<"$LIST" | sort -V | tail -1)
+  [ -z "$app" ] || gh release edit "$app" --latest
+}
+
 LIST=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100")
 STATE=$(jq -r --arg t "$TAG" 'map(select(.tag_name == $t))[0] | if . == null then "none" elif .draft then "draft" else "published" end' <<<"$LIST")
 if [ "$STATE" = published ]; then
+  if jq -e --arg t "$TAG" 'any(.[]; .tag_name == $t and .prerelease)' <<<"$LIST" >/dev/null; then
+    gh release edit "$TAG" --prerelease=false "${LATEST[@]}"
+    keep_app_latest
+    echo "::notice::${TAG} deja de ser preliminar."
+  fi
   echo "::notice::${TAG} ya está publicada; no se toca. Para sacar otra, sube la versión."
   exit 0
 fi
@@ -56,4 +71,5 @@ if [ "${BORRADOR:-0}" = 1 ]; then
 fi
 # Se publica al final, con el .exe ya completo: nadie ve una Release sin su archivo.
 gh release edit "$TAG" --draft=false "${LATEST[@]}"
+keep_app_latest
 echo "::notice::${TAG} publicada desde ${TARGET::7}."
