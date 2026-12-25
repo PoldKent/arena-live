@@ -9,27 +9,27 @@ const slice=(from,to)=>{const a=source.indexOf(from),b=source.indexOf(to,a);asse
 const ctx=vm.createContext({currentLanguage:'es'});
 const start=source.indexOf('        const CLASS_COMMANDS = Object.freeze({'),marker='        function getMatchedSkillCommand(value) {';
 vm.runInContext(source.slice(start,source.indexOf('\n        }\n',source.indexOf(marker))+11)
-    +slice('        const BOT_CAST_BY_CLASS =','        if (BOT_ROSTER.length !== 128')
+    +slice('        const BOT_CAST_BY_CLASS =','        if (BOT_ROSTER.length !== 140')
     +slice('        const ARENA_BOT_LINES =','        const ARENA_BOT_TALK =')
     +';globalThis.api={BOT_ROSTER,ARENA_BOT_LINES,ARENA_BOT_VOICE,canonicalizeChatCommandText,isArenaPowerRequest,getMatchedSkillCommand,CLASS_SELECTION_COMMANDS};',ctx);
 const {BOT_ROSTER:cast,ARENA_BOT_LINES:lines,ARENA_BOT_VOICE:voice,...chat}=ctx.api;
 const LANGUAGES=['es','en','fr','de','zh','ja','pt','it'];
 const isCommand=text=>{const c=chat.canonicalizeChatCommandText(text);return !!(chat.CLASS_SELECTION_COMMANDS[c]||chat.isArenaPowerRequest(c)||chat.getMatchedSkillCommand(c));};
 
-test('the 128 bots each have a valid character, outfit and line',()=>{
-    assert.equal(cast.length,128);assert.equal(new Set(cast.map(b=>b.name)).size,128);
+test('the 140 bots each have a valid character, outfit and line',()=>{
+    assert.equal(cast.length,140);assert.equal(new Set(cast.map(b=>b.name)).size,140);
     for(const b of cast){
         assert.ok(['kame','ninja','titan','trueno','esmeralda','bushido','guardian'].includes(b.classKey),b.name);
         assert.ok(Number.isInteger(b.skin)&&b.skin>=0&&b.skin<=3,b.name);assert.ok(Number.isInteger(b.look)&&b.look>=0&&b.look<=4,b.name);
         assert.ok(b.line?.trim()&&b.line.length<=90,b.name);assert.equal(isCommand(b.line),false,b.line);
     }
-    assert.ok(new Set(cast.map(b=>[b.classKey,b.skin,b.look].join())).size>=80,'bots look different from each other');
+    assert.equal(new Set(cast.map(b=>[b.classKey,b.skin,b.look].join())).size,140,'every outfit has one bot and none is repeated');
     assert.ok(new Set(cast.slice(0,7).map(b=>b.classKey)).size===7,'a small match still mixes the seven classes');
 });
 test('names and characters match',()=>{
     const of=name=>{const b=cast.find(x=>x.name==='@'+name);return [b.classKey,b.skin].join();};
     assert.equal(of('PikaFlash'),of('PikaCentella'));assert.equal(of('DragonFeroz'),of('RugeDragon'));
-    assert.equal(of('ColosoGranito'),of('RocaEterna'));assert.match(of('LoboSilencioso'),/^kame/);assert.match(of('GojoSatoru_MX'),/^trueno/);
+    assert.equal(of('BestiaDeLava'),of('TortugaDeMusgo'));assert.equal(of('KokuLatam99'),'kame,0');assert.equal(of('LeonAzul'),of('ForjaDelValor'));assert.match(of('LoboSilencioso'),/^kame/);assert.match(of('GojoSatoru_MX'),/^ninja/);
 });
 test('every stage of the fight has lines in the eight languages, and none works as a command',()=>{
     const stages=['lobby','start','crowd','few','duel','ahead','low','hurt','fight','ko','koProta','out','outFall','outProta','watch','combo','block','super','win','lose'];

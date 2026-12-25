@@ -1,3 +1,11 @@
+## v1.34.0 — Un bot para cada skin (2026-12-25)
+
+PolKent definió en una encuesta gráfica el nombre, la clase y la skin de 38 bots, y pidió que no se repita ninguna skin y que cada una la lleve un bot con un nombre relacionado.
+
+- **140 bots, 140 skins:** antes eran 128 bots, y varios vestían igual. Ahora cada traje de los 28 luchadores tiene un solo bot, 20 por clase. En la arena siguen cabiendo 128 a la vez.
+- **Nombres según la skin:** los bots que él no tocó y no iban con su traje cambian de nombre, como CuervoPirata, ReinaHelada o DragonDorado.
+- **Frases:** se ajustan las que ya no iban con el nombre nuevo.
+
 ## v1.33.0 — Tres subidas por ronda y una bajada de 128 con calma (2026-12-25)
 
 PolKent pidió que, sin público, la ronda viaje por los modos: bajar a 3, volver a 12, bajar a 3, subir hasta 24, bajar a 3, subir a 9 y terminar en duelo, en unos 4 minutos y sin que se sienta apurada. También que bajar de 128 a 8 tarde más.
