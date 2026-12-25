@@ -50,7 +50,7 @@ export function samplesFrom(wav){
 }
 const here=dirname(fileURLToPath(import.meta.url)),size=file=>stat(file).then(s=>s.size,()=>-1);
 export function createLiveVoice({dir=process.env.ARENA_LIVE_VOICE_DIR||join(homedir(),'.arena-live','voz-en-vivo'),bundled=process.env.ARENA_LIVE_VOICE_BUNDLED||'',samples=join(here,'voices'),load=()=>import('sherpa-onnx-node'),fetchImpl=fetch,threads=2}={}){
-  const state={busy:false,percent:null,error:'',supported:true};let engine=null,opening=null,line=Promise.resolve(),voices=null;
+  const state={busy:false,percent:null,error:'',supported:true};let engine=null,opening=null,line=Promise.resolve(),voices={};
   const whole=async folder=>{if(!folder)return false;for(const [name,[bytes]] of Object.entries(LIVE_VOICE.files))if(await size(join(folder,name))!==bytes)return false;return true;};
   const home=async()=>await whole(bundled)?bundled:await whole(dir)?dir:'';
   async function prepare(){
@@ -82,20 +82,22 @@ export function createLiveVoice({dir=process.env.ARENA_LIVE_VOICE_DIR||join(home
   // Two samples of the same voice: one shouting with emotion and one cheerful. The model copies the mood of the sample.
   const own=kind=>join(dir,'mi-voz-'+kind+'.wav');
   async function owner(){try{return JSON.parse(await readFile(join(dir,'mi-voz.json'),'utf8')).name||'';}catch{return '';}}
-  async function sampleOf(mood){
-    if(!voices){const mine=await owner(),load=async kind=>{const {samples:audio,rate}=samplesFrom(await readFile(mine?own(kind):join(samples,kind+'.wav')));return {referenceAudio:audio,referenceSampleRate:rate};};voices={emocion:await load('emocion'),normal:await load('normal')};}
-    return voices[mood==='normal'?'normal':'emocion'];
+  // The recordings of an imported narrator, or those of the narrator of the game.
+  async function sampleOf(mood,wanted){
+    const mine=wanted&&!!await owner(),who=mine?'own':'game';
+    if(!voices[who]){const load=async kind=>{const {samples:audio,rate}=samplesFrom(await readFile(mine?own(kind):join(samples,kind+'.wav')));return {referenceAudio:audio,referenceSampleRate:rate};};voices[who]={emocion:await load('emocion'),normal:await load('normal')};}
+    return voices[who][mood==='normal'?'normal':'emocion'];
   }
   async function setVoice({name,emocion,normal}){
     for(const wav of [emocion,normal]){let seconds=0;try{const {samples:audio,rate}=samplesFrom(wav);seconds=audio.length/rate;}catch{/* Not a wav. */}if(!(seconds>=4&&seconds<=20))throw Error('Cada grabación debe durar entre 5 y 15 segundos.');}
-    await mkdir(dir,{recursive:true});await writeFile(own('emocion'),emocion);await writeFile(own('normal'),normal);await writeFile(join(dir,'mi-voz.json'),JSON.stringify({name}));voices=null;
+    await mkdir(dir,{recursive:true});await writeFile(own('emocion'),emocion);await writeFile(own('normal'),normal);await writeFile(join(dir,'mi-voz.json'),JSON.stringify({name}));voices={};
   }
-  async function clearVoice(){await Promise.all(['mi-voz.json','mi-voz-emocion.wav','mi-voz-normal.wav'].map(name=>rm(join(dir,name),{force:true})));voices=null;}
+  async function clearVoice(){await Promise.all(['mi-voz.json','mi-voz-emocion.wav','mi-voz-normal.wav'].map(name=>rm(join(dir,name),{force:true})));voices={};}
   // One phrase at a time: two at once would only make both late.
-  function speech({input,mood='emocion',steps=2,temperature=.7,extra={}}){
+  function speech({input,mood='emocion',own=true,steps=2,temperature=.7,extra={}}){
     const text=liveVoiceText(input);if(!text)return Promise.reject(Error('Falta el texto.'));
     const turn=line.then(async()=>{
-      const {sherpa,tts}=await open(),voice=await sampleOf(mood),audio=await tts.generateAsync({text,enableExternalBuffer:false,generationConfig:new sherpa.GenerationConfig({...voice,numSteps:steps,speed:1,silenceScale:.2,extra:{temperature,max_reference_audio_len:15,...extra}})});
+      const {sherpa,tts}=await open(),voice=await sampleOf(mood,own),audio=await tts.generateAsync({text,enableExternalBuffer:false,generationConfig:new sherpa.GenerationConfig({...voice,numSteps:steps,speed:1,silenceScale:.2,extra:{temperature,max_reference_audio_len:15,...extra}})});
       if(!audio.samples?.length)throw Error('La voz no respondió.');return {type:'audio/wav',data:wavFrom(audio.samples,audio.sampleRate),seconds:audio.samples.length/audio.sampleRate};
     });
     line=turn.catch(()=>{});return turn;

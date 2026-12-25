@@ -11137,10 +11137,14 @@
         async function removeArenaOldEngine(){arenaPack.note='';try{await arenaPackAsk('remove',{});}catch(error){arenaPack.note=arenaNarratorText('failed').replace('{e}',error.message);}await watchArenaOldEngine();}
         // --- The live voice: names and chat, said at once by the Windows app with free software and nothing sent anywhere ---
         const arenaLive={state:null,timer:0,asked:false,misses:0,resting:0};
-        // It speaks Spanish. With phrases of another voice it stays quiet, so two people are never heard as one.
-        function arenaLiveReady(){return !!arenaLive.state?.ready&&arenaLive.state.supported!==false&&currentLanguage==='es'&&Date.now()>arenaLive.resting&&(arenaPack.clips.size?!!arenaLive.state.own&&arenaLive.state.own===arenaPack.voice:!arenaLive.state.own&&(arenaLive.state.voice||'Don Ulo')===arenaBuiltinName());}
+        // The app serves the LIVE cabin and Jugar (/mobile): names are said in both.
+        function arenaLiveHasServer(){return arenaPackHasServer()||(location.hostname==='127.0.0.1'&&/^\/mobile\/?$/.test(location.pathname));}
+        // It speaks Spanish, always with the person of the phrases: the narrator of the game, or the one imported if it brought
+        // its recordings. Those left by a narrator no longer in use are ignored. Two people are never heard as one.
+        function arenaLiveSpeaker(){return arenaPack.clips.size?arenaPack.voice:arenaBuiltinName();}
+        function arenaLiveReady(){return !!arenaLive.state?.ready&&arenaLive.state.supported!==false&&currentLanguage==='es'&&Date.now()>arenaLive.resting&&[arenaLive.state.own,arenaLive.state.voice||'Don Ulo'].includes(arenaLiveSpeaker()||null);}
         async function watchArenaLiveVoice(){
-            clearTimeout(arenaLive.timer);if(!arenaPackHasServer()||currentLanguage!=='es'||!arenaNarratorSettings.on||arenaNarratorSettings.engine!=='pack')return;
+            clearTimeout(arenaLive.timer);if(!arenaLiveHasServer()||currentLanguage!=='es'||!arenaNarratorSettings.on||arenaNarratorSettings.engine!=='pack')return;
             try{arenaLive.state=await (await arenaPackAsk('live/status')).json();}catch(_e){arenaLive.state=null;}
             const live=arenaLive.state;
             // The first time, the app brings the voice by itself (165 MB, once). Then it is only woken up.
@@ -11153,7 +11157,7 @@
         async function arenaLiveClip(text,feel){
             const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),7000);
             try{
-                const answer=await fetch('/api/voice/live/speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input:text,mood:feel}),signal:stop.signal});if(!answer.ok)throw Error(String(answer.status));
+                const answer=await fetch('/api/voice/live/speech',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input:text,mood:feel,own:arenaLive.state?.own===arenaLiveSpeaker()}),signal:stop.signal});if(!answer.ok)throw Error(String(answer.status));
                 initAudio();const buffer=await audioCtx.decodeAudioData(await answer.arrayBuffer());arenaLive.misses=0;return buffer;
             }catch(_e){if(++arenaLive.misses>=2){arenaLive.misses=0;arenaLive.resting=Date.now()+60000;}return null;}finally{clearTimeout(timer);}
         }
@@ -11165,7 +11169,7 @@
             set('arenaPackCount',count?copy('packCount').replace('{n}',String(count))+(arenaPack.voice?' '+arenaPack.voice:''):arenaPackSource().size?copy('packBuiltin').replace('{v}',arenaBuiltinName()):copy('packEmpty'));show('arenaPackExport',arenaPackSource().size>0);show('arenaPackClear',count>0||!!arenaLive.state?.own);
             for(const node of document.querySelectorAll('#arenaNarratorSettings [data-narrator-pack]'))node.hidden=arenaLiveReady();
             const live=arenaLive.state;show('arenaLiveStatus',currentLanguage==='es');
-            set('arenaLiveStatus',!arenaPackHasServer()?ARENA_LIVE_COPY.onlyApp:!live||live.supported===false?ARENA_LIVE_COPY.off:live.busy?ARENA_LIVE_COPY.loading.replace('{p}',String(live.percent??0)):live.error&&!live.running?copy('failed').replace('{e}',live.error):arenaLiveReady()?ARENA_LIVE_COPY.ready:live.ready?ARENA_LIVE_COPY.other:ARENA_LIVE_COPY.waiting);
+            set('arenaLiveStatus',!arenaLiveHasServer()?ARENA_LIVE_COPY.onlyApp:!live||live.supported===false?ARENA_LIVE_COPY.off:live.busy?ARENA_LIVE_COPY.loading.replace('{p}',String(live.percent??0)):live.error&&!live.running?copy('failed').replace('{e}',live.error):arenaLiveReady()?ARENA_LIVE_COPY.ready:live.ready?ARENA_LIVE_COPY.other:ARENA_LIVE_COPY.waiting);
             set('arenaPackStatus',arenaPack.note);show('arenaPackRemove',arenaPack.old);
         }
         // The live voice only speaks Spanish, and so do its texts.
@@ -12404,7 +12408,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.26.0',
+            version: '1.26.1',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

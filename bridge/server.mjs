@@ -186,7 +186,7 @@ async function liveVoiceRoute(req,res,route){
   if(route==='reset'){await liveVoice.clearVoice();return json(res,200,{reset:true});}
   if(route==='speech'){
     const input=voiceText(body.input,220);if(!input)return json(res,400,{error:'Falta el texto.'});
-    const audio=await liveVoice.speech({input,mood:body.mood==='normal'?'normal':'emocion'});res.writeHead(200,{...noCache,'Content-Type':audio.type});return res.end(audio.data);
+    const audio=await liveVoice.speech({input,mood:body.mood==='normal'?'normal':'emocion',own:body.own===true});res.writeHead(200,{...noCache,'Content-Type':audio.type});return res.end(audio.data);
   }
   return json(res,404,{error:'Ruta inexistente.'});
 }

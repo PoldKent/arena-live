@@ -1,3 +1,10 @@
+## v1.26.1 — El narrador vuelve a decir los nombres (2026-12-25)
+
+PolKent notó que en la app de Windows el narrador ya no decía los nombres.
+
+- **Arreglo:** si antes habías importado otra voz, sus grabaciones seguían guardadas y, al llegar «Anunciador», los nombres y el chat se quedaban en pantalla. Ahora los dice siempre la misma persona que las frases, y tus grabaciones no se borran.
+- **También en Jugar:** dentro de la app de Windows, el narrador dice los nombres en tus propias peleas.
+
 ## v1.26.0 — Equilibrio, segunda ronda (2026-12-25)
 
 PolKent respondió el segundo cuestionario y pidió que el poder de todas las clases llegue a 50.

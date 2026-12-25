@@ -120,6 +120,7 @@ test('the live voice is never mixed with phrases of another person',()=>{
 test('with a narrator added to the game, the live voice speaks only when it is the same person',()=>{
     const n=narrator();n.ctx.ARENA_BUILTIN_VOICE={voice:'Pablo',clips:[]};n.arenaLive.state={ready:true,own:'',voice:'Don Ulo'};assert.equal(n.arenaLiveReady(),false);
     n.arenaLive.state.voice='Pablo';assert.equal(n.arenaLiveReady(),true);
+    n.arenaLive.state.own='Trueno';assert.equal(n.arenaLiveReady(),true,'recordings left by a narrator no longer in use do not silence the names');
 });
 test('his own voice comes with the game: every phrase in Spanish, playable and light',async()=>{
     const file=await readFile(new URL('../engine/arena-voice.js',import.meta.url),'utf8'),{ARENA_PACK_LINES:lines}=narrator(),voice=vm.runInNewContext(file+';ARENA_BUILTIN_VOICE');
