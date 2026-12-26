@@ -732,7 +732,7 @@ await check('Energy-wave beams touch either edge, flashes fill all rows, and vic
  const result=await page.evaluate(()=>{
   const edges=[];gameState='COMBAT';activeMode='iso';
   for(const dir of [-1,1]){
-   activeEffects=[{type:'energyWave',x:480,y:300,dir,timer:36,maxTimer:36}];
+   activeEffects=[{type:'energyWave',x:480,y:300,dir,timer:24,maxTimer:36}]; // v1.47: open since its fourth frame, at the edge in the twelfth
    renderWorldToViewport(ctx9,540,960,480,302.4,.64,[],{x:0,y:0});
    const y=Math.round((960*.56+(300-302.4)*.64)*2),x=dir===1?1078:0;
    edges.push(ctx9.getImageData(x,y,1,1).data[0]>220);

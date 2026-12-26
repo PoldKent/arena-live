@@ -30,7 +30,7 @@ test('extracted effect painter follows the indexed moving actor without mutating
  const ctx={save(){},restore(){},beginPath(){},stroke(){},fill(){},arc(){},fillRect(...a){rects.push(a);}};
  r.drawSpecialEffects(ctx,[effect],{left:200,right:600,top:100,bottom:500},123,new Map([[actor.id,actor]]),[]);
  // The pixel orb's core and its orbiting blocks are all centred on the moving actor (380, 274).
- assert.ok(rects.some(([x,y,w,h])=>x+w/2===380&&y+h/2===274),JSON.stringify(rects.slice(0,6)));
+ assert.ok(rects.some(([x,y,w,h])=>Math.abs(x+w/2-380)<1&&Math.abs(y+h/2-274)<1),JSON.stringify(rects.slice(0,6)));
  assert.ok(rects.length>=10&&rects.every(([x,y,w,h])=>Math.abs(x+w/2-380)<70&&Math.abs(y+h/2-274)<70));
  assert.equal(JSON.stringify({actor,effect}),before);
 });

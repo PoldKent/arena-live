@@ -5441,6 +5441,12 @@
         const ARENA_ULTRA_SHOW = 66;
         // The one an ultra is meant for: it only exists in 1v1.
         function arenaUltraRival(f) { return fighters.find(o => o !== f && !o.eliminated) || null; }
+        // How long an ultra is drawn and where its rival was when it started.
+        function arenaUltraStage(effect, fighter) {
+            if (!effect.big) return effect;
+            const rival = arenaUltraRival(fighter);
+            return Object.assign(effect, {timer:ARENA_ULTRA_SHOW, maxTimer:ARENA_ULTRA_SHOW, tx:rival?.x ?? fighter.x + fighter.facing * 60, ty:rival?.y ?? fighter.y});
+        }
         const ARENA_LIVE_POWER = Object.freeze({
             katanaWave: Object.freeze({frames:32, speed:12.2, front:46, back:30, half:66}),
             bladeSpin: Object.freeze({frames:30, reach:120, half:88})
@@ -5452,8 +5458,7 @@
                 ? {type:kind, x:fighter.x, y:fighter.y - 6, dir:fighter.facing, dirY, speed:spec.speed, timer:spec.frames, maxTimer:spec.frames, ...arenaPowerLook(fighter)}
                 : {type:kind, fighterId:fighter.id, x:fighter.x, y:fighter.y, reach:spec.reach, timer:spec.frames, maxTimer:spec.frames, ...arenaPowerLook(fighter)};
             // v1.44 · The ultra stays on the stage longer than it can hit: its figure, its second turn, its sword coming back.
-            if (effect.big) { effect.timer = effect.maxTimer = ARENA_ULTRA_SHOW; effect.tx = arenaUltraRival(fighter)?.x ?? fighter.x + fighter.facing * 60; }
-            addActiveEffect(effect);
+            addActiveEffect(arenaUltraStage(effect, fighter));
             const power = {kind, fighter, aim, effect, x:effect.x, y:effect.y, z:fighter.z || 0, dir:fighter.facing, dirY, age:0, hit:new Set(),
                 left:getFighterSpecialRule(fighter)?.targets ?? Infinity, factor:fighter.activeSpecialFactor ?? 1, life:fighter.lifeSerial};
             arenaLivePowers.push(power);
@@ -5526,7 +5531,7 @@
                 playSound('laser');
                 screenShake = 12;
                 const dir=fighter.facing,dirY=aim==='up'?-1:aim==='down'?1:0;
-                addActiveEffect({
+                addActiveEffect(arenaUltraStage({
                     type: 'energyWave',
                     x: fighter.x + (dirY?0:dir*20),
                     y: fighter.y + dirY*20,
@@ -5535,7 +5540,7 @@
                     timer: 36,
                     maxTimer: 36,
                     ...arenaPowerLook(fighter)
-                });
+                }, fighter));
                 spawnFloatingText(fighter.x, fighter.y - 44, `☄️ ${arenaTechniqueShout(fighter)}`, '#f5b83d', 18, 'power');
 
                 getFighterSpecialTargets(fighter,target=>arenaPowerReaches(fighter,target,aim)).forEach(target=>{
@@ -5549,18 +5554,19 @@
                 const dir = fighter.facing;
                 if(aim==='forward')fighter.vx=dir*13;
                 else{fighter.vx*=.35;fighter.vy=aim==='up'?-11:11;}
-                addActiveEffect({
+                const target = findPreferredCombatTarget(fighter, other => arenaPowerReaches(fighter,other,aim));
+                addActiveEffect(arenaUltraStage({
                     type: 'spinOrb',
                     fighterId: fighter.id,
+                    victimId: target?.id, // the sphere stays turning on whoever it reaches
                     x: fighter.x,
                     y: fighter.y,
                     timer: 32,
                     maxTimer: 32,
                     ...arenaPowerLook(fighter)
-                });
+                }, fighter));
                 spawnFloatingText(fighter.x, fighter.y - 44, `🌀 ${arenaTechniqueShout(fighter)}`, '#f08a2a', 18, 'power');
 
-                const target = findPreferredCombatTarget(fighter, other => arenaPowerReaches(fighter,other,aim));
                 if (target) applyDamage(target, getFighterSpecialRule(fighter).damage, fighter, true, 'special',aim);
 
             } else if (cmd === '!trueno') {
@@ -7144,9 +7150,9 @@
             const ultra=gameState==='COMBAT'?arenaUltraShade():null;
             if(ultra)ArenaRender.PowerFx.drawUltraShade(targetCtx,bounds,ArenaRender.PowerFx.tone(ultra.who.k,ultra.who.s,ultra.who.l),ultra.strength,animationTime);
             drawArenaUltraGather(targetCtx,'back',bounds,ultra?.caster,animationTime);
-            drawArenaTeamRings(targetCtx,bounds,camZoom,visibleFighters);
             const covered=arenaPowerCovered();
-            const drawBodies=under=>{for(const fighter of visibleFighters)if(!!covered?.has(fighter.id)===under&&ArenaRender.intersects(bounds,fighter.x,fighter.y-(fighter.z||0)+(fighter.fallDrop||0),180))drawFighterOnCtx(targetCtx,fighter,animationTime);};
+            drawArenaTeamRings(targetCtx,bounds,camZoom,covered&&activeMode==='1v1'?visibleFighters.filter(f=>!arenaUltraHold(f)):visibleFighters);
+            const drawBodies=under=>{for(const fighter of visibleFighters)if((!!covered?.has(fighter.id)&&!(covered&&arenaUltraHold(fighter)?.over))===under&&ArenaRender.intersects(bounds,fighter.x,fighter.y-(fighter.z||0)+(fighter.fallDrop||0),180))drawFighterOnCtx(targetCtx,fighter,animationTime);};
             // Whoever a power is hitting goes under it, also the body it has just knocked out.
             if(covered){drawBodies(true);drawArenaKoBodies(targetCtx,bounds,covered,true);}
             drawSpecialEffectsOnCtx(targetCtx,bounds,animationTime,actorIndex,'back');
@@ -7399,6 +7405,12 @@
             const side = Math.sign(gap) || f.facing, far = gap + side * Math.max(34, Math.min(60, Math.abs(gap))), dx = far * step.to, from = far * step.from, back = far - from;
             return {thrust:[dx, -step.up * f.radius / 17.5], flip:step.flip, toward:step.to > .5 ? side : -side, ghosts:step.ghost ? [.2, .45, .7].map(k => from + (back - from) * k) : null};
         }
+        // v1.47 · The rival an ultra has reached stays inside its drawing until it breaks. The simulation goes its own way.
+        function arenaUltraHold(f) {
+            if (activeMode !== '1v1' || gameState !== 'COMBAT' || !arenaPowerCovered()?.has(f.id)) return null;
+            const e = activeEffects.find(fx => fx.big && fx.who && fx.ty != null && fx.by !== f.id), hold = e && ArenaRender.pixelUltraHold(e.who.k, 1 - e.timer / e.maxTimer);
+            return hold && hold.k > 0 ? {...hold, floor:e.ty - f.y, move:[(e.tx + hold.dx - f.x) * hold.k, (e.ty + hold.dy - f.y + Math.max(0, f.z || 0)) * hold.k]} : null;
+        }
         const arenaPixelAnimMemory = new WeakMap();
         function getArenaFighterPixelPose(f, animationTime) {
             const t = animationTime, pose = arenaFighterPixelPoseNow(f, t);
@@ -7544,7 +7556,7 @@
             }
             const drawX = f.x;
             const drawY = f.y - Math.max(0, f.z || 0) + (f.fallDrop || 0);
-            const r = f.radius;
+            const r = f.radius, hold = arenaUltraHold(f);
             // The pixel body stands on the hitbox floor and reaches about two radii
             // above its centre; rings and labels follow the visible body.
             const bodyY = drawY - r * 0.46;
@@ -7558,7 +7570,7 @@
             } else if (f.fallDrop <= 0 && (activeMode !== 'iso' || !getIsometricArenaPosition(f).outside)) {
                 // A fighter falling off the isometric floor no longer casts a floor shadow.
                 // v0.66: the shadow is a flat stepped block shape, not a smooth oval.
-                ArenaRender.pixelShadow(targetCtx, f.x, f.y + r * 0.85, r * 0.95, r * 0.3, 2);
+                ArenaRender.pixelShadow(targetCtx, f.x + (hold ? hold.move[0] : 0), f.y + (hold ? hold.floor * hold.k : 0) + r * 0.85, r * 0.95, r * 0.3, 2);
             }
             // Jugar ahora: gold floor corners stay under your fighter, so you find yourself in a crowd.
             if (f.isStreamer && gameState === 'COMBAT' && f.fallDrop <= 0 && (f.isBoss || arenaPlayGameActive()) && !(typeof arenaDuelActive==='function'&&arenaDuelActive())) {
@@ -7577,9 +7589,10 @@
             }
 
             const pixelPose = getArenaFighterPixelPose(f, animationTime);
-            if (gameState === 'COMBAT') drawArenaMoveTrail(targetCtx, f, drawX, drawY, r, pixelPose);
+            if (hold?.k > .5) { pixelPose.state = hold.state; pixelPose.frame = hold.frame; }
+            if (gameState === 'COMBAT' && !hold) drawArenaMoveTrail(targetCtx, f, drawX, drawY, r, pixelPose);
             // v1.12 · The whole body goes with the strike, in the direction it is thrown.
-            const step = arenaStrikeStep(f, pixelPose), thrust = step ? step.thrust : arenaStrikeThrust(f), facing = step?.flip ? -f.facing : f.facing;
+            const step = arenaStrikeStep(f, pixelPose), thrust = hold ? hold.move : step ? step.thrust : arenaStrikeThrust(f), facing = step?.flip ? -f.facing : f.facing;
             if (step?.ghosts) for (const [i, gx] of step.ghosts.entries()) {
                 targetCtx.save(); targetCtx.globalAlpha *= .22 + i * .14;
                 ArenaRender.drawPixelFighter(targetCtx, {x:drawX + gx, y:drawY + r, r, archetype:f.archetypeKey, state:'dash', frame:1 + i % 2, facing:step.toward, skin:arenaFighterSkin(f), look:arenaFighterLook(f)});
@@ -7590,6 +7603,7 @@
                 skin:typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0, look:typeof arenaFighterLook==='function'?arenaFighterLook(f):0,
                 big:f.castingSkill ? arenaIsUltraCast(f) : !!f.powerAnimBig, time:animationTime} : null;
             if (powerArt) ArenaRender.PowerFx.drawBody(targetCtx, 'back', powerArt);
+            if (fighters.length <= 16 && gameState === 'COMBAT') ArenaRender.PowerFx.drawEcho(targetCtx, {x:drawX + thrust[0], y:drawY + r + thrust[1], r, archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing, skin:arenaFighterSkin(f), look:arenaFighterLook(f)});
             const pixelDrawn = ArenaRender.drawPixelFighter && ArenaRender.drawPixelFighter(targetCtx, {x:drawX + thrust[0], y:drawY + r + thrust[1], r,
                 archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing, streamer:f.isStreamer,
                 skin:typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0,
@@ -7664,7 +7678,7 @@
                 ? (packedFighterCount <= 8 ? 9 : packedFighterCount <= 32 ? 8 : 7)
                 : (packedFighterCount <= 8 ? 8 : 7);
             const plateY = headTop - (portraitLabel ? 24 : 22);
-            if(shouldShowFighterLabel(f))drawFighterLabel(targetCtx, f, drawX, plateY, nameFont, classFont, packedFighterCount);
+            if(!hold&&shouldShowFighterLabel(f))drawFighterLabel(targetCtx, f, drawX, plateY, nameFont, classFont, packedFighterCount);
 
             if (gameState !== 'LOBBY' && (shouldShowFighterHpBar(f) || shouldShowFighterEnergyBar(f))) {
                 const barW = 44;
@@ -9976,7 +9990,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.46';
+        const ARENA_RELEASE_VERSION = '1.47';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -13205,7 +13219,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.46.0',
+            version: '1.47.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

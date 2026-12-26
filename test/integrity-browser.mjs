@@ -113,7 +113,7 @@ try {
                 const free=arenaMoveInvulnerable;if(dodge)arenaMoveInvulnerable=f=>f===b;
                 try{executeFighterSkill(a,'!kame');}finally{arenaMoveInvulnerable=free;}
                 const at=()=>{order=[];renderWorldToViewport(ctx16,960,540,a.x,a.y,1,[a,b],{x:0,y:0},0);return [order.indexOf(a.id)>order.indexOf('back'),order.indexOf(b.id)>order.indexOf('back'),order.indexOf('ko')>order.indexOf('back')];};
-                const during=at();for(const e of activeEffects)e.timer-=36;activeEffects=activeEffects.filter(e=>e.timer>0);
+                const during=at();for(const e of activeEffects)e.timer-=big?66:36;activeEffects=activeEffects.filter(e=>e.timer>0); // v1.47: an ultra lasts 66
                 return {mode:activeMode,during,left:activeEffects.some(e=>e.type==='powerCover')};};
             try{return {hit:[14,5,2].map(n=>run(n,false)),ultra:run(2,true),dodge:run(5,false,true),ko:run(5,false,false,true)};}
             finally{drawFighterOnCtx=fighter;drawSpecialEffectsOnCtx=effects;drawArenaKoBodies=bodies;}

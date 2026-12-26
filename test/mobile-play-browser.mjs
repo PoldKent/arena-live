@@ -44,7 +44,7 @@ try{
         const used=await open({width:390,height:844},old);
         assert.deepEqual(await read(used.page),[8,540,'balanced','both',1,'3_lives',2,false,false,false,false,'fr']);
         assert.deepEqual(await used.page.evaluate(()=>[arenaRuntime.masterVolume,gamePace,showFighterNames,arenaPortableProfile.classKey]),[30,1,false,'titan']);
-        await used.page.evaluate(()=>{setCombatDisplayOption('numbers',true);setAutoAudienceRate(4);});await used.page.waitForTimeout(400);// The browser saves on its own time: a reload right away can lose it on a busy machine.
+        await used.page.evaluate(()=>{setCombatDisplayOption('numbers',true);setAutoAudienceRate(4);});await used.page.waitForTimeout(1500);// The browser saves on its own time: a reload right away can lose it on a busy machine.
         await used.page.reload({waitUntil:'load'});await ready(used.page);
         assert.deepEqual(await used.page.evaluate(()=>[showCombatNumbers,autoAudienceRate]),[true,4]);await used.context.close();
     });

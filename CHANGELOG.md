@@ -1,3 +1,12 @@
+## v1.47.0 — Guerrero y Shinobi, movimientos nuevos (2026-12-26)
+
+Segunda entrega de la encuesta de coreografías. PolKent aprobó el resultado en una vista animada.
+
+- **Combo de 8 golpes escrito:** el Guerrero pelea con kung-fu, sus manos se encienden un poco más con cada golpe y el último suelta esa luz de cerca. El Shinobi usa dos hojas, desaparece, corta por detrás y una sombra repite cada golpe. Cada luchador tiene su remate.
+- **Súper:** el rayo del Guerrero empieza como un hilo, se abre de golpe con una cabeza propia (dragón, estrella, puño o lobo) y termina en explosión. La esfera del Shinobi saca chispas del suelo, se queda girando en el rival y estalla.
+- **Ultra:** el Guerrero junta la luz de la pantalla, la cierra entre las manos y grita; en el escenario sale un hilo, el rayo con su figura y una bola que explota. El Shinobi hace cuatro sellos, se divide en cinco frente a la luna, y su esfera se vuelve un torbellino.
+- El rival alcanzado por estos ultras se dibuja dentro del poder hasta que termina. El daño y el alcance no cambian.
+
 ## v1.46.0 — Dónde se reaparece al revivir (2026-12-26)
 
 PolKent pidió que quien revive porque le quedan vidas aparezca arriba, en el centro, con un tiempo de inmunidad, también en la arena isométrica, y que en el 1 vs 1 aparezca en el lado opuesto de la pantalla de su rival. Antes salía en un punto al azar.
