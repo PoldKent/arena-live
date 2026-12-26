@@ -19,4 +19,5 @@ jobs:
       - run: npm ci
       - run: node tools/add-narrator.mjs
       - run: npx playwright install chromium
+      - run: npm run build:mobile
       - run: node test/zz-reload.mjs
