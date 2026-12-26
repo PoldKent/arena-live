@@ -50,7 +50,7 @@ test('Windows app has a multi-size icon and publishes only what passed every che
   assert.equal(pkg.build.portable.unpackDirName,true,'two copies that overlap during an update must not share their temporary folder');
   assert.equal(pkg.build.win.target[0].target,'portable');
   const release=workflow.slice(workflow.indexOf('\n  release:'));
-  assert.match(release,/needs: \[validate, build\]/,'only a version that passed every check is published');
+  assert.match(release,/needs: \[validate, build, arranque, actualizacion\]/,'only a version that passed every check is published');
   assert.match(release,/github\.ref == 'refs\/heads\/main' && \(github\.event_name == 'push' \|\| inputs\.publicar\)/);
   assert.match(release,/publicar-release\.sh app /);assert.match(release,/\[borrador\]/);
   assert.doesNotMatch(workflow.slice(0,workflow.indexOf('\n  release:')),/contents: write/);

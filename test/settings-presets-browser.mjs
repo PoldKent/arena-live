@@ -1,14 +1,23 @@
 // v1.42 · Presets, saved match settings, LIVE and Modo Juego apart, and explanations only when looked for.
 import assert from 'node:assert/strict';
 import {openTestApp} from './browser-test-env.mjs';
-const app=await openTestApp(4187),checks=[],errors=[];
+const app=await openTestApp(4187),checks=[],errors=[],missing=[];
 const check=async(name,fn)=>{await fn();checks.push(name);console.log('PASS',name);};
 try{
  const context=await app.browser.newContext({viewport:{width:1600,height:1000}}),page=await context.newPage();
  page.on('pageerror',e=>errors.push(e.stack));
  await context.route(/https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)/,route=>route.abort());
- const live=async()=>{await page.goto(app.url,{waitUntil:'load'});await page.waitForFunction(()=>window.ArenaLive&&arenaLiveInitialized&&arenaMatchReady&&document.getElementById('arenaPresets'));await page.evaluate(()=>setLanguage('es'));};
- const game=async()=>{await page.goto(app.url+'/mobile',{waitUntil:'load'});await page.waitForFunction(()=>window.ArenaPlay&&arenaLiveInitialized&&arenaMatchReady,null,{timeout:30000});await page.evaluate(()=>setLanguage('es'));};
+ // Once in a while a page did not start in time on Windows (v1.55.0): the failure now says what it was missing.
+ page.on('requestfailed',r=>{if(r.url().startsWith(app.url))missing.push('Not loaded: '+r.url()+' '+r.failure()?.errorText);});
+ const started=async ready=>{
+  try{await page.waitForFunction(ready,null,{timeout:30000});}
+  catch(error){
+   const state=await Promise.race([page.evaluate(()=>({url:location.href,document:document.readyState,live:!!window.ArenaLive,play:!!window.ArenaPlay,initialized:typeof arenaLiveInitialized!=='undefined'&&arenaLiveInitialized,match:typeof arenaMatchReady!=='undefined'&&arenaMatchReady})).catch(String),new Promise(r=>setTimeout(r,5000,'the page does not answer'))]);
+   throw Error(`${error.message} ${JSON.stringify(state)} ${[...errors,...missing].join(' | ')}`);
+  }
+ };
+ const live=async()=>{await page.goto(app.url,{waitUntil:'load'});await started(()=>window.ArenaLive&&arenaLiveInitialized&&arenaMatchReady&&document.getElementById('arenaPresets'));await page.evaluate(()=>setLanguage('es'));};
+ const game=async()=>{await page.goto(app.url+'/mobile',{waitUntil:'load'});await started(()=>window.ArenaPlay&&arenaLiveInitialized&&arenaMatchReady);await page.evaluate(()=>setLanguage('es'));};
  const current=()=>page.evaluate(()=>arenaPresetCurrent()),differs=id=>page.evaluate(id=>arenaPresetDifferences(arenaPresetCurrent(),arenaPresetValues(id)),id);
  await live();
  await check('a new installation starts from the factory preset and every preset sets exactly its values',async()=>{

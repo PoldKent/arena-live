@@ -6,11 +6,14 @@ on:
 permissions:
   contents: read
 jobs:
+  # Las pruebas van en tres trabajos a la vez por sistema. Si una falla, se repite solo su parte.
   validate:
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        parte: [motor, cabina, celular]
+    name: validate (${{ matrix.os }}, ${{ matrix.parte }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     env:
@@ -25,12 +28,19 @@ jobs:
       - run: npm ci
       - name: Poner de fábrica el narrador agregado
         run: node tools/add-narrator.mjs
-      - run: npx playwright install --with-deps chromium
-      - run: npm test
-      - run: npm run test:browser
-      - run: npm run test:mobile
-      - run: npm run test:performance
+      # En Windows, --with-deps instala Media Foundation: tarda más de 3 minutos y Chromium no lo necesita.
+      - run: npx playwright install ${{ runner.os == 'Linux' && '--with-deps' || '' }} chromium
+      - if: matrix.parte == 'motor'
+        run: npm test
+      # La cabina abre también Jugar ahora, que sale del HTML del celular ya armado.
+      - if: matrix.parte == 'cabina'
+        run: npm run build:mobile && npm run test:browser
+      - if: matrix.parte == 'celular'
+        run: npm run test:mobile
+      - if: matrix.parte == 'motor'
+        run: npm run test:performance
       - name: Exercise sprite rendering with software rasterization
+        if: matrix.parte == 'motor'
         run: node test/performance-browser.mjs --sprites=force
 
   package-mobile:
