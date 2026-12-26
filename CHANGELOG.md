@@ -1,3 +1,13 @@
+## v1.46.0 — Dónde se reaparece al revivir (2026-12-26)
+
+PolKent pidió que quien revive porque le quedan vidas aparezca arriba, en el centro, con un tiempo de inmunidad, también en la arena isométrica, y que en el 1 vs 1 aparezca en el lado opuesto de la pantalla de su rival. Antes salía en un punto al azar.
+
+- **Smash y arena:** cae desde arriba, al centro. Si vuelven varios a la vez, caen uno al lado del otro.
+- **1 vs 1:** aparece al otro lado de la pantalla, mirando a su rival.
+- **Inmunidad de 2,5 segundos:** ningún golpe, agarre ni poder le hace daño o lo empuja. Mientras dura, parpadea con destellos, y ya puede moverse y pegar.
+- Vale para el Modo Juego, las peleas con amigos y el público que vuelve en el LIVE.
+- **Arreglo:** quien caía mientras colgaba de un borde podía revivir colgado de ese borde.
+
 ## v1.45.0 — El celular abre con sus propios ajustes (2026-12-26)
 
 PolKent volvió a elegir los ajustes de fábrica pensando en la web abierta desde el celular. En la PC (LIVE, Modo OBS y Modo Juego) todo sigue igual.

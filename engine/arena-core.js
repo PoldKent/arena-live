@@ -6,7 +6,7 @@
         'likeBoostTimer','immunityTimer','specialAmplifyTimer','energyRegenerationTimer','healthRegenerationTimer',
         'classChangeCooldown','ringOutTimer','fallDrop','z','vx','vy','vz','doubleJumpCooldown','smashDropTimer','aiJumpCooldown',
         'staggerTimer','downTimer','downHits','comboTaken','comboFloat','launchFly','stepIn','hitlag','dizzyTimer','counterStunTimer','chargeFrames','dodgeTimer','chainCount',
-        'heldTimer','grabWindup','grabHold','grabCooldown','grabSafe','damageRest']);
+        'heldTimer','grabWindup','grabHold','grabCooldown','grabSafe','damageRest','respawnSafe']);
     function resetLife(f,{round=false,energy=33,protection=false}={}) {
         for(const key of transientNumbers)f[key]=0;
         Object.assign(f,{eliminated:false,permanentlyOut:false,hp:f.maxHp,energy,lastAttacker:null,

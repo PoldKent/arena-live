@@ -228,6 +228,24 @@ try{
         await press(0);await p.waitForFunction(()=>ArenaPlay.getSession().stage===1&&gameState==='COMBAT');
     });
     await pc.context.close();
+    // ----- Coming back with a life left -----
+    await check('a new life drops in at the top centre, or across from the rival in the 1v1, and no hit counts for 2.5 s',async()=>{
+        for(const [count,mode] of [[2,'1v1'],[4,'smash'],[12,'iso']]){
+            const s=await open({width:844,height:390}),q=s.page;
+            await q.evaluate(count=>{setRejoinRuleMode('3_lives');setPlayerLives(3);arenaPortableStart({count,classKey:'kame',mode:ARENA_MOBILE_MODES.PLAYER});},count);
+            await q.waitForFunction(()=>gameState==='COMBAT');
+            const r=await q.evaluate(()=>{
+                const me=fighters.find(f=>f.isStreamer),rival=fighters.find(f=>f!==me);handleFighterKO(me,rival,false);
+                me.playReturnAt=arenaSimulationTick;arenaPlayReturnsTick();
+                const at={mode:activeMode,x:me.x,top:me.y-me.z,gap:Math.abs(me.x-rival.x),safe:me.respawnSafe},hp=me.hp;
+                applyDamage(me,30,rival);applyDamage(me,30,rival,true,'special');applyDamage(me,30,null);at.kept=me.hp===hp&&me.vx===0;
+                me.respawnSafe=0;applyDamage(me,30,rival);at.hurt=me.hp<hp;return at;
+            });
+            assert.equal(r.mode,mode);assert.equal(r.safe,150);assert.ok(r.kept&&r.hurt,JSON.stringify(r));
+            if(mode==='1v1')assert.ok(r.gap>=180&&r.gap<=240,JSON.stringify(r));else assert.ok(r.x===480&&r.top<=60,JSON.stringify(r));
+            await s.context.close();
+        }
+    });
     // ----- Modo espectador on a PC -----
     await check('spectator menus on a PC: nothing under the header, icons level with titles, seven powers inside, panels return',async()=>{
         const s=await open({width:1600,height:900}),q=s.page;

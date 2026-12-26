@@ -4015,11 +4015,12 @@
                 if(existing.isStreamer)updateTouchControlsVisibility();
                 arrangeFightersForCurrentState(existing);
                 evaluateArenaMode(silentBanner);
-                for (let i = 0; i < 18; i++) spawnParticle(existing.x, existing.y, existing.color, 4.5, 30);
+                if (gameState === 'COMBAT') arenaPlaceReturning(existing); // After a possible change of mode, which moves everyone.
+                for (let i = 0; i < 18; i++) spawnParticle(existing.x, existing.y - (existing.z || 0), existing.color, 4.5, 30);
                 const oppTag = rejoinRuleMode === '3_lives'
                     ? (existing.joinsUsed === MAX_OPPORTUNITIES ? `🔴 ¡ÚLTIMA VIDA (${MAX_OPPORTUNITIES}/${MAX_OPPORTUNITIES})!` : `❤️ VIDA ${existing.joinsUsed}/${MAX_OPPORTUNITIES}`)
                     : `♾️ REINGRESO #${existing.joinsUsed}`;
-                spawnFloatingText(existing.x, existing.y - 42, `🔄 ¡RE-INGRESÓ! ${oppTag}`, '#00f3ff', 15);
+                spawnFloatingText(existing.x, existing.y - (existing.z || 0) - 42, `🔄 ¡RE-INGRESÓ! ${oppTag}`, '#00f3ff', 15);
                 appendFighterCommand(existing, '!jugar', 'rejoin');
                 if (!silentBanner) {
                     playSound('powerup');
@@ -4098,6 +4099,28 @@
                     newFighter.y = groundY - 60;
                 }
             }
+        }
+
+        // v1.46 · PolKent: whoever comes back with a life left appears at the top centre and drops in, in Smash and in the
+        // arena; in the 1v1, on the other side of the screen from the rival. For 2.5 s no hit, grab or power touches them.
+        const ARENA_RETURN=Object.freeze({safe:150,smashY:60,isoZ:230,spread:46,duelGap:210,duelDrop:35});
+        function arenaPlaceReturning(f){
+            let slot=0;for(const o of fighters)if(o!==f&&!o.eliminated&&o.respawnSafe>ARENA_RETURN.safe-40)slot++;
+            const side=(slot%2?-1:1)*Math.ceil(slot%13/2)*ARENA_RETURN.spread; // Several at once fall side by side.
+            Object.assign(f,{vx:0,vy:0,z:0,vz:0,fallDrop:0,ringOutTimer:0,onGround:false,shieldTimer:0,shieldHP:0,respawnSafe:ARENA_RETURN.safe,
+                ledgeHang:0,ledgeAt:null,ledgeTimer:0,ledgeSafe:0,ledgeClimb:0,ledgeGrabs:0,guarding:false,dashTimer:0,jumpCut:0,rescueRise:false}); // Nothing of the fall comes along.
+            if(activeMode==='1v1'){
+                // The duel camera is close, so the far side of the screen is measured from the rival, always towards the middle.
+                const rival=fighters.find(o=>o!==f&&!o.eliminated),from=Math.max(STAGE_LEFT+30,Math.min(STAGE_RIGHT-30,rival?rival.x:WORLD_W*.5-ARENA_RETURN.duelGap/2));
+                f.x=from+(from<=WORLD_W*.5?1:-1)*ARENA_RETURN.duelGap;f.y=WORLD_H*.79-f.radius-ARENA_RETURN.duelDrop;
+                f.facing=f.x<from?1:-1;
+            }else if(activeMode==='iso'){
+                f.x=ISOMETRIC_ARENA.centerX+side;f.y=ISOMETRIC_ARENA.centerY-f.radius*.85;f.z=ARENA_RETURN.isoZ;
+                // An open floor tile may be right in the middle: land on the nearest solid one.
+                for(let i=1;i<=24&&getIsometricArenaPosition(f).outside;i++){
+                    f.x=ISOMETRIC_ARENA.centerX+Math.cos(i*Math.PI/4)*50*Math.ceil(i/8);f.y=ISOMETRIC_ARENA.centerY-f.radius*.85+Math.sin(i*Math.PI/4)*34*Math.ceil(i/8);
+                }
+            }else{f.x=WORLD_W*.5+side;f.y=ARENA_RETURN.smashY;}
         }
 
         // Instant Scenario Preset Helper to Test Automatic 1v1 (2), Smash (5), Iso (11), or Co-op (20)
@@ -5175,7 +5198,7 @@
 
         function canFighterAttack(attacker, target) {
             return !!(attacker && target && attacker.id !== target.id && (!attacker.eliminated || arenaDoubleKO?.victim === attacker) && !target.eliminated
-                && !(attacker.fallDrop > 0) && !(target.fallDrop > 0)
+                && !(attacker.fallDrop > 0) && !(target.fallDrop > 0) && !(target.respawnSafe > 0)
                 && !(attacker.side && attacker.side === target.side)); // Todos contra Prota: the chat fights as one.
         }
 
@@ -5634,7 +5657,7 @@
         // The show without audience hits a little harder until the duel, so its three waves fit in one round.
         function arenaPaceDamage(){return arenaCrowdFactor(ARENA_CROWD.damage,activeMode!=='1v1'&&arenaShowOn?ARENA_SHOW.pace:1);}
         function applyDamage(target, amount, attacker, isCrit = false, attackType = 'normal',requestedAim='forward') {
-            if(target.eliminated||gameState!=='COMBAT'||koSequenceActive)return;
+            if(target.eliminated||target.respawnSafe>0||gameState!=='COMBAT'||koSequenceActive)return;
             if(attackType==='special'&&arenaCombatRules.powerMode==='melee')return;
             // v1.12 · Pablo: a fighter lying on the floor takes the hit and its push. After two of them on the
             // same fall it is safe until it gets up, so nobody can be kept on the floor forever.
@@ -6307,6 +6330,7 @@
                 }
                 // Timers are real simulation seconds, unaffected by the game-pace setting.
                 if (f.likeBoostTimer > 0) f.likeBoostTimer = Math.max(0, f.likeBoostTimer - 1);
+                if (f.respawnSafe > 0) f.respawnSafe--;
                 if (f.immunityTimer > 0) f.immunityTimer = Math.max(0, f.immunityTimer - 1);
                 if (f.knockbackTimer > 0) f.knockbackTimer = Math.max(0, f.knockbackTimer - dt);
                 arenaMovesTick(f, dt);
@@ -7524,6 +7548,8 @@
             // The pixel body stands on the hitbox floor and reaches about two radii
             // above its centre; rings and labels follow the visible body.
             const bodyY = drawY - r * 0.46;
+            // Just back with a new life: the body blinks and the teal sparks turn while nothing can hit it.
+            if (f.respawnSafe > 0 && gameState === 'COMBAT' && f.respawnSafe % 16 < 8) targetCtx.globalAlpha = .55;
             if (f.fallDrop > 0) targetCtx.globalAlpha = Math.max(0.18, 1 - f.fallDrop / 140);
 
             if (gameState === 'LOBBY') {
@@ -7604,7 +7630,7 @@
             // drawn body: the pixel fighter's head or, as a fallback, the ball.
             const headTop = pixelDrawn ? drawY + r - ArenaRender.pixelFighterHeadroom(f.archetypeKey, r, typeof arenaFighterSkin === 'function' ? arenaFighterSkin(f) : 0, typeof arenaFighterLook === 'function' ? arenaFighterLook(f) : 0) : drawY - r;
             const markInk = fighters.length > 64 ? null : '#0b0a14';
-            if (f.immunityTimer > 0) {
+            if (f.immunityTimer > 0 || f.respawnSafe > 0) {
                 // v0.66 immunity: teal sparks blink in turn around the body, no ring over it.
                 ArenaRender.pixelImmunity(targetCtx, drawX, headTop, drawY + r, r * 1.35, 2, animationTime);
             }
@@ -8075,16 +8101,20 @@
                 back = true;
                 f.joinsUsed = (f.joinsUsed || 1) + 1;
                 ArenaCore.resetLife(f, { energy: 65, protection: true });
-                arrangeFightersForCurrentState(f);
-                for (let i = 0; i < 18; i++) spawnParticle(f.x, f.y, f.color, 4.5, 30);
+                arenaPlaceReturning(f);
+                for (let i = 0; i < 18; i++) spawnParticle(f.x, f.y - f.z, f.color, 4.5, 30);
                 const tag = rejoinRuleMode === '3_lives'
                     ? (f.joinsUsed >= MAX_OPPORTUNITIES ? '🔴 ¡ÚLTIMA VIDA!' : `❤️ ${MAX_OPPORTUNITIES - f.joinsUsed + 1}`)
                     : '⏱️';
-                spawnFloatingText(f.x, f.y - 42, `🔄 ${tag}`, '#00f3ff', 15);
+                spawnFloatingText(f.x, f.y - f.z - 42, `🔄 ${tag}`, '#00f3ff', 15);
                 playSound('powerup');
                 if (f.isStreamer) updateTouchControlsVisibility();
             }
-            if (back || dropped) { evaluateArenaMode(true); refreshArenaRosterUI(); }
+            if (back || dropped) {
+                const mode = activeMode; evaluateArenaMode(true);
+                if (activeMode !== mode) for (const f of fighters) if (!f.eliminated && f.respawnSafe === ARENA_RETURN.safe) arenaPlaceReturning(f);
+                refreshArenaRosterUI();
+            }
             if (dropped) arenaPlayFinishIfAlone();
         }
 
@@ -9946,7 +9976,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.45';
+        const ARENA_RELEASE_VERSION = '1.46';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -13175,7 +13205,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.45.0',
+            version: '1.46.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
