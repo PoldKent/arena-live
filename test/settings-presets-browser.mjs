@@ -74,8 +74,11 @@ try{
   await page.evaluate(()=>toggleSettingsModal(true));assert.equal(await inSettings.isVisible(),true,'Modo OBS');await page.evaluate(()=>{toggleSettingsModal(false);return document.exitFullscreen();});
   await page.waitForFunction(()=>!document.fullscreenElement&&document.documentElement.classList.contains('arena-cabin'));
   await page.evaluate(()=>startCombatFromLobby());await page.waitForFunction(()=>gameState==='COMBAT');
-  let asked='';page.once('dialog',d=>{asked=d.message();void d.dismiss();});await rail.click();assert.match(asked,/Modo Juego/);assert.equal(new URL(page.url()).pathname,'/');
-  page.once('dialog',d=>void d.accept());await rail.click();await page.waitForURL(app.url+'/mobile');
+  // The button asks by itself, without a system window, and forgets it after a moment.
+  await rail.click();assert.match(await rail.innerText(),/¿Dejar la ronda\?/);assert.equal(new URL(page.url()).pathname,'/');
+  assert.equal(await rail.evaluate(n=>n.scrollWidth<=n.clientWidth),true);
+  await page.waitForFunction(()=>document.querySelector('#arenaCabinPlayLink span').textContent==='Jugar ahora',null,{timeout:6000});
+  await rail.click();assert.equal(new URL(page.url()).pathname,'/');await rail.click();await page.waitForURL(app.url+'/mobile');
   assert.equal(await page.evaluate(()=>document.getElementById('arenaSettingsPlayLink').hidden),true,'not inside the Modo Juego');
   await live();await page.evaluate(()=>gameState==='LOBBY'||openLobby(true));await rail.click();await page.waitForURL(app.url+'/mobile');await game();
  });

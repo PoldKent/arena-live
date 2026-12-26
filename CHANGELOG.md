@@ -1,3 +1,7 @@
+## v1.51.1 — «Jugar ahora» pregunta en el propio botón (2026-12-26)
+
+- Con una pelea o el LIVE en curso, «Jugar ahora» cambia a «¿Dejar la ronda?» y un segundo clic sale. Ya no abre una ventana de Windows. Si no se pulsa, a los 4 segundos vuelve a estar como antes.
+
 ## v1.51.0 — «Jugar ahora» siempre a mano en el modo PC (2026-12-26)
 
 PolKent avisó de que el botón para pasar al Modo Juego a veces desaparecía. Solo salía en la web: en la app de Windows estaba siempre oculto, y en la web se perdía con la ventana angosta y en Modo OBS.

@@ -1335,7 +1335,9 @@ html.arena-cabin #arenaRail button:hover{background:#1d1838;color:#fff}
 html.arena-cabin #arenaRail button[aria-pressed="true"]{background:#2a2050;border-color:#e8b04a;color:#ffe9a8;box-shadow:inset 3px 0 0 #e8b04a}
 html.arena-cabin #arenaRail #arenaCabinPlayLink:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:64px;min-height:58px;margin-top:auto;padding:6px 2px;border:1px solid #6b4f1d;border-radius:12px;color:#ffe9a8;font:700 10.5px/1.1 Inter,system-ui,sans-serif;text-align:center;text-decoration:none}
 html.arena-cabin #arenaRail #arenaCabinPlayLink .ai{width:22px;height:22px}
-#arenaSettingsPlayLink:not([hidden]){display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid #6b4f1d;border-radius:8px;color:#ffe9a8;font:700 12px Inter,system-ui,sans-serif;text-decoration:none}#arenaSettingsPlayLink:hover{background:#1d1838;color:#fff}
+#arenaSettingsPlayLink:not([hidden]){display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid #6b4f1d;border-radius:8px;color:#ffe9a8;font:700 12px Inter,system-ui,sans-serif;text-decoration:none}
+#arenaSettingsPlayLink.is-asking:not([hidden]),html.arena-cabin #arenaRail #arenaCabinPlayLink.is-asking:not([hidden]){background:#e2603a;border-color:#ffd98a;color:#fff}
+#arenaSettingsPlayLink:hover{background:#1d1838;color:#fff}
 html.arena-cabin #arenaRail #arenaCabinPlayLink:hover{background:#1d1838;color:#fff}
 html.arena-cabin #arenaDockLeft{grid-column:2!important;grid-row:1/3!important;gap:8px;padding:0 2px 8px}
 html.arena-cabin #arenaDockRight,html.arena-cabin #arenaDockBottom,html.arena-cabin #arenaLeftResizer,html.arena-cabin #arenaRightResizer{display:none!important}
