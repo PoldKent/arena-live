@@ -1,3 +1,13 @@
+## v1.52.0 — Lobby directo, conteo y rotación en la barra de arriba (2026-12-26)
+
+PolKent pidió ir al lobby sin la ventana de confirmación, tener a mano el conteo y la rotación de bots, y que la rotación mande desde que la elige.
+
+- **Al lobby:** entra directo, sin ventana de Windows. Tampoco se sale del Modo OBS.
+- **Conteo:** un botón arriba lo enciende y lo apaga.
+- **Bots:** al lado se elige Automática, De 3 a 5 bots o Sin rotación, y cada cuántos minutos hay campeón. Los dos botones están en la cabina y en el Modo OBS.
+- **La rotación vale desde que se elige:** los minutos y las subidas cuentan desde ese momento. Automática empieza a llenar la arena enseguida. Si ya estaban en el duelo, se vuelve a abrir la entrada cuando termina el poder que esté en pantalla. Nadie sale a la fuerza: los que sobran se van al caer.
+- **Modo OBS:** el botón de la clase del Anfitrión vuelve a abrir su lista; antes quedaba oculta.
+
 ## v1.51.1 — «Jugar ahora» pregunta en el propio botón (2026-12-26)
 
 - Con una pelea o el LIVE en curso, «Jugar ahora» cambia a «¿Dejar la ronda?» y un segundo clic sale. Ya no abre una ventana de Windows. Si no se pulsa, a los 4 segundos vuelve a estar como antes.

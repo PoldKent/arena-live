@@ -1700,5 +1700,22 @@ await check('single-monitor fullscreen keeps original PC panels accessible and r
   assert.equal(await page.locator('#arenaPanelPowers').count(),1);
   assert.equal(await page.locator('#arenaPanelChat').count(),1);
 });
+await check('v1.52: countdown and bot rotation are one click away above, and the lobby opens without a system dialog',async()=>{
+  const p=await browser.newPage({viewport:{width:1366,height:768}}),dialogs=[];
+  p.on('dialog',d=>{dialogs.push(d.message());void d.dismiss();});p.on('pageerror',e=>errors.push(e.stack));
+  await p.addInitScript(classicStartScript);await p.goto(`http://127.0.0.1:${port}/`,{waitUntil:'load'});await useClassicStart(p);
+  await p.evaluate(()=>{setRejoinRuleMode('free');setArenaShowType('full');setCountdownsEnabled(true);startCombatFromLobby();});
+  await p.locator('#arenaQuickCount').click();assert.equal(await p.evaluate(()=>countdownsEnabled||document.getElementById('enableCountdownsToggle').checked),false);
+  assert.equal(await p.locator('#arenaQuickCount').getAttribute('aria-pressed'),'false');
+  const pick=async()=>{await p.locator('#arenaQuickBots').click();await p.locator('[data-quick-rotation=calm]').click();await p.locator('[data-quick-minutes="10"]').click();return p.evaluate(()=>[arenaShowType(),arenaEngage.calmMinutes,document.getElementById('arenaShow_calm').checked,document.querySelector('[data-quick-rotation=calm]').getAttribute('aria-pressed')]);};
+  assert.deepEqual(await pick(),['calm',10,true,'true']);
+  await p.locator('#btnFullscreenDual').click();await p.waitForFunction(()=>document.fullscreenElement?.id==='broadcastStageSection'&&arenaWorkspace.mode==='stream');
+  await p.evaluate(()=>{setArenaShowType('off');setArenaEngageOption('calmMinutes',3);});await p.mouse.move(600,20);assert.deepEqual(await pick(),['calm',10,true,'true']);
+  const fit=await p.evaluate(()=>{const bar=document.getElementById('arenaHeaderActions'),row=document.getElementById('arenaDesktopQuickPanel').getBoundingClientRect();return {bar:bar.scrollWidth<=bar.clientWidth,clear:['viewport16x9','viewport9x16'].every(id=>row.bottom<=document.getElementById(id).getBoundingClientRect().top),chat:arenaWorkspace.activeStream};});
+  assert.deepEqual(fit,{bar:true,clear:true,chat:'chat'});
+  await p.evaluate(()=>setRejoinRuleMode('3_lives'));assert.equal(await p.locator('[data-quick-rotation=full]').isDisabled(),true);await p.locator('#arenaQuickFree').click();assert.equal(await p.locator('[data-quick-rotation=full]').isDisabled(),false);
+  await p.mouse.move(600,20);await p.locator('#arenaDualLobbyBtn').click();
+  assert.deepEqual(await p.evaluate(()=>[gameState,!!document.fullscreenElement]),['LOBBY',true]);assert.deepEqual(dialogs,[]);await p.close();
+});
 assert.deepEqual(failedChecks,[]);assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:checks.length,errors:errors.length,version:release}));
 } finally {await browser?.close();server.kill('SIGKILL');}

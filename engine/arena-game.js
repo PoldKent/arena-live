@@ -837,7 +837,6 @@
             ["Iniciar una partida nueva sin conservar al campeón anterior", "Start a new match without keeping the previous champion", "Lancer une nouvelle partie sans garder le champion précédent", "Neues Spiel ohne den bisherigen Champion starten", "开始新比赛，不保留上届冠军", "前回の王者を残さず新しい試合を開始", "Iniciar uma nova partida sem manter o campeão anterior", "Avvia una nuova partita senza mantenere il campione precedente"],
             ["＋ Nueva partida", "＋ New match", "＋ Nouvelle partie", "＋ Neues Spiel", "＋ 新比赛", "＋ 新しい試合", "＋ Nova partida", "＋ Nuova partita"],
             ["Nueva partida en", "New match in", "Nouvelle partie dans", "Neues Spiel in", "新比赛倒计时", "次の試合まで", "Nova partida em", "Nuova partita tra"],
-            ["¿Crear un nuevo lobby y reiniciar la ronda actual?", "Create a new lobby and restart the current round?", "Créer un nouveau lobby et relancer la manche en cours ?", "Neue Lobby erstellen und die aktuelle Runde neu starten?", "创建新大厅并重新开始本轮？", "新しいロビーを作成し、現在のラウンドをやり直しますか？", "Criar um novo lobby e reiniciar a rodada atual?", "Creare una nuova lobby e riavviare il round attuale?"],
             ["Vista · 16:9", "View · 16:9", "Vue · 16:9", "Ansicht · 16:9", "画面 · 16:9", "表示 · 16:9", "Visualização · 16:9", "Vista · 16:9"],
             ["Vista · 9:16", "View · 9:16", "Vue · 9:16", "Ansicht · 9:16", "画面 · 9:16", "表示 · 9:16", "Visualização · 9:16", "Vista · 9:16"],
             ["Vista 16:9", "16:9 view", "Vue 16:9", "16:9-Ansicht", "16:9 画面", "16:9表示", "Visualização 16:9", "Vista 16:9"],
@@ -4528,7 +4527,7 @@
             const countForMode = gameState === 'LOBBY'
                 ? fighters.length
                 // Against the boss there is no closed final duel: whoever falls or arrives can still join the chat's side.
-                : Math.max(fighters.some(f => f.isBoss) || (typeof arenaCalmHolding === 'function' && getArenaPlayerLimit() > 2 && arenaCalmHolding()) ? 3 : 0, aliveFighters.length + arenaPlayReturning());
+                : Math.max(fighters.some(f => f.isBoss) || (typeof arenaCalm !== 'undefined' && arenaCalm.reopening) || (typeof arenaCalmHolding === 'function' && getArenaPlayerLimit() > 2 && arenaCalmHolding()) ? 3 : 0, aliveFighters.length + arenaPlayReturning());
 
             if (countForMode <= 2) {
                 activeMode = '1v1';
@@ -8022,6 +8021,7 @@
             });
             const victoryLabel = document.getElementById('victoryCountdownText16');
             if (victoryLabel && !countdownsEnabled) victoryLabel.textContent = '∞';
+            window.arenaSyncQuickMatch?.();
         }
 
         function toggleLobbyTimerPause() {
@@ -9407,16 +9407,17 @@
         }
         function releaseArenaTakeover(){if(!arenaAudienceRecent())arenaCalm.takeover=false;}
         function arenaShowBetween([low,high]){return low+Math.floor(arenaRandom()*(high-low+1));}
+        function aimArenaShowLobby(){arenaShow.target=Math.min(getArenaPlayerLimit(),Math.max(arenaShowBetween(ARENA_SHOW.size),arenaChosenFighters||0));}
         // Each lobby starts almost empty (you, the champion and a few more) and fills up in sight of everyone.
         function openArenaShow(){
             if(arenaCalmActive()){trimArenaCalmLobby();return;}
             if(!arenaShowActive())return;
-            arenaShow.target=Math.min(getArenaPlayerLimit(),Math.max(arenaShowBetween(ARENA_SHOW.size),arenaChosenFighters||0));
+            aimArenaShowLobby();
             const keep=new Set(fighters.filter(f=>!arenaFighterIsBot(f)||(arenaLobbyChampion&&f.name===arenaLobbyChampion.name&&f.platformKey===arenaLobbyChampion.platformKey))),bots=fighters.filter(f=>!keep.has(f));
             while(keep.size<ARENA_SHOW.open&&bots.length)keep.add(bots.splice(Math.floor(arenaRandom()*bots.length)%bots.length,1)[0]);
             fighters=fighters.filter(f=>keep.has(f));totalParticipants=fighters.reduce((sum,f)=>sum+(f.coopCount||1),0);
         }
-        function startArenaShowRound(){arenaCalm.seconds=arenaCalm.due=arenaCalm.rest=0;startArenaCalmRise();releaseArenaTakeover();arenaShow.wave=fighters.some(f=>f.isBoss)?ARENA_SHOW.waves.length:0;arenaShow.joining=false;arenaShow.waveTarget=0;}
+        function startArenaShowRound(){arenaCalm.reopen=false;arenaCalm.seconds=arenaCalm.due=arenaCalm.rest=0;startArenaCalmRise();releaseArenaTakeover();arenaShow.wave=fighters.some(f=>f.isBoss)?ARENA_SHOW.waves.length:0;arenaShow.joining=false;arenaShow.waveTarget=0;}
         // A wave is coming in or still to come: the round cannot close into its duel yet.
         function arenaShowPending(){return gameState==='COMBAT'&&(arenaShow.joining||arenaShow.wave<ARENA_SHOW.waves.length)&&arenaShowActive();}
         // Someone new, or a bot already out that comes back. With no free place or name left, a fallen bot returns under any rule.
@@ -9429,17 +9430,19 @@
             if(!back&&fallen.length){back=pick(fallen);back.joinsUsed=0;back.permanentlyOut=false;}
             return back?addOrBoostFighter(back.name,back.platformKey,false,back.archetypeKey,true):null;
         }
+        function startArenaShowWave(){arenaShow.joining=true;arenaShow.seconds=0;arenaShow.waveTarget=Math.min(getArenaPlayerLimit(),arenaShowBetween(ARENA_SHOW.waves[arenaShow.wave++]));}
         // After every fall: with 3 left the next wave starts, and nobody has to wait for it alone.
         function refillArenaShow(){
             if(arenaCalmHolding()){holdArenaCalmFight();return;}
             if(!arenaShowPending()||koSequenceActive||arenaDoubleKO)return;
             const alive=fighters.reduce((n,f)=>n+(f.eliminated?0:1),0);
-            if(!arenaShow.joining&&alive<=ARENA_SHOW.waveAlive){arenaShow.joining=true;arenaShow.seconds=0;arenaShow.waveTarget=Math.min(getArenaPlayerLimit(),arenaShowBetween(ARENA_SHOW.waves[arenaShow.wave++]));}
+            if(!arenaShow.joining&&alive<=ARENA_SHOW.waveAlive)startArenaShowWave();
             if(arenaShow.joining)for(let i=alive;i<ARENA_SHOW.waveAlive;i++)joinArenaShowBot();
         }
         // Once per second of the round.
         function tickArenaShow(){
             arenaShowOn=arenaShowActive()&&!fighters.some(f=>f.isBoss);
+            if(arenaCalm.reopen)reopenArenaRotation();
             const calm=arenaCalmActive();if(arenaCalm.shown!==arenaCalm.takeover){arenaCalm.shown=arenaCalm.takeover;refreshArenaShowSettings();}
             if(calm){tickArenaCalm();return true;}
             if(!arenaShowActive())return false;
@@ -9466,7 +9469,7 @@
         // 4 or 5, and then only falls until 3 are left. From arenaCalmHoldSeconds on nobody enters: duel, champion, next lobby.
         // Bots added by hand are not replaced in the fight, but they are back in every lobby until removed.
         const ARENA_CALM=Object.freeze({bots:3,minutes:Object.freeze([3,5,10,15]),closing:80,peak:Object.freeze([4,5]),half:.5,arrive:Object.freeze([1,2]),rest:2,spare:5});
-        const arenaCalm={extra:0,seconds:0,rising:true,peak:4,due:0,rest:0,helped:new Set(),takeover:false,seenAt:-Infinity,shown:false};
+        const arenaCalm={extra:0,seconds:0,rising:true,peak:4,due:0,rest:0,helped:new Set(),takeover:false,seenAt:-Infinity,shown:false,reopen:false,reopening:false};
         // The streamer picks how often there is a champion; the duel, the champion screen and the next lobby take about 80 s (measured with bots).
         function arenaCalmHoldSeconds(){return Math.max(60,arenaEngage.calmMinutes*60-ARENA_CALM.closing);}
         function arenaCalmActive(){return arenaEngage.botShow&&arenaRotationStage()&&(arenaEngage.calmShow||arenaTakeover());}
@@ -9534,12 +9537,40 @@
             refreshArenaShowSettings();return true;
         }
         function refitArenaCalmLobby(){trimArenaCalmLobby();fillArenaCalmLobby();evaluateArenaMode(true);arrangeFightersForCurrentState();refreshArenaRosterUI();}
+        // PolKent (v1.52): a rotation rules from the moment it is chosen, no matter when the round started. The minutes
+        // and the waves count from here, and nobody is taken out of a fight: whoever is over the number leaves by falling.
+        function restartArenaRotation(){
+            if(gameState==='LOBBY'){
+                if(arenaCalmActive()){refitArenaCalmLobby();return;}
+                if(arenaShowActive())aimArenaShowLobby();else if(!arenaEngage.botShow)ensureMinimumLobbyRoster();
+                evaluateArenaMode(true);arrangeFightersForCurrentState();refreshArenaRosterUI();return;
+            }
+            if(gameState!=='COMBAT')return; // the champion is already decided: it starts with the next lobby
+            const over=arenaCalm.takeover;startArenaShowRound();arenaCalm.takeover=over;arenaFight.told.delete('closed');
+            if(activeMode==='1v1')arenaCalm.reopen=arenaEngage.botShow;
+            else{
+                if(arenaShowPending()&&fighters.filter(f=>!f.eliminated).length<ARENA_SHOW.waves[0][0])startArenaShowWave();
+                evaluateArenaMode(false);
+            }
+            updateCombatTimerDisplay();
+        }
+        // Chosen during the duel: the entries open again as soon as no power is on screen.
+        function reopenArenaRotation(){
+            if(gameState!=='COMBAT'||koSequenceActive||arenaDoubleKO)return;
+            const holding=arenaCalmHolding(),alive=fighters.filter(f=>!f.eliminated);
+            if(activeMode!=='1v1'||getArenaPlayerLimit()<3||!(holding||arenaShowPending())){arenaCalm.reopen=false;return;}
+            if(alive.length<2||arenaPowerCovered()||alive.some(f=>f.castingSkill))return;
+            arenaCalm.reopen=false;arenaCalm.reopening=true;
+            try{evaluateArenaMode(false);if(holding)joinArenaCalmBot();else refillArenaShow();}finally{arenaCalm.reopening=false;}
+            evaluateArenaMode(false);updateCombatTimerDisplay();
+        }
         // One choice for the stream: 'full' (three waves), 'calm' (3 bots) or 'off' (a plain lobby).
         function arenaShowType(){return !arenaEngage.botShow?'off':arenaEngage.calmShow?'calm':'full';}
         function setArenaShowType(type){
             if(!['full','calm','off'].includes(type))return false;
+            const changed=type!==arenaShowType();
             arenaEngage.botShow=type!=='off';arenaEngage.calmShow=type==='calm';arenaCalm.takeover=false;saveArenaEngage();
-            if(gameState==='LOBBY'&&arenaCalmActive())refitArenaCalmLobby();
+            if(changed)restartArenaRotation();
             refreshArenaShowSettings();scheduleArenaPresets();return true;
         }
 
@@ -9985,14 +10016,14 @@
 
         // MODULE BLOCK: DUAL FULLSCREEN OPERATOR STATION (game canvas stays separate from dock).
         const ARENA_DUAL_OPERATOR_COPY = Object.freeze({
-            es: ['Modo OBS','Control del directo','Herramientas fuera de la imagen del juego','Salir','Pausa','Continuar','Anfitrión','Lobby','Revancha','Chat TikTok · recibido','Herramientas de Prueba','Chat general y comandos manuales','¿Crear un nuevo lobby y reiniciar la ronda actual?'],
-            en: ['OBS Mode','Live controls','Tools outside the game image','Exit','Pause','Resume','Host','Lobby','Rematch','TikTok chat · incoming','Test Tools','General chat and manual commands','Create a new lobby and reset this round?'],
-            fr: ['Mode OBS','Contrôle du live','Outils hors de l’image du jeu','Quitter','Pause','Reprendre','Hôte','Lobby','Revanche','Chat TikTok · reçu','Outils de test','Chat général et commandes manuelles','Créer un nouveau lobby et réinitialiser la manche ?'],
-            de: ['OBS-Modus','Live-Steuerung','Werkzeuge außerhalb des Spielfelds','Schließen','Pause','Fortsetzen','Host','Lobby','Revanche','TikTok-Chat · empfangen','Testwerkzeuge','Allgemeiner Chat und manuelle Befehle','Neue Lobby erstellen und Runde zurücksetzen?'],
-            zh: ['OBS 模式','直播控制','工具位于游戏画面之外','退出','暂停','继续','主播','大厅','再战','TikTok 聊天 · 已接收','测试工具','通用聊天和手动命令','创建新大厅并重置本轮？'],
-            ja: ['OBS モード','配信コントロール','ゲーム画面外のツール','終了','一時停止','再開','配信者','ロビー','再戦','TikTok チャット · 受信','テストツール','一般チャットと手動コマンド','新しいロビーを作成して今のラウンドをリセットしますか？'],
-            pt: ['Modo OBS','Controles da live','Ferramentas fora da imagem do jogo','Sair','Pausar','Retomar','Anfitrião','Lobby','Revanche','Chat TikTok · recebido','Ferramentas de Teste','Chat geral e comandos manuais','Criar um novo lobby e reiniciar a rodada?'],
-            it: ['Modalità OBS','Controlli diretta','Strumenti fuori dall’immagine di gioco','Esci','Pausa','Riprendi','Host','Lobby','Rivincita','Chat TikTok · ricevuta','Strumenti di prova','Chat generale e comandi manuali','Creare una nuova lobby e riavviare il round?']
+            es: ['Modo OBS','Control del directo','Herramientas fuera de la imagen del juego','Salir','Pausa','Continuar','Anfitrión','Lobby','Revancha','Chat TikTok · recibido','Herramientas de Prueba','Chat general y comandos manuales','Ir al lobby y dejar la ronda actual'],
+            en: ['OBS Mode','Live controls','Tools outside the game image','Exit','Pause','Resume','Host','Lobby','Rematch','TikTok chat · incoming','Test Tools','General chat and manual commands','Go to the lobby and leave this round'],
+            fr: ['Mode OBS','Contrôle du live','Outils hors de l’image du jeu','Quitter','Pause','Reprendre','Hôte','Lobby','Revanche','Chat TikTok · reçu','Outils de test','Chat général et commandes manuelles','Aller au lobby et quitter la manche'],
+            de: ['OBS-Modus','Live-Steuerung','Werkzeuge außerhalb des Spielfelds','Schließen','Pause','Fortsetzen','Host','Lobby','Revanche','TikTok-Chat · empfangen','Testwerkzeuge','Allgemeiner Chat und manuelle Befehle','Zur Lobby gehen und die Runde verlassen'],
+            zh: ['OBS 模式','直播控制','工具位于游戏画面之外','退出','暂停','继续','主播','大厅','再战','TikTok 聊天 · 已接收','测试工具','通用聊天和手动命令','回到大厅并结束本轮'],
+            ja: ['OBS モード','配信コントロール','ゲーム画面外のツール','終了','一時停止','再開','配信者','ロビー','再戦','TikTok チャット · 受信','テストツール','一般チャットと手動コマンド','ロビーへ移動して今のラウンドを終える'],
+            pt: ['Modo OBS','Controles da live','Ferramentas fora da imagem do jogo','Sair','Pausar','Retomar','Anfitrião','Lobby','Revanche','Chat TikTok · recebido','Ferramentas de Teste','Chat geral e comandos manuais','Ir ao lobby e deixar a rodada atual'],
+            it: ['Modalità OBS','Controlli diretta','Strumenti fuori dall’immagine di gioco','Esci','Pausa','Riprendi','Host','Lobby','Rivincita','Chat TikTok · ricevuta','Strumenti di prova','Chat generale e comandi manuali','Vai alla lobby e lascia il round']
         });
         let arenaDualWasFullscreen = false;
         let arenaDualOldMonitorFocus = 'dual';
@@ -10000,7 +10031,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.51';
+        const ARENA_RELEASE_VERSION = '1.52';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10319,10 +10350,8 @@
             });
             document.getElementById('arenaDualSettingsBtn')?.addEventListener('click',()=>toggleSettingsModal(arenaWorkspace.mode==='stream'?true:null));
             document.getElementById('arenaDualRematchBtn')?.addEventListener('click',rematchSamePlayers);
-            document.getElementById('arenaDualLobbyBtn')?.addEventListener('click',()=>{
-                const c=ARENA_DUAL_OPERATOR_COPY[currentLanguage]||ARENA_DUAL_OPERATOR_COPY.es;
-                if(document.documentElement.classList.contains('arena-mobile-offline')||window.confirm(c[12]))openLobby(true);
-            });
+            // PolKent (v1.52): straight to the lobby; a system dialog also threw Modo OBS out of full screen.
+            document.getElementById('arenaDualLobbyBtn')?.addEventListener('click',()=>openLobby(true));
             document.addEventListener('fullscreenchange',()=>{
                 const stage=document.getElementById('broadcastStageSection');
                 const now=document.fullscreenElement===stage;
@@ -10430,7 +10459,7 @@
             const exitScreen=document.getElementById('arenaExitFullscreenBtn');
             if(exitScreen)exitScreen.disabled=!document.fullscreenElement;
             for (const button of document.querySelectorAll('#arenaHeaderActions button')) {
-                if (button.id !== 'btnStreamerJoin' && button.id !== 'arenaDualTikTokConnectBtn' && !button.classList.contains('arena-desktop-quick')) button.title = localizeText(button.textContent.trim(), currentLanguage);
+                if (button.id !== 'btnStreamerJoin' && button.id !== 'arenaQuickBots' && button.id !== 'arenaDualTikTokConnectBtn' && !button.classList.contains('arena-desktop-quick')) button.title = localizeText(button.textContent.trim(), currentLanguage);
             }
             const hints={
                 btnFullscreenDual:`${arenaOperatorText(dual ? 'exitStream' : 'stream')} · 16:9 + 9:16 · OBS`,
@@ -11012,14 +11041,14 @@
         // existing controls and calls the same game functions, so no feature is lost.
         const ARENA_CABIN_KEY = 'arenaLiveCabinV1';
         const ARENA_CABIN_COPY = Object.freeze({
-            es:{match:'Partida',playNow:'Jugar ahora',playLeave:'¿Dejar la ronda?',chat:'Chat',tests:'Pruebas',tiktok:'TikTok',both:'Ambas',full:'Pantalla completa',round:'Ronda',fight:'¡A pelear!',rematch:'Revancha',lobby:'Al lobby',newMatch:'Partida nueva',newMatchNote:'Partida nueva borra al campeón anterior.',rules:'Reglas',editRules:'Cambiar reglas',scale:'Modo según jugadores',lives:'Vidas',timed:'Tiempo',free:'Libre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Sonido',muted:'Sin sonido',prota:'Anfitrión',protaOut:'Entrar',class:'Clase'},
-            en:{match:'Match',playNow:'Play now',playLeave:'Leave the round?',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Both',full:'Fullscreen',round:'Round',fight:'FIGHT!',rematch:'Rematch',lobby:'To lobby',newMatch:'New match',newMatchNote:'New match clears the last champion.',rules:'Rules',editRules:'Change rules',scale:'Mode by players',lives:'Lives',timed:'Timed',free:'Free',pause:'Pause',resume:'Resume',settings:'Settings',sound:'Sound',muted:'Muted',prota:'Host',protaOut:'Join',class:'Class'},
-            fr:{match:'Partie',playNow:'Jouer',playLeave:'Quitter la manche ?',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Les deux',full:'Plein écran',round:'Manche',fight:'COMBAT !',rematch:'Revanche',lobby:'Au lobby',newMatch:'Nouvelle partie',newMatchNote:'Nouvelle partie efface le dernier champion.',rules:'Règles',editRules:'Changer les règles',scale:'Mode selon joueurs',lives:'Vies',timed:'Temps',free:'Libre',pause:'Pause',resume:'Reprendre',settings:'Réglages',sound:'Son',muted:'Muet',prota:'Hôte',protaOut:'Entrer',class:'Classe'},
-            de:{match:'Match',playNow:'Jetzt spielen',playLeave:'Runde verlassen?',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Beide',full:'Vollbild',round:'Runde',fight:'KAMPF!',rematch:'Revanche',lobby:'Zur Lobby',newMatch:'Neues Match',newMatchNote:'Neues Match löscht den letzten Champion.',rules:'Regeln',editRules:'Regeln ändern',scale:'Modus nach Spielern',lives:'Leben',timed:'Zeit',free:'Frei',pause:'Pause',resume:'Weiter',settings:'Optionen',sound:'Ton',muted:'Stumm',prota:'Host',protaOut:'Beitreten',class:'Klasse'},
-            zh:{match:'比赛',playNow:'立即开玩',playLeave:'离开本回合？',chat:'聊天',tests:'测试',tiktok:'TikTok',both:'双画面',full:'全屏',round:'回合',fight:'开战！',rematch:'再战',lobby:'回大厅',newMatch:'新比赛',newMatchNote:'新比赛会清除上届冠军。',rules:'规则',editRules:'修改规则',scale:'按人数切换模式',lives:'生命',timed:'计时',free:'自由',pause:'暂停',resume:'继续',settings:'设置',sound:'声音',muted:'静音',prota:'主播',protaOut:'加入',class:'职业'},
-            ja:{match:'試合',playNow:'プレイ',playLeave:'ラウンドを離れる？',chat:'チャット',tests:'テスト',tiktok:'TikTok',both:'両方',full:'全画面',round:'ラウンド',fight:'ファイト！',rematch:'再戦',lobby:'ロビーへ',newMatch:'新しい試合',newMatchNote:'新しい試合で前回の王者を消去。',rules:'ルール',editRules:'ルール変更',scale:'人数でモード切替',lives:'ライフ',timed:'時間',free:'自由',pause:'一時停止',resume:'再開',settings:'設定',sound:'サウンド',muted:'ミュート',prota:'配信者',protaOut:'参加',class:'クラス'},
-            pt:{match:'Partida',playNow:'Jogar agora',playLeave:'Sair da rodada?',chat:'Chat',tests:'Testes',tiktok:'TikTok',both:'Ambas',full:'Tela cheia',round:'Rodada',fight:'LUTAR!',rematch:'Revanche',lobby:'Ao lobby',newMatch:'Nova partida',newMatchNote:'Nova partida apaga o último campeão.',rules:'Regras',editRules:'Mudar regras',scale:'Modo por jogadores',lives:'Vidas',timed:'Tempo',free:'Livre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Som',muted:'Sem som',prota:'Anfitrião',protaOut:'Entrar',class:'Classe'},
-            it:{match:'Partita',playNow:'Gioca ora',playLeave:'Lasciare il round?',chat:'Chat',tests:'Test',tiktok:'TikTok',both:'Entrambe',full:'Schermo intero',round:'Round',fight:'COMBATTI!',rematch:'Rivincita',lobby:'Alla lobby',newMatch:'Nuova partita',newMatchNote:'Nuova partita cancella l’ultimo campione.',rules:'Regole',editRules:'Cambia regole',scale:'Modalità per giocatori',lives:'Vite',timed:'Tempo',free:'Libero',pause:'Pausa',resume:'Riprendi',settings:'Opzioni',sound:'Audio',muted:'Muto',prota:'Host',protaOut:'Entra',class:'Classe'}
+            es:{match:'Partida',playNow:'Jugar ahora',playLeave:'¿Dejar la ronda?',chat:'Chat',tests:'Pruebas',tiktok:'TikTok',both:'Ambas',full:'Pantalla completa',round:'Ronda',fight:'¡A pelear!',rematch:'Revancha',lobby:'Al lobby',newMatch:'Partida nueva',newMatchNote:'Partida nueva borra al campeón anterior.',rules:'Reglas',editRules:'Cambiar reglas',scale:'Modo según jugadores',lives:'Vidas',timed:'Tiempo',free:'Libre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Sonido',muted:'Sin sonido',prota:'Anfitrión',protaOut:'Entrar',class:'Clase',count:'Conteo',noCount:'Sin conteo',bots:'Bots'},
+            en:{match:'Match',playNow:'Play now',playLeave:'Leave the round?',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Both',full:'Fullscreen',round:'Round',fight:'FIGHT!',rematch:'Rematch',lobby:'To lobby',newMatch:'New match',newMatchNote:'New match clears the last champion.',rules:'Rules',editRules:'Change rules',scale:'Mode by players',lives:'Lives',timed:'Timed',free:'Free',pause:'Pause',resume:'Resume',settings:'Settings',sound:'Sound',muted:'Muted',prota:'Host',protaOut:'Join',class:'Class',count:'Countdown',noCount:'No countdown',bots:'Bots'},
+            fr:{match:'Partie',playNow:'Jouer',playLeave:'Quitter la manche ?',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Les deux',full:'Plein écran',round:'Manche',fight:'COMBAT !',rematch:'Revanche',lobby:'Au lobby',newMatch:'Nouvelle partie',newMatchNote:'Nouvelle partie efface le dernier champion.',rules:'Règles',editRules:'Changer les règles',scale:'Mode selon joueurs',lives:'Vies',timed:'Temps',free:'Libre',pause:'Pause',resume:'Reprendre',settings:'Réglages',sound:'Son',muted:'Muet',prota:'Hôte',protaOut:'Entrer',class:'Classe',count:'Compte',noCount:'Sans compte',bots:'Bots'},
+            de:{match:'Match',playNow:'Jetzt spielen',playLeave:'Runde verlassen?',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Beide',full:'Vollbild',round:'Runde',fight:'KAMPF!',rematch:'Revanche',lobby:'Zur Lobby',newMatch:'Neues Match',newMatchNote:'Neues Match löscht den letzten Champion.',rules:'Regeln',editRules:'Regeln ändern',scale:'Modus nach Spielern',lives:'Leben',timed:'Zeit',free:'Frei',pause:'Pause',resume:'Weiter',settings:'Optionen',sound:'Ton',muted:'Stumm',prota:'Host',protaOut:'Beitreten',class:'Klasse',count:'Countdown',noCount:'Kein Countdown',bots:'Bots'},
+            zh:{match:'比赛',playNow:'立即开玩',playLeave:'离开本回合？',chat:'聊天',tests:'测试',tiktok:'TikTok',both:'双画面',full:'全屏',round:'回合',fight:'开战！',rematch:'再战',lobby:'回大厅',newMatch:'新比赛',newMatchNote:'新比赛会清除上届冠军。',rules:'规则',editRules:'修改规则',scale:'按人数切换模式',lives:'生命',timed:'计时',free:'自由',pause:'暂停',resume:'继续',settings:'设置',sound:'声音',muted:'静音',prota:'主播',protaOut:'加入',class:'职业',count:'倒计时',noCount:'无倒计时',bots:'机器人'},
+            ja:{match:'試合',playNow:'プレイ',playLeave:'ラウンドを離れる？',chat:'チャット',tests:'テスト',tiktok:'TikTok',both:'両方',full:'全画面',round:'ラウンド',fight:'ファイト！',rematch:'再戦',lobby:'ロビーへ',newMatch:'新しい試合',newMatchNote:'新しい試合で前回の王者を消去。',rules:'ルール',editRules:'ルール変更',scale:'人数でモード切替',lives:'ライフ',timed:'時間',free:'自由',pause:'一時停止',resume:'再開',settings:'設定',sound:'サウンド',muted:'ミュート',prota:'配信者',protaOut:'参加',class:'クラス',count:'カウント',noCount:'カウントなし',bots:'ボット'},
+            pt:{match:'Partida',playNow:'Jogar agora',playLeave:'Sair da rodada?',chat:'Chat',tests:'Testes',tiktok:'TikTok',both:'Ambas',full:'Tela cheia',round:'Rodada',fight:'LUTAR!',rematch:'Revanche',lobby:'Ao lobby',newMatch:'Nova partida',newMatchNote:'Nova partida apaga o último campeão.',rules:'Regras',editRules:'Mudar regras',scale:'Modo por jogadores',lives:'Vidas',timed:'Tempo',free:'Livre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Som',muted:'Sem som',prota:'Anfitrião',protaOut:'Entrar',class:'Classe',count:'Contagem',noCount:'Sem contagem',bots:'Bots'},
+            it:{match:'Partita',playNow:'Gioca ora',playLeave:'Lasciare il round?',chat:'Chat',tests:'Test',tiktok:'TikTok',both:'Entrambe',full:'Schermo intero',round:'Round',fight:'COMBATTI!',rematch:'Rivincita',lobby:'Alla lobby',newMatch:'Nuova partita',newMatchNote:'Nuova partita cancella l’ultimo campione.',rules:'Regole',editRules:'Cambia regole',scale:'Modalità per giocatori',lives:'Vite',timed:'Tempo',free:'Libero',pause:'Pausa',resume:'Riprendi',settings:'Opzioni',sound:'Audio',muted:'Muto',prota:'Host',protaOut:'Entra',class:'Classe',count:'Conteggio',noCount:'Senza conteggio',bots:'Bot'}
         });
         const arenaCabin = {installed:false,active:false,toolbar:false,rail:'chat',test:'arenaPanelSocial',collapsed:false,view:'dual'};
         function arenaCabinText(key){return (ARENA_CABIN_COPY[currentLanguage]||ARENA_CABIN_COPY.es)[key]||ARENA_CABIN_COPY.es[key]||key;}
@@ -11048,7 +11077,7 @@
             const html=`${arenaCabinIcon(icon)}<span class="al">${escapeHTML(clean)}</span>`;
             // Compare with the DOM, not only the cache: Modo OBS and other refreshers rewrite these buttons.
             if(node.dataset.cabinHtml!==html||node.innerHTML!==html){node.innerHTML=html;node.dataset.cabinHtml=html;}
-            if(node.tagName==='BUTTON'&&node.id!=='arenaDualTikTokConnectBtn'&&node.id!=='arenaDesktopProtaBtn'&&node.title!==clean&&!node.closest('#arenaSettingsTabs,#arenaTestCenterNav')){node.title=clean;}
+            if(node.tagName==='BUTTON'&&node.id!=='arenaDualTikTokConnectBtn'&&node.id!=='arenaDesktopProtaBtn'&&node.id!=='arenaQuickBots'&&node.title!==clean&&!node.closest('#arenaSettingsTabs,#arenaTestCenterNav')){node.title=clean;}
         }
         function relabelArenaCabin(){
             document.querySelectorAll('[data-cabin-label]').forEach(node=>{const text=arenaCabinText(node.dataset.cabinLabel);if(node.textContent!==text)node.textContent=text;});
@@ -11060,6 +11089,7 @@
             setArenaCabinButton(document.getElementById('arenaDualFullscreenEntryLabel'),'obs',arenaOperatorText(inObs?'exitStream':'stream'));
             setArenaCabinButton(document.getElementById('arenaDualRematchBtn'),'rematch',arenaCabinText('rematch'));
             setArenaCabinButton(document.getElementById('arenaDualLobbyBtn'),'lobby',arenaCabinText('lobby'));
+            window.arenaSyncQuickMatch?.();
             setArenaCabinButton(document.getElementById('arenaDualPauseBtn'),isGamePaused?'play':'pause',arenaCabinText(isGamePaused?'resume':'pause'));
             setArenaCabinButton(document.getElementById('arenaDualSettingsBtn'),'settings',arenaCabinText('settings'));
             setArenaCabinButton(document.getElementById('btnQuickSound'),soundEnabled?'sound':'mute',arenaCabinText(soundEnabled?'sound':'muted'));
@@ -11208,6 +11238,7 @@
         }
         function setArenaEngageOption(key,value){
             if(!Object.hasOwn(ARENA_ENGAGE_DEFAULTS,key))return false;
+            const before=arenaEngage[key];
             if(typeof ARENA_ENGAGE_DEFAULTS[key]==='boolean')arenaEngage[key]=!!value;
             else{const n=Math.round(Number(value));if(!Number.isFinite(n))return false;const [lo,hi]=ARENA_ENGAGE_LIMITS[key];arenaEngage[key]=Math.max(lo,Math.min(hi,n));}
             if(key==='ticker'&&!arenaEngage.ticker)clearArenaTicker();
@@ -11218,6 +11249,7 @@
             if(['vote','top','teams','season','seasonRounds','ranks'].includes(key))renderArenaLobbyExtras();
             if(['teams','season','seasonRounds'].includes(key))renderArenaCommunityHud();
             if(key==='lobbySeconds'&&gameState==='LOBBY')lobbyCountdown=Math.min(lobbyCountdown,arenaEngage.lobbySeconds);
+            if(key==='calmMinutes'&&before!==arenaEngage.calmMinutes&&gameState==='COMBAT'&&arenaCalmActive())restartArenaRotation();
             saveArenaEngage();refreshArenaEngageSettings();scheduleArenaPresets();return true;
         }
         // Bots fill empty slots; they never show a YouTube/Twitch icon.
@@ -12125,23 +12157,24 @@
         }
         // --- Settings › Match: Rotación de bots (v1.37; PolKent chose the name and the two rotations) ---
         const ARENA_SHOW_COPY=Object.freeze({
-            es:{title:'Rotación de bots',full:'Automática: X → 3 → 12 → 24 → 9 → 3 → duelo',calm:'De 3 a 5 bots, con campeón cada ciertos minutos',off:'Sin rotación',fullHelp:'Mientras no hay público, los bots entran y salen para recorrer todos los escenarios. X es con cuántos empieza la ronda. Cuando alguien del público participa, pasa sola a la de 3 a 5 bots, y vuelve en la sala siguiente si pasan 2 minutos sin nadie. Necesita el chat simulado activo.',calmHelp:'Pelean entre 3 y 5 bots, además de tu público y del Anfitrión. Cuando uno baja a media vida entra otro, y la cantidad va subiendo y bajando: 3, 4, 5, 3, 4… Al acercarse el tiempo que elijas se cierran las entradas hasta la próxima ronda, y quedan el duelo y el campeón. Los bots que agregas se quedan para las siguientes rondas.',offHelp:'Los bots no se reponen. Cada ronda empieza con 12 luchadores y termina cuando queda uno.',now:'Ahora hay público: está la de 3 a 5 bots.',every:'Campeón cada (aprox.)',min:'{n} min',bots:'Bots en la próxima ronda',add:'Agregar {n}',remove:'Quitar 1',automatic:'Automática',few:'De 3 a 5 bots',locked:'La rotación es solo para Entrada libre. Con vidas o por tiempo está apagada, y tu elección queda guardada.',free:'Cambiar a Entrada libre'},
-            en:{title:'Bot rotation',full:'Automatic: X → 3 → 12 → 24 → 9 → 3 → duel',calm:'3 to 5 bots, with a champion every few minutes',off:'No rotation',fullHelp:'While there are no viewers, bots come and go to travel through every stage. X is how many start the round. When someone in the audience takes part it switches to 3 to 5 bots by itself, and it comes back in the next lobby after 2 minutes with nobody. Needs the simulated chat on.',calmHelp:'Between 3 and 5 bots fight, besides your viewers and the Host. When one is down to half its life another comes in, so the number goes up and down: 3, 4, 5, 3, 4… Near the time you choose, entries close until the next round, leaving the duel and the champion. The bots you add stay for the next rounds.',offHelp:'Bots are not replaced. Each round starts with 12 fighters and ends when one is left.',now:'There is an audience now: 3 to 5 bots is on.',every:'Champion every (approx.)',min:'{n} min',bots:'Bots in the next round',add:'Add {n}',remove:'Remove 1',automatic:'Automatic',few:'3 to 5 bots',locked:'Rotation is only for Free entry. With lives or a time limit it is off, and your choice is kept.',free:'Switch to Free entry'},
-            fr:{title:'Rotation des bots',full:'Automatique : X → 3 → 12 → 24 → 9 → 3 → duel',calm:'De 3 à 5 bots, avec un champion toutes les quelques minutes',off:'Sans rotation',fullHelp:'Sans public, les bots entrent et sortent pour parcourir tous les décors. X est le nombre au début de la manche. Quand quelqu’un du public participe, elle passe seule à celle de 3 à 5 bots, et revient au lobby suivant après 2 minutes sans personne. Le chat simulé doit être activé.',calmHelp:'De 3 à 5 bots combattent, en plus de ton public et de l’Hôte. Quand l’un n’a plus que la moitié de sa vie, un autre entre, et leur nombre monte et descend : 3, 4, 5, 3, 4… À l’approche du temps choisi, les entrées ferment jusqu’à la manche suivante : restent le duel et le champion. Les bots ajoutés restent pour les manches suivantes.',offHelp:'Les bots ne sont pas remplacés. Chaque manche commence avec 12 combattants et finit quand il en reste un.',now:'Il y a du public : celle de 3 à 5 bots est active.',every:'Champion toutes les (env.)',min:'{n} min',bots:'Bots à la prochaine manche',add:'Ajouter {n}',remove:'Retirer 1',automatic:'Automatique',few:'3 à 5 bots',locked:'La rotation est réservée à l’entrée libre. Avec des vies ou au temps, elle est désactivée et ton choix est conservé.',free:'Passer à l’entrée libre'},
-            de:{title:'Bot-Rotation',full:'Automatisch: X → 3 → 12 → 24 → 9 → 3 → Duell',calm:'3 bis 5 Bots, mit Sieger alle paar Minuten',off:'Keine Rotation',fullHelp:'Ohne Publikum kommen und gehen Bots, um alle Schauplätze zu durchlaufen. X ist die Zahl am Rundenstart. Macht jemand aus dem Publikum mit, wechselt sie von selbst zu 3 bis 5 Bots und kehrt nach 2 Minuten ohne Publikum in der nächsten Lobby zurück. Der simulierte Chat muss an sein.',calmHelp:'Es kämpfen 3 bis 5 Bots, zusätzlich zu Publikum und Host. Hat einer nur noch das halbe Leben, kommt ein anderer dazu; die Zahl steigt und fällt: 3, 4, 5, 3, 4… Kurz vor der gewählten Zeit schließt der Eintritt bis zur nächsten Runde; dann bleiben Duell und Sieger. Hinzugefügte Bots bleiben für die nächsten Runden.',offHelp:'Bots werden nicht ersetzt. Jede Runde beginnt mit 12 Kämpfern und endet, wenn einer übrig ist.',now:'Publikum ist da: 3 bis 5 Bots läuft.',every:'Sieger alle (ca.)',min:'{n} Min.',bots:'Bots in der nächsten Runde',add:'{n} hinzufügen',remove:'1 entfernen',automatic:'Automatisch',few:'3 bis 5 Bots',locked:'Die Rotation gibt es nur mit freiem Eintritt. Mit Leben oder auf Zeit ist sie aus; deine Auswahl bleibt gespeichert.',free:'Zu freiem Eintritt wechseln'},
-            zh:{title:'机器人轮换',full:'自动：X → 3 → 12 → 24 → 9 → 3 → 决斗',calm:'3 到 5 个机器人，每隔几分钟产生冠军',off:'不轮换',fullHelp:'没有观众时，机器人会进出场，依次经过所有场景。X 是回合开始时的人数。有观众参与时会自动切换为 3 到 5 个机器人；连续 2 分钟没有观众后，在下一个大厅恢复。需要开启模拟聊天。',calmHelp:'除观众和主播外，有 3 到 5 个机器人在战斗。有一个只剩一半生命时会再加入一个，数量时多时少：3、4、5、3、4……接近你选择的时间后停止加入，直到下一轮，随后进入决斗并产生冠军。你添加的机器人会留到后面的回合。',offHelp:'机器人不会补充。每轮以 12 名战士开始，剩下一人时结束。',now:'现在有观众：正在使用 3 到 5 个机器人。',every:'冠军间隔（约）',min:'{n} 分钟',bots:'下一轮的机器人',add:'添加 {n} 个',remove:'移除 1 个',automatic:'自动',few:'3 到 5 个机器人',locked:'轮换仅适用于自由加入。使用生命或计时规则时会关闭，你的选择会保留。',free:'切换为自由加入'},
-            ja:{title:'ボットの入れ替わり',full:'自動：X → 3 → 12 → 24 → 9 → 3 → デュエル',calm:'ボット3〜5体、数分ごとに王者',off:'入れ替わりなし',fullHelp:'視聴者がいない間、ボットが出入りしてすべてのステージを巡ります。Xはラウンド開始時の人数です。視聴者が参加すると自動で「ボット3〜5体」に切り替わり、2分間誰もいなければ次のロビーで戻ります。模擬チャットをオンにしてください。',calmHelp:'視聴者と配信者のほかに、3〜5体のボットが戦います。1体の体力が半分になると別のボットが入り、数は3、4、5、3、4…と増減します。選んだ時間が近づくと次のラウンドまで参加を締め切り、デュエルで王者が決まります。追加したボットは次のラウンドにも残ります。',offHelp:'ボットは補充されません。毎ラウンド12人で始まり、最後の1人になると終わります。',now:'視聴者がいるため「ボット3〜5体」で進行中です。',every:'王者の間隔（約）',min:'{n}分',bots:'次のラウンドのボット',add:'{n}体追加',remove:'1体減らす',automatic:'自動',few:'ボット3〜5体',locked:'入れ替わりは自由参加のときだけ使えます。ライフ制や時間制ではオフになり、選択は保存されます。',free:'自由参加に切り替える'},
-            pt:{title:'Rotação de bots',full:'Automática: X → 3 → 12 → 24 → 9 → 3 → duelo',calm:'De 3 a 5 bots, com campeão a cada alguns minutos',off:'Sem rotação',fullHelp:'Enquanto não há público, os bots entram e saem para percorrer todos os cenários. X é com quantos a rodada começa. Quando alguém do público participa, passa sozinha para a de 3 a 5 bots, e volta no lobby seguinte após 2 minutos sem ninguém. Precisa do chat simulado ativo.',calmHelp:'Lutam entre 3 e 5 bots, além do seu público e do Anfitrião. Quando um fica com metade da vida entra outro, e a quantidade sobe e desce: 3, 4, 5, 3, 4… Perto do tempo escolhido as entradas fecham até a próxima rodada, e ficam o duelo e o campeão. Os bots que você adiciona ficam para as próximas rodadas.',offHelp:'Os bots não são repostos. Cada rodada começa com 12 lutadores e termina quando sobra um.',now:'Agora há público: está a de 3 a 5 bots.',every:'Campeão a cada (aprox.)',min:'{n} min',bots:'Bots na próxima rodada',add:'Adicionar {n}',remove:'Tirar 1',automatic:'Automática',few:'De 3 a 5 bots',locked:'A rotação é só para Entrada livre. Com vidas ou por tempo fica desligada, e a sua escolha continua salva.',free:'Mudar para Entrada livre'},
-            it:{title:'Rotazione dei bot',full:'Automatica: X → 3 → 12 → 24 → 9 → 3 → duello',calm:'Da 3 a 5 bot, con un campione ogni pochi minuti',off:'Senza rotazione',fullHelp:'Finché non c’è pubblico, i bot entrano ed escono per attraversare tutti gli scenari. X è quanti iniziano il round. Quando qualcuno del pubblico partecipa passa da sola a quella da 3 a 5 bot, e torna nella lobby successiva dopo 2 minuti senza nessuno. Serve la chat simulata attiva.',calmHelp:'Lottano da 3 a 5 bot, oltre al pubblico e all’Host. Quando uno resta a metà vita ne entra un altro, e il numero sale e scende: 3, 4, 5, 3, 4… Vicino al tempo scelto gli ingressi si chiudono fino al round successivo, e restano il duello e il campione. I bot che aggiungi restano per i round successivi.',offHelp:'I bot non vengono sostituiti. Ogni round inizia con 12 lottatori e finisce quando ne resta uno.',now:'Ora c’è pubblico: è attiva quella da 3 a 5 bot.',every:'Campione ogni (circa)',min:'{n} min',bots:'Bot nel prossimo round',add:'Aggiungi {n}',remove:'Togli 1',automatic:'Automatica',few:'Da 3 a 5 bot',locked:'La rotazione è solo per Ingresso libero. Con le vite o a tempo è spenta, e la tua scelta resta salvata.',free:'Passa a Ingresso libero'}
+            es:{title:'Rotación de bots',when:'Vale desde que la eliges, también en plena pelea.',full:'Automática: X → 3 → 12 → 24 → 9 → 3 → duelo',calm:'De 3 a 5 bots, con campeón cada ciertos minutos',off:'Sin rotación',fullHelp:'Mientras no hay público, los bots entran y salen para recorrer todos los escenarios. X es con cuántos empieza la ronda. Cuando alguien del público participa, pasa sola a la de 3 a 5 bots, y vuelve en la sala siguiente si pasan 2 minutos sin nadie. Necesita el chat simulado activo.',calmHelp:'Pelean entre 3 y 5 bots, además de tu público y del Anfitrión. Cuando uno baja a media vida entra otro, y la cantidad va subiendo y bajando: 3, 4, 5, 3, 4… Al acercarse el tiempo que elijas se cierran las entradas hasta la próxima ronda, y quedan el duelo y el campeón. Los bots que agregas se quedan para las siguientes rondas.',offHelp:'Los bots no se reponen. Cada ronda empieza con 12 luchadores y termina cuando queda uno.',now:'Ahora hay público: está la de 3 a 5 bots.',every:'Campeón cada (aprox.)',min:'{n} min',bots:'Bots en la próxima ronda',add:'Agregar {n}',remove:'Quitar 1',automatic:'Automática',few:'De 3 a 5 bots',locked:'La rotación es solo para Entrada libre. Con vidas o por tiempo está apagada, y tu elección queda guardada.',free:'Cambiar a Entrada libre'},
+            en:{title:'Bot rotation',when:'It applies as soon as you choose it, even mid-fight.',full:'Automatic: X → 3 → 12 → 24 → 9 → 3 → duel',calm:'3 to 5 bots, with a champion every few minutes',off:'No rotation',fullHelp:'While there are no viewers, bots come and go to travel through every stage. X is how many start the round. When someone in the audience takes part it switches to 3 to 5 bots by itself, and it comes back in the next lobby after 2 minutes with nobody. Needs the simulated chat on.',calmHelp:'Between 3 and 5 bots fight, besides your viewers and the Host. When one is down to half its life another comes in, so the number goes up and down: 3, 4, 5, 3, 4… Near the time you choose, entries close until the next round, leaving the duel and the champion. The bots you add stay for the next rounds.',offHelp:'Bots are not replaced. Each round starts with 12 fighters and ends when one is left.',now:'There is an audience now: 3 to 5 bots is on.',every:'Champion every (approx.)',min:'{n} min',bots:'Bots in the next round',add:'Add {n}',remove:'Remove 1',automatic:'Automatic',few:'3 to 5 bots',locked:'Rotation is only for Free entry. With lives or a time limit it is off, and your choice is kept.',free:'Switch to Free entry'},
+            fr:{title:'Rotation des bots',when:'Elle s’applique dès que tu la choisis, même en plein combat.',full:'Automatique : X → 3 → 12 → 24 → 9 → 3 → duel',calm:'De 3 à 5 bots, avec un champion toutes les quelques minutes',off:'Sans rotation',fullHelp:'Sans public, les bots entrent et sortent pour parcourir tous les décors. X est le nombre au début de la manche. Quand quelqu’un du public participe, elle passe seule à celle de 3 à 5 bots, et revient au lobby suivant après 2 minutes sans personne. Le chat simulé doit être activé.',calmHelp:'De 3 à 5 bots combattent, en plus de ton public et de l’Hôte. Quand l’un n’a plus que la moitié de sa vie, un autre entre, et leur nombre monte et descend : 3, 4, 5, 3, 4… À l’approche du temps choisi, les entrées ferment jusqu’à la manche suivante : restent le duel et le champion. Les bots ajoutés restent pour les manches suivantes.',offHelp:'Les bots ne sont pas remplacés. Chaque manche commence avec 12 combattants et finit quand il en reste un.',now:'Il y a du public : celle de 3 à 5 bots est active.',every:'Champion toutes les (env.)',min:'{n} min',bots:'Bots à la prochaine manche',add:'Ajouter {n}',remove:'Retirer 1',automatic:'Automatique',few:'3 à 5 bots',locked:'La rotation est réservée à l’entrée libre. Avec des vies ou au temps, elle est désactivée et ton choix est conservé.',free:'Passer à l’entrée libre'},
+            de:{title:'Bot-Rotation',when:'Gilt, sobald du sie auswählst, auch mitten im Kampf.',full:'Automatisch: X → 3 → 12 → 24 → 9 → 3 → Duell',calm:'3 bis 5 Bots, mit Sieger alle paar Minuten',off:'Keine Rotation',fullHelp:'Ohne Publikum kommen und gehen Bots, um alle Schauplätze zu durchlaufen. X ist die Zahl am Rundenstart. Macht jemand aus dem Publikum mit, wechselt sie von selbst zu 3 bis 5 Bots und kehrt nach 2 Minuten ohne Publikum in der nächsten Lobby zurück. Der simulierte Chat muss an sein.',calmHelp:'Es kämpfen 3 bis 5 Bots, zusätzlich zu Publikum und Host. Hat einer nur noch das halbe Leben, kommt ein anderer dazu; die Zahl steigt und fällt: 3, 4, 5, 3, 4… Kurz vor der gewählten Zeit schließt der Eintritt bis zur nächsten Runde; dann bleiben Duell und Sieger. Hinzugefügte Bots bleiben für die nächsten Runden.',offHelp:'Bots werden nicht ersetzt. Jede Runde beginnt mit 12 Kämpfern und endet, wenn einer übrig ist.',now:'Publikum ist da: 3 bis 5 Bots läuft.',every:'Sieger alle (ca.)',min:'{n} Min.',bots:'Bots in der nächsten Runde',add:'{n} hinzufügen',remove:'1 entfernen',automatic:'Automatisch',few:'3 bis 5 Bots',locked:'Die Rotation gibt es nur mit freiem Eintritt. Mit Leben oder auf Zeit ist sie aus; deine Auswahl bleibt gespeichert.',free:'Zu freiem Eintritt wechseln'},
+            zh:{title:'机器人轮换',when:'选择后立即生效，战斗中也一样。',full:'自动：X → 3 → 12 → 24 → 9 → 3 → 决斗',calm:'3 到 5 个机器人，每隔几分钟产生冠军',off:'不轮换',fullHelp:'没有观众时，机器人会进出场，依次经过所有场景。X 是回合开始时的人数。有观众参与时会自动切换为 3 到 5 个机器人；连续 2 分钟没有观众后，在下一个大厅恢复。需要开启模拟聊天。',calmHelp:'除观众和主播外，有 3 到 5 个机器人在战斗。有一个只剩一半生命时会再加入一个，数量时多时少：3、4、5、3、4……接近你选择的时间后停止加入，直到下一轮，随后进入决斗并产生冠军。你添加的机器人会留到后面的回合。',offHelp:'机器人不会补充。每轮以 12 名战士开始，剩下一人时结束。',now:'现在有观众：正在使用 3 到 5 个机器人。',every:'冠军间隔（约）',min:'{n} 分钟',bots:'下一轮的机器人',add:'添加 {n} 个',remove:'移除 1 个',automatic:'自动',few:'3 到 5 个机器人',locked:'轮换仅适用于自由加入。使用生命或计时规则时会关闭，你的选择会保留。',free:'切换为自由加入'},
+            ja:{title:'ボットの入れ替わり',when:'選んだ時点から、戦闘中でも適用されます。',full:'自動：X → 3 → 12 → 24 → 9 → 3 → デュエル',calm:'ボット3〜5体、数分ごとに王者',off:'入れ替わりなし',fullHelp:'視聴者がいない間、ボットが出入りしてすべてのステージを巡ります。Xはラウンド開始時の人数です。視聴者が参加すると自動で「ボット3〜5体」に切り替わり、2分間誰もいなければ次のロビーで戻ります。模擬チャットをオンにしてください。',calmHelp:'視聴者と配信者のほかに、3〜5体のボットが戦います。1体の体力が半分になると別のボットが入り、数は3、4、5、3、4…と増減します。選んだ時間が近づくと次のラウンドまで参加を締め切り、デュエルで王者が決まります。追加したボットは次のラウンドにも残ります。',offHelp:'ボットは補充されません。毎ラウンド12人で始まり、最後の1人になると終わります。',now:'視聴者がいるため「ボット3〜5体」で進行中です。',every:'王者の間隔（約）',min:'{n}分',bots:'次のラウンドのボット',add:'{n}体追加',remove:'1体減らす',automatic:'自動',few:'ボット3〜5体',locked:'入れ替わりは自由参加のときだけ使えます。ライフ制や時間制ではオフになり、選択は保存されます。',free:'自由参加に切り替える'},
+            pt:{title:'Rotação de bots',when:'Vale desde que você a escolhe, também no meio da luta.',full:'Automática: X → 3 → 12 → 24 → 9 → 3 → duelo',calm:'De 3 a 5 bots, com campeão a cada alguns minutos',off:'Sem rotação',fullHelp:'Enquanto não há público, os bots entram e saem para percorrer todos os cenários. X é com quantos a rodada começa. Quando alguém do público participa, passa sozinha para a de 3 a 5 bots, e volta no lobby seguinte após 2 minutos sem ninguém. Precisa do chat simulado ativo.',calmHelp:'Lutam entre 3 e 5 bots, além do seu público e do Anfitrião. Quando um fica com metade da vida entra outro, e a quantidade sobe e desce: 3, 4, 5, 3, 4… Perto do tempo escolhido as entradas fecham até a próxima rodada, e ficam o duelo e o campeão. Os bots que você adiciona ficam para as próximas rodadas.',offHelp:'Os bots não são repostos. Cada rodada começa com 12 lutadores e termina quando sobra um.',now:'Agora há público: está a de 3 a 5 bots.',every:'Campeão a cada (aprox.)',min:'{n} min',bots:'Bots na próxima rodada',add:'Adicionar {n}',remove:'Tirar 1',automatic:'Automática',few:'De 3 a 5 bots',locked:'A rotação é só para Entrada livre. Com vidas ou por tempo fica desligada, e a sua escolha continua salva.',free:'Mudar para Entrada livre'},
+            it:{title:'Rotazione dei bot',when:'Vale da quando la scegli, anche a metà combattimento.',full:'Automatica: X → 3 → 12 → 24 → 9 → 3 → duello',calm:'Da 3 a 5 bot, con un campione ogni pochi minuti',off:'Senza rotazione',fullHelp:'Finché non c’è pubblico, i bot entrano ed escono per attraversare tutti gli scenari. X è quanti iniziano il round. Quando qualcuno del pubblico partecipa passa da sola a quella da 3 a 5 bot, e torna nella lobby successiva dopo 2 minuti senza nessuno. Serve la chat simulata attiva.',calmHelp:'Lottano da 3 a 5 bot, oltre al pubblico e all’Host. Quando uno resta a metà vita ne entra un altro, e il numero sale e scende: 3, 4, 5, 3, 4… Vicino al tempo scelto gli ingressi si chiudono fino al round successivo, e restano il duello e il campione. I bot che aggiungi restano per i round successivi.',offHelp:'I bot non vengono sostituiti. Ogni round inizia con 12 lottatori e finisce quando ne resta uno.',now:'Ora c’è pubblico: è attiva quella da 3 a 5 bot.',every:'Campione ogni (circa)',min:'{n} min',bots:'Bot nel prossimo round',add:'Aggiungi {n}',remove:'Togli 1',automatic:'Automatica',few:'Da 3 a 5 bot',locked:'La rotazione è solo per Ingresso libero. Con le vite o a tempo è spenta, e la tua scelta resta salvata.',free:'Passa a Ingresso libero'}
         });
         function refreshArenaShowSettings(){
+            window.arenaSyncQuickMatch?.();
             if(typeof arenaPortableSyncRotation==='function')arenaPortableSyncRotation();
             const host=document.getElementById('arenaShowSettings');if(!host)return;
             const copy=ARENA_SHOW_COPY[currentLanguage]||ARENA_SHOW_COPY.es,type=arenaShowType(),locked=rejoinRuleMode!=='free',write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
             write(host.querySelector('h4').firstElementChild,copy.title);
             for(const input of host.querySelectorAll('[name=arenaShowType]')){input.checked=input.value===type;input.disabled=locked;write(input.nextElementSibling,copy[{full:'automatic',calm:'few',off:'off'}[input.value]]);}
             const over=!locked&&type==='full'&&arenaCalm.takeover;
-            write(host.querySelector('.arena-engage-help'),locked?copy.locked:(over?copy.now+' ':'')+copy[type+'Help']);
+            write(host.querySelector('.arena-engage-help'),locked?copy.locked:(over?copy.now+' ':'')+copy[type+'Help']+' '+copy.when);
             const free=host.querySelector('#arenaShowFree');free.hidden=!locked;write(free,copy.free);
             const row=host.querySelector('.arena-show-bots:not(.arena-show-minutes)');row.hidden=locked||(type!=='calm'&&!over);
             write(row.querySelector('span'),copy.bots);write(row.querySelector('output'),String(arenaCalmBots()));
@@ -13082,7 +13115,7 @@
                 const prota=document.getElementById('arenaProtaClassToolbar');
                 const panel=document.createElement('section');
                 panel.id='arenaDesktopQuickPanel';panel.hidden=true;panel.setAttribute('aria-label','Accesos rápidos de Partida y Anfitrión');
-                panel.innerHTML='<div id="arenaDesktopMatchActions" hidden></div><div id="arenaDesktopProtaActions" hidden></div>';
+                panel.innerHTML='<div id="arenaDesktopMatchActions" hidden></div><div id="arenaDesktopProtaActions" hidden></div><div id="arenaDesktopBotsActions" hidden></div>';
                 document.body.appendChild(panel);
                 const createShortcut=(id,emoji,label)=>{
                     const button=document.createElement('button');
@@ -13100,12 +13133,36 @@
                 window.arenaRelocalizeDesktopQuick();
                 const matchActions=panel.querySelector('#arenaDesktopMatchActions');
                 const protaActions=panel.querySelector('#arenaDesktopProtaActions');
+                // v1.52 · Countdown and bot rotation, one click away in the cabin and in Modo OBS.
+                const botsActions=panel.querySelector('#arenaDesktopBotsActions');
+                const count=document.createElement('button');count.type='button';count.id='arenaQuickCount';
+                const bots=document.createElement('button');bots.type='button';bots.id='arenaQuickBots';bots.setAttribute('aria-controls',panel.id);bots.setAttribute('aria-expanded','false');
+                toolbar.append(count,bots);
+                count.onclick=()=>setCountdownsEnabled(!countdownsEnabled);
+                const choice=(host,key,value,act)=>{const b=document.createElement('button');b.type='button';b.dataset[key]=value;b.onclick=act;host.appendChild(b);return b;};
+                const kinds=document.createElement('div'),times=document.createElement('div');kinds.setAttribute('role','group');times.setAttribute('role','group');
+                for(const type of ['full','calm','off'])choice(kinds,'quickRotation',type,()=>setArenaShowType(type));
+                times.appendChild(document.createElement('span'));for(const n of ARENA_CALM.minutes)choice(times,'quickMinutes',String(n),()=>setArenaEngageOption('calmMinutes',n));
+                const free=document.createElement('button');free.type='button';free.id='arenaQuickFree';free.onclick=()=>setRejoinRuleMode('free');
+                botsActions.append(kinds,times,free);
+                window.arenaSyncQuickMatch=()=>{
+                    const copy=ARENA_SHOW_COPY[currentLanguage]||ARENA_SHOW_COPY.es,type=arenaShowType(),locked=rejoinRuleMode!=='free',write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+                    setArenaCabinButton(count,'clock',arenaCabinText(countdownsEnabled?'count':'noCount'));count.setAttribute('aria-pressed',String(countdownsEnabled));
+                    setArenaCabinButton(bots,'bot',arenaCabinText('bots'));bots.title=copy.title;bots.setAttribute('aria-label',copy.title);
+                    kinds.setAttribute('aria-label',copy.title);times.setAttribute('aria-label',copy.every);
+                    for(const b of kinds.children){const key=b.dataset.quickRotation;write(b,copy[{full:'automatic',calm:'few',off:'off'}[key]]);b.title=copy[key+'Help']+' '+copy.when;b.disabled=locked;b.setAttribute('aria-pressed',String(key===type));}
+                    times.hidden=locked||type==='off';write(times.firstElementChild,copy.every);
+                    for(const b of times.querySelectorAll('button')){write(b,copy.min.replace('{n}',b.dataset.quickMinutes));b.setAttribute('aria-pressed',String(Number(b.dataset.quickMinutes)===arenaEngage.calmMinutes));}
+                    free.hidden=!locked;write(free,copy.free);free.title=copy.locked;
+                };
+                window.arenaSyncQuickMatch();
                 const newMatch=document.createElement('button');
                 newMatch.id='arenaDesktopNewMatch';newMatch.type='button';newMatch.textContent='＋ Nueva partida';
                 newMatch.title='Iniciar una partida nueva sin conservar al campeón anterior';newMatch.onclick=()=>{currentWinner=arenaRoundResult=arenaLobbyChampion=null;openLobby(true);};
                 matchActions.appendChild(newMatch);
                 const close=()=>{
-                    panel.hidden=true;matchActions.hidden=true;protaActions.hidden=true;
+                    panel.hidden=true;matchActions.hidden=true;protaActions.hidden=true;botsActions.hidden=true;
+                    bots.setAttribute('aria-expanded','false');
                     matchShortcut.setAttribute('aria-expanded','false');
                     protaShortcut.setAttribute('aria-expanded','false');
                 };
@@ -13127,24 +13184,24 @@
                     const repeated=!panel.hidden&&panel.dataset.active===name;
                     close();if(repeated)return;
                     if(isSettingsOpen)toggleSettingsModal(false);
-                    closeArenaOperatorPopover(false);
+                    if(arenaWorkspace.mode!=='stream')closeArenaOperatorPopover(false); // in Modo OBS this row covers no panel: the chat stays open
                     const host=document.fullscreenElement||document.body;
                     if(panel.parentElement!==host)host.appendChild(panel);
                     panel.dataset.active=name;
-                    matchActions.hidden=name!=='match';protaActions.hidden=name!=='prota';
+                    matchActions.hidden=name!=='match';protaActions.hidden=name!=='prota';botsActions.hidden=name!=='bots';
                     panel.hidden=false;
                     button.setAttribute('aria-expanded','true');
                     const rect=button.getBoundingClientRect();
-                    panel.style.left=Math.max(8,Math.min(window.innerWidth-288,rect.left))+'px';
+                    panel.style.left=Math.max(8,Math.min(window.innerWidth-Math.max(288,panel.offsetWidth+8),rect.left))+'px';
                     panel.style.top=Math.min(window.innerHeight-70,rect.bottom+6)+'px';
-                    panel.querySelector(name==='match'?'#arenaDesktopMatchActions button:not(:disabled)':'#arenaDesktopProtaActions select:not(:disabled)')?.focus({preventScroll:true});
+                    panel.querySelector(name==='bots'?'#arenaDesktopBotsActions button:not(:disabled):not([hidden])':name==='match'?'#arenaDesktopMatchActions button:not(:disabled)':'#arenaDesktopProtaActions select:not(:disabled)')?.focus({preventScroll:true});
                 };
                 matchShortcut.onclick=()=>toggle('match',matchShortcut);
-                protaShortcut.onclick=()=>toggle('prota',protaShortcut);
-                panel.addEventListener('click',event=>{if(event.target.closest('button'))close();});
+                protaShortcut.onclick=()=>toggle('prota',protaShortcut);bots.onclick=()=>toggle('bots',bots);
+                panel.addEventListener('click',event=>{if(event.target.closest('button')&&!event.target.closest('#arenaDesktopBotsActions'))close();}); // the rotation and its minutes are chosen together
                 prota?.querySelector('select')?.addEventListener('change',close);
                 document.addEventListener('pointerdown',event=>{
-                    if(!panel.hidden&&!event.target.closest('#arenaDesktopQuickPanel,#arenaDesktopMatchBtn,#arenaDesktopProtaBtn'))close();
+                    if(!panel.hidden&&!event.target.closest('#arenaDesktopQuickPanel,#arenaDesktopMatchBtn,#arenaDesktopProtaBtn,#arenaQuickBots'))close();
                 },true);
                 document.addEventListener('keydown',event=>{
                     if(event.key==='Escape'&&!panel.hidden){event.preventDefault();event.stopImmediatePropagation();close();}
@@ -13243,7 +13300,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.51.1',
+            version: '1.52.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

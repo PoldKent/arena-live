@@ -332,6 +332,27 @@ try {
         for(const key of ['calm3_lives','calmtimed','full3_lives','fulltimed'])assert.deepEqual(r[key],off,key+j);
         assert.match(r.why,/solo para Entrada libre/);assert.equal(r.still,true);assert.deepEqual(r.back,['free','calm',true,3],j);
     });
+    await check('v1.52: a rotation rules from the moment it is chosen: the clock and the waves restart, the duel opens again and nobody is taken out',async()=>{
+        const r=await page.evaluate(()=>{
+            const living=()=>fighters.filter(f=>!f.eliminated),secs=n=>{for(let i=0;i<n;i++)tickArenaShow();},out={};
+            const start=(type,n)=>{fixture(12);arenaActivity.clear();viewerProfiles.clear();autoChatEnabled=true;setRejoinRuleMode('free');setArenaShowType(type);setArenaEngageOption('calmMinutes',3);openLobby(true);while(fighters.length<n&&joinArenaBot());startCombatFromLobby();};
+            const drop=n=>{while(living().length>n)handleFighterKO(living().at(-1),null);};
+            start('off',12);setArenaShowType('calm');const many=living().length;secs(2);out.calm=[many,living().length,arenaCalmActive()];
+            arenaCalm.seconds=9999;out.closed=arenaCalmClosed();setArenaEngageOption('calmMinutes',5);out.minutes=[arenaCalmClosed(),arenaCalm.seconds];
+            setArenaEngageOption('calmMinutes',5);arenaCalm.seconds=50;setArenaEngageOption('calmMinutes',5);setArenaShowType('calm');out.same=arenaCalm.seconds;
+            start('off',5);const five=living().length;setArenaShowType('full');const wave=[arenaShow.wave,arenaShow.joining];secs(15);out.full=[five,...wave,living().length];
+            for(const type of ['calm','full']){start('off',4);drop(2);const duel=activeMode;activeEffects.push({type:'powerCover',fighterId:living()[0].id,timer:60,maxTimer:60});const two=living();setArenaShowType(type);secs(1);const waits=activeMode;activeEffects.length=0;secs(1);out['duel_'+type]=[duel,waits,activeMode,living().length>=3,two.every(f=>!f.eliminated),arenaEntryLocked()];}
+            start('off',4);drop(2);setArenaShowType('calm');setArenaShowType('off');secs(3);out.back=[activeMode,living().length];
+            start('calm',3);setArenaShowType('off');secs(5);const few=living().length;drop(2);out.off=[few<=3,activeMode];
+            triggerVictoryScreen(living()[0]);setArenaShowType('calm');secs(3);out.victory=[gameState,arenaCalm.reopen];openLobby(false);out.next=fighters.length;
+            const chosen=arenaChosenFighters;arenaChosenFighters=12;setArenaShowType('off');out.lobby=fighters.length;arenaChosenFighters=chosen;
+            setArenaShowType('full');setArenaEngageOption('calmMinutes',3);autoChatEnabled=false;arenaActivity.clear();setRejoinRuleMode('3_lives');return out;
+        });
+        const j=JSON.stringify(r);assert.equal(r.calm[0],12,j);assert.equal(r.calm[1],12,j);assert.equal(r.calm[2],true);assert.equal(r.closed,true);assert.deepEqual(r.minutes,[false,0],j);assert.equal(r.same,50,j);
+        assert.deepEqual(r.full.slice(1,3),[1,true],j);assert.ok(r.full[0]<12&&r.full[3]===12,j);
+        for(const type of ['calm','full'])assert.deepEqual(r['duel_'+type],['1v1','1v1','smash',true,true,false],j);
+        assert.deepEqual(r.back,['1v1',2],j);assert.deepEqual(r.off,[true,'1v1'],j);assert.deepEqual(r.victory,['VICTORY',false],j);assert.equal(r.next,3,j);assert.equal(r.lobby,12,j);
+    });
     await check('v1.38: Automática goes over to 3 constant bots when a viewer writes, closes the entries on time and comes back in a lobby without audience',async()=>{
         const r=await page.evaluate(()=>{
             fixture(12);arenaActivity.clear();viewerProfiles.clear();setArenaShowType('full');setArenaEngageOption('calmMinutes',3);autoChatEnabled=true;countdownsEnabled=true;setRejoinRuleMode('free');

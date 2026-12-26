@@ -6,7 +6,7 @@ Una sola partida se ve a la vez en **16:9** y en **9:16**. Usa siempre una únic
 
 - **Columna de iconos:** Partida, Chat, Pruebas y TikTok. Abre un panel a la vez; pulsar el icono activo lo cierra.
 - **Vista:** Ambas, 16:9 o 9:16.
-- **Barra superior:** ronda, Anfitrión y su clase, Pausa, Ajustes, Sonido, TikTok y **Modo OBS**.
+- **Barra superior:** ronda, Conteo, rotación de Bots, Anfitrión y su clase, Pausa, Ajustes, Sonido, TikTok y **Modo OBS**.
 - **Ajustes** pausa la partida al abrirse y la reanuda al cerrarse. Todo está en una página con índice. Arriba de Partida, los **presets** cambian juntos Partida, Combate, Clases y Público; la «i» explica cada ajuste.
 
 ## En vivo: Modo OBS
