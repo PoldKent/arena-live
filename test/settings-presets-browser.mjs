@@ -89,8 +89,8 @@ try{
  await check('long notes are out of sight in the settings and the “i” still says them',async()=>{
   await live();await page.evaluate(()=>toggleSettingsModal(true));
   await page.locator('[data-settings-tab="combat"]').click();assert.equal(await page.locator('#arenaCombatRuleHelp').isVisible(),false);
-  await page.locator('[data-settings-tab="classes"]').click();assert.equal(await page.locator('#arenaClassPreferences').isVisible(),true);assert.equal(await page.locator('#arenaBalanceRadar').isVisible(),false);
-  await page.locator('#arenaClassData > summary').click();assert.equal(await page.locator('#arenaBalanceRadar').isVisible(),true);
+  await page.locator('[data-settings-tab="classes"]').click();assert.equal(await page.locator('#arenaClassPreferences').isVisible(),true);assert.equal(await page.locator('#arenaBalanceDetail').isVisible(),false);
+  await page.locator('#arenaClassData > summary').click();assert.equal(await page.locator('#arenaBalanceDetail').isVisible(),true);
   await page.locator('[data-settings-tab="match"]').click();await page.locator('#arenaPresets .arena-help-i').click();
   assert.match(await page.locator('#arenaHelpTip').innerText(),/raya dorada/);
   const missing=await page.evaluate(()=>Object.entries(ARENA_SETTINGS_HELP_NOTES).filter(([,list])=>list.some(s=>!document.querySelector(s))).map(([key])=>key));assert.deepEqual(missing,[]);

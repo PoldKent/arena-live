@@ -1,3 +1,12 @@
+## v1.55.0 — Ficha de cada clase con sus números reales (2026-12-26)
+
+PolKent dudaba de que los gráficos y datos de clases fueran los actuales, y pidió reinventar esa parte.
+
+- **Comparador de clases** en Ajustes › Clases › Equilibrio por clase › Ver datos: se eligen dos luchadores y sus polígonos se superponen. En cada punta están los números de ambos: poder, golpe, carga, rivales, alcance, aguante, velocidad y empuje. También dice quién le pega más a quién.
+- **Las siete lado a lado** en una sola tabla, para Duelo, Smash o Arena.
+- **Siempre al día:** todo sale de los mismos números que usa la pelea, con las reglas de la ronda. El golpe se ve con un decimal, porque así se nota que el Titán pega más que el Guerrero.
+- **Resultados medidos** en otro polígono, con una línea punteada que marca cómo se vería si todas ganaran lo mismo.
+
 ## v1.53.0 — Titán, Rayo y Espíritu lucen más, y los números de cada clase a la vista (2026-12-26)
 
 PolKent sentía que Titán, Rayo y Espíritu habían perdido protagonismo. Medido con bots, ganaban casi igual que las demás, pero sus poderes lucían menos. Aprobó esta propuesta.

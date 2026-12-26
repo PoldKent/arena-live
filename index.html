@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.53 — TikTok LIVE</title>
+    <title>Arena Live v1.55 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.53">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.55">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEVzYlDQUjRCKCnPNDb/+92NeWAAAAD9wD7m1ryOXR6KdmCSg2TxQUDVoTcRDyD/joYVEh0PDBoaFyKKdmAnGSGBblrlqzr4uT0wISViUkOGc12ciXD05snMSy3qNzciFh03kCZAAAAAIHRSTlP5/////yAA////2SH//////v/+/v/+/////v3//////xQC618AAAE7SURBVHhehZPbdoQgDEVRqnNvkxhE6Aj//5dd4WLVsZ39kojHkwRQ9Z3xJqMq5dl40/XqpggKU6UuAKmbMoAFOD8zZ6pLCEZ5QMwaen5knhMiRh10RPDiABcRwbQ4tACov+5Bi4MhhAjIDzs2cyPMzWgfHO4hhEgikJaQx9PYcqaVXIcQ9EZgx+mTBGTJWQfNyCsHO9bxkgCZGSCXqF9xGkfKiSBtRhIguWxbe5h2gupgx4rdOpQp7JpUItYe8pg7AUC8xO0UtpkzTSmxd1ht1EsPZXPyaC9jAlBLq9kPBG8dtraLA1HZ6j8FjrbH/dvkKeVvHcphsZwF8TzPnK7DOod0H/IVBmZe7veSSw+8/AUHsFHD978ManiDGpxTLnMUB+UH44wXjqPqrt75VOYoXjvVd/m1KF5j1/8AB8hL2eLrcgwAAAAASUVORK5CYII=">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -234,7 +234,7 @@
 [data-settings-tab][data-changes]::after {content:attr(data-changes);display:inline-block;min-width:16px;margin-left:6px;padding:1px 4px;border-radius:8px;background:#e8b04a;color:#1a0f00;font:800 10px/14px Inter,system-ui,sans-serif;text-align:center}
 #arenaClassData {min-width:0;border-top:1px solid #303c4d;padding-top:8px}
 #arenaClassData>summary {padding:6px 0;color:#a5f3fc;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
-#arenaClassData[open] {display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#arenaClassData>*+* {margin-top:12px}
 #settingsGeneralPanel>.arena-settings-section[hidden] {display:none!important}
 #settingsGeneralPanel>.arena-settings-section {border:1px solid #3a4e61;background:#101c2b}
 #settingsGeneralPanel>.arena-settings-section>summary {position:sticky;top:0;z-index:1;background:#162336}
@@ -1127,34 +1127,67 @@ html:not(.arena-mobile-offline) #broadcastStageSection:not(:fullscreen) #card-16
 .arena-balance-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
 .arena-balance-controls label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1}
 .arena-balance-controls select{min-width:0;width:100%;padding:7px;border:1px solid #475569;border-radius:6px;background:#0b1422;color:#e2e8f0;font-size:12px}
-.arena-balance-chart{display:grid;gap:8px;min-width:0}
-.arena-balance-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;font-size:11px;color:#e2e8f0}
-.arena-balance-legend>span{display:flex;align-items:center;gap:6px}
-.arena-balance-swatch{width:22px;border-top:2px dashed #cbd5e1}
-.arena-balance-swatch.is-special{border-top:2px solid #22d3ee}
-.arena-balance-radar{display:block;width:100%;max-width:360px;margin-inline:auto;overflow:visible}
-.arena-radar-grid{fill:none;stroke:#475569;stroke-width:1}
-.arena-radar-axis{stroke:#475569;stroke-width:1}
-.arena-radar-axis.is-selected{stroke:#94a3b8;stroke-width:1.5}
-.arena-balance-radar text{font:500 11px Inter,system-ui,sans-serif;fill:#e2e8f0}
-.arena-balance-radar .arena-radar-tick{font-weight:400;fill:#94a3b8}
-.arena-radar-special{fill:#22d3ee;fill-opacity:.12;stroke:#22d3ee;stroke-width:2;stroke-linejoin:round}
-.arena-radar-basic{fill:#cbd5e1;fill-opacity:.07;stroke:#cbd5e1;stroke-width:2;stroke-dasharray:5 3;stroke-linejoin:round}
-.arena-radar-point{stroke:#0c1624;stroke-width:1.5}
-.arena-radar-point.is-selected{stroke:#f8fafc;stroke-width:2}
-.arena-balance-table-head,.arena-balance-row{display:grid;grid-template-columns:minmax(0,1fr) 56px 56px;align-items:center;gap:5px;min-width:0;padding:7px}
-.arena-balance-table-head{font-size:11px;color:#cbd5e1;overflow-wrap:anywhere}
-.arena-balance-table-head>span:not(:first-child){text-align:right}
-.arena-balance-row{width:100%;text-align:left;background:#0c1624;color:#e2e8f0;border:1px solid #334155;border-radius:6px}
-.arena-balance-row[aria-pressed="true"]{border-color:#22d3ee;background:#122735}
-.arena-balance-name{display:grid;gap:2px;min-width:0;font-size:11px;overflow-wrap:anywhere}
-.arena-balance-name small{font-size:11px;color:#a9b9ca}
-.arena-balance-row output{text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
-.arena-balance-row output[data-balance-value="special"]{color:#67e8f9}
-.arena-balance-detail{font-size:11px;color:#cbd5e1;overflow-wrap:anywhere}
-.arena-balance-detail table{width:100%;table-layout:fixed;margin:8px 0;border-collapse:collapse;font-size:11px}
-.arena-balance-detail th,.arena-balance-detail td{padding:6px 3px;text-align:right;border-bottom:1px solid #334155;font-variant-numeric:tabular-nums}
-.arena-balance-detail th:first-child,.arena-balance-detail td:first-child{text-align:left}
+.arena-versus-pick{display:grid;gap:8px;min-width:0}
+.arena-class-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(56px,1fr));gap:5px;min-width:0}
+.arena-class-pick>b{grid-column:1/-1;font-size:12px;color:#f5b83d}
+.arena-class-pick.is-b>b{color:#63b8f5}
+.arena-class-pick button{display:grid;justify-items:center;gap:2px;min-width:0;padding:2px 2px 5px;background:#0c1624;color:#cbd5e1;border:1px solid #334155;border-radius:8px;font:600 11px Inter,system-ui,sans-serif;cursor:pointer}
+.arena-class-pick button[aria-pressed="true"]{border-color:#f5b83d;background:#33280f;color:#fff}
+.arena-class-pick.is-b button[aria-pressed="true"]{border-color:#63b8f5;background:#0f2a40}
+.arena-class-pick canvas,.arena-class-card canvas{image-rendering:pixelated;max-width:100%;height:auto}
+.arena-class-pick canvas{width:52px}
+.arena-class-pick span{max-width:100%;overflow-wrap:anywhere}
+.arena-class-card{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;padding:12px;background:#0c1624;border:1px solid #334155;border-radius:10px;color:#e2e8f0;font-size:13px}
+.arena-class-card header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;min-width:0}
+.arena-class-card header>b{font-size:18px;color:#94a3b8}
+.arena-versus-side{min-width:0;text-align:center}
+.arena-versus-side canvas{display:block;margin:0 auto}
+.arena-class-card h4{margin:0;font-size:18px;font-weight:700;overflow-wrap:anywhere}
+.arena-versus-side.is-a h4{color:#f5b83d}
+.arena-versus-side.is-b h4{color:#63b8f5}
+.arena-class-card p{margin:2px 0 0;overflow-wrap:anywhere}
+.arena-class-card .is-prey{color:#86efac}
+.arena-class-card .is-counter{color:#fda4af}
+.arena-class-card .is-neutral{color:#a9b9ca}
+.arena-polygon{--r:clamp(48px,calc((100cqw - 212px)/2),130px);position:relative;height:calc(2*var(--r) + 104px);min-width:0}
+.arena-polygon svg{position:absolute;left:50%;top:50%;width:calc(2.12*var(--r));height:calc(2.12*var(--r));transform:translate(-50%,-50%);overflow:visible}
+.arena-polygon .is-grid{fill:none;stroke:#2b3b54;stroke-width:1}
+.arena-polygon .is-ring{fill:none;stroke:#e2e8f0;stroke-width:1.5;stroke-dasharray:5 4}
+.arena-polygon g polygon{stroke-width:2.5;stroke-linejoin:round}
+.arena-polygon g.is-a{fill:#f5b83d;stroke:#f5b83d}
+.arena-polygon g.is-b{fill:#63b8f5;stroke:#63b8f5}
+.arena-polygon g polygon{fill-opacity:.24}
+.arena-polygon g circle{stroke:#0c1624;stroke-width:1.5}
+.arena-polygon dl{margin:0}
+.arena-polygon dl>div{position:absolute;left:calc(50% + var(--x)*(var(--r) + 16px));top:calc(50% + var(--y)*(var(--r) + 12px));transform:translate(calc(-50% + var(--x)*50%),calc(-50% + var(--y)*50%));max-width:96px;text-align:center;line-height:1.25}
+.arena-polygon dt{color:#a9b9ca;font-size:11px}
+.arena-polygon dd{display:flex;flex-wrap:wrap;justify-content:center;gap:0 8px;margin:0;font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+.arena-polygon dd .is-a{color:#f5b83d}
+.arena-polygon dd .is-b{color:#63b8f5}
+.arena-polygon dd .is-best{font-weight:800}
+.arena-polygon dd small{color:#a9b9ca}
+@container (max-width:270px){
+.arena-polygon{--r:calc(47cqw);height:auto}
+.arena-polygon svg{position:static;display:block;width:100%;height:auto;transform:none}
+.arena-polygon dl{display:grid;gap:6px;margin-top:8px}
+.arena-polygon dl>div{position:static;transform:none;max-width:none;text-align:left}
+.arena-polygon dd{justify-content:flex-start}
+.arena-class-card header{grid-template-columns:minmax(0,1fr)}
+.arena-class-card header>b{text-align:center}
+}
+.arena-class-table{min-width:0;color:#e2e8f0;font-size:12px}
+.arena-class-table>.arena-balance-hint{margin-top:8px}
+.arena-class-table h4{margin:0 0 6px;font-size:13px;font-weight:700}
+.arena-balance-scroll{overflow-x:auto;border:1px solid #334155;border-radius:8px}
+.arena-class-table table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.arena-class-table th,.arena-class-table td{padding:7px 4px;text-align:right;border-bottom:1px solid #263449}
+.arena-class-table thead th{color:#a9b9ca;font-weight:500;font-size:11px;vertical-align:bottom;min-width:42px}
+.arena-class-table th:first-child{position:sticky;left:0;text-align:left;background:#0c1624;min-width:68px;padding-left:8px}
+.arena-class-table tr.is-selected>*{background:#33280f}
+.arena-class-table tr.is-rival>*{background:#0f2a40}
+.arena-class-table tr:last-child>*{border-bottom:0}
+.arena-balance-detail{container-type:inline-size;font-size:11px;color:#cbd5e1;overflow-wrap:anywhere}
+.arena-balance-detail>*+*{margin-top:8px}
 .arena-balance-hint{font-size:11px;color:#a9b9ca;line-height:1.5;margin:0}
 #settingsPauseModal #btnViewDual {display:flex!important}
 #settingsPauseModal .arena-option-hint {display:none}
@@ -2717,37 +2750,33 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
                     <h3 id="arenaBalanceTitle" class="font-bold text-xs">⚖️ Equilibrio</h3>
                     <div class="arena-balance-controls">
                         <label for="arenaBalanceMode"><span data-balance-copy="mode">Modo</span><select id="arenaBalanceMode" onchange="refreshArenaBalancePanel(true)" data-operator-keep-open><option value="current" data-balance-copy="current">Modo actual</option><option value="1v1" data-balance-copy="duel">Duelo</option><option value="smash" data-balance-copy="smash">Smash</option><option value="iso" data-balance-copy="iso">Arena</option></select></label>
-                        <label for="arenaBalanceProfile"><span data-balance-copy="profile">Valores</span><select id="arenaBalanceProfile" onchange="refreshArenaBalancePanel(true)" data-operator-keep-open><option value="nominal" data-balance-copy="nominal">Perfil de clase</option><option value="round" data-balance-copy="round">Reglas de esta ronda</option></select></label>
-                        <label for="arenaBalanceTarget"><span data-balance-copy="target">Rival del gráfico</span><select id="arenaBalanceTarget" onchange="refreshArenaBalancePanel(true)" data-operator-keep-open><option value="neutral" data-balance-copy="neutral">Sin rivalidad</option><option value="kame" data-balance-target>☄️ Guerrero</option><option value="ninja" data-balance-target>🥷 Shinobi</option><option value="titan" data-balance-target>🗿 Titán</option><option value="trueno" data-balance-target>⚡ Rayo</option><option value="esmeralda" data-balance-target>🌿 Espíritu</option><option value="bushido" data-balance-target>🗡️ Bushido</option><option value="guardian" data-balance-target>🛡️ Guardián</option></select></label>
+                        <label for="arenaBalanceProfile"><span data-balance-copy="profile">Valores</span><select id="arenaBalanceProfile" onchange="refreshArenaBalancePanel(true)" data-operator-keep-open><option value="round" data-balance-copy="round">Reglas de esta ronda</option><option value="nominal" data-balance-copy="nominal">Perfil de clase</option></select></label>
                     </div>
-                    <p class="arena-balance-hint" data-balance-copy="assumption">HP por objetivo, con energía completa y sin críticos, escudos ni apoyos.</p>
-                    <div id="arenaBalanceChart" class="arena-balance-chart" role="group" aria-labelledby="arenaBalanceTitle"></div>
-                    <p id="arenaBalanceScale" class="arena-balance-hint"></p>
-                    <div id="arenaBalanceDetail" class="arena-balance-detail" aria-live="polite"></div>
-                    <div id="arenaBalanceBody" class="arena-balance-detail"></div>
+                    <div id="arenaBalanceChart" class="arena-versus-pick" role="group" aria-labelledby="arenaBalanceTitle"></div>
+                    <section id="arenaBalanceDetail" class="arena-class-card" aria-live="polite"></section>
+                    <p class="arena-balance-hint" data-balance-copy="now">Son los números que usa el juego ahora mismo.</p>
+                    <div id="arenaBalanceBody" class="arena-class-table"></div>
                     <p id="arenaBalanceRivalries" class="arena-balance-hint"></p>
-                    <p class="arena-balance-hint" data-balance-copy="rivalryHelp">Cada flecha indica +10 % de daño; en sentido contrario, −10 %. Los otros enfrentamientos son neutros. Se aplica a golpes y poderes antes de redondear a HP enteros.</p>
-                    <p class="arena-balance-hint" data-balance-copy="policy">Guerreros: responden al rival cercano; prefieren otro Guerrero hasta un 25 % más lejos. Shinobi: el rival cercano; prefieren otra clase hasta un 15 % más lejos. Pueden dañarse entre sí y disputan la final. Titanes: atacan a cualquiera.</p>
+                    <p class="arena-balance-hint" data-balance-copy="rivalryHelp">Cada flecha indica +10 % de daño; en sentido contrario, −10 %.</p>
                     <div id="arenaBalanceEvidence" class="arena-balance-detail"></div>
-                    <p class="arena-balance-hint" data-balance-copy="readOnly">El radar solo informa.</p>
                 </div>
             </div>
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.53 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.55 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.53"></script>
-    <script src="engine/arena-render.js?v=1.53"></script>
-    <script src="engine/arena-audio.js?v=1.53"></script>
-    <script src="engine/arena-settings.js?v=1.53"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.53"></script>
-    <script defer src="engine/arena-voice.js?v=1.53"></script>
-    <script src="engine/arena-game.js?v=1.53"></script>
+    <script src="engine/arena-core.js?v=1.55"></script>
+    <script src="engine/arena-render.js?v=1.55"></script>
+    <script src="engine/arena-audio.js?v=1.55"></script>
+    <script src="engine/arena-settings.js?v=1.55"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.55"></script>
+    <script defer src="engine/arena-voice.js?v=1.55"></script>
+    <script src="engine/arena-game.js?v=1.55"></script>
 </body>
 </html>
 

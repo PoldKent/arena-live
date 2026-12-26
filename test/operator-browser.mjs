@@ -804,26 +804,17 @@ const openBalance=async()=>{
  const section=page.locator('#arenaBalancePanel');if(!await section.evaluate(n=>n.open))await section.locator('> summary').click();
  const data=page.locator('#arenaClassData');if(!await data.evaluate(n=>n.open))await data.locator('> summary').click();
 };
-const assertBalanceRadar=async()=>{
+const assertBalanceCard=async()=>{
  const data=await page.evaluate(()=>{
-  const svg=document.getElementById('arenaBalanceRadar'),max=Number(svg.dataset.radarMax);
-  const axes=[...svg.querySelectorAll('[data-radar-axis]')].map(n=>({key:n.dataset.radarAxis,cx:Number(n.getAttribute('x1')),cy:Number(n.getAttribute('y1')),x:Number(n.getAttribute('x2')),y:Number(n.getAttribute('y2'))}));
-  const series=['basic','special'].map(metric=>{
-   const polygon=svg.querySelector(`polygon[data-radar-series="${metric}"]`);
-   return {metric,points:[...polygon.points].map(p=>({x:p.x,y:p.y})),values:[...document.querySelectorAll(`[data-balance-value="${metric}"]`)].map(n=>Number(n.textContent)),dash:getComputedStyle(polygon).strokeDasharray};
-  });
-  return {max,axes,series,polygons:svg.querySelectorAll('[data-radar-series]').length,bars:document.querySelectorAll('.arena-balance-track').length,role:svg.getAttribute('role'),summary:svg.querySelector('desc').textContent};
+  const snapshot=getArenaBalanceSnapshot(document.getElementById('arenaBalanceMode').value,document.getElementById('arenaBalanceProfile').value),pair=[arenaBalanceSelectedClass,arenaBalanceRivalClass],rows=pair.map(key=>snapshot.rows.find(r=>r.key===key));
+  const points=key=>document.querySelector(`#arenaBalanceDetail [data-polygon="${key}"]`).getAttribute('points').split(' ').map(p=>Math.hypot(...p.split(',').map(Number))/100);
+  return {pair,picked:['a','b'].map(slot=>[...document.querySelectorAll(`[data-balance-slot="${slot}"][aria-pressed="true"]`)].map(n=>n.dataset.balancePick).join()),picks:document.querySelectorAll('[data-balance-pick]').length,
+   shown:[...document.querySelectorAll('#arenaBalanceDetail [data-balance-stat]')].map(n=>[n.dataset.balanceStat,...[...n.querySelectorAll('dd span')].map(v=>v.textContent)]),expected:ARENA_BALANCE_STATS.map(stat=>[stat,...rows.map(row=>arenaBalanceStat(row,stat).text)]),
+   corners:pair.map(points),levels:rows.map(row=>ARENA_BALANCE_STATS.map(stat=>arenaBalanceLevel(snapshot.rows,row,stat))),
+   table:[...document.querySelectorAll('tr[data-balance-class]')].map(tr=>[...tr.querySelectorAll('[data-balance-cell]')].map(n=>n.textContent)),tableExpected:snapshot.rows.map(r=>ARENA_BALANCE_STATS.map(stat=>arenaBalanceStat(r,stat).text.replace(/ HP$/,'')))};
  });
- assert.equal(data.axes.length,7);assert.equal(data.polygons,2);assert.equal(data.bars,0);assert.equal(data.role,'img');assert.ok(data.summary.includes('HP'));
- for(const series of data.series){assert.equal(series.points.length,7);assert.equal(series.values.length,7);
-  for(let i=0;i<7;i++){
-   const p=series.points[i],a=data.axes[i],dx=a.x-a.cx,dy=a.y-a.cy,r=Math.hypot(dx,dy);
-   assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y));
-   assert.ok(Math.abs(Math.hypot(p.x-a.cx,p.y-a.cy)/r*data.max-series.values[i])<.01,series.metric+'/'+a.key+' radius must encode actual HP');
-   assert.ok(Math.abs((p.x-a.cx)*dy-(p.y-a.cy)*dx)<.2,series.metric+'/'+a.key+' must stay on its class axis');
-  }
- }
- assert.notEqual(data.series[0].dash,'none');assert.equal(data.series[1].dash,'none');
+ assert.notEqual(data.pair[0],data.pair[1]);assert.deepEqual(data.picked,data.pair);assert.equal(data.picks,14);assert.deepEqual(data.shown,data.expected);assert.deepEqual(data.table,data.tableExpected);
+ data.corners.forEach((corners,i)=>{assert.equal(corners.length,8);corners.forEach((reach,k)=>assert.ok(reach<=1.001&&Math.abs(reach-data.levels[i][k])<.01,JSON.stringify([data.pair[i],k,reach])));});
 };
 await check('Balance inspection compares actual damage in all modes on a common scale without changing the match',async()=>{
  await openBalance();await page.waitForTimeout(400); // let the settings drawer finish resizing the stage
@@ -831,33 +822,33 @@ await check('Balance inspection compares actual damage in all modes on a common 
  const expected={'1v1':[50,42,68,50,56,56,54],smash:[48,54,80,36,46,52,42],iso:[42,56,70,32,42,46,34]};
  for(const [mode,values] of Object.entries(expected)){
   await page.locator('#arenaBalanceMode').selectOption(mode);
-  assert.deepEqual(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),values);
-  assert.deepEqual(await page.locator('[data-balance-value="basic"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),[13,12,13,12,12,13,12]);
-  assert.equal(await page.locator('#arenaBalanceScale').textContent(),'0–90 HP');await assertBalanceRadar();
+  assert.deepEqual(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.map(n=>Number(n.dataset.hp))),values);
+  assert.deepEqual(await page.locator('[data-balance-value="basic"]').evaluateAll(ns=>ns.map(n=>Number(n.dataset.hp))),[13,12,13,12,12,13,12]);
+  await assertBalanceCard();
  }
- await page.locator('[data-balance-class="esmeralda"]').click();
- assert.equal(await page.locator('.arena-balance-row[aria-pressed="true"]').count(),1);assert.match(await page.locator('#arenaBalanceDetail').innerText(),/Enredadera/);
- assert.equal(await page.evaluate(()=>document.activeElement?.dataset.balanceClass),'esmeralda');
- const after=await state();assert.equal(after.paused,before.paused);assert.ok(after.simulationTick>=before.simulationTick);assert.deepEqual({...after,simulationTick:before.simulationTick,droppedTimeMs:before.droppedTimeMs},before,"match state; dropped frame time is a wall-clock counter");assert.deepEqual(await rects(),beforeRects);assert.match(await page.locator('#arenaBalancePanel').innerText(),/pueden dañarse entre sí/i);
+ await page.locator('[data-balance-slot="a"][data-balance-pick="esmeralda"]').click();
+ assert.equal(await page.locator('.arena-balance-row.is-selected').count(),1);assert.match(await page.locator('#arenaBalanceDetail').innerText(),/Enredadera/);
+ assert.equal(await page.evaluate(()=>document.activeElement?.dataset.balancePick),'esmeralda');
+ const after=await state();assert.equal(after.paused,before.paused);assert.ok(after.simulationTick>=before.simulationTick);assert.deepEqual({...after,simulationTick:before.simulationTick,droppedTimeMs:before.droppedTimeMs},before,"match state; dropped frame time is a wall-clock counter");assert.deepEqual(await rects(),beforeRects);assert.match(await page.locator('#arenaBalancePanel').innerText(),/Las siete, lado a lado/);
 });
-await check('Balance radar reflects round damage, blocked specials and class restrictions while the nominal profile stays available',async()=>{
+await check('The class table reflects round damage, blocked specials and class restrictions while the nominal profile stays available',async()=>{
  await page.locator('#arenaBalanceProfile').selectOption('round');
  await page.evaluate(()=>setArenaCombatRule('damage',1.25));
- assert.equal(await page.locator('[data-balance-class="kame"] [data-balance-value="basic"]').textContent(),'16');
- assert.equal(await page.locator('[data-balance-class="kame"] [data-balance-value="special"]').textContent(),'53');
+ assert.equal(await page.locator('[data-balance-class="kame"] [data-balance-value="basic"]').getAttribute('data-hp'),'16');
+ assert.equal(await page.locator('[data-balance-class="kame"] [data-balance-value="special"]').getAttribute('data-hp'),'53');
  await page.evaluate(()=>setArenaCombatRule('powerMode','noSpecials'));
- assert.equal(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.every(n=>n.textContent==='0')),true);
+ assert.equal(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.every(n=>n.dataset.hp==='0')),true);
  await page.evaluate(()=>setArenaCombatRule('classRule','kame'));
- assert.equal(await page.locator('[data-balance-class="ninja"] [data-balance-value="basic"]').textContent(),'0');
+ assert.equal(await page.locator('[data-balance-class="ninja"] [data-balance-value="basic"]').getAttribute('data-hp'),'0');
  await page.locator('#arenaBalanceProfile').selectOption('nominal');
- assert.equal(await page.locator('[data-balance-class="ninja"] [data-balance-value="special"]').textContent(),'56');
+ assert.equal(await page.locator('[data-balance-class="ninja"] [data-balance-value="special"]').getAttribute('data-hp'),'56');
  await page.evaluate(()=>resetArenaCombatRules());
 });
-await check('The radar keeps seven class axes, two HP polygons and valid zero-damage shapes without consuming combat randomness',async()=>{
- for(const mode of ['1v1','smash','iso']){await page.locator('#arenaBalanceMode').selectOption(mode);await assertBalanceRadar();}
+await check('The class card keeps valid bars, also with zero damage, without consuming combat randomness',async()=>{
+ for(const mode of ['1v1','smash','iso']){await page.locator('#arenaBalanceMode').selectOption(mode);await assertBalanceCard();}
  await page.locator('#arenaBalanceProfile').selectOption('round');
  await page.evaluate(()=>{setArenaCombatRule('damage',3);setArenaCombatRule('powerMode','noSpecials');setArenaCombatRule('classRule','titan');});
- await assertBalanceRadar();assert.equal(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.every(n=>n.textContent==='0')),true);
+ await assertBalanceCard();assert.equal(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.every(n=>n.dataset.hp==='0')),true);
  const stable=await page.evaluate(()=>{
   const random=Math.random,before=JSON.stringify({state:ArenaLive.getState(),fighters:ArenaLive.getFighters()});let reads=0;
   Math.random=()=>{reads++;return random();};try{refreshArenaBalancePanel(true);}finally{Math.random=random;}
@@ -869,24 +860,35 @@ await check('The balance menu stays readable in Stream, retains the selected men
  await page.evaluate(()=>toggleSettingsModal(false));await page.setViewportSize({width:3440,height:1440});
  await page.locator('#btnFullscreenDual').click();await page.waitForFunction(()=>document.fullscreenElement?.id==='broadcastStageSection');
  await streamClick('arenaDualSettingsBtn');await openBalance();const before=await rects();
- await page.locator('#arenaBalanceMode').selectOption('smash');await page.locator('[data-balance-class="titan"]').click();
+ await page.locator('#arenaBalanceMode').selectOption('smash');await page.locator('[data-balance-slot="a"][data-balance-pick="titan"]').click();
  assert.equal((await state()).settingsOpen,true);assert.deepEqual(await rects(),before);
  assert.equal(await page.locator('#arenaBalancePanel').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
  assert.equal(await page.locator('#arenaVersionInfo').isVisible(),true);await shot('balance-stream');
  await page.locator('#arenaStreamClose').click();assert.equal((await state()).paused,false);assert.deepEqual(await rects(),before);
 });
-await check('The class panel shows the speed, punch damage and push taken that the engine uses',async()=>{
+await check('The class card shows the speed, push, reach and toughness that the engine uses, for every class and mode',async()=>{
  await openBalance();
- const shown=await page.locator('[data-balance-body]').evaluateAll(rows=>rows.map(row=>[row.dataset.balanceBody,...[...row.querySelectorAll('td')].map(cell=>cell.textContent)]));
- assert.deepEqual(shown,await page.evaluate(()=>CLASS_KEY_ORDER.map(key=>[key,...[arenaClassStyle({archetypeKey:key}).speed,arenaClassStyle({archetypeKey:key}).damage,1/arenaClassStyle({archetypeKey:key}).weight].map(value=>Math.round(value*100)+' %')])));
- assert.equal(shown.length,7);assert.equal(await page.locator('#arenaBalanceBody').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);await shot('balance-body');
+ for(const mode of ['1v1','smash','iso']){
+  await page.locator('#arenaBalanceMode').selectOption(mode);
+  for(const key of ['kame','ninja','titan','trueno','esmeralda','bushido','guardian']){await page.locator(`[data-balance-slot="a"][data-balance-pick="${key}"]`).click();await assertBalanceCard();}
+  const reach=await page.evaluate(mode=>{
+   const was=activeMode;activeMode=mode;
+   try{return CLASS_KEY_ORDER.map(key=>{
+    const f=new Fighter('@reach_'+key,'tiktok',false,key),o=new Fighter('@far','tiktok',false,'kame');f.x=300;f.y=o.y=250;f.facing=1;
+    const range=arenaPowerRange(key,mode),hits=distance=>{o.x=300+distance;return arenaPowerReaches(f,o,'forward');};
+    return [key,range===null?hits(660):hits(range-1)&&!hits(range+1)];
+   });}finally{activeMode=was;}
+  },mode);
+  assert.deepEqual(reach.filter(([,ok])=>!ok),[],mode);
+ }
+ assert.equal(await page.locator('#arenaBalanceBody').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);await shot('balance-body');
 });
 await check('Every rival and mode in the chart agrees with real basic and special damage for all seven classes',async()=>{
  await page.evaluate(()=>{toggleSettingsModal(true);isGamePaused=true;arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};soundEnabled=false;});await openBalance();
  await page.locator('#arenaBalanceProfile').selectOption('nominal');
  const before=await rects();
  for(const mode of ['1v1','smash','iso'])for(const rival of ['kame','ninja','titan','trueno','esmeralda','bushido','guardian']){
-  await page.locator('#arenaBalanceMode').selectOption(mode);await page.locator('#arenaBalanceTarget').selectOption(rival);
+  await page.locator('#arenaBalanceMode').selectOption(mode);await page.locator(`[data-balance-slot="b"][data-balance-pick="${rival}"]`).click();
   const measured=await page.evaluate(({mode,rival})=>{
    activeMode=mode;gameState='COMBAT';isGamePaused=true;
    return CLASS_KEY_ORDER.map(key=>{
@@ -897,19 +899,19 @@ await check('Every rival and mode in the chart agrees with real basic and specia
     return {base,special:10000-target.hp};
    });
   },{mode,rival});
-  assert.deepEqual(await page.locator('[data-balance-value="basic"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),measured.map(r=>r.base));
-  assert.deepEqual(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),measured.map(r=>r.special));
-  assert.equal(await page.locator('#arenaBalanceScale').textContent(),'0–90 HP');await assertBalanceRadar();
+  assert.deepEqual(await page.evaluate(([mode,rival])=>getArenaBalanceSnapshot(mode,'nominal',rival).rows.map(r=>({base:r.base,special:r.special})),[mode,rival]),measured);
+  await assertBalanceCard();
   assert.equal((await state()).settingsOpen,true);assert.deepEqual(await rects(),before);
  }
- await page.locator('#arenaBalanceTarget').selectOption('titan');await page.locator('[data-balance-class="kame"]').click();
- assert.match(await page.locator('[data-balance-class="kame"] [data-balance-matchup]').innerText(),/\+10 %/);
- assert.match(await page.locator('[data-balance-class="trueno"] [data-balance-matchup]').innerText(),/-10 %/);
- assert.match(await page.locator('#arenaBalanceDetail').innerText(),/Titán \(\+10 %\)/);
+ const pick=(slot,key)=>page.locator(`[data-balance-slot="${slot}"][data-balance-pick="${key}"]`).click(),links=()=>page.locator('[data-balance-link]').evaluateAll(ns=>ns.map(n=>n.textContent));
+ await pick('b','titan');await pick('a','kame');assert.deepEqual(await links(),['Le pega +10 % a Titán','Le pega −10 % a Guerrero']);
+ await pick('a','titan');await assertBalanceCard();assert.deepEqual(await links(),['Le pega −10 % a Guerrero','Le pega +10 % a Titán']);
+ await pick('b','bushido');assert.deepEqual(await links(),['Sin rivalidad','Sin rivalidad']);await pick('a','kame');
  assert.match(await page.locator('#arenaBalanceRivalries').innerText(),/Guerrero.*Titán.*Rayo.*Espíritu.*Shinobi.*Guardián.*Bushido.*Guerrero/);
  for(const lang of ['es','en','fr','de','zh','ja','pt','it']){
   await page.evaluate(lang=>setLanguage(lang),lang);
-  assert.equal(await page.locator('#arenaBalanceTarget option').evaluateAll(ns=>ns.every(n=>n.textContent.trim()&&!/undefined|null/.test(n.textContent))),true);
+  const texts=await page.locator('#arenaBalanceDetail :is(dt,dd span,p,h4),#arenaBalanceChart span,[data-balance-win] :is(dt,span)').allTextContents();assert.ok(texts.length===59&&texts.every(t=>t.trim()&&!/undefined|null|NaN/.test(t)),lang+JSON.stringify(texts));
+  assert.deepEqual(await page.evaluate(()=>{const box=n=>n.getBoundingClientRect(),out=[];for(const chart of document.querySelectorAll('#arenaBalancePanel .arena-polygon')){const c=box(chart),labels=[...chart.querySelectorAll('dl>div')];labels.forEach((n,i)=>{const a=box(n);if(a.left<c.left-14||a.right>c.right+14)out.push('fuera '+n.textContent);for(const m of labels.slice(i+1)){const b=box(m);if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)out.push(n.textContent+' × '+m.textContent);}});}return out;}),[],lang);
   assert.equal(await page.locator('[data-balance-copy]').evaluateAll(ns=>ns.every(n=>n.textContent.trim())),true);
  }
  await page.evaluate(()=>setLanguage('es'));await shot('rivalries-stream');
@@ -948,7 +950,7 @@ await check('Shinobi choose a nearby Shinobi over a far outsider, preferring oth
  await page.evaluate(()=>{toggleSettingsModal(true);refreshArenaBalancePanel(true);});
  for(const lang of ['es','en','fr','de','zh','ja','pt','it']){
   await page.evaluate(lang=>setLanguage(lang),lang);
-  const policy=await page.locator('[data-balance-copy="policy"]').innerText();assert.ok(policy.includes('15'));assert.doesNotMatch(policy,/\{distance\}|undefined/);
+  const policy=await page.evaluate(()=>CLASS_KEY_ORDER.map(arenaClassPolicyText).join(' · '));assert.ok(/15|25/.test(policy),policy);assert.doesNotMatch(policy,/\{distance\}|undefined/);
  }
  await page.evaluate(()=>setLanguage('es'));
 });
@@ -969,35 +971,27 @@ await check('Autonomous Shinobi pursuit follows the local-distance rule in Duel,
  });
  for(const r of rows){assert.equal(r.direction,r.far?1:-1,r.mode);assert.equal(r.facing,r.far?1:-1,r.mode);}
 });
-await check('Radar axes and power names stay readable across eight languages, mobile width and the narrow Stream column',async()=>{
+await check('The class card and the table stay readable across eight languages, mobile width and the narrow Stream column',async()=>{
  await page.evaluate(async()=>{if(document.fullscreenElement)await document.exitFullscreen();toggleSettingsModal(false);isGamePaused=true;});
  // exitFullscreen can resolve before the fullscreenchange handler has restored
  // the preparation workspace. Wait before opening a modal in its former host.
  await page.waitForFunction(()=>!document.fullscreenElement&&arenaWorkspace.mode==='preparation'&&!arenaDualWasFullscreen);
  await page.setViewportSize({width:1366,height:900});await openBalance();
- await page.waitForFunction(()=>document.getElementById('arenaBalanceRadar')?.dataset.radarNamedAxes==='true');
  const fits=async()=>{
-  try{await page.waitForFunction(()=>{const svg=document.getElementById('arenaBalanceRadar'),chart=document.getElementById('arenaBalanceChart');return svg&&Math.abs(svg.viewBox.baseVal.width-svg.getBoundingClientRect().width)<=1&&chart.scrollWidth<=chart.clientWidth+1;});}catch(error){console.error('RADAR_FIT',await page.evaluate(()=>{const svg=document.getElementById('arenaBalanceRadar'),chart=document.getElementById('arenaBalanceChart');return{language:currentLanguage,mode:arenaWorkspace.mode,settings:isSettingsOpen,open:document.getElementById('arenaBalancePanel').open,width:svg.viewBox.baseVal.width,client:svg.getBoundingClientRect().width,chart:chart.clientWidth,scroll:chart.scrollWidth,viewport:innerWidth,overflow:[...chart.querySelectorAll('*')].filter(n=>n.getBoundingClientRect().right>chart.getBoundingClientRect().right+1).map(n=>({tag:n.tagName,text:n.textContent.slice(0,100),width:n.getBoundingClientRect().width}))};}));throw error;}
   const result=await page.evaluate(()=>{
-   const svg=document.getElementById('arenaBalanceRadar'),box=svg.viewBox.baseVal,chart=document.getElementById('arenaBalanceChart');
-   return {width:box.width,client:svg.getBoundingClientRect().width,overflow:chart.scrollWidth>chart.clientWidth+1,
-    labels:[...svg.querySelectorAll('text')].map(n=>{const b=n.getBBox();return {text:n.textContent,left:b.x,right:b.x+b.width,top:b.y,bottom:b.y+b.height};}),height:box.height,
-    powers:[...chart.querySelectorAll('.arena-balance-name small')].map(n=>n.textContent)};
+   const card=document.getElementById('arenaBalanceDetail'),picker=document.getElementById('arenaBalanceChart'),body=document.getElementById('arenaBalanceBody');
+   return {overflow:[card,picker,body].map(n=>n.scrollWidth>n.clientWidth+1),empty:[...card.querySelectorAll('dt,dd span,h4,p'),...body.querySelectorAll('th,td'),...picker.querySelectorAll('span')].filter(n=>!n.textContent.trim()||/undefined|null|NaN/.test(n.textContent)).length};
   });
-  assert.equal(result.overflow,false);assert.ok(Math.abs(result.width-result.client)<=1);
-  assert.ok(result.labels.every(n=>n.left>=0&&n.right<=result.width&&n.top>=0&&n.bottom<=result.height),JSON.stringify(result.labels));
-  assert.ok(result.powers.every(name=>name.trim()&&!/undefined|null/.test(name)));await assertBalanceRadar();
+  assert.deepEqual(result,{overflow:[false,false,false],empty:0});await assertBalanceCard();
  };
  for(const lang of ['es','en','fr','de','zh','ja','pt','it']){await page.evaluate(lang=>setLanguage(lang),lang);await fits();}
- await page.evaluate(()=>setLanguage('es'));await shot('radar-desktop');
- if(process.env.ARENA_TEST_SCREENSHOTS)await page.locator('#arenaBalanceRadar').screenshot({path:join(process.env.ARENA_TEST_SCREENSHOTS,'radar-shape-desktop.png')});
- await page.setViewportSize({width:320,height:800});await page.waitForFunction(()=>document.getElementById('arenaBalanceRadar')?.dataset.radarNamedAxes==='false');await fits();await shot('radar-mobile');
- if(process.env.ARENA_TEST_SCREENSHOTS)await page.locator('#arenaBalanceRadar').screenshot({path:join(process.env.ARENA_TEST_SCREENSHOTS,'radar-shape-mobile.png')});
+ await page.evaluate(()=>setLanguage('es'));await shot('class-card-desktop');
+ await page.setViewportSize({width:320,height:800});await page.waitForTimeout(400);await fits();await shot('class-card-mobile');
  await page.evaluate(()=>toggleSettingsModal(false));await page.setViewportSize({width:1720,height:900});
  await page.locator('#btnFullscreenDual').click();await page.waitForFunction(()=>document.fullscreenElement?.id==='broadcastStageSection');await streamClick('arenaDualSettingsBtn');await openBalance();
  await page.evaluate(()=>document.getElementById('broadcastStageSection').style.setProperty('--arena-stream-width','180px'));
- await page.waitForFunction(()=>Number(document.getElementById('arenaBalanceRadar').getAttribute('width'))<180);await fits();
- const before=await rects();await page.locator('[data-balance-class="esmeralda"]').click();assert.deepEqual(await rects(),before);assert.equal((await state()).settingsOpen,true);await shot('radar-stream-narrow');
+ await page.waitForTimeout(400);await fits();
+ const before=await rects();await page.locator('[data-balance-slot="a"][data-balance-pick="esmeralda"]').click();assert.deepEqual(await rects(),before);assert.equal((await state()).settingsOpen,true);await shot('class-card-stream-narrow');
  await page.evaluate(()=>document.getElementById('broadcastStageSection').style.removeProperty('--arena-stream-width'));
 });
 await check('Desktop Prota uses the class selector inside one compact quick menu',async()=>{
