@@ -548,7 +548,7 @@ const ST={
  ninja:{lean:.72,tL:1.35,kL:1.75,oL:.2,tR:-.62,kR:1.15,oR:.25,sL:.75,eL:.5,aL:.15,sR:-.9,eR:.35,aR:.45,wd:-1.2,wz:.2,wd2:1.2,hd:-.5},
  titan:{lean:.3,tw:0,tL:.42,kL:.62,oL:.3,tR:-.32,kR:.55,oR:.42,sL:.55,eL:.95,aL:.6,sR:.3,eR:.95,aR:.72,hd:-.12},
  trueno:{lean:-.12,roll:.05,tw:.35,tL:.5,kL:.35,tR:-.35,kR:.75,oR:.1,sL:1.35,eL:.55,aL:.05,sR:-.15,eR:1.6,aR:.45,hd:.08,open:1},
- esmeralda:{lean:.02,air:.42,tL:.35,kL:.75,tR:-.05,kR:.7,sL:.75,eL:1.0,aL:.25,sR:.15,eR:2.35,aR:.75,bR:.3,hd:.08,open:1},
+ esmeralda:{lean:.02,air:.42,tL:.24,kL:.42,tR:-.08,kR:.34,sL:.75,eL:1.0,aL:.25,sR:.15,eR:2.35,aR:.75,bR:.3,hd:.08,open:1},
  bushido:{lean:.04,tL:.62,kL:.72,oL:.16,tR:-.5,kR:.45,oR:.2,sR:.62,eR:.85,aR:.12,bR:-.35,sL:.72,eL:.85,aL:.05,bL:-.28,wd:2.62,wz:.1},
  guardian:{lean:.16,tw:.25,tL:.6,kL:.85,tR:-.5,kR:.75,oR:.12,sL:1.05,eL:1.05,aL:.08,sR:-.75,eR:1.1,aR:.5,wd:-2.15,wz:.25}};
 const S=Math.sin,C=Math.cos;
@@ -559,7 +559,7 @@ const LOOP={
   ninja:p=>({bob:S(p*TAU)*.05,sR:-.9+S(p*TAU-.6)*.12,lean:.72+S(p*TAU)*.03,flow:.25}),
   titan:p=>{const s=S(p*TAU);return{lean:.3+s*.05,bob:.05-s*.05,aR:.72+s*.07,aL:.6+s*.07,eR:.95-s*.1,eL:.95-s*.1,squ:s*.04};},
   trueno:p=>{const k=Math.floor(p*6)%3===0?.05:0;return{bob:Math.abs(S(p*TAU*2))*.08,sL:1.35+k*2,roll:.05+S(p*TAU)*.05,tw:.35+S(p*TAU)*.08};},
-  esmeralda:p=>({air:.42+S(p*TAU)*.12,sR:.15+S(p*TAU-.8)*.15,eR:2.35+C(p*TAU)*.12,sL:.75-S(p*TAU)*.06,flow:.12,kR:.7+S(p*TAU-.6)*.1}),
+  esmeralda:p=>({air:.42+S(p*TAU)*.12,sR:.15+S(p*TAU-.8)*.15,eR:2.35+C(p*TAU)*.12,sL:.75-S(p*TAU)*.06,flow:.12,kR:.34+S(p*TAU-.6)*.08}),
   bushido:p=>({bob:S(p*TAU)*.025,wd:2.62+S(p*TAU)*.03,lean:.04+S(p*TAU)*.01}),
   guardian:p=>{const b=Math.abs(S(p*TAU));return{bob:.12-b*.16,sL:1.05+S(p*TAU*2)*.05,wd:-2.15+S(p*TAU)*.1};}},
  run:{
@@ -853,7 +853,7 @@ const PALM={
  k0:act({tw:-.6,sR:.2,eR:2.2,sL:1.35,eL:1.1,lean:.02,bob:.3,tL:.7,kL:1,tR:-.5,kR:.6},{x:.7,...FOOT,sR:1.58,eR:.03,aR:.02,tw:.85,lean:.32,bob:.34,sL:.2,eL:2.2,flow:.6},{},'hand'),
  k1:act({x:.4,tw:.6,sL:.2,eL:2.2,sR:1.3,eR:1.2,lean:.1,bob:.34,tL:.8,kL:1.1,tR:-.6,kR:.5},{x:.95,...FOOT,sL:1.56,eL:.03,aL:.02,tw:-.85,lean:.36,bob:.38,sR:.2,eR:2.2,flow:.6},{},'handB'),
  k2:act({x:.4,tw:-.8,sR:-.7,eR:1.7,sL:1.2,eL:1.3,lean:.15,bob:.65,tL:1.05,kL:1.6,tR:-.6,kR:1},{x:1.1,...FOOT,tL:1.25,kL:1.35,sR:1.15,eR:.05,open:1,tw:.9,lean:.5,bob:.65,sL:.1,eL:2.3,flow:.8},{},'hand'),
- k3:act({yaw:-.9,tw:-.5,bob:.35,lean:.15,sR:.9,eR:1.6,sL:.9,eL:1.6,tL:.9,kL:1.7,tR:-.35,kR:.6},{x:.6,yaw:TAU-.25,tL:1.72,kL:.03,tR:-.2,kR:.12,oR:.05,lean:-.5,bob:0,sR:.2,eR:1.3,aR:.5,sL:-.8,eL:.5,aL:.6,hd:.2,flow:1,arc:26},{yaw:TAU,tL:1.5,kL:.9},'foot'),
+ k3:act({yaw:-.9,tw:-.5,bob:.35,lean:.05,sR:.9,eR:1.6,sL:.9,eL:1.6,up:1,tL:1.6,kL:2.2,tR:-.12,kR:.3},{x:.6,yaw:TAU-.25,tL:1.72,kL:.03,tR:-.2,kR:.12,oR:.05,lean:-.5,bob:0,sR:.2,eR:1.3,aR:.5,sL:-.8,eL:.5,aL:.6,hd:.2,flow:1,arc:26},{yaw:TAU,tL:1.5,kL:.9},'foot'),
  hitUp:act({bob:.8,lean:.48,tw:-.6,sR:-.35,eR:1.4,sL:1,eL:1.6,tL:1.15,kL:1.85,tR:-.5,kR:1.2},{x:.6,air:.8,sR:3.02,eR:.06,aR:.08,tw:.7,lean:-.16,hd:-.4,bob:0,tL:1.55,kL:2.3,tR:-.15,kR:.25,sL:.1,eL:2,flow:-.8,arc:12},{air:.2,sR:2.7},'hand'),
  k5:act({air:1,hip:0,lean:.1,tL:1.5,kL:2.4,tR:.6,kR:2.1,sR:1,eR:1.6,sL:.8,eL:1.7},{air:1,x:.7,tL:1.66,kL:.02,tR:.7,kR:2.3,lean:-.5,sR:.3,eR:1.2,aR:.5,sL:-.8,eL:.5,aL:.5,hd:.25,flow:.9,arc:10},{air:.6,tL:1.4,kL:1},'foot'),
  k6:act({air:1.3,lean:-.35,hd:-.1,sR:3,eR:.5,aR:.1,bR:-.25,sL:2.95,eL:.5,aL:.1,bL:-.25,tL:1.3,kL:2.1,tR:.4,kR:1.9},{x:.6,air:.8,lean:.85,hd:-.3,sR:.85,eR:.04,aR:.03,bR:-.1,sL:.85,eL:.04,aL:.03,bL:-.1,tL:.7,kL:1.7,tR:-.5,kR:.9,flow:-1,arc:14},{air:0,bob:.8,lean:.6,tL:1.2,kL:1.75,tR:-.6,kR:1.1},'hand'),
@@ -881,8 +881,8 @@ const TWIN={
 // last one that sets off all the electricity the rival has been keeping.
 const LUNGE={tL:1.62,kL:.03,tR:-.4,kR:.12};
 const VOLT={
- k0:act({x:-.3,lean:.3,bob:.45,tL:1.5,kL:2.3,tR:-.4,kR:.7,sR:.6,eR:1.8,sL:.9,eL:1.5,flow:.5},{x:1.2,...LUNGE,lean:-.42,bob:0,sR:-.6,eR:.5,aR:.5,sL:.5,eL:1.6,hd:.2,flow:1,arc:12},{},'foot'),
- k1:act({x:.2,yaw:-1,tw:-.4,bob:.4,lean:.15,sR:.8,eR:1.5,sL:.9,eL:1.4,tL:1.1,kL:1.9,tR:-.3,kR:.6,flow:1},{x:.7,yaw:TAU-.3,tL:1.95,kL:.05,tR:-.12,kR:.12,oR:.05,lean:-.62,bob:0,sR:.1,eR:1.2,aR:.7,sL:-.9,eL:.4,aL:.7,hd:.3,flow:1,arc:24},{yaw:TAU,tL:1.5,kL:1.2},'foot'),
+ k0:act({x:-.3,lean:.12,bob:.45,up:1,tL:1.65,kL:2.3,tR:-.12,kR:.3,sR:.6,eR:1.8,sL:.9,eL:1.5,flow:.5},{x:1.2,...LUNGE,lean:-.42,bob:0,sR:-.6,eR:.5,aR:.5,sL:.5,eL:1.6,hd:.2,flow:1,arc:12},{},'foot'),
+ k1:act({x:.2,yaw:-1,tw:-.4,bob:.4,lean:.15,sR:.8,eR:1.5,sL:.9,eL:1.4,up:1,tL:1.6,kL:2.3,tR:-.12,kR:.3,flow:1},{x:.7,yaw:TAU-.3,tL:1.95,kL:.05,tR:-.12,kR:.12,oR:.05,lean:-.62,bob:0,sR:.1,eR:1.2,aR:.7,sL:-.9,eL:.4,aL:.7,hd:.3,flow:1,arc:24},{yaw:TAU,tL:1.5,kL:1.2},'foot'),
  k2:act({x:-.2,lean:.4,bob:.6,tL:1.4,kL:2.3,tR:-.3,kR:1,sR:.8,eR:1.8,sL:1,eL:1.6,flow:1},{x:1.1,air:.35,tL:1.35,kL:2.35,tR:-.75,kR:.35,lean:-.12,hd:-.1,sR:2.3,eR:1.5,aR:.2,sL:2.2,eL:1.6,aL:.2,flow:.8,arc:10},{air:0,tL:.9,kL:1.3},'foot'),
  k3:act({x:-.2,tw:-1,lean:-.12,bob:.5,sR:-1.3,eR:.7,aR:.4,sL:1.4,eL:.3,open:0,tL:1.1,kL:1.5,tR:-.45,kR:.8,flow:-.4},{x:1.1,...FOOT,tL:1.3,kL:1.35,sR:1.5,eR:.02,aR:0,tw:1.05,lean:.5,bob:.6,sL:-.9,eL:.9,aL:.3,flow:1,arc:14},{},'hand'),
  hitUp:act({bob:.95,lean:.55,tw:.5,tL:1.2,kL:2,tR:-.4,kR:1.5,sR:-.5,eR:.8,sL:-.3,eL:1},{x:.5,air:1,tL:2.85,kL:.05,tR:-.05,kR:.25,lean:-.7,hd:.15,bob:0,sR:-.6,eR:.3,aR:.7,sL:-.4,eL:.3,aL:.7,flow:-1,arc:16},{air:.25,tL:1.6,kL:1.4},'foot'),
@@ -994,11 +994,11 @@ function pose(cls,st,p,fr,n){const rest=REST_OF[cls],free=o=>fromKey(cls,o,1);
  if(st==='land')return{...mixPose(rest,cachedPose(cls,LAND_KEYS[0]),[1,.62,.24][fr]),plant:1,squ:[-.13,-.05,.03][fr]};
  if(st==='turn')return{...mixPose(rest,cachedPose(cls,TURN_KEYS[0]),[.9,.55,.2][fr]),yaw:[2.1,1.2,.45][fr],plant:0};
  // Launched: the body tips back, limbs flail; frames 0-2 going up, 3-5 coming down.
- if(st==='launched'){const r=fr<3?-.85:-1.25,w=S((fr%3)/3*TAU);return{...free({bob:0,lean:r+w*.06,tF:r+1.25+w*.14,kF:.6-w*.2,tB:r+.7-w*.14,kB:1+w*.2,sF:2.1+w*.3,eF:.35+w*.15,sB:1.7-w*.3,eB:.6-w*.15,head:0,wpn:-.5}),hip:.8,x:.5,hurt:1,flow:.6};}
+ if(st==='launched'){const r=fr<3?-.85:-1.25,w=S((fr%3)/3*TAU);return{...free({bob:0,lean:r+w*.06,tF:(fr<3?.95:1.75)+w*.14,kF:.55-w*.2,tB:(fr<3?.5:1.3)-w*.14,kB:.8+w*.2,sF:2.1+w*.3,eF:.35+w*.15,sB:1.7-w*.3,eB:.6-w*.15,head:0,wpn:-.5}),hip:.8,x:.5,hurt:1,flow:.6};}
  if(st==='down')return{...keyPose(DOWN_KEYS.map(free),p,n),hurt:1,x:.9,low:.06};
- if(st==='getup')return{...keyPose([...GETUP_KEYS.slice(0,4).map(free),rest],p,n),low:.1,x:[.8,.4,.15,.05,0][fr],plant:0};
+ if(st==='getup')return{...keyPose([...GETUP_KEYS.slice(0,4).map(free),rest],p,n),low:.1,x:[.8,.4,.15,.05,0][fr],plant:fr>2};
  if(st==='hang'){const s=S(p*TAU),c=C(p*TAU);return{...free({bob:0,lean:-.08+s*.04,tF:.36+s*.08,kF:.42+c*.1,tB:-.1-s*.07,kB:.5-c*.08,sF:2.85,eF:.12,sB:2.98,eB:.08,head:-.18,wpn:-2.6}),hip:AIR_HIP};}
- if(st==='climb')return{...keyPose([...CLIMB_KEYS.slice(0,3).map(free),rest],p,n),plant:0};
+ if(st==='climb')return{...keyPose([...CLIMB_KEYS.slice(0,3).map(free),rest],p,n),plant:fr>3};
  // Guard: arms come up over two drawings, hold, and the last one takes the blow.
  if(st==='guard'){const G=GUARD_OF[cls]?{...rest,...GUARD_OF[cls]}:cachedPose(cls,GUARD_POSE,1);const q=fr<2?mixPose(rest,G,(fr+1)/3):fr===2?{...G}:{...G,x:-.25,lean:(G.lean||0)-.14,hd:(G.hd||0)+.1};q.plant=1;return q;}
  if(st==='dash'){if(cls==='esmeralda')return{...rest,...LOOP.run[cls](p),lean:.75,x:[0,.2,.25,.1][fr]};return{...cachedPose(cls,DASH_KEYS[fr],cls!=='guardian'),flow:1,plant:0};}
@@ -1018,12 +1018,18 @@ function figure(b,c,cls,q,st,p,streamer){
  const th=leg*.5,shn=leg*.5;
  // Hip height: the lowest foot touches the floor, or a fixed height in the air.
  const reach=(t,k,o)=>(C(t)*th+C(t-k)*shn)*C(o);
- if(q.plant&&!c.robe){const a=reach(q.tR,q.kR,q.oR),z=reach(q.tL,q.kL,q.oL),lo=Math.min(a,z);if(Math.abs(a-z)<leg*.42){const s=a>z?'R':'L';let u0=0,u1=1.6;for(let i=0;i<12;i++){const m=(u0+u1)/2;if(reach(q['t'+s]+m*.42,q['k'+s]+m,q['o'+s])>lo)u0=m;else u1=m;}q['t'+s]+=u0*.42;q['k'+s]+=u0;}}
- const hipY=q.hip?leg*q.hip+.17*F.foot-q.bob*.4:Math.max(reach(q.tR,q.kR,q.oR),reach(q.tL,q.kL,q.oL),leg*(q.low||.3))+.17*F.foot;
+ // A back foot that would hang behind the body comes down to the floor: its knee opens until both feet are level. Kicks,
+ // jumps and the legs thrown right back stay as they are drawn.
+ const lying0=q.low<.2;
+ if((q.plant||c.robe&&!q.hip&&!lying0)&&!(q.air>(c.robe?.9:.25)))for(const[s,z]of[['R','L'],['L','R']]){const t=q['t'+s],o=q['o'+s],to=reach(q['t'+z],q['k'+z],q['o'+z]);if(t>.3||t<-1.2||q['t'+z]>1.5||reach(t,q['k'+s],o)>=to-.02)continue;
+  let k0=Math.max(0,t+.1),k1=q['k'+s];if(k1<=k0)continue;for(let i=0;i<12;i++){const m=(k0+k1)/2;if(reach(t,m,o)<to)k1=m;else k0=m;}q['k'+s]=k1;}
+ if(q.plant&&!c.robe&&!(q.up>.5)){const a=reach(q.tR,q.kR,q.oR),z=reach(q.tL,q.kL,q.oL),lo=Math.min(a,z);if(Math.abs(a-z)<leg*.42){const s=a>z?'R':'L';let u0=0,u1=1.6;for(let i=0;i<12;i++){const m=(u0+u1)/2;if(reach(q['t'+s]+m*.42,q['k'+s]+m,q['o'+s])>lo)u0=m;else u1=m;}q['t'+s]+=u0*.42;q['k'+s]+=u0;}}
+ const hipY=q.hip?leg*q.hip+.17*F.foot-q.bob*.4:Math.max(reach(q.tR,q.kR,q.oR),reach(q.tL,q.kL,q.oL),leg*(q.low||.3),q.plant?Math.max(C(q.tR)*C(q.oR),C(q.tL)*C(q.oL))*th+.06:0)+.17*F.foot;
  const pel=[q.x*F.exag*1,hipY+q.air,0];
  const cl=C(q.lean),sl=S(q.lean),spine=[HF[0]*sl,cl,HF[2]*sl];spine[2]+=q.roll;
  const chest=add(pel,spine,F.torso*.98),mid=add(pel,spine,F.torso*.42);
- const P=v=>[CX+v[0]*u*sqx,FEET-(v[1]*CP-v[2]*SP)*u*sqy,(v[2]*CP+v[1]*SP)*u];
+ // Lying down, cloth and blades rest on the floor instead of hanging through it.
+ const lying=q.low<.2&&q.lean<-.9,P=v=>{const h=lying?Math.max(.08,v[1]):v[1];return[CX+v[0]*u*sqx,FEET-(h*CP-v[2]*SP)*u*sqy,(v[2]*CP+h*SP)*u];};
  const cap=(a,z,r1,r2,m)=>b.cap(P(a),P(z),r1*u,r2*u,m),ball=(a,r,m,ry)=>b.ell(P(a),r*u,(ry||r)*u,m),tri=(a,d,e,m,f)=>b.tri(P(a),P(d),P(e),m,f),quad=(a,d,e,f,m,k)=>{tri(a,d,e,m,k);tri(a,e,f,m,k);};
  const G=(k)=>{b.grp=k;};
  // Cloth: a straight-cut tube (hakama, wide sleeves) whose flat panels draw the folds.
@@ -1072,7 +1078,10 @@ function figure(b,c,cls,q,st,p,streamer){
  if(c.kilt){G(7);const L=leg*.42,l=Math.max(0,S(q.tL),S(q.tR))*.25;skirt(ring(.1,.28*c.w,.32*c.w,0),ring(-L,.46*c.w+l,.46*c.w,-wind(.3)+wv),c.kilt);}
  if(c.mantle){G(6);const n=10,rg=(y,a,z)=>Array.from({length:n},(_,i)=>{const t=i/n*TAU;return T(C(t)*a,y,S(t)*z);}),r0=rg(1.04,.24,.26*c.w),r1=rg(.9,.44,shW+.16),r2=rg(.56,.52+wv,shW+.34);for(let i=0;i<n;i++){const j=(i+1)%n;quad(r0[i],r0[j],r1[j],r1[i],c.mantle);quad(r1[i],r1[j],r2[j],r2[i],c.mantle);}}
  if(c.pouch){G(16);const o=add(add(pel,HR,hipW+.16),[0,-.12,0]);ball(o,.19,c.pouch,.17);}
- if(c.robe){G(7);const L=leg*.96,fl=wind(.75);const r0=ring(.12,.27*c.w,.3*c.w,0),r1=ring(-L*.5,.4,.42,-fl*.45+wv*.5),r2=ring(-L*.98+Math.abs(fl)*.25,.46+Math.abs(fl)*.12,.5,-fl*1.25+wv);skirt(r0,r1,c.robe);skirt(r1,r2,c.robe,c.trim);}
+ if(c.robe){G(7);const L=leg*.96,fl=wind(.75);
+  // The robe goes where the legs go: its middle hangs from the knees and its hem from the ankles.
+  const kL=th*S(q.tL),kR=th*S(q.tR),fL=kL+shn*S(q.tL-q.kL),fR=kR+shn*S(q.tR-q.kR),yk=th*(C(q.tL)+C(q.tR))/2,yf=yk+shn*(C(q.tL-q.kL)+C(q.tR-q.kR))/2,
+   r0=ring(.12,.27*c.w,.3*c.w,0),r1=ring(-Math.max(.3,yk),.36+Math.abs(kL-kR)*.42,.42,(kL+kR)/2-fl*.2+wv*.5),r2=ring(-Math.max(.5,yf*.98),.42+Math.min(1,Math.abs(fL-fR)*.4),.5,(fL+fR)/2-fl*.45+wv);skirt(r0,r1,c.robe);skirt(r1,r2,c.robe,c.trim);}
  if(c.coat){G(7);for(const s of[-1,1])quad(add(add(pel,HR,s*.3),back,.05),add(add(pel,HR,s*.05),back,.24),add(add(pel,HR,s*.1),add([0,-leg*.62,0],back,.45+wind(.8)+wv)),add(add(pel,HR,s*.42),add([0,-leg*.6,0],back,.3+wind(.8)+wv)),c.coat);}
  if(c.tabard){G(8);const f0=add(pel,HF,.3),lift=Math.max(S(q.tL),S(q.tR))*th*.5;for(const[sg,m]of[[1,c.tabard]]){quad(add(f0,HR,-.17),add(f0,HR,.17),add(add(f0,HR,.21),add([0,-leg*.42,0],HF,lift*.7-wind(.1))),add(add(f0,HR,-.21),add([0,-leg*.42,0],HF,lift*.7-wind(.1))),m);const b0=add(pel,back,.27);quad(add(b0,HR,-.2),add(b0,HR,.2),add(add(b0,HR,.26),add([0,-leg*.45,0],back,.2+wind(.7)+wv)),add(add(b0,HR,-.26),add([0,-leg*.45,0],back,.2+wind(.7)+wv)),m);}
   if(front){const e=P(T(.42,.62,0));for(const[x,y]of[[0,-2],[0,-1],[0,0],[0,1],[0,2],[-1,-1],[1,-1]])b.px(e[0]+x,e[1]+y,RAMP.gold[3],1);}}
@@ -2547,9 +2556,9 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
     // running, with the streamer crown (test/pixel-fighters.test.mjs re-measures
     // it). Labels sit above this line so a name never covers a head, and they do
     // not jump when a weapon swings up during an attack.
-    const PX_TOP_ROW=Object.freeze({"kame":[56,61,68,55],"ninja":[72,76,67,71],"titan":[52,58,55,51],"trueno":[72,63,65,101],"esmeralda":[52,40,57,40],"bushido":[54,59,47,50],"guardian":[56,59,53,53]});
+    const PX_TOP_ROW=Object.freeze({"kame":[56,61,68,55],"ninja":[72,76,67,71],"titan":[45,52,49,45],"trueno":[64,54,56,101],"esmeralda":[50,38,55,38],"bushido":[54,59,47,50],"guardian":[56,59,53,53]});
     // Same line for each outfit (looks 1-4) of each fighter.
-    const PX_LOOK_TOP_ROW=Object.freeze({"kame":[[56,56,56,56],[61,61,61,61],[68,68,66,68],[55,55,55,55]],"ninja":[[72,72,70,72],[76,73,76,76],[64,67,67,67],[71,71,71,71]],"titan":[[52,52,49,52],[58,58,58,58],[55,55,55,54],[51,50,51,51]],"trueno":[[72,72,72,72],[63,63,63,63],[65,65,65,65],[101,101,101,101]],"esmeralda":[[52,52,52,52],[40,40,40,49],[57,57,57,57],[40,40,40,40]],"bushido":[[54,54,54,54],[59,59,57,59],[47,47,47,47],[50,50,50,50]],"guardian":[[56,56,56,56],[59,59,59,59],[53,53,53,53],[53,53,53,53]]});
+    const PX_LOOK_TOP_ROW=Object.freeze({"kame":[[56,56,56,56],[61,61,61,61],[68,68,66,68],[55,55,55,55]],"ninja":[[72,72,70,72],[76,73,76,76],[64,67,67,67],[71,71,71,71]],"titan":[[46,45,43,45],[52,52,52,52],[49,49,49,48],[45,44,45,45]],"trueno":[[64,64,64,64],[54,54,54,54],[56,56,56,56],[101,101,101,101]],"esmeralda":[[50,50,50,50],[38,38,38,47],[55,55,55,55],[38,38,38,38]],"bushido":[[54,54,54,54],[59,59,57,59],[47,47,47,47],[50,50,50,50]],"guardian":[[56,56,56,56],[59,59,59,59],[53,53,53,53],[53,53,53,53]]});
     function pixelFighterHeadroom(archetype,r=17.5,skin=0,look=0){const lk=pxLookIndex(look),k=pixelFighterKind(archetype),sk=pxSkinIndex(skin);return (PX_FEET-(lk?PX_LOOK_TOP_ROW[k][sk][lk-1]:PX_TOP_ROW[k][sk]))*pixelFighterScale(r);}
     const PIXEL_FIGHTER=Object.freeze({width:PX_W,height:PX_H,centerX:PX_CX,feetY:PX_FEET,artHeight:PX_ART_HEIGHT,frames:PX_FRAMES,topRow:PX_TOP_ROW,lookTopRow:PX_LOOK_TOP_ROW,lookCount:PX_LOOK_COUNT,powerRelease:PxArt.POWER_RELEASE});
     // --- v0.57 · Pixel scenery: backdrops, floating stone stage, ledges, round floor ---

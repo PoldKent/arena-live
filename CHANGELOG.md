@@ -1,3 +1,13 @@
+## v1.56.0 — Posturas corregidas en las siete clases (2026-12-26)
+
+PolKent pidió revisar las posiciones del cuerpo de todos los personajes, con buenas referencias. Aprobó el resultado en una vista de antes y ahora.
+
+- **Pies en el piso:** el pie de atrás ya no queda en el aire al estar parado, defender, golpear o lanzar un poder, y las rodillas ya no se hunden en el suelo.
+- **Rayo:** sube la rodilla antes de patear, como en el taekwondo. El Guerrero hace lo mismo en su patada.
+- **Espíritu:** espera con los pies juntos, como un mago que levita, y la túnica sigue a las piernas.
+- **Guardián y Bushido:** esperan y cortan de pie, con la cadera baja y sin quedar casi de rodillas.
+- **Caídas:** quien sale despedido vuela con las piernas estiradas hacia atrás, y quien cae con túnica o capa queda acostado en el piso.
+
 ## v1.55.0 — Ficha de cada clase con sus números reales (2026-12-26)
 
 PolKent dudaba de que los gráficos y datos de clases fueran los actuales, y pidió reinventar esa parte.
