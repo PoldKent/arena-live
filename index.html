@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.56 — TikTok LIVE</title>
+    <title>Arena Live v1.57 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.56">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.57">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEVzYlDQUjRCKCnPNDb/+92NeWAAAAD9wD7m1ryOXR6KdmCSg2TxQUDVoTcRDyD/joYVEh0PDBoaFyKKdmAnGSGBblrlqzr4uT0wISViUkOGc12ciXD05snMSy3qNzciFh03kCZAAAAAIHRSTlP5/////yAA////2SH//////v/+/v/+/////v3//////xQC618AAAE7SURBVHhehZPbdoQgDEVRqnNvkxhE6Aj//5dd4WLVsZ39kojHkwRQ9Z3xJqMq5dl40/XqpggKU6UuAKmbMoAFOD8zZ6pLCEZ5QMwaen5knhMiRh10RPDiABcRwbQ4tACov+5Bi4MhhAjIDzs2cyPMzWgfHO4hhEgikJaQx9PYcqaVXIcQ9EZgx+mTBGTJWQfNyCsHO9bxkgCZGSCXqF9xGkfKiSBtRhIguWxbe5h2gupgx4rdOpQp7JpUItYe8pg7AUC8xO0UtpkzTSmxd1ht1EsPZXPyaC9jAlBLq9kPBG8dtraLA1HZ6j8FjrbH/dvkKeVvHcphsZwF8TzPnK7DOod0H/IVBmZe7veSSw+8/AUHsFHD978ManiDGpxTLnMUB+UH44wXjqPqrt75VOYoXjvVd/m1KF5j1/8AB8hL2eLrcgwAAAAASUVORK5CYII=">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -2740,6 +2740,8 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
 <p id="arenaPlayerCapacityHelp" data-combat-rule-copy="capacityHelp" class="text-[10px] text-slate-400">Incluye al Anfitrión y los jugadores caídos inscritos en esta ronda.</p>
 <output id="arenaPlayerCapacityStatus" class="text-[11px] text-amber-200" aria-live="polite">Cupo: 0/128</output>
 <label for="arenaClassRule" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="class">Clase de la ronda</span><select id="arenaClassRule" data-combat-rule="classRule" onchange="setArenaCombatRule('classRule',this.value)" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="any">Todas las clases</option><option value="kame">Solo Guerrero</option><option value="ninja">Solo Shinobi</option><option value="titan">Solo Titán</option><option value="trueno">Solo Rayo</option><option value="esmeralda">Solo Espíritu</option><option value="bushido">Solo Bushido</option><option value="guardian">Solo Guardián</option></select></label>
+<label for="arenaClassNumbers" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="numbers">Números de las clases</span><select id="arenaClassNumbers" data-combat-rule="classNumbers" onchange="setArenaCombatRule('classNumbers',this.value)" aria-describedby="arenaClassNumbersHelp" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="fixed" data-combat-rule-copy="numbersFixed">Iguales en los tres modos</option><option value="mode" data-combat-rule-copy="numbersMode">Distintos en cada modo</option></select></label>
+<p id="arenaClassNumbersHelp" data-combat-rule-copy="numbersHelp" class="text-[10px] text-slate-400">Iguales: cada clase pega y carga lo mismo en Duelo, Smash y Arena. Distintos: el poder se ajusta a cada modo y las clases quedan más parejas con la arena llena.</p>
 <label for="arenaPowerMode" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="powerMode">Poderes</span><select id="arenaPowerMode" data-combat-rule="powerMode" onchange="setArenaCombatRule('powerMode',this.value)" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="full" data-combat-rule-copy="full">Permitidos</option><option value="noSpecials" data-combat-rule-copy="noSpecials">Sin poderes · con regalos</option><option value="melee" data-combat-rule-copy="melee">Solo golpes</option></select></label>
 <label for="arenaModeHeal" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="modeHeal">Al cambiar de modo</span><select id="arenaModeHeal" data-combat-rule="modeHeal" onchange="setArenaCombatRule('modeHeal',this.value)" aria-describedby="arenaModeHealHelp" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="full" data-combat-rule-copy="modeHealFull">Vida llena</option><option value="keep" data-combat-rule-copy="modeHealKeep">Conservar vida</option></select></label>
 <p id="arenaModeHealHelp" data-combat-rule-copy="modeHealHelp" class="text-[10px] text-slate-400">Cuando la arena pasa a Smash o a Duelo, los que siguen en pie vuelven con toda la vida. Los eliminados no vuelven.</p>
@@ -2749,7 +2751,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
                 <div id="arenaBalancePanel" data-no-translate class="bg-slate-900/75 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
                     <h3 id="arenaBalanceTitle" class="font-bold text-xs">⚖️ Equilibrio</h3>
                     <div class="arena-balance-controls">
-                        <label for="arenaBalanceMode"><span data-balance-copy="mode">Modo</span><select id="arenaBalanceMode" onchange="refreshArenaBalancePanel(true)" data-operator-keep-open><option value="current" data-balance-copy="current">Modo actual</option><option value="1v1" data-balance-copy="duel">Duelo</option><option value="smash" data-balance-copy="smash">Smash</option><option value="iso" data-balance-copy="iso">Arena</option></select></label>
+                        <label for="arenaBalanceMode" id="arenaBalanceModeRow" hidden><span data-balance-copy="mode">Modo</span><select id="arenaBalanceMode" onchange="refreshArenaBalancePanel(true)" data-operator-keep-open><option value="current" data-balance-copy="current">Modo actual</option><option value="1v1" data-balance-copy="duel">Duelo</option><option value="smash" data-balance-copy="smash">Smash</option><option value="iso" data-balance-copy="iso">Arena</option></select></label>
                         <label for="arenaBalanceProfile"><span data-balance-copy="profile">Valores</span><select id="arenaBalanceProfile" onchange="refreshArenaBalancePanel(true)" data-operator-keep-open><option value="round" data-balance-copy="round">Reglas de esta ronda</option><option value="nominal" data-balance-copy="nominal">Perfil de clase</option></select></label>
                     </div>
                     <div id="arenaBalanceChart" class="arena-versus-pick" role="group" aria-labelledby="arenaBalanceTitle"></div>
@@ -2764,19 +2766,19 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.56 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.57 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.56"></script>
-    <script src="engine/arena-render.js?v=1.56"></script>
-    <script src="engine/arena-audio.js?v=1.56"></script>
-    <script src="engine/arena-settings.js?v=1.56"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.56"></script>
-    <script defer src="engine/arena-voice.js?v=1.56"></script>
-    <script src="engine/arena-game.js?v=1.56"></script>
+    <script src="engine/arena-core.js?v=1.57"></script>
+    <script src="engine/arena-render.js?v=1.57"></script>
+    <script src="engine/arena-audio.js?v=1.57"></script>
+    <script src="engine/arena-settings.js?v=1.57"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.57"></script>
+    <script defer src="engine/arena-voice.js?v=1.57"></script>
+    <script src="engine/arena-game.js?v=1.57"></script>
 </body>
 </html>
 

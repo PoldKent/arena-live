@@ -410,12 +410,12 @@ await check('Rules persist across reload and reset independently from OBS, layou
  await capacityUI(6);await page.locator('#arenaClassRule').selectOption('kame');await page.reload({waitUntil:'load'});await page.waitForFunction(()=>arenaLiveInitialized);await page.evaluate(()=>countdownsEnabled=false);
  const saved=(await state()).combatRules;assert.equal(saved.maxPlayers,6);assert.equal(saved.classRule,'kame');assert.equal(saved.powerMode,'melee');assert.equal(saved.maxHp,300);assert.equal(await page.evaluate(()=>fighters.every(f=>f.archetypeKey==='kame')),true);assert.ok((await state()).fighterBodies<=6);
  await openRuleSettings();const profileCount=await page.evaluate(()=>viewerProfiles.size),calibration=await page.evaluate(()=>JSON.stringify(arenaObsCalibration)),layout=await page.evaluate(()=>localStorage.getItem(ARENA_WORKSPACE_KEYS.stream));
- await openRuleSettings('arenaResetCombatRules');await page.locator('#arenaResetCombatRules').click();assert.deepEqual((await state()).combatRules,{maxPlayers:128,classRule:'any',powerMode:'full',maxHp:360,damage:1,knockback:1,movement:.75,energyRegen:1,modeHeal:'full',finisher:'auto'});assert.equal(await page.evaluate(()=>viewerProfiles.size),profileCount);assert.equal(await page.evaluate(()=>JSON.stringify(arenaObsCalibration)),calibration);assert.equal(await page.evaluate(()=>localStorage.getItem(ARENA_WORKSPACE_KEYS.stream)),layout);await page.keyboard.press('Escape');
+ await openRuleSettings('arenaResetCombatRules');await page.locator('#arenaResetCombatRules').click();assert.deepEqual((await state()).combatRules,{maxPlayers:128,classRule:'any',powerMode:'full',maxHp:360,damage:1,knockback:1,movement:.75,energyRegen:1,modeHeal:'full',finisher:'auto',classNumbers:'fixed'});assert.equal(await page.evaluate(()=>viewerProfiles.size),profileCount);assert.equal(await page.evaluate(()=>JSON.stringify(arenaObsCalibration)),calibration);assert.equal(await page.evaluate(()=>localStorage.getItem(ARENA_WORKSPACE_KEYS.stream)),layout);await page.keyboard.press('Escape');
 });
 
 await check('Saved rule validation bounds capacity/parameters, rejects unknown classes/modes, and recovers from malformed data',async()=>{
- await page.evaluate(()=>localStorage.setItem(ARENA_COMBAT_RULES_KEY,JSON.stringify({maxPlayers:999,maxHp:-20,damage:900,knockback:-1,movement:0,energyRegen:100,classRule:'unknown',powerMode:'unknown',modeHeal:'unknown'})));
- await page.reload({waitUntil:'load'});await page.waitForFunction(()=>arenaLiveInitialized);assert.deepEqual((await state()).combatRules,{maxPlayers:128,classRule:'any',powerMode:'full',maxHp:50,damage:3,knockback:0,movement:.5,energyRegen:3,modeHeal:'full',finisher:'auto'});
+ await page.evaluate(()=>localStorage.setItem(ARENA_COMBAT_RULES_KEY,JSON.stringify({maxPlayers:999,maxHp:-20,damage:900,knockback:-1,movement:0,energyRegen:100,classRule:'unknown',powerMode:'unknown',modeHeal:'unknown',classNumbers:'unknown'})));
+ await page.reload({waitUntil:'load'});await page.waitForFunction(()=>arenaLiveInitialized);assert.deepEqual((await state()).combatRules,{maxPlayers:128,classRule:'any',powerMode:'full',maxHp:50,damage:3,knockback:0,movement:.5,energyRegen:3,modeHeal:'full',finisher:'auto',classNumbers:'fixed'});
  await page.evaluate(()=>localStorage.setItem(ARENA_COMBAT_RULES_KEY,'{broken'));await page.reload({waitUntil:'load'});await page.waitForFunction(()=>arenaLiveInitialized);assert.equal((await state()).maxFighters,128);assert.equal((await state()).combatRules.maxHp,360);await page.evaluate(()=>{resetArenaCombatRules();countdownsEnabled=false;});
 });
 await check('Resetting the current layout preserves OBS calibration and the other workspace',async()=>{
@@ -470,7 +470,7 @@ await check('Mobile special action follows the no-powers rule while movement and
   assert.equal(await page.evaluate(()=>Object.isFrozen(ArenaLive.getBalanceRules())&&Object.isFrozen(ArenaLive.getBalanceRules().iso.ninja)),true);
  });
  await check('Playable powers apply the measured damage, windup and target caps in all three modes',async()=>{
-  const tuning=JSON.parse(await readFile(new URL('../docs/balance-v1.53-profile.json',import.meta.url),'utf8'));
+  const tuning=JSON.parse(await readFile(new URL('../docs/balance-v1.57-profile.json',import.meta.url),'utf8'));
   const probes=await page.evaluate(()=>{
    arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};isGamePaused=true;gameState='COMBAT';soundEnabled=false;
    const rows=[];
@@ -485,8 +485,8 @@ await check('Mobile special action follows the no-powers rule while movement and
   });
   for(const p of probes){
    const rule=tuning[p.mode][p.key];assert.equal(p.windup,p.mode==='1v1'?Math.round((rule.windup||34)*.5):rule.windup||34); // v1.29 · a full bar in 1v1 is an ultra: its scene is half of its charge
-   const hits=p.key==='ninja'?1:p.key==='esmeralda'?(rule.targets||1):p.key==='trueno'?(rule.targets||3):(rule.targets||6);
-   assert.equal(p.damage.length,hits,p.mode+'/'+p.key+' target cap');assert.ok(p.damage.every(d=>d===rule.damage),p.mode+'/'+p.key+' damage');
+   const share=i=>rule.shares?Math.round(rule.damage*rule.shares[i]):rule.damage; // the lightning weakens at each jump
+   assert.deepEqual(p.damage,Array.from({length:rule.targets},(_,i)=>share(i)),p.mode+'/'+p.key+' target cap and damage');
    assert.equal(p.logged,true,p.mode+'/'+p.key+' actual special has its command and caster');
   }
  });
@@ -572,7 +572,7 @@ await check('Autonomous AI logs one special on release; charging, interruptions,
   return {queued,charging,released,damage,command:event?.dataset.command,caster:event?.dataset.fighterId===actor.id,interrupted,final,cancelled};
  });
  // v0.72: in 1v1 a full-energy special is the super. v1.09: it launches twice as hard but its damage is × 1.4 (50 × 1.4 = 70).
- assert.deepEqual(result,{queued:true,charging:0,released:1,damage:70,command:'!kame',caster:true,interrupted:1,final:1,cancelled:true});
+ assert.deepEqual(result,{queued:true,charging:0,released:1,damage:73,command:'!kame',caster:true,interrupted:1,final:1,cancelled:true});
 });
 await check('A manual command targeting another fighter records the real caster, canonical alias and a single damage application',async()=>{
  const result=await page.evaluate(()=>{
@@ -592,7 +592,7 @@ await check('A manual command targeting another fighter records the real caster,
   const row=records[0];
   return {charging,pending,count:records.length,command:row?.dataset.command,caster:row?.dataset.fighterId===actor.id,name:row?.textContent.includes(getFighterDisplayName(actor)),damage:target.maxHp-target.hp,request:[...document.querySelectorAll('#chatFeed>[data-chat-kind="command"]:not([data-chat-event])')].some(n=>n.textContent.includes('!coloso'))};
  });
- assert.deepEqual(result,{charging:true,pending:0,count:1,command:'!coloso',caster:true,name:true,damage:80,request:true});
+ assert.deepEqual(result,{charging:true,pending:0,count:1,command:'!coloso',caster:true,name:true,damage:68,request:true});
 });
 await check('Direct localized aliases execute and show accepted commands; fighter names remain escaped',async()=>{
  const result=await page.evaluate(()=>{
@@ -604,7 +604,7 @@ await check('Direct localized aliases execute and show accepted commands; fighte
   const row=document.querySelector('#chatFeed>[data-chat-event="special"]');
   const result={command,logged:row?.dataset.command,localized:row?.textContent.includes('!colossus')&&row.textContent.includes('Special executed'),safe:!row?.querySelector('img'),damage:target.maxHp-target.hp};currentLanguage='es';return result;
  });
- assert.deepEqual(result,{command:'!coloso',logged:'!coloso',localized:true,safe:true,damage:80});
+ assert.deepEqual(result,{command:'!coloso',logged:'!coloso',localized:true,safe:true,damage:68});
 });
 const prepareIso=()=>page.evaluate(()=>{
  arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};gameState='LOBBY';koSequenceActive=false;isGamePaused=true;
@@ -806,7 +806,7 @@ const openBalance=async()=>{
 };
 const assertBalanceCard=async()=>{
  const data=await page.evaluate(()=>{
-  const snapshot=getArenaBalanceSnapshot(document.getElementById('arenaBalanceMode').value,document.getElementById('arenaBalanceProfile').value),pair=[arenaBalanceSelectedClass,arenaBalanceRivalClass],rows=pair.map(key=>snapshot.rows.find(r=>r.key===key));
+  const snapshot=getArenaBalanceSnapshot(activeMode,document.getElementById('arenaBalanceProfile').value),pair=[arenaBalanceSelectedClass,arenaBalanceRivalClass],rows=pair.map(key=>snapshot.rows.find(r=>r.key===key));
   const points=key=>document.querySelector(`#arenaBalanceDetail [data-polygon="${key}"]`).getAttribute('points').split(' ').map(p=>Math.hypot(...p.split(',').map(Number))/100);
   return {pair,picked:['a','b'].map(slot=>[...document.querySelectorAll(`[data-balance-slot="${slot}"][aria-pressed="true"]`)].map(n=>n.dataset.balancePick).join()),picks:document.querySelectorAll('[data-balance-pick]').length,
    shown:[...document.querySelectorAll('#arenaBalanceDetail [data-balance-stat]')].map(n=>[n.dataset.balanceStat,...[...n.querySelectorAll('dd span')].map(v=>v.textContent)]),expected:ARENA_BALANCE_STATS.map(stat=>[stat,...rows.map(row=>arenaBalanceStat(row,stat).text)]),
@@ -819,9 +819,10 @@ const assertBalanceCard=async()=>{
 await check('Balance inspection compares actual damage in all modes on a common scale without changing the match',async()=>{
  await openBalance();await page.waitForTimeout(400); // let the settings drawer finish resizing the stage
  const before=await state(),beforeRects=await rects();
- const expected={'1v1':[50,42,68,50,56,56,54],smash:[48,54,80,36,46,52,42],iso:[42,56,70,32,42,46,34]};
- for(const [mode,values] of Object.entries(expected)){
-  await page.locator('#arenaBalanceMode').selectOption(mode);
+ const values=[52,50,68,52,58,54,53]; // v1.57 · one sheet for the three modes, so there is no mode to choose
+ assert.equal(await page.locator('#arenaBalanceMode').isVisible(),false);
+ for(const mode of ['1v1','smash','iso']){
+  assert.deepEqual(await page.evaluate(mode=>getArenaBalanceSnapshot(mode).rows.map(r=>r.special),mode),values,mode);
   assert.deepEqual(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.map(n=>Number(n.dataset.hp))),values);
   assert.deepEqual(await page.locator('[data-balance-value="basic"]').evaluateAll(ns=>ns.map(n=>Number(n.dataset.hp))),[13,12,13,12,12,13,12]);
   await assertBalanceCard();
@@ -831,21 +832,40 @@ await check('Balance inspection compares actual damage in all modes on a common 
  assert.equal(await page.evaluate(()=>document.activeElement?.dataset.balancePick),'esmeralda');
  const after=await state();assert.equal(after.paused,before.paused);assert.ok(after.simulationTick>=before.simulationTick);assert.deepEqual({...after,simulationTick:before.simulationTick,droppedTimeMs:before.droppedTimeMs},before,"match state; dropped frame time is a wall-clock counter");assert.deepEqual(await rects(),beforeRects);assert.match(await page.locator('#arenaBalancePanel').innerText(),/Las siete, lado a lado/);
 });
+await check('Choosing different numbers in each mode shows the mode picker, its numbers, its measured matches and what the powers really do',async()=>{
+ await openRuleSettings('arenaClassNumbers');await page.locator('#arenaClassNumbers').selectOption('mode');await openBalance();
+ const specials=()=>page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.map(n=>Number(n.dataset.hp)));
+ for(const [mode,values] of Object.entries({'1v1':[52,42,66,50,58,56,56],smash:[50,54,80,36,46,52,45],iso:[44,56,70,32,42,50,34]})){
+  await page.locator('#arenaBalanceMode').selectOption(mode);assert.deepEqual(await specials(),values,mode);
+ }
+ const real=await page.evaluate(()=>{
+  const was=[activeMode,fighters,gameState,isGamePaused];activeMode='iso';gameState='COMBAT';
+  const actor=new Fighter('@mode_actor','tiktok',false,'trueno');actor.x=240;actor.y=250;actor.facing=1;actor.activeSpecialFactor=1;
+  const rivals=[0,1,2,3].map(i=>{const f=new Fighter('@mode_'+i,'tiktok',false,'trueno');f.x=270+i*8;f.y=250;return f;});fighters=[actor,...rivals];
+  executeFighterSkill(actor,'!trueno');const hit=rivals.map(f=>f.maxHp-f.hp);[activeMode,fighters,gameState,isGamePaused]=was;
+  return {hit,wins:document.querySelector('[data-balance-win="kame"] dd').textContent};
+ });
+ assert.deepEqual(real.hit,[32,16,8,0]);assert.ok(real.wins.includes('%'));
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(ARENA_COMBAT_RULES_KEY)).classNumbers),'mode');
+ await shot('balance-by-mode');
+ await page.evaluate(()=>{setArenaCombatRule('classNumbers','fixed');document.getElementById('arenaBalanceMode').value='current';refreshArenaBalancePanel(true);});
+ assert.deepEqual(await specials(),[52,50,68,52,58,54,53]);assert.equal(await page.locator('#arenaBalanceMode').isVisible(),false);
+});
 await check('The class table reflects round damage, blocked specials and class restrictions while the nominal profile stays available',async()=>{
  await page.locator('#arenaBalanceProfile').selectOption('round');
  await page.evaluate(()=>setArenaCombatRule('damage',1.25));
  assert.equal(await page.locator('[data-balance-class="kame"] [data-balance-value="basic"]').getAttribute('data-hp'),'16');
- assert.equal(await page.locator('[data-balance-class="kame"] [data-balance-value="special"]').getAttribute('data-hp'),'53');
+ assert.equal(await page.locator('[data-balance-class="kame"] [data-balance-value="special"]').getAttribute('data-hp'),'65');
  await page.evaluate(()=>setArenaCombatRule('powerMode','noSpecials'));
  assert.equal(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.every(n=>n.dataset.hp==='0')),true);
  await page.evaluate(()=>setArenaCombatRule('classRule','kame'));
  assert.equal(await page.locator('[data-balance-class="ninja"] [data-balance-value="basic"]').getAttribute('data-hp'),'0');
  await page.locator('#arenaBalanceProfile').selectOption('nominal');
- assert.equal(await page.locator('[data-balance-class="ninja"] [data-balance-value="special"]').getAttribute('data-hp'),'56');
+ assert.equal(await page.locator('[data-balance-class="ninja"] [data-balance-value="special"]').getAttribute('data-hp'),'50');
  await page.evaluate(()=>resetArenaCombatRules());
 });
 await check('The class card keeps valid bars, also with zero damage, without consuming combat randomness',async()=>{
- for(const mode of ['1v1','smash','iso']){await page.locator('#arenaBalanceMode').selectOption(mode);await assertBalanceCard();}
+ await assertBalanceCard();
  await page.locator('#arenaBalanceProfile').selectOption('round');
  await page.evaluate(()=>{setArenaCombatRule('damage',3);setArenaCombatRule('powerMode','noSpecials');setArenaCombatRule('classRule','titan');});
  await assertBalanceCard();assert.equal(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.every(n=>n.dataset.hp==='0')),true);
@@ -860,7 +880,7 @@ await check('The balance menu stays readable in Stream, retains the selected men
  await page.evaluate(()=>toggleSettingsModal(false));await page.setViewportSize({width:3440,height:1440});
  await page.locator('#btnFullscreenDual').click();await page.waitForFunction(()=>document.fullscreenElement?.id==='broadcastStageSection');
  await streamClick('arenaDualSettingsBtn');await openBalance();const before=await rects();
- await page.locator('#arenaBalanceMode').selectOption('smash');await page.locator('[data-balance-slot="a"][data-balance-pick="titan"]').click();
+ await page.locator('[data-balance-slot="a"][data-balance-pick="titan"]').click();
  assert.equal((await state()).settingsOpen,true);assert.deepEqual(await rects(),before);
  assert.equal(await page.locator('#arenaBalancePanel').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
  assert.equal(await page.locator('#arenaVersionInfo').isVisible(),true);await shot('balance-stream');
@@ -869,13 +889,12 @@ await check('The balance menu stays readable in Stream, retains the selected men
 await check('The class card shows the speed, push, reach and toughness that the engine uses, for every class and mode',async()=>{
  await openBalance();
  for(const mode of ['1v1','smash','iso']){
-  await page.locator('#arenaBalanceMode').selectOption(mode);
   for(const key of ['kame','ninja','titan','trueno','esmeralda','bushido','guardian']){await page.locator(`[data-balance-slot="a"][data-balance-pick="${key}"]`).click();await assertBalanceCard();}
   const reach=await page.evaluate(mode=>{
    const was=activeMode;activeMode=mode;
    try{return CLASS_KEY_ORDER.map(key=>{
     const f=new Fighter('@reach_'+key,'tiktok',false,key),o=new Fighter('@far','tiktok',false,'kame');f.x=300;f.y=o.y=250;f.facing=1;
-    const range=arenaPowerRange(key,mode),hits=distance=>{o.x=300+distance;return arenaPowerReaches(f,o,'forward');};
+    const range=arenaPowerRange(key),hits=distance=>{o.x=300+distance;return arenaPowerReaches(f,o,'forward');};
     return [key,range===null?hits(660):hits(range-1)&&!hits(range+1)];
    });}finally{activeMode=was;}
   },mode);
@@ -888,7 +907,7 @@ await check('Every rival and mode in the chart agrees with real basic and specia
  await page.locator('#arenaBalanceProfile').selectOption('nominal');
  const before=await rects();
  for(const mode of ['1v1','smash','iso'])for(const rival of ['kame','ninja','titan','trueno','esmeralda','bushido','guardian']){
-  await page.locator('#arenaBalanceMode').selectOption(mode);await page.locator(`[data-balance-slot="b"][data-balance-pick="${rival}"]`).click();
+  await page.locator(`[data-balance-slot="b"][data-balance-pick="${rival}"]`).click();
   const measured=await page.evaluate(({mode,rival})=>{
    activeMode=mode;gameState='COMBAT';isGamePaused=true;
    return CLASS_KEY_ORDER.map(key=>{
@@ -922,13 +941,13 @@ await check('Shinobi prioritize outsiders but damage fellow Shinobi with melee a
   const actor=new Fighter('@shinobi_a','tiktok',false,'ninja'),ally=new Fighter('@shinobi_b','tiktok',false,'ninja'),outsider=new Fighter('@outsider','tiktok',false,'titan');
   actor.x=300;actor.y=250;actor.facing=1;actor.critChance=0;actor.activeSpecialFactor=1;actor.attackCooldown=0;ally.x=320;ally.y=250;outsider.x=322;outsider.y=250;
   fighters=[actor,ally,outsider];const preferred=findPreferredCombatTarget(actor).id===outsider.id;
-  executeFighterSkill(actor,'!rasen');const allySpared=ally.hp===ally.maxHp,outsiderHit=outsider.hp===outsider.maxHp-54;
+  executeFighterSkill(actor,'!rasen');const allySpared=ally.hp===ally.maxHp,outsiderHit=outsider.hp===outsider.maxHp-50;
   outsider.eliminated=true;const finalTarget=findPreferredCombatTarget(actor).id===ally.id;
   isGamePaused=false;performMeleeAttack(actor);arenaSimulationTick+=2;resolveMeleeAttacks();isGamePaused=true;const basic=ally.maxHp-ally.hp;
   executeFighterSkill(actor,'!rasen');const special=ally.maxHp-basic-ally.hp;
   ally.hp=1;executeFighterSkill(actor,'!rasen');
   return {preferred,allySpared,outsiderHit,finalTarget,basic,special,ended:ally.eliminated&&fighters.filter(f=>!f.eliminated).length===1};
- });assert.deepEqual(result,{preferred:true,allySpared:true,outsiderHit:true,finalTarget:true,basic:12,special:54,ended:true});
+ });assert.deepEqual(result,{preferred:true,allySpared:true,outsiderHit:true,finalTarget:true,basic:12,special:50,ended:true});
 });
 await check('Shinobi choose a nearby Shinobi over a far outsider, preferring other classes only within the 15 percent distance margin',async()=>{
  const rows=await page.evaluate(()=>{
@@ -944,7 +963,7 @@ await check('Shinobi choose a nearby Shinobi over a far outsider, preferring oth
    return {mode,far:outsideX===450,chosen:chosen.id===ally.id?'shinobi':'titan',basic,special:[10000-ally.hp,10000-outsider.hp],native:ARENA_CLASS_BALANCE[mode].ninja.damage};
   }));
  });
- for(const r of rows){assert.equal(r.chosen,r.far?'shinobi':'titan');assert.deepEqual(r.basic,r.far?[12,0]:[0,12]);assert.deepEqual(r.special,r.far?[r.native,0]:[0,r.native]);}
+ for(const r of rows){assert.equal(r.chosen,r.far?'shinobi':'titan');assert.deepEqual(r.basic,r.far?[12,0]:[0,12]);assert.deepEqual(r.special,r.far?[r.native,r.native]:[0,r.native]);}
  assert.deepEqual(await page.evaluate(()=>ArenaLive.getCombatTargetRules()),{shinobiSimilarDistancePercent:15,warriorSimilarDistancePercent:25});
  assert.equal(await page.evaluate(()=>Object.isFrozen(ArenaLive.getCombatTargetRules())),true);
  await page.evaluate(()=>{toggleSettingsModal(true);refreshArenaBalancePanel(true);});

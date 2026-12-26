@@ -1,3 +1,14 @@
+## v1.57.0 — Elige si las clases pegan igual en los tres modos (2026-12-26)
+
+PolKent vio que las clases cambiaban de poder según el modo y que eso hacía irregular jugar con un personaje. Comparó las dos formas, medidas con bots, y pidió poder elegir entre ellas.
+
+- **Nuevo ajuste «Números de las clases»**, en las Reglas: iguales en los tres modos (de fábrica) o distintos en cada modo.
+- **Iguales:** el daño del poder y su carga no cambian. Guerrero 52 en 0,60 s, Shinobi 50 en 0,42 s, Titán 68 en 0,83 s, Rayo 52 en 0,50 s, Espíritu 58 en 0,53 s, Bushido 54 en 0,55 s y Guardián 53 en 0,55 s. La esfera del Shinobi alcanza a un segundo rival.
+- **Distintos:** los números de antes, retocados para que las siete queden más parejas, también con la arena llena.
+- **Rayo:** su poder se debilita en cada salto, con las dos opciones.
+- **Alcance:** los poderes llegan igual de lejos en los tres modos.
+- **Comparador de clases:** muestra los números y los resultados medidos de la opción elegida.
+
 ## v1.56.0 — Posturas corregidas en las siete clases (2026-12-26)
 
 PolKent pidió revisar las posiciones del cuerpo de todos los personajes, con buenas referencias. Aprobó el resultado en una vista de antes y ahora.

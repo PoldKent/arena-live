@@ -7,6 +7,7 @@ const source=name=>{
  const match=html.match(new RegExp(`        function ${name}\\([\\s\\S]*?\\n        }\\n`));
  assert.ok(match,name);return match[0];
 };
+const line=text=>{const match=html.split('\n').find(row=>row.trim().startsWith(text));assert.ok(match,text);return match;};
 const constant=name=>{
  const match=html.match(new RegExp(`        const ${name} = Object\\.freeze\\([\\s\\S]*?\\n        \\}\\);`));
  assert.ok(match,name);return match[0];
@@ -57,38 +58,45 @@ function balance(){
  const commands=['!kame','!rasen','!coloso','!trueno','!enred','!katana','!giro'];
  const e=vm.createContext({CLASS_KEY_ORDER:keys,CLASS_COMMANDS:Object.fromEntries(keys.map((k,i)=>[k,{powers:[commands[i]]}])),
   ARENA_BASE_MELEE_DAMAGE:12,activeMode:'iso',arenaCombatRules:{damage:1,classRule:'any',powerMode:'full'}});
- vm.runInContext([constant('ARENA_CLASS_BALANCE'),constant('ARENA_CLASS_STYLE'),constant('ARENA_CLASS_RIVALRIES'),constant('ARENA_LIVE_POWER'),constant('ARENA_POWER_RANGE'),source('arenaPowerRange'),source('getArenaClassDamageMultiplier'),source('arenaClassPowersAllowed'),source('getArenaBalanceSnapshot')].join('\n'),e);return e;
+ vm.runInContext([constant('ARENA_CLASS_SHEET'),constant('ARENA_CLASS_BALANCE'),constant('ARENA_CLASS_BALANCE_BY_MODE'),line('const ARENA_TRUENO_STYLE_BY_MODE'),line('function arenaClassNumbersByMode('),line('function arenaClassBalance('),line('function arenaClassStyleOf('),constant('ARENA_CLASS_STYLE'),constant('ARENA_CLASS_RIVALRIES'),constant('ARENA_LIVE_POWER'),constant('ARENA_POWER_RANGE'),source('arenaPowerRange'),source('getArenaClassDamageMultiplier'),source('arenaClassPowersAllowed'),source('getArenaBalanceSnapshot')].join('\n'),e);return e;
 }
 test('all 21 class/mode inspection rows read the native engine profile and the punch of each class',()=>{
- const e=balance(),expected={'1v1':[50,42,68,50,56,56,54],smash:[48,54,80,36,46,52,42],iso:[42,56,70,32,42,46,34]};
- for(const mode of Object.keys(expected)){
+ const e=balance(),expected=[52,50,68,52,58,54,53]; // v1.57 · PolKent: one sheet for the duel, Smash and the arena
+ for(const mode of ['1v1','smash','iso']){
   const snapshot=e.getArenaBalanceSnapshot(mode);
   assert.equal(snapshot.mode,mode);assert.deepEqual(Array.from(snapshot.rows,r=>r.base),[13,12,13,12,12,13,12]);
-  assert.deepEqual(Array.from(snapshot.rows,r=>r.special),expected[mode]);
+  assert.deepEqual(Array.from(snapshot.rows,r=>r.special),expected);
   assert.equal(Object.isFrozen(snapshot),true);assert.equal(Object.isFrozen(snapshot.rows),true);assert.equal(Object.isFrozen(snapshot.rows[0]),true);
  }
 });
+test('the rule for class numbers can bring back a sheet per mode, and the lightning says how much each jump hurts',()=>{
+ const e=balance(),specials=mode=>Array.from(e.getArenaBalanceSnapshot(mode).rows,r=>r.special),jumps=mode=>Array.from(e.getArenaBalanceSnapshot(mode).rows[3].jumps);
+ assert.deepEqual(jumps('iso'),[52,13,5]);assert.equal(e.getArenaBalanceSnapshot('iso').rows[3].speed,1.03);
+ e.arenaCombatRules.classNumbers='mode';
+ assert.deepEqual([specials('1v1'),specials('smash'),specials('iso')],[[52,42,66,50,58,56,56],[50,54,80,36,46,52,45],[44,56,70,32,42,50,34]]);
+ assert.deepEqual(jumps('iso'),[32,16,8]);assert.equal(e.getArenaBalanceSnapshot('iso').rows[3].speed,1.06);
+});
 test('round inspection applies damage, disabled powers and allowed classes without changing the underlying rules',()=>{
  const e=balance();e.arenaCombatRules.damage=1.25;
- let data=e.getArenaBalanceSnapshot('1v1','round');assert.equal(data.rows[0].base,16);assert.equal(data.rows[1].base,15);assert.equal(data.rows[0].special,63);
+ let data=e.getArenaBalanceSnapshot('1v1','round');assert.equal(data.rows[0].base,16);assert.equal(data.rows[1].base,15);assert.equal(data.rows[0].special,65);
  e.arenaCombatRules.powerMode='noSpecials';data=e.getArenaBalanceSnapshot('iso','round');assert.ok(data.rows.every(row=>row.special===0&&row.base===(row.nominalBase===13?16:15)));
  e.arenaCombatRules.classRule='kame';data=e.getArenaBalanceSnapshot('iso','round');assert.equal(data.rows[0].base,16);assert.ok(data.rows.slice(1).every(row=>row.base===0&&!row.allowed));
- const before=JSON.stringify(e.arenaCombatRules);data=e.getArenaBalanceSnapshot('iso','nominal');assert.equal(data.rows[1].special,56);assert.equal(JSON.stringify(e.arenaCombatRules),before);
+ const before=JSON.stringify(e.arenaCombatRules);data=e.getArenaBalanceSnapshot('iso','nominal');assert.equal(data.rows[1].special,50);assert.equal(JSON.stringify(e.arenaCombatRules),before);
 });
 test('the inspector includes each counter and prey while neutral inspection preserves the native profile',()=>{
  const e=balance();
  let data=e.getArenaBalanceSnapshot('iso','nominal','titan');
- assert.equal(data.targetClass,'titan');assert.equal(data.rows[0].base,14);assert.equal(data.rows[0].special,46);assert.equal(data.rows[0].matchupMultiplier,1.1);
- assert.equal(data.rows[3].base,11);assert.equal(data.rows[3].special,29);assert.equal(data.rows[3].matchupMultiplier,.9);
- assert.equal(data.rows[2].special,70);assert.equal(data.rows[2].matchupMultiplier,1);
- e.arenaCombatRules.damage=1.25;data=e.getArenaBalanceSnapshot('smash','round','titan');assert.equal(data.rows[0].special,66);
- data=e.getArenaBalanceSnapshot('iso','nominal','neutral');assert.equal(data.targetClass,null);assert.equal(data.rows[1].special,56);
+ assert.equal(data.targetClass,'titan');assert.equal(data.rows[0].base,14);assert.equal(data.rows[0].special,57);assert.equal(data.rows[0].matchupMultiplier,1.1);
+ assert.equal(data.rows[3].base,11);assert.equal(data.rows[3].special,47);assert.equal(data.rows[3].matchupMultiplier,.9);
+ assert.equal(data.rows[2].special,68);assert.equal(data.rows[2].matchupMultiplier,1);
+ e.arenaCombatRules.damage=1.25;data=e.getArenaBalanceSnapshot('smash','round','titan');assert.equal(data.rows[0].special,72);
+ data=e.getArenaBalanceSnapshot('iso','nominal','neutral');assert.equal(data.targetClass,null);assert.equal(data.rows[1].special,50);
 });
 test('Settings has one footer version and no header version; the balance vocabulary covers all eight locales',()=>{
  assert.doesNotMatch(html,/id="arenaSettingsVersion"/);assert.match(html,/id="arenaVersionInfo" data-no-translate[^>]*>Arena Live v\d+\.\d+/);
  assert.doesNotMatch(html,/id="arenaObsCalibrationTitle"[^>]*>[^<]*v0\./);
  const e=vm.createContext({});vm.runInContext(constant('ARENA_BALANCE_COPY')+'\nglobalThis.copy=ARENA_BALANCE_COPY;',e);
- assert.equal(Object.keys(e.copy).length,8);for(const words of Object.values(e.copy)){assert.equal(words.length,32);assert.ok(words.every(w=>typeof w==='string'&&w.length>0));}
+ assert.equal(Object.keys(e.copy).length,8);for(const words of Object.values(e.copy)){assert.equal(words.length,33);assert.ok(words.every(w=>typeof w==='string'&&w.length>0));}
 });
 test('v1.27 saved settings that still hold the old factory value follow the new one, once, and changed ones stay',()=>{
  const code=html.match(/\(function migrateArenaFactorySettings\(\)\{[\s\S]*?\n        \}\)\(\);/)[0];

@@ -1,0 +1,128 @@
+{
+  "1v1": {
+    "kame": {
+      "damage": 52,
+      "windup": 36,
+      "targets": 5
+    },
+    "ninja": {
+      "damage": 50,
+      "windup": 25,
+      "targets": 2
+    },
+    "titan": {
+      "damage": 68,
+      "windup": 50,
+      "targets": 5
+    },
+    "trueno": {
+      "damage": 52,
+      "windup": 30,
+      "targets": 3,
+      "shares": [
+        1,
+        0.25,
+        0.1
+      ]
+    },
+    "esmeralda": {
+      "damage": 58,
+      "windup": 32,
+      "targets": 2
+    },
+    "bushido": {
+      "damage": 54,
+      "windup": 33,
+      "targets": 4
+    },
+    "guardian": {
+      "damage": 53,
+      "windup": 33,
+      "targets": 4
+    }
+  },
+  "smash": {
+    "kame": {
+      "damage": 52,
+      "windup": 36,
+      "targets": 5
+    },
+    "ninja": {
+      "damage": 50,
+      "windup": 25,
+      "targets": 2
+    },
+    "titan": {
+      "damage": 68,
+      "windup": 50,
+      "targets": 5
+    },
+    "trueno": {
+      "damage": 52,
+      "windup": 30,
+      "targets": 3,
+      "shares": [
+        1,
+        0.25,
+        0.1
+      ]
+    },
+    "esmeralda": {
+      "damage": 58,
+      "windup": 32,
+      "targets": 2
+    },
+    "bushido": {
+      "damage": 54,
+      "windup": 33,
+      "targets": 4
+    },
+    "guardian": {
+      "damage": 53,
+      "windup": 33,
+      "targets": 4
+    }
+  },
+  "iso": {
+    "kame": {
+      "damage": 52,
+      "windup": 36,
+      "targets": 5
+    },
+    "ninja": {
+      "damage": 50,
+      "windup": 25,
+      "targets": 2
+    },
+    "titan": {
+      "damage": 68,
+      "windup": 50,
+      "targets": 5
+    },
+    "trueno": {
+      "damage": 52,
+      "windup": 30,
+      "targets": 3,
+      "shares": [
+        1,
+        0.25,
+        0.1
+      ]
+    },
+    "esmeralda": {
+      "damage": 58,
+      "windup": 32,
+      "targets": 2
+    },
+    "bushido": {
+      "damage": 54,
+      "windup": 33,
+      "targets": 4
+    },
+    "guardian": {
+      "damage": 53,
+      "windup": 33,
+      "targets": 4
+    }
+  }
+}

@@ -13,6 +13,8 @@ const productionHtml = await readEngineSource();
 const variant = process.env.ARENA_BALANCE_CONTROL==='1'?'previous-balance-control':process.env.ARENA_BALANCE_SOURCE?'source-control':'published';
 const html = process.env.ARENA_BALANCE_CONTROL==='1'?applyBalanceControl(productionHtml):process.env.ARENA_BALANCE_SOURCE?await readFile(process.env.ARENA_BALANCE_SOURCE,'utf8'):productionHtml;
 const harness = await readFile(new URL('./balance-harness.js', import.meta.url), 'utf8');
+// 'mode' measures the other choice of the rule "Números de las clases".
+const classNumbers = process.env.ARENA_BALANCE_NUMBERS === 'mode' ? 'mode' : 'fixed';
 const pilot = process.env.ARENA_BALANCE_PILOT === '1';
 const duelSeeds = Number(process.env.ARENA_BALANCE_DUEL_SEEDS || (pilot ? 2 : 50));
 const arenaSeeds = Number(process.env.ARENA_BALANCE_ARENA_SEEDS || (pilot ? 2 : 40));
@@ -29,13 +31,13 @@ const tasks = [];
 for (const powerMode of ['full', 'noSpecials']) {
   for (let a = 0; a < classes.length; a++) for (let b = a + 1; b < classes.length; b++) {
     for (let s = 0; s < duelSeeds; s++) for (let variant = 0; variant < 4; variant++) {
-      tasks.push({ kind: 'duel', powerMode, pair: [classes[a], classes[b]], baseSeed: s + seedStart,
+      tasks.push({ kind: 'duel', classNumbers, powerMode, pair: [classes[a], classes[b]], baseSeed: s + seedStart,
         seed: 41000 + (s + seedStart) * 7919, side: variant % 2, first: Math.floor(variant / 2), seconds });
     }
   }
 }
 for (const count of counts) for (let s = 0; s < arenaSeeds; s++) for (let rotation = 0; rotation < classes.length; rotation++) {
-  tasks.push({ kind: 'arena', count, powerMode: 'full', baseSeed: s + seedStart,
+  tasks.push({ kind: 'arena', classNumbers, count, powerMode: 'full', baseSeed: s + seedStart,
     seed: 91000 + (s + seedStart) * 7919, rotation, seconds });
 }
 const localStyles = await readFile(new URL('../styles/arena-ui.css', import.meta.url));
@@ -65,7 +67,7 @@ try {
     return page;
   };
   const page = await openPage();
-  const metadata = await page.evaluate(() => ArenaBalanceHarness.meta());
+  const metadata = await page.evaluate(numbers => ArenaBalanceHarness.meta(numbers), classNumbers);
   const smoke = { kind: 'duel', pair: ['kame', 'ninja'], seed: 111, baseSeed: 0, side: 0, first: 0, seconds: 30 };
   const deterministic = await page.evaluate(config => [ArenaBalanceHarness.run(config), ArenaBalanceHarness.run(config)], smoke);
   assert.deepEqual(deterministic[0], deterministic[1], 'Identical seed must reproduce the complete match');
@@ -85,7 +87,7 @@ try {
     ].map(config => [shape(ArenaBalanceHarness.run(config)), shape(ArenaBalanceHarness.reference(config))]);
   });
   for (const [measured, reference] of parity) assert.deepEqual(measured, reference, 'Telemetry must not change combat results');
-  const probes = await page.evaluate(() => ['iso', 'smash', '1v1'].flatMap(mode => ['kame', 'ninja', 'titan', 'trueno', 'esmeralda', 'bushido', 'guardian'].map(key => ArenaBalanceHarness.probe(key, mode))));
+  const probes = await page.evaluate(numbers => ['iso', 'smash', '1v1'].flatMap(mode => ['kame', 'ninja', 'titan', 'trueno', 'esmeralda', 'bushido', 'guardian'].map(key => ArenaBalanceHarness.probe(key, mode, numbers))), classNumbers);
   // Every match starts from its own seed, so several pages can share the list.
   const results = [], started = Date.now();
   let next = 0, completed = 0;

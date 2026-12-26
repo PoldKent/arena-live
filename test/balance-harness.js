@@ -95,7 +95,7 @@ window.ArenaBalanceHarness = (() => {
     isGamePaused = false; gamePace = defaultGamePace; slowMoFactor = 1;
     autoAttackEnabled = true; autoChatEnabled = false; soundEnabled = false; countdownsEnabled = false;
     streamerManualControl = false; rejoinRuleMode = 'free'; MAX_OPPORTUNITIES = 1;
-    arenaCombatRules = { ...ARENA_COMBAT_RULE_DEFAULTS, powerMode: config.powerMode || 'full' };
+    arenaCombatRules = { ...ARENA_COMBAT_RULE_DEFAULTS, powerMode: config.powerMode || 'full', classNumbers: config.classNumbers || 'fixed' };
     // Bots cast their powers too; with the LIVE default ('commands') a duel would be measured without any.
     if (!setArenaRuntimeOption('specialSource', 'both', false)) throw Error('Bots must be able to cast');
     let keys;
@@ -140,8 +140,8 @@ window.ArenaBalanceHarness = (() => {
     };
   }
 
-  function probe(classKey, mode = 'iso') {
-    reset({ seed: 2108, count: classes.length, rotation: 0 });
+  function probe(classKey, mode = 'iso', classNumbers = 'fixed') {
+    reset({ classNumbers, seed: 2108, count: classes.length, rotation: 0 });
     activeMode = mode;
     const actor = fighters.find(f => f.archetypeKey === classKey);
     // Fixture exposes target limit, horizontal/vertical range and direction.
@@ -167,9 +167,9 @@ window.ArenaBalanceHarness = (() => {
       queueFighterSkillWindup = measured.queue; executeFighterSkill = measured.execute;
     }
   }
-  return { run, reference, probe, meta: () => ({ version: ArenaLive.version, defaults: { ...ARENA_COMBAT_RULE_DEFAULTS },
+  return { run, reference, probe, meta: (classNumbers = 'fixed') => ({ version: ArenaLive.version, defaults: { ...ARENA_COMBAT_RULE_DEFAULTS, classNumbers },
     ai: AI_SPECIAL_RULES, targeting: typeof COMBAT_TARGET_POLICY === 'undefined' ? 'nearest-counterfactual' : COMBAT_TARGET_POLICY,
     targetingRules: typeof ARENA_COMBAT_TARGET_RULES === 'undefined' ? null : ARENA_COMBAT_TARGET_RULES,pace:defaultGamePace,
-    balance: typeof ARENA_CLASS_BALANCE === 'undefined' ? null : ARENA_CLASS_BALANCE,
+    balance: typeof ARENA_CLASS_BALANCE === 'undefined' ? null : classNumbers === 'mode' ? ARENA_CLASS_BALANCE_BY_MODE : ARENA_CLASS_BALANCE,
     rivalries: typeof ARENA_CLASS_RIVALRIES === 'undefined' ? null : ARENA_CLASS_RIVALRIES, hz: 60 }) };
 })();
