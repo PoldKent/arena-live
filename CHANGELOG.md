@@ -1,3 +1,13 @@
+## v1.39.0 — El globo dice lo mismo que la voz (2026-12-25)
+
+PolKent notó que el texto del narrador no era lo que se oía, y que no parecía decir los nombres del público, sino frases aprendidas.
+
+- **Texto literal:** con una frase grabada, el globo mostraba otra parecida, con nombres que nadie decía. Ahora muestra palabra por palabra lo que suena en cada momento: primero la frase y, cuando lo dice, el nombre. Con un audio importado, cuyas palabras no se conocen, el búho habla sin globo.
+- **Los nombres del público siempre se dicen:** con la voz del narrador si está lista (app de Windows). Si no, como se elija en «Nombres y chat», de fábrica con la voz del equipo; antes esa opción solo valía para el chat.
+- **Más directo:** si varias personas esperan su saludo, dice sus nombres sin una frase grabada delante, para llegar a todas antes de la cuenta regresiva.
+- **Bots:** con la voz del narrador lista, también los nombra al entrar, en el duelo y al ganar.
+- **«Probar voz»** dice una frase y un nombre de ejemplo, para oír quién dirá los nombres en ese equipo.
+
 ## v1.38.0 — El campeón sale a su hora, también con público (2026-12-25)
 
 PolKent eligió cerrar las entradas al llegar la hora y que la rotación automática pase sola a 3 constantes cuando alguien escribe.

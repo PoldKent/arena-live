@@ -131,9 +131,10 @@ test('the countdown never skips a number: one still sounding only delays the nex
     void n.arenaNarratorTurn('uno','one','one');end();await tick();void n.arenaNarratorTurn('a pelear','go','go');end();await tick();assert.deepEqual(said,['tres','dos','uno','a pelear']);end();await tick();
     void n.arenaNarratorTurn('hola Ana','joy','chat');await tick();n.arenaNarrator.waiting=true;void n.arenaNarratorTurn('tres','three','three');await tick();assert.equal(said.at(-1),'tres');
 });
-test('he says a recorded dialogue and then the names of the viewers who joined, fell or won; made up names are only shown',()=>{
+test('he says a recorded dialogue and then the names of the viewers who joined, fell or won; bots are only named by the live voice',()=>{
     const n=narrator(),{ARENA_NAME_TAGS:tags,ARENA_NARRATOR_LINES:names}=n,tag=()=>n.arenaNarratorTag(n.arenaNarratorPick());
     n.arenaNarrateJoin(f('@kaito'));assert.match(tag(),/kaito/);n.arenaNarrateJoin(f('@BotUno'));assert.equal(tag(),'');
+    n.arenaNarrator.lastBotAt=0;n.arenaLive.state={ready:true,running:true,own:'',voice:n.arenaPack.voice||'Don Ulo'};if(n.arenaLiveReady()){n.arenaNarrateJoin(f('@BotUno'));assert.match(tag(),/Bot Uno/);}n.arenaLive.state=null;
     n.arenaNarrateKO(f('@BotUno'),f('@ana'));assert.match(tag(),/ana/);n.arenaNarrateKO(f('@ana'),f('@BotUno'));assert.match(tag(),/ana/);n.arenaNarrateKO(f('@ana'),f('@kaito'));assert.match(tag(),/kaito.*ana/);
     for(const name of ['uno','dos','tres','cuatro','cinco'])n.arenaNarrateKO(f('@'+name),null);assert.match(tag(),/uno, dos, tres y 2 más/);
     n.arenaNarrateArrival('@luis');assert.equal(tag(),null,'greeting someone who has not joined is said live, whole');
@@ -146,6 +147,18 @@ test('the recorded phrase sounds first and the name follows, with the menus in E
     n.arenaLive.state={ready:true,running:true,own:'',voice:'Pablo'};await n.arenaNarratorTurn('x','joy','fresh','¡Con ustedes, Ana!');assert.deepEqual(played,['¡Con ustedes, Ana!','frase','nombre']);
     played.length=0;await n.arenaNarratorTurn('x','joy','fresh','');assert.deepEqual(played,['frase'],'a bot has no name to say');
     played.length=0;n.ctx.gameState='LOBBY';n.ctx.lobbyCountdown=5;await n.arenaNarratorTurn('x','joy','fresh','¡Con ustedes, Ana!');assert.deepEqual(played,['¡Con ustedes, Ana!','frase'],'a name never runs into the countdown');
+});
+test('the text on screen is word for word what is heard, moment by moment, whoever says the name',async()=>{
+    const heard=[],shown=[],n=narrator(),moments=n.ARENA_PACK_MOMENTS,clips=moments.map((moment,i)=>[moment,moment==='ultra'?n.ARENA_PACK_LINES.es.ultra[0]:moment==='left'?n.ARENA_PACK_LINES.es.left[1]:'frase de '+moment,btoa('x'.repeat(i+1))]);
+    Object.assign(n.ctx,{arenaRoundResult:null,ARENA_BUILTIN_VOICE:{voice:'Pablo',type:'audio/mpeg',clips},initAudio(){},atob,note:text=>shown.push(text),
+        audioCtx:{decodeAudioData:async data=>({who:data.byteLength,duration:1,sampleRate:100,numberOfChannels:1,length:0,getChannelData:()=>new Float32Array(0)})},
+        arenaPlaySpeech:async buffer=>{heard.push(buffer.who===100?live:clips[buffer.who-1][1]);return true;},arenaSpeakDevice:async text=>{heard.push(text);return true;},fetch:async(url,o)=>{live=JSON.parse(o.body).input;return new Response(new Uint8Array(100));}});
+    let live='';vm.runInContext('showArenaNarratorFace=text=>note(text)',n.ctx);
+    const run=async(moment,tag)=>{heard.length=shown.length=0;await n.arenaNarratorSay(moment==='ultra'?clips.find(c=>c[0]==='ultra')[1]:moment==='left'?clips.find(c=>c[0]==='left')[1]:'texto que nadie dice','joy',moment,tag);assert.deepEqual(shown,heard,moment);return [...heard];};
+    for(const ready of [false,true]){n.arenaLive.state=ready?{ready:true,running:true,own:'',voice:'Pablo'}:null;for(const moment of moments){assert.ok((await run(moment,'')).length>=1,moment);if(!['three','two','one','soon','go'].includes(moment))assert.equal((await run(moment,'¡Con ustedes, Ana!')).at(-1),'¡Con ustedes, Ana!',moment+' names the viewer '+(ready?'live':'with the device'));}}
+    n.arenaNarrateJoin(f('@luis'));assert.deepEqual(await run('fresh','¡Con ustedes, Ana!'),['¡Con ustedes, Ana!'],'with more people waiting, the name goes straight away');n.arenaNarrator.queue.length=0;
+    n.arenaLive.state=null;n.ctx.arenaHasAudience=()=>false;assert.deepEqual(await run('join','¡Con ustedes, Ana!'),['frase de join'],'with nobody watching the device names no one');
+    clips.find(c=>c[0]==='ko')[1]='cae 2.wav';n.arenaPack.clips.set('ko|cae 2.wav',{key:'ko|cae 2.wav',moment:'ko',name:'cae 2.wav',data:new ArrayBuffer(3)});shown.length=0;await n.arenaNarratorSay('x','shock','ko','');assert.deepEqual(shown,[''],'the words of an imported file are unknown');
 });
 test('he announces the change to Smash, back to the arena and to the final duel, always by name',async()=>{
     const n=narrator(),{ARENA_PACK_LINES:lines,ARENA_DUEL_SAID:said}=n,turns=[];vm.runInContext('arenaNarratorTurn=(...a)=>{turns.push(a);}',Object.assign(n.ctx,{turns}));
