@@ -41,8 +41,8 @@ test('camera inverse bounds put every logical edge at its correct world coordina
 test('lightning reaches the portrait top and its hit point without consuming combat randomness',()=>{
   const e=engine(),ctx=recorder();vm.runInContext('globalThis.randomCalls=0;Math.random=()=>{randomCalls++;return .5;}',e);
   const b=e.getArenaViewportBounds(540,960,480,302.4,.64);
-  e.activeEffects=[{type:'lightning',x:480,y:300,timer:28,maxTimer:28}];e.drawSpecialEffectsOnCtx(ctx,b);
-  // v1.23 · The bolt is painted in pixels: it starts above the picture and its light covers the exact hit point.
+  e.activeEffects=[{type:'lightning',x:480,y:300,timer:14,maxTimer:28}];e.drawSpecialEffectsOnCtx(ctx,b);
+  // v1.23 · The bolt is painted in pixels (v1.49: the last of three, the one that falls on the hit point): it starts above the picture and its light covers the exact hit point.
   assert.ok(Math.min(...ctx.rects.map(r=>r[1]))<b.top);
   assert.ok(ctx.rects.some(([x,y,w,h])=>x<=480&&x+w>=480&&y<=300&&y+h>=300));
   assert.equal(e.randomCalls,0);

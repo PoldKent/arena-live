@@ -1,3 +1,13 @@
+## v1.49.0 — Rayo, Espíritu, Titán y Ultra K.O. nuevos (2026-12-26)
+
+Tercera entrega de la encuesta de coreografías. PolKent aprobó el resultado en una vista animada. Con ella, las siete clases tienen su combo escrito.
+
+- **Rayo:** cruza en zigzag alrededor del rival y le va cargando electricidad, que el último golpe hace estallar. Su súper corre por el suelo y deja caer tres rayos. En el ultra llama a la tormenta, encierra al rival en una jaula de rayos y cae él mismo como el último, con la figura de cada uno: Tesla, Inferno, Aurora y Kukulkan.
+- **Espíritu:** el libro pelea. Las páginas cortan, cada golpe hace brotar algo y un sello se dibuja alrededor del rival hasta encenderse. Su súper es una enredadera que aprieta y suelta de golpe. En el ultra las páginas arman un sello, un árbol levanta al rival, la flor se cierra y lo que mostró el sello cae sobre él: Avalon, Eclipse, Fénix y Gaia.
+- **Titán:** pocos golpes y todos pesados, con agarre, lanzamiento y un remate que rompe el suelo. En su súper los picos salen en fila hacia el rival y se cierran las manos del coloso. En el ultra se encienden los ojos de la montaña antes de levantarse, y cada uno tiene su propio coloso, que golpea y se derrumba sobre el rival.
+- **Ultra K.O.:** más lento y con un silencio antes de romperse. Muestra la cara del rival, la imagen se rompe según el golpe de cada clase, las letras son de su material y el ganador posa delante.
+- El daño y el alcance no cambian.
+
 ## v1.48.0 — Portada con los luchadores a escala (2026-12-26)
 
 PolKent dudaba de la escala de los luchadores en la portada, y tenía razón: el del centro se dibujaba un 26 % más grande que los otros dos.

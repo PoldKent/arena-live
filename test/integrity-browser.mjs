@@ -54,7 +54,7 @@ try {
             return [superKo,punch,ultra].map(({out,ultra,plain})=>({out,ultra,plain})).concat({held,left,name:e.name});
         });
         assert.deepEqual(r.slice(0,3),[{out:true,ultra:false,plain:true},{out:true,ultra:false,plain:true},{out:true,ultra:true,plain:false}]);
-        assert.equal(r[3].held,true);assert.ok(r[3].left<200,'slow motion must not stretch the scene');assert.ok(r[3].name);
+        assert.equal(r[3].held,true);assert.ok(r[3].left<250,'slow motion must not stretch the scene');assert.ok(r[3].name);
     });
     await check('v1.29 a thrown fighter falls flat unless it jumps or presses Defensa on the way down; powers look for the rival',async()=>{
         const r=await page.evaluate(()=>{

@@ -712,7 +712,7 @@ await check('Full HD raster fills every capture pixel while logical physics, OBS
 await check('Lightning pixels reach the top of both native captures and strike the exact target without advancing combat randomness',async()=>{
  const result=await page.evaluate(()=>{
   gameState='COMBAT';activeMode='iso';isGamePaused=true;particles=[];floatingTexts=[];skyFlashTimer=0;
-  activeEffects=[{type:'lightning',x:480,y:300,timer:28,maxTimer:28}];
+  activeEffects=[{type:'lightning',x:480,y:300,timer:14,maxTimer:28}]; // v1.49: the last of the three bolts
   const random=Math.random;let randomCalls=0;Math.random=()=>{randomCalls++;return .5;};
   const check=ctx=>{
    const width=ctx===ctx16?960:540,height=ctx===ctx16?540:960;

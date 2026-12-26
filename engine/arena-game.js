@@ -5579,25 +5579,26 @@
                 let struck = 0;
                 getFighterSpecialTargets(fighter,target=>arenaPowerReaches(fighter,target,aim)).forEach(target=>{
                         struck++;
-                        addActiveEffect({
+                        addActiveEffect(arenaUltraStage({
                             type: 'lightning',
                             x: target.x,
                             y: target.y,
+                            victimId: target.id, // the three bolts go after whoever has been hit
                             timer: 28,
                             maxTimer: 28,
                             ...arenaPowerLook(fighter)
-                        });
+                        }, fighter));
                         applyDamage(target, getFighterSpecialRule(fighter).damage, fighter, true, 'special',aim);
                 });
                 if (struck === 0) {
-                    addActiveEffect({
+                    addActiveEffect(arenaUltraStage({
                         type: 'lightning',
                         x: fighter.x + (aim==='forward'?fighter.facing*90:0),
                         y: fighter.y + (aim==='up'?-90:aim==='down'?90:0),
                         timer: 28,
                         maxTimer: 28,
                         ...arenaPowerLook(fighter)
-                    });
+                    }, fighter));
                 }
 
             } else if (cmd === '!enred' || cmd === '!enredadera') {
@@ -5610,7 +5611,7 @@
                 for(const target of targets){
                     reserveParticleSlots(12);
                     for(let step=1;step<=12;step++){const t=step/12;spawnParticle(previous.x+(target.x-previous.x)*t,previous.y+(target.y-previous.y)*t,'#4ade80',3.2+arenaVisualRandom()*1.4,22,.05);}
-                    addActiveEffect({type:'thornVine',x:target.x,y:target.y,color:'#4ade80',timer:28,maxTimer:28,...arenaPowerLook(fighter)});
+                    addActiveEffect(arenaUltraStage({type:'thornVine',x:target.x,y:target.y,victimId:target.id,color:'#4ade80',timer:28,maxTimer:28,...arenaPowerLook(fighter),cx:previous.x},fighter));
                     applyDamage(target,getFighterSpecialRule(fighter).damage,fighter,true,'special',aim);previous=target;
                 }
                 if(!targets.length){reserveParticleSlots(8);for(let step=1;step<=8;step++)spawnParticle(fighter.x+(aim==='forward'?dir*step*22:0),fighter.y-6+(aim==='up'?-step*22:aim==='down'?step*22:0),'#4ade80',2.8,18,.05);}
@@ -5635,8 +5636,10 @@
             } else if (cmd === '!coloso' || cmd === '!golpecolosal') {
                 playSound('colossus');
                 screenShake = Math.max(screenShake, 14);
-                addActiveEffect({ type: 'titanQuake', x: fighter.x, y: fighter.y + fighter.radius, color: '#f43f5e', timer: 25, maxTimer: 25, ...arenaPowerLook(fighter) });
-                getFighterSpecialTargets(fighter,target=>arenaPowerReaches(fighter,target,aim)).forEach(target => {
+                // One rival: the spikes and the hands of the colossus go after it. A crowd: the ground breaks to both sides.
+                const crushed = getFighterSpecialTargets(fighter,target=>arenaPowerReaches(fighter,target,aim)), only = crushed.length === 1 ? crushed[0] : null;
+                addActiveEffect(arenaUltraStage({ type: 'titanQuake', x: fighter.x, y: fighter.y + fighter.radius, victimId: only?.id, tx: only?.x, color: '#f43f5e', timer: 25, maxTimer: 25, ...arenaPowerLook(fighter) }, fighter));
+                crushed.forEach(target => {
                     if (!canFighterAttack(fighter, target)) return;
                     target.vx += Math.sign(target.x - fighter.x || fighter.facing) * 16 * arenaCombatRules.knockback;
                     applyDamage(target, getFighterSpecialRule(fighter).damage, fighter, true, 'special',aim);
@@ -6216,7 +6219,7 @@
                     document.getElementById(`koSlowMoOverlay${sfx}`).classList.add('hidden');
                 });
                 triggerVictoryScreen(winner,pendingArenaResult);
-            }, ultraKO ? 3400 : 2600);
+            }, ultraKO ? 4300 : 2600);
         }
 
         /* MODULE BLOCK H: PHYSICS + AI + CAMERA TRACKING (future js/physics.js). */
@@ -7398,13 +7401,17 @@
         // simulation stays where it is, so nobody becomes easier or harder to hit.
         function arenaStrikeStep(f, pose) {
             if (fighters.length > 16 || gameState !== 'COMBAT') return null;
-            const ultra = arenaIsUltraCast(f), step = ultra ? ArenaRender.pixelUltraStep(f.archetypeKey, arenaUltraGather(f)) : ArenaRender.pixelFighterStep(f.archetypeKey, pose.state, pose.frame);
+            // v1.48 · While the blow of an ultra is on the stage, its caster may go to where the rival was hit.
+            const blow = !!f.powerAnimBig && f.powerAnimTimer > 0 && activeMode === '1v1' && activeEffects.find(e => e.big && e.by === f.id && e.tx != null), ultra = !!blow || arenaIsUltraCast(f);
+            const step = blow ? ArenaRender.pixelUltraStep(f.archetypeKey, 1, 1 - f.powerAnimTimer / ARENA_ULTRA_SHOW) : ultra ? ArenaRender.pixelUltraStep(f.archetypeKey, arenaUltraGather(f)) : ArenaRender.pixelFighterStep(f.archetypeKey, pose.state, pose.frame);
             if (!step) return null;
+            if (blow) return {thrust:[(blow.tx - f.x) * (step.on || 0), -step.up * f.radius / 17.5 + (blow.ty - f.y) * (step.on || 0)], flip:false, ghosts:null};
             const rival = ultra ? arenaUltraRival(f) : fighters.find(o => o.id === f.chainTarget && !o.eliminated), gap = rival ? rival.x - f.x : 0;
             if (!rival || !ultra && (Math.abs(gap) > 110 || Math.abs(rival.y - f.y) > 90)) return null;
             const side = Math.sign(gap) || f.facing, far = gap + side * Math.max(34, Math.min(60, Math.abs(gap))), dx = far * step.to, from = far * step.from, back = far - from;
-            return {thrust:[dx, -step.up * f.radius / 17.5], flip:step.flip, toward:step.to > .5 ? side : -side, ghosts:step.ghost ? [.2, .45, .7].map(k => from + (back - from) * k) : null};
+            return {thrust:[dx, -step.up * f.radius / 17.5], flip:step.flip, toward:step.to > .5 ? side : -side, way:step.cross ? from - dx : null, ghosts:step.ghost ? [.2, .45, .7].map(k => from + (back - from) * k) : null};
         }
+        const arenaComboMarker = f => fighters.find(o => o !== f && o.chainTarget === f.id && o.chainCount > 0 && arenaSimulationTick - o.chainAt <= 26);
         // v1.47 · The rival an ultra has reached stays inside its drawing until it breaks. The simulation goes its own way.
         function arenaUltraHold(f) {
             if (activeMode !== '1v1' || gameState !== 'COMBAT' || !arenaPowerCovered()?.has(f.id)) return null;
@@ -7603,12 +7610,15 @@
                 skin:typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0, look:typeof arenaFighterLook==='function'?arenaFighterLook(f):0,
                 big:f.castingSkill ? arenaIsUltraCast(f) : !!f.powerAnimBig, time:animationTime} : null;
             if (powerArt) ArenaRender.PowerFx.drawBody(targetCtx, 'back', powerArt);
-            if (fighters.length <= 16 && gameState === 'COMBAT') ArenaRender.PowerFx.drawEcho(targetCtx, {x:drawX + thrust[0], y:drawY + r + thrust[1], r, archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing, skin:arenaFighterSkin(f), look:arenaFighterLook(f)});
+            if (fighters.length <= 16 && gameState === 'COMBAT') ArenaRender.PowerFx.drawEcho(targetCtx, {x:drawX + thrust[0], y:drawY + r + thrust[1], r, archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing, skin:arenaFighterSkin(f), look:arenaFighterLook(f), way:step?.way ?? null});
             const pixelDrawn = ArenaRender.drawPixelFighter && ArenaRender.drawPixelFighter(targetCtx, {x:drawX + thrust[0], y:drawY + r + thrust[1], r,
                 archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing, streamer:f.isStreamer,
                 skin:typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0,
                 look:typeof arenaFighterLook==='function'?arenaFighterLook(f):0});
             if (powerArt) ArenaRender.PowerFx.drawBody(targetCtx, 'front', powerArt);
+            // v1.48 · What the combo of a rival leaves on this body.
+            const by = fighters.length <= 16 && gameState === 'COMBAT' && arenaComboMarker(f);
+            if (by) ArenaRender.PowerFx.drawMark(targetCtx, {x:drawX + thrust[0], y:drawY + r + thrust[1], r, archetype:by.archetypeKey, skin:arenaFighterSkin(by), look:arenaFighterLook(by), n:by.chainCount, last:arenaComboHits(), age:arenaSimulationTick - by.chainAt});
             if (!pixelDrawn) {
             const tailWave = Math.sin(animationTime * 0.01 + f.walkCycle) * 4.5;
             targetCtx.strokeStyle = f.headband;
@@ -9990,7 +10000,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.48';
+        const ARENA_RELEASE_VERSION = '1.49';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -13219,7 +13229,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.48.0',
+            version: '1.49.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
