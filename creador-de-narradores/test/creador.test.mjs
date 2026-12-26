@@ -71,8 +71,11 @@ test('los K.O. se gritan: queda la toma más aguda que se entienda, y los de ant
   }finally{await rm(dir,{recursive:true,force:true});}
 });
 test('«K.O.» y los poderes se dicen como suenan',()=>{
-  assert.equal(textoParaVoz('¡Ultra K.O.! ¡Ragnarok!'),'Ultra cao! Rágnarok!');assert.equal(textoParaVoz('¡K.O.!'),'Cao!');assert.equal(comoSuena('Kokoro y Hayate'),'Kokoro y Jayate');
-  assert.ok(score('¡Ultra K.O.! ¡El Ryuhado lo barrió!','Ultra cao, el Riujado lo barrió',3)>.95);
+  assert.equal(textoParaVoz('¡Ultra K.O.! ¡Ragnarok!'),'Ultra noc áut! Rágnarok!');assert.equal(textoParaVoz('¡K.O.!'),'Noc aut!');assert.equal(comoSuena('Kokoro y Hayate'),'Kokoro y Jayate');
+  assert.ok(score('¡Ultra K.O.! ¡El Ryuhado lo barrió!','Ultra knock out, el Riujado lo barrió',3)>.95);
+  assert.equal(textoParaVoz('¡Knock out! ¡Qué golpazo!'),'Noc aut! Qué golpazo!');assert.equal(textoParaVoz('¡Ultra knock out!'),'Ultra noc áut!');
+  for(const heard of ['No cout, qué golpazo','Nock out, qué golpazo','Knockout! Qué golpazo'])assert.equal(score('¡Knock out! ¡Qué golpazo!',heard,2.5),1,heard);
+  assert.ok(score('¡Knock out! ¡Qué golpazo!','Cao, qué golpazo',2.5)<.85,'«ka o» ya no vale');assert.ok(Object.values(FRASES).flat().every(t=>!/K\.O/.test(t)));
 });
 test('una pausa o un cierre no pierde frases, y otros audios empiezan de cero',async()=>{
   const f=await maker();try{
@@ -137,7 +140,7 @@ test('el motor usa la tarjeta gráfica con memoria y pasa al procesador si falla
   }finally{await rm(dir,{recursive:true,force:true});}
 });
 test('están todas las frases y cada momento tiene su ánimo',()=>{
-  assert.equal(Object.values(FRASES).flat().length,185);assert.equal(Object.keys(FRASES).length,22);assert.equal(moodOf('ko'),'emocion');assert.equal(moodOf('talk'),'normal');
+  assert.equal(Object.values(FRASES).flat().length,187);assert.equal(Object.keys(FRASES).length,23);assert.equal(moodOf('ko'),'emocion');assert.equal(moodOf('talk'),'normal');
 });
 test('la página solo obedece a esta PC y pide el permiso de quien habla',async()=>{
   const f=await maker(),{server,origin}=await serve({port:0,creador:f.creador});

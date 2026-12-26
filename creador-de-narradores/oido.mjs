@@ -14,7 +14,8 @@ export const OIDO=Object.freeze({
 const NUMBERS={'1':'uno','2':'dos','3':'tres'};
 const words=text=>(String(text).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().match(/[a-z0-9]+/g)||[]).map(w=>NUMBERS[w]||w);
 // Las letras que suenan igual se comparan igual, y sin espacios: «a pelear» y «apelear» son la misma frase.
-const sounds=text=>words(text).join('').replace(/ch/g,'x').replace(/h/g,'').replace(/v/g,'b').replace(/ll/g,'y').replace(/z|c(?=[ei])/g,'s').replace(/qu(?=[ei])|c/g,'k').replace(/g(?=[ei])/g,'j');
+// «Knock out» lo escribe de muchas maneras: nock out, noc out, no cout, nocaud.
+const sounds=text=>words(text).join(' ').replace(/\b(?:k?nock?t?|no) ?(?:c?out|c?au[td]|coud)\b/g,'noc aut').replace(/ /g,'').replace(/ch/g,'x').replace(/h/g,'').replace(/v/g,'b').replace(/ll/g,'y').replace(/z|c(?=[ei])/g,'s').replace(/qu(?=[ei])|c/g,'k').replace(/g(?=[ei])/g,'j');
 function distance(a,b){
   let row=Array.from({length:b.length+1},(_,i)=>i);
   for(let i=1;i<=a.length;i++){const next=[i];for(let k=1;k<=b.length;k++)next[k]=Math.min(next[k-1]+1,row[k]+1,row[k-1]+(a[i-1]===b[k-1]?0:1));row=next;}

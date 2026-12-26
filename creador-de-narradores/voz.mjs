@@ -19,9 +19,10 @@ export function spanishNumber(digits){
   if(n<1000)return HUNDREDS[Math.floor(n/100)]+(n%100?' '+spanishNumber(String(n%100)):'');
   return (n<2000?'mil':ONES[Math.floor(n/1000)]+' mil')+(n%1000?' '+spanishNumber(String(n%1000)):'');
 }
-// «K.O.» se dice «cao», y los nombres de los poderes se escriben como suenan en español.
+// PolKent: «K.O.» se dice «knock out», nunca «ka o». La voz lo pronuncia bien escrito así, y sin acento cuando va
+// primero. Los nombres de los poderes se escriben como suenan en español.
 const SUENA=Object.freeze({ryuhado:'riujado',hayate:'jayate',ragnarok:'rágnarok',ymir:'ímir',golem:'gólem',kukulkan:'cuculcán',avalon:'ávalon',hanabi:'janabi',ryujin:'riuyín',rashomon:'rashomón',excalibur:'excálibur',camelot:'cámelot'});
-export const comoSuena=text=>String(text??'').replace(/(?<!\p{L})k\s?\.?\s?o(?:\.(?!\p{L}))?(?!\p{L})/giu,'cao').replace(/\p{L}+/gu,word=>{const said=SUENA[word.toLowerCase()];return !said?word:/^\p{Lu}/u.test(word)?said.charAt(0).toUpperCase()+said.slice(1):said;});
+export const comoSuena=text=>String(text??'').replace(/(?<!\p{L})(?:k\s?\.?\s?o(?:\.(?!\p{L}))?|knock[\s-]?out|nocaut)(?!\p{L})/giu,(_,at,all)=>/\p{L}/u.test(all.slice(0,at))?'noc áut':'noc aut').replace(/\p{L}+/gu,word=>{const said=SUENA[word.toLowerCase()];return !said?word:/^\p{Lu}/u.test(word)?said.charAt(0).toUpperCase()+said.slice(1):said;});
 // The model reads plain sentences: no opening marks or quotes, and always an ending.
 export function textoParaVoz(text){
   // The model spells out words in capitals, so shouting is written in small letters.

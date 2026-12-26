@@ -1,10 +1,10 @@
 # Creador de Narradores
 
-Dos audios tuyos y sale un narrador completo para [Arena Live](https://github.com/PoldKent/arena-live): 185 frases con tu voz, gratis y sin que tus audios salgan de tu PC.
+Dos audios tuyos y sale un narrador completo para [Arena Live](https://github.com/PoldKent/arena-live): 187 frases con tu voz, gratis y sin que tus audios salgan de tu PC.
 
 ## Usarlo
 
-Abre **`Creador-de-Narradores.exe`**, o haz doble clic en **`Abrir Creador.cmd`** si tienes Node.js 20 o más nuevo.
+Abre **`Creador-de-Narradores-v2.3.0.exe`**, o haz doble clic en **`Abrir Creador.cmd`** si tienes Node.js 20 o más nuevo.
 
 1. **Graba o elige tus dos audios**, desde 8 segundos y sin música: uno casi gritando de emoción y otro alegre. Pueden ser largos: el creador usa el mejor tramo de cada uno.
 2. **Pulsa «Crear mi narrador».** La primera vez baja 2,9 GB (necesitas 3,5 GB libres). Después dice cada frase, la escucha y repite hasta ocho veces las que no se entienden. Usa tu tarjeta gráfica si tiene 4 GB libres; si no, el procesador, que tarda bastante más. Si lo cierras, sigue donde iba.

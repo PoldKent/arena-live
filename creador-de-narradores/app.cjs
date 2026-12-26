@@ -10,6 +10,8 @@ let win = null;
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.on('window-all-closed', () => { cerrar(); app.exit(0); });
 let cerrar = () => {};
+// Con un nombre propio, la barra de tareas usa el icono de esta ventana y no uno guardado de una versión anterior.
+app.setAppUserModelId('PoldKent.CreadorDeNarradores.' + app.getVersion());
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
   process.env.CREADOR_DIR ||= join(app.getPath('userData'), 'narrador');
@@ -17,7 +19,7 @@ app.whenReady().then(async () => {
     const { serve } = await import(pathToFileURL(join(__dirname, 'servidor.mjs')).href);
     const { origin, creador } = await serve();
     cerrar = () => creador.close();
-    win = new BrowserWindow({ width: 1040, height: 900, minWidth: 420, title: 'Creador de Narradores', icon: join(__dirname, 'icon.png'),
+    win = new BrowserWindow({ width: 1040, height: 900, minWidth: 420, title: 'Creador de Narradores', ...(app.isPackaged ? {} : { icon: join(__dirname, 'icon.png') }),
       backgroundColor: '#16141e', webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
     // Solo esta página puede usar el micrófono; los enlaces se abren en el navegador.
     win.webContents.session.setPermissionRequestHandler((wc, permission, done) => done(permission === 'media' && wc.getURL().startsWith(origin + '/')));
