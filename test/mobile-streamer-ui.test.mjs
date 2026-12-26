@@ -159,7 +159,8 @@ test('v0.69 Jugar ahora has no stream button and Hacer stream links to Jugar aho
     const engine=await readFile(new URL('../engine/arena-game.js',import.meta.url),'utf8');
     assert.doesNotMatch(runtime,/id="arenaGameStream"/);
     assert.match(html,/<a id="arenaCabinPlayLink" href="\.\.\/mobile\.html" hidden>/);
-    assert.match(engine,/getElementById\('arenaCabinPlayLink'\);if\(play\)play\.hidden=/);
+    assert.match(html,/<a id=\"arenaSettingsPlayLink\" href=\"\.\.\/mobile\.html\" data-no-translate hidden>/);
+    assert.match(engine,/const url=arenaPlayModeUrl\(\);for\(const play of \[document\.getElementById\('arenaCabinPlayLink'\),document\.getElementById\('arenaSettingsPlayLink'\)\]\)/);
     assert.match(engine,/playNow:'Jugar ahora'/);
 });
 test('v0.71 Modo espectador keeps one way in and out and only viewer tools',()=>{

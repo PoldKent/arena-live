@@ -64,6 +64,21 @@ try{
   await pc.click();await page.waitForURL(app.url+'/');await page.waitForFunction(()=>window.ArenaLive&&!document.documentElement.classList.contains('arena-mobile-offline'));
   await game();
  });
+ await check('Jugar ahora is always there on a PC: rail, Ajustes, narrow window and Modo OBS; it asks before losing a round',async()=>{
+  await live();const rail=page.locator('#arenaCabinPlayLink'),inSettings=page.locator('#arenaSettingsPlayLink');
+  assert.deepEqual(await page.evaluate(()=>['http://127.0.0.1:4173/','https://poldkent.github.io/arena-live/desktop/','https://poldkent.github.io/arena-live/desktop/index.html','file:///C:/arena/index.html'].map(u=>arenaPlayModeUrl(u))),['http://127.0.0.1:4173/mobile','https://poldkent.github.io/arena-live/mobile.html','https://poldkent.github.io/arena-live/mobile.html',null]);
+  for(const [width,height] of [[1600,1000],[1280,600],[800,600]]){await page.setViewportSize({width,height});await page.waitForTimeout(150);assert.equal(await rail.isVisible(),true,width);}
+  await page.setViewportSize({width:600,height:800});await page.waitForTimeout(150);assert.equal(await rail.isVisible(),false);
+  await page.evaluate(()=>toggleSettingsModal(true));assert.equal(await inSettings.isVisible(),true);await page.evaluate(()=>toggleSettingsModal(false));
+  await page.setViewportSize({width:1600,height:1000});await page.locator('#btnFullscreenDual').click();await page.waitForFunction(()=>document.fullscreenElement?.id==='broadcastStageSection');
+  await page.evaluate(()=>toggleSettingsModal(true));assert.equal(await inSettings.isVisible(),true,'Modo OBS');await page.evaluate(()=>{toggleSettingsModal(false);return document.exitFullscreen();});
+  await page.waitForFunction(()=>!document.fullscreenElement&&document.documentElement.classList.contains('arena-cabin'));
+  await page.evaluate(()=>startCombatFromLobby());await page.waitForFunction(()=>gameState==='COMBAT');
+  let asked='';page.once('dialog',d=>{asked=d.message();void d.dismiss();});await rail.click();assert.match(asked,/Modo Juego/);assert.equal(new URL(page.url()).pathname,'/');
+  page.once('dialog',d=>void d.accept());await rail.click();await page.waitForURL(app.url+'/mobile');
+  assert.equal(await page.evaluate(()=>document.getElementById('arenaSettingsPlayLink').hidden),true,'not inside the Modo Juego');
+  await live();await page.evaluate(()=>gameState==='LOBBY'||openLobby(true));await rail.click();await page.waitForURL(app.url+'/mobile');await game();
+ });
  await check('How to fight opens the explanation of a move only when it is clicked',async()=>{
   await page.evaluate(()=>arenaGameShowHelp(true));const move=page.locator('.arena-game-move').first();
   assert.equal(await move.evaluate(n=>n.open),false);await move.locator('summary').click();assert.equal(await move.evaluate(n=>n.open),true);

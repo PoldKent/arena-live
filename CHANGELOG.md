@@ -1,3 +1,11 @@
+## v1.51.0 — «Jugar ahora» siempre a mano en el modo PC (2026-12-26)
+
+PolKent avisó de que el botón para pasar al Modo Juego a veces desaparecía. Solo salía en la web: en la app de Windows estaba siempre oculto, y en la web se perdía con la ventana angosta y en Modo OBS.
+
+- **En la app de Windows** ya sale «Jugar ahora», abajo a la izquierda, igual que en la web.
+- **En Ajustes** hay otro «Jugar ahora», abajo. Sirve también con la ventana angosta y en Modo OBS.
+- **Sin sustos:** con una pelea en curso o el LIVE conectado, pregunta antes de salir.
+
 ## v1.50.0 — Volver al modo PC desde el Modo Juego (2026-12-26)
 
 PolKent pidió un botón en los ajustes del Modo Juego para volver al modo PC, un poco escondido pero fácil de encontrar para quien lo busca.

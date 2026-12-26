@@ -392,6 +392,7 @@ await check('Health, damage, shield absorption, zero knockback, movement and pas
  const tickEnergy=()=>page.evaluate(()=>{
   pendingMeleeAttacks.length=0;specialCastHits.clear(); // a hit still on its way would add its own energy
   // Nor may the round voted by the lobby, a fall or a ledge change what one tick adds.
+  arenaDecisive.timer=0; // nor the slow motion a decisive hit leaves for a moment
   resetArenaRoundMod();for(const f of fighters){f.ledgeSafe=0;f.ledgeClimb=0;f.ledgeHang=0;f.ledgeAt=null;f.fallDrop=0;f.downTimer=0;}
   autoAttackEnabled=false;gamePace=1;slowMoFactor=1;fighters.forEach((f,i)=>{f.x=300+i*40;f.y=400;f.z=0;f.vx=0;f.vy=0;f.knockbackTimer=0;f.hp=f.maxHp;f.castingSkill=null;f.energyRegenerationTimer=0;f.hitlag=0;f.hitlagAim=null;});
   const f=fighters[0];f.energy=20;isGamePaused=false;updatePhysicsAndAI();isGamePaused=true;return f.energy;

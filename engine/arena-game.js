@@ -10000,7 +10000,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.50';
+        const ARENA_RELEASE_VERSION = '1.51';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -11012,18 +11012,24 @@
         // existing controls and calls the same game functions, so no feature is lost.
         const ARENA_CABIN_KEY = 'arenaLiveCabinV1';
         const ARENA_CABIN_COPY = Object.freeze({
-            es:{match:'Partida',playNow:'Jugar ahora',chat:'Chat',tests:'Pruebas',tiktok:'TikTok',both:'Ambas',full:'Pantalla completa',round:'Ronda',fight:'¡A pelear!',rematch:'Revancha',lobby:'Al lobby',newMatch:'Partida nueva',newMatchNote:'Partida nueva borra al campeón anterior.',rules:'Reglas',editRules:'Cambiar reglas',scale:'Modo según jugadores',lives:'Vidas',timed:'Tiempo',free:'Libre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Sonido',muted:'Sin sonido',prota:'Anfitrión',protaOut:'Entrar',class:'Clase'},
-            en:{match:'Match',playNow:'Play now',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Both',full:'Fullscreen',round:'Round',fight:'FIGHT!',rematch:'Rematch',lobby:'To lobby',newMatch:'New match',newMatchNote:'New match clears the last champion.',rules:'Rules',editRules:'Change rules',scale:'Mode by players',lives:'Lives',timed:'Timed',free:'Free',pause:'Pause',resume:'Resume',settings:'Settings',sound:'Sound',muted:'Muted',prota:'Host',protaOut:'Join',class:'Class'},
-            fr:{match:'Partie',playNow:'Jouer',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Les deux',full:'Plein écran',round:'Manche',fight:'COMBAT !',rematch:'Revanche',lobby:'Au lobby',newMatch:'Nouvelle partie',newMatchNote:'Nouvelle partie efface le dernier champion.',rules:'Règles',editRules:'Changer les règles',scale:'Mode selon joueurs',lives:'Vies',timed:'Temps',free:'Libre',pause:'Pause',resume:'Reprendre',settings:'Réglages',sound:'Son',muted:'Muet',prota:'Hôte',protaOut:'Entrer',class:'Classe'},
-            de:{match:'Match',playNow:'Jetzt spielen',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Beide',full:'Vollbild',round:'Runde',fight:'KAMPF!',rematch:'Revanche',lobby:'Zur Lobby',newMatch:'Neues Match',newMatchNote:'Neues Match löscht den letzten Champion.',rules:'Regeln',editRules:'Regeln ändern',scale:'Modus nach Spielern',lives:'Leben',timed:'Zeit',free:'Frei',pause:'Pause',resume:'Weiter',settings:'Optionen',sound:'Ton',muted:'Stumm',prota:'Host',protaOut:'Beitreten',class:'Klasse'},
-            zh:{match:'比赛',playNow:'立即开玩',chat:'聊天',tests:'测试',tiktok:'TikTok',both:'双画面',full:'全屏',round:'回合',fight:'开战！',rematch:'再战',lobby:'回大厅',newMatch:'新比赛',newMatchNote:'新比赛会清除上届冠军。',rules:'规则',editRules:'修改规则',scale:'按人数切换模式',lives:'生命',timed:'计时',free:'自由',pause:'暂停',resume:'继续',settings:'设置',sound:'声音',muted:'静音',prota:'主播',protaOut:'加入',class:'职业'},
-            ja:{match:'試合',playNow:'プレイ',chat:'チャット',tests:'テスト',tiktok:'TikTok',both:'両方',full:'全画面',round:'ラウンド',fight:'ファイト！',rematch:'再戦',lobby:'ロビーへ',newMatch:'新しい試合',newMatchNote:'新しい試合で前回の王者を消去。',rules:'ルール',editRules:'ルール変更',scale:'人数でモード切替',lives:'ライフ',timed:'時間',free:'自由',pause:'一時停止',resume:'再開',settings:'設定',sound:'サウンド',muted:'ミュート',prota:'配信者',protaOut:'参加',class:'クラス'},
-            pt:{match:'Partida',playNow:'Jogar agora',chat:'Chat',tests:'Testes',tiktok:'TikTok',both:'Ambas',full:'Tela cheia',round:'Rodada',fight:'LUTAR!',rematch:'Revanche',lobby:'Ao lobby',newMatch:'Nova partida',newMatchNote:'Nova partida apaga o último campeão.',rules:'Regras',editRules:'Mudar regras',scale:'Modo por jogadores',lives:'Vidas',timed:'Tempo',free:'Livre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Som',muted:'Sem som',prota:'Anfitrião',protaOut:'Entrar',class:'Classe'},
-            it:{match:'Partita',playNow:'Gioca ora',chat:'Chat',tests:'Test',tiktok:'TikTok',both:'Entrambe',full:'Schermo intero',round:'Round',fight:'COMBATTI!',rematch:'Rivincita',lobby:'Alla lobby',newMatch:'Nuova partita',newMatchNote:'Nuova partita cancella l’ultimo campione.',rules:'Regole',editRules:'Cambia regole',scale:'Modalità per giocatori',lives:'Vite',timed:'Tempo',free:'Libero',pause:'Pausa',resume:'Riprendi',settings:'Opzioni',sound:'Audio',muted:'Muto',prota:'Host',protaOut:'Entra',class:'Classe'}
+            es:{match:'Partida',playNow:'Jugar ahora',playLeave:'¿Pasar al Modo Juego? La ronda en curso se pierde.',chat:'Chat',tests:'Pruebas',tiktok:'TikTok',both:'Ambas',full:'Pantalla completa',round:'Ronda',fight:'¡A pelear!',rematch:'Revancha',lobby:'Al lobby',newMatch:'Partida nueva',newMatchNote:'Partida nueva borra al campeón anterior.',rules:'Reglas',editRules:'Cambiar reglas',scale:'Modo según jugadores',lives:'Vidas',timed:'Tiempo',free:'Libre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Sonido',muted:'Sin sonido',prota:'Anfitrión',protaOut:'Entrar',class:'Clase'},
+            en:{match:'Match',playNow:'Play now',playLeave:'Switch to Game Mode? The current round is lost.',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Both',full:'Fullscreen',round:'Round',fight:'FIGHT!',rematch:'Rematch',lobby:'To lobby',newMatch:'New match',newMatchNote:'New match clears the last champion.',rules:'Rules',editRules:'Change rules',scale:'Mode by players',lives:'Lives',timed:'Timed',free:'Free',pause:'Pause',resume:'Resume',settings:'Settings',sound:'Sound',muted:'Muted',prota:'Host',protaOut:'Join',class:'Class'},
+            fr:{match:'Partie',playNow:'Jouer',playLeave:'Passer au mode Jeu ? La manche en cours est perdue.',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Les deux',full:'Plein écran',round:'Manche',fight:'COMBAT !',rematch:'Revanche',lobby:'Au lobby',newMatch:'Nouvelle partie',newMatchNote:'Nouvelle partie efface le dernier champion.',rules:'Règles',editRules:'Changer les règles',scale:'Mode selon joueurs',lives:'Vies',timed:'Temps',free:'Libre',pause:'Pause',resume:'Reprendre',settings:'Réglages',sound:'Son',muted:'Muet',prota:'Hôte',protaOut:'Entrer',class:'Classe'},
+            de:{match:'Match',playNow:'Jetzt spielen',playLeave:'Zum Spielmodus wechseln? Die laufende Runde geht verloren.',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Beide',full:'Vollbild',round:'Runde',fight:'KAMPF!',rematch:'Revanche',lobby:'Zur Lobby',newMatch:'Neues Match',newMatchNote:'Neues Match löscht den letzten Champion.',rules:'Regeln',editRules:'Regeln ändern',scale:'Modus nach Spielern',lives:'Leben',timed:'Zeit',free:'Frei',pause:'Pause',resume:'Weiter',settings:'Optionen',sound:'Ton',muted:'Stumm',prota:'Host',protaOut:'Beitreten',class:'Klasse'},
+            zh:{match:'比赛',playNow:'立即开玩',playLeave:'切换到游戏模式？当前回合将丢失。',chat:'聊天',tests:'测试',tiktok:'TikTok',both:'双画面',full:'全屏',round:'回合',fight:'开战！',rematch:'再战',lobby:'回大厅',newMatch:'新比赛',newMatchNote:'新比赛会清除上届冠军。',rules:'规则',editRules:'修改规则',scale:'按人数切换模式',lives:'生命',timed:'计时',free:'自由',pause:'暂停',resume:'继续',settings:'设置',sound:'声音',muted:'静音',prota:'主播',protaOut:'加入',class:'职业'},
+            ja:{match:'試合',playNow:'プレイ',playLeave:'ゲームモードに切り替えますか？進行中のラウンドは失われます。',chat:'チャット',tests:'テスト',tiktok:'TikTok',both:'両方',full:'全画面',round:'ラウンド',fight:'ファイト！',rematch:'再戦',lobby:'ロビーへ',newMatch:'新しい試合',newMatchNote:'新しい試合で前回の王者を消去。',rules:'ルール',editRules:'ルール変更',scale:'人数でモード切替',lives:'ライフ',timed:'時間',free:'自由',pause:'一時停止',resume:'再開',settings:'設定',sound:'サウンド',muted:'ミュート',prota:'配信者',protaOut:'参加',class:'クラス'},
+            pt:{match:'Partida',playNow:'Jogar agora',playLeave:'Mudar para o Modo Jogo? A rodada em andamento se perde.',chat:'Chat',tests:'Testes',tiktok:'TikTok',both:'Ambas',full:'Tela cheia',round:'Rodada',fight:'LUTAR!',rematch:'Revanche',lobby:'Ao lobby',newMatch:'Nova partida',newMatchNote:'Nova partida apaga o último campeão.',rules:'Regras',editRules:'Mudar regras',scale:'Modo por jogadores',lives:'Vidas',timed:'Tempo',free:'Livre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Som',muted:'Sem som',prota:'Anfitrião',protaOut:'Entrar',class:'Classe'},
+            it:{match:'Partita',playNow:'Gioca ora',playLeave:'Passare alla modalità Gioco? Il round in corso va perso.',chat:'Chat',tests:'Test',tiktok:'TikTok',both:'Entrambe',full:'Schermo intero',round:'Round',fight:'COMBATTI!',rematch:'Rivincita',lobby:'Alla lobby',newMatch:'Nuova partita',newMatchNote:'Nuova partita cancella l’ultimo campione.',rules:'Regole',editRules:'Cambia regole',scale:'Modalità per giocatori',lives:'Vite',timed:'Tempo',free:'Libero',pause:'Pausa',resume:'Riprendi',settings:'Opzioni',sound:'Audio',muted:'Muto',prota:'Host',protaOut:'Entra',class:'Classe'}
         });
         const arenaCabin = {installed:false,active:false,toolbar:false,rail:'chat',test:'arenaPanelSocial',collapsed:false,view:'dual'};
         function arenaCabinText(key){return (ARENA_CABIN_COPY[currentLanguage]||ARENA_CABIN_COPY.es)[key]||ARENA_CABIN_COPY.es[key]||key;}
         function arenaCabinIcon(name){return `<svg class="ai" aria-hidden="true"><use href="#ai-${name}"></use></svg>`;}
+        // v1.51 · Where the Modo Juego is: /mobile on the local server (also in the Windows app) or mobile.html next to /desktop/ on the web.
+        function arenaPlayModeUrl(href=location.href){
+            const url=new URL(href);if(!/^https?:$/.test(url.protocol)||document.querySelector('meta[name="arena-portable-version"]'))return null;
+            if(/^\/(index\.html)?$/.test(url.pathname))return url.origin+'/mobile';
+            return /\/desktop\/(index\.html)?$/.test(url.pathname)?url.origin+url.pathname.replace(/desktop\/(index\.html)?$/,'mobile.html'):null;
+        }
         function arenaCabinEligible(){
             return !document.querySelector('meta[name="arena-portable-version"]')&&window.matchMedia('(min-width:768px)').matches&&document.fullscreenElement!==document.getElementById('broadcastStageSection');
         }
@@ -11148,8 +11154,11 @@
             const fight=document.createElement('button');fight.type='button';fight.id='arenaCabinTopFight';fight.className='arena-cabin-top';
             fight.addEventListener('click',()=>{if(gameState==='LOBBY')startCombatFromLobby();});toolbar.prepend(fight);
             document.querySelectorAll('#arenaRail [data-cabin]').forEach(b=>b.addEventListener('click',()=>selectArenaCabinRail(b.dataset.cabin)));
-            // v0.69: Hacer stream links to Jugar ahora; only the published site has the game page next to /desktop/.
-            {const play=document.getElementById('arenaCabinPlayLink');if(play)play.hidden=!(/^https?:$/.test(location.protocol)&&/\/desktop\/(index\.html)?$/.test(location.pathname));}
+            // v1.51 · The way to the Modo Juego: at the end of the rail, and in Ajustes for narrow windows and Modo OBS, which have no rail.
+            {const url=arenaPlayModeUrl();for(const play of [document.getElementById('arenaCabinPlayLink'),document.getElementById('arenaSettingsPlayLink')]){if(!play)continue;
+                play.hidden=!url;if(!url)continue;play.href=url;
+                // Leaving loses the round, so a slip in the middle of a fight or of a LIVE asks first.
+                play.addEventListener('click',event=>{const live=document.getElementById('bridge-disconnect');if((gameState==='COMBAT'||live&&!live.disabled)&&!window.confirm(arenaCabinText('playLeave')))event.preventDefault();});}}
             document.querySelectorAll('#arenaViewBar [data-cabin-view]').forEach(b=>b.addEventListener('click',()=>{arenaCabin.view=b.dataset.cabinView;saveArenaCabin();setMonitorFocus(arenaCabin.view);applyArenaCabin();}));
             document.querySelectorAll('#arenaViewBar [data-cabin-full]').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.cabinFull==='16'?'btnFullscreen16':'btnFullscreen9')?.click()));
             document.getElementById('arenaCabinFight').addEventListener('click',()=>{if(gameState==='LOBBY')startCombatFromLobby();});
@@ -13229,7 +13238,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.50.0',
+            version: '1.51.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
