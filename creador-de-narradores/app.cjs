@@ -1,11 +1,15 @@
 'use strict';
 // La app de Windows: el mismo servidor local en su propia ventana.
 const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
-const { join } = require('node:path');
+const { dirname, join } = require('node:path');
 const { writeFileSync } = require('node:fs');
 const { pathToFileURL } = require('node:url');
 const SMOKE = process.env.CREADOR_PRUEBA || '';
-if (!SMOKE && !app.requestSingleInstanceLock()) { app.quit(); process.exit(0); }
+// Todo queda junto al .exe, en «Creador de Narradores - datos». El lanzador portable pone PORTABLE_EXECUTABLE_FILE.
+const datos = require('./datos.cjs');
+const EXE = app.isPackaged && !SMOKE && process.env.PORTABLE_EXECUTABLE_FILE || '';
+const folder = datos.useFolder({ app, dir: EXE && dirname(EXE), name: 'Creador de Narradores - datos', big: ['narrador'] });
+if (!SMOKE && (folder.busy || !app.requestSingleInstanceLock())) { app.quit(); process.exit(0); }
 let win = null;
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.on('window-all-closed', () => { cerrar(); app.exit(0); });
@@ -14,13 +18,16 @@ let cerrar = () => {};
 app.setAppUserModelId('PoldKent.CreadorDeNarradores.' + app.getVersion());
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
-  process.env.CREADOR_DIR ||= join(app.getPath('userData'), 'narrador');
+  let notice = null;
   try {
+    await datos.finish(folder, { onSlow: () => { notice ||= datos.slowNotice(BrowserWindow, 'Creador de Narradores'); } });
+    process.env.CREADOR_DIR ||= datos.pathOf(folder, 'narrador');
     const { serve } = await import(pathToFileURL(join(__dirname, 'servidor.mjs')).href);
     const { origin, creador } = await serve();
     cerrar = () => creador.close();
     win = new BrowserWindow({ width: 1040, height: 900, minWidth: 420, title: 'Creador de Narradores', ...(app.isPackaged ? {} : { icon: join(__dirname, 'icon.png') }),
       backgroundColor: '#16141e', webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });
+    notice?.destroy();
     // Solo esta página puede usar el micrófono; los enlaces se abren en el navegador.
     win.webContents.session.setPermissionRequestHandler((wc, permission, done) => done(permission === 'media' && wc.getURL().startsWith(origin + '/')));
     win.webContents.setWindowOpenHandler(({ url }) => { if (url.startsWith('https://')) void shell.openExternal(url); return { action: 'deny' }; });

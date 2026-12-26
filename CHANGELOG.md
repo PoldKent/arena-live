@@ -1,3 +1,14 @@
+## v1.53.2 — Los archivos de la app, junto al .exe (2026-12-26)
+
+PolKent pidió que Arena Live y el Creador de Narradores guarden todo en la carpeta del ejecutable y no en AppData.
+
+- **App de Windows:** ajustes, partidas, calibración de OBS, la voz de los nombres y la versión nueva mientras baja quedan en «Arena Live - datos», al lado de Arena Live.exe.
+- **Lo que ya había se conserva:** al abrir pasa de AppData a esa carpeta y AppData queda limpio. Primero copia y después borra; si algo falla, sigue usando AppData y lo intenta la próxima vez.
+- **La voz de los nombres** ya no depende de la carpeta del Creador: guarda el mismo modelo sin ocupar el doble, si están en el mismo disco.
+- **Creador de Narradores 2.4.0:** hace lo mismo con «Creador de Narradores - datos».
+- Si la carpeta del .exe no deja escribir (por ejemplo, Archivos de programa), la app sigue usando AppData.
+- El juego y la web no cambian.
+
 ## v1.53.1 — El noqueado que sale del escenario sigue cayendo (2026-12-26)
 
 PolKent vio que quien caía noqueado al abismo se quedaba en el aire con la animación de noqueado.

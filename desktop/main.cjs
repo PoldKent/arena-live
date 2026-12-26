@@ -7,10 +7,11 @@ const { app, BrowserWindow, Menu, dialog, net, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const { createServer } = require('node:net');
 const { request } = require('node:http');
-const { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } = require('node:fs');
-const { dirname, join } = require('node:path');
+const { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } = require('node:fs');
+const { basename, dirname, join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const updater = require('./updater.cjs');
+const datos = require('./game/creador-de-narradores/datos.cjs');
 
 const GAME_DIR = join(__dirname, 'game');
 const HOST = '127.0.0.1';
@@ -33,7 +34,31 @@ app.commandLine.appendSwitch('disable-background-timer-throttling');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 
-if (!SMOKE_DIR && !UPDATE_MODE && !app.requestSingleInstanceLock()) {
+// Todo queda junto al .exe, en «Arena Live - datos»: ajustes, partidas, la voz de los nombres y la versión nueva mientras
+// se arma. Hasta la v1.53 estaba en %APPDATA%\Arena Live; lo que hubiera ahí se trae al abrir.
+const DATA_NAME = 'Arena Live - datos', STAGING = 'actualizacion', STATE = 'actualizacion.json';
+const legacyDir = app.getPath('userData');
+// Si la versión anterior guardaba en AppData, dejó ahí su nota y este .exe: el cambio se termina en ese mismo lugar.
+const legacyState = updater.readState(join(legacyDir, STATE));
+const legacyUpdate = Boolean(PORTABLE_FILE && legacyState && updater.samePath(legacyState.file, PORTABLE_FILE));
+// La carpeta del .exe del usuario, también cuando el que corre es la versión nueva recién armada.
+function exeDir() {
+  if (!PORTABLE_FILE || !app.isPackaged || SMOKE_DIR) return '';
+  const here = dirname(PORTABLE_FILE), parent = dirname(here);
+  if (basename(here) !== STAGING) return here;
+  if (basename(parent) === DATA_NAME) return dirname(parent);
+  if (updater.samePath(parent, legacyDir)) return legacyUpdate && legacyState.replaces[0] ? dirname(legacyState.replaces[0]) : '';
+  return here;
+}
+function chooseFolder() {
+  const dir = exeDir();
+  // «limpiar» solo cambia el .exe: los archivos los trae la próxima vez que se abra la app.
+  return datos.useFolder({ app, dir: CLEAN_ONLY && dir && !existsSync(join(dir, DATA_NAME)) ? '' : dir, name: DATA_NAME,
+    big: ['voz-en-vivo', 'voz'], skip: [STAGING, STATE], waitSeconds: UPDATE_MODE ? 30 : 0 });
+}
+const folder = chooseFolder();
+
+if (!SMOKE_DIR && !UPDATE_MODE && (folder.busy || !app.requestSingleInstanceLock())) {
   app.quit();
   process.exit(0);
 }
@@ -220,9 +245,10 @@ function setUpdate(status, version = update.version) {
   if (isStartPage(url)) void showStart(mainWindow);
 }
 
-const updateState = () => join(app.getPath('userData'), 'actualizacion.json');
-// Aquí se arma la versión nueva, fuera de la carpeta del usuario: en la suya solo hay un .exe.
-const updateDir = () => join(app.getPath('userData'), 'actualizacion');
+const updateRoot = legacyUpdate ? legacyDir : folder.data;
+const updateState = () => join(updateRoot, STATE);
+// Aquí se arma la versión nueva, dentro de la carpeta de datos: junto a ella solo hay un .exe.
+const updateDir = () => join(updateRoot, STAGING);
 const isStaged = () => updater.samePath(dirname(PORTABLE_FILE), updateDir());
 // El .exe de la carpeta del usuario. Justo después de actualizar, el que corre es el de updateDir.
 let homeFile = PORTABLE_FILE;
@@ -333,6 +359,31 @@ async function finishUpdate() {
   }
 }
 
+// Quita de AppData los restos de la última actualización hecha desde ahí, si ya no queda nada más.
+function cleanLegacy() {
+  if (!folder.moved || legacyUpdate) return;
+  const names = existsSync(legacyDir) ? readdirSync(legacyDir) : [];
+  if (names.some(name => ![STAGING, STATE, 'lockfile'].includes(name))) return;
+  const state = updater.readState(join(legacyDir, STATE));
+  if (state && updater.isNewer(state.version, gameVersion())) return;
+  for (const name of [STAGING, STATE]) { try { rmSync(join(legacyDir, name), { recursive: true, force: true }); } catch { /* la próxima vez */ } }
+  datos.removeIfEmpty(legacyDir);
+}
+
+// Si el Creador de Narradores ya bajó su modelo en esta PC, la voz de los nombres usa ese mismo archivo.
+function creatorDir() {
+  const old = join(app.getPath('appData'), 'Creador de Narradores', 'narrador');
+  if (!folder.moved) return old;
+  // El Creador también se lleva lo suyo a su carpeta: antes, la voz de los nombres se queda con su propio enlace.
+  const voice = datos.pathOf(folder, 'voz-en-vivo');
+  if (existsSync(join(old, 'modelo-qwen'))) {
+    mkdirSync(voice, { recursive: true });
+    datos.linkFolder(join(old, 'modelo-qwen'), join(voice, 'modelo-qwen'));
+    return old;
+  }
+  return join(dirname(folder.data), 'Creador de Narradores - datos', 'narrador');
+}
+
 async function smokeTest(win) {
   // Solo para la prueba automática en GitHub Actions: recorre inicio, cabina y Jugar,
   // guarda capturas y el estado y cierra.
@@ -385,16 +436,18 @@ async function start() {
   Menu.setApplicationMenu(null);
   if (await handOverToPending().catch(() => false)) { app.exit(0); return; }
   if (await settleName('abrir').catch(error => { console.error('Nombre del .exe:', error?.message || error); return false; })) { app.exit(0); return; }
+  let notice = null;
+  await datos.finish(folder, { onSlow: () => { notice ||= datos.slowNotice(BrowserWindow, 'Arena Live'); } }).catch(error => console.error('Traslado:', error?.message || error));
+  try { cleanLegacy(); } catch (error) { console.error('Restos en AppData:', error?.message || error); }
   const port = await choosePort();
   if (!port) { app.exit(1); return; }
   process.env.PORT = String(port);
   loadSettings();
   process.env.TIKTOK_USERNAME = settings.tiktok;
   // Donde versiones anteriores guardaban el motor de voz: la app solo ofrece liberar ese espacio.
-  process.env.ARENA_VOICE_DIR = join(app.getPath('userData'), 'voz');
-  process.env.ARENA_LIVE_VOICE_DIR = join(app.getPath('userData'), 'voz-en-vivo');
-  // Si el Creador de Narradores ya bajó su modelo en esta PC, la voz de los nombres usa ese mismo archivo.
-  process.env.ARENA_CREATOR_DIR ||= join(app.getPath('appData'), 'Creador de Narradores', 'narrador');
+  process.env.ARENA_VOICE_DIR = datos.pathOf(folder, 'voz');
+  process.env.ARENA_LIVE_VOICE_DIR = datos.pathOf(folder, 'voz-en-vivo');
+  process.env.ARENA_CREATOR_DIR ||= creatorDir();
   origin = `http://${HOST}:${port}`;
   try {
     await import(pathToFileURL(join(GAME_DIR, 'bridge', 'server.mjs')).href);
@@ -404,6 +457,7 @@ async function start() {
     return;
   }
   mainWindow = new BrowserWindow(windowOptions());
+  notice?.destroy();
   wireWindow(mainWindow);
   app.on('browser-window-created', (_event, win) => { if (win !== mainWindow) wireWindow(win); });
   await showStart(mainWindow, UPDATE_MODE ? `Listo: Arena Live v${gameVersion()} quedó como un solo archivo.` : '');

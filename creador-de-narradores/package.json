@@ -1,7 +1,7 @@
 {
   "name": "creador-de-narradores",
   "productName": "Creador de Narradores",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "private": true,
   "description": "Crea un narrador completo para Arena Live con tu voz, a partir de dos audios",
   "author": "PoldKent",
@@ -29,7 +29,7 @@
     "productName": "Creador de Narradores",
     "copyright": "PoldKent",
     "directories": { "output": "release" },
-    "files": ["*.mjs", "app.cjs", "frases.json", "icon.png", "pagina/**/*", "package.json", "node_modules/**/*"],
+    "files": ["*.mjs", "app.cjs", "datos.cjs", "frases.json", "icon.png", "pagina/**/*", "package.json", "node_modules/**/*"],
     "asar": true,
     "extraResources": [{ "from": "motor", "to": "motor" }],
     "asarUnpack": ["node_modules/sherpa-onnx-*/**"],

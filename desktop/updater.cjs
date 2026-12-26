@@ -171,7 +171,7 @@ async function fetchUpdate(fetchImpl, asset, currentFile, destination, onSize = 
 }
 
 // actualizacion.json: {version, file, size, sha256, replaces, tries}. `file` es el que debe abrirse y `replaces`, los
-// que sobran después (hasta la v1.30.0 era uno solo). Vive en la carpeta de datos de la app.
+// que sobran después (hasta la v1.30.0 era uno solo). Vive en la carpeta de datos de la app, junto al .exe.
 function readState(stateFile) {
   try {
     const state = JSON.parse(readFileSync(stateFile, 'utf8'));

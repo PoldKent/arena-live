@@ -37,7 +37,7 @@ test('Windows app opens on a start screen with Jugar ahora, Hacer stream and Tik
 });
 
 test('Windows app updates itself only from published releases of this repo',()=>{
-  assert.match(main,/PORTABLE_EXECUTABLE_FILE/);
+  assert.match(main,/PORTABLE_EXECUTABLE_FILE/);assert.ok(builder.includes("'datos.cjs'"));
   assert.match(main,/applyUpdateOnQuit\(\)/);
   assert.match(workflow,/windows-update-e2e\.mjs/,'a real update is tried on Windows before publishing');
 });

@@ -1,10 +1,10 @@
 // Actualización de verdad en Windows, desde un GitHub simulado en esta PC. PolKent quiere que en su carpeta quede
-// siempre un solo .exe con el mismo nombre: aquí se comprueba con el .exe recién armado y con el ya publicado.
+// siempre un solo .exe con el mismo nombre, y todos los datos en una carpeta a su lado, nada en AppData: aquí se comprueba con el .exe recién armado y con el ya publicado.
 // Uso (GitHub Actions): node test/windows-update-e2e.mjs <armado.exe> <más nuevo.exe> [publicado.exe]
 // El más nuevo lleva al lado su <nombre>.partes.json.
 import assert from 'node:assert/strict';
 import {execFileSync,spawn} from 'node:child_process';
-import {copyFileSync,createReadStream,existsSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync} from 'node:fs';
+import {copyFileSync,createReadStream,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
@@ -16,7 +16,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(what,check,seconds=120){
   for(const end=Date.now()+seconds*1000;Date.now()<end;){try{const value=await check();if(value)return value;}catch{/* todavía no */}await wait(500);}
   const open=ps("Get-Process | Where-Object {$_.Name -like 'Arena*'} | ForEach-Object {$_.Name+' '+$_.Path} | Out-String");
-  throw Error(`No pasó a tiempo: ${what}. En la carpeta: ${dir?readdirSync(dir).join(', '):''}. Nota: ${existsSync(note)?readFileSync(note,'utf8'):'no hay'}. Abiertos: ${open}`);
+  throw Error(`No pasó a tiempo: ${what}. En la carpeta: ${dir?readdirSync(dir).join(', '):''}. Notas: ${notes().filter(existsSync).map(file=>file+' '+readFileSync(file,'utf8')).join(' | ')||'no hay'}. AppData: ${existsSync(LEGACY)?readdirSync(LEGACY).join(', '):'no hay'}. Abiertos: ${open}`);
 }
 const ps=command=>execFileSync('powershell.exe',['-NoProfile','-NonInteractive','-Command',command],{encoding:'utf8'}).trim();
 const quote=text=>`'${text.replace(/'/g,"''")}'`;
@@ -56,9 +56,11 @@ async function page(expression){
 }
 const running=()=>Number(ps("@(Get-Process -Name 'Arena Live','Arena-Live-v*' -ErrorAction SilentlyContinue).Count"));
 const status=async()=>(await(await fetch('http://127.0.0.1:4173/api/status',{signal:AbortSignal.timeout(5000)})).json()).version;
-const HOME='Arena Live.exe',note=join(process.env.APPDATA,'Arena Live','actualizacion.json');
+const HOME='Arena Live.exe',DATA='Arena Live - datos',LEGACY=join(process.env.APPDATA,'Arena Live');
+// La nota del cambio: junto al .exe, o en AppData si la escribió una versión que aún guardaba ahí.
+const note=()=>join(dir,DATA,'actualizacion.json'),notes=()=>dir?[note(),join(LEGACY,'actualizacion.json')]:[];
 const sha=file=>createHash('sha256').update(readFileSync(file)).digest('hex');
-const only=(dir,file)=>{const names=readdirSync(dir);return names.length===1&&names[0]===HOME&&sha(join(dir,HOME))===sha(file);};
+const only=(dir,file)=>{const names=readdirSync(dir).filter(name=>name!==DATA);return names.length===1&&names[0]===HOME&&sha(join(dir,HOME))===sha(file);};
 async function closeAll(){
   ps("Stop-Process -Name 'Arena Live' -Force -ErrorAction SilentlyContinue; exit 0");
   await until('se cierra todo',()=>running()===0);
@@ -80,7 +82,7 @@ async function ready(label,version){
 }
 const updateNow=()=>page("document.querySelector('#update-now a').click()").catch(()=>{});
 async function finished(label,dir){
-  await until(label+': queda solo el .exe nuevo',()=>only(dir,NEW)&&!existsSync(note));
+  await until(label+': queda solo el .exe nuevo',()=>only(dir,NEW)&&!notes().some(existsSync));
 }
 
 try{
@@ -88,12 +90,27 @@ try{
   // nombre: con otro se vuelve a abrir sola y la prueba pierde la ventana (ese paso lo cubre el caso 2).
   if(PUBLISHED){
     dir=folder('desde la publicada',{[HOME]:PUBLISHED,'Arena-Live-v1.27.0-Windows-portable.exe':PUBLISHED});
+    // Lo que tiene quien ya la usaba: su cuenta, algo guardado por el juego y la carpeta de la voz.
+    mkdirSync(join(LEGACY,'voz-en-vivo'),{recursive:true});
+    writeFileSync(join(LEGACY,'ajustes.json'),JSON.stringify({tiktok:'cuenta.prueba'}));
+    writeFileSync(join(LEGACY,'voz-en-vivo','mi-voz.json'),'{"name":"Prueba"}');
     open(join(dir,HOME));
     await ready('Desde la publicada',versionOf(PUBLISHED));
+    await page("localStorage.setItem('prueba-traslado','sigue')");
     await updateNow();
     await until('se abre la nueva sola',async()=>await status()===versionOf(NEW));
     await finished('Desde la publicada',dir);
     console.log('Desde la publicada: queda solo «Arena Live.exe», ya nuevo y abierto.');
+    await closeAll();
+    // Todo lo que tenía sigue ahí, pero junto al .exe; en AppData no queda nada.
+    open(join(dir,HOME));
+    await until('abre con los datos traídos',async()=>await status()===versionOf(NEW));
+    const data=join(dir,DATA);
+    assert.equal(JSON.parse(readFileSync(join(data,'ajustes.json'),'utf8')).tiktok,'cuenta.prueba');
+    assert.equal(readFileSync(join(data,'voz-en-vivo','mi-voz.json'),'utf8'),'{"name":"Prueba"}');
+    await until('se conserva lo guardado por el juego',async()=>await page("localStorage.getItem('prueba-traslado')")==='sigue',30);
+    await until('AppData queda limpio',()=>!existsSync(LEGACY)&&!existsSync(join(data,'traslado.json')),30);
+    console.log('Desde la publicada: los datos pasaron junto al .exe y AppData quedó limpio.');
     await closeAll();
   }
 
@@ -108,7 +125,7 @@ try{
   const target=ps(`(New-Object -ComObject WScript.Shell).CreateShortcut(${quote(link)}).TargetPath`);
   assert.equal(basename(target),HOME,'el acceso directo abre el .exe que quedó: '+target);
   rmSync(link,{force:true});
-  await until('la nueva queda lista',()=>JSON.parse(readFileSync(note,'utf8')).version===versionOf(NEW));
+  await until('la nueva queda lista',()=>JSON.parse(readFileSync(note(),'utf8')).version===versionOf(NEW));
   await closeAll();
   assert.ok(only(dir,OLD),'la vieja sigue entera');
   open(join(dir,HOME));
@@ -137,8 +154,9 @@ try{
   await until('no queda nada abierto',()=>running()===0);
   open(join(dir,HOME));
   await until('el mismo archivo abre la nueva',async()=>await status()===versionOf(NEW));
-  await until('se borra la copia de trabajo',()=>readdirSync(join(process.env.APPDATA,'Arena Live','actualizacion')).length===0);
+  await until('se borra la copia de trabajo',()=>readdirSync(join(dir,DATA,'actualizacion')).length===0);
   assert.ok(only(dir,NEW));
+  assert.ok(!existsSync(LEGACY),'nada vuelve a escribir en AppData');
   console.log('Al cerrar: queda solo «Arena Live.exe», ya nuevo, y nada abierto.');
 }finally{
   try{ps("Stop-Process -Name 'Arena Live' -Force -ErrorAction SilentlyContinue; exit 0");}catch{/* ya cerrada */}

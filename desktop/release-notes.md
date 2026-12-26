@@ -12,12 +12,12 @@ App portable: no se instala y no necesita Node.js ni Git. Al abrirla eliges **Ju
 
 - **F11:** pantalla completa · **F5:** recargar · **F2:** pantalla de inicio.
 - El juego sigue corriendo aunque la ventana quede detrás de OBS o de TikTok LIVE Studio.
-- Tus ajustes y la calibración de OBS se guardan en la app; no se comparten con los que tenías en el navegador.
+- Tus ajustes, la calibración de OBS y la voz se guardan en la carpeta **Arena Live - datos**, junto a **Arena Live.exe**, y no en AppData. Lo que ya tenías se pasa solo la primera vez. Si mueves la app, mueve las dos cosas juntas; no se comparten con los que tenías en el navegador.
 - Funciona en Windows 10 y 11 de 64 bits.
 
 ### Se actualiza sola
 
-En tu carpeta queda siempre **un solo archivo: Arena Live.exe**. La primera vez que abres el que descargaste, toma ese nombre. Después, al abrir, la app mira si hay una versión más nueva publicada aquí y baja en segundo plano **solo lo que cambió**. Con **Actualizar ahora**, o al cerrarla, la versión nueva ocupa el lugar de la anterior con el mismo nombre. Las versiones viejas que hubiera en esa carpeta van a la Papelera. El archivo *.partes.json* de abajo lo usa la app: no hace falta bajarlo.
+En tu carpeta queda siempre **un solo programa: Arena Live.exe**, con su carpeta de datos al lado. La primera vez que abres el que descargaste, toma ese nombre. Después, al abrir, la app mira si hay una versión más nueva publicada aquí y baja en segundo plano **solo lo que cambió**. Con **Actualizar ahora**, o al cerrarla, la versión nueva ocupa el lugar de la anterior con el mismo nombre. Las versiones viejas que hubiera en esa carpeta van a la Papelera. El archivo *.partes.json* de abajo lo usa la app: no hace falta bajarlo.
 
 ### Si Windows muestra un aviso
 

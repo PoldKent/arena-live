@@ -28,8 +28,9 @@ for(const path of ['index.html','package.json','npm-shrinkwrap.json','bridge','s
   ...['core','render','audio','settings','balance-evidence','voice','game'].map(name=>`engine/arena-${name}.js`)]){
   await cp(join(ROOT,path),join(GAME,path),{recursive:true});
 }
-// La voz que dice los nombres es la del Creador de Narradores: tres archivos suyos y su motor, que va al lado (desktop/package.json).
-for(const file of ['voz.mjs','motor.mjs','descarga.mjs'])await cp(join(ROOT,'creador-de-narradores',file),join(GAME,'creador-de-narradores',file));
+// datos.cjs dice dónde guardan sus archivos las dos apps.
+// La voz que dice los nombres es la del Creador de Narradores: voz.mjs, motor.mjs, descarga.mjs y su motor, que va al lado (desktop/package.json).
+for(const file of ['voz.mjs','motor.mjs','descarga.mjs','datos.cjs'])await cp(join(ROOT,'creador-de-narradores',file),join(GAME,'creador-de-narradores',file));
 if(!stageOnly)run(process.execPath,[join(ROOT,'creador-de-narradores','preparar-motor.mjs')],ROOT);
 run(npm,['ci','--omit=dev','--ignore-scripts','--no-audit','--no-fund'],GAME);
 await rm(join(GAME,'npm-shrinkwrap.json'));

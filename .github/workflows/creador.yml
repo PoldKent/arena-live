@@ -56,6 +56,24 @@ jobs:
           if (-not $app.sonido -or $app.sonido.error -or -not ($app.sonido.peak -gt 0.05) -or -not ($app.sonido.at -gt 0)) { throw 'El botón de escuchar no reproduce la frase.' }
           Copy-Item (Join-Path $out '*') release\
           Copy-Item ensayo.arenavoz release\
+      - name: Abrir el .exe portable y comprobar que guarda todo a su lado
+        shell: pwsh
+        run: |
+          $old = Join-Path $env:APPDATA 'Creador de Narradores'; New-Item -ItemType Directory -Force (Join-Path $old 'narrador') | Out-Null
+          Set-Content (Join-Path $old 'prueba.txt') 'perfil'; Set-Content (Join-Path $old 'narrador\prueba.txt') 'frases'
+          $dir = Join-Path $env:RUNNER_TEMP 'Mi carpeta ñ'; New-Item -ItemType Directory $dir | Out-Null
+          Copy-Item (Get-ChildItem 'release\Creador-de-Narradores-v*.exe').FullName $dir
+          Start-Process -FilePath (Get-ChildItem (Join-Path $dir '*.exe')).FullName
+          $data = Join-Path $dir 'Creador de Narradores - datos'; $ok = $false
+          for ($i = 0; $i -lt 120 -and -not $ok; $i++) {
+            Start-Sleep -Seconds 1
+            try { $up = (Invoke-WebRequest 'http://127.0.0.1:4190/api/estado' -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200 } catch { $up = $false }
+            $ok = $up -and (Test-Path (Join-Path $data 'prueba.txt')) -and (Test-Path (Join-Path $data 'narrador\prueba.txt')) -and -not (Test-Path $old)
+          }
+          Get-ChildItem $dir -Recurse -Depth 1 | Select-Object -ExpandProperty FullName
+          if (Test-Path $old) { Get-ChildItem $old -Recurse | Select-Object -ExpandProperty FullName }
+          Stop-Process -Name 'Creador*' -Force -ErrorAction SilentlyContinue
+          if (-not $ok) { throw 'El Creador no guardó todo junto al .exe.' }
       - uses: actions/upload-artifact@v4
         with:
           name: creador-de-narradores

@@ -4,12 +4,14 @@ Dos audios tuyos y sale un narrador completo para [Arena Live](https://github.co
 
 ## Usarlo
 
-Abre **`Creador-de-Narradores-v2.3.0.exe`**, o haz doble clic en **`Abrir Creador.cmd`** si tienes Node.js 20 o más nuevo.
+Abre **`Creador-de-Narradores-v2.4.0.exe`**, o haz doble clic en **`Abrir Creador.cmd`** si tienes Node.js 20 o más nuevo.
 
 1. **Graba o elige tus dos audios**, desde 8 segundos y sin música: uno casi gritando de emoción y otro alegre. Pueden ser largos: el creador usa el mejor tramo de cada uno.
 2. **Pulsa «Crear mi narrador».** La primera vez baja 2,9 GB (necesitas 3,5 GB libres). Después dice cada frase, la escucha y repite hasta ocho veces las que no se entienden. Usa tu tarjeta gráfica si tiene 4 GB libres; si no, el procesador, que tarda bastante más. Si lo cierras, sigue donde iba.
 3. **Escucha** las marcadas para revisar y pide «Otra toma» si no te gustan.
 4. **Pulsa «Guardar narrador».** Sale un archivo `narrador-….arenavoz`.
+
+Todo lo que guarda queda en la carpeta `Creador de Narradores - datos`, junto al .exe. Si mueves el programa, mueve las dos cosas juntas.
 
 ## Agregarlo a Arena Live
 
