@@ -247,7 +247,7 @@ try{
         });assert.deepEqual(parity[0],parity[1]);
         await page.evaluate(()=>{ArenaPortable.setResolution(720);setArenaRuntimeOption('renderFps',60);setArenaCombatRule('knockback',1);});
     });
-    await check('settings retain rules, class radar and pause/resume behavior',async()=>{
+    await check('settings retain rules, class cards and pause/resume behavior',async()=>{
         await page.evaluate(()=>{toggleSettingsModal(true);refreshArenaBalancePanel(true);});
         assert.equal(await page.evaluate(()=>ArenaLive.getState().paused),false);
         assert.equal(await page.locator('#settingsPauseModal').isVisible(),true);
@@ -274,7 +274,7 @@ try{
         await page.evaluate(mode=>{if(mode)document.documentElement.dataset.mobileMode=mode;},viewMode);
 
         assert.equal(await page.locator('#arenaMaxPlayers').count(),1);
-        assert.ok(await page.locator('#arenaBalanceRadar').count());
+        assert.equal(await page.locator('[data-balance-pick]').count(),14);assert.equal(await page.locator('#arenaBalanceDetail [data-balance-stat]').count(),8);
         const placement=await page.evaluate(()=>{
             const category=id=>document.getElementById(id)?.closest('.arena-settings-section')?.dataset.settingsCategory;
             return {

@@ -1,6 +1,6 @@
 // Modo Juego in a real page: path, training, difficulty, fighters, progress and menus with a controller or the keyboard.
 import assert from 'node:assert/strict';
-import {mkdtemp,rm} from 'node:fs/promises';
+import {mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -20,11 +20,13 @@ const finish=(page,won)=>page.evaluate(won=>{
     const winner=won?me:rivals[0];triggerVictoryScreen(winner,ArenaCore.result(fighters,winner,{eliminations:[]}));
 },won);
 try{
-    const build=await buildMobile(join(dir,'mobile.html')),url=pathToFileURL(build.path).href;
-    const open=async(viewport,init)=>{
+    const build=await buildMobile(join(dir,'mobile.html')),url=pathToFileURL(build.path).href,blank=pathToFileURL(join(dir,'blank.html')).href;await writeFile(join(dir,'blank.html'),'<!doctype html><title>Arena Live</title>');
+    const open=async(viewport,init,saved)=>{
         const context=await browser.newContext({viewport,isMobile:viewport.width<1000,hasTouch:viewport.width<1000,offline:true}),page=await context.newPage();
         page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.message);});
         if(init)await page.addInitScript(init);
+        // Saved data is written from a page that is already open: from an init script Chrome sometimes loses the whole file:// storage.
+        if(saved){await page.goto(blank,{waitUntil:'load'});await page.evaluate(saved);}
         await page.goto(url,{waitUntil:'load'});await ready(page);return {context,page};
     };
     // ----- v1.45 · Starting values of the phone -----
@@ -37,11 +39,11 @@ try{
         }
         const desk=await open({width:1366,height:768});assert.deepEqual(await read(desk.page),[...pc,'en']);await desk.context.close();
         // A phone that already played: only what still held the old factory value changes, and only once.
-        const old=()=>{if(localStorage.getItem('arenaTestOld'))return;const set=(k,v)=>localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));
-            for(const k of ['arenaTestOld','arenaLiveStartDefaultsV067','arenaLiveStartDefaultsV127','arenaLiveEditionSplitV142'])set(k,'1');
+        const old=()=>{const set=(k,v)=>localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));
+            for(const k of ['arenaLiveStartDefaultsV067','arenaLiveStartDefaultsV127','arenaLiveEditionSplitV142'])set(k,'1');
             set('arenaLiveLanguage','fr');set('arenaLiveRejoinModeV1Juego','free');set('arenaLivePortableV1',{count:8,resolution:540,classKey:'titan'});
             set('arenaLiveRuntimeV1Juego',{specialSource:'commands',quality:'balanced',masterVolume:30});set('arenaLiveMatchV1Juego',{lives:1,pace:1,rate:4});set('arenaLiveCombatDisplayV1',{numbers:true,powerText:true,eventIcons:true,names:false});};
-        const used=await open({width:390,height:844},old);
+        const used=await open({width:390,height:844},null,old);
         assert.deepEqual(await read(used.page),[8,540,'balanced','both',1,'3_lives',2,false,false,false,false,'fr']);
         assert.deepEqual(await used.page.evaluate(()=>[arenaRuntime.masterVolume,gamePace,showFighterNames,arenaPortableProfile.classKey]),[30,1,false,'titan']);
         await used.page.evaluate(()=>{setCombatDisplayOption('numbers',true);setAutoAudienceRate(4);});await used.page.waitForTimeout(1500);// The browser saves on its own time: a reload right away can lose it on a busy machine.

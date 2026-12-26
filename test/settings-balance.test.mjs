@@ -57,7 +57,7 @@ function balance(){
  const commands=['!kame','!rasen','!coloso','!trueno','!enred','!katana','!giro'];
  const e=vm.createContext({CLASS_KEY_ORDER:keys,CLASS_COMMANDS:Object.fromEntries(keys.map((k,i)=>[k,{powers:[commands[i]]}])),
   ARENA_BASE_MELEE_DAMAGE:12,activeMode:'iso',arenaCombatRules:{damage:1,classRule:'any',powerMode:'full'}});
- vm.runInContext([constant('ARENA_CLASS_BALANCE'),constant('ARENA_CLASS_STYLE'),constant('ARENA_CLASS_RIVALRIES'),source('getArenaClassDamageMultiplier'),source('arenaClassPowersAllowed'),source('getArenaBalanceSnapshot')].join('\n'),e);return e;
+ vm.runInContext([constant('ARENA_CLASS_BALANCE'),constant('ARENA_CLASS_STYLE'),constant('ARENA_CLASS_RIVALRIES'),constant('ARENA_LIVE_POWER'),constant('ARENA_POWER_RANGE'),source('arenaPowerRange'),source('getArenaClassDamageMultiplier'),source('arenaClassPowersAllowed'),source('getArenaBalanceSnapshot')].join('\n'),e);return e;
 }
 test('all 21 class/mode inspection rows read the native engine profile and the punch of each class',()=>{
  const e=balance(),expected={'1v1':[50,42,68,50,56,56,54],smash:[48,54,80,36,46,52,42],iso:[42,56,70,32,42,46,34]};
@@ -88,7 +88,7 @@ test('Settings has one footer version and no header version; the balance vocabul
  assert.doesNotMatch(html,/id="arenaSettingsVersion"/);assert.match(html,/id="arenaVersionInfo" data-no-translate[^>]*>Arena Live v\d+\.\d+/);
  assert.doesNotMatch(html,/id="arenaObsCalibrationTitle"[^>]*>[^<]*v0\./);
  const e=vm.createContext({});vm.runInContext(constant('ARENA_BALANCE_COPY')+'\nglobalThis.copy=ARENA_BALANCE_COPY;',e);
- assert.equal(Object.keys(e.copy).length,8);for(const words of Object.values(e.copy)){assert.equal(words.length,34);assert.ok(words.every(w=>typeof w==='string'&&w.length>0));}
+ assert.equal(Object.keys(e.copy).length,8);for(const words of Object.values(e.copy)){assert.equal(words.length,32);assert.ok(words.every(w=>typeof w==='string'&&w.length>0));}
 });
 test('v1.27 saved settings that still hold the old factory value follow the new one, once, and changed ones stay',()=>{
  const code=html.match(/\(function migrateArenaFactorySettings\(\)\{[\s\S]*?\n        \}\)\(\);/)[0];
