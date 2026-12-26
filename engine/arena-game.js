@@ -4994,34 +4994,19 @@
         // means every valid target; finite caps choose the nearest, with stable ties.
         // v1.27 · PolKent: the bigger the class, the harder its power and the slower its charge (Titán); the quick ones charge fast
         // and take less (Shinobi). Both numbers move together, so every class wins about as often.
+        // v1.57 · PolKent: a class feels the same in the whole game. One sheet each, shared by the duel, Smash and the arena.
+        // Only the number of rivals tells a crowd from a duel. shares: how much of the damage each next rival takes.
+        const ARENA_CLASS_SHEET = Object.freeze({
+            kame: Object.freeze({damage:50,windup:36,targets:5}),
+            ninja: Object.freeze({damage:50,windup:27,targets:2}),
+            titan: Object.freeze({damage:68,windup:54,targets:5}),
+            trueno: Object.freeze({damage:49,windup:31,targets:3,shares:Object.freeze([1,.5,.25])}),
+            esmeralda: Object.freeze({damage:56,windup:32,targets:2}),
+            bushido: Object.freeze({damage:54,windup:33,targets:4}),
+            guardian: Object.freeze({damage:54,windup:33,targets:4})
+        });
         const ARENA_CLASS_BALANCE = Object.freeze({
-            '1v1': Object.freeze({
-                kame: Object.freeze({damage:50,windup:36,targets:null}),
-                ninja: Object.freeze({damage:42,windup:23,targets:1}),
-                titan: Object.freeze({damage:68,windup:54,targets:null}),
-                trueno: Object.freeze({damage:50,windup:32,targets:3}),
-                esmeralda: Object.freeze({damage:56,windup:32,targets:1}),
-                bushido: Object.freeze({damage:56,windup:33,targets:null}),
-                guardian: Object.freeze({damage:54,windup:34,targets:null})
-            }),
-            smash: Object.freeze({
-                kame: Object.freeze({damage:48,windup:34,targets:null}),
-                ninja: Object.freeze({damage:54,windup:16,targets:1}),
-                titan: Object.freeze({damage:80,windup:40,targets:null}),
-                trueno: Object.freeze({damage:36,windup:32,targets:3}),
-                esmeralda: Object.freeze({damage:46,windup:26,targets:2}),
-                bushido: Object.freeze({damage:52,windup:34,targets:null}),
-                guardian: Object.freeze({damage:42,windup:28,targets:null})
-            }),
-            iso: Object.freeze({
-                kame: Object.freeze({damage:42,windup:34,targets:2}),
-                ninja: Object.freeze({damage:56,windup:18,targets:1}),
-                titan: Object.freeze({damage:70,windup:40,targets:2}),
-                trueno: Object.freeze({damage:32,windup:32,targets:3}),
-                esmeralda: Object.freeze({damage:42,windup:28,targets:2}),
-                bushido: Object.freeze({damage:46,windup:34,targets:2}),
-                guardian: Object.freeze({damage:34,windup:28,targets:3})
-            })
+            '1v1':ARENA_CLASS_SHEET, smash:ARENA_CLASS_SHEET, iso:ARENA_CLASS_SHEET
         });
         // Chain A: every class has one prey, one counter and five neutral matchups.
         // These multipliers affect damage, never eligibility, shields or win conditions.
@@ -5044,16 +5029,16 @@
         }
 
         const ARENA_BALANCE_COPY = Object.freeze({
-            es: ["Equilibrio por clase","Modo","Modo actual","Duelo","Smash","Arena","Valores","Perfil de clase","Reglas de esta ronda","Poder","Golpe","Carga","Rivales","Alcance","Aguante al cargar","todos","toda la pantalla","Las siete, lado a lado","Le pega +10 % a","Le pega −10 % a","Son los números que usa el juego ahora mismo. HP por rival, sin críticos ni escudos. La carga es a ritmo 1×.","Velocidad y empuje: 100 % es lo normal. Con más empuje sale volando más lejos. Todas tienen {hp} HP de vida.","Bloqueado","Contra","Sin rivalidad","Cadena","Cada flecha indica +10 % de daño; en sentido contrario, −10 %. Los otros enfrentamientos son neutros. Se aplica a golpes y poderes antes de redondear a HP enteros.","Clase","Velocidad","Empuje que recibe","Cada punta compara a las siete: en el borde está la mejor y adentro la menor. En carga y empuje, menos es mejor.", "Línea punteada: así se vería si todas ganaran lo mismo."],
-            en: ["Class balance","Mode","Current mode","Duel","Smash","Arena","Values","Class profile","Current round rules","Power","Punch","Charge","Rivals hit","Reach","Toughness while charging","all","whole stage","All seven, side by side","Hits +10% against","Hits −10% against","These are the numbers the game is using right now. HP per rival, without criticals or shields. Charge is at 1× pace.","Speed and push: 100% is normal. More push means flying farther. Every class has {hp} HP.","Blocked","Against","No rivalry","Chain","Each arrow means +10% damage; the reverse means −10%. Other matchups are neutral. Applies to basic and special attacks before rounding to whole HP.","Class","Speed","Push taken","Each point compares all seven: the best sits at the edge, the lowest inside. For charge and push, less is better.", "Dashed line: how it would look if every class won equally."],
-            fr: ["Équilibre des classes","Mode","Mode actuel","Duel","Smash","Arène","Valeurs","Profil de classe","Règles de la manche","Pouvoir","Coup","Charge","Rivaux","Portée","Résistance en charge","tous","tout l’écran","Les sept, côte à côte","Frappe +10 % contre","Frappe −10 % contre","Ce sont les valeurs utilisées par le jeu en ce moment. PV par rival, sans critique ni bouclier. Charge au rythme 1×.","Vitesse et poussée : 100 % est la norme. Plus de poussée, plus loin elle vole. Toutes ont {hp} PV.","Bloqué","Contre","Sans rivalité","Chaîne","Chaque flèche indique +10 % de dégâts ; en sens inverse, −10 %. Les autres duels sont neutres. Coups et pouvoirs sont arrondis aux PV entiers après application.","Classe","Vitesse","Poussée subie","Chaque pointe compare les sept : la meilleure au bord, la plus faible à l’intérieur. Pour la charge et la poussée, moins c’est mieux.", "Ligne pointillée : si toutes gagnaient autant."],
-            de: ["Klassenbalance","Modus","Aktueller Modus","Duell","Smash","Arena","Werte","Klassenprofil","Rundenregeln","Kraft","Schlag","Ladezeit","Gegner","Reichweite","Standhaft beim Laden","alle","ganze Bühne","Alle sieben im Vergleich","Trifft +10 % gegen","Trifft −10 % gegen","Das sind die Werte, die das Spiel gerade nutzt. HP pro Gegner, ohne Krits und Schilde. Ladezeit bei Tempo 1×.","Tempo und Rückstoß: 100 % ist normal. Mehr Rückstoß heißt weiter fliegen. Alle haben {hp} HP.","Gesperrt","Gegen","Ohne Rivalität","Kette","Jeder Pfeil bedeutet +10 % Schaden; umgekehrt −10 %. Andere Paarungen sind neutral. Gilt für normale und Spezialangriffe vor dem Runden auf ganze HP.","Klasse","Tempo","Rückstoß","Jede Spitze vergleicht alle sieben: außen die beste, innen die schwächste. Bei Ladezeit und Rückstoß ist weniger besser.", "Gestrichelte Linie: so sähe es aus, wenn alle gleich oft gewännen."],
-            zh: ["职业平衡","模式","当前模式","决斗","平台战","竞技场","数值","职业配置","本轮规则","技能","普攻","蓄力","命中人数","射程","蓄力承受","全部","全场","七个职业对比","伤害+10%，对","伤害−10%，对","这些是游戏当前使用的数值。为每个对手的生命伤害，不含暴击和护盾。蓄力按1×速度。","速度与击退：100%为标准。击退越高飞得越远。所有职业都有{hp}点生命。","禁用","对手","无克制","克制链","顺箭头伤害+10%，逆箭头−10%，其他对阵中立。适用于普通攻击和技能，然后四舍五入为整数生命值。","职业","速度","受到击退","每个角比较七个职业：最好的在外缘，最低的在内侧。蓄力和击退越低越好。", "虚线：所有职业胜率相同时的样子。"],
-            ja: ["クラスバランス","モード","現在のモード","決闘","スマッシュ","アリーナ","数値","クラス設定","ラウンドルール","必殺","打撃","溜め","人数","射程","溜め中の耐久","全員","画面全体","7クラスを並べて比較","+10%の相手","−10%の相手","ゲームが今使っている数値です。相手1人へのHP、クリティカルと盾なし。溜めは1×速度。","速度と吹き飛び：100%が標準。高いほど遠くへ飛びます。全クラスの体力は{hp}HP。","無効","相手","相性なし","相性チェーン","矢印方向はダメージ+10%、逆方向は−10%。他は中立。通常・必殺技に適用してからHPを整数に丸めます。","クラス","速度","受ける吹き飛び","各頂点は7クラスの比較です。外側が最良、内側が最低。溜めと吹き飛びは少ないほど有利です。", "点線：全クラスの勝率が同じ場合の形。"],
-            pt: ["Equilíbrio por classe","Modo","Modo atual","Duelo","Smash","Arena","Valores","Perfil da classe","Regras da rodada","Poder","Golpe","Carga","Rivais","Alcance","Resistência na carga","todos","tela toda","As sete, lado a lado","Bate +10% em","Bate −10% em","São os números que o jogo usa agora. HP por rival, sem críticos nem escudos. A carga é no ritmo 1×.","Velocidade e empurrão: 100% é o normal. Mais empurrão, voa mais longe. Todas têm {hp} HP de vida.","Bloqueado","Contra","Sem rivalidade","Cadeia","Cada seta indica +10% de dano; no sentido inverso, −10%. Os outros confrontos são neutros. Vale para golpes e poderes antes do arredondamento para HP inteiros.","Classe","Velocidade","Empurrão recebido","Cada ponta compara as sete: na borda está a melhor e dentro a menor. Em carga e empurrão, menos é melhor.", "Linha tracejada: como seria se todas ganhassem igual."],
-            it: ["Equilibrio delle classi","Modalità","Modalità attuale","Duello","Smash","Arena","Valori","Profilo classe","Regole del round","Potere","Colpo","Carica","Rivali","Portata","Resistenza in carica","tutti","tutto lo schermo","Tutte e sette a confronto","Colpisce +10% contro","Colpisce −10% contro","Sono i numeri che il gioco usa adesso. HP per rivale, senza critici né scudi. Carica a ritmo 1×.","Velocità e spinta: 100% è la norma. Più spinta, più lontano vola. Tutte hanno {hp} HP.","Bloccato","Contro","Senza rivalità","Catena","Ogni freccia indica +10% di danno; al contrario, −10%. Gli altri scontri sono neutri. Vale per colpi e poteri prima di arrotondare agli HP interi.","Classe","Velocità","Spinta subita","Ogni punta confronta tutte e sette: sul bordo la migliore, all’interno la più bassa. Per carica e spinta, meno è meglio.", "Linea tratteggiata: come sarebbe se tutte vincessero allo stesso modo."]
+            es: ["Equilibrio por clase","Valores","Perfil de clase","Reglas de esta ronda","Poder","Golpe","Carga","Rivales","Alcance","Aguante al cargar","todos","toda la pantalla","Las siete, lado a lado","Le pega +10 % a","Le pega −10 % a","Son los números que usa el juego ahora mismo. HP por rival, sin críticos ni escudos. La carga es a ritmo 1×.","Velocidad y empuje: 100 % es lo normal. Con más empuje sale volando más lejos. Todas tienen {hp} HP de vida.","Bloqueado","Contra","Sin rivalidad","Cadena","Cada flecha indica +10 % de daño; en sentido contrario, −10 %. Los otros enfrentamientos son neutros. Se aplica a golpes y poderes antes de redondear a HP enteros.","Clase","Velocidad","Empuje que recibe","Cada punta compara a las siete: en el borde está la mejor y adentro la menor. En carga y empuje, menos es mejor.","Línea punteada: así se vería si todas ganaran lo mismo.","El rayo pega completo al primer rival, la mitad al segundo y un cuarto al tercero."],
+            en: ["Class balance","Values","Class profile","Current round rules","Power","Punch","Charge","Rivals hit","Reach","Toughness while charging","all","whole stage","All seven, side by side","Hits +10% against","Hits −10% against","These are the numbers the game is using right now. HP per rival, without criticals or shields. Charge is at 1× pace.","Speed and push: 100% is normal. More push means flying farther. Every class has {hp} HP.","Blocked","Against","No rivalry","Chain","Each arrow means +10% damage; the reverse means −10%. Other matchups are neutral. Applies to basic and special attacks before rounding to whole HP.","Class","Speed","Push taken","Each point compares all seven: the best sits at the edge, the lowest inside. For charge and push, less is better.","Dashed line: how it would look if every class won equally.","The lightning hits the first rival in full, the second for half and the third for a quarter."],
+            fr: ["Équilibre des classes","Valeurs","Profil de classe","Règles de la manche","Pouvoir","Coup","Charge","Rivaux","Portée","Résistance en charge","tous","tout l’écran","Les sept, côte à côte","Frappe +10 % contre","Frappe −10 % contre","Ce sont les valeurs utilisées par le jeu en ce moment. PV par rival, sans critique ni bouclier. Charge au rythme 1×.","Vitesse et poussée : 100 % est la norme. Plus de poussée, plus loin elle vole. Toutes ont {hp} PV.","Bloqué","Contre","Sans rivalité","Chaîne","Chaque flèche indique +10 % de dégâts ; en sens inverse, −10 %. Les autres duels sont neutres. Coups et pouvoirs sont arrondis aux PV entiers après application.","Classe","Vitesse","Poussée subie","Chaque pointe compare les sept : la meilleure au bord, la plus faible à l’intérieur. Pour la charge et la poussée, moins c’est mieux.","Ligne pointillée : si toutes gagnaient autant.","L’éclair frappe le premier rival à fond, le deuxième à moitié et le troisième au quart."],
+            de: ["Klassenbalance","Werte","Klassenprofil","Rundenregeln","Kraft","Schlag","Ladezeit","Gegner","Reichweite","Standhaft beim Laden","alle","ganze Bühne","Alle sieben im Vergleich","Trifft +10 % gegen","Trifft −10 % gegen","Das sind die Werte, die das Spiel gerade nutzt. HP pro Gegner, ohne Krits und Schilde. Ladezeit bei Tempo 1×.","Tempo und Rückstoß: 100 % ist normal. Mehr Rückstoß heißt weiter fliegen. Alle haben {hp} HP.","Gesperrt","Gegen","Ohne Rivalität","Kette","Jeder Pfeil bedeutet +10 % Schaden; umgekehrt −10 %. Andere Paarungen sind neutral. Gilt für normale und Spezialangriffe vor dem Runden auf ganze HP.","Klasse","Tempo","Rückstoß","Jede Spitze vergleicht alle sieben: außen die beste, innen die schwächste. Bei Ladezeit und Rückstoß ist weniger besser.","Gestrichelte Linie: so sähe es aus, wenn alle gleich oft gewännen.","Der Blitz trifft den ersten Gegner voll, den zweiten halb und den dritten zu einem Viertel."],
+            zh: ["职业平衡","数值","职业配置","本轮规则","技能","普攻","蓄力","命中人数","射程","蓄力承受","全部","全场","七个职业对比","伤害+10%，对","伤害−10%，对","这些是游戏当前使用的数值。为每个对手的生命伤害，不含暴击和护盾。蓄力按1×速度。","速度与击退：100%为标准。击退越高飞得越远。所有职业都有{hp}点生命。","禁用","对手","无克制","克制链","顺箭头伤害+10%，逆箭头−10%，其他对阵中立。适用于普通攻击和技能，然后四舍五入为整数生命值。","职业","速度","受到击退","每个角比较七个职业：最好的在外缘，最低的在内侧。蓄力和击退越低越好。","虚线：所有职业胜率相同时的样子。","闪电对第一个对手造成全部伤害，第二个一半，第三个四分之一。"],
+            ja: ["クラスバランス","数値","クラス設定","ラウンドルール","必殺","打撃","溜め","人数","射程","溜め中の耐久","全員","画面全体","7クラスを並べて比較","+10%の相手","−10%の相手","ゲームが今使っている数値です。相手1人へのHP、クリティカルと盾なし。溜めは1×速度。","速度と吹き飛び：100%が標準。高いほど遠くへ飛びます。全クラスの体力は{hp}HP。","無効","相手","相性なし","相性チェーン","矢印方向はダメージ+10%、逆方向は−10%。他は中立。通常・必殺技に適用してからHPを整数に丸めます。","クラス","速度","受ける吹き飛び","各頂点は7クラスの比較です。外側が最良、内側が最低。溜めと吹き飛びは少ないほど有利です。","点線：全クラスの勝率が同じ場合の形。","雷は1人目に全力、2人目に半分、3人目に4分の1のダメージ。"],
+            pt: ["Equilíbrio por classe","Valores","Perfil da classe","Regras da rodada","Poder","Golpe","Carga","Rivais","Alcance","Resistência na carga","todos","tela toda","As sete, lado a lado","Bate +10% em","Bate −10% em","São os números que o jogo usa agora. HP por rival, sem críticos nem escudos. A carga é no ritmo 1×.","Velocidade e empurrão: 100% é o normal. Mais empurrão, voa mais longe. Todas têm {hp} HP de vida.","Bloqueado","Contra","Sem rivalidade","Cadeia","Cada seta indica +10% de dano; no sentido inverso, −10%. Os outros confrontos são neutros. Vale para golpes e poderes antes do arredondamento para HP inteiros.","Classe","Velocidade","Empurrão recebido","Cada ponta compara as sete: na borda está a melhor e dentro a menor. Em carga e empurrão, menos é melhor.","Linha tracejada: como seria se todas ganhassem igual.","O raio acerta o primeiro rival por inteiro, o segundo pela metade e o terceiro em um quarto."],
+            it: ["Equilibrio delle classi","Valori","Profilo classe","Regole del round","Potere","Colpo","Carica","Rivali","Portata","Resistenza in carica","tutti","tutto lo schermo","Tutte e sette a confronto","Colpisce +10% contro","Colpisce −10% contro","Sono i numeri che il gioco usa adesso. HP per rivale, senza critici né scudi. Carica a ritmo 1×.","Velocità e spinta: 100% è la norma. Più spinta, più lontano vola. Tutte hanno {hp} HP.","Bloccato","Contro","Senza rivalità","Catena","Ogni freccia indica +10% di danno; al contrario, −10%. Gli altri scontri sono neutri. Vale per colpi e poteri prima di arrotondare agli HP interi.","Classe","Velocità","Spinta subita","Ogni punta confronta tutte e sette: sul bordo la migliore, all’interno la più bassa. Per carica e spinta, meno è meglio.","Linea tratteggiata: come sarebbe se tutte vincessero allo stesso modo.","Il fulmine colpisce il primo rivale in pieno, il secondo a metà e il terzo per un quarto."]
         });
-        const ARENA_BALANCE_WORDS = ['title','mode','current','duel','smash','iso','profile','nominal','round','special','basic','windup','targets','reach','armor','all','screen','compare','prey','counter','now','bodyHelp','blocked','target','neutral','chain','rivalryHelp','class','speed','push','shape','even'];
+        const ARENA_BALANCE_WORDS = ['title','profile','nominal','round','special','basic','windup','targets','reach','armor','all','screen','compare','prey','counter','now','bodyHelp','blocked','target','neutral','chain','rivalryHelp','class','speed','push','shape','even','jump'];
         let arenaBalanceSelectedClass = 'kame';
         let arenaBalanceRivalClass = 'titan';
         let arenaBalanceRenderKey = '';
@@ -5076,7 +5061,7 @@
                     baseExact: allowed ? ARENA_BASE_MELEE_DAMAGE * style.damage * multiplier * matchupMultiplier : 0,
                     special: powers ? Math.max(1, Math.round(rule.damage * multiplier * matchupMultiplier)) : 0,
                     nominalBase:nominalBase, nominalSpecial:rule.damage,
-                    windup:rule.windup, targets:rule.targets, reach:arenaPowerRange(key, selectedMode), armor:style.castArmor ?? 1, speed:style.speed, push:1 / style.weight, allowed, powers, matchupMultiplier,
+                    windup:rule.windup, targets:rule.targets, reach:arenaPowerRange(key), armor:style.castArmor ?? 1, speed:style.speed, push:1 / style.weight, allowed, powers, matchupMultiplier,
                     command:CLASS_COMMANDS[key].powers[0]});
             });
             return Object.freeze({mode:selectedMode, profile:useRound?'round':'nominal', multiplier, targetClass, rows:Object.freeze(rows)});
@@ -5152,14 +5137,14 @@
             });
             document.getElementById('arenaBalanceDetail').innerHTML = `<header>${side(pair[0], pair[1], 0)}<b aria-hidden="true">VS</b>${side(pair[1], pair[0], 1)}</header>
                 ${arenaPolygonChart({labels, series:[1, 0].map(i => ({key:pair[i].key, className:i ? 'is-b' : 'is-a', levels:ARENA_BALANCE_STATS.map(stat => arenaBalanceLevel(rows, pair[i], stat))}))})}
-                <p class="arena-balance-hint">${copy('shape')}</p>`;
+                <p class="arena-balance-hint">${copy('shape')}</p>${pair.some(row => row.key === 'trueno') ? `<p class="arena-balance-hint" data-balance-jump>${copy('jump')}</p>` : ''}`;
         }
         function renderArenaBalanceTable(snapshot) {
             const copy = key => escapeHTML(arenaBalanceText(key));
             const cell = (row, stat) => stat === 'basic' || stat === 'special'
                 ? `<output data-balance-value="${stat}" data-hp="${row[stat === 'basic' ? 'base' : stat]}">${escapeHTML(arenaBalanceStat(row, stat).text.replace(/ HP$/, ''))}</output>`
                 : escapeHTML(arenaBalanceStat(row, stat).text);
-            document.getElementById('arenaBalanceBody').innerHTML = `<h4>${copy('compare')} · ${copy(snapshot.mode === '1v1' ? 'duel' : snapshot.mode)}</h4>
+            document.getElementById('arenaBalanceBody').innerHTML = `<h4>${copy('compare')}</h4>
                 <div class="arena-balance-scroll" tabindex="0" role="group" aria-label="${copy('compare')}"><table><thead><tr><th scope="col">${copy('class')}</th>${ARENA_BALANCE_STATS.map(stat => `<th scope="col">${copy(stat)}</th>`).join('')}</tr></thead>
                 <tbody>${snapshot.rows.map(row => `<tr class="arena-balance-row${row.key === arenaBalanceSelectedClass ? ' is-selected' : row.key === arenaBalanceRivalClass ? ' is-rival' : ''}" data-balance-class="${row.key}"><th scope="row">${escapeHTML(localizedClassName(row.key))}</th>${ARENA_BALANCE_STATS.map(stat => `<td data-balance-cell="${stat}">${cell(row, stat)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
                 <p class="arena-balance-hint">${copy('bodyHelp').replace('{hp}', arenaCombatRules.maxHp)}</p>`;
@@ -5169,15 +5154,13 @@
             if (!panel) return;
             const section = panel.closest('.arena-settings-section');
             if (section && !section.open && !force) return;
-            const modeSelect = document.getElementById('arenaBalanceMode');
             const profileSelect = document.getElementById('arenaBalanceProfile');
-            const snapshot = getArenaBalanceSnapshot(modeSelect.value, profileSelect.value);
-            const key = JSON.stringify([snapshot, currentLanguage, arenaBalanceSelectedClass, arenaBalanceRivalClass, arenaCombatRules.maxHp]);
+            const snapshot = getArenaBalanceSnapshot(activeMode, profileSelect.value);
+            const key = JSON.stringify([snapshot.rows, currentLanguage, arenaBalanceSelectedClass, arenaBalanceRivalClass, arenaCombatRules.maxHp]);
             if (!force && key === arenaBalanceRenderKey) return;
             arenaBalanceRenderKey = key;
             document.getElementById('arenaBalanceTitle').textContent = `⚖️ ${arenaBalanceText('title')}`;
             panel.querySelectorAll('[data-balance-copy]').forEach(node => node.textContent = arenaBalanceText(node.dataset.balanceCopy));
-            modeSelect.querySelector('[value="current"]').textContent = `${arenaBalanceText('current')} · ${arenaBalanceText(activeMode === '1v1' ? 'duel' : activeMode)}`;
             document.getElementById('arenaBalanceRivalries').textContent = `${arenaBalanceText('chain')}: ${[...Object.keys(ARENA_CLASS_RIVALRIES.beats), 'kame'].map(key => `${CLASS_COMMANDS[key].icon} ${localizedClassName(key)}`).join(' → ')}`;
             const pickers = document.getElementById('arenaBalanceChart'), focused = pickers.contains(document.activeElement) ? document.activeElement.dataset : null;
             const pickRow = (slot, chosen, label) => `<div class="arena-class-pick is-${slot}" role="group" aria-label="${escapeHTML(label)}"><b aria-hidden="true">${escapeHTML(label)}</b>${snapshot.rows.map(row => `<button type="button" data-operator-keep-open data-balance-slot="${slot}" data-balance-pick="${row.key}" aria-pressed="${row.key === chosen}" onclick="selectArenaBalanceClass('${row.key}','${slot}')"><canvas width="96" height="92" data-balance-art="${row.key}" data-balance-facing="${slot === 'b' ? -1 : 1}" aria-hidden="true"></canvas><span>${escapeHTML(localizedClassName(row.key))}</span></button>`).join('')}</div>`;
@@ -5191,6 +5174,12 @@
 
         function getFighterSpecialRule(fighter) {
             return ARENA_CLASS_BALANCE[activeMode]?.[fighter?.archetypeKey] || null;
+        }
+
+        // The lightning jumps from rival to rival and arrives weaker at each one.
+        function arenaPowerShare(fighter, order) {
+            const rule = getFighterSpecialRule(fighter), shares = rule.shares;
+            return shares ? Math.max(1, Math.round(rule.damage * shares[Math.min(order, shares.length - 1)])) : rule.damage;
         }
 
         function getFighterSpecialTargets(fighter, inRange) {
@@ -5385,13 +5374,13 @@
         const ARENA_POWER_ZONE=Object.freeze({kame:36,ninja:30,bushido:44,guardian:46,titan:34,ultra:1.6});
         // v1.55 · How far each power reaches, in world units: the same numbers the class panel shows. Guerrero's wave crosses the stage.
         const ARENA_POWER_RANGE = Object.freeze({
-            ninja:170, trueno:300, esmeralda:340, esmeraldaIso:300, titan:140, titanIso:135
+            ninja:170, trueno:300, esmeralda:320, titan:140
         });
-        function arenaPowerRange(key,mode){
+        function arenaPowerRange(key){
             if(key==='kame')return null;
             if(key==='bushido')return Math.round(ARENA_LIVE_POWER.katanaWave.frames*ARENA_LIVE_POWER.katanaWave.speed);
             if(key==='guardian')return ARENA_LIVE_POWER.bladeSpin.reach;
-            return (mode==='iso'&&ARENA_POWER_RANGE[key+'Iso'])||ARENA_POWER_RANGE[key];
+            return ARENA_POWER_RANGE[key];
         }
         function arenaPowerReaches(f,o,aim){
             const dx=o.x-f.x,dy=o.y-f.y,dist=Math.hypot(dx,dy),flat=aim==='forward',iso=activeMode==='iso',key=f.archetypeKey;
@@ -5402,8 +5391,8 @@
                 case 'kame':return flat?dx*f.facing>-10&&(iso?Math.abs(dy)<75:level()):arenaSpecialTargetInDirection(f,o,aim,720,75);
                 case 'ninja':return dist<ARENA_POWER_RANGE.ninja&&(flat?Math.sign(dx||f.facing)===f.facing&&(iso||level()):arenaSpecialTargetInDirection(f,o,aim,ARENA_POWER_RANGE.ninja,100));
                 case 'trueno':return dist<ARENA_POWER_RANGE.trueno&&(flat||arenaSpecialTargetInDirection(f,o,aim,ARENA_POWER_RANGE.trueno,165));
-                case 'esmeralda':return flat?(iso?dist<ARENA_POWER_RANGE.esmeraldaIso:dx*f.facing>0&&dx*f.facing<ARENA_POWER_RANGE.esmeralda&&Math.abs(dy)<135):arenaSpecialTargetInDirection(f,o,aim,ARENA_POWER_RANGE.esmeralda,135);
-                case 'titan':return iso?dist<=ARENA_POWER_RANGE.titanIso&&(flat||arenaSpecialTargetInDirection(f,o,aim,ARENA_POWER_RANGE.titanIso,105))
+                case 'esmeralda':return flat?(iso?dist<ARENA_POWER_RANGE.esmeralda:dx*f.facing>0&&dx*f.facing<ARENA_POWER_RANGE.esmeralda&&Math.abs(dy)<135):arenaSpecialTargetInDirection(f,o,aim,ARENA_POWER_RANGE.esmeralda,135);
+                case 'titan':return iso?dist<=ARENA_POWER_RANGE.titan&&(flat||arenaSpecialTargetInDirection(f,o,aim,ARENA_POWER_RANGE.titan,105))
                     :!flat&&arenaSpecialTargetInDirection(f,o,aim,135,105)||aim!=='up'&&arenaQuakeReaches(f,o,half);
                 case 'bushido':{const w=ARENA_LIVE_POWER.katanaWave,far=w.frames*w.speed;return flat?dx*f.facing>0&&dx*f.facing<far&&(iso?Math.abs(dy)<=w.half:level()):(aim==='up'?-dy:dy)>0&&Math.abs(dy)<far&&Math.abs(dx)<=w.half;}
                 case 'guardian':return dist<=ARENA_LIVE_POWER.bladeSpin.reach&&(iso?Math.abs(dy)<=ARENA_LIVE_POWER.bladeSpin.half:level());
@@ -5593,7 +5582,10 @@
                 }, fighter));
                 spawnFloatingText(fighter.x, fighter.y - 44, `🌀 ${arenaTechniqueShout(fighter)}`, '#f08a2a', 18, 'power');
 
-                if (target) applyDamage(target, getFighterSpecialRule(fighter).damage, fighter, true, 'special',aim);
+                // The sphere carries on into one more rival; a fellow Shinobi only when it was going for Shinobi already.
+                const next = target && getFighterSpecialRule(fighter).targets > 1 ? findPreferredCombatTarget(fighter, other => other.id !== target.id && arenaPowerReaches(fighter,other,aim)
+                    && (other.archetypeKey !== fighter.archetypeKey || target.archetypeKey === fighter.archetypeKey)) : null;
+                for (const struck of [target, next]) if (struck) applyDamage(struck, getFighterSpecialRule(fighter).damage, fighter, true, 'special',aim);
 
             } else if (cmd === '!trueno') {
                 playSound('thunder');
@@ -5604,7 +5596,7 @@
 
                 let struck = 0;
                 getFighterSpecialTargets(fighter,target=>arenaPowerReaches(fighter,target,aim)).forEach(target=>{
-                        struck++;
+                        const damage = arenaPowerShare(fighter, struck++);
                         addActiveEffect(arenaUltraStage({
                             type: 'lightning',
                             x: target.x,
@@ -5614,7 +5606,7 @@
                             maxTimer: 28,
                             ...arenaPowerLook(fighter)
                         }, fighter));
-                        applyDamage(target, getFighterSpecialRule(fighter).damage, fighter, true, 'special',aim);
+                        applyDamage(target, damage, fighter, true, 'special',aim);
                 });
                 if (struck === 0) {
                     addActiveEffect(arenaUltraStage({
@@ -5628,7 +5620,7 @@
                 }
 
             } else if (cmd === '!enred' || cmd === '!enredadera') {
-                // Espíritu: one command, a chained vine; two targets only in Arena.
+                // Espíritu: one command, a chained vine; up to two targets.
                 playSound('vine');
                 screenShake = Math.max(screenShake, 9);
                 const dir = fighter.facing;
