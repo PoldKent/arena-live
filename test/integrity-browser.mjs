@@ -102,6 +102,26 @@ try {
         const r=await page.evaluate(()=>{fixture(2);fighters=[fighters[0]];handleFighterKO(fighters[0],null);testFinals[0]();return {winner:currentWinner,draw:arenaRoundResult.draw,name:document.getElementById('victoryWinnerName16').textContent};});
         assert.equal(r.winner,null);assert.equal(r.draw,true);assert.ok(r.name.includes('🤝'));
     });
+    await check('v1.41 a power is painted over whoever it hits, also a knocked-out body; its caster and whoever dodged stay on top, in every mode',async()=>{
+        const r=await page.evaluate(()=>{
+            const fighter=drawFighterOnCtx,effects=drawSpecialEffectsOnCtx,bodies=drawArenaKoBodies;let order=[];
+            drawFighterOnCtx=(c,f)=>{order.push(f.id);};drawSpecialEffectsOnCtx=(c,b,t,i,layer='front')=>{order.push(layer);};
+            drawArenaKoBodies=(c,b,covered,under=false)=>{for(const e of activeEffects)if(e.type==='koBody'&&!!covered?.has(e.victim)===under)order.push('ko');};
+            const run=(count,big,dodge,ko)=>{
+                fixture(count);evaluateArenaMode(true);activeEffects.length=0;
+                const [a,b]=fighters;a.archetypeKey='kame';a.facing=1;a.activeSpecialFactor=big?2:1;b.x=a.x+60;b.y=a.y;b.z=a.z=0;b.hp=ko?1:b.maxHp;b.dodgeTimer=0;b.invulnerableTimer=0;
+                const free=arenaMoveInvulnerable;if(dodge)arenaMoveInvulnerable=f=>f===b;
+                try{executeFighterSkill(a,'!kame');}finally{arenaMoveInvulnerable=free;}
+                const at=()=>{order=[];renderWorldToViewport(ctx16,960,540,a.x,a.y,1,[a,b],{x:0,y:0},0);return [order.indexOf(a.id)>order.indexOf('back'),order.indexOf(b.id)>order.indexOf('back'),order.indexOf('ko')>order.indexOf('back')];};
+                const during=at();for(const e of activeEffects)e.timer-=36;activeEffects=activeEffects.filter(e=>e.timer>0);
+                return {mode:activeMode,during,left:activeEffects.some(e=>e.type==='powerCover')};};
+            try{return {hit:[14,5,2].map(n=>run(n,false)),ultra:run(2,true),dodge:run(5,false,true),ko:run(5,false,false,true)};}
+            finally{drawFighterOnCtx=fighter;drawSpecialEffectsOnCtx=effects;drawArenaKoBodies=bodies;}
+        });
+        assert.deepEqual(r.hit.map(x=>x.mode),['iso','smash','1v1']);
+        for(const x of [...r.hit,r.ultra]){assert.deepEqual(x.during.slice(0,2),[true,false],JSON.stringify(x));assert.equal(x.left,false);}
+        assert.deepEqual(r.dodge.during.slice(0,2),[true,true]);assert.equal(r.ko.during[2],false);
+    });
     await check('Double K.O.: a blow already on its way, or a fall right behind, ends in a draw; an ultra or a life left does not',async()=>{
         const r=await page.evaluate(()=>{
             const duel=(lives=1)=>{fixture(2);setPlayerLives(lives);evaluateArenaMode(true);arenaDuelHitstop=0;const [a,b]=fighters;a.x=WORLD_W*.5-30;b.x=WORLD_W*.5+30;a.y=b.y=WORLD_H*.79-a.radius;a.onGround=b.onGround=true;a.facing=1;b.facing=-1;return [a,b];};

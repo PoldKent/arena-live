@@ -3662,11 +3662,12 @@
         // Backward strikes in the air push like their mirror: which side is decided by where the rival is.
         function arenaDamageAim(aim){return aim==='upBack'?'upForward':aim==='downBack'?'downForward':aim==='back'?'forward':aim;}
         // v1.12 · What a hit looks like. Each one throws its streaks in the direction of the strike, bigger as the chain
-        // goes on; the finisher adds a star, a shock ring, a beam and speed lines, and holds the picture for a moment.
+        // goes on; the finisher throws longer streaks and a small star, and holds the picture for a moment.
+        // v1.41 · PolKent: the finisher filled the screen. No shock ring and no speed lines any more, and it ends sooner.
         const ARENA_COMBO_COLORS=Object.freeze(['#fff4d6','#fff4d6','#ffe08a','#ffd166','#f5b83d','#f08a2a','#ff6b3d','#d9482b']);
         const ARENA_AIM_ANGLE=Object.freeze({forward:0,back:0,up:-Math.PI/2,down:Math.PI/2,upForward:-Math.PI/4,downForward:Math.PI/4,upBack:-Math.PI/4,downBack:Math.PI/4});
         function arenaAddComboFx(kind,x,y,angle,step,color){
-            const life=kind==='finish'?34:kind==='block'?16:12;
+            const life=kind==='finish'?20:kind==='block'?16:12;
             addActiveEffect({type:'comboFx',kind,x,y,angle,step,color,timer:life,maxTimer:life});
         }
         function arenaComboImpact(attacker,target,aim,finisher,charged,damage){
@@ -3678,7 +3679,7 @@
             if(!finisher)return;
             arenaComboLabel(attacker,target,ARENA_COMBO.hits,attacker.comboDamage);
             playSound('crit');if(typeof arenaBotMoment==='function')arenaBotMoment('combo',attacker,target);
-            if(arenaDuelActive()){arenaDuelHitstop=Math.max(arenaDuelHitstop,ARENA_COMBO.finishFreeze);skyFlashTimer=Math.max(skyFlashTimer,10);skyFlashColor='#f5b83d';screenShake=Math.max(screenShake,15);}
+            if(arenaDuelActive()){arenaDuelHitstop=Math.max(arenaDuelHitstop,ARENA_COMBO.finishFreeze);skyFlashTimer=Math.max(skyFlashTimer,5);skyFlashColor='#f5b83d';screenShake=Math.max(screenShake,10);}
             else if(attacker.isStreamer||target.isStreamer||fighters.length<=8){attacker.hitlag=Math.max(attacker.hitlag||0,14);target.hitlag=Math.max(target.hitlag||0,14);screenShake=Math.max(screenShake,11);}
         }
 
@@ -5322,7 +5323,23 @@
         // Who throws a power, for its drawing only: class, fighter and outfit give it its colour, and `big` marks an ultra.
         function arenaPowerLook(f) {
             return {who:{k:f.archetypeKey, s:typeof arenaFighterSkin === 'function' ? arenaFighterSkin(f) : 0, l:typeof arenaFighterLook === 'function' ? arenaFighterLook(f) : 0},
-                big:(f.activeSpecialFactor ?? 1) > 1, cx:f.x};
+                big:(f.activeSpecialFactor ?? 1) > 1, cx:f.x, by:f.id};
+        }
+        // v1.41 · PolKent: a fighter drawn over the power that hits it seems to dodge it. Whoever a power touches is painted
+        // under it until its light ends; the caster and whoever really dodged stay on top. It is only a drawing, and it is
+        // one more effect in play so friends in Pelear juntos see the same.
+        function arenaCoverWithPower(target, attacker) {
+            let timer = 0;
+            for (const e of activeEffects) if (e.by === attacker.id && e.who && e.timer > timer) timer = e.timer;
+            if (!timer) return;
+            const cover = activeEffects.find(e => e.type === 'powerCover' && e.fighterId === target.id);
+            if (cover) cover.timer = Math.max(cover.timer, timer);
+            else addActiveEffect({type:'powerCover', fighterId:target.id, timer, maxTimer:timer});
+        }
+        function arenaPowerCovered() {
+            let ids = null;
+            if (gameState === 'COMBAT') for (const e of activeEffects) if (e.type === 'powerCover') (ids ||= new Set()).add(e.fighterId);
+            return ids;
         }
         const ARENA_LIVE_POWER = Object.freeze({
             katanaWave: Object.freeze({frames:26, speed:15, front:46, back:30, half:66}),
@@ -5554,6 +5571,7 @@
                 const casters = specialCastHits.get(target.id) || new Set();
                 casters.add(attacker.id); specialCastHits.set(target.id, casters);
             }
+            if (attackType === 'special' && attacker && typeof arenaCoverWithPower === 'function') arenaCoverWithPower(target, attacker);
             // Defensive priority: damage reduction -> absorb limited shield pool -> HP.
             if(attacker){target.lastAttacker=attacker;target.lastHitTick=arenaSimulationTick;target.lastHitLife=target.lifeSerial;target.lastHitUltra=attackType==='special'&&(attacker.activeSpecialFactor??1)>1;}
             const damageBeforeHit = Math.max(0, Number(target.damageTaken) || 0);
@@ -5792,7 +5810,7 @@
             const style=forced||arenaFinisherStyle(),r=victim.radius,iso=activeMode==='iso';
             const dir=killer&&killer!==victim&&killer.x!==victim.x?(victim.x>killer.x?1:-1):(victim.facing>0?-1:1);
             const x0=victim.x,y0=victim.y-Math.max(0,victim.z||0)+(victim.fallDrop||0)+r;
-            const fx={type:'koBody',style,x:x0,y:y0,r,dir,facing:-dir,archetype:victim.archetypeKey,streamer:!!victim.isStreamer,
+            const fx={type:'koBody',victim:victim.id,style,x:x0,y:y0,r,dir,facing:-dir,archetype:victim.archetypeKey,streamer:!!victim.isStreamer,
                 skin:arenaFighterSkin(victim),look:arenaFighterLook(victim),color:victim.color||'#ffffff'};
             if(style==='smash'){
                 // Up and away; fast enough to leave the whole map in the flight time.
@@ -5820,7 +5838,7 @@
             if(u<t1+t2){const v=u-t1;return {x:x1+e.vx*.4*v,y:e.floor+arc(D.bounce,v),air:true,land:v};}
             return {x:x1+e.vx*.4*t2,y:e.floor,air:false,land:u-t1,rest:u-t1-t2};
         }
-        function drawArenaKoBodies(ctx,bounds){
+        function drawArenaKoBodies(ctx,bounds,covered=null,under=false){
             if(gameState!=='COMBAT')return;
             const rays=(x,y,size,col)=>{for(let i=0;i<8;i++){const a=i*Math.PI/4,l=size*(i%2?.6:1);for(let j=1;j<=3;j++){const d=l*j/3;ctx.fillStyle=j===3?col:'#ffffff';ctx.fillRect(Math.round(x+Math.cos(a)*d)-2,Math.round(y+Math.sin(a)*d)-2,4,4);}}};
             const body=(e,x,feet,state,frame,rot)=>{
@@ -5828,7 +5846,7 @@
                 ArenaRender.drawPixelFighter(ctx,{x:0,y:e.r*1.5,r:e.r,archetype:e.archetype,state,frame,facing:e.facing,streamer:e.streamer,skin:e.skin,look:e.look});
                 ctx.restore();};
             for(const e of activeEffects){
-                if(e.type!=='koBody')continue;
+                if(e.type!=='koBody'||!!covered?.has(e.victim)!==under)continue;
                 const t=e.maxTimer-e.timer;
                 if(e.style==='smash'){
                     const F=ARENA_KO_FLY;
@@ -5878,27 +5896,20 @@
             for(const e of activeEffects){
                 if(e.type==='blastKO'){drawArenaBlast(ctx,bounds,e,zoom);continue;}
                 if(e.type!=='comboFx'||!ArenaRender.intersects(bounds,e.x,e.y,240))continue;
-                const p=1-e.timer/e.maxTimer,q=1-p,fin=e.kind==='finish',u=fin?3:2,size=fin?52:15+e.step*4;
-                if(fin&&e.timer>e.maxTimer*.35){
-                    // Speed lines converge on the blow from every side.
-                    const far=430/zoom,near=(120+60*p)/zoom;ctx.fillStyle=p<.3?'#ffffff':'#ffe08a';
-                    for(let i=0;i<26;i++){const a=i*Math.PI/13+(i*37%10)*.02,from=near*(1+(i*53%10)*.05),len=(far-from)*(.35+(i*29%10)*.05);
-                        ctx.save();ctx.translate(e.x,e.y);ctx.rotate(a);ctx.globalAlpha=.75*q;ctx.fillRect(Math.round(from),-1,Math.round(len),(i%3?2:4)/zoom+1);ctx.restore();}
-                    ctx.globalAlpha=1;
-                }
+                const p=1-e.timer/e.maxTimer,q=1-p,fin=e.kind==='finish',u=2,size=fin?40:15+e.step*4;
                 ctx.save();ctx.translate(Math.round(e.x),Math.round(e.y));
                 if(e.kind!=='block'){
                     // Streaks in a cone along the strike: the hit reads as up, down, sideways or diagonal at a glance.
-                    ctx.save();ctx.rotate(e.angle);const n=fin?9:3+Math.ceil(e.step/2);
-                    for(let i=0;i<n;i++){const k=(i-(n-1)/2)/Math.max(1,n-1),from=size*(.2+p*1.1),len=size*(1.25-Math.abs(k)*.9)*q*1.3,w=(fin?6:3+e.step*.3)*(1-Math.abs(k)*.8)*q;
+                    ctx.save();ctx.rotate(e.angle);const n=fin?5:3+Math.ceil(e.step/2);
+                    for(let i=0;i<n;i++){const k=(i-(n-1)/2)/Math.max(1,n-1),from=size*(.2+p*1.1),len=size*(1.25-Math.abs(k)*.9)*q*1.3,w=(fin?4:3+e.step*.3)*(1-Math.abs(k)*.8)*q;
                         ctx.save();ctx.rotate(k*.95);ctx.fillStyle='#0b0a14';ctx.fillRect(Math.round(from)-1,-w/2-1,len+2,w+2);ctx.fillStyle=i%2?e.color:'#ffffff';ctx.fillRect(Math.round(from),-w/2,len,w);ctx.restore();}
                     ctx.restore();
                 }
                 // Star at the point of contact.
-                const star=size*(fin?.75:.5)*q*(fin?1:.8+e.step*.05);
+                const star=size*.5*q*(fin?1:.8+e.step*.05);
                 for(const [c,k] of [['#0b0a14',1.18],[e.color,1],['#ffffff',.55]]){ctx.fillStyle=c;for(let i=0;i<4;i++){ctx.save();ctx.rotate(e.angle+i*Math.PI/4);const l=star*k*(i%2?.62:1);ctx.fillRect(-l,-Math.max(1,l*.075),l*2,Math.max(2,l*.15));ctx.restore();}}
                 ctx.restore();
-                if(fin||e.kind==='block'||e.step===ARENA_COMBO.launcher){const rr=size*(.4+p*1.5);ArenaRender.pixelArc(ctx,e.x,e.y,rr,rr,0,Math.PI*2,q>.5?u+1:u,e.kind==='block'?'#5fd8c4':fin?'#ffffff':e.color,'#0b0a14',p>.6?1:0);}
+                if(!fin&&(e.kind==='block'||e.step===ARENA_COMBO.launcher)){const rr=size*(.4+p*1.5);ArenaRender.pixelArc(ctx,e.x,e.y,rr,rr,0,Math.PI*2,q>.5?u+1:u,e.kind==='block'?'#5fd8c4':e.color,'#0b0a14',p>.6?1:0);}
             }
             ctx.globalAlpha=1;
         }
@@ -7028,10 +7039,14 @@
             const ultra=gameState==='COMBAT'?arenaUltraShade():null;
             if(ultra)ArenaRender.PowerFx.drawUltraShade(targetCtx,bounds,ArenaRender.PowerFx.tone(ultra.who.k,ultra.who.s,ultra.who.l),ultra.strength,animationTime);
             drawArenaUltraGather(targetCtx,'back',bounds,ultra?.caster,animationTime);
-            drawSpecialEffectsOnCtx(targetCtx,bounds,animationTime,actorIndex,'back');
             drawArenaTeamRings(targetCtx,bounds,camZoom,visibleFighters);
-            for (const fighter of visibleFighters)if(ArenaRender.intersects(bounds,fighter.x,fighter.y-(fighter.z||0)+(fighter.fallDrop||0),180))drawFighterOnCtx(targetCtx,fighter,animationTime);
-            if(activeEffects.length){drawArenaKoBodies(targetCtx,bounds);drawArenaComboFx(targetCtx,bounds,camZoom);}
+            const covered=arenaPowerCovered();
+            const drawBodies=under=>{for(const fighter of visibleFighters)if(!!covered?.has(fighter.id)===under&&ArenaRender.intersects(bounds,fighter.x,fighter.y-(fighter.z||0)+(fighter.fallDrop||0),180))drawFighterOnCtx(targetCtx,fighter,animationTime);};
+            // Whoever a power is hitting goes under it, also the body it has just knocked out.
+            if(covered){drawBodies(true);drawArenaKoBodies(targetCtx,bounds,covered,true);}
+            drawSpecialEffectsOnCtx(targetCtx,bounds,animationTime,actorIndex,'back');
+            drawBodies(false);
+            if(activeEffects.length){drawArenaKoBodies(targetCtx,bounds,covered);drawArenaComboFx(targetCtx,bounds,camZoom);}
             if(typeof arenaDuelSparks!=="undefined"&&arenaDuelSparks.length)drawArenaDuelSparks(targetCtx);
             // v0.69 Jugar ahora: the wide view does not move, so a gold arrow at the top edge shows where you are when a hit launches you above it.
             drawArenaDuelOffscreenMarks(targetCtx,viewW,viewH,bounds,camZoom);

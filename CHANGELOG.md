@@ -1,4 +1,4 @@
-## v1.41.0 — Prota ahora es el Anfitrión (2026-12-26)
+## v1.41.0 — Prota ahora es el Anfitrión y remates más livianos (2026-12-26)
 
 A PolKent no le gustaba el nombre «Prota» y eligió «Anfitrión / Host», traducido a cada idioma.
 
@@ -6,6 +6,8 @@ A PolKent no le gustaba el nombre «Prota» y eligió «Anfitrión / Host», tra
 - **La ronda del jefe** se llama «Todos contra el Anfitrión».
 - **Jugar con amigos:** ahí el anfitrión es quien crea la sala, así que cada invitado ve su propio nombre en su luchador.
 - Las partidas, ajustes y récords guardados siguen igual.
+- **Remates más livianos** (PolKent: «satura mucho la pantalla»): sin el círculo de bloques ni las líneas que cruzaban la pantalla. Quedan unos destellos finos hacia donde sale el golpe y una estrella pequeña, duran menos y la pantalla tiembla menos. La pausa del golpe y el daño no cambian.
+- **Los súper y los ultras tapan a quien golpean**, en la arena, Smash y el duelo, también si lo dejan K.O. Quien lanza el poder y quien lo esquiva de verdad siguen por delante. El alcance y el daño no cambian.
 
 ## v1.40.0 — De 3 a 5 bots, sin relevos al instante (2026-12-25)
 

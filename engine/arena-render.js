@@ -142,8 +142,8 @@
     }
     function drawSpecialEffects(targetCtx,effects,bounds,animationTime,actorIndex=null,actors=[],layer='front') {
     effects.forEach(ef => {
-        // The Guardián's ring has a half that passes behind the bodies, an ultra is painted almost whole behind them,
-        // and a wave passes behind the bodies so nobody disappears inside it.
+        // 'back' passes behind the caster and whoever dodged, and over whoever the power hits (v1.41): the far half
+        // of the Guardián's ring, almost all of an ultra, and a wave.
         const wave = ef.type === 'energyWave' && !ef.big;
         if (layer === 'back' ? !wave && ef.type !== 'bladeSpin' && !ef.big : wave) return;
         // Resolve mobile effects once and skip all Canvas2D state/path work
@@ -1414,7 +1414,7 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
         function floorRing(g,m,x,y,R,back,w=3){const n=Math.round(R*1.6);for(let i=0;i<n;i++){const a=i/n*TAU,sn=Math.sin(a);if((sn<0)!==back)continue;g(i%6<4?col('gold',4):col(m,4),x+Math.cos(a)*R,y+sn*R*.17,w+1,w-1);}}
         function bigFlower(g,m,x,y,r,turn){for(const[n,d,k,o]of[[9,1,.42,0],[9,.68,.36,.35],[6,.36,.3,.1]])for(let i=0;i<n;i++){const a=i/n*TAU+o+turn,px=x+Math.cos(a)*r*d,py=y+Math.sin(a)*r*d*.8,q=r*k;disc(g,col(m,d>.9?1:2),px,py,q+1);disc(g,col(m,d>.9?2:d>.5?3:4),px-1,py-1,q);}disc(g,col('gold',2),x,y,r*.24);disc(g,col('gold',4),x-1,y-1,r*.16);}
         // The blow of the ultra on the real stage. It fills most of the picture, but almost all of it is painted
-        // in the 'back' layer, so both fighters stay in sight; 'front' only adds thin light over them.
+        // in the 'back' layer, behind the caster and over the rival it hits; 'front' only adds thin light over both.
         // Sizes follow the camera (S), not the reach of the hit, which stays where the simulation has it.
         const ULTRA={
             kame(g,v,back){const{S,q,beat}=v,dir=v.dir,A=S*.27*clamp(q*9+.25)*(q>.78?clamp((1.02-q)/.24):1),long=v.dirY?v.H:v.W,at=(c,a,b,w,h)=>v.dirY?g(c,v.x+b,v.y0+(v.dirY<0?-a-w:a),h,w):g(c,dir>0?v.x+a:v.x-a-w,v.y0+b,w,h);
