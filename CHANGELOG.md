@@ -1,3 +1,11 @@
+## v1.54.0 — El Guerrero lanza su ultra con los pies firmes (2026-12-26)
+
+PolKent vio que en su ultra el Guerrero parecía levantar una pierna atrás, y pidió que se pareciera al super Kamehameha de Goku o al Shinku Hadoken de Ryu y Ken. Aprobó el resultado en un video.
+
+- **Piernas:** los dos pies quedan en el piso durante toda la carga y el disparo, con la rodilla de adelante doblada y la pierna de atrás estirada.
+- **Manos:** carga la energía junto a la cadera de atrás y dispara siempre con las dos palmas. La esfera de la escena es un poco más pequeña, para que se vea la postura.
+- **Súper:** usa la misma postura.
+
 ## v1.53.2 — Los archivos de la app, junto al .exe (2026-12-26)
 
 PolKent pidió que Arena Live y el Creador de Narradores guarden todo en la carpeta del ejecutable y no en AppData.
