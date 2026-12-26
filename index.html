@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.40 — TikTok LIVE</title>
+    <title>Arena Live v1.41 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.40">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.41">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEVzYlDQUjRCKCnPNDb/+92NeWAAAAD9wD7m1ryOXR6KdmCSg2TxQUDVoTcRDyD/joYVEh0PDBoaFyKKdmAnGSGBblrlqzr4uT0wISViUkOGc12ciXD05snMSy3qNzciFh03kCZAAAAAIHRSTlP5/////yAA////2SH//////v/+/v/+/////v3//////xQC618AAAE7SURBVHhehZPbdoQgDEVRqnNvkxhE6Aj//5dd4WLVsZ39kojHkwRQ9Z3xJqMq5dl40/XqpggKU6UuAKmbMoAFOD8zZ6pLCEZ5QMwaen5knhMiRh10RPDiABcRwbQ4tACov+5Bi4MhhAjIDzs2cyPMzWgfHO4hhEgikJaQx9PYcqaVXIcQ9EZgx+mTBGTJWQfNyCsHO9bxkgCZGSCXqF9xGkfKiSBtRhIguWxbe5h2gupgx4rdOpQp7JpUItYe8pg7AUC8xO0UtpkzTSmxd1ht1EsPZXPyaC9jAlBLq9kPBG8dtraLA1HZ6j8FjrbH/dvkKeVvHcphsZwF8TzPnK7DOod0H/IVBmZe7veSSw+8/AUHsFHD978ManiDGpxTLnMUB+UH44wXjqPqrt75VOYoXjvVd/m1KF5j1/8AB8hL2eLrcgwAAAAASUVORK5CYII=">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1869,7 +1869,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
             </div>
 
             <!-- Shared actions; preparation, Stream and mobile place them in their own workspace. -->
-<nav id="arenaHeaderActions" class="arena-operator-toolbar" aria-label="Controles de Arena Live" data-no-translate><button type="button" id="arenaViewMenuBtn" data-operator-menu="view" aria-expanded="false" aria-controls="arenaOperatorPopover">🖥 Vista</button><button type="button" id="arenaFullscreenMenuBtn" data-operator-menu="screen" aria-expanded="false" aria-controls="arenaOperatorPopover">⛶ Una vista</button><button type="button" id="arenaDualTestsToggle" data-operator-menu="tools" aria-expanded="false" aria-controls="arenaOperatorPopover">🧪 Pruebas</button><button type="button" id="arenaDualSettingsBtn" aria-controls="settingsPauseModal" aria-expanded="false">⚙ Ajustes</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button type="button" id="btnFullscreenDual" aria-controls="broadcastStageSection"><span id="arenaDualFullscreenEntryLabel">🎥 Modo OBS</span></button><button type="button" id="arenaDualChatToggleBtn" data-operator-menu="chat" aria-expanded="false" aria-controls="arenaOperatorPopover">💬 Chat</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button class="arena-mobile-essential" type="button" id="btnStreamerJoin" onclick="joinAsStreamer()" aria-describedby="streamerJoinStatus"><span aria-hidden="true">👑</span> <span id="streamerJoinLabel">Prota</span></button><label id="arenaProtaClassToolbar" class="arena-prota-class-control arena-mobile-essential" for="protagonistClassSelect"><span id="arenaProtaClassLabel">🎭 Prota</span><select id="protagonistClassSelect" aria-label="Clase de Prota" title="Elige la clase con la que entra Prota"><option value="kame">☄️ Guerrero</option><option value="ninja">🥷 Shinobi</option><option value="trueno">⚡ Rayo</option><option value="esmeralda">🌿 Espíritu</option><option value="titan">🗿 Titán</option><option value="bushido">🗡️ Bushido</option><option value="guardian">🛡️ Guardián</option></select></label><button type="button" id="btnQuickSound" onclick="toggleSound()" aria-pressed="true"><span id="quickSoundIcon" aria-hidden="true">🔊</span> <span id="arenaQuickSoundLabel">Audio</span></button><button type="button" id="arenaDualTikTokConnectBtn" aria-pressed="false" disabled>📡 TikTok</button><button class="arena-mobile-essential" type="button" id="arenaDualPauseBtn" aria-pressed="false">⏸ Pausa</button><button type="button" id="arenaDualRematchBtn">🔄 ¡Revancha!</button><button type="button" id="arenaDualLobbyBtn">🚪 Al lobby</button><span id="streamerJoinStatus" class="sr-only" aria-live="polite">Prota puede unirse en cualquier modo.</span><button type="button" id="arenaMobileJump" data-workspace-copy="jump" data-emoji="↑" onclick="triggerManualJump()" title="↑ Saltar">↑ Saltar</button><button type="button" id="arenaMobileAttack" data-workspace-copy="hit" data-emoji="⚔" onclick="arenaMobileMelee()" title="⚔ Golpe">⚔ Golpe</button><button type="button" id="arenaMobilePower" data-workspace-copy="power" data-emoji="⚡" onclick="triggerProtagonistSpecialAttack()" title="⚡ Poder">⚡ Poder</button><button type="button" id="arenaMobileGuard" data-emoji="🛡" onclick="arenaMobileDefenseTap()" title="🛡 Defensa">🛡 Defensa</button><button type="button" id="arenaMobileMoreBtn" data-operator-menu="mobile" aria-expanded="false" aria-controls="arenaOperatorPopover">☰ Menú</button></nav>
+<nav id="arenaHeaderActions" class="arena-operator-toolbar" aria-label="Controles de Arena Live" data-no-translate><button type="button" id="arenaViewMenuBtn" data-operator-menu="view" aria-expanded="false" aria-controls="arenaOperatorPopover">🖥 Vista</button><button type="button" id="arenaFullscreenMenuBtn" data-operator-menu="screen" aria-expanded="false" aria-controls="arenaOperatorPopover">⛶ Una vista</button><button type="button" id="arenaDualTestsToggle" data-operator-menu="tools" aria-expanded="false" aria-controls="arenaOperatorPopover">🧪 Pruebas</button><button type="button" id="arenaDualSettingsBtn" aria-controls="settingsPauseModal" aria-expanded="false">⚙ Ajustes</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button type="button" id="btnFullscreenDual" aria-controls="broadcastStageSection"><span id="arenaDualFullscreenEntryLabel">🎥 Modo OBS</span></button><button type="button" id="arenaDualChatToggleBtn" data-operator-menu="chat" aria-expanded="false" aria-controls="arenaOperatorPopover">💬 Chat</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button class="arena-mobile-essential" type="button" id="btnStreamerJoin" onclick="joinAsStreamer()" aria-describedby="streamerJoinStatus"><span aria-hidden="true">👑</span> <span id="streamerJoinLabel">Anfitrión</span></button><label id="arenaProtaClassToolbar" class="arena-prota-class-control arena-mobile-essential" for="protagonistClassSelect"><span id="arenaProtaClassLabel">🎭 Anfitrión</span><select id="protagonistClassSelect" aria-label="Clase del Anfitrión" title="Elige la clase con la que entra el Anfitrión"><option value="kame">☄️ Guerrero</option><option value="ninja">🥷 Shinobi</option><option value="trueno">⚡ Rayo</option><option value="esmeralda">🌿 Espíritu</option><option value="titan">🗿 Titán</option><option value="bushido">🗡️ Bushido</option><option value="guardian">🛡️ Guardián</option></select></label><button type="button" id="btnQuickSound" onclick="toggleSound()" aria-pressed="true"><span id="quickSoundIcon" aria-hidden="true">🔊</span> <span id="arenaQuickSoundLabel">Audio</span></button><button type="button" id="arenaDualTikTokConnectBtn" aria-pressed="false" disabled>📡 TikTok</button><button class="arena-mobile-essential" type="button" id="arenaDualPauseBtn" aria-pressed="false">⏸ Pausa</button><button type="button" id="arenaDualRematchBtn">🔄 ¡Revancha!</button><button type="button" id="arenaDualLobbyBtn">🚪 Al lobby</button><span id="streamerJoinStatus" class="sr-only" aria-live="polite">El Anfitrión puede unirse en cualquier modo.</span><button type="button" id="arenaMobileJump" data-workspace-copy="jump" data-emoji="↑" onclick="triggerManualJump()" title="↑ Saltar">↑ Saltar</button><button type="button" id="arenaMobileAttack" data-workspace-copy="hit" data-emoji="⚔" onclick="arenaMobileMelee()" title="⚔ Golpe">⚔ Golpe</button><button type="button" id="arenaMobilePower" data-workspace-copy="power" data-emoji="⚡" onclick="triggerProtagonistSpecialAttack()" title="⚡ Poder">⚡ Poder</button><button type="button" id="arenaMobileGuard" data-emoji="🛡" onclick="arenaMobileDefenseTap()" title="🛡 Defensa">🛡 Defensa</button><button type="button" id="arenaMobileMoreBtn" data-operator-menu="mobile" aria-expanded="false" aria-controls="arenaOperatorPopover">☰ Menú</button></nav>
         </div>
     </header>
 
@@ -1898,7 +1898,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
 <button type="button" id="arenaCabinNew"><svg class="ai"><use href="#ai-plus"/></svg><span data-cabin-label="newMatch">Partida nueva</span></button>
 </div>
 <p class="arena-cabin-note" data-cabin-label="newMatchNote">Partida nueva borra al campeón anterior.</p>
-<button type="button" id="arenaCabinBoss" class="arena-cabin-link arena-cabin-boss" aria-pressed="false" aria-describedby="arenaCabinBossNote"><svg class="ai"><use href="#ai-crown"/></svg><span>Todos contra Prota</span></button>
+<button type="button" id="arenaCabinBoss" class="arena-cabin-link arena-cabin-boss" aria-pressed="false" aria-describedby="arenaCabinBossNote"><svg class="ai"><use href="#ai-crown"/></svg><span>Todos contra el Anfitrión</span></button>
 <p id="arenaCabinBossNote" class="arena-cabin-note">Tú eres el jefe: más grande, más vida y más golpe. El chat pelea unido.</p>
 <h3 data-cabin-label="rules">Reglas</h3>
 <div id="arenaCabinRules" class="arena-cabin-rules"></div>
@@ -2000,7 +2000,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
                                 <div class="grid grid-cols-11 items-center gap-2">
                                     <div class="col-span-5 flex flex-col gap-0.5">
                                         <div class="flex justify-between items-center text-[11px] font-bold">
-                                            <span id="p1Name1v1_16" class="text-cyan-300 truncate">👑 Prota</span>
+                                            <span id="p1Name1v1_16" class="text-cyan-300 truncate">👑 Anfitrión</span>
                                             <span id="p1HpText1v1_16" class="font-display text-[10px] text-white">180 HP</span>
                                         </div>
                                         <div class="w-full h-3 bg-slate-900 rounded-full overflow-hidden border border-slate-700 p-0.5">
@@ -2088,7 +2088,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
                     </div>
                     <!-- Keyboard guide belongs to the OUTSIDE of the 16:9 monitor, only in its dedicated view. -->
                     <div id="keyboardHintOverlay" class="keyboard-desktop-only hidden w-full max-w-full mt-2 px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[10px] font-bold pointer-events-none text-center leading-relaxed" aria-label="Controles de teclado">
-                        <span id="keyboardProtagonistLabel">🎮 Prota</span>:<span id="keyboardHintClassic">
+                        <span id="keyboardProtagonistLabel">🎮 Anfitrión</span>:<span id="keyboardHintClassic">
                         <kbd class="px-1 bg-slate-900 rounded">WASD</kbd> <span id="keyboardMoveLabel">mover</span> ·
                         <kbd class="px-1 bg-slate-900 rounded">I</kbd> <span id="keyboardJumpLabel">saltar · toque corto: salto bajo</span> ·
                         <kbd class="px-1 bg-slate-900 rounded">K</kbd> <span id="keyboardHitLabel">golpe</span> ·
@@ -2171,7 +2171,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
                             <div id="hud1v1Bars9" class="hidden w-full hud-glass p-1.5 rounded-xl border border-amber-500/40">
                                 <div class="grid grid-cols-11 items-center gap-1">
                                     <div class="col-span-5">
-                                        <div class="flex items-center justify-between gap-1"><div id="p1Name1v1_9" class="text-[9px] font-bold text-cyan-300 truncate">👑 Prota</div><span id="p1HpText1v1_9" class="text-[8px] text-white">180 HP</span></div>
+                                        <div class="flex items-center justify-between gap-1"><div id="p1Name1v1_9" class="text-[9px] font-bold text-cyan-300 truncate">👑 Anfitrión</div><span id="p1HpText1v1_9" class="text-[8px] text-white">180 HP</span></div>
                                         <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-700"><div id="p1Bar1v1_9" class="h-full bg-gradient-to-r from-emerald-500 to-cyan-400" style="width: 100%"></div></div>
                                         <div class="flex items-center gap-1"><span class="text-[7px] text-cyan-300">⚡</span><div class="flex-1 h-1 bg-slate-900 rounded-full overflow-hidden"><div id="p1Energy1v1_9" class="h-full bg-cyan-400" style="width: 50%"></div></div><span id="p1EnergyText1v1_9" class="text-[7px] text-cyan-200">50%</span></div>
                                         <div class="arena-duel-sub"><span class="arena-duel-who"><span id="p1Class1v1_9" class="arena-duel-class">☄️ Guerrero</span><span id="p1Char1v1_9" class="arena-duel-char"></span></span><span id="p1Stocks1v1_9" class="arena-duel-stocks hidden"></span></div>
@@ -2488,7 +2488,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
                     <div class="flex items-center gap-2 border-b border-slate-800 pb-2">
                         <svg class="ai ai-em text-emerald-400" aria-hidden="true"><use href="#ai-gamepad"/></svg>
                         <h3 class="font-display font-bold text-xs uppercase tracking-wider text-emerald-300">
-                            <span>🎮 Tu luchador (Prota)</span>
+                            <span>🎮 Tu luchador (Anfitrión)</span>
                         </h3>
                     </div>
 
@@ -2514,7 +2514,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
                         </div>
                         <button id="btnStreamerControl" onclick="toggleStreamerManualControl()" class="px-3 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 text-amber-300 border-amber-500/40 shrink-0">
                             <svg class="ai ai-em" aria-hidden="true"><use href="#ai-gamepad"/></svg>
-                            <span id="streamerControlLabel">Prota: manual</span>
+                            <span id="streamerControlLabel">Anfitrión: manual</span>
                         </button>
                     </div>
                     <label for="arenaKeyScheme" class="keyboard-desktop-only flex items-center justify-between gap-2 text-xs"><span id="arenaKeySchemeLabel">Teclado</span><select id="arenaKeyScheme" onchange="setArenaKeyScheme(this.value)" aria-describedby="arenaKeySchemeHelp" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="classic">Clásico</option><option value="dir">Direccional</option></select></label>
@@ -2658,7 +2658,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
 <div class="bg-slate-900/75 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3 min-w-0" id="arenaCombatRulesCard">
 <h3 class="font-bold text-xs"><span aria-hidden="true">⚔️ </span><span data-combat-rule-copy="title">Reglas</span></h3>
 <label for="arenaMaxPlayers" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="capacity">Cupo de jugadores</span><input type="number" id="arenaMaxPlayers" data-combat-rule="maxPlayers" min="2" max="128" step="1" value="128" onchange="setArenaCombatRule('maxPlayers',this.value)" aria-describedby="arenaPlayerCapacityHelp arenaPlayerCapacityStatus" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-cyan-100" /></label>
-<p id="arenaPlayerCapacityHelp" data-combat-rule-copy="capacityHelp" class="text-[10px] text-slate-400">Incluye Prota y los jugadores caídos inscritos en esta ronda.</p>
+<p id="arenaPlayerCapacityHelp" data-combat-rule-copy="capacityHelp" class="text-[10px] text-slate-400">Incluye al Anfitrión y los jugadores caídos inscritos en esta ronda.</p>
 <output id="arenaPlayerCapacityStatus" class="text-[11px] text-amber-200" aria-live="polite">Cupo: 0/128</output>
 <label for="arenaClassRule" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="class">Clase de la ronda</span><select id="arenaClassRule" data-combat-rule="classRule" onchange="setArenaCombatRule('classRule',this.value)" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="any">Todas las clases</option><option value="kame">Solo Guerrero</option><option value="ninja">Solo Shinobi</option><option value="titan">Solo Titán</option><option value="trueno">Solo Rayo</option><option value="esmeralda">Solo Espíritu</option><option value="bushido">Solo Bushido</option><option value="guardian">Solo Guardián</option></select></label>
 <label for="arenaPowerMode" class="flex flex-col gap-1 text-xs"><span data-combat-rule-copy="powerMode">Poderes</span><select id="arenaPowerMode" data-combat-rule="powerMode" onchange="setArenaCombatRule('powerMode',this.value)" class="rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-xs"><option value="full" data-combat-rule-copy="full">Permitidos</option><option value="noSpecials" data-combat-rule-copy="noSpecials">Sin poderes · con regalos</option><option value="melee" data-combat-rule-copy="melee">Solo golpes</option></select></label>
@@ -2688,19 +2688,19 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.40 · TikTok</div><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.41 · TikTok</div><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.40"></script>
-    <script src="engine/arena-render.js?v=1.40"></script>
-    <script src="engine/arena-audio.js?v=1.40"></script>
-    <script src="engine/arena-settings.js?v=1.40"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.40"></script>
-    <script defer src="engine/arena-voice.js?v=1.40"></script>
-    <script src="engine/arena-game.js?v=1.40"></script>
+    <script src="engine/arena-core.js?v=1.41"></script>
+    <script src="engine/arena-render.js?v=1.41"></script>
+    <script src="engine/arena-audio.js?v=1.41"></script>
+    <script src="engine/arena-settings.js?v=1.41"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.41"></script>
+    <script defer src="engine/arena-voice.js?v=1.41"></script>
+    <script src="engine/arena-game.js?v=1.41"></script>
 </body>
 </html>
 

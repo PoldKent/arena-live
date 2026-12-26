@@ -25,7 +25,7 @@ test('mobile labels have all eight translations with no duplicate or blank keys'
    '▶ Iniciar partida','No mostrar de nuevo'])assert.ok(keys.has(label),label);
 });
 test('Italian UI includes target, class and audio labels',()=>{
-  assert.match(engine,/it: \{ join: 'Entra come Prota'[\s\S]*?playerTarget: '🎯 Giocatore bersaglio' \}/);
+  assert.match(engine,/it: \{ join: 'Entra come Host'[\s\S]*?playerTarget: '🎯 Giocatore bersaglio' \}/);
   assert.match(engine,/const ARENA_SETTINGS_STATE_COPY=Object\.freeze/);
 });
 test('mobile language changes update text and accessibility labels',()=>{

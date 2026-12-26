@@ -97,6 +97,8 @@ try{const saved=Number(localStorage.getItem('arenaLive.netSize'));if(ARENA_NET.s
 const ARENA_NET_ORIGINAL={};
 function arenaNetIsFighter(x){return typeof Fighter==='function'&&x instanceof Fighter;}
 function arenaNetSelf(){return arenaRoom?.self||'';}
+// The game calls your fighter «Anfitrión», which in a friends' room is whoever opened it: a guest reads their own name.
+function arenaNetGuestName(){return arenaNetMatch?.role==='guest'?arenaRoomCleanName(arenaRoomList.find(m=>m.key===arenaNetSelf())?.name):'';}
 function arenaNetIAmHost(){return !!arenaRoom&&arenaNetHostKey===arenaNetSelf();}
 function arenaNetSignal(to,type,data={}){return arenaRoom?.broadcast('net',{...data,to,from:arenaNetSelf(),t:type});}
 function arenaNetLinked(peer){return !!peer&&(peer.dc?.readyState==='open'||peer.state==='relay');}

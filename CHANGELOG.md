@@ -1,3 +1,12 @@
+## v1.41.0 — Prota ahora es el Anfitrión (2026-12-26)
+
+A PolKent no le gustaba el nombre «Prota» y eligió «Anfitrión / Host», traducido a cada idioma.
+
+- **Nombre nuevo:** Anfitrión (español), Host (inglés, alemán e italiano), Hôte (francés), Anfitrião (portugués), 主播 (chino) y 配信者 (japonés). Cambia en botones, ajustes, avisos, marcadores y en lo que dice la voz.
+- **La ronda del jefe** se llama «Todos contra el Anfitrión».
+- **Jugar con amigos:** ahí el anfitrión es quien crea la sala, así que cada invitado ve su propio nombre en su luchador.
+- Las partidas, ajustes y récords guardados siguen igual.
+
 ## v1.40.0 — De 3 a 5 bots, sin relevos al instante (2026-12-25)
 
 A PolKent no le parecía natural que entrara un bot en cuanto caía otro. Pidió que la cantidad oscile (3, 4, 5, 3, 4…) y que el nuevo entre cuando el que va perdiendo tiene media vida.

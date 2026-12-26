@@ -1576,7 +1576,7 @@ await check('Settings categories keep match, combat, HUD, audience, controls and
   namesDefault:true,hidden:true,persisted:true,searchFound:true,sameNodes:true,stored:'match'
  });
 });
-await check('Todos contra Prota: button, boss bar in both captures, no friendly fire, falls, chat victory and a clean next lobby',async()=>{
+await check('Todos contra el Anfitrión: button, boss bar in both captures, no friendly fire, falls, chat victory and a clean next lobby',async()=>{
  const r=await page.evaluate(async()=>{
   const wait=ms=>new Promise(done=>setTimeout(done,ms));
   for(const k of ['top','ticker','vote'])setArenaEngageOption(k,true);resetArenaSession();clearArenaTicker();
@@ -1606,7 +1606,7 @@ await check('Todos contra Prota: button, boss bar in both captures, no friendly 
   await wait(120);out.barHidden=document.getElementById('arenaBossBar16').hidden;
   isGamePaused=false;lobbyTimerPaused=false;return out;
  });
- assert.equal(r.pressed,'true');assert.match(r.lobby,/TODOS CONTRA PROTA/);assert.ok(r.boss&&r.full);assert.ok(r.life>360);
+ assert.equal(r.pressed,'true');assert.match(r.lobby,/TODOS CONTRA EL ANFITRIÓN/);assert.ok(r.boss&&r.full);assert.ok(r.life>360);
  assert.equal(r.friendly,0);assert.ok(r.hit>0);assert.ok(r.steady);assert.ok(r.grew);assert.deepEqual(r.bars,[true,true]);
  assert.equal(r.modeWithTwo,'smash');assert.equal(r.modeWithOne,'smash');assert.ok(r.open);assert.ok(r.finishing);
  assert.equal(r.heading,'¡GANA EL CHAT!');assert.equal(r.name,'@jefe_ana');assert.ok(r.points>=100);

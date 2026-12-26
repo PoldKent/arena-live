@@ -89,7 +89,7 @@ test('mobile keeps the true 9:16 game without a misleading frame-format selector
     assert.match(runtime,/arenaMobileProtaShortcut/);
 });
 test('Prota status and new-game panel remain available',()=>{
-    assert.match(runtime,/playerStatus\.textContent='Prota fuera de combate'/);
+    assert.match(runtime,/playerStatus\.textContent='Anfitrión fuera de combate'/);
     assert.match(runtime,/--arena-prota-right/);
     assert.match(runtime,/arenaPortableSetupOpen/);
     assert.match(css,/arena-mobile-setup-open #arenaPortableSetup:not\(\[hidden\]\)/);

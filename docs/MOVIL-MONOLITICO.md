@@ -16,13 +16,13 @@ La generación utiliza `index.html`, `styles/arena-ui.css`, los siete scripts `e
 1. Genera el archivo desde una copia actualizada de `main`.
 2. Copia el HTML al teléfono.
 3. Abre con Chrome u otro navegador que admita archivos HTML locales y JavaScript. Las vistas previas del gestor de archivos pueden mostrar el texto del código en vez de ejecutarlo.
-4. Configura luchadores, clase, escenario y si incluir a Prota; inicia la pelea.
+4. Configura luchadores, clase, escenario y si incluir al Anfitrión; inicia la pelea.
 
 Algunos visores `content://` no permiten pantalla completa nativa, almacenamiento persistente o la ejecución del HTML. La interfaz ofrece una vista ampliada cuando el navegador lo permite, pero **no puede ocultar las barras de Android si el sistema no concede pantalla completa**.
 
 ## Modos y controles
 
-- **Modo Jugador:** controla a Prota. Puedes utilizar Táctil total o Joystick, según lo seleccionado y disponible.
+- **Modo Jugador:** controla al Anfitrión. Puedes utilizar Táctil total o Joystick, según lo seleccionado y disponible.
 - **Modo espectador:** simula un LIVE para practicar; ves el chat y lanzas los comandos con botones. Se conserva el identificador interno `director` para no romper preferencias guardadas.
 - La arena vertical mantiene proporción **9:16**. La barra superior y las habilidades tienen espacio propio; el panel de pruebas es flotante y desplazable.
 - Los botones de dirección y acción admiten ajustes de posición/tamaño. El joystick y los gestos táctiles deben probarse en el dispositivo de destino.
