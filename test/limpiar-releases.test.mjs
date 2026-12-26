@@ -27,3 +27,8 @@ test('cada programa se limpia por separado, compara números y no toca otras eti
   assert.deepEqual(tags([release('v1.10.0'), release('v1.9.0'), draft('creador-v1.0.1'), draft('creador-v1.0.0'), release('narrador-1')]),
     ['creador-v1.0.0', 'v1.9.0']);
 });
+
+test('el Creador se reconoce con la versión en el nombre del archivo (desde la 2.3.0)', () => {
+  const creator = { tag_name: 'creador-v2.3.0', draft: false, assets: [{ state: 'uploaded', size: 120_000_000, name: 'Creador-de-Narradores-v2.3.0.exe' }] };
+  assert.deepEqual(tags([creator, release('creador-v2.2.0')]), ['creador-v2.2.0']);
+});

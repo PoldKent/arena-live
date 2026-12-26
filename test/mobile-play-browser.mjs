@@ -105,6 +105,35 @@ try{
             await page.waitForFunction(()=>!arenaMobileHistoryBackPending);assert.equal(await visible(page,'arenaGameTitle'),true);assert.equal(await page.evaluate(()=>performance.timeOrigin),origin);
         }
     });
+    await check('Opciones › Listo keeps the mode, the count and the fighter just chosen in Nueva partida',async()=>{
+        const chosen=()=>page.evaluate(()=>[document.querySelector('input[name="arenaPortableMode"]:checked').value,document.getElementById('arenaPortableSetup').dataset.setupMode,document.getElementById('arenaPortableCount').value,document.getElementById('arenaPortableClass').value]);
+        const choose=(mode,cls)=>page.evaluate(([mode,cls])=>{document.querySelector('[data-portable-class="'+cls+'"]').click();document.querySelector('input[name="arenaPortableMode"][value="'+mode+'"]').click();},[mode,cls]);
+        const most=await page.evaluate(()=>String(Math.max(...ARENA_PORTABLE_COUNTS))),count=await page.evaluate(()=>arenaPortableProfile.count),cls=await page.evaluate(()=>arenaPortableProfile.classKey==='titan'?'ninja':'titan');
+        await page.locator('#arenaGamePlay').tap();await choose('director',cls);
+        await page.evaluate(most=>document.querySelector('[data-portable-count="'+most+'"]').click(),most);
+        const watching=['director','director',most,cls];assert.deepEqual(await chosen(),watching);
+        for(const leave of [()=>page.locator('#arenaGameOptionsClose').tap(),()=>page.keyboard.press('Escape'),()=>page.evaluate(()=>history.back())]){
+            await page.locator('#arenaPortableOptions').tap();await page.waitForTimeout(150);await leave();
+            await page.waitForFunction(()=>document.getElementById('arenaGameOptions').hidden&&!arenaMobileHistoryBackPending);
+            assert.equal(await visible(page,'arenaPortableSetup'),true);assert.deepEqual(await chosen(),watching);
+        }
+        await choose('player',cls);await page.locator('#arenaPortableOptions').tap();await page.locator('#arenaGameOptionsClose').tap();
+        assert.deepEqual((await chosen()).filter((_,i)=>i!==2),['player','player',cls]);
+        await page.evaluate(count=>arenaGameSetCount(count),count);await page.locator('#arenaPortableClose').tap();assert.equal(await visible(page,'arenaGameTitle'),true);
+    });
+    await check('Modo espectador chooses Rotación de bots, keeps it through Opciones and starts with 3; Modo jugador does not show it',async()=>{
+        await page.locator('#arenaGamePlay').tap();const mode=m=>page.evaluate(m=>document.querySelector('input[name="arenaPortableMode"][value="'+m+'"]').click(),m);
+        const before=await page.evaluate(()=>[rejoinRuleMode,arenaShowType(),arenaPortableProfile.mode]);
+        await mode('player');assert.equal(await visible(page,'arenaPortableRotation'),false);assert.equal(await page.locator('#arenaPortableRules [data-game-rule-mode=free]').isVisible(),false);
+        await mode('director');await page.locator('#arenaPortableRules [data-game-rule-mode=lives]').tap();assert.equal(await page.locator('[data-rotation=calm]').isVisible(),false);
+        await page.locator('#arenaPortableRules [data-game-rule-mode=free]').tap();await page.locator('[data-rotation=calm]').tap();await page.locator('[data-minutes="5"]').tap();
+        await page.locator('#arenaPortableOptions').tap();await page.locator('#arenaGameOptionsClose').tap();
+        assert.deepEqual(await page.evaluate(()=>[arenaShowType(),arenaEngage.calmMinutes,document.querySelector('[data-rotation=calm]').getAttribute('aria-pressed'),document.querySelector('[data-minutes="5"]').getAttribute('aria-pressed')]),['calm',5,'true','true']);
+        assert.equal(await page.locator('#arenaPortableCountHeading').isVisible(),false);await page.locator('#arenaPortableStart').tap();
+        assert.deepEqual(await page.evaluate(()=>[gameState,fighters.length,arenaCalmActive()]),['COMBAT',3,true]);
+        await page.evaluate(([rule,type,mode])=>{setArenaEngageOption('calmMinutes',3);setArenaShowType(type);setRejoinRuleMode(rule);arenaPortableProfile={...arenaPortableProfile,mode};arenaPortableRemember();},before);
+        await page.reload();await page.waitForFunction(()=>window.ArenaLive&&arenaLiveInitialized&&document.getElementById('arenaPortableSetup'));
+    });
     await check('Luchadores changes class, fighter and outfit, and the next fight uses them',async()=>{
         await page.locator('#arenaGameFighters').tap();await page.locator('#arenaGameRoster .arena-game-card').nth(1).tap();
         await page.locator('[data-roster-skin="2"]').tap();await page.locator('[data-roster-look="1"]').tap();

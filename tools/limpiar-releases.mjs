@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 const PROGRAMS = [
   { tag: /^v(\d+)\.(\d+)\.(\d+)$/, exe: /^Arena-Live-v\d+\.\d+\.\d+-Windows-portable\.exe$/ },
-  { tag: /^creador-v(\d+)\.(\d+)\.(\d+)$/, exe: /^Creador-de-Narradores\.exe$/ }
+  { tag: /^creador-v(\d+)\.(\d+)\.(\d+)$/, exe: /^Creador-de-Narradores(-v\d+\.\d+\.\d+)?\.exe$/ }
 ];
 
 const compare = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];

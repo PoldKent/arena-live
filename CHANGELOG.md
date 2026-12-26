@@ -1,3 +1,15 @@
+## v1.40.0 — De 3 a 5 bots, sin relevos al instante (2026-12-25)
+
+A PolKent no le parecía natural que entrara un bot en cuanto caía otro. Pidió que la cantidad oscile (3, 4, 5, 3, 4…) y que el nuevo entre cuando el que va perdiendo tiene media vida.
+
+- **«3 constantes» ahora es «De 3 a 5 bots»:** empieza con 3. Cuando un bot baja a media vida entra otro uno o dos segundos después, hasta llegar a 4 o 5. Luego solo hay caídas hasta volver a 3, y sube otra vez.
+- **Ningún relevo al instante:** tras una caída pasan al menos dos segundos. Si dos caen muy seguidos pueden quedar 2 un momento; la pelea sigue en Smash hasta que entra otro, sin empezar el duelo antes de tiempo.
+- **Solo con Entrada libre:** por vidas o por tiempo la rotación se apaga, Ajustes explica por qué y trae un botón para volver a Entrada libre. La elección queda guardada.
+- **En Ajustes › Público:** «Rotación de bots» deja Ajustes › Partida.
+- **Modo espectador del Modo Juego:** al preparar la partida se eligen Entrada libre, la rotación y cada cuánto sale un campeón.
+- **Listo ya no cambia el modo:** al volver de Opciones en Nueva partida se conservan el modo y el luchador elegidos. Antes volvía a Modo jugador.
+- **Espectador de prueba:** @StreamerFan99 ya no entra solo al abrir el juego; entra cuando escribes en «Escribe y envía». No suma puntos ni sale como campeón de temporada, y se borran solo sus puntos guardados.
+
 ## v1.39.0 — El globo dice lo mismo que la voz (2026-12-25)
 
 PolKent notó que el texto del narrador no era lo que se oía, y que no parecía decir los nombres del público, sino frases aprendidas.
