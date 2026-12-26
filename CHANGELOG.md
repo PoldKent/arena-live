@@ -1,3 +1,13 @@
+## v1.44.0 — Guardián y Bushido, movimientos nuevos (2026-12-26)
+
+A PolKent las coreografías de estas dos clases le parecían aburridas y simples. Respondió una encuesta golpe por golpe, escribió el guion del ultra del Guardián y aprobó el resultado en una vista animada.
+
+- **Combo de 8 golpes escrito:** siempre en el mismo orden, sin patadas ni rodillazos, y con un remate propio para cada luchador. El Guardián alterna espada y escudo, lo lanza y salta por encima del rival; el Bushido desenvaina, corta y cruza al otro lado.
+- **Súper:** el Bushido guarda la katana y salen dos medias lunas cruzadas. El giro del Guardián crece en cada vuelta y termina con un golpe al suelo.
+- **Ultra:** la activación dura 3 segundos y lo que aparece en ella da el golpe. El Guardián enciende su espada de luz y da dos vueltas; el Bushido parte el sol y la pantalla en dos.
+- **Para todas las clases:** hay una pausa breve antes del último golpe del combo, y la activación del ultra pasa de 2 a 3 segundos.
+- El corte del súper del Bushido es más lento y llega igual de lejos.
+
 ## v1.43.0 — El narrador dice «knock out» (2026-12-26)
 
 A PolKent no le gustaba que el narrador dijera «ka o». Generó con el Creador de Narradores 2.3.0 las 35 frases nuevas, con su misma voz.

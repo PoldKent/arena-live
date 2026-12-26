@@ -81,15 +81,16 @@ test('v1.07: more drawings per move, with a landing and a turn, and no two jump 
     }
 });
 
-test('v1.07.1: the auto combo never repeats a strike, and each fighter has its own order', () => {
-    const seen = new Set();
+test('v1.07.1: the auto combo never repeats a strike, and each fighter has its own order; v1.44 fixes it for the written classes', () => {
+    const seen = new Set(), WRITTEN = new Set(['bushido', 'guardian']);
     for (const k of CLASSES) for (const skin of SKINS) for (let run = 0; run < 4; run++) {
         const eight = [1, 2, 3, 4, 5, 6, 7, 8].map(step => R.pixelFighterCombo(k, skin, step, 8, run));
         assert.equal(new Set(eight).size, 8, `${k} ${skin} repeats a strike`);
         for (const s of eight) assert.equal(frames[s], 12, s);
         const three = [1, 2, 3].map(step => R.pixelFighterCombo(k, skin, step, 3, run));
         assert.equal(new Set(three).size, 3);
-        if (run === 0) seen.add(eight.join());
+        if (run === 0) seen.add(`${WRITTEN.has(k) ? k : ''} ${eight.join()}`);
+        else if (WRITTEN.has(k)) assert.ok(seen.has(`${k} ${eight.join()}`), `${k} ${skin} changes its order`);
     }
     assert.equal(seen.size, CLASSES.length * SKINS.length, 'two fighters share a combo');
     assert.notDeepEqual([1, 2, 3].map(s => R.pixelFighterCombo('kame', 0, s, 3, 0)), [1, 2, 3].map(s => R.pixelFighterCombo('kame', 0, s, 3, 1)));

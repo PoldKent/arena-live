@@ -2918,7 +2918,7 @@
             perfectFrames:11,counterStun:22,counterDamage:1.3,dodgeFrames:16,dodgeInvulnerable:12,dodgeSpeed:7.2,airDodgeSpeed:5.5,dodgeCooldown:42,
             dashFrames:14,dashInvulnerable:8,dashSpeed:9.5,dashCooldown:48,dashShove:6,chainGap:10,chainWindow:42,chainFinisherDamage:2.5,
             chainFinisherLaunch:1.45,chainFinisherCooldown:16,chargeMin:27,chargeMax:72,chargeDamage:1.8,chargeLaunch:1.6,chargeCooldown:20,
-            superEnergy:100,superFreeze:120,superFactor:2,superDamageShare:.4,bowlSpeed:5.5,bowlShare:.55,bowlDamage:3,eventEvery:18*60,eventWarn:120,eventFrames:300,
+            superEnergy:100,superFreeze:180,superFactor:2,superDamageShare:.4,bowlSpeed:5.5,bowlShare:.55,bowlDamage:3,eventEvery:18*60,eventWarn:120,eventFrames:300,
             windForce:.09,shrinkScale:.78,holeRadius:.15});
         // v1.24 · Pablo: the bar starts at a third and fills half as fast; a power that is cut gives back half of what it cost.
         const ARENA_ENERGY=Object.freeze({start:33,regen:.0228,hit:5,chainHit:2,justBlock:4,cutRefund:.5});
@@ -2993,7 +2993,7 @@
         // chain has a shape, like the auto combos of the anime fighters: three quick hits, a heavy one that carries both
         // forward, a launcher, two hits in the air and the finisher, which goes where you aim it.
         const ARENA_COMBO=Object.freeze({hits:8,stun:18,stunByHit:Object.freeze([15,17,20,23,27,30,34]),push:1.6,follow:1.4,armorFrom:10,scaleFrom:3,scale:.42,armorHits:3,armorDamage:.6,clashPush:.5,
-            heavy:4,launcher:5,heavyPush:4.6,launchVY:7,airVY:3,airGravity:.24,airFrames:34,cooldown:4.6,finishFreeze:22,
+            heavy:4,launcher:5,heavyPush:4.6,launchVY:7,airVY:3,airGravity:.24,airFrames:34,cooldown:4.6,pause:13,finishFreeze:22,
             justWindow:Object.freeze([15,15,14,14,13,12,11]),justRetry:28,justStun:24,justPush:4.2,justAI:.14,justAIHuman:.03,downHits:2,linkAI:.82});
         // Which hit of a chain (1-8) is landing right now, for the stun, the push and the drawing; 0 outside a chain.
         let arenaComboStep=0;
@@ -4909,6 +4909,8 @@
                             finisher=arenaComboOn;a0.chainCount=0;damage=Math.round(damage*ARENA_MOVES.chainFinisherDamage);launch*=ARENA_MOVES.chainFinisherLaunch;
                             label='🔥 '+arenaMoveText('chain');a0.attackCooldown=Math.max(a0.attackCooldown||0,ARENA_MOVES.chainFinisherCooldown);
                         }else if(activeMode==='1v1'&&!(a0.isStreamer||a0.netCtl)&&(!arenaComboOn||arenaRandom()>ARENA_COMBO.linkAI))a0.attackCooldown=Math.max(a0.attackCooldown||0,12+arenaRandom()*8);
+                        // v1.44 · PolKent: fast at first, one breath, and then the finisher.
+                        if(arenaComboOn&&a0.chainCount===arenaComboHits()-1)a0.attackCooldown=Math.max(a0.attackCooldown||0,ARENA_COMBO.pause);
                     }
                     if(movesReady)damage=arenaStyledDamage(a0,damage);
                     const hpBefore=target.hp;
@@ -5385,8 +5387,12 @@
             if (gameState === 'COMBAT') for (const e of activeEffects) if (e.type === 'powerCover') (ids ||= new Set()).add(e.fighterId);
             return ids;
         }
+        // v1.44 · Frames an ultra stays on the stage, for its drawing.
+        const ARENA_ULTRA_SHOW = 66;
+        // The one an ultra is meant for: it only exists in 1v1.
+        function arenaUltraRival(f) { return fighters.find(o => o !== f && !o.eliminated) || null; }
         const ARENA_LIVE_POWER = Object.freeze({
-            katanaWave: Object.freeze({frames:26, speed:15, front:46, back:30, half:66}),
+            katanaWave: Object.freeze({frames:32, speed:12.2, front:46, back:30, half:66}),
             bladeSpin: Object.freeze({frames:30, reach:120, half:88})
         });
         const arenaLivePowers = [];
@@ -5395,6 +5401,8 @@
             const effect = kind === 'katanaWave'
                 ? {type:kind, x:fighter.x, y:fighter.y - 6, dir:fighter.facing, dirY, speed:spec.speed, timer:spec.frames, maxTimer:spec.frames, ...arenaPowerLook(fighter)}
                 : {type:kind, fighterId:fighter.id, x:fighter.x, y:fighter.y, reach:spec.reach, timer:spec.frames, maxTimer:spec.frames, ...arenaPowerLook(fighter)};
+            // v1.44 · The ultra stays on the stage longer than it can hit: its figure, its second turn, its sword coming back.
+            if (effect.big) { effect.timer = effect.maxTimer = ARENA_ULTRA_SHOW; effect.tx = arenaUltraRival(fighter)?.x ?? fighter.x + fighter.facing * 60; }
             addActiveEffect(effect);
             const power = {kind, fighter, aim, effect, x:effect.x, y:effect.y, z:fighter.z || 0, dir:fighter.facing, dirY, age:0, hit:new Set(),
                 left:getFighterSpecialRule(fighter)?.targets ?? Infinity, factor:fighter.activeSpecialFactor ?? 1, life:fighter.lifeSerial};
@@ -5448,14 +5456,16 @@
             // Observe the real release once, for AI, chat, tools and Prota alike.
             // Never route this history entry back through commands (which would execute it twice).
             appendFighterCommand(fighter, cmd, 'special',aim);
-            fighter.powerAnimTimer = ARENA_POWER_POSE_FRAMES; // the drawing plays the release of the power
             fighter.powerAnimBig = (fighter.activeSpecialFactor ?? 1) > 1;
-            // Clear special-charge burst with class-colored particles. Both canvases render it.
+            // the drawing plays the release of the power
+            const written = !!ArenaRender.pixelUltraFrame(fighter.archetypeKey, 'blow');
+            fighter.powerAnimTimer = written && fighter.powerAnimBig ? ARENA_ULTRA_SHOW : ARENA_POWER_POSE_FRAMES;
+            // Clear special-charge burst with class-colored particles. Both canvases render it. The classes with written powers bring their own light, and the burst would hide their pose.
             const specialColors = { kame:'#f5b83d', ninja:'#f08a2a', trueno:'#facc15', titan:'#d9482b', esmeralda:'#4ade80', bushido:'#ff7a3d', guardian:'#7dd3fc' };
             const powerLook = arenaPowerLook(fighter).who;
             const burstColor = typeof ArenaRender !== 'undefined' ? ArenaRender.PowerFx.color(ArenaRender.PowerFx.tone(powerLook.k, powerLook.s, powerLook.l), 3) : specialColors[fighter.archetypeKey] || fighter.color;
-            reserveParticleSlots(22);
-            for (let i = 0; i < 22; i++) {
+            if (!written) reserveParticleSlots(22);
+            for (let i = 0; i < 22 && !written; i++) {
                 const angle = Math.PI * 2 * i / 22;
                 spawnParticle(fighter.x + Math.cos(angle) * 12, fighter.y + Math.sin(angle) * 12,
                     burstColor, 2.4 + (i % 4) * 0.7, 22 + (i % 8) * 2);
@@ -7145,6 +7155,11 @@
 
             targetCtx.restore();
             // v1.23 · The scene of the ultra covers the whole capture while the fight stands still.
+            const cut=gameState==='COMBAT'&&activeEffects.find(e=>e.big&&e.type==='katanaWave');
+            if(cut){
+                targetCtx.save();targetCtx.setTransform(targetCtx.canvas.width/viewW,0,0,targetCtx.canvas.height/viewH,0,0);
+                ArenaRender.PowerFx.drawUltraSplit(targetCtx,viewW,viewH,1-cut.timer/cut.maxTimer,cut.dir);targetCtx.restore();
+            }
             drawArenaUltraCut(targetCtx,viewW,viewH);
             drawArenaUltraKO(targetCtx,viewW,viewH);
         }
@@ -7322,6 +7337,17 @@
             // On the floor the feet stay on it: only upward and sideways strikes move the body.
             return [Math.cos(a) * d * side, f.onGround ? Math.min(0, Math.sin(a) * d * .8) : Math.sin(a) * d];
         }
+        // v1.44 · Some strikes cross to the other side of the rival or jump over it. Only the drawing goes: the body of the
+        // simulation stays where it is, so nobody becomes easier or harder to hit.
+        function arenaStrikeStep(f, pose) {
+            if (fighters.length > 16 || gameState !== 'COMBAT') return null;
+            const ultra = arenaIsUltraCast(f), step = ultra ? ArenaRender.pixelUltraStep(f.archetypeKey, arenaUltraGather(f)) : ArenaRender.pixelFighterStep(f.archetypeKey, pose.state, pose.frame);
+            if (!step) return null;
+            const rival = ultra ? arenaUltraRival(f) : fighters.find(o => o.id === f.chainTarget && !o.eliminated), gap = rival ? rival.x - f.x : 0;
+            if (!rival || !ultra && (Math.abs(gap) > 110 || Math.abs(rival.y - f.y) > 90)) return null;
+            const side = Math.sign(gap) || f.facing, far = gap + side * Math.max(34, Math.min(60, Math.abs(gap))), dx = far * step.to, from = far * step.from, back = far - from;
+            return {thrust:[dx, -step.up * f.radius / 17.5], flip:step.flip, toward:step.to > .5 ? side : -side, ghosts:step.ghost ? [.2, .45, .7].map(k => from + (back - from) * k) : null};
+        }
         const arenaPixelAnimMemory = new WeakMap();
         function getArenaFighterPixelPose(f, animationTime) {
             const t = animationTime, pose = arenaFighterPixelPoseNow(f, t);
@@ -7333,6 +7359,8 @@
             return pose;
         }
         const ARENA_POWER_POSE_FRAMES = 30;
+        // v1.44 · How far the ultra has gathered (0-1).
+        function arenaUltraGather(f) { return Math.max(0, Math.min(1, 1 - f.castingSkill.timer / Math.max(1, f.castingSkill.maxTimer * .5))); }
         // v1.23 · The ultra: a full bar in 1v1. It has its own scene while the fight stands still, and a dark stage until it ends.
         function arenaIsUltraCast(f) { return !!f?.castingSkill && (f.castingSkill.powerFactor ?? 1) > 1; }
         function arenaUltraShade() {
@@ -7347,7 +7375,7 @@
             if (!f || arenaSuperFreeze > 0) return;
             const y = f.y - (f.z || 0) + (f.fallDrop || 0) + f.radius, cast = f.castingSkill;
             ArenaRender.PowerFx.drawUltraWorld(targetCtx, layer, bounds, {archetype:f.archetypeKey, skin:arenaFighterSkin(f), look:arenaFighterLook(f), x:f.x, y, y0:y - f.radius * 1.45, dir:f.facing,
-                gather:Math.min(1, 1 - cast.timer / Math.max(1, cast.maxTimer))}, animationTime);
+                tx:arenaUltraRival(f)?.x, gather:arenaUltraGather(f)}, animationTime);
         }
         // The ULTRA K.O. is one more effect in play: friends in Pelear juntos see it, and a new round clears it.
         function drawArenaUltraKO(targetCtx, viewW, viewH) {
@@ -7401,15 +7429,29 @@
             if (f.chargeFrames >= ARENA_MOVES.chargeMin) return {state:'attack', frame:2 + Math.floor(t / 120) % 2};
             if (f.castingSkill) {
                 const charge = 1 - f.castingSkill.timer / Math.max(1, f.castingSkill.maxTimer);
+                const act = arenaIsUltraCast(f) && ArenaRender.pixelUltraFrame(f.archetypeKey, 'gather', arenaUltraGather(f));
+                if (act) return act;
                 // v1.20 · Every class has its own power drawing: it gathers strength here and lets it go below.
                 const release = arenaPowerRelease(f.archetypeKey);
                 // The ultra already gathered in its own scene: here it holds the last drawings of the charge.
                 return {state:'power', frame:Math.max(arenaIsUltraCast(f) ? release - 3 : 0, Math.min(release - 1, Math.floor(charge * release)))};
             }
+            if (f.powerAnimTimer > 0 && f.powerAnimBig) { const blow = ArenaRender.pixelUltraFrame(f.archetypeKey, 'blow', 1 - f.powerAnimTimer / ARENA_ULTRA_SHOW); if (blow) return blow; }
             // v0.80 · During the duel wind-up the drawing pulls back (frames 2-3) before the hit.
             if (f.attackAnimTimer > 0 && f.attackWindupUntil > (typeof arenaSimulationTick!=='undefined'?arenaSimulationTick:0))
                 return {state:f.attackMove || 'attack', frame:f.attackWindupUntil - (typeof arenaSimulationTick!=='undefined'?arenaSimulationTick:0) > 1 ? 2 : 3};
             // The hit and its follow-through: drawings 4-11 over the same time as before.
+            // v1.44 · A strike with a tail (sheathing the katana) leaves its last drawings for after the blow.
+            const tail = rich && f.attackMove ? ArenaRender.pixelFighterTail(f.archetypeKey, f.attackMove) : 0;
+            if (f.attackAnimTimer > 0 && tail) {
+                m.tailAt = t; m.tailOf = f.attackMove;
+                return {state:f.attackMove, frame:Math.max(4, Math.min(7, 4 + Math.floor((1 - Math.min(8, f.attackAnimTimer) / 8) * 4)))};
+            }
+            if (tail && m.tailOf === f.attackMove && combat && !airborne && !f.powerAnimTimer) {
+                const since = t - m.tailAt;
+                if (since >= 0 && since < tail && Math.abs(f.vx || 0) < 2.5) return {state:f.attackMove, frame:Math.min(11, 8 + Math.floor(since / tail * 4))};
+                m.tailOf = '';
+            }
             if (f.attackAnimTimer > 0)
                 return {state:f.attackMove || 'attack', frame:Math.max(4, Math.min(11, 4 + Math.floor((1 - Math.min(8, f.attackAnimTimer) / 8) * 8)))};
             if (f.powerAnimTimer > 0) {
@@ -7484,14 +7526,19 @@
             const pixelPose = getArenaFighterPixelPose(f, animationTime);
             if (gameState === 'COMBAT') drawArenaMoveTrail(targetCtx, f, drawX, drawY, r, pixelPose);
             // v1.12 · The whole body goes with the strike, in the direction it is thrown.
-            const thrust = arenaStrikeThrust(f);
+            const step = arenaStrikeStep(f, pixelPose), thrust = step ? step.thrust : arenaStrikeThrust(f), facing = step?.flip ? -f.facing : f.facing;
+            if (step?.ghosts) for (const [i, gx] of step.ghosts.entries()) {
+                targetCtx.save(); targetCtx.globalAlpha *= .22 + i * .14;
+                ArenaRender.drawPixelFighter(targetCtx, {x:drawX + gx, y:drawY + r, r, archetype:f.archetypeKey, state:'dash', frame:1 + i % 2, facing:step.toward, skin:arenaFighterSkin(f), look:arenaFighterLook(f)});
+                targetCtx.restore();
+            }
             // v1.23 · The power gathers in the hands, the blade or the book, behind and in front of the body.
             const powerArt = pixelPose.state === 'power' ? {x:drawX + thrust[0], y:drawY + r + thrust[1], r, archetype:f.archetypeKey, frame:pixelPose.frame, facing:f.facing,
                 skin:typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0, look:typeof arenaFighterLook==='function'?arenaFighterLook(f):0,
                 big:f.castingSkill ? arenaIsUltraCast(f) : !!f.powerAnimBig, time:animationTime} : null;
             if (powerArt) ArenaRender.PowerFx.drawBody(targetCtx, 'back', powerArt);
             const pixelDrawn = ArenaRender.drawPixelFighter && ArenaRender.drawPixelFighter(targetCtx, {x:drawX + thrust[0], y:drawY + r + thrust[1], r,
-                archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing:f.facing, streamer:f.isStreamer,
+                archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing, streamer:f.isStreamer,
                 skin:typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0,
                 look:typeof arenaFighterLook==='function'?arenaFighterLook(f):0});
             if (powerArt) ArenaRender.PowerFx.drawBody(targetCtx, 'front', powerArt);
@@ -9870,7 +9917,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.43';
+        const ARENA_RELEASE_VERSION = '1.44';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -13099,7 +13146,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.43.0',
+            version: '1.44.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
