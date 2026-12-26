@@ -20,13 +20,17 @@ test('a complete narrator becomes the script of the game, whatever its name',()=
     assert.equal(voice.clips.length,clips);assert.equal(clips,Object.values(phrases).flat().length);assert.equal(samples.normal.toString('latin1',0,4),'RIFF');
     assert.equal(read(pack({samples:undefined})).samples,null);
 });
+test('the names of the characters come along when the narrator brings them, and nothing else does',()=>{
+    const named=pack();named.clips.push({moment:'name',name:'¡Kai!',type:'audio/mpeg',data:mp3},{moment:'name',name:'</script>',type:'audio/mpeg',data:mp3},{moment:'otro',name:'¡Hola!',type:'audio/mpeg',data:mp3});
+    const {script,clips}=read(named),voice=vm.runInNewContext(script+';ARENA_BUILTIN_VOICE');assert.equal(clips,Object.values(phrases).flat().length+1);assert.deepEqual([...voice.clips.at(-1)].slice(0,2),['name','¡Kai!']);
+});
 test('a cut, foreign or incomplete file is refused with a reason',()=>{
     assert.throws(()=>readNarrator('{"format":',phrases),/dañado/);assert.throws(()=>read({...pack(),format:'otro'}),/no es un narrador/);assert.throws(()=>read(pack({voice:' '})),/nombre/);
     assert.throws(()=>read(pack({clips:pack().clips.slice(2)})),/faltan 2 frases/);
     for(const data of ['','no es base64!',Buffer.from('<script>').toString('base64')]){const bad=pack();bad.clips[0].data=data;assert.throws(()=>read(bad),/mp3/);}
     const mute=pack();mute.clips[5].data=Buffer.concat([Buffer.from([0xff,0xf3,0x42,0xc4]),Buffer.alloc(2000)]).toString('base64');assert.throws(()=>read(mute),/casi sin sonido/);
     assert.throws(()=>read(pack({samples:{emocion:wav,normal:mp3}})),/dos audios/);
-    const heavy=pack();for(const clip of heavy.clips)clip.data=Buffer.concat([Buffer.from(mp3,'base64'),Buffer.alloc(30000)]).toString('base64');assert.throws(()=>read(heavy),/pesa demasiado/);
+    const heavy=pack();for(const clip of heavy.clips)clip.data=Buffer.concat([Buffer.from(mp3,'base64'),Buffer.alloc(33000)]).toString('base64');assert.throws(()=>read(heavy),/pesa demasiado/);
 });
 test('the web, the phone and the app are all built with the added narrator',async()=>{
     for(const name of ['checks','pages-preview','windows-app']){

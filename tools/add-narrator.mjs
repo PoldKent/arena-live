@@ -7,7 +7,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import vm from 'node:vm';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
-export const MAX_VOICE_BYTES=6000000;
+export const MAX_VOICE_BYTES=6500000;
 export function gamePhrases(source){
   const from=source.indexOf('ARENA_PACK_LINES=Object.freeze(')+17;
   return vm.runInNewContext(source.slice(from,source.indexOf('});',from)+2)).es;
@@ -19,9 +19,11 @@ export function readNarrator(text,phrases){
   if(pack?.format!=='arena-live-voice'||pack.version!==1||!Array.isArray(pack.clips))throw Error('Ese archivo no es un narrador del Creador de Narradores.');
   const voice=String(pack.voice||'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,60);if(!voice)throw Error('El narrador no tiene nombre.');
   const wanted=Object.entries(phrases).flatMap(([moment,pool])=>pool.map(line=>[moment,line])),made=new Map(pack.clips.map(clip=>[clip?.moment+'|'+clip?.name,clip]));
+  // Los nombres de los personajes («¡Kai!») son del Creador 2.5.0: un narrador anterior vale igual, sin ellos.
+  const names=[...made.values()].filter(clip=>clip?.moment==='name'&&/^¡\p{L}{2,20}!$/u.test(clip.name)).slice(0,60).map(clip=>['name',clip.name]);
   const missing=wanted.filter(([moment,line])=>!made.has(moment+'|'+line)).map(([,line])=>line);
   if(missing.length)throw Error(`Al narrador le faltan ${missing.length} frases: ${missing.slice(0,3).join(' ')}`);
-  const clips=wanted.map(([moment,line])=>{const {type,data}=made.get(moment+'|'+line),head=base64(data)?Buffer.from(data.slice(0,8),'base64'):Buffer.alloc(0);
+  const clips=[...wanted,...names].map(([moment,line])=>{const {type,data}=made.get(moment+'|'+line),head=base64(data)?Buffer.from(data.slice(0,8),'base64'):Buffer.alloc(0);
     if(type!=='audio/mpeg'||!(head[0]===0xff||head.toString('latin1',0,3)==='ID3'))throw Error('Esta frase no es un mp3 válido: '+line);return [moment,line,data];});
   // El Creador 2.0.0 y los anteriores guardaban a 32 kbps y 22 kHz, casi sin sonido.
   const mute=clips.filter(([,,data])=>(Buffer.from(data.slice(0,8),'base64').readUIntBE(0,3)&0xfffffc)===0xfff340).length;

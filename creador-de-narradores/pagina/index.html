@@ -112,7 +112,7 @@ function draw(){
     const li=document.createElement('li'),text=document.createElement('span'),play=document.createElement('button'),again=document.createElement('button');text.textContent=c.text;play.textContent='▶';play.className=again.className='chico';play.setAttribute('aria-label','Escuchar: '+c.text);again.textContent='Otra toma';again.setAttribute('aria-label','Otra toma: '+c.text);
     li.dataset.id=c.id;play.addEventListener('click',()=>void listen(c));again.addEventListener('click',()=>ask('/api/otra?id='+c.id).then(look,error=>note(error.message,true)));li.append(text,play,again);list.append(li);
   }
-  s.clips.forEach((c,i)=>{const li=list.children[i];li.className=(c.ready?'lista':'')+(c.ready&&c.score<s.good?' duda':'');li.children[1].disabled=!c.ready;li.children[2].disabled=!c.ready||s.busy;});
+  s.clips.forEach((c,i)=>{const li=list.children[i];li.className=(c.ready?'lista':'')+(c.ready&&c.score<c.good?' duda':'');li.children[1].disabled=!c.ready;li.children[2].disabled=!c.ready||s.busy;});
 }
 async function look(){clearTimeout(timer);try{state=await (await fetch('/api/estado')).json();if(!$('nombre').value&&state.name)$('nombre').value=state.name;draw();}catch{$('estado').textContent='El creador se cerró. Ábrelo otra vez.';}timer=setTimeout(look,state?.busy?1000:4000);}
 void look();

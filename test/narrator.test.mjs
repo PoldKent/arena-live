@@ -262,3 +262,23 @@ test('PolKent: the fight is told with the names of the characters, greetings and
     n.arenaLive.state={ready:true,running:true,own:'',voice:'Pablo'};n.arenaNarrator.lastBotAt=0;n.arenaNarrateKO(...bots);line=n.arenaNarratorTag(n.arenaNarratorPick());assert.match(line,/Rin/);assert.match(line,/Kai/);
     n.ctx.gameState='VICTORY';n.arenaHostChat('@ana','tiktok','qué buena pelea');assert.match(n.say(),/ana.*qué buena pelea/);
 });
+test('PolKent: without the live voice, the recorded names tell a fight of bots, and a narrator without them stays as before',async()=>{
+    const names=JSON.parse(await readFile(new URL('../creador-de-narradores/frases.json',import.meta.url),'utf8')).name,render=await readFile(new URL('../engine/arena-render.js',import.meta.url),'utf8');
+    const cast=[...render.matchAll(/^  \{id:'[a-z]+',name:'([^']+)'/gm)].map(m=>'¡'+m[1]+'!');assert.equal(cast.length,28);assert.deepEqual([...names].sort(),cast.sort(),'the Creator asks for every character');
+    const played=[],shown=[],n=narrator(),who=(name,skin)=>({name,platformKey:'tiktok',archetypeKey:'kame',skin}),bots=[who('@BotUno',0),who('@BotDos',1)];
+    Object.assign(n.ctx,{ArenaRender:{pixelFighterLooks:(key,skin)=>[['Kai','Mara'][skin]]},arenaFighterSkin:f=>f.skin,arenaFighterLook:()=>0,arenaHasAudience:()=>false,initAudio(){},atob,
+        audioCtx:{decodeAudioData:async data=>({who:data.byteLength,duration:1,sampleRate:100,numberOfChannels:1,length:0,getChannelData:()=>new Float32Array(0)})},arenaPlaySpeech:async buffer=>{played.push(buffer.who);return true;}});
+    n.arenaNarratorSettings.show=false;vm.runInContext('showArenaNarratorFace=line=>shown.push(line)',Object.assign(n.ctx,{shown}));
+    const voice=extra=>({voice:'Pablo',type:'audio/mpeg',clips:[['ko','¡Directo al suelo!',btoa('x')],...extra]});
+    n.ctx.ARENA_BUILTIN_VOICE=voice([['name','¡Kai!',btoa('xx')],['name','¡Mara!',btoa('xxx')]]);
+    n.arenaNarrateKO(...bots);const tag=n.arenaNarratorTag(n.arenaNarratorPick());assert.deepEqual([...tag],['¡Kai!']);
+    await n.arenaNarratorSay('x','shock','ko',tag);assert.deepEqual(played,[1,2]);assert.deepEqual(shown,['¡Directo al suelo!','¡Kai!']);
+    const said=[];vm.runInContext('arenaNarratorTurn=async(...line)=>said.push(line)',Object.assign(n.ctx,{said}));n.arenaHostDuel(bots);n.arenaHostWinner(bots[1]);n.arenaNarrateKO(...bots,'Kamehameha');
+    assert.deepEqual(said.map(line=>[line[2],...line[3]]),[['duel','¡Kai!','¡Mara!'],['win','¡Mara!'],['ultra','¡Kai!']]);
+    const old=narrator();Object.assign(old.ctx,{ArenaRender:n.ctx.ArenaRender,arenaFighterSkin:f=>f.skin,arenaFighterLook:()=>0,ARENA_BUILTIN_VOICE:voice([])});old.arenaNarrateKO(...bots);assert.equal(old.arenaNarratorTag(old.arenaNarratorPick()),'');
+});
+test('PolKent: the narrator starts 10 points below the music, and only the old start follows',async()=>{
+    const core=await readFile(new URL('../engine/arena-core.js',import.meta.url),'utf8'),music=Number(core.match(/musicVolume:.*?\*5:(\d+)/)[1]);assert.equal(narrator().arenaNarratorSettings.volume,music-10);
+    const code=source.match(/\(function migrateArenaNarratorVolume\(\)\{[\s\S]*?\n        \}\)\(\);/)[0],run=volume=>{const m=new Map([['arenaLiveNarratorV1',JSON.stringify({volume,on:false})]]),ctx=vm.createContext({localStorage:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}}),go=()=>vm.runInContext(code,ctx);go();return {m,go,get:()=>JSON.parse(m.get('arenaLiveNarratorV1'))};};
+    const a=run(90);assert.deepEqual(a.get(),{volume:50,on:false});a.m.set('arenaLiveNarratorV1','{"volume":90}');a.go();assert.equal(a.get().volume,90,'a later choice of 90 is kept');assert.equal(run(70).get().volume,70);
+});

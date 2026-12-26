@@ -21,7 +21,7 @@ export function spanishNumber(digits){
 }
 // PolKent: «K.O.» se dice «knock out», nunca «ka o». La voz lo pronuncia bien escrito así, y sin acento cuando va
 // primero. Los nombres de los poderes se escriben como suenan en español.
-const SUENA=Object.freeze({ryuhado:'riujado',hayate:'jayate',ragnarok:'rágnarok',ymir:'ímir',golem:'gólem',kukulkan:'cuculcán',avalon:'ávalon',hanabi:'janabi',ryujin:'riuyín',rashomon:'rashomón',excalibur:'excálibur',camelot:'cámelot'});
+const SUENA=Object.freeze({ryuhado:'riujado',hayate:'jayate',ragnarok:'rágnarok',ymir:'ímir',golem:'gólem',kukulkan:'cuculcán',avalon:'ávalon',hanabi:'janabi',ryujin:'riuyín',rashomon:'rashomón',excalibur:'excálibur',camelot:'cámelot',hana:'jana',kenji:'kenyi'});
 export const comoSuena=text=>String(text??'').replace(/(?<!\p{L})(?:k\s?\.?\s?o(?:\.(?!\p{L}))?|knock[\s-]?out|nocaut)(?!\p{L})/giu,(_,at,all)=>/\p{L}/u.test(all.slice(0,at))?'noc áut':'noc aut').replace(/\p{L}+/gu,word=>{const said=SUENA[word.toLowerCase()];return !said?word:/^\p{Lu}/u.test(word)?said.charAt(0).toUpperCase()+said.slice(1):said;});
 // The model reads plain sentences: no opening marks or quotes, and always an ending.
 export function textoParaVoz(text){

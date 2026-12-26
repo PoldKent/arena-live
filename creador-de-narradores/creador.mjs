@@ -9,6 +9,8 @@ import {samplesFrom,tono} from './voz.mjs';
 export const FRASES=JSON.parse(await readFile(new URL('./frases.json',import.meta.url),'utf8'));
 const CALM=new Set(['join','back','talk']),GOOD=.85,TAKES=8;
 // Lo que va gritado: se hacen tres tomas que se entiendan y queda la de más emoción, la de tono más alto sin pasar del de la muestra.
+// Un nombre suelto es tan corto que una letra distinta ya baja mucho la nota: se acepta con menos.
+const goodOf=moment=>moment==='name'?.6:GOOD;
 const GRITA=new Set(['ko','ultra','rain','streak']),GRITOS=3;
 export const moodOf=moment=>CALM.has(moment)?'normal':'emocion';
 // Si tres tomas no se entienden, las siguientes alternan con el otro audio: a veces una frase solo sale bien con uno.
@@ -51,13 +53,13 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
     state.percent=null;
   }
   async function make(line,takes,before=null){
-    let best=null;const grita=GRITA.has(line.moment),gritos=[];state.current=line.text;
+    let best=null;const good=goodOf(line.moment),grita=GRITA.has(line.moment),gritos=[];state.current=line.text;
     if(grita)techo||=tono((await voz.audios()).emocion)||300;
     for(let turn=0;turn<takes&&!(stopping&&best);turn++){
       const wav=await voz.say({text:line.text,mood:grita?'emocion':moodFor(line.moment,turn),turn}),take={wav,...await oido.judge(line.text,wav)};
       if(!best||take.score>best.score)best=take;
       if(grita&&take.score>=GOOD)gritos.push({...take,tono:Math.min(techo,tono(wav))});
-      if(grita?gritos.length>=GRITOS:best.score>=GOOD)break;
+      if(grita?gritos.length>=GRITOS:best.score>=good)break;
       // Una tarjeta gráfica que no se lleva bien con el motor da ruido: tras cuatro tomas sin nada, sigue el procesador.
       if(turn===3&&best.score<.4)voz.useProcessor?.();
     }
@@ -83,8 +85,8 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
     stop(){stopping=true;},close(){stopping=true;voz.close?.();},
     async clip(id){await loaded;if(!project.clips[id])return null;return readFile(join(folder,id+'.mp3')).catch(()=>null);},
     async status(){
-      await loaded;const clips=lines.map(line=>({...line,...project.clips[line.id],ready:lista(line)}));
-      return {...state,redo,device:voz.device?.()||'',name:project.name,audios:!!await voz.audios(),done:clips.filter(c=>c.ready).length,total:lines.length,doubts:clips.filter(c=>c.ready&&c.score<GOOD).length,good:GOOD,clips};
+      await loaded;const clips=lines.map(line=>({...line,...project.clips[line.id],ready:lista(line),good:goodOf(line.moment)}));
+      return {...state,redo,device:voz.device?.()||'',name:project.name,audios:!!await voz.audios(),done:clips.filter(c=>c.ready).length,total:lines.length,doubts:clips.filter(c=>c.ready&&c.score<c.good).length,good:GOOD,clips};
     },
     // El archivo que se agrega a Arena Live. Con las muestras, la app de Windows también dice nombres y chat con esta voz.
     async pack({samples=true}={}){

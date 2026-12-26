@@ -75,6 +75,7 @@ test('«K.O.» y los poderes se dicen como suenan',()=>{
   assert.ok(score('¡Ultra K.O.! ¡El Ryuhado lo barrió!','Ultra knock out, el Riujado lo barrió',3)>.95);
   assert.equal(textoParaVoz('¡Knock out! ¡Qué golpazo!'),'Noc aut! Qué golpazo!');assert.equal(textoParaVoz('¡Ultra knock out!'),'Ultra noc áut!');
   for(const heard of ['No cout, qué golpazo','Nock out, qué golpazo','Knockout! Qué golpazo'])assert.equal(score('¡Knock out! ¡Qué golpazo!',heard,2.5),1,heard);
+  assert.ok(score('¡Hana!','Jana.',.6)>=.85&&score('¡Kai!','Cay',.5)>=.6&&score('¡Kai!','Hola',.5)<.6,'un nombre suelto');
   assert.ok(score('¡Knock out! ¡Qué golpazo!','Cao, qué golpazo',2.5)<.85,'«ka o» ya no vale');assert.ok(Object.values(FRASES).flat().every(t=>!/K\.O/.test(t)));
 });
 test('una pausa o un cierre no pierde frases, y otros audios empiezan de cero',async()=>{
@@ -140,7 +141,7 @@ test('el motor usa la tarjeta gráfica con memoria y pasa al procesador si falla
   }finally{await rm(dir,{recursive:true,force:true});}
 });
 test('están todas las frases y cada momento tiene su ánimo',()=>{
-  assert.equal(Object.values(FRASES).flat().length,187);assert.equal(Object.keys(FRASES).length,23);assert.equal(moodOf('ko'),'emocion');assert.equal(moodOf('talk'),'normal');
+  assert.equal(Object.values(FRASES).flat().length,215);assert.equal(Object.keys(FRASES).length,24);assert.equal(FRASES.name.length,28);assert.equal(moodOf('ko'),'emocion');assert.equal(moodOf('talk'),'normal');
 });
 test('la página solo obedece a esta PC y pide el permiso de quien habla',async()=>{
   const f=await maker(),{server,origin}=await serve({port:0,creador:f.creador});

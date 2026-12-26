@@ -1,3 +1,11 @@
+## v1.59.0 — Narrador más bajo, y la web lista para decir los nombres (2026-12-26)
+
+PolKent pidió el volumen predeterminado del narrador un 10 % por debajo de la música y los efectos, y los nombres de los personajes grabados para la web.
+
+- **Volumen del narrador:** empieza en 50 %, 10 puntos menos que la música (60 %). Los efectos no tienen control propio. A quien seguía con el 90 % de antes se le cambia una vez; cualquier otro valor elegido se queda.
+- **Nombres grabados:** en las peleas solo de bots, la web dirá quién cae, quién llega al duelo y quién gana en cuanto el narrador traiga los 28 nombres. El narrador actual todavía no los trae y sigue igual.
+- **Creador de Narradores 2.5.0:** agrega esas 28 frases. Con «Seguir creando» hace solo las que faltan.
+
 ## v1.58.0 — El narrador cuenta la pelea con los nombres de los personajes (2026-12-26)
 
 PolKent pidió que el narrador use siempre el nombre del personaje al contar la pelea, y el del espectador en los mensajes del chat.
