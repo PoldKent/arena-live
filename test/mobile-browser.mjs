@@ -79,6 +79,8 @@ try{
         // v0.71: Options no longer has a second Modo espectador switch.
         assert.equal(await page.locator('#arenaGameStreamer').count(),0);
         assert.match(await page.locator('#arenaGameOptions').textContent(),/Chat simulado/);
+        // v1.50: the downloaded file has no cabin next to it, so it offers no Modo PC.
+        assert.equal(await page.evaluate(()=>document.getElementById('arenaGamePcRow').hidden),true);
         await page.evaluate(()=>ArenaPortable.setStreamerTools(true));
         assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('arena-mobile-game')),false);
         assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().streamerTools),true);

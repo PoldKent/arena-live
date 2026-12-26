@@ -54,6 +54,16 @@ try{
   await sliders.first().fill('1.5');await game();
   assert.deepEqual(await page.evaluate(()=>[ArenaPlay.getProgress().level,arenaPlayLevelValues().damage]),['own',1.5]);
  });
+ await check('Modo PC waits at the end of Pantalla, says what it does and opens the cabin',async()=>{
+  await page.evaluate(()=>arenaGameShowOptions(true));const pc=page.locator('#arenaGamePcMode');
+  assert.equal(await pc.isVisible(),false,'tucked in a closed group');
+  await page.locator('#arenaGameDisplay > summary').click();assert.equal(await pc.isVisible(),true);
+  await pc.scrollIntoViewIfNeeded();await page.waitForTimeout(200);// Scrolling closes the explanation, so it has to be over.
+  await page.locator('#arenaGamePcRow .arena-help-i').click();assert.match(await page.locator('#arenaHelpTip').innerText(),/cabina de la PC/);
+  assert.deepEqual(await page.evaluate(()=>['https://poldkent.github.io/arena-live/mobile.html?sala=AB12','file:///sdcard/Arena.html','http://127.0.0.1:4173/mobile'].map(u=>arenaGamePcUrl(u))),['https://poldkent.github.io/arena-live/desktop/',null,'http://127.0.0.1:4173/']);
+  await pc.click();await page.waitForURL(app.url+'/');await page.waitForFunction(()=>window.ArenaLive&&!document.documentElement.classList.contains('arena-mobile-offline'));
+  await game();
+ });
  await check('How to fight opens the explanation of a move only when it is clicked',async()=>{
   await page.evaluate(()=>arenaGameShowHelp(true));const move=page.locator('.arena-game-move').first();
   assert.equal(await move.evaluate(n=>n.open),false);await move.locator('summary').click();assert.equal(await move.evaluate(n=>n.open),true);

@@ -23,6 +23,7 @@ Algunos visores `content://` no permiten pantalla completa nativa, almacenamient
 ## Modos y controles
 
 - **Modo Jugador:** controla al Anfitrión. Puedes utilizar Táctil total o Joystick, según lo seleccionado y disponible.
+- **Modo PC (v1.50):** Opciones › Pantalla › Modo PC abre la cabina. En el archivo descargado no aparece.
 - **Modo espectador:** simula un LIVE para practicar; ves el chat y lanzas los comandos con botones. Se conserva el identificador interno `director` para no romper preferencias guardadas.
 - La arena vertical mantiene proporción **9:16**. La barra superior y las habilidades tienen espacio propio; el panel de pruebas es flotante y desplazable.
 - Los botones de dirección y acción admiten ajustes de posición/tamaño. El joystick y los gestos táctiles deben probarse en el dispositivo de destino.

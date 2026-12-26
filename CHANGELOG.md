@@ -1,3 +1,10 @@
+## v1.50.0 — Volver al modo PC desde el Modo Juego (2026-12-26)
+
+PolKent pidió un botón en los ajustes del Modo Juego para volver al modo PC, un poco escondido pero fácil de encontrar para quien lo busca.
+
+- **Modo PC:** está en Opciones › Pantalla, al final. «Cambiar» abre la cabina, en la app de Windows y en la web. La «i» avisa de que la pelea en curso se pierde.
+- En el archivo descargado para el celular no aparece, porque ahí no hay cabina que abrir.
+
 ## v1.49.0 — Rayo, Espíritu, Titán y Ultra K.O. nuevos (2026-12-26)
 
 Tercera entrega de la encuesta de coreografías. PolKent aprobó el resultado en una vista animada. Con ella, las siete clases tienen su combo escrito.
