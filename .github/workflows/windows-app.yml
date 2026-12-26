@@ -27,7 +27,7 @@ jobs:
     if: github.event_name == 'push' || inputs.publicar
     uses: ./.github/workflows/checks.yml
   build:
-    name: Armar y probar la app portable
+    name: Armar la app portable
     runs-on: windows-latest
     timeout-minutes: 40
     outputs:
@@ -51,6 +51,73 @@ jobs:
         run: node tools/add-narrator.mjs
       - name: Armar la app portable
         run: node tools/build-desktop.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arena-live-windows
+          path: |
+            desktop/release/Arena-Live-v*-Windows-portable.exe
+            desktop/release/Arena-Live-v*-Windows-portable.exe.partes.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arena-live-sin-empaquetar
+          path: desktop/release/win-unpacked
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 1
+
+  # La misma app con un número de versión más alto, para probar la actualización. Se arma a la vez que la de verdad.
+  nueva:
+    name: Armar una versión de prueba más nueva
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            npm-shrinkwrap.json
+            desktop/package-lock.json
+      - name: Instalar herramientas de empaquetado
+        working-directory: desktop
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Poner de fábrica el narrador agregado
+        run: node tools/add-narrator.mjs
+      - name: Preparar la app
+        run: node tools/build-desktop.mjs --stage-only && node creador-de-narradores/preparar-motor.mjs
+        shell: bash
+      - name: Empaquetarla como v99.0.0
+        shell: bash
+        run: |
+          mv desktop/app/game/dist/Arena-Live-v*-movil.html desktop/app/game/dist/Arena-Live-v99.0.0-movil.html
+          sed -i 's/"version": "[^"]*"/"version": "99.0.0"/' desktop/app/game/package.json
+          node tools/package-portable.mjs Arena-Live-v99.0.0-Windows-portable.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arena-live-version-de-prueba
+          path: desktop/release/Arena-Live-v99.0.0-*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  arranque:
+    name: Abrir la app y probar la voz
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: arena-live-sin-empaquetar
+          path: sin-empaquetar
       # El modelo de la voz pesa 2,7 GB: se guarda entre ejecuciones y la app lo encuentra donde lo deja el Creador.
       - uses: actions/cache@v4
         with:
@@ -67,14 +134,14 @@ jobs:
           $env:ARENA_CREATOR_DIR = Join-Path $env:USERPROFILE '.creador-de-narradores'
           $out = Join-Path $env:RUNNER_TEMP 'arena-smoke'
           $env:ARENA_DESKTOP_SMOKE = $out
-          $app = Start-Process -FilePath 'desktop\release\win-unpacked\Arena Live.exe' -PassThru
+          $app = Start-Process -FilePath 'sin-empaquetar\Arena Live.exe' -PassThru
           $file = Join-Path $out 'smoke.json'
           for ($i = 0; $i -lt 420 -and -not (Test-Path $file); $i++) { Start-Sleep -Seconds 1 }
           if (-not (Test-Path $file)) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue; throw 'La app no terminó de arrancar en 420 s.' }
           Start-Sleep -Seconds 2
           $smoke = Get-Content $file -Raw | ConvertFrom-Json
           Get-Content $file
-          if ($smoke.status.version -ne '${{ steps.version.outputs.version }}') { throw "Versión inesperada: $($smoke.status.version)" }
+          if ($smoke.status.version -ne '${{ needs.build.outputs.version }}') { throw "Versión inesperada: $($smoke.status.version)" }
           if ($smoke.status.game -ne 'object') { throw 'El juego no se cargó en la ventana.' }
           if (-not $smoke.status.bridge) { throw 'Falta la conexión con TikTok en la cabina.' }
           if (-not $smoke.status.tiktokPanel) { throw 'La cabina no dejó a la vista el panel de TikTok LIVE.' }
@@ -84,18 +151,31 @@ jobs:
           if (-not $smoke.play.mobile -or $smoke.play.game -ne 'object') { throw 'Jugar ahora no cargó en la app.' }
           if ($smoke.updateCheck.error) { Write-Host "::warning::No se pudo mirar la última Release: $($smoke.updateCheck.error)" }
           if ($smoke.pageErrors.Count -gt 0) { throw "Errores en la página: $($smoke.pageErrors -join ' | ')" }
-          Copy-Item (Join-Path $out '*') 'desktop\release\'
-      - name: Armar una versión de prueba más nueva
-        shell: bash
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/viejo" "$RUNNER_TEMP/nuevo"
-          cp desktop/release/Arena-Live-v*-Windows-portable.exe* "$RUNNER_TEMP/viejo/"
-          mv "desktop/app/game/dist/Arena-Live-v${VERSION}-movil.html" desktop/app/game/dist/Arena-Live-v99.0.0-movil.html
-          sed -i 's/"version": "[^"]*"/"version": "99.0.0"/' desktop/app/game/package.json
-          node tools/package-portable.mjs Arena-Live-v99.0.0-Windows-portable.exe
-          mv desktop/release/Arena-Live-v99.0.0-* "$RUNNER_TEMP/nuevo/"
+          New-Item -ItemType Directory -Force capturas | Out-Null; Copy-Item (Join-Path $out '*') capturas
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arena-live-capturas
+          path: capturas
+          retention-days: 30
+
+  actualizacion:
+    name: Actualizar la app de verdad
+    needs: [build, nueva]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v4
+        with:
+          name: arena-live-windows
+          path: viejo
+      - uses: actions/download-artifact@v4
+        with:
+          name: arena-live-version-de-prueba
+          path: nuevo
       - name: Actualizar la app de verdad
         shell: bash
         timeout-minutes: 15
@@ -103,21 +183,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download --pattern 'Arena-Live-v*-Windows-portable.exe' --dir "$RUNNER_TEMP/publicado"
-          node test/windows-update-e2e.mjs "$(cygpath -w "$RUNNER_TEMP"/viejo/*.exe)" "$(cygpath -w "$RUNNER_TEMP"/nuevo/*.exe)" "$(cygpath -w "$RUNNER_TEMP"/publicado/*.exe)"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: arena-live-windows
-          path: |
-            desktop/release/Arena-Live-v*-Windows-portable.exe
-            desktop/release/Arena-Live-v*-Windows-portable.exe.partes.json
-            desktop/release/arena-live-*.png
-            desktop/release/smoke.json
-          if-no-files-found: error
-          retention-days: 30
+          node test/windows-update-e2e.mjs "$(cygpath -w "$PWD"/viejo/*.exe)" "$(cygpath -w "$PWD"/nuevo/*.exe)" "$(cygpath -w "$RUNNER_TEMP"/publicado/*.exe)"
 
   release:
     name: Publicar en Releases
-    needs: [validate, build]
+    needs: [validate, build, arranque, actualizacion]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.publicar)
     runs-on: ubuntu-latest
     timeout-minutes: 10
