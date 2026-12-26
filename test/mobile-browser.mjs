@@ -36,6 +36,12 @@ try{
         assert.equal(await page.locator('#arenaGameStream').count(),0,'Jugar ahora never offers streaming');
         for(const id of ['arenaMobileModeShortcut','arenaMobileTestsShortcut','arenaMobileMatchShortcut','arenaMobileProtaShortcut','arenaMobileMoreBtn'])assert.equal(await page.locator('#'+id).isVisible(),false,id);
         assert.equal(await page.evaluate(()=>{const c=document.getElementById('arenaGameTitleArt');return c.width>100&&c.height>100;}),true);
+        const title=await page.evaluate(()=>{
+            const original=ArenaRender,drawn=[];window.ArenaRender={...original,drawPixelFighter(ctx,o){if(ctx.canvas.id==='arenaGameTitleArt')drawn.push({r:o.r,pixel:o.r*3/original.PIXEL_FIGHTER.artHeight*ctx.getTransform().a});return original.drawPixelFighter(ctx,o);}};
+            try{arenaGameDrawTitle();}finally{window.ArenaRender=original;}return drawn;
+        });
+        assert.equal(title.length,3);assert.equal(new Set(title.map(f=>f.r)).size,1,'v1.48: the title fighters share one scale');
+        assert.ok(Math.abs(title[0].pixel-Math.round(title[0].pixel))<1e-6&&title[0].pixel>=1,'their pixels are whole screen pixels');
         const firstClass=await page.evaluate(()=>ArenaPortable.getProfile().classKey);
         await page.locator('#arenaGameFighters').tap();
         assert.equal(await page.locator('#arenaGameRoster').isVisible(),true);

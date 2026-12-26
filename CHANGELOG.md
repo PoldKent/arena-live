@@ -1,3 +1,12 @@
+## v1.48.0 — Portada con los luchadores a escala (2026-12-26)
+
+PolKent dudaba de la escala de los luchadores en la portada, y tenía razón: el del centro se dibujaba un 26 % más grande que los otros dos.
+
+- **Misma escala:** los tres se dibujan como en la pelea, y cada uno conserva su estatura.
+- **Más grandes:** crecen hasta donde dejan el logo y el menú, en la PC y en el celular. En pantallas muy bajas quedan más o menos como antes.
+- **Más nítidos:** la portada usa todos los píxeles de la pantalla, así que los cuadritos salen parejos.
+- **Celular pequeño de lado:** el menú ya no tapa al luchador de la derecha.
+
 ## v1.47.0 — Guerrero y Shinobi, movimientos nuevos (2026-12-26)
 
 Segunda entrega de la encuesta de coreografías. PolKent aprobó el resultado en una vista animada.

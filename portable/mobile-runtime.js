@@ -797,12 +797,16 @@ function arenaGameShowResult(result){
     arenaGameApplyShell();
 }
 function arenaGameOnResult(result){arenaGameLastResult=result||null;if(arenaGameMode()&&!arenaPortableSetupOpen)arenaGameShowResult(result);}
+// Title fighters in art pixels: distance between them, the tallest one and the half width of the group.
+const ARENA_TITLE_CAST=Object.freeze({step:72,tall:102,side:112});
 function arenaGameDrawTitle(){
     const canvas=document.getElementById('arenaGameTitleArt');if(!canvas||typeof ArenaRender==='undefined')return;
     const box=canvas.getBoundingClientRect(),w=Math.max(160,Math.round(box.width||innerWidth)),h=Math.max(240,Math.round(box.height||innerHeight));
-    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+    // v1.48: the canvas has the screen's own pixels, so every fighter pixel is a whole number of them.
+    const dpr=Math.max(1,Math.min(3,window.devicePixelRatio||1)),cw=Math.round(w*dpr),ch=Math.round(h*dpr);
+    if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
     const ctx=canvas.getContext('2d');if(!ctx)return;
-    ctx.imageSmoothingEnabled=false;
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.imageSmoothingEnabled=false;
     if(!ArenaRender.paintPixelBackdrop||!ArenaRender.paintPixelBackdrop(ctx,w,h,'LOBBY')){ctx.fillStyle='#16141e';ctx.fillRect(0,0,w,h);}
     // The world is 960 wide; fit the stage to the phone and stand three fighters on it.
     // v0.61: the fighters stand above the menu; on a short landscape phone the menu sits on the right.
@@ -817,9 +821,15 @@ function arenaGameDrawTitle(){
     ctx.save();ctx.translate(sx,sy);ctx.scale(zoom,zoom);ctx.translate(-480,-groundY);
     ArenaRender.paintPixelStage?.(ctx,250,groundY,460,'LOBBY');
     arenaGameTitleFrame=(arenaGameTitleFrame+1)%12;
-    const cast=[{archetype:'ninja',skin:1,x:388,r:23,facing:1},{archetype:'esmeralda',skin:3,x:572,r:23,facing:-1},{archetype:arenaPortableProfile.classKey,skin:arenaPortableProfile.skin,look:arenaPortableProfile.look,x:480,r:29,facing:1}];
-    for(const f of cast)ArenaRender.drawPixelFighter?.(ctx,{x:f.x,y:groundY,r:f.r,archetype:f.archetype,state:'idle',frame:arenaGameTitleFrame,facing:f.facing,skin:f.skin,look:f.look||0});
     ctx.restore();
+    // v1.48: the three share one scale, as in the fight, so each keeps its own height. It is as large as the
+    // room between the logo, the menu and the edges allows, and on a short phone about the size they always had.
+    const logoEnd=logo&&logo.height?logo.bottom-box.top:0,right=wide&&menu&&menu.width?menu.left-box.left:w;
+    const room=Math.min(zoom*1.85,(sy-logoEnd-6)/ARENA_TITLE_CAST.tall,right/2/ARENA_TITLE_CAST.side);
+    const px=Math.max(1,Math.floor(room*dpr+.01),Math.round(zoom*dpr+.1))/dpr,snap=v=>Math.round(v*dpr)/dpr,r=px*ArenaRender.PIXEL_FIGHTER.artHeight/3;
+    const side=ARENA_TITLE_CAST.side*px,cx=Math.max(side,Math.min(sx,right-side));
+    const cast=[{archetype:'ninja',skin:1,at:-1,facing:1},{archetype:'esmeralda',skin:3,at:1,facing:-1},{archetype:arenaPortableProfile.classKey,skin:arenaPortableProfile.skin,look:arenaPortableProfile.look,at:0,facing:1}];
+    for(const f of cast)ArenaRender.drawPixelFighter?.(ctx,{x:snap(cx+f.at*ARENA_TITLE_CAST.step*px),y:snap(sy),r,archetype:f.archetype,state:'idle',frame:arenaGameTitleFrame,facing:f.facing,skin:f.skin,look:f.look||0});
 }
 function arenaGameDrawSkins(){
     const host=document.getElementById('arenaPortableSetup');if(!host||typeof ArenaRender==='undefined')return;
