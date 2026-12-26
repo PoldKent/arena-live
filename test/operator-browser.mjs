@@ -470,7 +470,7 @@ await check('Mobile special action follows the no-powers rule while movement and
   assert.equal(await page.evaluate(()=>Object.isFrozen(ArenaLive.getBalanceRules())&&Object.isFrozen(ArenaLive.getBalanceRules().iso.ninja)),true);
  });
  await check('Playable powers apply the measured damage, windup and target caps in all three modes',async()=>{
-  const tuning=JSON.parse(await readFile(new URL('../docs/balance-v1.31-profile.json',import.meta.url),'utf8'));
+  const tuning=JSON.parse(await readFile(new URL('../docs/balance-v1.53-profile.json',import.meta.url),'utf8'));
   const probes=await page.evaluate(()=>{
    arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};isGamePaused=true;gameState='COMBAT';soundEnabled=false;
    const rows=[];
@@ -828,7 +828,7 @@ const assertBalanceRadar=async()=>{
 await check('Balance inspection compares actual damage in all modes on a common scale without changing the match',async()=>{
  await openBalance();await page.waitForTimeout(400); // let the settings drawer finish resizing the stage
  const before=await state(),beforeRects=await rects();
- const expected={'1v1':[50,42,72,48,50,56,54],smash:[46,54,80,28,50,50,42],iso:[40,52,74,30,42,46,34]};
+ const expected={'1v1':[50,42,68,50,56,56,54],smash:[48,54,80,36,46,52,42],iso:[42,56,70,32,42,46,34]};
  for(const [mode,values] of Object.entries(expected)){
   await page.locator('#arenaBalanceMode').selectOption(mode);
   assert.deepEqual(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.map(n=>Number(n.textContent))),values);
@@ -844,13 +844,13 @@ await check('Balance radar reflects round damage, blocked specials and class res
  await page.locator('#arenaBalanceProfile').selectOption('round');
  await page.evaluate(()=>setArenaCombatRule('damage',1.25));
  assert.equal(await page.locator('[data-balance-class="kame"] [data-balance-value="basic"]').textContent(),'16');
- assert.equal(await page.locator('[data-balance-class="kame"] [data-balance-value="special"]').textContent(),'50');
+ assert.equal(await page.locator('[data-balance-class="kame"] [data-balance-value="special"]').textContent(),'53');
  await page.evaluate(()=>setArenaCombatRule('powerMode','noSpecials'));
  assert.equal(await page.locator('[data-balance-value="special"]').evaluateAll(ns=>ns.every(n=>n.textContent==='0')),true);
  await page.evaluate(()=>setArenaCombatRule('classRule','kame'));
  assert.equal(await page.locator('[data-balance-class="ninja"] [data-balance-value="basic"]').textContent(),'0');
  await page.locator('#arenaBalanceProfile').selectOption('nominal');
- assert.equal(await page.locator('[data-balance-class="ninja"] [data-balance-value="special"]').textContent(),'52');
+ assert.equal(await page.locator('[data-balance-class="ninja"] [data-balance-value="special"]').textContent(),'56');
  await page.evaluate(()=>resetArenaCombatRules());
 });
 await check('The radar keeps seven class axes, two HP polygons and valid zero-damage shapes without consuming combat randomness',async()=>{
@@ -874,6 +874,12 @@ await check('The balance menu stays readable in Stream, retains the selected men
  assert.equal(await page.locator('#arenaBalancePanel').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
  assert.equal(await page.locator('#arenaVersionInfo').isVisible(),true);await shot('balance-stream');
  await page.locator('#arenaStreamClose').click();assert.equal((await state()).paused,false);assert.deepEqual(await rects(),before);
+});
+await check('The class panel shows the speed, punch damage and push taken that the engine uses',async()=>{
+ await openBalance();
+ const shown=await page.locator('[data-balance-body]').evaluateAll(rows=>rows.map(row=>[row.dataset.balanceBody,...[...row.querySelectorAll('td')].map(cell=>cell.textContent)]));
+ assert.deepEqual(shown,await page.evaluate(()=>CLASS_KEY_ORDER.map(key=>[key,...[arenaClassStyle({archetypeKey:key}).speed,arenaClassStyle({archetypeKey:key}).damage,1/arenaClassStyle({archetypeKey:key}).weight].map(value=>Math.round(value*100)+' %')])));
+ assert.equal(shown.length,7);assert.equal(await page.locator('#arenaBalanceBody').evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);await shot('balance-body');
 });
 await check('Every rival and mode in the chart agrees with real basic and special damage for all seven classes',async()=>{
  await page.evaluate(()=>{toggleSettingsModal(true);isGamePaused=true;arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};soundEnabled=false;});await openBalance();

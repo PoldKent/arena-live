@@ -2950,13 +2950,15 @@
         const ARENA_ENERGY=Object.freeze({start:33,regen:.0228,hit:5,chainHit:2,justBlock:4,cutRefund:.5});
         // v1.24 · Pablo: a strong character for each class. Shares over the common values: damage of the punches, walking
         // speed and weight (a heavier fighter flies less). Tuned with thousands of simulated fights.
+        // v1.53 · PolKent: Titán, Rayo and Espíritu had lost their shine. The biggest is now hard to launch and to interrupt: castArmor is how
+        // many punches a class takes while it charges a super (1 unless said otherwise).
         const ARENA_CLASS_STYLE = Object.freeze({
             kame:Object.freeze({damage:1.06,speed:1,weight:1.02}),
             ninja:Object.freeze({damage:1,speed:1.1,weight:1}),
-            titan:Object.freeze({damage:1.1,speed:.92,weight:.95}),
-            trueno:Object.freeze({damage:1,speed:1.04,weight:1}),
+            titan:Object.freeze({damage:1.1,speed:.88,weight:1.08,castArmor:2}),
+            trueno:Object.freeze({damage:1,speed:1.06,weight:1}),
             esmeralda:Object.freeze({damage:1.03,speed:1,weight:1}),
-            bushido:Object.freeze({damage:1.05,speed:1,weight:.95}),
+            bushido:Object.freeze({damage:1.05,speed:1,weight:.98}),
             guardian:Object.freeze({damage:1.03,speed:1.08,weight:1.06})
         });
         const ARENA_STYLE_NONE=Object.freeze({damage:1,speed:1,weight:1});
@@ -4996,26 +4998,26 @@
             '1v1': Object.freeze({
                 kame: Object.freeze({damage:50,windup:36,targets:null}),
                 ninja: Object.freeze({damage:42,windup:23,targets:1}),
-                titan: Object.freeze({damage:72,windup:48,targets:null}),
-                trueno: Object.freeze({damage:48,windup:32,targets:3}),
-                esmeralda: Object.freeze({damage:50,windup:32,targets:1}),
+                titan: Object.freeze({damage:68,windup:54,targets:null}),
+                trueno: Object.freeze({damage:50,windup:32,targets:3}),
+                esmeralda: Object.freeze({damage:56,windup:32,targets:1}),
                 bushido: Object.freeze({damage:56,windup:33,targets:null}),
                 guardian: Object.freeze({damage:54,windup:34,targets:null})
             }),
             smash: Object.freeze({
-                kame: Object.freeze({damage:46,windup:34,targets:null}),
+                kame: Object.freeze({damage:48,windup:34,targets:null}),
                 ninja: Object.freeze({damage:54,windup:16,targets:1}),
                 titan: Object.freeze({damage:80,windup:40,targets:null}),
-                trueno: Object.freeze({damage:28,windup:32,targets:2}),
-                esmeralda: Object.freeze({damage:50,windup:26,targets:1}),
-                bushido: Object.freeze({damage:50,windup:34,targets:null}),
+                trueno: Object.freeze({damage:36,windup:32,targets:3}),
+                esmeralda: Object.freeze({damage:46,windup:26,targets:2}),
+                bushido: Object.freeze({damage:52,windup:34,targets:null}),
                 guardian: Object.freeze({damage:42,windup:28,targets:null})
             }),
             iso: Object.freeze({
-                kame: Object.freeze({damage:40,windup:34,targets:2}),
-                ninja: Object.freeze({damage:52,windup:18,targets:1}),
-                titan: Object.freeze({damage:74,windup:40,targets:2}),
-                trueno: Object.freeze({damage:30,windup:32,targets:2}),
+                kame: Object.freeze({damage:42,windup:34,targets:2}),
+                ninja: Object.freeze({damage:56,windup:18,targets:1}),
+                titan: Object.freeze({damage:70,windup:40,targets:2}),
+                trueno: Object.freeze({damage:32,windup:32,targets:3}),
                 esmeralda: Object.freeze({damage:42,windup:28,targets:2}),
                 bushido: Object.freeze({damage:46,windup:34,targets:2}),
                 guardian: Object.freeze({damage:34,windup:28,targets:3})
@@ -5042,16 +5044,16 @@
         }
 
         const ARENA_BALANCE_COPY = Object.freeze({
-            es: ["Equilibrio por clase","Modo","Modo actual","Duelo","Smash","Arena","Valores","Perfil de clase","Reglas de esta ronda","Básico","Especial","HP por objetivo, con energía completa y sin críticos, escudos ni apoyos.","Carga (f)","Cupo","Rango","Bloqueado","{warrior} Shinobi: el rival cercano; prefieren otra clase hasta un {distance} % más lejos. Pueden dañarse entre sí y disputan la final. Titanes: atacan a cualquiera.","El radar solo informa.","60 f ≈ 1 s a ritmo 1×. Cupo configurado; en Duelo solo hay un rival. Rango = sin cupo extra, dentro del alcance.","Rival del gráfico","Sin rivalidad","Ventaja al atacar a","Desventaja al atacar a","Afinidad de daño","Cadena A","Cada flecha indica +10 % de daño; en sentido contrario, −10 %. Los otros enfrentamientos son neutros. Se aplica a golpes y poderes antes de redondear a HP enteros.","Clase","Radar de daño","Los ejes 1–7 corresponden a las clases de la lista."],
-            en: ["Class balance","Mode","Current mode","Duel","Smash","Arena","Values","Class profile","Current round rules","Basic","Special","HP per target at full energy, without critical hits, shields or support.","Charge (f)","Cap","Range","Blocked","{warrior} Shinobi choose the nearest rival, preferring another class up to {distance}% farther away. They can hurt each other and fight the final. Titans attack anyone.","The radar is just info.","60 f ≈ 1 s at 1× pace. Configured cap; a Duel has one rival. Range = no extra cap, within attack reach.","Chart opponent","No rivalry","Advantage attacking","Disadvantage attacking","Damage affinity","Chain A","Each arrow means +10% damage; the reverse means −10%. Other matchups are neutral. Applies to basic and special attacks before rounding to whole HP.","Class","Damage radar","Axes 1–7 match the classes in the list."],
-            fr: ["Équilibre des classes","Mode","Mode actuel","Duel","Smash","Arène","Valeurs","Profil de classe","Règles de la manche","Base","Spécial","PV par cible à énergie pleine, sans critiques, boucliers ni soutien.","Charge (f)","Limite","Portée","Bloqué","{warrior} Les Shinobi choisissent le plus proche, préférant une autre classe jusqu’à {distance} % plus loin. Ils peuvent se blesser et disputent la finale. Les Titans attaquent tous.","Le radar est informatif.","60 f ≈ 1 s à 1×. Limite configurée ; un duel compte un adversaire. Portée = sans limite supplémentaire.","Adversaire du graphique","Sans rivalité","Avantage contre","Désavantage contre","Affinité de dégâts","Chaîne A","Chaque flèche indique +10 % de dégâts ; en sens inverse, −10 %. Les autres duels sont neutres. Coups et pouvoirs sont arrondis aux PV entiers après application.","Classe","Radar de dégâts","Les axes 1–7 correspondent aux classes de la liste."],
-            de: ["Klassenbalance","Modus","Aktueller Modus","Duell","Smash","Arena","Werte","Klassenprofil","Rundenregeln","Basis","Spezial","HP pro Ziel bei voller Energie, ohne kritische Treffer, Schilde oder Hilfe.","Ladung (f)","Limit","Reichw.","Gesperrt","{warrior} Shinobi wählen den nächsten Gegner und bevorzugen andere Klassen bis zu {distance} % weiter entfernt. Sie können einander verletzen und kämpfen im Finale. Titanen greifen jeden an.","Das Radar dient nur zur Info.","60 f ≈ 1 s bei 1×. Konfiguriertes Limit; im Duell ein Gegner. Reichweite = kein zusätzliches Limit.","Gegner im Diagramm","Ohne Rivalität","Vorteil gegen","Nachteil gegen","Schadensfaktor","Kette A","Jeder Pfeil bedeutet +10 % Schaden; umgekehrt −10 %. Andere Paarungen sind neutral. Gilt für normale und Spezialangriffe vor dem Runden auf ganze HP.","Klasse","Schadensradar","Die Achsen 1–7 entsprechen den Klassen in der Liste."],
-            zh: ["职业平衡","模式","当前模式","决斗","平台战","竞技场","数值","职业配置","本轮规则","普通","技能","每个目标的生命伤害：满能量，无暴击、护盾或支援。","蓄力(f)","上限","范围","禁用","{warrior}忍者选择最近的对手，若其他职业只比最近对手远不超过{distance}%，则优先攻击其他职业。忍者可互相伤害并在最后决出胜负。泰坦攻击任何人。","雷达仅供参考。","1×速度下60f约为1秒。决斗仅有一名对手；范围表示射程内无额外目标上限。","图表对手","无克制","攻击优势目标","攻击劣势目标","伤害克制","克制链A","顺箭头伤害+10%，逆箭头−10%，其他对阵中立。适用于普通攻击和技能，然后四舍五入为整数生命值。","职业","伤害雷达图","轴1–7对应下方列表中的职业。"],
-            ja: ["クラスバランス","モード","現在のモード","決闘","スマッシュ","アリーナ","数値","クラス設定","ラウンドルール","通常","必殺","各対象のHPダメージ。満タンのエネルギーで、クリティカル・シールド・支援なし。","溜め(f)","上限","範囲","無効","{warrior}忍者は最寄りの相手を選び、距離が{distance}%増以内なら他クラスを優先します。仲間にもダメージが入り、最後は忍者同士で決着。タイタンは全員を攻撃。","レーダーは参考用。","1×速度で60f ≈ 1秒。決闘の相手は1人。範囲＝射程内に追加の対象上限なし。","グラフの対戦相手","相性なし","攻撃有利","攻撃不利","ダメージ相性","相性チェーンA","矢印方向はダメージ+10%、逆方向は−10%。他は中立。通常・必殺技に適用してからHPを整数に丸めます。","クラス","ダメージレーダー","軸1〜7は下のリストのクラスに対応します。"],
-            pt: ["Equilíbrio por classe","Modo","Modo atual","Duelo","Smash","Arena","Valores","Perfil da classe","Regras da rodada","Básico","Especial","HP por alvo, energia cheia, sem críticos, escudos ou apoios.","Carga (f)","Limite","Alcance","Bloqueado","{warrior} Shinobi escolhem o mais próximo, preferindo outra classe até {distance}% mais longe. Podem ferir uns aos outros e disputam a final. Titãs atacam qualquer um.","O radar só informa.","60 f ≈ 1 s a 1×. Limite configurado; no duelo há um rival. Alcance = sem limite extra dentro do alcance.","Rival do gráfico","Sem rivalidade","Vantagem contra","Desvantagem contra","Afinidade de dano","Cadeia A","Cada seta indica +10% de dano; no sentido inverso, −10%. Os outros confrontos são neutros. Vale para golpes e poderes antes do arredondamento para HP inteiros.","Classe","Radar de dano","Os eixos 1–7 correspondem às classes da lista."],
-            it: ["Equilibrio delle classi","Modalità","Modalità attuale","Duello","Smash","Arena","Valori","Profilo classe","Regole del round","Base","Speciale","HP per bersaglio, energia piena, senza critici, scudi o supporti.","Carica (f)","Limite","Portata","Bloccato","{warrior} Gli Shinobi scelgono il più vicino, preferendo un’altra classe fino al {distance}% più lontano. Possono ferirsi e disputano la finale. I Titani attaccano chiunque.","Il radar è solo informativo.","60 f ≈ 1 s a 1×. Limite configurato; un rivale nel duello. Portata = nessun limite aggiuntivo nel raggio.","Rivale del grafico","Senza rivalità","Vantaggio contro","Svantaggio contro","Affinità danno","Catena A","Ogni freccia indica +10% di danno; al contrario, −10%. Gli altri scontri sono neutri. Vale per colpi e poteri prima di arrotondare agli HP interi.","Classe","Radar dei danni","Gli assi 1–7 corrispondono alle classi della lista."]
+            es: ["Equilibrio por clase","Modo","Modo actual","Duelo","Smash","Arena","Valores","Perfil de clase","Reglas de esta ronda","Básico","Especial","HP por objetivo, con energía completa y sin críticos, escudos ni apoyos.","Carga (f)","Cupo","Rango","Bloqueado","{warrior} Shinobi: el rival cercano; prefieren otra clase hasta un {distance} % más lejos. Pueden dañarse entre sí y disputan la final. Titanes: atacan a cualquiera.","El radar solo informa.","60 f ≈ 1 s a ritmo 1×. Cupo configurado; en Duelo solo hay un rival. Rango = sin cupo extra, dentro del alcance.","Rival del gráfico","Sin rivalidad","Ventaja al atacar a","Desventaja al atacar a","Afinidad de daño","Cadena A","Cada flecha indica +10 % de daño; en sentido contrario, −10 %. Los otros enfrentamientos son neutros. Se aplica a golpes y poderes antes de redondear a HP enteros.","Clase","Radar de daño","Los ejes 1–7 corresponden a las clases de la lista.","Cuerpo y golpes","Velocidad","Daño de golpes","Empuje que recibe","100 % es lo normal. Con más de 100 % de empuje sale volando más lejos. Todas tienen {hp} HP de vida."],
+            en: ["Class balance","Mode","Current mode","Duel","Smash","Arena","Values","Class profile","Current round rules","Basic","Special","HP per target at full energy, without critical hits, shields or support.","Charge (f)","Cap","Range","Blocked","{warrior} Shinobi choose the nearest rival, preferring another class up to {distance}% farther away. They can hurt each other and fight the final. Titans attack anyone.","The radar is just info.","60 f ≈ 1 s at 1× pace. Configured cap; a Duel has one rival. Range = no extra cap, within attack reach.","Chart opponent","No rivalry","Advantage attacking","Disadvantage attacking","Damage affinity","Chain A","Each arrow means +10% damage; the reverse means −10%. Other matchups are neutral. Applies to basic and special attacks before rounding to whole HP.","Class","Damage radar","Axes 1–7 match the classes in the list.","Body and punches","Speed","Punch damage","Push taken","100% is normal. Above 100% push, the class flies farther when hit. Every class has {hp} HP."],
+            fr: ["Équilibre des classes","Mode","Mode actuel","Duel","Smash","Arène","Valeurs","Profil de classe","Règles de la manche","Base","Spécial","PV par cible à énergie pleine, sans critiques, boucliers ni soutien.","Charge (f)","Limite","Portée","Bloqué","{warrior} Les Shinobi choisissent le plus proche, préférant une autre classe jusqu’à {distance} % plus loin. Ils peuvent se blesser et disputent la finale. Les Titans attaquent tous.","Le radar est informatif.","60 f ≈ 1 s à 1×. Limite configurée ; un duel compte un adversaire. Portée = sans limite supplémentaire.","Adversaire du graphique","Sans rivalité","Avantage contre","Désavantage contre","Affinité de dégâts","Chaîne A","Chaque flèche indique +10 % de dégâts ; en sens inverse, −10 %. Les autres duels sont neutres. Coups et pouvoirs sont arrondis aux PV entiers après application.","Classe","Radar de dégâts","Les axes 1–7 correspondent aux classes de la liste.","Corps et coups","Vitesse","Dégâts des coups","Poussée subie","100 % est la norme. Au-dessus de 100 % de poussée, la classe est projetée plus loin. Toutes ont {hp} PV."],
+            de: ["Klassenbalance","Modus","Aktueller Modus","Duell","Smash","Arena","Werte","Klassenprofil","Rundenregeln","Basis","Spezial","HP pro Ziel bei voller Energie, ohne kritische Treffer, Schilde oder Hilfe.","Ladung (f)","Limit","Reichw.","Gesperrt","{warrior} Shinobi wählen den nächsten Gegner und bevorzugen andere Klassen bis zu {distance} % weiter entfernt. Sie können einander verletzen und kämpfen im Finale. Titanen greifen jeden an.","Das Radar dient nur zur Info.","60 f ≈ 1 s bei 1×. Konfiguriertes Limit; im Duell ein Gegner. Reichweite = kein zusätzliches Limit.","Gegner im Diagramm","Ohne Rivalität","Vorteil gegen","Nachteil gegen","Schadensfaktor","Kette A","Jeder Pfeil bedeutet +10 % Schaden; umgekehrt −10 %. Andere Paarungen sind neutral. Gilt für normale und Spezialangriffe vor dem Runden auf ganze HP.","Klasse","Schadensradar","Die Achsen 1–7 entsprechen den Klassen in der Liste.","Körper und Schläge","Tempo","Schlagschaden","Rückstoß","100 % ist normal. Über 100 % Rückstoß fliegt die Klasse weiter. Alle haben {hp} HP."],
+            zh: ["职业平衡","模式","当前模式","决斗","平台战","竞技场","数值","职业配置","本轮规则","普通","技能","每个目标的生命伤害：满能量，无暴击、护盾或支援。","蓄力(f)","上限","范围","禁用","{warrior}忍者选择最近的对手，若其他职业只比最近对手远不超过{distance}%，则优先攻击其他职业。忍者可互相伤害并在最后决出胜负。泰坦攻击任何人。","雷达仅供参考。","1×速度下60f约为1秒。决斗仅有一名对手；范围表示射程内无额外目标上限。","图表对手","无克制","攻击优势目标","攻击劣势目标","伤害克制","克制链A","顺箭头伤害+10%，逆箭头−10%，其他对阵中立。适用于普通攻击和技能，然后四舍五入为整数生命值。","职业","伤害雷达图","轴1–7对应下方列表中的职业。","身体与攻击","速度","普攻伤害","受到击退","100%为标准。击退高于100%时会飞得更远。所有职业都有{hp}点生命。"],
+            ja: ["クラスバランス","モード","現在のモード","決闘","スマッシュ","アリーナ","数値","クラス設定","ラウンドルール","通常","必殺","各対象のHPダメージ。満タンのエネルギーで、クリティカル・シールド・支援なし。","溜め(f)","上限","範囲","無効","{warrior}忍者は最寄りの相手を選び、距離が{distance}%増以内なら他クラスを優先します。仲間にもダメージが入り、最後は忍者同士で決着。タイタンは全員を攻撃。","レーダーは参考用。","1×速度で60f ≈ 1秒。決闘の相手は1人。範囲＝射程内に追加の対象上限なし。","グラフの対戦相手","相性なし","攻撃有利","攻撃不利","ダメージ相性","相性チェーンA","矢印方向はダメージ+10%、逆方向は−10%。他は中立。通常・必殺技に適用してからHPを整数に丸めます。","クラス","ダメージレーダー","軸1〜7は下のリストのクラスに対応します。","体と打撃","速度","打撃ダメージ","受ける吹き飛び","100%が標準。吹き飛びが100%を超えるとより遠くへ飛びます。全クラスの体力は{hp}HP。"],
+            pt: ["Equilíbrio por classe","Modo","Modo atual","Duelo","Smash","Arena","Valores","Perfil da classe","Regras da rodada","Básico","Especial","HP por alvo, energia cheia, sem críticos, escudos ou apoios.","Carga (f)","Limite","Alcance","Bloqueado","{warrior} Shinobi escolhem o mais próximo, preferindo outra classe até {distance}% mais longe. Podem ferir uns aos outros e disputam a final. Titãs atacam qualquer um.","O radar só informa.","60 f ≈ 1 s a 1×. Limite configurado; no duelo há um rival. Alcance = sem limite extra dentro do alcance.","Rival do gráfico","Sem rivalidade","Vantagem contra","Desvantagem contra","Afinidade de dano","Cadeia A","Cada seta indica +10% de dano; no sentido inverso, −10%. Os outros confrontos são neutros. Vale para golpes e poderes antes do arredondamento para HP inteiros.","Classe","Radar de dano","Os eixos 1–7 correspondem às classes da lista.","Corpo e golpes","Velocidade","Dano dos golpes","Empurrão recebido","100% é o normal. Acima de 100% de empurrão, a classe voa mais longe. Todas têm {hp} HP de vida."],
+            it: ["Equilibrio delle classi","Modalità","Modalità attuale","Duello","Smash","Arena","Valori","Profilo classe","Regole del round","Base","Speciale","HP per bersaglio, energia piena, senza critici, scudi o supporti.","Carica (f)","Limite","Portata","Bloccato","{warrior} Gli Shinobi scelgono il più vicino, preferendo un’altra classe fino al {distance}% più lontano. Possono ferirsi e disputano la finale. I Titani attaccano chiunque.","Il radar è solo informativo.","60 f ≈ 1 s a 1×. Limite configurato; un rivale nel duello. Portata = nessun limite aggiuntivo nel raggio.","Rivale del grafico","Senza rivalità","Vantaggio contro","Svantaggio contro","Affinità danno","Catena A","Ogni freccia indica +10% di danno; al contrario, −10%. Gli altri scontri sono neutri. Vale per colpi e poteri prima di arrotondare agli HP interi.","Classe","Radar dei danni","Gli assi 1–7 corrispondono alle classi della lista.","Corpo e colpi","Velocità","Danno dei colpi","Spinta subita","100% è la norma. Oltre il 100% di spinta la classe vola più lontano. Tutte hanno {hp} HP."]
         });
-        const ARENA_BALANCE_WORDS = ['title','mode','current','duel','smash','iso','profile','nominal','round','basic','special','assumption','windup','targets','range','blocked','policy','readOnly','note','target','neutral','prey','counter','affinity','chain','rivalryHelp','class','radar','axesHint'];
+        const ARENA_BALANCE_WORDS = ['title','mode','current','duel','smash','iso','profile','nominal','round','basic','special','assumption','windup','targets','range','blocked','policy','readOnly','note','target','neutral','prey','counter','affinity','chain','rivalryHelp','class','radar','axesHint','body','speed','punch','push','bodyHelp'];
         let arenaBalanceSelectedClass = 'kame';
         let arenaBalanceRenderKey = '';
         let arenaBalanceRenderWidth = 0;
@@ -5123,6 +5125,17 @@
                     ${[['basic',row.base],['special',row.special]].map(([metric,value])=>`<output data-balance-value="${metric}" aria-label="${escapeHTML(arenaBalanceText(metric))}: ${value} HP">${value}</output>`).join('')}
                 </button>`).join('')}`;
         }
+        // v1.53 · PolKent: the speed of each class was nowhere in the settings. What the body of every class is like, over a common 100 %.
+        function renderArenaBalanceBody() {
+            const percent = value => `${Math.round(value * 100)} %`, copy = key => escapeHTML(arenaBalanceText(key));
+            const rows = CLASS_KEY_ORDER.map(key => {
+                const style = ARENA_CLASS_STYLE[key];
+                return `<tr data-balance-body="${key}"><th scope="row">${escapeHTML(localizedClassName(key))}</th><td>${percent(style.speed)}</td><td>${percent(style.damage)}</td><td>${percent(1 / style.weight)}</td></tr>`;
+            }).join('');
+            document.getElementById('arenaBalanceBody').innerHTML = `<strong>${copy('body')}</strong>
+                <table aria-label="${copy('body')}"><thead><tr><th>${copy('class')}</th><th>${copy('speed')}</th><th>${copy('punch')}</th><th>${copy('push')}</th></tr></thead><tbody>${rows}</tbody></table>
+                <p class="arena-balance-hint">${copy('bodyHelp').replace('{hp}', arenaCombatRules.maxHp)}</p>`;
+        }
         function refreshArenaBalancePanel(force = false) {
             const panel = document.getElementById('arenaBalancePanel');
             if (!panel) return;
@@ -5142,7 +5155,7 @@
                 });
                 arenaBalanceResizeObserver.observe(chart);
             }
-            const key = JSON.stringify([snapshot, currentLanguage, arenaBalanceSelectedClass, chartWidth]);
+            const key = JSON.stringify([snapshot, currentLanguage, arenaBalanceSelectedClass, chartWidth, arenaCombatRules.maxHp]);
             if (!force && key === arenaBalanceRenderKey) return;
             arenaBalanceRenderKey = key;
             document.getElementById('arenaBalanceTitle').textContent = `⚖️ ${arenaBalanceText('title')}`;
@@ -5154,6 +5167,7 @@
             const referenceMax = Math.max(ARENA_BASE_MELEE_DAMAGE, ...Object.values(ARENA_CLASS_BALANCE).flatMap(mode => Object.values(mode).map(rule => rule.damage)));
             const max = Math.max(10, Math.ceil(referenceMax * snapshot.multiplier * ARENA_CLASS_RIVALRIES.advantage / 10) * 10);
             document.getElementById('arenaBalanceScale').textContent = `0–${max} HP`;
+            renderArenaBalanceBody();
             const focusedClass = chart.contains(document.activeElement) ? document.activeElement.dataset.balanceClass : null;
             renderArenaBalanceRadar(snapshot, max, chartWidth);
             refreshArenaBalanceEvidence();
@@ -5725,11 +5739,11 @@
                 spawnFloatingText(target.x, target.y - 40, '🛡', '#f5b83d', 13);
             }
             // v1.29 · PolKent: supers and ultras failed too often. 4 of 10 were cut by one stray punch while they charged. A super now
-            // takes the first punch without stopping (the second one cuts it) and only another power stops an ultra.
+            // takes the first punch without stopping (the second one cuts it; the third, for Titán) and only another power stops an ultra.
             if (movesReady && !armored && !special && attacker && target.castingSkill && amount > 0) {
                 const cast = target.castingSkill;
-                if ((cast.powerFactor ?? 1) > 1 || !cast.armorUsed) {
-                    cast.armorUsed = true; armored = true;
+                if ((cast.powerFactor ?? 1) > 1 || (cast.armorUsed || 0) < (arenaClassStyle(target).castArmor ?? 1)) {
+                    cast.armorUsed = (cast.armorUsed || 0) + 1; armored = true;
                     amount = Math.max(1, Math.round(amount * ARENA_COMBO.armorDamage)); target.guardFlash = 6;
                     spawnFloatingText(target.x, target.y - 40, '🛡', '#f5b83d', 13);
                 }
@@ -10031,7 +10045,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.52';
+        const ARENA_RELEASE_VERSION = '1.53';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -13300,7 +13314,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.52.0',
+            version: '1.53.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

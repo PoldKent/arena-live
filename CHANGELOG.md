@@ -1,3 +1,16 @@
+## v1.53.0 — Titán, Rayo y Espíritu lucen más, y los números de cada clase a la vista (2026-12-26)
+
+PolKent sentía que Titán, Rayo y Espíritu habían perdido protagonismo. Medido con bots, ganaban casi igual que las demás, pero sus poderes lucían menos. Aprobó esta propuesta.
+
+- **Titán:** aguanta dos golpes mientras carga el poder (las demás, uno) y ya no sale volando más que el resto. Camina más lento. En duelo su poder baja de 72 a 68 y carga en 0,90 s; en la Arena baja de 74 a 70.
+- **Rayo:** su poder alcanza a tres rivales en Smash y en la Arena. Sube a 36 en Smash, 32 en la Arena y 50 en duelo. Camina un poco más rápido.
+- **Espíritu:** su poder alcanza a dos rivales en Smash (46 cada uno) y sube a 56 en duelo.
+- **Las demás compensan:** Guerrero 48 en Smash y 42 en la Arena, Shinobi 56 en la Arena, Bushido 52 en Smash y algo más firme. El Guardián queda igual.
+- Entre bots, en duelo, cada clase gana entre el 48 y el 51 % de las peleas.
+
+- En **Ajustes › Clases › Equilibrio por clase › Ver datos** hay una tabla nueva, «Cuerpo y golpes»: la velocidad, el daño de los golpes y el empuje que recibe cada clase, y la vida, que es igual para todas.
+- Está en los ocho idiomas.
+
 ## v1.52.0 — Lobby directo, conteo y rotación en la barra de arriba (2026-12-26)
 
 PolKent pidió ir al lobby sin la ventana de confirmación, tener a mano el conteo y la rotación de bots, y que la rotación mande desde que la elige.

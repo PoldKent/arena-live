@@ -60,7 +60,7 @@ function balance(){
  vm.runInContext([constant('ARENA_CLASS_BALANCE'),constant('ARENA_CLASS_STYLE'),constant('ARENA_CLASS_RIVALRIES'),source('getArenaClassDamageMultiplier'),source('arenaClassPowersAllowed'),source('getArenaBalanceSnapshot')].join('\n'),e);return e;
 }
 test('all 21 class/mode inspection rows read the native engine profile and the punch of each class',()=>{
- const e=balance(),expected={'1v1':[50,42,72,48,50,56,54],smash:[46,54,80,28,50,50,42],iso:[40,52,74,30,42,46,34]};
+ const e=balance(),expected={'1v1':[50,42,68,50,56,56,54],smash:[48,54,80,36,46,52,42],iso:[42,56,70,32,42,46,34]};
  for(const mode of Object.keys(expected)){
   const snapshot=e.getArenaBalanceSnapshot(mode);
   assert.equal(snapshot.mode,mode);assert.deepEqual(Array.from(snapshot.rows,r=>r.base),[13,12,13,12,12,13,12]);
@@ -73,22 +73,22 @@ test('round inspection applies damage, disabled powers and allowed classes witho
  let data=e.getArenaBalanceSnapshot('1v1','round');assert.equal(data.rows[0].base,16);assert.equal(data.rows[1].base,15);assert.equal(data.rows[0].special,63);
  e.arenaCombatRules.powerMode='noSpecials';data=e.getArenaBalanceSnapshot('iso','round');assert.ok(data.rows.every(row=>row.special===0&&row.base===(row.nominalBase===13?16:15)));
  e.arenaCombatRules.classRule='kame';data=e.getArenaBalanceSnapshot('iso','round');assert.equal(data.rows[0].base,16);assert.ok(data.rows.slice(1).every(row=>row.base===0&&!row.allowed));
- const before=JSON.stringify(e.arenaCombatRules);data=e.getArenaBalanceSnapshot('iso','nominal');assert.equal(data.rows[1].special,52);assert.equal(JSON.stringify(e.arenaCombatRules),before);
+ const before=JSON.stringify(e.arenaCombatRules);data=e.getArenaBalanceSnapshot('iso','nominal');assert.equal(data.rows[1].special,56);assert.equal(JSON.stringify(e.arenaCombatRules),before);
 });
 test('the inspector includes each counter and prey while neutral inspection preserves the native profile',()=>{
  const e=balance();
  let data=e.getArenaBalanceSnapshot('iso','nominal','titan');
- assert.equal(data.targetClass,'titan');assert.equal(data.rows[0].base,14);assert.equal(data.rows[0].special,44);assert.equal(data.rows[0].matchupMultiplier,1.1);
- assert.equal(data.rows[3].base,11);assert.equal(data.rows[3].special,27);assert.equal(data.rows[3].matchupMultiplier,.9);
- assert.equal(data.rows[2].special,74);assert.equal(data.rows[2].matchupMultiplier,1);
- e.arenaCombatRules.damage=1.25;data=e.getArenaBalanceSnapshot('smash','round','titan');assert.equal(data.rows[0].special,63);
- data=e.getArenaBalanceSnapshot('iso','nominal','neutral');assert.equal(data.targetClass,null);assert.equal(data.rows[1].special,52);
+ assert.equal(data.targetClass,'titan');assert.equal(data.rows[0].base,14);assert.equal(data.rows[0].special,46);assert.equal(data.rows[0].matchupMultiplier,1.1);
+ assert.equal(data.rows[3].base,11);assert.equal(data.rows[3].special,29);assert.equal(data.rows[3].matchupMultiplier,.9);
+ assert.equal(data.rows[2].special,70);assert.equal(data.rows[2].matchupMultiplier,1);
+ e.arenaCombatRules.damage=1.25;data=e.getArenaBalanceSnapshot('smash','round','titan');assert.equal(data.rows[0].special,66);
+ data=e.getArenaBalanceSnapshot('iso','nominal','neutral');assert.equal(data.targetClass,null);assert.equal(data.rows[1].special,56);
 });
 test('Settings has one footer version and no header version; the balance vocabulary covers all eight locales',()=>{
  assert.doesNotMatch(html,/id="arenaSettingsVersion"/);assert.match(html,/id="arenaVersionInfo" data-no-translate[^>]*>Arena Live v\d+\.\d+/);
  assert.doesNotMatch(html,/id="arenaObsCalibrationTitle"[^>]*>[^<]*v0\./);
  const e=vm.createContext({});vm.runInContext(constant('ARENA_BALANCE_COPY')+'\nglobalThis.copy=ARENA_BALANCE_COPY;',e);
- assert.equal(Object.keys(e.copy).length,8);for(const words of Object.values(e.copy)){assert.equal(words.length,29);assert.ok(words.every(w=>typeof w==='string'&&w.length>0));}
+ assert.equal(Object.keys(e.copy).length,8);for(const words of Object.values(e.copy)){assert.equal(words.length,34);assert.ok(words.every(w=>typeof w==='string'&&w.length>0));}
 });
 test('v1.27 saved settings that still hold the old factory value follow the new one, once, and changed ones stay',()=>{
  const code=html.match(/\(function migrateArenaFactorySettings\(\)\{[\s\S]*?\n        \}\)\(\);/)[0];

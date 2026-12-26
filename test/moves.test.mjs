@@ -401,6 +401,10 @@ test('v1.24 bar: a cut power gives back half of what it cost, and style damage a
   assert.ok(d.castingSkill, 'v1.29: the first punch does not stop a super'); assert.equal(d.vx, 0, 'nor push it');
   e.applyDamage(d, 5, a, false, 'normal', 'forward');
   assert.equal(d.castingSkill, null, 'the second one cuts it'); assert.equal(d.energy, 26.5);
+  const giant = fighter(e, 440, {archetypeKey:'titan', castingSkill:{cmd:'!coloso', timer:20, maxTimer:40, spent:33}});
+  for (let i = 0; i < 2; i++) e.applyDamage(giant, 5, a, false, 'normal', 'forward');
+  assert.ok(giant.castingSkill, 'v1.53: Titán takes two punches'); e.applyDamage(giant, 5, a, false, 'normal', 'forward');
+  assert.equal(giant.castingSkill, null, 'the third one cuts it');
   const ultra = fighter(e, 440, {castingSkill:{cmd:'!kame', timer:20, maxTimer:34, spent:100, powerFactor:2}});
   for (let i = 0; i < 4; i++) e.applyDamage(ultra, 5, a, false, 'normal', 'forward');
   assert.ok(ultra.castingSkill, 'punches never stop an ultra');
