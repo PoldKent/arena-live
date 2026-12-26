@@ -1,3 +1,15 @@
+## v1.45.0 — El celular abre con sus propios ajustes (2026-12-26)
+
+PolKent volvió a elegir los ajustes de fábrica pensando en la web abierta desde el celular. En la PC (LIVE, Modo OBS y Modo Juego) todo sigue igual.
+
+- **Pelea:** 4 luchadores en vez de 12, y 2 vidas. Antes decía «Entrada libre», pero quien caía no volvía.
+- **Bots:** el chat simulado pasa de Caos a Normal, y los bots también lanzan poderes por su cuenta.
+- **Pantalla:** gráficos en Detalle y efectos en Alta. Sin números de daño, nombre del poder ni íconos en los avisos; los íconos de estado ya venían apagados.
+- **Idioma:** el del teléfono, si es uno de los ocho del juego; si no, inglés. Sigue así hasta que se elija otro en Opciones.
+- **Modo espectador** conserva la Entrada libre, que su rotación de bots necesita: en el celular cada modo guarda su propia regla.
+- **Quien ya jugaba en su celular:** cambia una sola vez lo que seguía con el valor de fábrica anterior; lo demás se conserva.
+- **Traducciones:** «Golpe final», «Volando», «Noqueado» y el traje «Clásico» ya salen en los ocho idiomas.
+
 ## v1.44.0 — Guardián y Bushido, movimientos nuevos (2026-12-26)
 
 A PolKent las coreografías de estas dos clases le parecían aburridas y simples. Respondió una encuesta golpe por golpe, escribió el guion del ultra del Guardián y aprobó el resultado en una vista animada.

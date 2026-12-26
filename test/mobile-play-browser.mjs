@@ -27,6 +27,37 @@ try{
         if(init)await page.addInitScript(init);
         await page.goto(url,{waitUntil:'load'});await ready(page);return {context,page};
     };
+    // ----- v1.45 · Starting values of the phone -----
+    await check('a phone starts with its own settings and language; a PC keeps the old start',async()=>{
+        const read=page=>page.evaluate(()=>[arenaPortableProfile.count,arenaPortableProfile.resolution,arenaRuntime.quality,arenaRuntime.specialSource,autoAudienceRate,rejoinRuleMode,MAX_OPPORTUNITIES,showCombatNumbers,showPowerText,showEventIcons,showStatusIcons,currentLanguage]);
+        const phone=[4,1080,'high','both',1,'3_lives',2,false,false,false,false],pc=[12,720,'performance','commands',4,'free',1,true,true,true,false];
+        for(const [languages,expected] of [[['es-BO'],'es'],[['ru-RU','pt-BR'],'pt'],[['ru-RU'],'en']]){
+            const {context,page}=await open({width:390,height:844},`Object.defineProperty(navigator,'languages',{get:()=>${JSON.stringify(languages)}})`);
+            assert.deepEqual(await read(page),[...phone,expected]);await context.close();
+        }
+        const desk=await open({width:1366,height:768});assert.deepEqual(await read(desk.page),[...pc,'en']);await desk.context.close();
+        // A phone that already played: only what still held the old factory value changes, and only once.
+        const old=()=>{if(localStorage.getItem('arenaTestOld'))return;const set=(k,v)=>localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));
+            for(const k of ['arenaTestOld','arenaLiveStartDefaultsV067','arenaLiveStartDefaultsV127','arenaLiveEditionSplitV142'])set(k,'1');
+            set('arenaLiveLanguage','fr');set('arenaLiveRejoinModeV1Juego','free');set('arenaLivePortableV1',{count:8,resolution:540,classKey:'titan'});
+            set('arenaLiveRuntimeV1Juego',{specialSource:'commands',quality:'balanced',masterVolume:30});set('arenaLiveMatchV1Juego',{lives:1,pace:1,rate:4});set('arenaLiveCombatDisplayV1',{numbers:true,powerText:true,eventIcons:true,names:false});};
+        const used=await open({width:390,height:844},old);
+        assert.deepEqual(await read(used.page),[8,540,'balanced','both',1,'3_lives',2,false,false,false,false,'fr']);
+        assert.deepEqual(await used.page.evaluate(()=>[arenaRuntime.masterVolume,gamePace,showFighterNames,arenaPortableProfile.classKey]),[30,1,false,'titan']);
+        await used.page.evaluate(()=>{setCombatDisplayOption('numbers',true);setAutoAudienceRate(4);});await used.page.waitForTimeout(400);// The browser saves on its own time: a reload right away can lose it on a busy machine.
+        await used.page.reload({waitUntil:'load'});await ready(used.page);
+        assert.deepEqual(await used.page.evaluate(()=>[showCombatNumbers,autoAudienceRate]),[true,4]);await used.context.close();
+    });
+    await check('on a phone the spectator mode keeps Entrada libre and the fights keep their lives',async()=>{
+        const {context,page}=await open({width:390,height:844}),rule=()=>page.evaluate(()=>[rejoinRuleMode,MAX_OPPORTUNITIES]);
+        const pick=mode=>page.evaluate(mode=>{const r=document.querySelector(`input[name=arenaPortableMode][value=${mode}]`);r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));},mode);
+        await page.evaluate(()=>arenaPortableOpen());await pick('director');assert.equal((await rule())[0],'free');assert.equal(await page.locator('[data-rotation]').first().isVisible(),true);
+        await pick('player');assert.deepEqual(await rule(),['3_lives',2]);
+        await page.evaluate(()=>arenaPortableStart({count:4,classKey:'kame',mode:'director'}));assert.equal((await rule())[0],'free');
+        await page.reload({waitUntil:'load'});await ready(page);assert.deepEqual(await rule(),['3_lives',2]);
+        await page.evaluate(()=>{arenaPortableStart({count:4,classKey:'kame',mode:'director'});arenaPortableSetStreamerTools(false);arenaPlayStartStage(0);});assert.deepEqual(await rule(),['3_lives',1]);
+        await page.evaluate(()=>arenaPlayReturnRules());assert.deepEqual(await rule(),['3_lives',2]);await context.close();
+    });
     // ----- Phone -----
     const {context,page}=await open({width:390,height:844});
     await check('the path opens its fights in order, gives stars and remembers them',async()=>{

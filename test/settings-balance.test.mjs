@@ -19,7 +19,7 @@ function display(){
   showFighterNames:true,showSimulatedFighterNames:true,
   showFighterHpBars:true,showSimulatedFighterHpBars:true,
   showFighterEnergyBars:true,showSimulatedFighterEnergyBars:true,
-  MAX_FLOATING_TEXTS:120,ARENA_COMBAT_DISPLAY_KEY:'test-display',currentLanguage:'es',localizeText:s=>s,
+  ARENA_START_DEFAULTS:{combatText:true},MAX_FLOATING_TEXTS:120,ARENA_COMBAT_DISPLAY_KEY:'test-display',currentLanguage:'es',localizeText:s=>s,
   document:{getElementById:id=>inputs[id]},localStorage:{setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k)??null}});
  vm.runInContext(['spawnFloatingText','setCombatDisplayOption','loadCombatDisplayOptions'].map(source).join('\n'),e);
  return {e,saved,inputs};

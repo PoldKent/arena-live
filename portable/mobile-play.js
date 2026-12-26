@@ -80,6 +80,7 @@ function arenaPlayFactor(){
 // The rules of a path fight or the training are borrowed: the player's own come back afterwards, also when the
 // game was closed in the middle of one.
 function arenaPlayBorrowRules({lives=1,time=0,powers='full',bots=true}){
+    arenaPortableRuleFor(ARENA_MOBILE_MODES.PLAYER);
     if(!arenaPlayRestore){
         arenaPlayRestore={rule:rejoinRuleMode,lives:MAX_OPPORTUNITIES,time:matchDurationSeconds,powers:arenaCombatRules.powerMode,count:arenaPortableProfile.count,bots:autoAttackEnabled};
         try{localStorage.setItem(ARENA_PLAY_RESTORE_KEY,JSON.stringify(arenaPlayRestore));}catch(_){}

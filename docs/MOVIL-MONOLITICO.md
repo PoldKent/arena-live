@@ -34,7 +34,7 @@ La configuración móvil conserva las preferencias de pantalla, sonido e idioma 
 
 ## Rendimiento y pruebas
 
-La exportación puede comenzar con 720p, 30 FPS de dibujo y calidad Rendimiento; se puede elegir 540p/1080p o 60 FPS según el equipo. La simulación conserva el paso del motor y **el límite de dibujo no garantiza FPS reales**. En teléfonos lentos prueba **540p y 30 FPS** antes de reducir el número de luchadores.
+Desde la v1.45, en un celular empieza en 1080p (Detalle), 60 FPS y efectos en Alta; el Modo Juego de la PC, en 720p y Rendimiento. Se puede elegir 540p, 720p o 30 FPS según el equipo. Los valores de fábrica del celular están en `ARENA_PHONE_DEFAULTS` (engine/arena-game.js) y solo se usan si la pantalla es táctil. La simulación conserva el paso del motor y **el límite de dibujo no garantiza FPS reales**. En teléfonos lentos prueba **540p y 30 FPS** antes de reducir el número de luchadores.
 
 ```powershell
 npm.cmd test
