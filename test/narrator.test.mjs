@@ -18,7 +18,7 @@ function narrator({stored={}}={}){
         fighters:[],viewerProfiles:profiles,arenaActivity:new Map(),arenaSession:{players:new Map()},arenaSessionRanking:()=>[],arenaStreakIsLive:row=>!!row,
         viewerIdentityKey:(n,p='tiktok')=>p+':'+String(n).toLowerCase(),isBuiltInSpectatorBot:n=>/^@bot/i.test(n),arenaFighterIsBot:f=>/^@bot/i.test(f.name),
         arenaRankIndex:m=>[2,5,10,20].filter(x=>(m||0)>=x).length,arenaRankName:i=>['Novato','Bronce','Plata','Oro','Leyenda'][i],arenaVisualRandom:()=>0,protagonistShortLabel:()=>'Prota',
-        canonicalizeChatCommandText:t=>String(t).trim().toLowerCase(),CLASS_SELECTION_COMMANDS:{g:'kame'},isArenaPowerRequest:t=>t==='p',arenaHasAudience:()=>true});
+        canonicalizeChatCommandText:t=>String(t).trim().toLowerCase(),CLASS_SELECTION_COMMANDS:{g:'kame'},isArenaPowerRequest:t=>t==='p',arenaHasAudience:()=>true,arenaBossOutcome:()=>null,arenaRoundResult:null});
     vm.runInContext(source.slice(start,end)+';globalThis.api={arenaNarrator,arenaNarratorSettings,ARENA_NARRATOR_LINES,ARENA_NARRATOR_COPY,arenaNarratorTurn,arenaHostWinner,arenaLive,arenaLiveMood,arenaLiveReady,arenaPack,arenaPackSource,arenaDeal,arenaNarratorName,ARENA_PACK_LINES,ARENA_PACK_MOMENTS,arenaPackMoment,arenaNarrateJoin,arenaNarrateKO,arenaNarrateArrival,arenaNarratorPick,arenaNarratorLine,arenaNarratorTag,ARENA_NAME_TAGS,arenaNarratorSay,arenaTrimSpeech,arenaHostDuel,arenaHostMode,ARENA_DUEL_SAID,setArenaNarratorOption,arenaNarratorActive,ARENA_HOST_LINES,ARENA_FIGHT,arenaFight,arenaFightStart,arenaFightSecond,arenaNarrateClosed,arenaPackClip,arenaHostReadable,arenaHostChat,arenaHostLine};',ctx);
     return {...ctx.api,ctx,store,profiles,say(){const g=ctx.api.arenaNarratorPick();return g&&ctx.api.arenaNarratorLine(g);}};
 }
@@ -243,4 +243,22 @@ test('every recurring line in Spanish has eight versions or more, and none comes
     for(const [where,lines] of [['pack',pack.es],['names',names.es],['host',host.es]])for(const [kind,pool] of Object.entries(lines))if(Array.isArray(pool)&&!['one','two','three','count'].includes(kind)){assert.ok(pool.length>=({left:5,rain:6,streak:6,closed:2}[kind]||8),where+' '+kind+' '+pool.length);assert.equal(new Set(pool).size,pool.length,where+' '+kind);}
     let seed=7;n.ctx.arenaVisualRandom=()=>(seed=seed*16807%2147483647)/2147483647;const pool=names.es.ko;let last='';
     for(let round=0;round<20;round++){const heard=pool.map(()=>deal('ko',pool));assert.equal(new Set(heard).size,pool.length,'all of them before repeating');assert.notEqual(heard[0],last);last=heard.at(-1);}
+});
+test('PolKent: the fight is told with the names of the characters, greetings and the chat with those of the viewers',async()=>{
+    const n=narrator(),said=[],cast={kame:['Kai','Mara'],ninja:['Rin','Kitsu']};
+    Object.assign(n.ctx,{ArenaRender:{pixelFighterLooks:(key,skin)=>[cast[key][skin],'Dragón']},arenaFighterSkin:f=>f.skin||0,arenaFighterLook:f=>f.look||0,speak:(text,mood,moment,tag)=>{said.push([moment,text,tag]);}});
+    vm.runInContext('arenaNarratorTurn=async(...line)=>speak(...line)',n.ctx);
+    const who=(name,archetypeKey,skin=0,look=0)=>({name,platformKey:'tiktok',archetypeKey,skin,look}),ana=who('@ana','kame'),luis=who('@luis','ninja',1),viewer=/ana|luis|beto|bot/i;
+    n.arenaNarrateJoin(ana);assert.match(n.say(),/ana/);
+    n.arenaNarrateKO(ana,luis);let g=n.arenaNarratorPick(),line=n.arenaNarratorLine(g)+n.arenaNarratorTag(g);assert.match(line,/Kitsu/);assert.match(line,/Kai/);assert.doesNotMatch(line,viewer);
+    n.arenaNarrateKO(ana,luis,'Kamehameha');n.arenaHostDuel([ana,luis]);n.arenaHostWinner(luis);
+    assert.deepEqual(said.map(s=>s[0]),['ultra','duel','win']);for(const [moment,text,tag] of said){assert.match(tag,/Kitsu/,moment);assert.doesNotMatch(moment==='ultra'?tag:text+tag,viewer);}
+    // The same character twice: the outfit tells them apart, and without one it is «otro» or «otra».
+    n.ctx.ARENA_BUILTIN_VOICE={voice:'Pablo',clips:[]};
+    const duel=(a,b)=>{said.length=0;n.arenaHostDuel([a,b]);return said[0][2];};
+    assert.match(duel(ana,who('@beto','kame',0,1)),/Kai (contra|y) Kai Dragón/);assert.match(duel(ana,who('@beto','kame')),/Kai (contra|y) otro Kai/);assert.match(duel(luis,who('@beto','ninja',1)),/Kitsu (contra|y) otra Kitsu/);
+    // Bots alone: named only when the live voice can say it.
+    const bots=[who('@BotUno','kame'),who('@BotDos','ninja')];assert.equal(duel(...bots),'');n.arenaNarrateKO(...bots);assert.equal(n.arenaNarratorTag(n.arenaNarratorPick()),'');
+    n.arenaLive.state={ready:true,running:true,own:'',voice:'Pablo'};n.arenaNarrator.lastBotAt=0;n.arenaNarrateKO(...bots);line=n.arenaNarratorTag(n.arenaNarratorPick());assert.match(line,/Rin/);assert.match(line,/Kai/);
+    n.ctx.gameState='VICTORY';n.arenaHostChat('@ana','tiktok','qué buena pelea');assert.match(n.say(),/ana.*qué buena pelea/);
 });

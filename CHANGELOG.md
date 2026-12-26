@@ -1,3 +1,12 @@
+## v1.58.0 — El narrador cuenta la pelea con los nombres de los personajes (2026-12-26)
+
+PolKent pidió que el narrador use siempre el nombre del personaje al contar la pelea, y el del espectador en los mensajes del chat.
+
+- **En la pelea:** caídas, rachas, Ultra K.O., duelo final y campeón se dicen con el personaje: «¡Kitsu derriba a Kai!». Vale para espectadores, bots y el Anfitrión.
+- **Fuera de la pelea:** las bienvenidas, los que entran, los mensajes del chat y el campeón que defiende su corona en la sala de espera siguen con el nombre del espectador.
+- **Dos iguales:** si se cruzan dos veces el mismo personaje, se distinguen por el traje, y con el mismo traje dice «otro Kai» u «otra Mara».
+- **Bots:** con la voz en vivo de la app de Windows, también se nombra a los bots que caen.
+
 ## v1.57.0 — Elige si las clases pegan igual en los tres modos (2026-12-26)
 
 PolKent vio que las clases cambiaban de poder según el modo y que eso hacía irregular jugar con un personaje. Comparó las dos formas, medidas con bots, y pidió poder elegir entre ellas.

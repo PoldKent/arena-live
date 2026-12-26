@@ -10122,7 +10122,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.57';
+        const ARENA_RELEASE_VERSION = '1.58';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -11562,6 +11562,22 @@
             return name.slice(0,28).trim();
         }
         function arenaNarratorNameOf(f){return f.isStreamer?protagonistShortLabel(arenaNarratorLanguage()):arenaNarratorName(f.name);}
+        // PolKent: the fight is always told with the names of the characters (Kai, Mara…); greetings and the chat use the viewer's.
+        const ARENA_NARRATOR_SHE=new Set(['Mara','Kitsu','Petra','Volta','Escarcha','Selene','Ceniza','Hana','Elena']);
+        function arenaNarratorLooks(f){
+            if(!f||typeof ArenaRender==='undefined'||!ArenaRender.pixelFighterLooks)return [];
+            const looks=ArenaRender.pixelFighterLooks(f.archetypeKey,arenaFighterSkin(f))||[],look=arenaFighterLook(f);
+            return looks[0]?[looks[0],look>0&&looks[look]?(looks[look].startsWith(looks[0]+' ')?'':looks[0]+' ')+looks[look]:looks[0]]:[];
+        }
+        function arenaNarratorFighter(f){return arenaNarratorLooks(f)[0]||arenaNarratorNameOf(f);}
+        // Two fighters of one line. The same character twice is told apart by the outfit, and dressed the same, as «otro Kai».
+        function arenaNarratorPair(a,b){
+            const one=arenaNarratorFighter(a),two=arenaNarratorFighter(b);if(!one||one!==two)return [one,two];
+            const [,x=one]=arenaNarratorLooks(a),[,y=two]=arenaNarratorLooks(b);if(x!==y)return [x,y];
+            return [one,arenaNarratorLanguage()==='es'?(ARENA_NARRATOR_SHE.has(one)?'otra ':'otro ')+one:two];
+        }
+        // A line of bots alone only carries names when the live voice can say them.
+        function arenaNarratorNames(...list){return arenaLiveReady()||list.some(f=>f&&!arenaFighterIsBot(f));}
         // How involved a viewer is tonight: rank, live streak and a place among the night's top three.
         function arenaNarratorActivity(f){
             if(!f||arenaFighterIsBot(f))return 0;if(f.isStreamer)return 40;
@@ -11606,7 +11622,8 @@
             if(bot&&!arenaNarratorSettings.bots)return false;
             // PolKent: an ultra K.O. is shouted at once, with the name of the power that did it.
             if(power&&arenaNarrateUltra(victim,by,power))return true;
-            return arenaNarratorAdd({kind:'ko',id:viewerIdentityKey(victim.name,victim.platformKey),bot,name:arenaNarratorNameOf(victim),by:by?arenaNarratorNameOf(by):'',called:arenaFighterIsBot(victim)?'':arenaNarratorNameOf(victim),calledBy:by&&!arenaFighterIsBot(by)?arenaNarratorNameOf(by):'',boost:Math.round(arenaNarratorActivity(victim)+arenaNarratorActivity(by)/2)});
+            const [w,n]=by?arenaNarratorPair(by,victim):['',arenaNarratorFighter(victim)];
+            return arenaNarratorAdd({kind:'ko',id:viewerIdentityKey(victim.name,victim.platformKey),bot,name:n,by:w,boost:Math.round(arenaNarratorActivity(victim)+arenaNarratorActivity(by)/2)});
         }
         // A match of bots alone (the phone's spectator mode) opens with who is fighting.
         function arenaNarrateStart(){
@@ -11635,7 +11652,7 @@
             // New viewers are always named, so only the ones read now leave the queue.
             const read=same.slice(0,ARENA_NARRATOR_NAMES),gone=best.kind==='fresh'?read:same;
             arenaNarrator.queue=queue.filter(e=>!gone.includes(e));if(best.bot){arenaNarrator.lastBotAt=now;if(best.kind==='join'&&gameState==='LOBBY')arenaNarrator.introduced=true;}
-            return {kind:best.kind,bot:best.bot,rank:best.rank,by:best.by,id:best.id,message:best.message,names:read.map(e=>e.name),more:gone.length-read.length,called:best.bot&&!(['join','back'].includes(best.kind)&&arenaLiveReady())?[]:read.map(e=>e.called??e.name),calledBy:best.calledBy||''};
+            return {kind:best.kind,bot:best.bot,rank:best.rank,by:best.by,id:best.id,message:best.message,names:read.map(e=>e.name),more:gone.length-read.length,called:best.bot&&!arenaLiveReady()?[]:read.map(e=>e.name),calledBy:best.bot&&!arenaLiveReady()?'':best.by||''};
         }
         // Pablo: never the same phrase again and again. Each kind of line is a deck: all are used before any comes back,
         // and a new deck never opens with the one just heard.
@@ -11655,7 +11672,7 @@
             return text.replace(/^([¡¿]?)(\p{Ll})/u,(_,mark,letter)=>mark+letter.toUpperCase());
         }
         // PolKent: the recorded dialogues are the good ones, so he always says one of them, and right after it the names of the
-        // viewers who have just joined, fallen or won. Bots are named by the live voice when they join, reach the duel or win. It speaks Spanish.
+        // viewers who have just joined, fallen or won. A line of bots alone is only named by the live voice. It speaks Spanish.
         const ARENA_NAME_TAGS=Object.freeze({
             fresh:['¡Con ustedes, {n}!','¡Un aplauso para {n}!','¡Démosle la bienvenida a {n}!','¡Abran paso a {n}!','¡Atención con {n}!','¡A demostrar de qué está hecho, {n}!'],
             join:['¡Con ustedes, {n}!','¡Abran paso a {n}!','¡Atención con {n}!','¡Cuidado con {n}!','¡A pelear, {n}!','¡Un aplauso para {n}!'],
@@ -12023,11 +12040,11 @@
             if(lines)arenaHostNow(arenaDeal('modo|'+mode,lines),'hype',mode,'');
         }
         function arenaHostDuel(pair){
-            if(!arenaHostActive()||pair.length!==2)return;const [a,b]=pair.map(f=>arenaNarratorNameOf(f)||(ARENA_NARRATOR_LINES[arenaNarratorLanguage()]||ARENA_NARRATOR_LINES.es).someone);
+            if(!arenaHostActive()||pair.length!==2)return;const [a,b]=arenaNarratorPair(...pair).map(name=>name||(ARENA_NARRATOR_LINES[arenaNarratorLanguage()]||ARENA_NARRATOR_LINES.es).someone);
             arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind!=='ko');
             // Two bots left are only named by the live voice. With a viewer in it, both are named.
             const line=arenaHostLine('duel',{a,b}),lines=ARENA_PACK_LINES[arenaNarratorLanguage()]||ARENA_PACK_LINES.es;
-            arenaHostNow(ARENA_DUEL_SAID.test(line)?line:arenaDeal('duelo',lines.versus)+' '+line,'hype','duel',pair.every(f=>arenaFighterIsBot(f))&&!arenaLiveReady()?'':arenaNameTag('duel',{a,b}));
+            arenaHostNow(ARENA_DUEL_SAID.test(line)?line:arenaDeal('duelo',lines.versus)+' '+line,'hype','duel',arenaNarratorNames(...pair)?arenaNameTag('duel',{a,b}):'');
         }
         // ==================== THE FIGHT ITSELF (v1.32) ====================
         // PolKent: a more entertaining narrator, above all while 128 fighters come down to 8. He counts who is left, notices
@@ -12048,7 +12065,7 @@
             const named=fold=>fold.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase(),lines=arenaFightLines('ultra'),own=lines.find(line=>named(line).includes(named(power)));
             const text=own||(arenaNarratorLanguage()==='es'?arenaDeal('pelea|ultra',lines.slice(0,2)):(arenaNarratorLanguage()==='en'?'Ultra knockout! ':'Ultra K.O.! ')+power+'!');
             if(isGamePaused||document.hidden||navigator.userActivation?.hasBeenActive===false)return false;
-            const n=arenaFighterIsBot(victim)?'':arenaNarratorNameOf(victim),w=by&&!arenaFighterIsBot(by)?arenaNarratorNameOf(by):'';
+            const [w,n]=!arenaNarratorNames(victim,by)?['','']:by?arenaNarratorPair(by,victim):['',arenaNarratorFighter(victim)];
             arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind!=='ko'||!e.bot);if(!arenaNarrator.speaking){clearTimeout(arenaNarrator.timer);arenaNarrator.timer=0;}
             void arenaNarratorTurn(text,'shock','ultra',n?arenaNameTag(w?'ko':'fall',{n,w}):w?arenaNameTag('hit',{w}):'');return true;
         }
@@ -12058,7 +12075,7 @@
             if(!arenaHostActive()||!by)return;
             const mine=(arenaFight.by.get(by.id)||[]).filter(at=>now-at<ARENA_FIGHT.streakMs);mine.push(now);arenaFight.by.set(by.id,mine);
             if(mine.length>=ARENA_FIGHT.streak&&now-arenaFight.streakAt>ARENA_FIGHT.streakEvery&&arenaFightAlive()>3){
-                if(arenaFightSay('streak','',arenaFighterIsBot(by)?'':arenaNameTag('hit',{w:arenaNarratorNameOf(by)}))){arenaFight.streakAt=now;arenaFight.by.delete(by.id);}
+                if(arenaFightSay('streak','',arenaNarratorNames(by)?arenaNameTag('hit',{w:arenaNarratorFighter(by)}):'')){arenaFight.streakAt=now;arenaFight.by.delete(by.id);}
             }
         }
         // Once per second of the fight.
@@ -12078,11 +12095,11 @@
         }
         function arenaHostWinner(winner){
             arenaNarrator.queue=arenaNarrator.queue.filter(e=>e.kind==='fresh'||e.kind==='arrive'||(e.kind==='chat'&&!e.bot));if(!arenaHostActive())return;
-            const name=winner?arenaNarratorNameOf(winner)||(ARENA_NARRATOR_LINES[arenaNarratorLanguage()]||ARENA_NARRATOR_LINES.es).someone:'';
+            const name=winner?arenaNarratorFighter(winner)||(ARENA_NARRATOR_LINES[arenaNarratorLanguage()]||ARENA_NARRATOR_LINES.es).someone:'';
             const boss=arenaBossOutcome(arenaRoundResult);if(boss){arenaHostNow(arenaBossText(boss==='chat'?'hostChat':'hostBoss',{n:name},arenaNarratorLanguage()),'win','win');return;}
             if(!winner){arenaHostNow(arenaHostLine('draw'),'shock','draw');return;}
             const kind=winner.kills>=3&&arenaVisualRandom()<.5?'winK':'win',vars={n:name,k:winner.kills};
-            arenaHostNow(arenaHostLine(kind,vars),'win','win',arenaFighterIsBot(winner)&&!arenaLiveReady()?'':arenaNameTag(kind,vars));
+            arenaHostNow(arenaHostLine(kind,vars),'win','win',arenaNarratorNames(winner)?arenaNameTag(kind,vars):'');
         }
         // What may be read aloud from the chat: a real sentence, clean, with no links, numbers of phones or commands.
         const ARENA_HOST_RUDE=/\b(culos?|tetas?|hdp|ctm|joder|cono|hijue\w*|malparid\w*|gonorrea|conchetu\w*|mamahuev\w*|mamaguev\w*|follar|violar\w*|viola[dt]\w*|suicid\w*|matate|terroris\w*|pedofil\w*|nudes?|onlyfans|rape\w*|kill yourself|kys|porn\w*)\b/i;
@@ -13391,7 +13408,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.57.0',
+            version: '1.58.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
