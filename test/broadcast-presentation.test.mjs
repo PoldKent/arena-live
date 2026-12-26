@@ -107,8 +107,8 @@ test('v0.27 keeps all settings by ID while navigating seven coherent categories'
    assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(html,/function installArenaSettingsNavigator\(\)/);
  assert.match(html,/installArenaSettingsNavigator\(\);\s*for\(const args/);
- assert.match(html,/localStorage\.getItem\('arenaLiveRejoinModeV1'\)/);
- assert.match(html,/localStorage\.setItem\('arenaLiveRejoinModeV1',rejoinRuleMode\)/);
+ assert.match(html,/localStorage\.getItem\(arenaEditionKey\('arenaLiveRejoinModeV1'\)\)/);
+ assert.match(html,/localStorage\.setItem\(arenaEditionKey\('arenaLiveRejoinModeV1'\),rejoinRuleMode\)/);
  for(const id of ['arenaPanelPowers','arenaPanelPlayers','arenaPanelSocial','arenaPanelScenarios','arenaPanelSimulation','arenaPanelBridge'])
    assert.match(html,new RegExp('data-workspace-reveal="'+id+'"'));
 });

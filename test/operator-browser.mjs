@@ -801,6 +801,7 @@ const openBalance=async()=>{
  if(!(await state()).settingsOpen)await page.evaluate(()=>toggleSettingsModal(true));
  await page.evaluate(()=>selectArenaSettingsTab('classes',false));
  const section=page.locator('#arenaBalancePanel');if(!await section.evaluate(n=>n.open))await section.locator('> summary').click();
+ const data=page.locator('#arenaClassData');if(!await data.evaluate(n=>n.open))await data.locator('> summary').click();
 };
 const assertBalanceRadar=async()=>{
  const data=await page.evaluate(()=>{

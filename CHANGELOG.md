@@ -1,3 +1,16 @@
+## v1.42.0 — Presets y menús con menos letras (2026-12-26)
+
+PolKent pidió presets que cambien juntos Partida, Combate, Clases y Público, saber qué cambia cada dificultad del Modo Juego, y menús con las menos letras posibles, con la explicación solo para quien la busca. Todo vale igual en la PC (LIVE, Modo OBS y Modo Juego) y en el teléfono.
+
+- **Cinco presets** arriba de Ajustes › Partida: De fábrica, Tranquilo, Fiesta, Torneo y Sala llena. Después se puede tocar cualquier ajuste: una raya dorada marca lo que no está de fábrica y cada pestaña dice cuántos cambios tiene. Un botón deshace tus cambios y otro toque vuelve a lo que había antes.
+- **Dificultad del Modo Juego:** Fácil, Medio, Difícil y la nueva **Personalizada**. Debajo se ve lo que cambia cada una: el daño que te hacen, cuánto te empujan y cuántos bots van detrás de ti. En Personalizada se mueve cada valor; empieza en 1,2×, 1,2× y 2 bots.
+- **Ya no se pierden al cerrar:** vidas, duración, velocidad, cuenta regresiva, frecuencia de bots, fuerza del público y mensajes guardados.
+- **LIVE y Modo Juego con reglas separadas:** en la app de Windows, cambiar la vida o el daño en uno lo cambiaba en el otro. El Modo Juego copia una vez lo que tenías y desde ahí guarda lo suyo.
+- **Menos letras:** nombres cortos en los ocho idiomas y las notas largas pasan a la «i» de cada ajuste. El buscador también encuentra por lo que dice la «i».
+- **Clases:** primero a quién ataca cada clase; el gráfico y los datos se abren con «Ver datos».
+- **Cómo pelear:** cada movimiento se abre al tocarlo.
+- «Dificultad y bots» en Opciones se llama ahora «Pelea avanzada», porque la dificultad está en Pelea.
+
 ## v1.41.0 — Prota ahora es el Anfitrión y remates más livianos (2026-12-26)
 
 A PolKent no le gustaba el nombre «Prota» y eligió «Anfitrión / Host», traducido a cada idioma.

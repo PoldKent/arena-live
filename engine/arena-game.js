@@ -958,12 +958,12 @@
             ["Elige la clase con la que entra el Anfitrión", "Choose the class the Host joins with", "Choisis la classe d’entrée de l’Hôte", "Wähle die Klasse, mit der der Host beitritt", "选择主播加入时的职业", "配信者が参加するクラスを選択", "Escolha a classe com que o Anfitrião entra", "Scegli la classe con cui entra l’Host"],
             ["Control del Anfitrión", "Host control", "Contrôle de l’Hôte", "Steuerung des Hosts", "主播控制", "配信者の操作", "Controle do Anfitrião", "Controllo dell’Host"],
             ["Información de combate", "Combat info", "Infos de combat", "Kampfinfos", "战斗信息", "戦闘情報", "Informações de combate", "Informazioni di combattimento"],
-            ["Nombres y clases", "Names and classes", "Noms et classes", "Namen und Klassen", "名字与职业", "名前とクラス", "Nomes e classes", "Nomi e classi"],
-            ["Incluir nombres de bots", "Include bot names", "Inclure les noms des bots", "Bot-Namen einbeziehen", "包括机器人名字", "ボットの名前を含める", "Incluir nomes de bots", "Includi i nomi dei bot"],
-            ["Barras de vida sobre jugadores", "Health bars above players", "Barres de vie au-dessus des joueurs", "Lebensbalken über Spielern", "玩家头顶血条", "プレイヤー上の体力バー", "Barras de vida sobre os jogadores", "Barre della vita sui giocatori"],
-            ["Incluir vida de bots", "Include bot health", "Inclure la vie des bots", "Bot-Leben einbeziehen", "包括机器人血量", "ボットの体力を含める", "Incluir vida de bots", "Includi la vita dei bot"],
-            ["Barras de energía sobre jugadores", "Energy bars above players", "Barres d’énergie au-dessus des joueurs", "Energiebalken über Spielern", "玩家头顶能量条", "プレイヤー上のエネルギーバー", "Barras de energia sobre os jogadores", "Barre dell’energia sui giocatori"],
-            ["Incluir energía de bots", "Include bot energy", "Inclure l’énergie des bots", "Bot-Energie einbeziehen", "包括机器人能量", "ボットのエネルギーを含める", "Incluir energia de bots", "Includi l’energia dei bot"],
+            ["Nombres", "Names", "Noms", "Namen", "名称", "名前", "Nomes", "Nomi"],
+            ["Nombres de bots", "Bot names", "Noms des bots", "Bot-Namen", "机器人名称", "ボットの名前", "Nomes de bots", "Nomi dei bot"],
+            ["Vida", "Health", "Vie", "Leben", "生命", "体力", "Vida", "Vita"],
+            ["Vida de bots", "Bot health", "Vie des bots", "Bot-Leben", "机器人生命", "ボットの体力", "Vida de bots", "Vita dei bot"],
+            ["Energía", "Energy", "Énergie", "Energie", "能量", "エネルギー", "Energia", "Energia"],
+            ["Energía de bots", "Bot energy", "Énergie des bots", "Bot-Energie", "机器人能量", "ボットのエネルギー", "Energia de bots", "Energia dei bot"],
             ["Los controles de bots solo afectan los indicadores sobre los personajes. Las barras del duelo 1v1 siempre aparecen para ambos.", "Bot toggles only affect indicators above characters. 1v1 duel bars always show for both fighters.", "Les options des bots n’affectent que les indicateurs au-dessus des personnages. Les barres du duel 1v1 s’affichent toujours pour les deux.", "Bot-Optionen betreffen nur Anzeigen über den Figuren. Die 1v1-Duellbalken erscheinen immer für beide.", "机器人开关只影响角色头顶的指示。1v1 对决血条始终为双方显示。", "ボット設定はキャラ上の表示だけに影響します。1v1のバーは常に両者に表示されます。", "Os controles de bots só afetam os indicadores sobre os personagens. As barras do duelo 1v1 sempre aparecem para ambos.", "I controlli dei bot influiscono solo sugli indicatori sopra i personaggi. Le barre del duello 1v1 compaiono sempre per entrambi."],
             ["Mostrar números de daño y curación", "Show damage and healing numbers", "Afficher les dégâts et soins", "Schadens- und Heilungszahlen anzeigen", "显示伤害与治疗数值", "ダメージと回復の数値を表示", "Mostrar números de dano e cura", "Mostra i numeri di danni e cure"],
             ["Opacidad de textos y barras del juego en ambas vistas; 100 % es totalmente visible", "Opacity of in-game text and bars in both views; 100 % is fully visible", "Opacité des textes et barres du jeu dans les deux vues ; 100 % est entièrement visible", "Deckkraft von Spieltexten und Balken in beiden Ansichten; 100 % ist voll sichtbar", "两个画面中游戏文字与血条的不透明度；100 % 为完全可见", "両方の画面のゲーム文字とバーの不透明度。100 %で完全に表示", "Opacidade dos textos e barras do jogo nas duas vistas; 100 % é totalmente visível", "Opacità di testi e barre del gioco in entrambe le viste; 100 % è completamente visibile"],
@@ -1524,6 +1524,21 @@
                 localStorage.setItem(FLAG,'1');
             }catch(_){/* Blocked storage simply starts from the defaults. */}
         })();
+        // v1.42 · In the Windows app the LIVE (/) and the Modo Juego (/mobile) share one browser storage, so the health or
+        // damage chosen in one used to change the other. The game copies once what was saved and then keeps its own.
+        const ARENA_GAME_EDITION=!!document.querySelector('meta[name="arena-portable-version"]');
+        const arenaEditionKey=key=>ARENA_GAME_EDITION?key+'Juego':key;
+        (function splitArenaEditionSettings(){
+            const FLAG='arenaLiveEditionSplitV142';
+            try{
+                if(!ARENA_GAME_EDITION||localStorage.getItem(FLAG))return;
+                for(const key of [ARENA_RUNTIME_KEY,'arenaLiveCombatRulesV04','arenaLiveRejoinModeV1','arenaLiveEngageV1']){
+                    const saved=localStorage.getItem(key);if(saved!==null)localStorage.setItem(arenaEditionKey(key),saved);
+                }
+                localStorage.setItem(FLAG,'1');
+            }catch(_){/* Blocked storage simply starts from the defaults. */}
+        })();
+        const ARENA_RUNTIME_STORE=arenaEditionKey(ARENA_RUNTIME_KEY);
         const ARENA_RUNTIME_DEFAULTS=Object.freeze(ArenaCore.normalizeRuntime());
         let arenaRuntime={...ARENA_RUNTIME_DEFAULTS};
         function setArenaRuntimeOption(key,value,remember=true){
@@ -1536,12 +1551,13 @@
             if(key==='specialSource')for(const fighter of fighters){
                 if(fighter.castingSkill&&(value==='none'||(value==='commands'&&fighter.castingSkill.origin==='ai')))fighter.castingSkill=null;
             }
-            if(remember)try{localStorage.setItem(ARENA_RUNTIME_KEY,JSON.stringify(arenaRuntime));}catch(_){}
+            if(remember)try{localStorage.setItem(ARENA_RUNTIME_STORE,JSON.stringify(arenaRuntime));}catch(_){}
+            scheduleArenaPresets();
             if(typeof refreshArenaRuntimeControls==='function')refreshArenaRuntimeControls();
             if(Object.values(ArenaCore.targetingKeys).includes(key))refreshArenaBalancePanel(true);
             return true;
         }
-        function loadArenaRuntimeOptions(){let saved;try{saved=JSON.parse(localStorage.getItem(ARENA_RUNTIME_KEY)||'null');}catch(_){}arenaRuntime=ArenaCore.normalizeRuntime(saved);}
+        function loadArenaRuntimeOptions(){let saved;try{saved=JSON.parse(localStorage.getItem(ARENA_RUNTIME_STORE)||'null');}catch(_){}arenaRuntime=ArenaCore.normalizeRuntime(saved);}
         let gameState = 'LOBBY';   // 'LOBBY', 'COMBAT', 'VICTORY'
         let autoAttackEnabled = true;
 
@@ -1604,7 +1620,7 @@
 
         // Timers
         // v0.49: shorter dead time between rounds, adjustable in Settings › Audience.
-        const ARENA_ENGAGE_KEY='arenaLiveEngageV1';
+        const ARENA_ENGAGE_KEY=arenaEditionKey('arenaLiveEngageV1');
         const ARENA_ENGAGE_DEFAULTS=Object.freeze({ticker:true,spotlight:true,camera:true,welcome:true,lobbySeconds:18,victorySeconds:10,top:true,crown:true,hype:true,vote:true,hypeGoal:300,teams:true,season:true,seasonRounds:5,ranks:true,botShow:true,calmShow:false,calmMinutes:3,bubbles:true,giftStreak:true,bossVote:true,bossPower:100});
         const ARENA_ENGAGE_LIMITS=Object.freeze({calmMinutes:[3,15],bossPower:[50,200],lobbySeconds:[5,60],victorySeconds:[5,60],hypeGoal:[50,5000],seasonRounds:[2,20]});
         const arenaEngageStored={...ARENA_ENGAGE_DEFAULTS};
@@ -1628,6 +1644,27 @@
         const ARENA_BOSS=Object.freeze({hpPerRival:1.15,hpCrowd:1.2,damage:[.8,2],crowd:8,size:1.4,push:.3,fall:.06,hype:.06,points:100});
         const arenaBoss={next:false};
         let countdownsEnabled = true;
+        // v1.42 · These seven came back to the factory value every time the page was opened again.
+        const ARENA_MATCH_KEY=arenaEditionKey('arenaLiveMatchV1');
+        let arenaMatchReady=false; // Nothing is written while the page is still starting.
+        function saveArenaMatchSettings(){
+            if(!arenaMatchReady)return;
+            try{localStorage.setItem(ARENA_MATCH_KEY,JSON.stringify({lives:MAX_OPPORTUNITIES,duration:matchDurationSeconds,pace:gamePace,countdowns:countdownsEnabled,rate:autoAudienceRate,boost:socialBoostMultiplier,messages:chatRetention}));}catch(_e){/* Private browsing may block storage. */}
+            scheduleArenaPresets();
+        }
+        function loadArenaMatchSettings(){
+            let saved=null;try{saved=JSON.parse(localStorage.getItem(ARENA_MATCH_KEY)||'null');}catch(_e){/* A broken copy starts from the defaults. */}
+            const s=saved&&typeof saved==='object'?saved:{},number=(value,low,high,otherwise)=>typeof value==='number'&&value>=low&&value<=high?value:otherwise;
+            MAX_OPPORTUNITIES=Math.round(number(s.lives,1,9,MAX_OPPORTUNITIES));matchDurationSeconds=Math.round(number(s.duration,30,300,matchDurationSeconds));matchTimeSeconds=matchDurationSeconds;
+            setGamePace(s.pace??gamePace);setCountdownsEnabled(typeof s.countdowns==='boolean'?s.countdowns:countdownsEnabled);
+            setAutoAudienceRate(s.rate??ARENA_START_DEFAULTS.autoAudienceRate);setSocialBoostMultiplier(s.boost??ARENA_START_DEFAULTS.socialBoost);setChatRetention(s.messages??chatRetention);
+            syncArenaMatchChoices();
+        }
+        // The lists show the saved lives and time even while another entry rule hides them.
+        function syncArenaMatchChoices(){
+            const time=document.getElementById('matchDurationSelect'),lives=document.getElementById('playerLivesSelect'),label=document.getElementById('settingsLivesLabel');
+            if(time)time.value=String(matchDurationSeconds);if(lives)lives.value=String(MAX_OPPORTUNITIES);if(label)label.textContent=String(MAX_OPPORTUNITIES);
+        }
         let lobbyCountdown = arenaEngage.lobbySeconds;
         let lobbyTimerPaused = false;
         let matchDurationSeconds = 90;
@@ -1723,7 +1760,7 @@
         // Strict shared limit for live spectators, streamer and simulator NPCs together.
         const MAX_INDIVIDUAL_FIGHTERS = 128;
         // MODULE BLOCK: operator rules. Every admission/attack path uses these shared rules.
-        const ARENA_COMBAT_RULES_KEY = 'arenaLiveCombatRulesV04';
+        const ARENA_COMBAT_RULES_KEY = arenaEditionKey('arenaLiveCombatRulesV04');
         const ARENA_COMBAT_RULE_DEFAULTS = Object.freeze({maxPlayers:128,classRule:'any',powerMode:'full',maxHp:360,damage:1,knockback:1,movement:0.75,energyRegen:1,modeHeal:'full',finisher:'auto'});
         const ARENA_COMBAT_PARAM_LIMITS = Object.freeze({maxPlayers:[2,128,1],maxHp:[50,1000,10],damage:[0.25,3,0.25],knockback:[0,2,0.25],movement:[0.5,2,0.25],energyRegen:[0,3,0.25]});
         let arenaCombatRules = {...ARENA_COMBAT_RULE_DEFAULTS};
@@ -1797,7 +1834,7 @@
             const previous=arenaCombatRules;
             arenaCombatRules=normalizeArenaCombatRules({...previous,[key]:value});
             try{localStorage.setItem(ARENA_COMBAT_RULES_KEY,JSON.stringify(arenaCombatRules));}catch(_){}
-            applyArenaCombatRuleEffects(previous);return true;
+            applyArenaCombatRuleEffects(previous);scheduleArenaPresets();return true;
         }
         function resetArenaCombatRules(){
             const previous=arenaCombatRules;arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};
@@ -1807,14 +1844,14 @@
             applyArenaCombatRuleEffects(previous);
         }
         const ARENA_COMBAT_RULE_COPY = Object.freeze({
-            es:['Reglas','Máx. jugadores (2–128)','Incluye al Anfitrión y los jugadores caídos inscritos en esta ronda. Durante el combate, bajar el cupo bloquea nuevas entradas; el recorte se aplica al preparar el próximo lobby.','Clase de la ronda','Todas las clases','Poderes','Permitidos','Sin poderes · con regalos','Solo golpes','Vida máxima','Daño de los ataques','Empuje recibido','Velocidad de movimiento','Recarga pasiva de energía','Los parámetros se aplican al instante. Cambiar la vida máxima conserva su porcentaje actual. La clase única también afecta al Anfitrión y a las pruebas, y conserva las preferencias para cuando vuelvas a Todas.','Reglas de fábrica','Cupo','Esta ronda supera el cupo; se ajustará al preparar el próximo lobby.','Poderes desactivados por las reglas de la ronda.','Esta ronda solo permite','El escenario se ajusta al cupo.','Cupo completo','Solo','Guardado en este navegador.','Al cambiar de modo','Vida llena','Conservar vida','Cuando la arena pasa a Smash o a Duelo, los que siguen en pie vuelven con toda la vida. Los eliminados no vuelven.','Golpe final','Automático','Volando','Noqueado','Automático: en Arena y Smash sale volando del mapa; en el 1v1 queda noqueado.','Volando: sale disparado del mapa en todos los modos.','Noqueado: rebota y queda en el piso en todos los modos.'],
-            en:['Rules','Max players (2–128)','Includes the Host and eliminated players registered this round. Lowering capacity during combat blocks new entries; the roster is trimmed when preparing the next lobby.','Round class','All classes','Powers','Allowed','No powers · gifts on','Punches only','Maximum health','Attack damage','Received knockback','Movement speed','Passive energy recharge','Parameters apply immediately. Maximum health preserves the current percentage. A single class also applies to the Host and tests; preferences return with All classes.','Default rules','Capacity','This round exceeds capacity; it will be trimmed when preparing the next lobby.','Powers are disabled by the round rules.','This round only allows','The scenario respects capacity.','Capacity reached','Only','Saved in this browser.','On mode change','Full health','Keep health','When the arena switches to Smash or Duel, everyone still standing returns with full health. Eliminated fighters do not return.','Final blow','Automatic','Sent flying','Knocked out','Automatic: in Arena and Smash they fly off the map; in the 1v1 they are knocked out.','Sent flying: they fly off the map in every mode.','Knocked out: they bounce and stay on the floor in every mode.'],
-            fr:['Règles','Joueurs max (2–128)','Inclut l’Hôte et les joueurs éliminés inscrits. Réduire la capacité en combat bloque les nouvelles entrées; la liste sera réduite au prochain lobby.','Classe de la manche','Toutes les classes','Pouvoirs','Autorisés','Sans pouvoirs · cadeaux','Coups seulement','Vie maximale','Dégâts des attaques','Projection reçue','Vitesse de déplacement','Recharge passive d’énergie','Application immédiate; la vie conserve son pourcentage. La classe unique concerne aussi l’Hôte et les tests; les préférences reviennent avec Toutes.','Règles par défaut','Capacité','Cette manche dépasse la capacité; réduction au prochain lobby.','Pouvoirs désactivés par les règles.','Cette manche autorise seulement','Le scénario respecte la capacité.','Capacité atteinte','Seulement','Enregistré dans ce navigateur.','Au changement de mode','Vie pleine','Garder la vie','Quand l’arène passe en Smash ou en Duel, ceux encore debout reviennent avec toute leur vie. Les éliminés ne reviennent pas.','Coup final','Automatique','Éjecté','K.-O.','Automatique : en Arène et Smash, éjecté de la carte ; en 1v1, K.-O. au sol.','Éjecté : il quitte la carte dans tous les modes.','K.-O. : il rebondit et reste au sol dans tous les modes.'],
-            de:['Regeln','Max. Spieler (2–128)','Enthält den Host und ausgeschiedene Teilnehmer. Ein kleineres Limit sperrt neue Eintritte; die Liste wird in der nächsten Lobby gekürzt.','Rundenklasse','Alle Klassen','Kräfte','Erlaubt','Ohne Kräfte · mit Geschenken','Nur Schläge','Maximales Leben','Angriffsschaden','Erhaltener Rückstoß','Bewegungstempo','Passive Energieladung','Gilt sofort; der Lebensanteil bleibt erhalten. Die Klassenregel gilt auch für den Host und Tests; Alle stellt die Auswahl wieder her.','Standardregeln','Limit','Diese Runde überschreitet das Limit; Kürzung in der nächsten Lobby.','Kräfte sind durch die Regeln deaktiviert.','Diese Runde erlaubt nur','Das Szenario beachtet das Limit.','Limit erreicht','Nur','In diesem Browser gespeichert.','Beim Moduswechsel','Volles Leben','Leben behalten','Wechselt die Arena zu Smash oder Duell, kehren alle Übrigen mit vollem Leben zurück. Ausgeschiedene kehren nicht zurück.','Finaler Schlag','Automatisch','Weggeschleudert','K.o.','Automatisch: In Arena und Smash fliegt er aus der Karte, im 1v1 bleibt er K.o. liegen.','Weggeschleudert: fliegt in jedem Modus aus der Karte.','K.o.: prallt ab und bleibt in jedem Modus liegen.'],
-            zh:['规则','最多玩家（2–128）','包括主播与本轮已淘汰玩家。战斗中降低上限会阻止新加入；下次准备大厅时才缩减名单。','本轮职业','所有职业','技能','允许','无技能 · 有礼物','仅普通攻击','最大生命值','攻击伤害','受到的击退','移动速度','被动能量恢复','立即生效，最大生命值保留当前比例。单职业也适用于主播和测试；选择所有职业可恢复偏好。','恢复默认规则','人数','本轮超出上限，下次准备大厅时缩减。','本轮规则已禁用技能。','本轮仅允许','场景遵守人数上限。','人数已满','仅','已保存在此浏览器。','切换模式时','满血','保留生命','竞技场切换到乱斗或决斗时，仍在场上的人恢复满血。已淘汰者不会回来。','最后一击','自动','击飞','击倒','自动：竞技场和 Smash 中被击飞出场；1v1 中倒地 K.O.。','击飞：所有模式中都被击飞出场。','击倒：所有模式中都弹起后倒地不起。'],
-            ja:['ルール','最大人数（2–128）','配信者と敗退者を含みます。戦闘中の引き下げは新規参加を止め、次のロビー準備時に人数を調整します。','ラウンドのクラス','すべてのクラス','必殺技','許可','必殺技なし・ギフトあり','通常攻撃のみ','最大体力','攻撃ダメージ','受ける吹き飛ばし','移動速度','自然エネルギー回復','すぐに適用し、体力の割合を保持します。クラス指定は配信者とテストにも適用し、すべてに戻すと元の選択を復元します。','初期ルールに戻す','定員','今回は定員超過です。次のロビーで調整します。','ルールにより能力は無効です。','このラウンドは限定です','シナリオは定員に従います。','定員です','限定','このブラウザに保存。','モード切替時','体力全快','体力そのまま','アリーナがスマッシュやデュエルに変わると、残っている全員が体力全快で戻ります。脱落者は戻りません。','フィニッシュ','自動','吹っ飛ばし','ダウン','自動：アリーナと Smash では場外へ吹っ飛び、1v1 ではダウンします。','吹っ飛ばし：すべてのモードで場外へ吹っ飛びます。','ダウン：すべてのモードで跳ねて床に倒れます。'],
-            pt:['Regras','Máx. jogadores (2–128)','Inclui o Anfitrião e eliminados inscritos. Reduzir durante o combate bloqueia novas entradas; a lista será reduzida no próximo lobby.','Classe da rodada','Todas as classes','Poderes','Permitidos','Sem poderes · com presentes','Só golpes','Vida máxima','Dano dos ataques','Empurrão recebido','Velocidade de movimento','Recarga passiva de energia','Aplicação imediata; a vida mantém a porcentagem. A classe única inclui o Anfitrião e testes; Todas restaura as preferências.','Regras padrão','Limite','Esta rodada supera o limite; a lista será reduzida no próximo lobby.','Poderes desativados pelas regras.','Esta rodada permite apenas','O cenário respeita o limite.','Limite completo','Só','Salvo neste navegador.','Ao mudar de modo','Vida cheia','Manter vida','Quando a arena muda para Smash ou Duelo, quem segue de pé volta com toda a vida. Os eliminados não voltam.','Golpe final','Automático','Voando','Nocauteado','Automático: na Arena e no Smash sai voando do mapa; no 1v1 fica nocauteado.','Voando: sai disparado do mapa em todos os modos.','Nocauteado: quica e fica no chão em todos os modos.'],
-            it:['Regole','Max giocatori (2–128)','Include l’Host e giocatori eliminati iscritti. Ridurre in combattimento blocca nuovi ingressi; la lista sarà ridotta nella prossima lobby.','Classe del round','Tutte le classi','Poteri','Consentiti','Senza poteri · con regali','Solo colpi','Salute massima','Danni degli attacchi','Spinta ricevuta','Velocità di movimento','Ricarica passiva energia','Applicazione immediata; la vita conserva la percentuale. La classe unica include l’Host e test; Tutte ripristina le preferenze.','Regole predefinite','Limite','Questo round supera il limite; riduzione nella prossima lobby.','Poteri disabilitati dalle regole.','Questo round consente solo','Lo scenario rispetta il limite.','Limite raggiunto','Solo','Salvato in questo browser.','Al cambio di modalità','Vita piena','Mantieni vita','Quando l’arena passa a Smash o Duello, chi è ancora in piedi torna con tutta la vita. Gli eliminati non tornano.','Colpo finale','Automatico','In volo','K.O.','Automatico: in Arena e Smash vola fuori dalla mappa; nell’1v1 resta K.O.','In volo: esce dalla mappa in tutte le modalità.','K.O.: rimbalza e resta a terra in tutte le modalità.']
+            es:['Reglas','Máx. jugadores','Incluye al Anfitrión y los jugadores caídos inscritos en esta ronda. Durante el combate, bajar el cupo bloquea nuevas entradas; el recorte se aplica al preparar el próximo lobby.','Clase de la ronda','Todas las clases','Poderes','Permitidos','Sin poderes · con regalos','Solo golpes','Vida','Daño','Empuje','Movimiento','Recarga de energía','Los parámetros se aplican al instante. Cambiar la vida máxima conserva su porcentaje actual. La clase única también afecta al Anfitrión y a las pruebas, y conserva las preferencias para cuando vuelvas a Todas.','Reglas de fábrica','Cupo','Esta ronda supera el cupo; se ajustará al preparar el próximo lobby.','Poderes desactivados por las reglas de la ronda.','Esta ronda solo permite','El escenario se ajusta al cupo.','Cupo completo','Solo','Guardado en este navegador.','Al cambiar de modo','Vida llena','Conservar vida','Cuando la arena pasa a Smash o a Duelo, los que siguen en pie vuelven con toda la vida. Los eliminados no vuelven.','Golpe final','Automático','Volando','Noqueado','Automático: en Arena y Smash sale volando del mapa; en el 1v1 queda noqueado.','Volando: sale disparado del mapa en todos los modos.','Noqueado: rebota y queda en el piso en todos los modos.'],
+            en:['Rules','Max players','Includes the Host and eliminated players registered this round. Lowering capacity during combat blocks new entries; the roster is trimmed when preparing the next lobby.','Round class','All classes','Powers','Allowed','No powers · gifts on','Punches only','Health','Damage','Knockback','Movement','Energy recharge','Parameters apply immediately. Maximum health preserves the current percentage. A single class also applies to the Host and tests; preferences return with All classes.','Default rules','Capacity','This round exceeds capacity; it will be trimmed when preparing the next lobby.','Powers are disabled by the round rules.','This round only allows','The scenario respects capacity.','Capacity reached','Only','Saved in this browser.','On mode change','Full health','Keep health','When the arena switches to Smash or Duel, everyone still standing returns with full health. Eliminated fighters do not return.','Final blow','Automatic','Sent flying','Knocked out','Automatic: in Arena and Smash they fly off the map; in the 1v1 they are knocked out.','Sent flying: they fly off the map in every mode.','Knocked out: they bounce and stay on the floor in every mode.'],
+            fr:['Règles','Joueurs max','Inclut l’Hôte et les joueurs éliminés inscrits. Réduire la capacité en combat bloque les nouvelles entrées; la liste sera réduite au prochain lobby.','Classe de la manche','Toutes les classes','Pouvoirs','Autorisés','Sans pouvoirs · cadeaux','Coups seulement','Vie','Dégâts','Recul','Déplacement','Recharge d’énergie','Application immédiate; la vie conserve son pourcentage. La classe unique concerne aussi l’Hôte et les tests; les préférences reviennent avec Toutes.','Règles par défaut','Capacité','Cette manche dépasse la capacité; réduction au prochain lobby.','Pouvoirs désactivés par les règles.','Cette manche autorise seulement','Le scénario respecte la capacité.','Capacité atteinte','Seulement','Enregistré dans ce navigateur.','Au changement de mode','Vie pleine','Garder la vie','Quand l’arène passe en Smash ou en Duel, ceux encore debout reviennent avec toute leur vie. Les éliminés ne reviennent pas.','Coup final','Automatique','Éjecté','K.-O.','Automatique : en Arène et Smash, éjecté de la carte ; en 1v1, K.-O. au sol.','Éjecté : il quitte la carte dans tous les modes.','K.-O. : il rebondit et reste au sol dans tous les modes.'],
+            de:['Regeln','Max. Spieler','Enthält den Host und ausgeschiedene Teilnehmer. Ein kleineres Limit sperrt neue Eintritte; die Liste wird in der nächsten Lobby gekürzt.','Rundenklasse','Alle Klassen','Kräfte','Erlaubt','Ohne Kräfte · mit Geschenken','Nur Schläge','Leben','Schaden','Rückstoß','Bewegung','Energieaufladung','Gilt sofort; der Lebensanteil bleibt erhalten. Die Klassenregel gilt auch für den Host und Tests; Alle stellt die Auswahl wieder her.','Standardregeln','Limit','Diese Runde überschreitet das Limit; Kürzung in der nächsten Lobby.','Kräfte sind durch die Regeln deaktiviert.','Diese Runde erlaubt nur','Das Szenario beachtet das Limit.','Limit erreicht','Nur','In diesem Browser gespeichert.','Beim Moduswechsel','Volles Leben','Leben behalten','Wechselt die Arena zu Smash oder Duell, kehren alle Übrigen mit vollem Leben zurück. Ausgeschiedene kehren nicht zurück.','Finaler Schlag','Automatisch','Weggeschleudert','K.o.','Automatisch: In Arena und Smash fliegt er aus der Karte, im 1v1 bleibt er K.o. liegen.','Weggeschleudert: fliegt in jedem Modus aus der Karte.','K.o.: prallt ab und bleibt in jedem Modus liegen.'],
+            zh:['规则','最多玩家','包括主播与本轮已淘汰玩家。战斗中降低上限会阻止新加入；下次准备大厅时才缩减名单。','本轮职业','所有职业','技能','允许','无技能 · 有礼物','仅普通攻击','生命','伤害','击退','移动','能量恢复','立即生效，最大生命值保留当前比例。单职业也适用于主播和测试；选择所有职业可恢复偏好。','恢复默认规则','人数','本轮超出上限，下次准备大厅时缩减。','本轮规则已禁用技能。','本轮仅允许','场景遵守人数上限。','人数已满','仅','已保存在此浏览器。','切换模式时','满血','保留生命','竞技场切换到乱斗或决斗时，仍在场上的人恢复满血。已淘汰者不会回来。','最后一击','自动','击飞','击倒','自动：竞技场和 Smash 中被击飞出场；1v1 中倒地 K.O.。','击飞：所有模式中都被击飞出场。','击倒：所有模式中都弹起后倒地不起。'],
+            ja:['ルール','最大人数','配信者と敗退者を含みます。戦闘中の引き下げは新規参加を止め、次のロビー準備時に人数を調整します。','ラウンドのクラス','すべてのクラス','必殺技','許可','必殺技なし・ギフトあり','通常攻撃のみ','体力','ダメージ','ふっとび','移動','エネルギー回復','すぐに適用し、体力の割合を保持します。クラス指定は配信者とテストにも適用し、すべてに戻すと元の選択を復元します。','初期ルールに戻す','定員','今回は定員超過です。次のロビーで調整します。','ルールにより能力は無効です。','このラウンドは限定です','シナリオは定員に従います。','定員です','限定','このブラウザに保存。','モード切替時','体力全快','体力そのまま','アリーナがスマッシュやデュエルに変わると、残っている全員が体力全快で戻ります。脱落者は戻りません。','フィニッシュ','自動','吹っ飛ばし','ダウン','自動：アリーナと Smash では場外へ吹っ飛び、1v1 ではダウンします。','吹っ飛ばし：すべてのモードで場外へ吹っ飛びます。','ダウン：すべてのモードで跳ねて床に倒れます。'],
+            pt:['Regras','Máx. jogadores','Inclui o Anfitrião e eliminados inscritos. Reduzir durante o combate bloqueia novas entradas; a lista será reduzida no próximo lobby.','Classe da rodada','Todas as classes','Poderes','Permitidos','Sem poderes · com presentes','Só golpes','Vida','Dano','Empurrão','Movimento','Recarga de energia','Aplicação imediata; a vida mantém a porcentagem. A classe única inclui o Anfitrião e testes; Todas restaura as preferências.','Regras padrão','Limite','Esta rodada supera o limite; a lista será reduzida no próximo lobby.','Poderes desativados pelas regras.','Esta rodada permite apenas','O cenário respeita o limite.','Limite completo','Só','Salvo neste navegador.','Ao mudar de modo','Vida cheia','Manter vida','Quando a arena muda para Smash ou Duelo, quem segue de pé volta com toda a vida. Os eliminados não voltam.','Golpe final','Automático','Voando','Nocauteado','Automático: na Arena e no Smash sai voando do mapa; no 1v1 fica nocauteado.','Voando: sai disparado do mapa em todos os modos.','Nocauteado: quica e fica no chão em todos os modos.'],
+            it:['Regole','Max giocatori','Include l’Host e giocatori eliminati iscritti. Ridurre in combattimento blocca nuovi ingressi; la lista sarà ridotta nella prossima lobby.','Classe del round','Tutte le classi','Poteri','Consentiti','Senza poteri · con regali','Solo colpi','Vita','Danni','Spinta','Movimento','Ricarica energia','Applicazione immediata; la vita conserva la percentuale. La classe unica include l’Host e test; Tutte ripristina le preferenze.','Regole predefinite','Limite','Questo round supera il limite; riduzione nella prossima lobby.','Poteri disabilitati dalle regole.','Questo round consente solo','Lo scenario rispetta il limite.','Limite raggiunto','Solo','Salvato in questo browser.','Al cambio di modalità','Vita piena','Mantieni vita','Quando l’arena passa a Smash o Duello, chi è ancora in piedi torna con tutta la vita. Gli eliminati non tornano.','Colpo finale','Automatico','In volo','K.O.','Automatico: in Arena e Smash vola fuori dalla mappa; nell’1v1 resta K.O.','In volo: esce dalla mappa in tutte le modalità.','K.O.: rimbalza e resta a terra in tutte le modalità.']
         });
         const ARENA_COMBAT_RULE_WORDS=['title','capacity','capacityHelp','class','allClasses','powerMode','full','noSpecials','melee','maxHp','damage','knockback','movement','energyRegen','help','reset','count','overCapacity','powersOff','classOnly','scenarioHelp','fullCapacity','only','saved','modeHeal','modeHealFull','modeHealKeep','modeHealHelp','finisher','finisherAuto','finisherSmash','finisherKo','finisherHelp','finisherHelpSmash','finisherHelpKo'];
         function arenaCombatRuleText(key){return (ARENA_COMBAT_RULE_COPY[currentLanguage]||ARENA_COMBAT_RULE_COPY.es)[ARENA_COMBAT_RULE_WORDS.indexOf(key)]||key;}
@@ -2543,6 +2580,7 @@
                 if (control) control.value = String(autoAudienceRate);
             });
             lastAutoAudienceAt = 0;
+            saveArenaMatchSettings();
         }
 
         function setSocialBoostMultiplier(value) {
@@ -2552,6 +2590,7 @@
                 const control = document.getElementById(id);
                 if (control) control.value = String(socialBoostMultiplier);
             });
+            saveArenaMatchSettings();
         }
 
         function setChatRetention(value) {
@@ -2561,6 +2600,7 @@
             if (control) control.value = String(chatRetention);
             const feed = document.getElementById('chatFeed');
             if (feed) while (feed.children.length > chatRetention) feed.removeChild(feed.firstChild);
+            saveArenaMatchSettings();
         }
 
         function clearChatFeed() {
@@ -2623,6 +2663,7 @@
             matchTimeSeconds = duration;
             if (gameState === 'COMBAT') updateCombatTimerDisplay();
             updateDurationRuleText();
+            saveArenaMatchSettings();
         }
 
         function updateDurationRuleText() {
@@ -2651,6 +2692,7 @@
                 f.permanentlyOut = rejoinRuleMode === '3_lives' && f.eliminated && f.joinsUsed >= MAX_OPPORTUNITIES;
             });
             updateRuleLabels();
+            saveArenaMatchSettings();
 
             if (gameState === 'COMBAT') {
                 showDualBanner(`❤️ REGLA ACTUALIZADA: ${MAX_OPPORTUNITIES} ${MAX_OPPORTUNITIES === 1 ? 'VIDA' : 'VIDAS'}`,
@@ -2661,6 +2703,7 @@
         function setGamePace(pace) {
             if(![0.5,0.75,1,1.25].includes(Number(pace)))return;
             gamePace=Number(pace);
+            saveArenaMatchSettings();
             [0.5,0.75,1,1.25].forEach(p=>{
                 const btn=document.getElementById(`paceBtn-${p}`);
                 if(!btn)return;
@@ -2774,7 +2817,8 @@
         function setRejoinRuleMode(mode) {
             const previousMode = rejoinRuleMode;
             rejoinRuleMode = ['timed', 'free'].includes(mode) ? mode : '3_lives';
-            try {localStorage.setItem('arenaLiveRejoinModeV1',rejoinRuleMode);}catch(_e){}
+            try {localStorage.setItem(arenaEditionKey('arenaLiveRejoinModeV1'),rejoinRuleMode);}catch(_e){}
+            saveArenaMatchSettings();
             // Keep the configured lives count (1 by default); changing rule mode never silently changes it.
             updateRuleSpecificSettings();
             if (gameState === 'COMBAT') {
@@ -7845,6 +7889,7 @@
 
         function setCountdownsEnabled(enabled) {
             countdownsEnabled = !!enabled;
+            saveArenaMatchSettings();
             const checkbox = document.getElementById('enableCountdownsToggle');
             if (checkbox) checkbox.checked = countdownsEnabled;
             ['16','9'].forEach(sfx => {
@@ -9367,7 +9412,7 @@
             if(!['full','calm','off'].includes(type))return false;
             arenaEngage.botShow=type!=='off';arenaEngage.calmShow=type==='calm';arenaCalm.takeover=false;saveArenaEngage();
             if(gameState==='LOBBY'&&arenaCalmActive())refitArenaCalmLobby();
-            refreshArenaShowSettings();return true;
+            refreshArenaShowSettings();scheduleArenaPresets();return true;
         }
 
         function tickArenaRoundSecond(){
@@ -9595,12 +9640,10 @@
                 if (savedLanguage && Object.prototype.hasOwnProperty.call(LANGUAGE_LABELS, savedLanguage)) preferredLanguage = savedLanguage;
             } catch (_e) { /* Continue with the factory language when storage is unavailable. */ }
             loadArenaCombatRules();
-            setGamePace(gamePace);
+            loadArenaMatchSettings();
             loadArenaCameraSettings();
             loadCombatDisplayOptions();
             setLanguage(preferredLanguage);
-            setAutoAudienceRate(ARENA_START_DEFAULTS.autoAudienceRate);
-            setSocialBoostMultiplier(ARENA_START_DEFAULTS.socialBoost);
             toggleAutoChat(ARENA_START_DEFAULTS.autoChat);
             installTouchControls();
             installArenaFullscreenControls();
@@ -9616,8 +9659,9 @@
             bindManualSpectatorIdentity();
             openLobby(true);
             let savedRejoinMode = 'free';
-            try { savedRejoinMode=localStorage.getItem('arenaLiveRejoinModeV1')||'free'; } catch (_e) {}
+            try { savedRejoinMode=localStorage.getItem(arenaEditionKey('arenaLiveRejoinModeV1'))||'free'; } catch (_e) {}
             setRejoinRuleMode(savedRejoinMode); // Restore the operator's rule across updates.
+            arenaMatchReady=true;scheduleArenaPresets();
             updateRuleLabels();
             updateStreamerJoinButton();
             updateDurationRuleText();
@@ -9826,7 +9870,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.41';
+        const ARENA_RELEASE_VERSION = '1.42';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -10597,14 +10641,14 @@
             it:["🎮 Partita","⚔️ Combattimento","⚖️ Classi","📡 Pubblico","🖥 Schermo e OBS","🔊 Audio e lingua","🎮 Controlli","⚙ Sistema","Cerca: nomi, danni, OBS…","Senza pausa."]
         });
         const ARENA_HUD_SETTINGS_COPY=Object.freeze({
-            es:['👁 Info en pantalla','Solo cambia lo que se ve.','Mostrar nombres y clases de jugadores','Mostrar números de daño y curación','Mostrar texto de los poderes','Mostrar íconos de los eventos','Mostrar íconos de estado sobre la cabeza'],
-            en:['👁 On-screen info','Only changes what is shown.','Show player names and classes','Show damage and healing numbers','Show power names','Show event icons','Show status icons above heads'],
-            fr:['👁 Infos à l\'écran','Change seulement l\'affichage.','Afficher les noms et classes','Afficher les chiffres de dégâts et de soins','Afficher le texte des pouvoirs','Afficher les icônes des événements','Afficher les icônes d\'état au-dessus des têtes'],
-            de:['👁 Bildschirm-Infos','Ändert nur die Anzeige.','Namen und Klassen anzeigen','Schadens- und Heilungszahlen anzeigen','Fähigkeitstext anzeigen','Ereignis-Symbole anzeigen','Status-Symbole über den Köpfen anzeigen'],
-            zh:['👁 画面信息','只改变显示内容。','显示玩家名称和职业','显示伤害和治疗数值','显示技能文字','显示事件图标','在头顶显示状态图标'],
-            ja:['👁 画面の情報','表示だけ変わります。','プレイヤー名とクラスを表示','ダメージと回復数値を表示','必殺技名を表示','イベントのアイコンを表示','頭上に状態アイコンを表示'],
-            pt:['👁 Info na tela','Só muda o que aparece.','Mostrar nomes e classes','Mostrar números de dano e cura','Mostrar nomes dos poderes','Mostrar ícones dos eventos','Mostrar ícones de estado sobre a cabeça'],
-            it:['👁 Info a schermo','Cambia solo ciò che si vede.','Mostra nomi e classi','Mostra numeri di danni e cure','Mostra testo dei poteri','Mostra le icone degli eventi','Mostra le icone di stato sopra la testa']
+            es:['👁 Info en pantalla','Solo cambia lo que se ve.','Nombres','Números de daño','Nombre del poder','Íconos de avisos','Íconos de estado'],
+            en:['👁 On-screen info','Only changes what is shown.','Names','Damage numbers','Power name','Alert icons','Status icons'],
+            fr:['👁 Infos à l\'écran','Change seulement l\'affichage.','Noms','Chiffres de dégâts','Nom du pouvoir','Icônes d’alerte','Icônes d’état'],
+            de:['👁 Bildschirm-Infos','Ändert nur die Anzeige.','Namen','Schadenszahlen','Name der Kraft','Hinweis-Symbole','Status-Symbole'],
+            zh:['👁 画面信息','只改变显示内容。','名称','伤害数字','技能名称','通知图标','状态图标'],
+            ja:['👁 画面の情報','表示だけ変わります。','名前','ダメージ数値','必殺技名','お知らせアイコン','状態アイコン'],
+            pt:['👁 Info na tela','Só muda o que aparece.','Nomes','Números de dano','Nome do poder','Ícones de avisos','Ícones de estado'],
+            it:['👁 Info a schermo','Cambia solo ciò che si vede.','Nomi','Numeri dei danni','Nome del potere','Icone avvisi','Icone di stato']
         });
         function refreshArenaHudSettingsLabels(){
             const labels=ARENA_HUD_SETTINGS_COPY[currentLanguage]||ARENA_HUD_SETTINGS_COPY.es;
@@ -10612,8 +10656,9 @@
             ids.forEach((id,i)=>{const el=document.getElementById(id);if(el)el.textContent=labels[i];});
             for(const [id,index] of [['showCombatNumbersToggle',3],['showPowerTextToggle',4],['showEventIconsToggle',5],['showStatusIconsToggle',6]]){
                 const label=document.getElementById(id)?.closest('label');
-                const last=label?.lastChild;
-                if(last?.nodeType===Node.TEXT_NODE)last.textContent=' '+labels[index];
+                // The "i" button may come after the words, so look for the words themselves.
+                const words=[...label?.childNodes||[]].find(node=>node.nodeType===Node.TEXT_NODE&&node.data.trim());
+                if(words&&words.data!==' '+labels[index])words.data=' '+labels[index];
             }
         }
         let arenaSettingsActiveTab = 'match';
@@ -10629,7 +10674,7 @@
             if(search)search.placeholder='🔎 '+labels[8];
             const note=document.getElementById('arenaSettingsNote');
             if(note&&note.textContent!==labels[9])note.textContent=labels[9];
-            refreshArenaHudSettingsLabels();
+            refreshArenaHudSettingsLabels();refreshArenaClassData();scheduleArenaPresets();
         }
         function selectArenaSettingsTab(key, remember=true) {
             if(!ARENA_SETTINGS_GROUPS.includes(key))return;
@@ -10637,10 +10682,12 @@
             const search=document.getElementById('arenaSettingsSearch');
             const searching=!!search?.value.trim();
             const query=search?.value.trim().toLocaleLowerCase()||'';
+            showArenaPresets(!searching&&(arenaCabin.active||ARENA_PRESET_TABS.includes(key)));
             document.querySelectorAll('#settingsGeneralPanel>.arena-settings-section').forEach(section=>{
                 // When searching, show only whole sections that contain matching
                 // controls; never destroy hidden control state or event handlers.
                 const visible=searching ? section.textContent.toLocaleLowerCase().includes(query)
+                    || arenaSettingsHelpMatches(section,query)
                     || [...section.querySelectorAll('input,select,button')].some(el=>
                         (el.title+' '+el.placeholder+' '+el.id).toLocaleLowerCase().includes(query))
                     : (arenaCabin.active || section.dataset.settingsCategory===key);
@@ -10658,7 +10705,7 @@
             if(arenaCabin.active&&!searching){
                 // The tabs become an index: jump to the section instead of filtering.
                 const target=[...document.querySelectorAll(`#settingsGeneralPanel>.arena-settings-section[data-settings-category="${key}"]`)].sort((a,b)=>a.offsetTop-b.offsetTop)[0];
-                if(scroll&&target&&remember){arenaSettingsSpyLock=Date.now();scroll.scrollTo({top:target.offsetTop-8,behavior:'auto'});}
+                if(scroll&&target&&remember){arenaSettingsSpyLock=Date.now();scroll.scrollTo({top:key==='match'?0:target.offsetTop-8,behavior:'auto'});}
                 else if(scroll&&!remember)scroll.scrollTop=0;
                 return;
             }
@@ -10725,12 +10772,12 @@
                 // Six short, independent controls grouped by label / HP / energy.
                 // Existing damage and power-text toggles remain below the same group.
                 const options=[
-                    ['showFighterNamesToggle','names','Nombres y clases'],
-                    ['showSimulatedFighterNamesToggle','simulatedNames','Incluir nombres de bots'],
-                    ['showFighterHpBarsToggle','hpBars','Barras de vida sobre jugadores'],
-                    ['showSimulatedFighterHpBarsToggle','simulatedHpBars','Incluir vida de bots'],
-                    ['showFighterEnergyBarsToggle','energyBars','Barras de energía sobre jugadores'],
-                    ['showSimulatedFighterEnergyBarsToggle','simulatedEnergyBars','Incluir energía de bots']
+                    ['showFighterNamesToggle','names','Nombres'],
+                    ['showSimulatedFighterNamesToggle','simulatedNames','Nombres de bots'],
+                    ['showFighterHpBarsToggle','hpBars','Vida'],
+                    ['showSimulatedFighterHpBarsToggle','simulatedHpBars','Vida de bots'],
+                    ['showFighterEnergyBarsToggle','energyBars','Energía'],
+                    ['showSimulatedFighterEnergyBarsToggle','simulatedEnergyBars','Energía de bots']
                 ];
                 const settingRows=document.createElement('div');
                 settingRows.id='arenaFighterDisplayOptions';
@@ -10762,6 +10809,7 @@
                 setCombatDisplayOption('names',showFighterNames,false);
             }
 
+            installArenaPresets();installArenaClassData();
             let stored='match';try{stored=localStorage.getItem(ARENA_SETTINGS_NAV_KEY)||'match';}catch(_){}
             const tabs=document.querySelectorAll('[data-settings-tab]');
             tabs.forEach((button,index)=>{
@@ -10943,7 +10991,7 @@
             document.querySelectorAll('#arenaTestCenterNav [data-workspace-reveal]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.workspaceReveal===arenaCabin.test)));
             document.querySelectorAll('#arenaViewBar [data-cabin-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cabinView===monitorFocus)));
             if(arenaCabin.lastActive!==true){arenaCabin.lastActive=true;refreshArenaWorkspaceLabels();}
-            relabelArenaCabin();refreshArenaCabinRound();refreshArenaSettingsNavigation();refitArenaWorkspace();
+            relabelArenaCabin();refreshArenaCabinRound();refreshArenaSettingsNavigation();selectArenaSettingsTab(arenaSettingsActiveTab,false);refitArenaWorkspace();
         }
         function selectArenaCabinRail(name){
             if(arenaCabin.rail===name&&!arenaCabin.collapsed)arenaCabin.collapsed=true;
@@ -11026,7 +11074,7 @@
             if(['vote','top','teams','season','seasonRounds','ranks'].includes(key))renderArenaLobbyExtras();
             if(['teams','season','seasonRounds'].includes(key))renderArenaCommunityHud();
             if(key==='lobbySeconds'&&gameState==='LOBBY')lobbyCountdown=Math.min(lobbyCountdown,arenaEngage.lobbySeconds);
-            saveArenaEngage();refreshArenaEngageSettings();return true;
+            saveArenaEngage();refreshArenaEngageSettings();scheduleArenaPresets();return true;
         }
         // Bots fill empty slots; they never show a YouTube/Twitch icon.
         function arenaFighterIsBot(f){return !!f&&!f.isStreamer&&(f.isNPC===true||isBuiltInSpectatorBot(f.name));}
@@ -11635,6 +11683,7 @@
             for(const node of document.querySelectorAll('#arenaNarratorSettings [data-narrator-pack]'))node.hidden=arenaLiveReady();
             const live=arenaLive.state;show('arenaLiveStatus',arenaNarratorLanguage()==='es');const words=ARENA_LIVE_COPY[currentLanguage]||ARENA_LIVE_COPY.en;
             set('arenaLiveStatus',!arenaLiveHasServer()?words.onlyApp:!live||live.supported===false?words.off:live.busy?words.loading.replace('{p}',String(live.percent??0)):live.error&&!live.running?copy('failed').replace('{e}',live.error):live.slow?words.slow:arenaLiveReady()?words.ready:live.ready&&live.running?words.other:words.waiting);
+            document.getElementById('arenaLiveStatus')?.classList.toggle('is-steady',!arenaLiveHasServer()||!live||live.supported===false||(!live.busy&&!live.error&&arenaLiveReady()));
             set('arenaPackStatus',arenaPack.note);show('arenaPackRemove',arenaPack.old);
         }
         const ARENA_LIVE_COPY=Object.freeze({
@@ -11792,7 +11841,7 @@
 
         function refreshArenaNarratorSettings(){
             const host=document.getElementById('arenaNarratorSettings');if(!host)return;
-            host.querySelectorAll('[data-narrator-text]').forEach(node=>{const text=arenaNarratorText(node.dataset.narratorText);if(node.textContent!==text)node.textContent=text;});
+            host.querySelectorAll('[data-narrator-text]').forEach(node=>{const key=node.dataset.narratorText,text=(node.closest('label')&&node.tagName==='SPAN'&&arenaShortLabel('narrator_'+key))||arenaNarratorText(key);if(node.textContent!==text)node.textContent=text;});
             host.querySelectorAll('[data-narrator-option]').forEach(input=>{
                 const value=arenaNarratorSettings[input.dataset.narratorOption];
                 if(input.type==='checkbox')input.checked=!!value;else if(document.activeElement!==input||input.tagName==='SELECT')input.value=String(value);
@@ -11921,7 +11970,7 @@
             const help=host.querySelector('[data-engage-help]');if(help&&help.textContent!==copy.help)help.textContent=copy.help;
             host.querySelectorAll('[data-engage-option]').forEach(input=>{
                 const key=input.dataset.engageOption,label=input.closest('label')?.querySelector('span');
-                const text=copy[key==='welcome'?'welcomeOpt':key==='lobbySeconds'?'lobbySec':key==='victorySeconds'?'victorySec':key]||arenaBossText(key);
+                const text=arenaShortLabel(key)||copy[key==='welcome'?'welcomeOpt':key==='lobbySeconds'?'lobbySec':key==='victorySeconds'?'victorySec':key]||arenaBossText(key);
                 if(label&&label.textContent!==text)label.textContent=text;
                 if(input.type==='checkbox')input.checked=!!arenaEngage[key];
                 else if(document.activeElement!==input)input.value=String(arenaEngage[key]);
@@ -11943,8 +11992,8 @@
             if(typeof arenaPortableSyncRotation==='function')arenaPortableSyncRotation();
             const host=document.getElementById('arenaShowSettings');if(!host)return;
             const copy=ARENA_SHOW_COPY[currentLanguage]||ARENA_SHOW_COPY.es,type=arenaShowType(),locked=rejoinRuleMode!=='free',write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
-            write(host.querySelector('h4'),copy.title);
-            for(const input of host.querySelectorAll('[name=arenaShowType]')){input.checked=input.value===type;input.disabled=locked;write(input.nextElementSibling,copy[input.value]);}
+            write(host.querySelector('h4').firstElementChild,copy.title);
+            for(const input of host.querySelectorAll('[name=arenaShowType]')){input.checked=input.value===type;input.disabled=locked;write(input.nextElementSibling,copy[{full:'automatic',calm:'few',off:'off'}[input.value]]);}
             const over=!locked&&type==='full'&&arenaCalm.takeover;
             write(host.querySelector('.arena-engage-help'),locked?copy.locked:(over?copy.now+' ':'')+copy[type+'Help']);
             const free=host.querySelector('#arenaShowFree');free.hidden=!locked;write(free,copy.free);
@@ -11960,7 +12009,7 @@
             const body=document.querySelector('#settingsGeneralPanel>.arena-settings-section[data-settings-category="audience"] .arena-settings-content');
             if(!body||document.getElementById('arenaShowSettings'))return;
             const box=document.createElement('div');box.id='arenaShowSettings';box.className='arena-engage-settings';box.setAttribute('role','radiogroup');box.setAttribute('aria-labelledby','arenaShowTitle');
-            const title=document.createElement('h4');title.id='arenaShowTitle';box.appendChild(title);
+            const title=document.createElement('h4');title.id='arenaShowTitle';title.appendChild(document.createElement('span'));box.appendChild(title);
             for(const type of ['full','calm','off']){
                 const label=document.createElement('label');label.className='arena-engage-option';
                 const input=document.createElement('input');input.type='radio';input.name='arenaShowType';input.value=type;input.id='arenaShow_'+type;
@@ -12634,7 +12683,7 @@
             host.querySelector('h4').textContent=copy.title;
             host.querySelectorAll('[data-engage-option]').forEach(input=>{
                 const key=input.dataset.engageOption,label=input.closest('label')?.querySelector('span');
-                const text=copy[{hype:'hypeOpt',hypeGoal:'hypeGoalOpt',vote:'voteOpt',top:'topOpt',crown:'crownOpt'}[key]]||arenaBossText(key);
+                const text=arenaShortLabel(key)||copy[{hype:'hypeOpt',hypeGoal:'hypeGoalOpt',vote:'voteOpt',top:'topOpt',crown:'crownOpt'}[key]]||arenaBossText(key);
                 if(label&&label.textContent!==text)label.textContent=text;
                 if(input.type==='checkbox')input.checked=!!arenaEngage[key];else if(document.activeElement!==input)input.value=String(arenaEngage[key]);
             });
@@ -12846,12 +12895,12 @@
             host.querySelector('h4').textContent=copy.title;
             host.querySelectorAll('[data-engage-option]').forEach(input=>{
                 const key=input.dataset.engageOption,label=input.closest('label')?.querySelector('span');
-                const text=key==='ranks'?arenaProgressText('ranksOpt'):copy[{teams:'teamsOpt',season:'seasonOpt',seasonRounds:'seasonRounds'}[key]];
+                const text=arenaShortLabel(key)||(key==='ranks'?arenaProgressText('ranksOpt'):copy[{teams:'teamsOpt',season:'seasonOpt',seasonRounds:'seasonRounds'}[key]]);
                 if(label&&label.textContent!==text)label.textContent=text;
                 if(input.type==='checkbox')input.checked=!!arenaEngage[key];else if(document.activeElement!==input)input.value=String(arenaEngage[key]);
             });
-            const report=host.querySelector('#arenaDownloadReport');if(report)report.textContent='⬇ '+copy.report;
-            const reset=document.getElementById('arenaResetSessionTop');if(reset)reset.textContent='↺ '+copy.resetNight;
+            const report=host.querySelector('#arenaDownloadReport');if(report)report.textContent='⬇ '+arenaShortLabel('report');
+            const reset=document.getElementById('arenaResetSessionTop');if(reset)reset.textContent='↺ '+arenaShortLabel('resetNight');
         }
         function installArenaCommunitySettings(){
             const anchor=document.getElementById('arenaStaySettings');
@@ -13048,7 +13097,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.41.0',
+            version: '1.42.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

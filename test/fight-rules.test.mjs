@@ -79,11 +79,11 @@ test('v1.02 Pelear juntos lets the host pick 1v1, 4 or 8 and the same rules',()=
 test('v1.02.1 Opciones is grouped by topic and uses two columns sideways',()=>{
     const start=runtime.indexOf("options.innerHTML='"),end=runtime.indexOf("id=\"arenaGameOptionsClose\"",start);
     const sheet=runtime.slice(start,end);
-    const order=['🔊 Sonido','🎮 Controles','👁 Pantalla','🥊 Pelea','⚖ Dificultad y bots'].map(t=>sheet.indexOf(t));
+    const order=['🔊 Sonido','🎮 Controles','👁 Pantalla','🥊 Pelea','⚖ Pelea avanzada'].map(t=>sheet.indexOf(t));
     assert.ok(order.every(i=>i>0)&&order.every((v,i)=>!i||v>order[i-1]),'groups in order');
     assert.equal((sheet.match(/class="arena-game-col"/g)||[]).length,2);
     assert.ok(sheet.indexOf('class="arena-game-col"',sheet.indexOf('👁 Pantalla'))<sheet.indexOf('🥊 Pelea'),'Pelea opens the second column');
     for(const hook of ['id="arenaGameVolume"','data-game-touch=','data-game-resolution=','id="arenaGameLanguage"','data-game-fps=','data-game-pace=','data-game-powers=','data-game-attack=','data-game-bot-rate=','data-game-rule=','data-game-mode-heal=','id="arenaGameRulesReset"'])assert.ok(sheet.includes(hook),hook);
     assert.match(runtime,/@media \(orientation:landscape\) and \(min-aspect-ratio:5\/4\)\{#arenaGameOptions \.arena-game-sheet\{width:min\(94vw,820px\)\}#arenaGameOptions \.arena-game-cols\{grid-template-columns:1fr 1fr/);
-    for(const t of ['🔊 Sonido','🎮 Controles','🥊 Pelea','⚖ Dificultad y bots'])assert.ok(runtime.includes('["'+t+'","'),t+' translated');
+    for(const t of ['🔊 Sonido','🎮 Controles','🥊 Pelea','⚖ Pelea avanzada'])assert.ok(runtime.includes('["'+t+'","'),t+' translated');
 });

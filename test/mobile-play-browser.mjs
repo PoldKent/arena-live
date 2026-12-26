@@ -56,7 +56,7 @@ try{
         });
         assert.ok(r.solo[0][0]<r.solo[1][0]&&r.solo[1][0]<r.solo[2][0]);assert.ok(r.solo[0][1]<r.solo[1][1]&&r.solo[1][1]<r.solo[2][1]);
         assert.deepEqual(r.friends[0],r.friends[2]);
-        assert.deepEqual(await page.locator('#arenaPortableRules [data-play-level]').evaluateAll(n=>n.map(b=>b.getAttribute('aria-pressed'))),['false','true','false']);
+        assert.deepEqual(await page.locator('#arenaPortableRules [data-play-level]').evaluateAll(n=>n.map(b=>b.getAttribute('aria-pressed'))),['false','true','false','false']);
     });
     await check('the training ticks each move and gives its medal only when none was skipped',async()=>{
         await page.evaluate(()=>ArenaPlay.startTraining());await page.locator('#arenaPlayTraining').waitFor({state:'visible'});

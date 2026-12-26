@@ -85,6 +85,7 @@ function importArenaConfiguration(value){
     if(Number.isFinite(round.duration)){if(rejoinRuleMode==='timed')setMatchDuration(round.duration);else matchDurationSeconds=Math.max(30,Math.min(300,Math.round(round.duration)));}
     if([.5,.75,1,1.25].includes(round.pace))setGamePace(round.pace);
     if(typeof round.countdowns==='boolean')setCountdownsEnabled(round.countdowns);
+    syncArenaMatchChoices();saveArenaMatchSettings();
     for(const mode of ['preparation','stream']){arenaWorkspace.layouts[mode]=layouts[mode];try{localStorage.setItem(ARENA_WORKSPACE_KEYS[mode],JSON.stringify(layouts[mode]));}catch(_){}}
     applyArenaWorkspaceLayout();
     if(['16:9','9:16','dual'].includes(value.display?.focus))setMonitorFocus(value.display.focus);
@@ -194,8 +195,190 @@ const ARENA_PARTICIPATION_HELP=Object.freeze({
  it:'Partecipazione libera: chat, Host e test senza energia o attesa. A zero energia, potenza 25%. IA mantiene i limiti.'
 });
 
+// v1.42 · Presets: one tap changes Partida, Combate, Clases and Público together. PolKent approved the five of them and
+// their values. A preset sets the whole list below; what it does not name goes back to the factory value.
+const ARENA_PRESET_TABS=Object.freeze(['match','combat','classes','audience']);
+const ARENA_PRESET_KEY='arenaLivePresetV1';
+const ARENA_PRESETS=Object.freeze({
+ factory:Object.freeze({art:['guardian',2],set:Object.freeze({})}),
+ calm:Object.freeze({art:['esmeralda',0],set:Object.freeze({maxHp:500,damage:.75,knockback:.75,rotation:'calm',rate:1,lobbySeconds:25,victorySeconds:12})}),
+ party:Object.freeze({art:['titan',0],set:Object.freeze({pace:1,maxHp:300,damage:1.5,knockback:1.5,energyRegen:2,specialSource:'both',specialPolicy:'audience',finisher:'smash',boost:2,hypeGoal:200,targeting:'nearest'})}),
+ cup:Object.freeze({art:['bushido',2],set:Object.freeze({rule:'3_lives',lives:1,modeHeal:'keep',boost:.5,hypeGoal:1000,vote:false,bossVote:false,teams:false,rotation:'off',finisher:'ko'})}),
+ full:Object.freeze({art:['kame',0],set:Object.freeze({pace:1,maxHp:240,damage:1.25,movement:1,lobbySeconds:12,victorySeconds:8,rotation:'off',rate:1,hypeGoal:1500})})
+});
+const ARENA_PRESET_COPY=Object.freeze({
+ es:{title:'Presets',names:['De fábrica','Tranquilo','Fiesta','Torneo','Sala llena'],about:['Como viene','Para charlar con el chat','Poderes y vuelos sin parar','Una vida y sin ayudas','Mucho público, rondas cortas'],same:'Todo de fábrica',one:'Cambia 1 ajuste de fábrica',many:'Cambia {n} ajustes de fábrica',mine:'con tus cambios',undo:'Deshacer mis cambios',back:'Volver a lo anterior'},
+ en:{title:'Presets',names:['Factory','Relaxed','Party','Tournament','Full house'],about:['As it comes','To talk with the chat','Powers and launches nonstop','One life, no help','Big audience, short rounds'],same:'All factory settings',one:'Changes 1 factory setting',many:'Changes {n} factory settings',mine:'with your changes',undo:'Undo my changes',back:'Go back to before'},
+ fr:{title:'Préréglages',names:['D’origine','Tranquille','Fête','Tournoi','Salle pleine'],about:['Tel quel','Pour parler avec le chat','Pouvoirs et envols sans arrêt','Une vie, sans aide','Grand public, manches courtes'],same:'Tout d’origine',one:'Change 1 réglage d’origine',many:'Change {n} réglages d’origine',mine:'avec tes changements',undo:'Annuler mes changements',back:'Revenir à avant'},
+ de:{title:'Voreinstellungen',names:['Standard','Ruhig','Party','Turnier','Volles Haus'],about:['Wie geliefert','Zum Plaudern mit dem Chat','Kräfte und Flüge ohne Pause','Ein Leben, keine Hilfen','Viel Publikum, kurze Runden'],same:'Alles Standard',one:'Ändert 1 Standardwert',many:'Ändert {n} Standardwerte',mine:'mit deinen Änderungen',undo:'Meine Änderungen verwerfen',back:'Zurück zu vorher'},
+ zh:{title:'预设',names:['出厂','轻松','派对','锦标赛','满场'],about:['默认设置','适合和聊天互动','技能和击飞不停','一条命，无辅助','观众多，回合短'],same:'全部为出厂设置',one:'更改了 1 项出厂设置',many:'更改了 {n} 项出厂设置',mine:'含你的更改',undo:'撤销我的更改',back:'恢复之前的设置'},
+ ja:{title:'プリセット',names:['初期設定','のんびり','パーティー','大会','満員'],about:['そのまま','チャットと話すとき','必殺技とふっとび連発','ライフ1つ、助けなし','視聴者多め、短いラウンド'],same:'すべて初期設定',one:'初期設定から1項目変更',many:'初期設定から{n}項目変更',mine:'自分の変更あり',undo:'自分の変更を取り消す',back:'前の設定に戻す'},
+ pt:{title:'Predefinições',names:['De fábrica','Tranquilo','Festa','Torneio','Casa cheia'],about:['Como vem','Para conversar com o chat','Poderes e voos sem parar','Uma vida e sem ajudas','Muito público, rodadas curtas'],same:'Tudo de fábrica',one:'Muda 1 ajuste de fábrica',many:'Muda {n} ajustes de fábrica',mine:'com suas mudanças',undo:'Desfazer minhas mudanças',back:'Voltar ao anterior'},
+ it:{title:'Preset',names:['Di fabbrica','Tranquillo','Festa','Torneo','Sala piena'],about:['Come arriva','Per parlare con la chat','Poteri e voli senza sosta','Una vita, senza aiuti','Tanto pubblico, round brevi'],same:'Tutto di fabbrica',one:'Cambia 1 impostazione di fabbrica',many:'Cambia {n} impostazioni di fabbrica',mine:'con le tue modifiche',undo:'Annulla le mie modifiche',back:'Torna a prima'}
+});
+const arenaPresetTargets=()=>Object.values(ArenaCore.targetingKeys);
+// The whole list a preset decides, with the factory values.
+function arenaPresetFactory(){
+ return {rule:'free',lives:1,duration:90,pace:ARENA_START_DEFAULTS.gamePace,countdowns:true,...ARENA_COMBAT_RULE_DEFAULTS,
+  specialSource:ARENA_RUNTIME_DEFAULTS.specialSource,specialPolicy:ARENA_RUNTIME_DEFAULTS.specialPolicy,...Object.fromEntries(arenaPresetTargets().map(key=>[key,ARENA_RUNTIME_DEFAULTS[key]])),
+  rotation:'full',rate:ARENA_START_DEFAULTS.autoAudienceRate,boost:ARENA_START_DEFAULTS.socialBoost,
+  ...Object.fromEntries(['lobbySeconds','victorySeconds','hypeGoal','vote','bossVote','teams','crown','season','seasonRounds'].map(key=>[key,ARENA_ENGAGE_DEFAULTS[key]]))};
+}
+function arenaPresetValues(id){
+ const {targeting,...set}=ARENA_PRESETS[id].set;
+ return {...arenaPresetFactory(),...set,...(targeting?Object.fromEntries(arenaPresetTargets().map(key=>[key,targeting])):{})};
+}
+function arenaPresetCurrent(){
+ const own={rule:rejoinRuleMode,lives:MAX_OPPORTUNITIES,duration:matchDurationSeconds,pace:gamePace,countdowns:countdownsEnabled,rotation:!arenaEngageStored.botShow?'off':arenaEngageStored.calmShow?'calm':'full',rate:autoAudienceRate,boost:socialBoostMultiplier};
+ return Object.fromEntries(Object.keys(arenaPresetFactory()).map(key=>[key,Object.hasOwn(own,key)?own[key]:Object.hasOwn(arenaCombatRules,key)?arenaCombatRules[key]:Object.hasOwn(arenaRuntime,key)?arenaRuntime[key]:arenaEngageStored[key]]));
+}
+// Lives only count By lives and the time only By time: a difference nobody can see is not a change.
+function arenaPresetDifferences(a,b){
+ return Object.keys(b).filter(key=>a[key]!==b[key]&&!(key==='lives'&&a.rule!=='3_lives'&&b.rule!=='3_lives')&&!(key==='duration'&&a.rule!=='timed'&&b.rule!=='timed'));
+}
+function setArenaPresetValues(values){
+ const now=arenaPresetCurrent(),changed=Object.keys(now).filter(key=>Object.hasOwn(values,key)&&values[key]!==now[key]);
+ const setters={rule:setRejoinRuleMode,pace:setGamePace,countdowns:setCountdownsEnabled,rotation:setArenaShowType,rate:setAutoAudienceRate,boost:setSocialBoostMultiplier,
+  lives:value=>{if(rejoinRuleMode==='3_lives')setPlayerLives(value);else{MAX_OPPORTUNITIES=value;syncArenaMatchChoices();}},
+  duration:value=>{if(rejoinRuleMode==='timed')setMatchDuration(value);else{matchDurationSeconds=value;syncArenaMatchChoices();}}};
+ for(const key of changed){
+  if(setters[key])setters[key](values[key]);
+  else if(Object.hasOwn(ARENA_COMBAT_RULE_DEFAULTS,key))setArenaCombatRule(key,values[key]);
+  else if(Object.hasOwn(ARENA_RUNTIME_DEFAULTS,key))setArenaRuntimeOption(key,values[key]);
+  else setArenaEngageOption(key,values[key]);
+ }
+ saveArenaMatchSettings();return changed;
+}
+// before: what was set when the preset was picked, so one tap also goes back.
+let arenaPreset=(()=>{
+ const start={id:'factory',before:null};
+ try{const saved=JSON.parse(localStorage.getItem(arenaPresetStore())||'null');if(saved&&Object.hasOwn(ARENA_PRESETS,saved.id))return {id:saved.id,before:saved.before&&typeof saved.before==='object'?saved.before:null};}catch(_){/* Broken or blocked storage starts from the factory. */}
+ return start;
+})();
+function arenaPresetStore(){return typeof document!=='undefined'&&document.querySelector('meta[name="arena-portable-version"]')?ARENA_PRESET_KEY+'Juego':ARENA_PRESET_KEY;}
+function rememberArenaPreset(next){arenaPreset=next;try{localStorage.setItem(arenaPresetStore(),JSON.stringify(next));}catch(_){/* It still works until the page closes. */}}
+function applyArenaPreset(id){
+ if(!Object.hasOwn(ARENA_PRESETS,id))return false;
+ const before=arenaPresetCurrent(),changed=setArenaPresetValues(arenaPresetValues(id));
+ rememberArenaPreset({id,before:changed.length?{id:arenaPreset.id,values:before}:arenaPreset.before});
+ refreshArenaPresets();return true;
+}
+function undoArenaPreset(){
+ // First the changes made on top of the preset; what was set before the preset stays one more tap away.
+ if(arenaPresetDifferences(arenaPresetCurrent(),arenaPresetValues(arenaPreset.id)).length){setArenaPresetValues(arenaPresetValues(arenaPreset.id));refreshArenaPresets();return true;}
+ const before=arenaPreset.before;if(!before||!before.values||!Object.hasOwn(ARENA_PRESETS,before.id))return false;
+ setArenaPresetValues(before.values);rememberArenaPreset({id:before.id,before:null});refreshArenaPresets();return true;
+}
+function arenaPresetTab(key){
+ if(['rule','lives','duration','pace','countdowns','maxPlayers','classRule'].includes(key))return 'match';
+ if(Object.hasOwn(ARENA_COMBAT_RULE_DEFAULTS,key)||key==='specialSource'||key==='specialPolicy')return 'combat';
+ return Object.hasOwn(ARENA_RUNTIME_DEFAULTS,key)?'classes':'audience';
+}
+function arenaPresetRow(key){
+ const id={rule:'ruleBtn-free',lives:'playerLivesSelect',duration:'matchDurationSelect',pace:'arenaPaceSettingsGroup',countdowns:'enableCountdownsToggle',rotation:'arenaShowTitle',rate:'autoAudienceRateSettings',boost:'socialBoostSettings'}[key];
+ const node=id?document.getElementById(id):document.querySelector(`#settingsGeneralPanel [data-combat-rule="${key}"]`)||document.getElementById('arenaRuntime_'+key)||document.getElementById('arenaEngage_'+key);
+ return key==='rule'?node?.parentElement?.parentElement:key==='pace'||key==='rotation'?node:node?.closest('label');
+}
+let arenaPresetTimer=0;
+function scheduleArenaPresets(){if(!arenaPresetTimer&&typeof document!=='undefined')arenaPresetTimer=setTimeout(refreshArenaPresets,60);}
+function showArenaPresets(yes){const box=document.getElementById('arenaPresets');if(box)box.hidden=!yes;}
+function refreshArenaPresets(){
+ clearTimeout(arenaPresetTimer);arenaPresetTimer=0;
+ const box=document.getElementById('arenaPresets');if(!box)return;
+ const copy=ARENA_PRESET_COPY[currentLanguage]||ARENA_PRESET_COPY.es,now=arenaPresetCurrent(),factory=arenaPresetFactory(),changes=arenaPresetDifferences(now,factory);
+ const mine=arenaPresetDifferences(now,arenaPresetValues(arenaPreset.id)).length>0,write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+ write(document.getElementById('arenaPresetsTitle').firstElementChild,copy.title);
+ Object.keys(ARENA_PRESETS).forEach((id,index)=>{
+  const button=box.querySelector(`[data-preset="${id}"]`);write(button.querySelector('b'),copy.names[index]);write(button.querySelector('small'),copy.about[index]);
+  button.setAttribute('aria-pressed',String(id===arenaPreset.id));
+ });
+ write(document.getElementById('arenaPresetsState'),(changes.length?(changes.length===1?copy.one:copy.many.replace('{n}',String(changes.length))):copy.same)+(mine?' · '+copy.mine:''));
+ const undo=document.getElementById('arenaPresetsUndo');undo.hidden=!mine&&!arenaPreset.before?.values;write(undo,mine?copy.undo:copy.back);
+ const rows=new Set(changes.map(arenaPresetRow).filter(Boolean));
+ for(const node of document.querySelectorAll('.arena-preset-changed'))if(!rows.has(node))node.classList.remove('arena-preset-changed');
+ for(const node of rows)node.classList.add('arena-preset-changed');
+ for(const tab of document.querySelectorAll('[data-settings-tab]')){
+  const count=changes.filter(key=>arenaPresetTab(key)===tab.dataset.settingsTab).length;
+  if(count)tab.dataset.changes=String(count);else delete tab.dataset.changes;
+ }
+}
+// Clases: who each class attacks comes first; the chart and the measured results open only for whoever wants them.
+const ARENA_CLASS_DATA_COPY=Object.freeze(['Ver datos','See data','Voir les données','Daten ansehen','查看数据','データを見る','Ver dados','Vedi i dati']);
+function installArenaClassData(){
+ const panel=document.getElementById('arenaBalancePanel'),targets=document.getElementById('arenaClassPreferences'),body=targets?.parentElement;
+ if(!body||!panel||document.getElementById('arenaClassData'))return;
+ const data=document.createElement('details');data.id='arenaClassData';data.appendChild(document.createElement('summary'));
+ for(const node of [...body.children])if(node!==targets&&node.tagName!=='SUMMARY')data.appendChild(node);
+ body.append(targets,data);data.addEventListener('toggle',()=>{if(data.open)refreshArenaBalancePanel(true);});
+ refreshArenaClassData();
+}
+function refreshArenaClassData(){const node=document.querySelector('#arenaClassData>summary'),text=ARENA_CLASS_DATA_COPY[arenaLanguageIndex()];if(node&&node.textContent!==text)node.textContent=text;}
+function installArenaPresets(){
+ const panel=document.getElementById('settingsGeneralPanel');if(!panel||document.getElementById('arenaPresets'))return;
+ const box=document.createElement('section');box.id='arenaPresets';box.setAttribute('data-no-translate','');box.setAttribute('aria-labelledby','arenaPresetsTitle');
+ box.innerHTML='<h3 id="arenaPresetsTitle"><span></span></h3><div class="arena-preset-cards">'
+  +Object.keys(ARENA_PRESETS).map(id=>`<button type="button" data-preset="${id}"><canvas width="112" height="88" aria-hidden="true"></canvas><b></b><small></small></button>`).join('')
+  +'</div><div class="arena-preset-foot"><output id="arenaPresetsState" aria-live="polite"></output><button type="button" id="arenaPresetsUndo" hidden></button></div>';
+ panel.before(box);
+ for(const button of box.querySelectorAll('[data-preset]')){
+  const [archetype,skin]=ARENA_PRESETS[button.dataset.preset].art,canvas=button.querySelector('canvas'),ctx=canvas.getContext('2d');
+  button.addEventListener('click',()=>applyArenaPreset(button.dataset.preset));
+  if(ctx&&typeof ArenaRender!=='undefined'){ctx.imageSmoothingEnabled=false;ArenaRender.drawPixelFighter?.(ctx,{x:56,y:82,r:18,archetype,skin,state:'idle',frame:0,facing:1});}
+ }
+ document.getElementById('arenaPresetsUndo').addEventListener('click',undoArenaPreset);
+ refreshArenaPresets();
+}
+
+// v1.42 · PolKent: as few words as possible, with the explanation there for whoever looks for it. The label is short in
+// every language; the sentence it replaced is what the "i" says. Order: es, en, fr, de, zh, ja, pt, it.
+const ARENA_SHORT_LABELS=Object.freeze({
+ ticker:['Cinta de avisos','Alert strip','Bandeau d’alertes','Hinweisleiste','通知条','お知らせ帯','Faixa de avisos','Striscia avvisi'],
+ giftStreak:['Racha de regalos','Gift streak','Série de cadeaux','Geschenkserie','礼物连击','ギフト連打','Sequência de presentes','Serie di regali'],
+ spotlight:['Resaltar al que participa','Highlight who takes part','Mettre en avant qui participe','Aktive hervorheben','突出互动者','参加者を強調','Destacar quem participa','Evidenzia chi partecipa'],
+ camera:['Cámara al que apoya','Camera on supporters','Caméra sur les soutiens','Kamera auf Unterstützer','镜头对准支持者','応援者にカメラ','Câmera em quem apoia','Camera su chi sostiene'],
+ welcome:['Saludar al entrar','Greet arrivals','Saluer les arrivées','Neue begrüßen','欢迎新观众','入室時に挨拶','Saudar quem entra','Saluta chi entra'],
+ bubbles:['Globos de texto','Speech bubbles','Bulles de texte','Sprechblasen','对话气泡','吹き出し','Balões de fala','Fumetti'],
+ lobbySeconds:['Sala (segundos)','Lobby (seconds)','Lobby (secondes)','Lobby (Sekunden)','大厅（秒）','ロビー（秒）','Lobby (segundos)','Lobby (secondi)'],
+ victorySeconds:['Campeón (segundos)','Champion (seconds)','Champion (secondes)','Sieger (Sekunden)','冠军（秒）','王者（秒）','Campeão (segundos)','Campione (secondi)'],
+ hype:['Barra de taps','Tap bar','Barre de taps','Tipp-Leiste','点击条','タップバー','Barra de toques','Barra dei tap'],
+ vote:['Votar la regla','Vote the rule','Voter la règle','Regel wählen','投票选规则','ルール投票','Votar a regra','Vota la regola'],
+ bossVote:['Votar un jefe','Vote a boss','Voter un boss','Boss wählen','投票选首领','ボス投票','Votar um chefe','Vota un boss'],
+ crown:['Corona del campeón','Champion’s crown','Couronne du champion','Siegerkrone','冠军王冠','王者の冠','Coroa do campeão','Corona del campione'],
+ teams:['Rojos contra Azules','Reds vs Blues','Rouges contre Bleus','Rot gegen Blau','红队对蓝队','赤対青','Vermelhos contra Azuis','Rossi contro Blu'],
+ season:['Temporadas','Seasons','Saisons','Saisons','赛季','シーズン','Temporadas','Stagioni'],
+ ranks:['Rangos y premios','Ranks and rewards','Rangs et bonus','Ränge und Boni','段位与奖励','ランクと報酬','Níveis e prêmios','Gradi e premi'],
+ report:['Descargar informe','Download report','Télécharger le rapport','Bericht laden','下载报告','レポート保存','Baixar relatório','Scarica report'],
+ resetNight:['Reiniciar la noche','Reset the night','Réinitialiser la soirée','Abend zurücksetzen','重置今晚','今夜をリセット','Reiniciar a noite','Azzera la serata'],
+ narrator_on:['Narrar la pelea','Narrate the fight','Raconter le combat','Kampf ansagen','解说战斗','実況する','Narrar a luta','Racconta lo scontro'],
+ narrator_show:['Ver al narrador','Show the narrator','Voir le narrateur','Sprecher zeigen','显示解说员','実況者を表示','Ver o narrador','Mostra il narratore'],
+ narrator_host:['Animar el LIVE','Host the LIVE','Animer le LIVE','LIVE moderieren','主持直播','LIVEを盛り上げる','Animar a LIVE','Anima la LIVE'],
+ narrator_chat:['Leer el chat','Read the chat','Lire le chat','Chat vorlesen','朗读聊天','チャットを読む','Ler o chat','Leggi la chat'],
+ narrator_joins:['Entradas','Joins','Arrivées','Beitritte','加入','参加','Entradas','Ingressi'],
+ narrator_bots:['Nombrar bots','Name bots','Nommer les bots','Bots nennen','念机器人名字','ボット名を呼ぶ','Nomear bots','Nomina i bot'],
+ narrator_volume:['Volumen','Volume','Volume','Lautstärke','音量','音量','Volume','Volume'],
+ narrator_echo:['Eco','Echo','Écho','Echo','回声','エコー','Eco','Eco'],
+ narrator_mega:['Megáfono','Megaphone','Mégaphone','Megafon','扩音器','メガホン','Megafone','Megafono']
+});
+const arenaLanguageIndex=()=>Math.max(0,['es','en','fr','de','zh','ja','pt','it'].indexOf(typeof currentLanguage==='string'?currentLanguage:'es'));
+function arenaShortLabel(key){return ARENA_SHORT_LABELS[key]?.[arenaLanguageIndex()]||'';}
+// Notes that used to be always in sight. They stay in the page, translated and up to date, and the "i" reads them out.
+const ARENA_SETTINGS_HELP_NOTES=Object.freeze({
+ rotation:['#arenaShowSettings .arena-engage-help'],combatRules:['#arenaCombatRuleHelp'],hud:['#arenaHudInfoHelp','#arenaHudDisplayHelp'],
+ obs:['#arenaObsCalibrationHint','#arenaObsGeometrySummary','#arenaCaptureResolution'],narrator_fx:['#arenaNarratorSettings [data-narrator-text="fxHelp"]'],
+ narrator_chat:['#arenaNarratorSettings [data-narrator-text="help"]'],narrator_live:['#arenaLiveStatus'],narrator_import:['#arenaPackBox [data-narrator-text="names"]','#arenaPackBox [data-narrator-text="maker"]'],
+ pausePolicy:['#arenaRuntimeCard [data-runtime-copy="17"]'],targeting:['#arenaClassPreferencesHelp']
+});
+// The sentence the short label replaced, already written in the eight languages.
+const ARENA_SETTINGS_HELP_LONG=Object.freeze({
+ giftStreak:()=>arenaBossText('giftStreak')+'.',bossVote:()=>arenaBossText('bossVote')+'.',bubbles:()=>ARENA_ENGAGE_COPY[currentLanguage].bubbles+'.',
+ rotation:()=>{const copy=ARENA_SHOW_COPY[currentLanguage]||ARENA_SHOW_COPY.es,type=arenaShowType();return type==='off'?'':copy[type]+'.';},
+ ...Object.fromEntries(['on','show','host','chat','bots','echo','mega'].map(key=>['narrator_'+key,()=>arenaNarratorText(key)+'.']))
+});
+
 // v0.98: a short description for each setting, shown on mouse hover or with the small "i" icon.
 const ARENA_SETTINGS_HELP=Object.freeze({
+ presets:["Un toque cambia juntos Partida, Combate, Clases y Público. Después puedes tocar cualquier ajuste: la raya dorada marca lo que no está de fábrica.","One tap changes Match, Combat, Classes and Audience together. You can still touch any setting afterwards: the gold line marks what is not factory.","Une touche change ensemble Partie, Combat, Classes et Public. Tu peux ensuite modifier chaque réglage : le trait doré marque ce qui n’est pas d’origine.","Ein Tipp ändert Spiel, Kampf, Klassen und Publikum zusammen. Danach lässt sich alles einzeln ändern: Der goldene Strich zeigt, was nicht Standard ist.","点一下即可同时更改对局、战斗、职业和观众。之后仍可调整任何设置：金线标出非出厂的项目。","ワンタップで対戦・戦闘・クラス・視聴者をまとめて変更。その後も個別に変えられます。金色の線は初期設定と違う項目です。","Um toque muda juntos Partida, Combate, Classes e Público. Depois você pode mexer em qualquer ajuste: a linha dourada marca o que não está de fábrica.","Un tocco cambia insieme Partita, Combattimento, Classi e Pubblico. Poi puoi toccare ogni impostazione: la linea dorata segna ciò che non è di fabbrica."],
+ level:["Cambia lo que los bots te hacen a ti. No cuenta en Modo espectador, Entrenar ni Amigos. Los primeros 12 segundos nadie te puede sacar, y con más gente viva te pegan menos.","Changes what the bots do to you. It doesn't count in Spectator mode, Training or Friends. For the first 12 seconds nobody can knock you out, and with more fighters alive they hit you less.","Change ce que les bots te font. Ne compte pas en Mode spectateur, Entraînement ni Amis. Les 12 premières secondes, personne ne peut te sortir, et plus il y a de monde, moins ils frappent fort.","Ändert, was die Bots dir antun. Zählt nicht im Zuschauermodus, Training oder mit Freunden. In den ersten 12 Sekunden kann dich niemand rauswerfen, und bei mehr Lebenden treffen sie schwächer.","改变机器人对你的影响。观战、训练和好友模式不生效。前 12 秒没人能把你打出场；场上人越多，对你的伤害越低。","ボットがあなたに与える影響を変えます。観戦・練習・フレンドでは無効。最初の12秒は落とされず、残り人数が多いほど受けるダメージは少なめです。","Muda o que os bots fazem com você. Não conta em Modo espectador, Treino nem Amigos. Nos primeiros 12 segundos ninguém te tira, e com mais gente viva eles batem menos.","Cambia ciò che i bot fanno a te. Non vale in Modalità spettatore, Allenamento o Amici. Nei primi 12 secondi nessuno può buttarti fuori, e con più vivi colpiscono meno."],
  join:["Cómo entra y vuelve la gente con !jugar: por vidas, mientras dure el reloj o libremente.","How people join and come back with !jugar: by lives, while the clock runs, or freely.","Comment les gens entrent et reviennent avec !jugar : par vies, tant que dure le chrono, ou librement.","Wie Leute mit !jugar einsteigen und zurückkommen: nach Leben, solange die Uhr läuft, oder frei.","观众用 !jugar 加入和重返的方式：按生命、在计时内，或自由进出。","!jugar での参加と復帰の方法：ライフ制、時間内、または自由。","Como as pessoas entram e voltam com !jugar: por vidas, enquanto o relógio corre ou livremente.","Come si entra e si rientra con !jugar: a vite, finché dura il tempo o liberamente."],
  countdown:["Encendida, cada ronda empieza y sigue sola. Apagada, tú inicias el combate y la pantalla de victoria espera a que sigas.","On: each round starts and moves on by itself. Off: you start the fight and the victory screen waits for you.","Activé : chaque manche démarre et s’enchaîne seule. Désactivé : vous lancez le combat et l’écran de victoire vous attend.","An: Jede Runde startet und läuft von selbst weiter. Aus: Du startest den Kampf und der Siegerbildschirm wartet auf dich.","开启时每轮自动开始并继续；关闭时由你开始战斗，胜利画面会等你继续。","オンなら各ラウンドが自動で始まり進みます。オフなら戦闘は自分で開始し、勝利画面は待機します。","Ligada, cada rodada começa e segue sozinha. Desligada, você inicia o combate e a tela de vitória espera.","Attivo: ogni round parte e prosegue da solo. Disattivo: avvii tu il combattimento e la schermata di vittoria aspetta."],
  duration:["Cuánto dura cada pelea. Al llegar a cero gana el mejor que siga vivo.","How long each fight lasts. At zero, the best fighter still standing wins.","Durée de chaque combat. À zéro, le meilleur encore debout gagne.","Wie lange jeder Kampf dauert. Bei null gewinnt der Beste, der noch steht.","每场战斗的时长。归零时，仍存活的最佳者获胜。","各バトルの長さ。0 になると生き残った中で一番の人が勝ちます。","Quanto dura cada luta. Ao chegar a zero, vence o melhor que ainda estiver vivo.","Quanto dura ogni combattimento. A zero vince il migliore ancora in piedi."],
@@ -279,14 +462,20 @@ const ARENA_SETTINGS_HELP=Object.freeze({
  resolution:["Calidad de imagen. Ahorro va más fluido y gasta menos batería; Detalle se ve más nítido.","Image quality. Saver runs smoother and uses less battery; Detail looks sharper.","Qualité d’image. Économie est plus fluide et consomme moins ; Détail est plus net.","Bildqualität. Sparen läuft flüssiger und spart Akku; Detail ist schärfer.","画面质量。省电更流畅、更省电；细节更清晰。","画質。節約はなめらかで電池が長持ち、詳細はくっきり。","Qualidade da imagem. Economia roda mais fluido e gasta menos bateria; Detalhe fica mais nítido.","Qualità dell’immagine. Risparmio è più fluido e consuma meno; Dettaglio è più nitido."],
  botsAttack:["Pelean: los bots atacan solos. Quietos: no persiguen ni saltan, pero el empuje y la gravedad siguen.","Fight: bots attack on their own. Still: they don't chase or jump, but knockback and gravity still apply.","Combattent : les bots attaquent seuls. Immobiles : ils ne poursuivent ni ne sautent, mais recul et gravité restent.","Kämpfen: Bots greifen selbst an. Still: kein Verfolgen oder Springen, Rückstoß und Schwerkraft bleiben.","战斗：机器人会自己攻击。静止：不追击也不跳跃，但击退和重力仍然有效。","戦う：ボットが自分で攻撃。静止：追いかけもジャンプもしませんが、吹っ飛びと重力は有効。","Lutam: os bots atacam sozinhos. Parados: não perseguem nem pulam, mas o empurrão e a gravidade continuam.","Combattono: i bot attaccano da soli. Fermi: non inseguono né saltano, ma spinta e gravità restano."]
 });
-const ARENA_SETTINGS_HELP_TARGETS=Object.freeze([["join","#ruleBtn-3_lives","prev"],["countdown","#enableCountdownsToggle"],["duration","#matchDurationSelect"],["lives","#playerLivesSelect"],["pace","#paceBtn-1","prev"],["maxPlayers","#arenaMaxPlayers"],["classRule","#arenaClassRule"],["powerMode","#arenaPowerMode"],["modeHeal","#arenaModeHeal"],["finisher","#arenaFinisher"],["maxHp","#arenaRuleMaxHp"],["damage","#arenaRuleDamage"],["knockback","#arenaRuleKnockback"],["movement","#arenaRuleMovement"],["energyRegen","#arenaRuleEnergyRegen"],["resetCombat","#arenaResetCombatRules","hover"],["streamer","#manualControlTitle","in"],["keyScheme","#arenaKeyScheme"],["specialSource","#arenaRuntime_specialSource"],["specialPolicy","#arenaRuntime_specialPolicy"],["pausePolicy","#arenaRuntime_pausePolicy"],["targeting","select[data-class-preference]"],["resetTargeting","#arenaResetClassPreferences","hover"],["balanceMode","#arenaBalanceMode"],["balanceProfile","#arenaBalanceProfile"],["balanceTarget","#arenaBalanceTarget"],["balanceSample","#arenaBalanceEvidenceScenario"],["ticker","#arenaEngage_ticker"],["spotlight","#arenaEngage_spotlight"],["camera","#arenaEngage_camera"],["welcome","#arenaEngage_welcome"],["lobbySeconds","#arenaEngage_lobbySeconds"],["victorySeconds","#arenaEngage_victorySeconds"],["top","#arenaEngage_top"],["crown","#arenaEngage_crown"],["hype","#arenaEngage_hype"],["vote","#arenaEngage_vote"],["hypeGoal","#arenaEngage_hypeGoal"],["teams","#arenaEngage_teams"],["season","#arenaEngage_season"],["ranks","#arenaEngage_ranks"],["seasonRounds","#arenaEngage_seasonRounds"],["report","#arenaDownloadReport","hover"],["resetSession","#arenaResetSessionTop","hover"],["autoRate","#autoAudienceRateSettings"],["socialBoost","#socialBoostSettings"],["chatRetention","#chatRetentionSettings"],["clearChat","button[onclick=\"clearChatFeed()\"]","hover"],["autoChat","#btnAutoChatSettings","hover"],["views","#btnViewDual","prev"],["obsReset","#arenaObsResetCalibration","hover"],["obsFormat","#arenaObsVerticalFormat"],["obsOffset","#arenaObsVerticalOffsetLabel","in"],["obsCenter","#arenaObsCenterVertical","hover"],["obsExact","#arenaObsVerticalOffsetExact"],["obsFooter","#arenaObsFooterHeight"],["names","#showFighterNamesToggle"],["simNames","#showSimulatedFighterNamesToggle"],["hpBars","#showFighterHpBarsToggle"],["simHp","#showSimulatedFighterHpBarsToggle"],["energyBars","#showFighterEnergyBarsToggle"],["simEnergy","#showSimulatedFighterEnergyBarsToggle"],["numbers","#showCombatNumbersToggle"],["powerText","#showPowerTextToggle"],["eventIcons","#showEventIconsToggle"],["statusIcons","#showStatusIconsToggle"],["hudOpacity","#hudOpacityRange"],["shake","#arenaShakeRange"],["quality","#arenaRuntime_quality"],["fps","#arenaRuntime_renderFps"],["workspace","#arenaWorkspaceReset","hover"],["language","label[for=\"languageSelect\"]","in"],["sound","#btnAudioToggle","hover"],["volume","#arenaRuntime_masterVolume"],["music","#arenaRuntime_musicVolume"],["resetRuntime","#arenaResetRuntime","hover"],["diagnostics","#arenaExportDiagnostics","hover"],["volume","#arenaGameVolume"],["music","#arenaGameMusic"],["touch","[data-game-touch=\"joystick\"]"],["vibration","[data-mobile-vibration=\"on\"]"],["keyScheme","#arenaGameOptions [data-key-scheme=\"classic\"]"],["resolution","[data-game-resolution=\"720\"]"],["language","#arenaGameLanguage"],["names","[data-game-display=\"names\"][data-game-show=\"on\"]"],["hpBars","[data-game-display=\"hpBars\"][data-game-show=\"on\"]"],["numbers","[data-game-display=\"numbers\"][data-game-show=\"on\"]"],["shake","#arenaGameShake"],["fps","[data-game-fps=\"30\"]"],["pace","[data-game-pace=\"1\"]"],["botsAttack","[data-game-attack=\"on\"]"],["autoRate","[data-game-bot-rate=\"1\"]"],["powersM","[data-game-powers=\"full\"]"],["modeHeal","[data-game-mode-heal=\"full\"]"],["finisher","[data-game-finisher=\"auto\"]"],["maxHp","[data-game-rule=\"maxHp\"]"],["damage","[data-game-rule=\"damage\"]"],["knockback","[data-game-rule=\"knockback\"]"],["movement","[data-game-rule=\"movement\"]"]]);
+const ARENA_SETTINGS_HELP_TARGETS=Object.freeze([["join","#ruleBtn-3_lives","prev"],["countdown","#enableCountdownsToggle"],["duration","#matchDurationSelect"],["lives","#playerLivesSelect"],["pace","#paceBtn-1","prev"],["maxPlayers","#arenaMaxPlayers"],["classRule","#arenaClassRule"],["powerMode","#arenaPowerMode"],["modeHeal","#arenaModeHeal"],["finisher","#arenaFinisher"],["maxHp","#arenaRuleMaxHp"],["damage","#arenaRuleDamage"],["knockback","#arenaRuleKnockback"],["movement","#arenaRuleMovement"],["energyRegen","#arenaRuleEnergyRegen"],["resetCombat","#arenaResetCombatRules","hover"],["streamer","#manualControlTitle","in"],["keyScheme","#arenaKeyScheme"],["presets","#arenaPresetsTitle","in"],["rotation","#arenaShowTitle","in"],["combatRules","#arenaCombatRulesCard>summary>h3","in"],["hud","#arenaHudInfoTitle","after"],["obs","#arenaObsCalibrationTitle","after"],["giftStreak","#arenaEngage_giftStreak"],["bubbles","#arenaEngage_bubbles"],["bossVote","#arenaEngage_bossVote"],["narrator_on","#arenaNarrator_on"],["narrator_show","#arenaNarrator_show"],["narrator_host","#arenaNarrator_host"],["narrator_chat","#arenaNarrator_chat"],["narrator_bots","#arenaNarrator_bots"],["narrator_echo","#arenaNarrator_echo"],["narrator_mega","#arenaNarrator_mega"],["narrator_fx","#arenaNarrator_engine"],["narrator_live","#arenaNarrator_rest"],["narrator_import","#arenaPackImport","after"],["level","[data-play-level=\"normal\"]"],["specialSource","#arenaRuntime_specialSource"],["specialPolicy","#arenaRuntime_specialPolicy"],["pausePolicy","#arenaRuntime_pausePolicy"],["targeting","select[data-class-preference]"],["resetTargeting","#arenaResetClassPreferences","hover"],["balanceMode","#arenaBalanceMode"],["balanceProfile","#arenaBalanceProfile"],["balanceTarget","#arenaBalanceTarget"],["balanceSample","#arenaBalanceEvidenceScenario"],["ticker","#arenaEngage_ticker"],["spotlight","#arenaEngage_spotlight"],["camera","#arenaEngage_camera"],["welcome","#arenaEngage_welcome"],["lobbySeconds","#arenaEngage_lobbySeconds"],["victorySeconds","#arenaEngage_victorySeconds"],["top","#arenaEngage_top"],["crown","#arenaEngage_crown"],["hype","#arenaEngage_hype"],["vote","#arenaEngage_vote"],["hypeGoal","#arenaEngage_hypeGoal"],["teams","#arenaEngage_teams"],["season","#arenaEngage_season"],["ranks","#arenaEngage_ranks"],["seasonRounds","#arenaEngage_seasonRounds"],["report","#arenaDownloadReport","hover"],["resetSession","#arenaResetSessionTop","hover"],["autoRate","#autoAudienceRateSettings"],["socialBoost","#socialBoostSettings"],["chatRetention","#chatRetentionSettings"],["clearChat","button[onclick=\"clearChatFeed()\"]","hover"],["autoChat","#btnAutoChatSettings","hover"],["views","#btnViewDual","prev"],["obsReset","#arenaObsResetCalibration","hover"],["obsFormat","#arenaObsVerticalFormat"],["obsOffset","#arenaObsVerticalOffsetLabel","in"],["obsCenter","#arenaObsCenterVertical","hover"],["obsExact","#arenaObsVerticalOffsetExact"],["obsFooter","#arenaObsFooterHeight"],["names","#showFighterNamesToggle"],["simNames","#showSimulatedFighterNamesToggle"],["hpBars","#showFighterHpBarsToggle"],["simHp","#showSimulatedFighterHpBarsToggle"],["energyBars","#showFighterEnergyBarsToggle"],["simEnergy","#showSimulatedFighterEnergyBarsToggle"],["numbers","#showCombatNumbersToggle"],["powerText","#showPowerTextToggle"],["eventIcons","#showEventIconsToggle"],["statusIcons","#showStatusIconsToggle"],["hudOpacity","#hudOpacityRange"],["shake","#arenaShakeRange"],["quality","#arenaRuntime_quality"],["fps","#arenaRuntime_renderFps"],["workspace","#arenaWorkspaceReset","hover"],["language","label[for=\"languageSelect\"]","in"],["sound","#btnAudioToggle","hover"],["volume","#arenaRuntime_masterVolume"],["music","#arenaRuntime_musicVolume"],["resetRuntime","#arenaResetRuntime","hover"],["diagnostics","#arenaExportDiagnostics","hover"],["volume","#arenaGameVolume"],["music","#arenaGameMusic"],["touch","[data-game-touch=\"joystick\"]"],["vibration","[data-mobile-vibration=\"on\"]"],["keyScheme","#arenaGameOptions [data-key-scheme=\"classic\"]"],["resolution","[data-game-resolution=\"720\"]"],["language","#arenaGameLanguage"],["names","[data-game-display=\"names\"][data-game-show=\"on\"]"],["hpBars","[data-game-display=\"hpBars\"][data-game-show=\"on\"]"],["numbers","[data-game-display=\"numbers\"][data-game-show=\"on\"]"],["shake","#arenaGameShake"],["fps","[data-game-fps=\"30\"]"],["pace","[data-game-pace=\"1\"]"],["botsAttack","[data-game-attack=\"on\"]"],["autoRate","[data-game-bot-rate=\"1\"]"],["powersM","[data-game-powers=\"full\"]"],["modeHeal","[data-game-mode-heal=\"full\"]"],["finisher","[data-game-finisher=\"auto\"]"],["maxHp","[data-game-rule=\"maxHp\"]"],["damage","[data-game-rule=\"damage\"]"],["knockback","[data-game-rule=\"knockback\"]"],["movement","[data-game-rule=\"movement\"]"]]);
 const ARENA_SETTINGS_HELP_ROOTS='#settingsPauseModal,#arenaGameOptions';
 let arenaSettingsHelpTip=null,arenaSettingsHelpAnchor=null,arenaSettingsHelpPinned=false,arenaSettingsHelpTimer=0,arenaSettingsHelpScanTimer=0;
 const arenaSettingsHelpWatched=new WeakSet();
-function arenaSettingsHelpText(key){const row=ARENA_SETTINGS_HELP[key];if(!row)return '';const index=['es','en','fr','de','zh','ja','pt','it'].indexOf(typeof currentLanguage==='string'?currentLanguage:'es');return row[index<0?0:index];}
+function arenaSettingsHelpText(key){
+ const notes=(ARENA_SETTINGS_HELP_NOTES[key]||[]).map(selector=>document.querySelector(selector)?.textContent.trim());
+ return [ARENA_SETTINGS_HELP[key]?.[arenaLanguageIndex()],ARENA_SETTINGS_HELP_LONG[key]?.(),...notes].filter(Boolean).join(' ');
+}
+// The search also finds a setting by what its "i" explains.
+function arenaSettingsHelpMatches(section,query){return [...section.querySelectorAll('[data-arena-help]')].some(node=>arenaSettingsHelpText(node.dataset.arenaHelp).toLocaleLowerCase().includes(query));}
 function arenaSettingsHelpPlace(control,mode){
  // Returns where the icon goes, next to the option's own label.
  if(mode==='in')return{parent:control,before:null};
+ if(mode==='after')return{parent:control.parentElement,before:control.nextSibling}; // the text of these is rewritten whole
  if(mode==='prev'){const caption=control.parentElement?.previousElementSibling;return caption?{parent:caption,before:null}:null;}
  const label=control.closest('label');
  if(label){
@@ -364,6 +553,9 @@ function arenaSettingsHelpTarget(node){
  const rowIcon=[...row.querySelectorAll('.arena-help-i')].find(item=>item.dataset.arenaHelp===row.dataset.arenaHelpRow);
  return rowIcon?{anchor:rowIcon,key:rowIcon.dataset.arenaHelp}:null;
 }
+const ARENA_HIDDEN_NOTES='#arenaSettingsNote,#countdownToggleInfo,#arenaPlayerCapacityHelp,#matchDurationSetting>span:last-child,#playerLivesSetting>span:last-child,#arenaKeySchemeHelp,#arenaObsCalibrationHint,#arenaObsGeometrySummary,#arenaCaptureResolution,#arenaHudInfoHelp,#arenaHudDisplayHelp,#arenaHudOpacityHelp,#arenaShakeHelp,'
+ +'#arenaModeHealHelp,#arenaFinisherHelp,#arenaCombatRuleHelp,#arenaCombatRulesCard [data-combat-rule-copy="saved"],#arenaSpecialPolicyHelp,#arenaClassPreferencesHelp,#arenaRuntimeCard :is([data-runtime-copy="17"],[data-runtime-copy="18"]),#settingsGeneralPanel [data-workspace-copy="layoutHint"],[data-engage-help],'
+ +'#arenaShowSettings:has(#arenaShowFree[hidden]) .arena-engage-help,#arenaNarratorSettings :is([data-narrator-text="fxHelp"],[data-narrator-text="help"],[data-narrator-text="names"],[data-narrator-text="maker"]),#arenaLiveStatus.is-steady';
 function installArenaSettingsHelp(){
  if(typeof document==='undefined'||document.getElementById('arenaHelpStyle'))return;
  const style=document.createElement('style');style.id='arenaHelpStyle';
@@ -371,6 +563,7 @@ function installArenaSettingsHelp(){
   +'.arena-help-i::before{content:"i"}.arena-help-i::after{content:"";position:absolute;inset:-7px}'
   +'.arena-help-i:hover,.arena-help-i:focus-visible,.arena-help-i[aria-expanded="true"]{color:#082f49;background:#67e8f9;border-color:#67e8f9;outline:none}'
   +'@media (pointer:coarse){.arena-help-i{width:19px;height:19px;font-size:12px;margin-left:8px}}'
+  +ARENA_HIDDEN_NOTES+'{display:none!important}'
   +'#arenaHelpTip{position:fixed;left:0;top:0;z-index:2147483600;max-width:min(290px,calc(100vw - 16px));padding:8px 11px;border-radius:10px;background:#0b1220;border:1px solid rgba(103,232,249,.5);color:#e2e8f0;font:500 12.5px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left;white-space:normal;box-shadow:0 10px 28px rgba(0,0,0,.5);pointer-events:none;visibility:hidden;opacity:0;transition:opacity .12s}'
   +'#arenaHelpTip.is-on{visibility:visible;opacity:1}';
  document.head.appendChild(style);

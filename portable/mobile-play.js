@@ -6,9 +6,17 @@ const ARENA_PLAY_RESTORE_KEY='arenaLivePlayRestoreV1';
 // Difficulty changes how much the bots hurt and push your fighter, and how many go after you at once.
 const ARENA_PLAY_LEVELS=Object.freeze({
     easy:Object.freeze({label:'Fácil',damage:.65,push:.7,chase:1}),
-    normal:Object.freeze({label:'Normal',damage:1,push:1,chase:1}),
-    hard:Object.freeze({label:'Difícil',damage:1.45,push:1.4,chase:2})
+    normal:Object.freeze({label:'Medio',damage:1,push:1,chase:1}),
+    hard:Object.freeze({label:'Difícil',damage:1.45,push:1.4,chase:2}),
+    own:Object.freeze({label:'Personalizada',damage:1.2,push:1.2,chase:2})
 });
+// Personalizada: the player sets the three values. [name, unit, lowest, highest, step].
+const ARENA_PLAY_OWN=Object.freeze({damage:['Daño que te hacen','×',.25,2,.05],push:['Cuánto te empujan','×',0,2,.1],chase:['Bots detrás de ti','',1,4,1]});
+function arenaPlayOwnValue(key,value){
+    const [,,low,high,step]=ARENA_PLAY_OWN[key],n=typeof value==='number'||typeof value==='string'&&value!==''?Number(value):NaN;
+    return Number.isFinite(n)?Number(Math.max(low,Math.min(high,Math.round(n/step)*step)).toFixed(2)):ARENA_PLAY_LEVELS.own[key];
+}
+function arenaPlayLevelValues(key=arenaPlayProgress.level){return key==='own'?arenaPlayProgress.own:ARENA_PLAY_LEVELS[key];}
 // top: the place that clears the fight. bonus: the second and third star.
 const ARENA_PLAY_PATH=Object.freeze([
     {name:'Primer duelo',count:2,top:1,damage:.4,hp:.7,bonus:[['hp',50],['fast',60]]},
@@ -41,7 +49,8 @@ const arenaPlayCount=value=>Math.max(0,Math.min(1e9,Math.floor(Number(value)||0)
 function arenaPlayStars(progress){return ARENA_PLAY_PATH.reduce((sum,_,i)=>sum+(progress.path[i]||0),0);}
 // Anything can be in storage: every field is read as what it should be, or starts from zero.
 function arenaPlayNormalize(saved){
-    const s=saved&&typeof saved==='object'?saved:{},out={level:Object.hasOwn(ARENA_PLAY_LEVELS,s.level)?s.level:'normal',path:[],classes:{},medals:[]};
+    const s=saved&&typeof saved==='object'?saved:{},out={level:Object.hasOwn(ARENA_PLAY_LEVELS,s.level)?s.level:'normal',own:{},path:[],classes:{},medals:[]};
+    for(const key of Object.keys(ARENA_PLAY_OWN))out.own[key]=arenaPlayOwnValue(key,s.own?.[key]);
     for(const key of ['fights','wins','kos','damage','streak','best','crowd','clean','hard','trained'])out[key]=arenaPlayCount(s[key]);
     for(let i=0;i<ARENA_PLAY_PATH.length;i++)out.path.push(Math.min(3,arenaPlayCount(Array.isArray(s.path)?s.path[i]:0)));
     if(s.classes&&typeof s.classes==='object')for(const key of Object.keys(CLASS_COMMANDS))if(s.classes[key])out.classes[key]={fights:arenaPlayCount(s.classes[key].fights),wins:arenaPlayCount(s.classes[key].wins)};
@@ -58,7 +67,7 @@ const arenaPlayMe=()=>typeof fighters==='undefined'?null:fighters.find(f=>f.isSt
 const arenaPlayShared=()=>typeof arenaNetMatch!=='undefined'&&!!arenaNetMatch;
 function arenaPlayFactor(){
     if(arenaPlayShared()||arenaPlaySession.kind==='training')return ARENA_PLAY_LEVELS.normal;
-    const level=ARENA_PLAY_LEVELS[arenaPlayProgress.level];
+    const level=arenaPlayLevelValues();
     if(arenaPlaySession.kind!=='path')return level;
     return {...level,damage:level.damage*ARENA_PLAY_PATH[arenaPlaySession.stage].damage};
 }
@@ -272,9 +281,10 @@ function arenaPlayNextStage(){const i=ARENA_PLAY_PATH.findIndex((_,n)=>!arenaPla
 function arenaPlayBuildPath(){
     const t=arenaMobileText,next=arenaPlayNextStage(),list=document.getElementById('arenaPlayStages');
     document.getElementById('arenaPlayPathStars').textContent='★ '+arenaPlayStars(arenaPlayProgress)+' / '+ARENA_PLAY_PATH.length*3;
+    document.getElementById('arenaPlayPathHint').hidden=ARENA_PLAY_PATH.every((_,i)=>i===0||arenaPlayProgress.path[i-1]>0);
     list.innerHTML=ARENA_PLAY_PATH.map((stage,i)=>{
         const open=arenaPlayOpenStage(i),stars=arenaPlayProgress.path[i];
-        const about=open?[stage.count===2?'1v1':stage.count+' '+t('luchadores'),stage.rival?localizedClassName(stage.rival):'',stage.time?stage.time+' s':'',arenaPlayGoal(stage)].filter(Boolean).join(' · '):t('Gana la pelea anterior para abrirla.');
+        const about=open?[stage.count===2?'1v1':stage.count+' '+t('luchadores'),stage.rival?localizedClassName(stage.rival):'',stage.time?stage.time+' s':'',arenaPlayGoal(stage)].filter(Boolean).join(' · '):'';
         return '<button type="button" class="arena-play-stage" data-play-stage="'+i+'"'+(open?'':' disabled')+(i===next?' data-focus':'')+(stage.boss?' data-boss':'')+'><b>'+(i+1)+'</b><span><strong>'+escapeHTML(t(stage.name))+(stage.boss?' <em>'+escapeHTML(t('JEFE'))+'</em>':'')+'</strong><small>'+escapeHTML(about)+'</small></span><i aria-label="'+stars+' / 3">'+(open?arenaPlayStarText(stars):'🔒')+'</i></button>';
     }).join('');
     list.querySelectorAll('[data-play-stage]').forEach(b=>b.onclick=()=>arenaPlayStartStage(Number(b.dataset.playStage)));
@@ -298,14 +308,27 @@ function arenaPlayAskErase(ask){
     if(ask)document.getElementById('arenaPlayEraseNo').focus({preventScroll:true});
 }
 function arenaPlayErase(){
-    arenaPlayProgress=arenaPlayNormalize({level:arenaPlayProgress.level});arenaPlaySave();arenaPlayBuildProgress();arenaPlaySyncTitle();
+    arenaPlayProgress=arenaPlayNormalize({level:arenaPlayProgress.level,own:arenaPlayProgress.own});arenaPlaySave();arenaPlayBuildProgress();arenaPlaySyncTitle();
     document.getElementById('arenaPlayProgressClose').focus({preventScroll:true});
 }
 function arenaPlaySetLevel(level){
     if(!Object.hasOwn(ARENA_PLAY_LEVELS,level))return false;
     arenaPlayProgress.level=level;arenaPlaySave();arenaPlaySyncLevel();return true;
 }
-function arenaPlaySyncLevel(){document.querySelectorAll('[data-play-level]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.playLevel===arenaPlayProgress.level)));}
+function arenaPlaySetOwn(key,value){
+    if(!Object.hasOwn(ARENA_PLAY_OWN,key))return false;
+    arenaPlayProgress.own[key]=arenaPlayOwnValue(key,value);arenaPlaySave();arenaPlaySyncLevel();return true;
+}
+// The three values are always in sight; only Personalizada lets you move them.
+function arenaPlaySyncLevel(){
+    document.querySelectorAll('[data-play-level]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.playLevel===arenaPlayProgress.level)));
+    const values=arenaPlayLevelValues(),own=arenaPlayProgress.level==='own',language=typeof currentLanguage==='string'?currentLanguage:'es';
+    document.querySelectorAll('[data-play-value]').forEach(row=>{
+        const key=row.dataset.playValue,input=row.querySelector('input');
+        row.querySelector('b').textContent=values[key].toLocaleString(language)+ARENA_PLAY_OWN[key][1];
+        input.hidden=!own;if(document.activeElement!==input||Number(input.value)!==values[key])input.value=String(values[key]);
+    });
+}
 function arenaPlaySyncTitle(){
     const badge=document.getElementById('arenaPlayPathBadge');if(badge)badge.textContent='★ '+arenaPlayStars(arenaPlayProgress)+'/'+ARENA_PLAY_PATH.length*3;
 }
@@ -439,6 +462,7 @@ const ARENA_PLAY_CSS=`#arenaGamePath,#arenaGameProgress{--g-ink:#0d0b12;--g-gold
 html.arena-mobile-game #arenaPortableSetup:not(.is-wide) .arena-portable-class b{font-size:15px!important;letter-spacing:0;text-overflow:clip}
 html.arena-mobile-game #arenaPortableSetup:not(.is-wide) #arenaPortableModeOptions{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}html.arena-mobile-game #arenaPortableSetup:not(.is-wide) .arena-mobile-mode-choice{margin:0!important;justify-content:center}html.arena-mobile-game #arenaPortableSetup:not(.is-wide) .arena-mobile-mode-choice small{display:none}
 .arena-play-sub{margin:-6px 0 0;text-align:center;font-size:24px;line-height:1;color:var(--g-gold)}
+.arena-game-row.arena-play-level,#arenaPortableSetup .arena-portable-rules .arena-play-level{grid-template-columns:minmax(0,1fr);gap:4px}.arena-play-level .arena-game-seg button{flex:1 1 auto;min-width:0}@media (max-height:480px){#arenaPortableSetup.is-wide .arena-play-level>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#arenaPortableSetup.is-wide .arena-play-values:not(:has(input:not([hidden]))){display:none}}.arena-play-values{display:grid;margin-bottom:6px;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px}.arena-play-values label{display:grid;gap:3px;align-content:start;min-width:0;font:600 12px/1.25 Inter,system-ui,sans-serif;color:#cfc5ad}.arena-play-values b{order:-1;font:400 22px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-gold-lit,#ffd98a)}.arena-play-values input{width:100%;min-width:0;min-height:28px;margin:0;accent-color:#e8b04a}.arena-play-values input[hidden]{display:none}
 #arenaPlayStages{display:grid;gap:7px}
 .arena-play-stage{display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;min-height:52px;padding:6px 8px;border:2px solid var(--g-ink);background:#2f2b3d;color:#efe6d2;text-align:left;font:inherit;cursor:pointer;box-shadow:0 3px 0 var(--g-ink)}
 .arena-play-stage>b{font-weight:400;font-size:30px;line-height:1;text-align:center;color:var(--g-gold)}.arena-play-stage strong{display:block;font-weight:400;font-size:22px;line-height:1}.arena-play-stage em{font-style:normal;color:var(--g-ember)}
@@ -477,7 +501,7 @@ function arenaPlayInstall(){
     if(!document.getElementById('arenaGameTitle')||document.getElementById('arenaGamePath'))return;
     const style=document.createElement('style');style.id='arenaPlayStyle';style.textContent=ARENA_PLAY_CSS;document.head.appendChild(style);
     const make=(id,label,html)=>{const n=document.createElement('section');n.id=id;n.hidden=true;n.setAttribute('role','dialog');n.setAttribute('aria-modal','true');n.setAttribute('aria-labelledby',label);n.setAttribute('data-no-translate','');n.innerHTML='<div class="arena-game-sheet">'+html+'</div>';document.body.append(n);ARENA_GAME_SHEETS.push(id);return n;};
-    const path=make('arenaGamePath','arenaPlayPathTitle','<h2 id="arenaPlayPathTitle">Camino del campeón</h2><p id="arenaPlayPathStars" class="arena-play-sub"></p><div id="arenaPlayStages"></div><div class="arena-play-foot"><button type="button" id="arenaPlayPathClose" class="arena-game-btn is-quiet">Volver</button><button type="button" id="arenaPlayPathGo" class="arena-game-btn is-go"></button></div>');
+    const path=make('arenaGamePath','arenaPlayPathTitle','<h2 id="arenaPlayPathTitle">Camino del campeón</h2><p id="arenaPlayPathStars" class="arena-play-sub"></p><p id="arenaPlayPathHint" class="arena-play-sub">Gana cada pelea para abrir la siguiente.</p><div id="arenaPlayStages"></div><div class="arena-play-foot"><button type="button" id="arenaPlayPathClose" class="arena-game-btn is-quiet">Volver</button><button type="button" id="arenaPlayPathGo" class="arena-game-btn is-go"></button></div>');
     const progress=make('arenaGameProgress','arenaPlayProgressTitle','<h2 id="arenaPlayProgressTitle">Mi progreso</h2><div id="arenaPlayStats" class="arena-game-stats"></div><h3 class="arena-play-heading">Victorias por clase</h3><ul id="arenaPlayClasses" class="arena-play-classes"></ul><h3 class="arena-play-heading"><b style="font-weight:400">Medallas</b><span id="arenaPlayMedalCount"></span></h3><ul id="arenaPlayMedals" class="arena-play-medals"></ul>'
         +'<button type="button" id="arenaPlayErase" class="arena-game-btn is-quiet">Borrar progreso</button><div id="arenaPlayEraseAsk" hidden><p>¿Borrar tus peleas, medallas y estrellas? No se puede deshacer.</p><button type="button" id="arenaPlayEraseNo" class="arena-game-btn">No</button><button type="button" id="arenaPlayEraseYes" class="arena-game-btn is-quiet">Sí, borrar</button></div>'
         +'<button type="button" id="arenaPlayProgressClose" class="arena-game-btn is-go">Listo</button>');
@@ -493,10 +517,12 @@ function arenaPlayInstall(){
     document.getElementById('arenaGameFighters').insertAdjacentHTML('afterend','<button type="button" id="arenaGameProgressBtn" class="arena-game-btn is-tile">🏅 Progreso</button>');
     on('arenaGamePathBtn',()=>arenaPlayShowPath(true));on('arenaGameTrainBtn',()=>{arenaPlayStartTraining();arenaMobileConsoleFullscreen();});on('arenaGameProgressBtn',()=>arenaPlayShowProgress(true));
     // Difficulty, where the other rules of a fight are.
-    const level='<div class="arena-game-row"><span>Dificultad</span><div class="arena-game-seg">'+Object.entries(ARENA_PLAY_LEVELS).map(([key,value])=>'<button type="button" data-play-level="'+key+'">'+value.label+'</button>').join('')+'</div></div>';
+    const level='<div class="arena-game-row arena-play-level"><span>Dificultad</span><div class="arena-game-seg">'+Object.entries(ARENA_PLAY_LEVELS).map(([key,value])=>'<button type="button" data-play-level="'+key+'">'+value.label+'</button>').join('')+'</div></div>'
+        +'<div class="arena-play-values">'+Object.entries(ARENA_PLAY_OWN).map(([key,[name,,low,high,step]])=>'<label data-play-value="'+key+'"><span>'+name+'</span><b></b><input type="range" min="'+low+'" max="'+high+'" step="'+step+'" hidden></label>').join('')+'</div>';
     document.getElementById('arenaPortableRules')?.insertAdjacentHTML('beforeend',level);
     document.querySelector('#arenaGameCombat>summary')?.insertAdjacentHTML('afterend',level);
-    document.querySelectorAll('[data-play-level]').forEach(b=>b.onclick=()=>arenaPlaySetLevel(b.dataset.playLevel));arenaPlaySyncLevel();
+    document.querySelectorAll('[data-play-level]').forEach(b=>b.onclick=()=>arenaPlaySetLevel(b.dataset.playLevel));
+    document.querySelectorAll('[data-play-value] input').forEach(input=>input.oninput=()=>arenaPlaySetOwn(input.closest('label').dataset.playValue,input.value));arenaPlaySyncLevel();
     document.getElementById('arenaGameMusic')?.closest('label').insertAdjacentHTML('afterend','<div class="arena-game-row"><span>Narrador Don Ulo</span><div class="arena-game-seg"><button type="button" data-play-narrator="on">Sí</button><button type="button" data-play-narrator="off">No</button></div></div>'
         +[['echo','Eco del narrador'],['mega','Megáfono del narrador']].map(([key,label])=>'<div class="arena-game-row"><span>'+label+'</span><div class="arena-game-seg"><button type="button" data-play-voice="'+key+'" data-on="1">Sí</button><button type="button" data-play-voice="'+key+'">No</button></div></div>').join(''));
     // The same two switches as in the LIVE cabin.
@@ -537,6 +563,11 @@ const ARENA_PLAY_TRANSLATIONS=Object.freeze([
     ["Eco del narrador","Narrator echo","Écho du narrateur","Echo des Erzählers","解说回声","実況のエコー","Eco do narrador","Eco del narratore"],
     ["Megáfono del narrador","Narrator megaphone","Mégaphone du narrateur","Megafon des Erzählers","解说喇叭","実況のメガホン","Megafone do narrador","Megafono del narratore"],
     ["Narrador Don Ulo","Narrator Don Ulo","Narrateur Don Ulo","Erzähler Don Ulo","解说 Don Ulo","実況 Don Ulo","Narrador Don Ulo","Narratore Don Ulo"],
+    ["Medio","Medium","Moyen","Mittel","普通","ふつう","Médio","Medio"],
+    ["Personalizada","Custom","Perso","Eigene","自定义","カスタム","Personalizada","Personalizzata"],
+    ["Daño que te hacen","Damage you take","Dégâts subis","Schaden an dir","你受到的伤害","受けるダメージ","Dano que você leva","Danni che subisci"],
+    ["Cuánto te empujan","Push you take","Recul subi","Stoß gegen dich","你受到的击退","受けるふっとび","Empurrão que você leva","Spinta che subisci"],
+    ["Bots detrás de ti","Bots after you","Bots après toi","Bots hinter dir","追你的机器人","追ってくるボット","Bots atrás de você","Bot che ti inseguono"],
     ["Dificultad","Difficulty","Difficulté","Schwierigkeit","难度","難易度","Dificuldade","Difficoltà"],
     ["Fácil","Easy","Facile","Leicht","简单","かんたん","Fácil","Facile"],
     ["Normal","Normal","Normal","Normal","普通","ふつう","Normal","Normale"],
@@ -558,7 +589,7 @@ const ARENA_PLAY_TRANSLATIONS=Object.freeze([
     ["Termina con {n} % de vida o más","Finish with {n}% health or more","Finis avec {n} % de vie ou plus","Beende mit mindestens {n} % Leben","剩余生命不低于 {n}%","体力{n}%以上で勝つ","Termine com {n}% de vida ou mais","Finisci con almeno il {n}% di vita"],
     ["Gana en {n} segundos o menos","Win in {n} seconds or less","Gagne en {n} secondes ou moins","Gewinne in höchstens {n} Sekunden","在 {n} 秒内获胜","{n}秒以内に勝つ","Vença em até {n} segundos","Vinci in {n} secondi o meno"],
     ["Consigue {n} K.O.","Get {n} K.O.","Obtiens {n} K.O.","Schaffe {n} K.O.","取得 {n} 次 K.O.","K.O.を{n}回取る","Consiga {n} K.O.","Ottieni {n} K.O."],
-    ["Gana la pelea anterior para abrirla.","Clear the previous fight to unlock it.","Réussis le combat précédent pour l'ouvrir.","Schaffe den vorigen Kampf, um ihn zu öffnen.","通过上一场战斗后解锁。","前の戦いをクリアすると開く。","Vença a luta anterior para abrir.","Supera l'incontro precedente per sbloccarlo."],
+    ["Gana cada pelea para abrir la siguiente.","Win each fight to unlock the next.","Gagne chaque combat pour ouvrir le suivant.","Gewinne jeden Kampf, um den nächsten zu öffnen.","赢得每场战斗以解锁下一场。","勝つと次の戦いが開く。","Vença cada luta para abrir a próxima.","Vinci ogni incontro per sbloccare il successivo."],
     ["Pelea","Fight","Combat","Kampf","战斗","戦い","Luta","Incontro"],
     ["Volver","Back","Retour","Zurück","返回","戻る","Voltar","Indietro"],
     ["Victorias por clase","Wins by class","Victoires par classe","Siege nach Klasse","各职业胜场","クラス別の勝利","Vitórias por classe","Vittorie per classe"],
@@ -622,5 +653,5 @@ const ARENA_PLAY_TRANSLATIONS=Object.freeze([
 for(const row of ARENA_PLAY_TRANSLATIONS)for(const r of [row,/^\p{Extended_Pictographic}\uFE0F? /u.test(row[0])?row.map(text=>text.replace(/^\S+ /,'')):null])
     if(r&&!ARENA_MOBILE_DICTIONARY.has(r[0]))ARENA_MOBILE_DICTIONARY.set(r[0],r);
 window.addEventListener('load',arenaPlayInstall,{once:true});
-window.ArenaPlay=Object.freeze({startStage:arenaPlayStartStage,startTraining:arenaPlayStartTraining,setLevel:arenaPlaySetLevel,
+window.ArenaPlay=Object.freeze({startStage:arenaPlayStartStage,startTraining:arenaPlayStartTraining,setLevel:arenaPlaySetLevel,setOwn:arenaPlaySetOwn,
     getProgress(){return JSON.parse(JSON.stringify(arenaPlayProgress));},getSession(){return {kind:arenaPlaySession.kind,stage:arenaPlaySession.stage};}});

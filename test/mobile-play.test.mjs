@@ -11,10 +11,10 @@ const block=name=>grab(name,'\n}\n')+'\n}\n';
 const plain=value=>JSON.parse(JSON.stringify(value));
 function load(){
     const context={Object,Math,Number,Array,String,CLASS_COMMANDS:{kame:'!kame',ninja:'!ninja'}};
-    const source=grab('const ARENA_PLAY_LEVELS=','\n});')+'\n});\n'+grab('const ARENA_PLAY_PATH=','].map(Object.freeze));')+'].map(Object.freeze));\n'
+    const source=grab('const ARENA_PLAY_LEVELS=','\n});')+'\n});\n'+[...play.matchAll(/^const ARENA_PLAY_OWN=.*$/gm)][0][0]+'\n'+block('function arenaPlayOwnValue(')+grab('const ARENA_PLAY_PATH=','].map(Object.freeze));')+'].map(Object.freeze));\n'
         +grab('const ARENA_PLAY_MEDALS=',']);\n')+']);\n'+[...play.matchAll(/^(?:const arenaPlay(?:Count|Stars)=.*|function arenaPlay(?:Count|Stars)\(.*\}\s*)$/gm)].map(m=>m[0]).join('\n')+'\n'
         +block('function arenaPlayNormalize(')+block('function arenaPlayJudge(')+block('function arenaPlayRecord(')+block('function arenaPlayNewMedals(');
-    runInNewContext(source+';this.api={ARENA_PLAY_LEVELS,ARENA_PLAY_PATH,ARENA_PLAY_MEDALS,arenaPlayNormalize,arenaPlayJudge,arenaPlayRecord};',context);
+    runInNewContext(source+';this.api={ARENA_PLAY_LEVELS,ARENA_PLAY_PATH,ARENA_PLAY_MEDALS,ARENA_PLAY_OWN,arenaPlayNormalize,arenaPlayJudge,arenaPlayRecord};',context);
     return context.api;
 }
 
@@ -39,6 +39,15 @@ test('damaged or foreign saved progress becomes a valid record',()=>{
     }
     const p=n.arenaPlayNormalize({level:'hard',path:[9,2],medals:['first','nope'],wins:3});
     assert.equal(p.level,'hard');assert.deepEqual(plain(p.path.slice(0,3)),[3,2,0]);assert.deepEqual(plain(p.medals),['first']);assert.equal(p.wins,3);
+});
+
+test('Personalizada starts at 1.2, 1.2 and two bots, and only accepts what its sliders can show',()=>{
+    const n=load();
+    assert.deepEqual(plain(n.arenaPlayNormalize(null).own),{damage:1.2,push:1.2,chase:2});
+    const p=n.arenaPlayNormalize({level:'own',own:{damage:9,push:-3,chase:'NaN'}});
+    assert.equal(p.level,'own');assert.deepEqual(plain(p.own),{damage:2,push:0,chase:2});
+    assert.deepEqual(plain(n.arenaPlayNormalize({own:{damage:'0.62',push:.77,chase:2.6}}).own),{damage:.6,push:.8,chase:3});
+    for(const level of Object.values(n.ARENA_PLAY_LEVELS))assert.deepEqual(Object.keys(n.ARENA_PLAY_OWN).filter(k=>typeof level[k]!=='number'),[]);
 });
 
 test('a path fight needs its place before any star counts',()=>{
