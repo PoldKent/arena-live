@@ -1,3 +1,11 @@
+## v1.43.0 — El narrador dice «knock out» (2026-12-26)
+
+A PolKent no le gustaba que el narrador dijera «ka o». Generó con el Creador de Narradores 2.3.0 las 35 frases nuevas, con su misma voz.
+
+- **«¡Knock out!» y «¡Ultra knock out!»** en las 33 frases que decían «K.O.», en la voz y en el texto en pantalla. El nombre del poder se sigue diciendo.
+- **Cierre de entradas:** en las partidas de 3 a 5 bots, el narrador avisa una vez cuando ya no entra nadie más. Si en ese momento empieza el duelo final, solo anuncia el duelo.
+- Las otras 152 frases son las mismas grabaciones de antes.
+
 ## v1.42.0 — Presets y menús con menos letras (2026-12-26)
 
 PolKent pidió presets que cambien juntos Partida, Combate, Clases y Público, saber qué cambia cada dificultad del Modo Juego, y menús con las menos letras posibles, con la explicación solo para quien la busca. Todo vale igual en la PC (LIVE, Modo OBS y Modo Juego) y en el teléfono.

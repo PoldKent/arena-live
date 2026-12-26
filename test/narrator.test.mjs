@@ -19,7 +19,7 @@ function narrator({stored={}}={}){
         viewerIdentityKey:(n,p='tiktok')=>p+':'+String(n).toLowerCase(),isBuiltInSpectatorBot:n=>/^@bot/i.test(n),arenaFighterIsBot:f=>/^@bot/i.test(f.name),
         arenaRankIndex:m=>[2,5,10,20].filter(x=>(m||0)>=x).length,arenaRankName:i=>['Novato','Bronce','Plata','Oro','Leyenda'][i],arenaVisualRandom:()=>0,protagonistShortLabel:()=>'Prota',
         canonicalizeChatCommandText:t=>String(t).trim().toLowerCase(),CLASS_SELECTION_COMMANDS:{g:'kame'},isArenaPowerRequest:t=>t==='p',arenaHasAudience:()=>true});
-    vm.runInContext(source.slice(start,end)+';globalThis.api={arenaNarrator,arenaNarratorSettings,ARENA_NARRATOR_LINES,ARENA_NARRATOR_COPY,arenaNarratorTurn,arenaHostWinner,arenaLive,arenaLiveMood,arenaLiveReady,arenaPack,arenaPackSource,arenaDeal,arenaNarratorName,ARENA_PACK_LINES,ARENA_PACK_MOMENTS,arenaPackMoment,arenaNarrateJoin,arenaNarrateKO,arenaNarrateArrival,arenaNarratorPick,arenaNarratorLine,arenaNarratorTag,ARENA_NAME_TAGS,arenaNarratorSay,arenaTrimSpeech,arenaHostDuel,arenaHostMode,ARENA_DUEL_SAID,setArenaNarratorOption,arenaNarratorActive,ARENA_HOST_LINES,ARENA_FIGHT,arenaFight,arenaFightStart,arenaFightSecond,arenaPackClip,arenaHostReadable,arenaHostChat,arenaHostLine};',ctx);
+    vm.runInContext(source.slice(start,end)+';globalThis.api={arenaNarrator,arenaNarratorSettings,ARENA_NARRATOR_LINES,ARENA_NARRATOR_COPY,arenaNarratorTurn,arenaHostWinner,arenaLive,arenaLiveMood,arenaLiveReady,arenaPack,arenaPackSource,arenaDeal,arenaNarratorName,ARENA_PACK_LINES,ARENA_PACK_MOMENTS,arenaPackMoment,arenaNarrateJoin,arenaNarrateKO,arenaNarrateArrival,arenaNarratorPick,arenaNarratorLine,arenaNarratorTag,ARENA_NAME_TAGS,arenaNarratorSay,arenaTrimSpeech,arenaHostDuel,arenaHostMode,ARENA_DUEL_SAID,setArenaNarratorOption,arenaNarratorActive,ARENA_HOST_LINES,ARENA_FIGHT,arenaFight,arenaFightStart,arenaFightSecond,arenaNarrateClosed,arenaPackClip,arenaHostReadable,arenaHostChat,arenaHostLine};',ctx);
     return {...ctx.api,ctx,store,profiles,say(){const g=ctx.api.arenaNarratorPick();return g&&ctx.api.arenaNarratorLine(g);}};
 }
 const f=name=>({name,platformKey:'tiktok'});
@@ -211,6 +211,12 @@ test('PolKent: an ultra K.O. is shouted with the name of its power, one phrase f
     for(const c of [clip('ultra',lines[5]),clip('ko','¡Fuera de combate!')])n.arenaPack.clips.set(c.key,c);
     assert.equal((await n.arenaPackClip('ultra',lines[5])).name,lines[5]);assert.equal((await n.arenaPackClip('ultra',lines[6])).name,'¡Fuera de combate!');assert.equal(await n.arenaPackClip('left','¡Quedan veinte! ¡Ya se ven las caras!'),null);
 });
+test('PolKent: he says «knock out», written and spoken, and announces once that the entries are closed',()=>{
+    const n=narrator(),turns=[];n.arenaNarratorSettings.engine='device';vm.runInContext('arenaNarratorTurn=(...a)=>{turns.push(a);}',Object.assign(n.ctx,{turns}));n.ctx.navigator={userActivation:{hasBeenActive:true}};
+    for(const line of Object.values(n.ARENA_PACK_LINES.es).flat())assert.doesNotMatch(line,/K\.?O\b/);assert.equal(n.ARENA_PACK_LINES.es.ultra.every(line=>line.startsWith('¡Ultra knock out!')),true);
+    n.arenaFightStart();n.arenaNarrateClosed();n.arenaNarrateClosed();assert.deepEqual(turns.map(t=>t[2]),['closed']);assert.ok(n.ARENA_PACK_LINES.es.closed.includes(turns[0][0]));
+    n.arenaFightStart();n.ctx.activeMode='1v1';n.arenaNarrateClosed();assert.equal(turns.length,1,'the duel has its own announcement');
+});
 test('PolKent: from 128 to 8 he counts who is left, notices a rain of falls and a streak, and fills the silences',()=>{
     const n=narrator(),turns=[];n.arenaNarratorSettings.engine='device';vm.runInContext('arenaNarratorTurn=(...a)=>{turns.push(a);}',Object.assign(n.ctx,{turns}));n.ctx.navigator={userActivation:{hasBeenActive:true}};
     let now=1e6;n.ctx.Date=class extends Date{static now(){return now;}};vm.runInContext('Date=globalThis.Date',n.ctx);
@@ -234,7 +240,7 @@ test('a draw by time never says both fell, and no draw takes the crown away',()=
 });
 test('every recurring line in Spanish has eight versions or more, and none comes back until all were heard',()=>{
     const n=narrator(),{ARENA_PACK_LINES:pack,ARENA_NARRATOR_LINES:names,ARENA_HOST_LINES:host,arenaDeal:deal}=n;
-    for(const [where,lines] of [['pack',pack.es],['names',names.es],['host',host.es]])for(const [kind,pool] of Object.entries(lines))if(Array.isArray(pool)&&!['one','two','three','count'].includes(kind)){assert.ok(pool.length>=({left:5,rain:6,streak:6}[kind]||8),where+' '+kind+' '+pool.length);assert.equal(new Set(pool).size,pool.length,where+' '+kind);}
+    for(const [where,lines] of [['pack',pack.es],['names',names.es],['host',host.es]])for(const [kind,pool] of Object.entries(lines))if(Array.isArray(pool)&&!['one','two','three','count'].includes(kind)){assert.ok(pool.length>=({left:5,rain:6,streak:6,closed:2}[kind]||8),where+' '+kind+' '+pool.length);assert.equal(new Set(pool).size,pool.length,where+' '+kind);}
     let seed=7;n.ctx.arenaVisualRandom=()=>(seed=seed*16807%2147483647)/2147483647;const pool=names.es.ko;let last='';
     for(let round=0;round<20;round++){const heard=pool.map(()=>deal('ko',pool));assert.equal(new Set(heard).size,pool.length,'all of them before repeating');assert.notEqual(heard[0],last);last=heard.at(-1);}
 });
