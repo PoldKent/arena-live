@@ -575,7 +575,9 @@ await check('Autonomous AI logs one special on release; charging, interruptions,
 });
 await check('A manual command targeting another fighter records the real caster, canonical alias and a single damage application',async()=>{
  const result=await page.evaluate(()=>{
-  gameState='LOBBY';applyPlayerCountPreset(4);startCombatFromLobby();fighters.forEach(f=>f.immunityTimer=0);isGamePaused=false;autoAttackEnabled=false;
+  gameState='LOBBY';applyPlayerCountPreset(4);
+  // The test spectator comes in before the places are set: arriving with the command, it landed at random and could draw the aim.
+  syncManualSpectatorIdentity();startCombatFromLobby();fighters.forEach(f=>f.immunityTimer=0);isGamePaused=false;autoAttackEnabled=false;
   const actor=fighters[0];applyFighterArchetype(actor,'titan');applyFighterArchetype(fighters[1],'titan');
   fighters.forEach((f,i)=>{f.x=400+i*25;f.y=300;f.z=0;f.vx=0;f.vy=0;f.knockbackTimer=0;f.attackCooldown=100000;f.aiSpecialCooldown=100000;});
   updateTargetSelectDropdown();document.getElementById('targetFighterSelect').value=actor.id;
