@@ -1,3 +1,11 @@
+## v1.53.1 — El noqueado que sale del escenario sigue cayendo (2026-12-26)
+
+PolKent vio que quien caía noqueado al abismo se quedaba en el aire con la animación de noqueado.
+
+- En Smash y en la Arena, el cuerpo que pasaba el borde rebotaba y se acostaba sobre el vacío. Ahora solo se apoya donde hay suelo: el escenario, una plataforma o el piso de la Arena, contando los huecos y el anillo reducido.
+- En el 1 vs 1, la cámara lenta del K.O. final lo dejaba suspendido hasta el podio. Ahora cae y sale de la pantalla antes.
+- Es solo el dibujo: las reglas, las vidas y el resultado no cambian.
+
 ## v1.53.0 — Titán, Rayo y Espíritu lucen más, y los números de cada clase a la vista (2026-12-26)
 
 PolKent sentía que Titán, Rayo y Espíritu habían perdido protagonismo. Medido con bots, ganaban casi igual que las demás, pero sus poderes lucían menos. Aprobó esta propuesta.

@@ -5946,23 +5946,45 @@
                 Object.assign(fx,{vx:cx*s,vy:cy*s,ex:x0+cx*dist,ey:y0+cy*dist});
                 fx.timer=fx.maxTimer=ARENA_KO_FLY.hold+ARENA_KO_FLY.fly+ARENA_KO_FLY.burst;
             }else{
-                // The floor the body lands on: where it stood, or the stage under it; off the stage it just falls.
-                const floor=iso?victim.y+r:(victim.onGround?y0:(x0>=STAGE_LEFT&&x0<=STAGE_RIGHT&&y0<=WORLD_H*.79?WORLD_H*.79:null));
-                Object.assign(fx,{floor,vx:dir*ARENA_KO_DOWN.vx});
+                // It only lands where there is floor; past an edge it keeps falling into the abyss.
+                Object.assign(fx,{iso,ground:iso?victim.y+r:WORLD_H*.79,floors:arenaKoFloors(victim),vx:dir*ARENA_KO_DOWN.vx});
                 fx.timer=fx.maxTimer=ARENA_KO_DOWN.hold+ARENA_KO_DOWN.life;
+                fx.falls=arenaKoDownPath(fx,ARENA_KO_DOWN.life).air;
             }
             addActiveEffect(fx);
             return fx;
         }
-        // Where a Noqueado body is u ticks after the hit: one arc, one small bounce, then on the floor.
+        // Everything a Noqueado body can land on: the stage and its platforms, or the stretch of arena floor beside it.
+        function arenaKoFloors(victim){
+            if(activeMode!=='iso'){
+                const list=[{y:WORLD_H*.79,l:STAGE_LEFT,r:STAGE_RIGHT}];
+                if(activeMode==='smash')for(const p of smashPlatforms)list.push({y:p.yPct*WORLD_H,l:p.xPct*WORLD_W-4,r:(p.xPct+p.wPct)*WORLD_W+4});
+                return list;
+            }
+            const solid=x=>!getIsometricArenaPosition({x,y:victim.y,radius:victim.radius}).outside;
+            if(victim.fallDrop>0||!solid(victim.x))return [];
+            // The rim, a smaller ring and the holes all count as edges.
+            const edge=side=>{let d=0;while(d<200&&solid(victim.x+side*(d+4)))d+=4;return victim.x+side*d;};
+            return [{y:victim.y+victim.radius,l:edge(-1),r:edge(1)}];
+        }
+        // Where a Noqueado body is u ticks after the hit: an arc, a small bounce and the floor, or an endless fall where there is none.
         function arenaKoDownPath(e,u){
-            const D=ARENA_KO_DOWN,g=D.g,arc=(vy,t)=>vy*t+g*t*t/2;
-            if(e.floor==null)return {x:e.x+e.vx*u,y:e.y+arc(D.vy,u),air:true,land:-1};
-            const drop=Math.max(0,e.floor-e.y),t1=(-D.vy+Math.sqrt(D.vy*D.vy+2*g*drop))/g;
-            if(u<t1)return {x:e.x+e.vx*u,y:e.y+arc(D.vy,u),air:true,land:-1};
-            const t2=-2*D.bounce/g,x1=e.x+e.vx*t1;
-            if(u<t1+t2){const v=u-t1;return {x:x1+e.vx*.4*v,y:e.floor+arc(D.bounce,v),air:true,land:v};}
-            return {x:x1+e.vx*.4*t2,y:e.floor,air:false,land:u-t1,rest:u-t1-t2};
+            const D=ARENA_KO_DOWN,g=D.g;let x=e.x,y=e.y,vx=e.vx,vy=D.vy,left=u,land=-1,floor=null;
+            for(let n=0;n<8;n++){
+                let t=Infinity,hit=null;
+                for(const f of e.floors){
+                    if(f.y<y-1)continue;
+                    const at=(-vy+Math.sqrt(vy*vy+2*g*Math.max(0,f.y-y)))/g,fx=x+vx*at;
+                    if(at<t&&fx>=f.l&&fx<=f.r){t=at;hit=f;}
+                }
+                if(left<t)return {x:x+vx*left,y:y+vy*left+g*left*left/2,air:true,land:land<0?-1:land+left,floor};
+                left-=t;x+=vx*t;y=floor=hit.y;land=land<0?0:land+t;
+                const speed=vy+g*t;
+                if(speed<=3)return {x,y,air:false,land:land+left,rest:left,floor};
+                if(speed>-D.vy-.01)land=0;
+                vy=D.bounce;vx*=.4;
+            }
+            return {x,y,air:false,land:land+left,rest:left,floor:y};
         }
         function drawArenaKoBodies(ctx,bounds,covered=null,under=false){
             if(gameState!=='COMBAT')return;
@@ -6001,8 +6023,17 @@
                     if(!ArenaRender.intersects(bounds,p.x,p.y-e.r*1.5,160))continue;
                     // Dust where it lands and where it bounces.
                     if(p.land>=0&&p.land<14){const a=1-p.land/14;ctx.globalAlpha=Math.ceil(a*4)/4;ctx.fillStyle='#c9b79a';
-                        for(let i=0;i<6;i++){const dx=(i-2.5)*9*(1+p.land*.08),dy=-((i*7)%5)-p.land*.6;ctx.fillRect(Math.round(p.x+dx)-2,Math.round(e.floor+dy)-2,5,5);}ctx.globalAlpha=1;}
-                    if(p.air)body(e,p.x,p.y,'launched',3+Math.floor(t/5)%3,-e.dir*.25);
+                        for(let i=0;i<6;i++){const dx=(i-2.5)*9*(1+p.land*.08),dy=-((i*7)%5)-p.land*.6;ctx.fillRect(Math.round(p.x+dx)-2,Math.round(p.floor+dy)-2,5,5);}ctx.globalAlpha=1;}
+                    if(p.air){
+                        // Below the arena floor it goes behind it and fades into the abyss, like any other fall.
+                        const deep=e.iso?p.y-e.ground:0,spin=e.falls?-e.dir*(.25+Math.max(0,p.y-e.ground)*.006):-e.dir*.25;
+                        if(deep>=170)continue;
+                        ctx.save();
+                        if(deep>0){ctx.beginPath();ctx.rect(-WORLD_W*2,-WORLD_H*2,WORLD_W*5,WORLD_H*5);
+                            ctx.ellipse(ISOMETRIC_ARENA.centerX,ISOMETRIC_ARENA.centerY,ISOMETRIC_ARENA.radiusX,ISOMETRIC_ARENA.radiusY,0,0,Math.PI*2);ctx.clip('evenodd');ctx.globalAlpha=1-deep/170;}
+                        body(e,p.x,p.y,'launched',3+Math.floor(t/5)%3,spin);
+                        ctx.restore();
+                    }
                     else{
                         const blink=e.timer<24&&Math.floor(e.timer/3)%2===0;if(blink)continue;
                         body(e,p.x,p.y,'down',p.rest>8?2:p.rest>4?1:0,0);
@@ -6724,7 +6755,8 @@
 
             let liveEffects = 0;
             for (const effect of activeEffects) {
-                effect.timer -= effect.type === 'ultraKO' ? 1 : dt;
+                // The slow motion of the last K.O. must not leave a falling body hanging in the air until the podium.
+                effect.timer -= effect.type === 'ultraKO' ? 1 : effect.falls ? Math.max(dt, .7) : dt;
                 if (effect.timer > 0) activeEffects[liveEffects++] = effect;
             }
             activeEffects.length = liveEffects;
@@ -13314,7 +13346,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.53.0',
+            version: '1.53.1',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
