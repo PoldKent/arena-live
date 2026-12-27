@@ -1,3 +1,13 @@
+## v1.71.0 — El narrador no satura con nombres (2026-12-27)
+
+PolKent notó que el narrador repetía todo el tiempo quién eliminó a quién. Vio la idea en una tabla y la aprobó antes de hacerla.
+
+- **Primero lo importante:** en la pelea van antes los cambios de modo y las bienvenidas, y no cuentan como comentarios.
+- **Cuatro sin nombres y uno con nombre:** hay un comentario cada siete segundos más o menos. Cuatro hablan de los golpes, de cuántos quedan, bromean o invitan al chat, y el siguiente cuenta quién eliminó a quién. El duelo final y el campeón siguen llevando nombre siempre.
+- **Una bienvenida por persona:** cada espectador se saluda una sola vez con su nombre, al llegar o al entrar a pelear.
+- **Ultra K.O.:** se grita el poder, sin decir quién se lo hizo a quién.
+- **Sin grabar nada:** usa las mismas 290 frases; el comienzo de algunas caídas, como «¡Le apagaron la fiesta!», ahora también se dice solo.
+
 ## v1.70.0 — Mini selector animado cuando alguien del chat elige luchador (2026-12-27)
 
 PolKent pidió que, al elegir luchador un espectador, salga una versión pequeña del selector con todos los rostros, que el cursor pase por cuatro opciones y termine en la suya.
