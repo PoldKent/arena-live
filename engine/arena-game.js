@@ -3052,14 +3052,11 @@
         const ARENA_LEDGE=Object.freeze({reachX:34,above:.6,below:3.1,hang:2.55,inset:.2,hangMax:180,safe:[60,40,20],maxGrabs:4,
             climb:16,regrab:30,trumpCooldown:50,jumpVY:8.57,jumpVX:1.85,aiWaitMin:15,aiWaitSpread:30,armDelay:6});
         function arenaLedgeOn(){return gameState==='COMBAT'&&activeMode!=='iso';}
-        // v0.97 · Ledges: the two stage corners and, in Smash, the six corners of the three small platforms.
+        // v1.68.2 · PolKent: hanging is only for saving yourself, so the only ledges are the two stage corners. Falling past
+        // the edge of a small platform just falls.
         function arenaLedgeList(){
-            const floor=WORLD_H*.79,list=[{side:-1,x:STAGE_LEFT,y:floor},{side:1,x:STAGE_RIGHT,y:floor}];
-            if(activeMode==='smash'&&typeof smashPlatforms!=='undefined')for(const p of smashPlatforms){
-                const px=p.xPct*WORLD_W,py=p.yPct*WORLD_H,pw=p.wPct*WORLD_W;
-                list.push({side:-1,x:px,y:py,plat:true},{side:1,x:px+pw,y:py,plat:true});
-            }
-            return list;
+            const floor=WORLD_H*.79;
+            return [{side:-1,x:STAGE_LEFT,y:floor},{side:1,x:STAGE_RIGHT,y:floor}];
         }
         function arenaLedgeAt(side,at){const list=arenaLedgeList();return list[at??(side<0?0:1)]||null;}
         function arenaLedgeSpot(f,side,at){
@@ -13546,7 +13543,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.68.1',
+            version: '1.68.2',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

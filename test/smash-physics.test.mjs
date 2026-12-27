@@ -1,4 +1,4 @@
-// v0.97 Smash-like jumps, hit stun and hit pause, plus ledges on the small platforms, run on the real engine functions.
+// v0.97 Smash-like jumps, hit stun and hit pause, plus which ledges can be grabbed, run on the real engine functions.
 import {readEngineSource} from './read-engine-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,20 +24,18 @@ function engine(mode = 'smash') {
 }
 const FLOOR = 540 * .79;
 
-test('the six small-platform corners can be grabbed in Smash and the hang sits under each one', () => {
+test('nobody hangs from the small platforms; the two stage corners still save a fighter', () => {
+  for (const mode of ['smash', '1v1']) {
+    const e = engine(mode);
+    assert.deepEqual(Array.from(e.arenaLedgeList(), l => [l.side, l.x, l.y]), [[-1, 125, FLOOR], [1, 835, FLOOR]], mode);
+  }
   const e = engine();
-  const list = e.arenaLedgeList();
-  assert.equal(list.length, 8, 'two stage corners plus two per platform');
-  const top = list[6];
-  assert.equal(top.plat, true);
-  const f = {id:1, x:top.x - 12, y:top.y + 12, vx:0, vy:3, radius:17.5, onGround:false, jumpsLeft:0, maxJumps:2, knockbackTimer:0, eliminated:false};
-  e.fighters.push(f);
-  assert.equal(e.arenaTryLedgeGrab(f), true);
-  assert.equal(f.ledgeAt, 6);
-  const spot = e.arenaLedgeSpot(f, -1, 6);
-  assert.ok(Math.abs(spot.x - top.x) < 10 && spot.y > top.y, 'hangs just below the platform corner');
-  // The 1v1 has no platforms, so only the stage corners exist there.
-  assert.equal(engine('duel').arenaLedgeList().length, 2);
+  const faller = (x, y) => ({id:1, x, y, vx:0, vy:3, radius:17.5, onGround:false, jumpsLeft:0, maxJumps:2, knockbackTimer:0, eliminated:false});
+  for (const p of e.smashPlatforms) for (const side of [-1, 1]) {
+    const x = (side < 0 ? p.xPct : p.xPct + p.wPct) * 960 + side * 12;
+    assert.equal(e.arenaTryLedgeGrab(faller(x, p.yPct * 540 + 12)), false, 'falls past the platform corner');
+  }
+  for (const x of [125 - 12, 835 + 12]) assert.equal(e.arenaTryLedgeGrab(faller(x, FLOOR + 12)), true);
 });
 
 test('hit pause follows the Smash formula, shrinks with a crowd and is capped', () => {

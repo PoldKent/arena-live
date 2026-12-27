@@ -1,3 +1,11 @@
+## v1.68.2 — Colgarse solo de los bordes del escenario (2026-12-27)
+
+PolKent pidió que los personajes no se cuelguen de las plataformas pequeñas: solo se cuelgan para salvarse en los bordes extremos.
+
+- **Plataformas chicas:** en Smash, quien cae junto a una de las tres pasa de largo y llega al suelo. Vale para personas y bots.
+- **Bordes del escenario:** siguen igual en Smash y 1 vs 1. Quien cae fuera se agarra solo, recupera sus saltos y puede subir, saltar, atacar, rodar o soltarse.
+- La guía «Cómo pelear» lo explica así en los ocho idiomas.
+
 ## v1.68.1 — Listo para un narrador que no repite frases en una pelea (2026-12-27)
 
 PolKent pidió que en una pelea no se repita ninguna frase, que no se note dónde se unen los nombres y que se diga el traje de cada personaje. Eligió 290 audios, los que hace el Creador de Narradores 3.1.0.
