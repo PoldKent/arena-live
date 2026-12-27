@@ -1,3 +1,13 @@
+## v1.73.0 — El Guardián estrena escudo y postura (2026-12-27)
+
+PolKent pidió ajustar el brazo y el escudo del Guardián, con un movimiento inspirado en Link. Vio la animación de antes y propuesta y la aprobó antes de hacer el cambio.
+
+- **Escudo de caballero:** recto arriba y en punta abajo, con los colores de cada traje. Vale para Aurelio, Elena, Bastión y Leo.
+- **Postura:** el brazo del escudo va adelante y bajo, y la espada espera levantada atrás.
+- **El escudo se mueve con sentido:** va al frente en espera y al correr, sube al cubrirse, apunta antes del corte, se abre hacia atrás para dar impulso y vuelve al frente.
+- **Voltereta:** la cabeza ya no desaparece al girar, y el escudo lanzado ya no le tapa la cara.
+- El daño, el alcance y la velocidad de los golpes no cambian.
+
 ## v1.72.0 — El narrador nombra a los personajes cada 30 segundos (2026-12-27)
 
 PolKent pidió que en una partida de 3 minutos se sienta que nombró a los personajes unas 6 veces.

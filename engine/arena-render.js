@@ -474,7 +474,10 @@ const ST={
  trueno:{lean:-.12,roll:.05,tw:.35,tL:.5,kL:.35,tR:-.35,kR:.75,oR:.1,sL:1.35,eL:.55,aL:.05,sR:-.15,eR:1.6,aR:.45,hd:.08,open:1},
  esmeralda:{lean:.02,air:.42,tL:.24,kL:.42,tR:-.08,kR:.34,sL:.75,eL:1.0,aL:.25,sR:.15,eR:2.35,aR:.75,bR:.3,hd:.08,open:1},
  bushido:{lean:.04,tL:.62,kL:.72,oL:.16,tR:-.5,kR:.45,oR:.2,sR:.62,eR:.85,aR:.12,bR:-.35,sL:.72,eL:.85,aL:.05,bL:-.28,wd:2.62,wz:.1},
- guardian:{lean:.16,tw:.25,tL:.6,kL:.85,tR:-.5,kR:.75,oR:.12,sL:1.05,eL:1.05,aL:.08,sR:-.75,eR:1.1,aR:.5,wd:-2.15,wz:.25}};
+ guardian:{lean:.16,tw:.25,tL:.6,kL:.85,tR:-.5,kR:.75,oR:.12,sL:.72,eL:.5,aL:.1,sR:-1.75,eR:-1.15,aR:.35,wd:2.05,wz:.12}};
+// v1.73 · In a somersault the head goes all the way round with the body; it used to end up inside the chest.
+const headRoll=l=>{const a=Math.abs(l),z=TAU-1.6,w=a>z?a-TAU:1.6-(a-1.6)/(z-1.6)*3.2;return Math.sign(l)*(a-.45*w);};
+const HEATER=[[0,.88],[.34,.8],[.66,.84],[.68,.3],[.58,-.25],[.34,-.72],[0,-1.05],[-.34,-.72],[-.58,-.25],[-.68,.3],[-.66,.84],[-.34,.8]];
 const S=Math.sin,C=Math.cos;
 const run=(p,k)=>{const a=p*TAU,s=S(a);const c=C(a);return{tL:s*k+.14,kL:.28+1.5*Math.max(0,c),tR:-s*k+.14,kR:.28+1.5*Math.max(0,-c),bob:.16*Math.abs(s)-.06,oL:.04,oR:.04};};
 const LOOP={
@@ -485,7 +488,7 @@ const LOOP={
   trueno:p=>{const k=.05*Math.max(0,S(p*TAU*2))**3;return{bob:Math.abs(S(p*TAU*2))*.08,sL:1.35+k*2,roll:.05+S(p*TAU)*.05,tw:.35+S(p*TAU)*.08};},
   esmeralda:p=>({air:.42+S(p*TAU)*.12,sR:.15+S(p*TAU-.8)*.15,eR:2.35+C(p*TAU)*.12,sL:.75-S(p*TAU)*.06,flow:.12,kR:.34+S(p*TAU-.6)*.08}),
   bushido:p=>({bob:S(p*TAU)*.025,wd:2.62+S(p*TAU)*.03,lean:.04+S(p*TAU)*.01}),
-  guardian:p=>{const b=Math.abs(S(p*TAU));return{bob:.12-b*.16,sL:1.05+S(p*TAU*2)*.05,wd:-2.15+S(p*TAU)*.1};}},
+  guardian:p=>{const b=Math.abs(S(p*TAU));return{bob:.12-b*.16,sL:.72+S(p*TAU*2)*.04,eR:-1.15+S(p*TAU)*.05,wd:2.05+S(p*TAU)*.08};}},
  run:{
   kame:p=>({...run(p,1),lean:.42,sL:-S(p*TAU)*1.1+.2,eL:1.7,sR:S(p*TAU)*1.1+.2,eR:1.7,tw:S(p*TAU)*.3,flow:.7}),
   ninja:p=>({...run(p,1.15),bob:.42+.06*S(p*TAU*2),lean:1.05,hd:-.85,sL:-1.15,eL:.1,aL:.3,sR:-1.3,eR:.1,aR:.38,wd:-1.5,wd2:-1.5,flow:1}),
@@ -494,7 +497,7 @@ const LOOP={
   trueno:p=>{const s=S(p*TAU);return{...run(p,1.12),lean:.6,hd:-.25,sL:-s*1.25+.1,eL:1.15,sR:s*1.25+.1,eR:1.15,tw:s*.38,roll:s*.07,flow:.9};},
   esmeralda:p=>({air:.5+S(p*TAU)*.06,lean:.55,tL:-.35+S(p*TAU)*.08,kL:.5,tR:-.7-S(p*TAU)*.08,kR:.45,sR:-.4+S(p*TAU)*.1,eR:.5,sL:1.15,eL:.5,hd:-.4,flow:1}),
   bushido:p=>({...run(p,.72),lean:.34,sR:.2,eR:.9,sL:.55,eL:.9,wd:-1.15,wz:.12,bL:-.5,bR:-.1,flow:.6,hd:-.2}),
-  guardian:p=>({...run(p,1.05),lean:.4,sL:1.25,eL:.95,sR:-.5+S(p*TAU)*.3,eR:.6,wd:-1.0,wz:.25,flow:.8})}};
+  guardian:p=>({...run(p,1.05),lean:.4,sL:.98-S(p*TAU*2+.6)*.07,eL:.55+S(p*TAU*2)*.06,sR:-.5+S(p*TAU)*.3,eR:.6,wd:-1.0,wz:.25,flow:.8})}};
 // Class signature moves: [time, pose].
 const KEY={
  hit:{
@@ -699,20 +702,22 @@ const KATANA={
  k9:act({yaw:-.8,sR:1.3,eR:.5,aR:1,wd:1.57,wz:1.2,sL:1.3,eL:.4,aL:.9,air:.4,lean:0,tw:-.6,tL:.7,kL:1.6,tR:.2,kR:1.2},{x:.9,air:.15,yaw:TAU*2-1.15,sR:1.35,eR:.03,aR:.95,wd:1.4,wz:1.0,sL:-.7,eL:.3,aL:1,tw:.3,lean:.25,bob:.5,tL:1.1,kL:1.2,tR:-.8,kR:.3,flow:1,arc:46,thick:1.8},{...SHEATH,yaw:TAU*2,air:0,x:.4}),
  k10:act({...TWO(3.0,.7,4.3),air:1.2,lean:-.3,hd:-.2,tL:1.3,kL:2,tR:.3,kR:1.7},{x:1.1,air:0,...TWO(.8,.04,.7),lean:.85,hd:-.4,bob:.95,tL:1.4,kL:1.85,tR:-1.0,kR:.5,squ:-.1,flow:-.9,arc:16,thick:2.3},{...SHEATH,x:.4,squ:0}),
  k11:act({yaw:-2.2,sR:1.2,eR:.5,aR:.6,wd:1.5,wz:.8,sL:1.2,eL:.5,tw:.2,lean:.25,bob:.5,tL:.9,kL:1.3,tR:-.7,kR:.7},{x:1.1,yaw:-.7,sR:1.5,eR:.03,aR:.8,wd:1.6,wz:.8,sL:-1.1,eL:.4,aL:.7,tw:.5,lean:.42,bob:.55,tL:1.25,kL:1.3,tR:-1.1,kR:.1,flow:1,arc:20,thick:2.5},{...SHEATH,x:.4})};
-const SH_REST={sL:1.05,eL:1.05,aL:.08};
+const SH_REST={sL:.72,eL:.5,aL:.1};
+// v1.73 · The shield aims before a cut, swings back as a counterweight and is the first thing to return to the front.
+const SH_AIM={sL:1.35,eL:.25,aL:.05},SH_OPEN={sL:-.95,eL:-.35,aL:.6};
 const SHIELD={
- k0:act({sR:2.6,eR:1.0,aR:.5,wd:3.9,wz:.3,tw:-.6,lean:-.1,...SH_REST},{x:.8,sR:1.0,eR:.05,aR:.1,wd:1.0,tw:.7,lean:.4,bob:.35,tL:1.05,kL:1.05,tR:-.9,kR:.1,sL:.4,eL:1.5,flow:.7,thick:1.2},{sR:.7,wd:.6}),
+ k0:act({sR:2.6,eR:1.0,aR:.5,wd:3.9,wz:.3,tw:-.6,lean:-.1,...SH_AIM},{x:.8,sR:1.0,eR:.05,aR:.1,wd:1.0,tw:.7,lean:.4,bob:.35,tL:1.05,kL:1.05,tR:-.9,kR:.1,...SH_OPEN,flow:.7,thick:1.2},{sR:.7,wd:.6,...SH_REST}),
  k1:act({sL:.2,eL:2.1,aL:.2,tw:.8,lean:.1,bob:.4,sR:-.4,eR:.6,aR:.5,wd:-.9,tL:.7,kL:1.1},{x:1.1,sL:1.6,eL:.12,aL:0,tw:-.75,lean:.46,bob:.4,tL:1.2,kL:1.15,tR:-1,kR:.1,sR:-.9,eR:.5,aR:.6,wd:-1.4,flow:.6,thick:2.2},{},'handB'),
- k2:act({yaw:-.6,sR:.9,eR:.7,aR:.8,wd:1.57,wz:1,tw:-.5,bob:.35,lean:.12,...SH_REST},{x:.8,yaw:TAU-1.2,sR:1.45,eR:.04,aR:1,wd:1.57,wz:1.05,tw:.3,lean:.14,bob:.4,tL:.85,kL:1,tR:-.7,kR:.4,sL:.8,eL:1.2,aL:.6,flow:1,arc:30,thick:1.4},{yaw:TAU}),
+ k2:act({yaw:-.6,sR:.9,eR:.7,aR:.8,wd:1.57,wz:1,tw:-.5,bob:.35,lean:.12,...SH_REST},{x:.8,yaw:TAU-1.2,sR:1.45,eR:.04,aR:1,wd:1.57,wz:1.05,tw:.3,lean:.14,bob:.4,tL:.85,kL:1,tR:-.7,kR:.4,...SH_OPEN,flow:1,arc:30,thick:1.4},{yaw:TAU,...SH_REST}),
  k3:act({sL:.1,eL:1.2,aL:.1,tw:.5,lean:.42,bob:.75,tL:1.1,kL:1.7,tR:-.5,kR:1.1,sR:-.5,eR:.7,wd:-1},{x:.9,sL:2.35,eL:.35,aL:0,tw:-.5,lean:.02,hd:-.2,bob:.1,tL:.8,kL:.5,tR:-.6,kR:.1,sR:-.8,eR:.5,aR:.5,wd:-1.3,flow:-.6,thick:2.2},{},'handB'),
- hitUp:act({sR:-.3,eR:.3,aR:.2,wd:-.6,tw:-.5,lean:.42,bob:.75,tL:1.15,kL:1.8,tR:-.5,kR:1.2,...SH_REST},{x:.6,air:.8,sR:3,eR:.04,aR:.12,wd:3.1,tw:.5,lean:-.15,hd:-.35,bob:0,tL:1.1,kL:1.8,tR:-.1,kR:.3,sL:.6,eL:1.6,flow:-.8,arc:14,thick:1.6},{air:.2,sR:2.6}),
+ hitUp:act({sR:-.3,eR:.3,aR:.2,wd:-.6,tw:-.5,lean:.42,bob:.75,tL:1.15,kL:1.8,tR:-.5,kR:1.2,...SH_AIM},{x:.6,air:.8,sR:3,eR:.04,aR:.12,wd:3.1,tw:.5,lean:-.15,hd:-.35,bob:0,tL:1.1,kL:1.8,tR:-.1,kR:.3,...SH_OPEN,flow:-.8,arc:14,thick:1.6},{air:.2,sR:2.6,...SH_REST}),
  // The shield flies, hits, bounces up, and comes back to the arm two blows later.
  k5:act({sL:-.7,eL:1.4,aL:.5,tw:.9,lean:.05,bob:.4,tL:.7,kL:1,sR:.2,eR:.8,wd:-.7},{x:.6,sL:1.6,eL:.03,aL:.1,shd:4.5,shh:3.3,tw:-.8,lean:.4,bob:.4,tL:1.15,kL:1.1,tR:-1,kR:.1,sR:-.9,eR:.4,aR:.6,wd:-1.5,flow:.8,thick:1.4},{shd:3.2,shh:5.2},'shield'),
- k6:act({air:1.5,hip:0,lean:3.6,shd:2.6,shh:5,tL:1.9,kL:2.3,tR:1.6,kR:2.3,sR:1.4,eR:1.3,wd:2.6,sL:1.2,eL:1.6},{air:.9,lean:TAU+.35,shd:1.2,shh:4.6,sR:.5,eR:.05,aR:.05,sL:.6,eL:.3,aL:.1,wd:.35,tL:1.1,kL:2.1,tR:.2,kR:1.9,hd:.2,flow:-1,thick:1.6},{air:0,lean:TAU+.5,bob:.8,shd:.8,shh:3.4,tL:1.2,kL:1.8,tR:-.6,kR:1.1}),
- k8:act({sL:1.5,eL:.5,aL:0,tw:-.7,yaw:-.3,sR:1,eR:.6,aR:1,wd:1.5,wz:1.1,lean:.35,bob:.6,x:.5,tL:1.2,kL:1.3,tR:-.8,kR:.4,flow:.8},{x:1.1,yaw:TAU-.1,sR:1.6,eR:.03,aR:.7,wd:1.7,wz:.6,tw:1,lean:.4,bob:.5,tL:1.25,kL:1.25,tR:-1.1,kR:.1,sL:-.5,eL:1.2,aL:.6,flow:1,arc:32,thick:2.1},{yaw:TAU,sR:2,wd:2.3}),
- k9:act({sL:1.4,eL:.6,aL:0,air:1.6,lean:-.1,sR:2.9,eR:.6,aR:.2,wd:3.9,tL:1.3,kL:2,tR:.4,kR:1.8,flow:-.6},{x:1.1,air:.1,sR:1.15,eR:.03,aR:.05,wd:1.2,sL:-.6,eL:.8,aL:.5,lean:.62,bob:.8,tw:.6,tL:1.35,kL:1.6,tR:-1.1,kR:.2,flow:-1,arc:16,thick:2},{air:0,wd:1.05}),
+ k6:act({air:1.5,hip:0,lean:3.6,shd:2.6,shh:5,tL:1.9,kL:2.3,tR:1.6,kR:2.3,sR:1.4,eR:1.3,wd:2.6,sL:1.2,eL:1.6},{air:.9,lean:TAU+.35,shd:2.3,shh:4.3,sR:.5,eR:.05,aR:.05,sL:.6,eL:.3,aL:.1,wd:.35,tL:1.1,kL:2.1,tR:.2,kR:1.9,hd:.2,flow:-1,thick:1.6},{air:0,lean:TAU+.5,bob:.8,shd:1.8,shh:2.9,tL:1.2,kL:1.8,tR:-.6,kR:1.1}),
+ k8:act({sL:1.5,eL:.5,aL:0,tw:-.7,yaw:-.3,sR:1,eR:.6,aR:1,wd:1.5,wz:1.1,lean:.35,bob:.6,x:.5,tL:1.2,kL:1.3,tR:-.8,kR:.4,flow:.8},{x:1.1,yaw:TAU-.1,sR:1.6,eR:.03,aR:.7,wd:1.7,wz:.6,tw:1,lean:.4,bob:.5,tL:1.25,kL:1.25,tR:-1.1,kR:.1,...SH_OPEN,flow:1,arc:32,thick:2.1},{yaw:TAU,sR:2,wd:2.3,...SH_REST}),
+ k9:act({sL:1.4,eL:.6,aL:0,air:1.6,lean:-.1,sR:2.9,eR:.6,aR:.2,wd:3.9,tL:1.3,kL:2,tR:.4,kR:1.8,flow:-.6},{x:1.1,air:.1,sR:1.15,eR:.03,aR:.05,wd:1.2,...SH_OPEN,lean:.62,bob:.8,tw:.6,tL:1.35,kL:1.6,tR:-1.1,kR:.2,flow:-1,arc:16,thick:2},{air:0,wd:1.05,...SH_REST}),
  k10:act({...TWO(2.95,.6,4.2),sL:1.5,eL:.6,bL:0,lean:-.3,x:.3,hd:-.2,bob:0,tL:.8,kL:1.1},{x:.9,sR:1.15,eR:.04,aR:.05,bR:-.15,wd:1.25,sL:.75,eL:.6,lean:.82,hd:-.4,bob:.9,tL:1.4,kL:1.8,tR:-1,kR:.5,squ:-.1,arc:16,thick:2.5},{squ:0}),
- k11:act({sL:1.4,eL:.7,tw:-.9,sR:-.4,eR:.3,aR:.5,wd:-1,lean:.5,bob:.85,tL:1.3,kL:1.9,tR:-.6,kR:1.2},{x:1.1,air:.7,yaw:TAU,sR:2.6,eR:.03,aR:.3,wd:2.8,wz:.2,sL:-.7,eL:.6,aL:.7,tw:.8,lean:-.15,hd:-.3,bob:0,tL:1.3,kL:1.7,tR:-.5,kR:.2,flow:-1,arc:30,thick:2.2},{air:.1,yaw:TAU})};
+ k11:act({sL:1.4,eL:.7,tw:-.9,sR:-.4,eR:.3,aR:.5,wd:-1,lean:.5,bob:.85,tL:1.3,kL:1.9,tR:-.6,kR:1.2},{x:1.1,air:.7,yaw:TAU,sR:2.6,eR:.03,aR:.3,wd:2.8,wz:.2,sL:-.7,eL:.6,aL:.7,tw:.8,lean:-.15,hd:-.3,bob:0,tL:1.3,kL:1.7,tR:-.5,kR:.2,flow:-1,arc:30,thick:2.2},{air:.1,yaw:TAU,...SH_REST})};
 // v1.44 · The súper of both. The katana is drawn in silence and is back in its scabbard when the cut leaves (drawing 11);
 // the shield bearer plants a foot, turns twice and brings the sword down.
 const HOLD={sR:1.5,eR:.04,aR:.9,wd:1.57,wz:1.05,sL:-.6,eL:.5,aL:.9,lean:.12,bob:.4,tL:.8,kL:1,tR:-.65,kR:.6};
@@ -916,14 +921,14 @@ function fromKey(cls,o,free){const l=o.lean||0,up=Math.abs(l)>.9,q={...BASE,x:(o
  if(o.sm)q.sm=o.sm;if(o.hurt)q.hurt=1;const kick=o.sm==='foot'||o.sm==='footB';
  if(!free){
   if(cls==='bushido'){if(kick)Object.assign(q,{sR:.7,eR:1,sL:.8,eL:1,bL:-.28,bR:-.35,wd:2.5});else Object.assign(q,{sL:q.sR+.08,eL:q.eR,aR:.1,aL:.05,bR:-.3,bL:-.28,tw:q.tw*.5});}
-  if(cls==='guardian')Object.assign(q,{sL:.95,eL:1.15,aL:.15});
+  if(cls==='guardian')Object.assign(q,{sL:.72,eL:.5,aL:.15});
   if(cls==='esmeralda')Object.assign(q,{sL:.75,eL:1,aL:.25});
   if(cls==='ninja')q.wd2=q.sL+q.eL;}
  return q;}
 const poseCache=new Map();
 function cachedPose(cls,o,free){const id=cls+(free?1:0);let m=poseCache.get(id);if(!m)poseCache.set(id,m=new Map());let q=m.get(o);if(!q)m.set(o,q=fromKey(cls,o,free));return q;}
 const CLASSES=Object.keys(CHARS),REST_OF={};for(const k of CLASSES)REST_OF[k]={...BASE,...ST[k]};
-const GUARD_OF={guardian:{lean:.22,tw:-.25,tL:.75,kL:1.15,tR:-.5,kR:.9,sL:1.35,eL:.75,aL:-.12,sR:-.5,eR:1.4,aR:.45,wd:-2.4,wz:.2,hd:-.05},
+const GUARD_OF={guardian:{lean:.22,tw:-.25,tL:.75,kL:1.15,tR:-.5,kR:.9,sL:1.05,eL:1.35,aL:-.22,shf:1,sR:-1.55,eR:-1.2,aR:.35,wd:2.0,wz:.12,hd:-.05},
  bushido:{lean:-.04,tL:.6,kL:.9,tR:-.5,kR:.6,sR:1.7,eR:1.1,aR:.35,bR:-.2,sL:1.65,eL:1.15,aL:.1,bL:-.25,wd:2.2,wz:-.9},
  esmeralda:{lean:-.1,air:.3,sR:1.55,eR:.25,aR:.1,sL:1.15,eL:.9,aL:.15,open:1,fx:1}};
 const AIR_HIP=.96;
@@ -933,13 +938,14 @@ function keyedStrike(rest,mv,p){const K=mv.keys;let i=0;while(i<K.length-2&&p>=K
 function strikePose(cls,st,p){
  const mv=(STYLE[cls]||FISTS)[st]||FISTS.attack,air=AIR_STATES.includes(st),rest=REST_OF[cls],get=o=>mv.raw?{...rest,...o,sm:o.sm}:cachedPose(cls,o);
  if(mv.keys)return keyedStrike(rest,mv,p);
- const start=air?{...rest,...(mv.raw?{}:{tL:1.1,kL:1.9,tR:.4,kR:1.7}),lean:.08,air:0}:rest,wind=get(mv.wind),hit=get(mv.hit);let q;
- if(p<.32){q=mixPose(start,wind,ease(p/.32));
+ // His sword waits above his shoulder: blade and arm go round over the top, never through his face.
+ const own=cls==='guardian',over=(o,k)=>own&&o.wd<k?{...o,wd:o.wd+TAU}:o,high=(z,o)=>own&&o.sR>1.9?{...z,sR:z.sR+TAU}:z,start=air?{...rest,...(mv.raw?{}:{tL:1.1,kL:1.9,tR:.4,kR:1.7}),lean:.08,air:0}:rest,wind=get(mv.wind),hit=get(mv.hit);let q;
+ if(p<.32){q=mixPose(high(start,wind),over(wind,.5),ease(p/.32));
   // v1.61 · A turning strike shows its back right before it lands: it used to go from the wind-up to the end of the turn.
   if(hit.yaw>3&&wind.yaw<0)q.yaw+=(2.9-q.yaw)*clamp1((p-.17)/.08);}
  else if(p<.62){const h=(p-.32)/.3,a=Math.min(1,.85+h*1.5);q=mixPose(wind,hit,a*(1+.05*Math.sin(h*PI)));q.fx=1;for(const k of['yaw','lean'])if(hit[k]>3)q[k]=Math.min(q[k],hit[k]);else if(hit[k]<-2)q[k]=Math.max(q[k],hit[k]);}
- else if(mv.out){const out={...rest,...mv.out},spin=q=>({...q,yaw:q.yaw-Math.round(q.yaw/TAU)*TAU,lean:q.lean>3?q.lean-TAU:q.lean<-3?q.lean+TAU:q.lean});q=p<.8?mixPose(hit,out,ease((p-.62)/.18)):mixPose(spin(out),start,ease((p-.8)/.2));q.fx=0;}
- else{const r=(p-.62)/.38;q=mixPose(hit,start,1-Math.pow(1-r,3));q.fx=0;}
+ else if(mv.out){const out={...rest,...mv.out},spin=q=>({...q,yaw:q.yaw-Math.round(q.yaw/TAU)*TAU,lean:q.lean>3?q.lean-TAU:q.lean<-3?q.lean+TAU:q.lean});q=p<.8?mixPose(hit,out,ease((p-.62)/.18)):mixPose(spin(over(out,1.9)),high(start,out),ease((p-.8)/.2));q.fx=0;}
+ else{const r=(p-.62)/.38;q=mixPose(over(hit,1.9),high(start,hit),1-Math.pow(1-r,3));q.fx=0;}
  q.sm=hit.sm;q.from=wind;if(cls==='trueno'||cls==='esmeralda')q.open=p>=.32&&p<.7?1:0;
  if(mv.out)for(const k of['sh','arc','thick','two'])q[k]=p<.32?wind[k]:p<.7?hit[k]:mv.out[k];
  if(air)q.hip=AIR_HIP;else if(!mv.raw||mv.out&&!(q.air>.05))q.plant=1;return q;}
@@ -951,7 +957,7 @@ function pose(cls,st,p,fr,n){const rest=REST_OF[cls],free=o=>fromKey(cls,o,1);
  if(st==='power')return powerPose(cls,fr/(n-1));
  if(st==='act'||st==='blow')return ultraPose(cls,st,fr/(n-1));
  // Each hit reaction: the snap (a bit past the pose), the pose, then halfway back to the guard.
- if(st==='hurt'){const R=cachedPose(cls,HURT_PEAK[Math.min(2,Math.floor(fr/3))],cls!=='esmeralda'&&cls!=='guardian'),k=fr%3;return{...mixPose(rest,R,at([1.2,1,.55,.1],k)),hurt:1,plant:1,sm:0};}
+ if(st==='hurt'){const R=cachedPose(cls,HURT_PEAK[Math.min(2,Math.floor(fr/3))],cls!=='esmeralda'&&cls!=='guardian'),k=fr%3;return{...mixPose(rest,cls==='guardian'?{...R,sL:1.2,eL:1,shf:.6}:R,at([1.2,1,.55,.1],k)),hurt:1,plant:1,sm:0};}
  if(cls==='ninja'&&(st==='jump'||st==='fall'||st==='land'))return ninjaAir(rest,st,p,fr);
  if(st==='jump'||st==='fall'){let q;if(st==='jump')q=mixPose(rest,keyPose(JUMP_KEYS.map(o=>cachedPose(cls,o)),p,n),1);else{const s=S(p*TAU),c=C(p*TAU);q=fromKey(cls,{bob:0,lean:-.04+s*.03,tF:.42-c*.1,kF:.55+c*.14,tB:-.22+c*.1,kB:.75-c*.14,sF:1.55+s*.2,eF:.6+c*.14,sB:-.95-s*.2,eB:.7-c*.1,head:-.08,wpn:-.3});}
   q.hip=AIR_HIP;q.flow=st==='fall'?-.35:.35-p*.7;return q;}
@@ -1057,7 +1063,7 @@ function figure(b,c,cls,q,st,p,streamer){
  if(c.tail){G(16);let a=add(pel,back,.22);for(let i=0;i<5;i++){const z=add(add(a,back,.24),[0,-.1+i*.1+S(time-i*.6)*.07,0]);cap(a,z,.12,.12,i>3&&c.head==='lion'?c.manM||'mane':c.tail);a=z;}if(c.head==='wolf')ball(a,.2,c.belly||'wolfL');if(c.head==='lion')ball(a,.17,c.manM||'mane');}
  if(c.scarf){G(17);let a=T(-.15,1.04,0);cap(T(.12,1.02,-.16),T(.12,1.02,.16),.18,.18,c.scarf);for(const o of[0,.16]){let z=a;for(let i=0;i<5;i++){const w=add(add(z,back,.25),[0,-.1+q.flow*.08-o*.35+S(time-i*.9+o*9)*.09,0]);cap(z,w,.12-i*.012,.11-i*.012,c.scarf);z=w;}}}
  // Head
- const hy=V*1.3+q.yaw-(q.hy||0),pitch=q.lean*.55+q.hd,Hf0=fw(hy),Hr=rt(hy),cp=C(pitch),sp=S(pitch),Hf=[Hf0[0]*cp,-sp,Hf0[2]*cp],Hu=[Hf0[0]*sp,cp,Hf0[2]*sp];
+ const hy=V*1.3+q.yaw-(q.hy||0),pitch=(cls==='guardian'&&Math.abs(q.lean)>1.6?headRoll(q.lean):q.lean*.55)+q.hd,Hf0=fw(hy),Hr=rt(hy),cp=C(pitch),sp=S(pitch),Hf=[Hf0[0]*cp,-sp,Hf0[2]*cp],Hu=[Hf0[0]*sp,cp,Hf0[2]*sp];
  const neck=add(chest,spine,.1);G(18);cap(chest,neck,.17*c.w,.16*c.w,c.skin);
  if(c.collar){G(19);cap(T(.1,1.02,-.17*c.w),T(.1,1.02,.17*c.w),.17,.17,c.collar);}
  const hc=add(add(neck,Hu,.43*HS),Hf,.06),hp=(f,y,r)=>add(add(add(hc,Hf,f*HS),Hu,y*HS),Hr,r*HS),HB=(f,y,r,rd,m,ry)=>ball(hp(f,y,r),rd*HS,m,ry&&ry*HS),HC=(a,z,r1,r2,m)=>cap(hp(...a),hp(...z),r1*HS,r2*HS,m);
@@ -1155,10 +1161,11 @@ function figure(b,c,cls,q,st,p,streamer){
  if(wp==='katana'){const o=add(add(add(pel,HR,-hipW-.16),HF,.2),[0,.14,0]),d=norm([HF[0]*-.9,-.42,HF[2]*-.9]),m=c.hakama==='black'?'crim':'black';G(49);cap(o,add(o,d,LEN.katana),.1,.075,m);cap(o,add(o,d,.12),.12,.12,'gold');
   if(q.sh>.5){const h=[-d[0],-d[1],-d[2]];ball(add(o,h,.06),.14,'gold');cap(add(o,h,.12),add(o,h,.62),.08,.075,'black');tip=add(o,h,.62);}}
  if(wp&&!(q.sh>.5||q.bare>.5)){tip=blade(R.hR,WD(q.wd,q.wz),LEN[wp],wp);if(c.dual||q.two>.5){const e=blade(R.hL,WD(q.wd2||0,0),LEN[wp],wp);if(q.two>.5)R.tipB=e;}}
- if(c.shield&&!(q.noSh>.5)){const fly=q.shd>.3,[m1,m2]=c.shield,bk=q.shb>.5,o=bk?T(-.62,.62,0):fly?[pel[0]+HF[0]*q.shd,q.shh+1.2,pel[2]+HF[2]*q.shd*.6]:add(add(R.hL,R.dL,-.12),add([0,0,0],CF,.12)),nr=bk?norm([-CF[0],.1,-CF[2]]):fly?norm([C(q.shd*2.2)*.8,.25,.62+S(q.shd*2.2)*.3]):norm(add(add([0,.12,0],CF,.62),CR,.8)),ax=norm(cross([0,1,0],nr)),ay=cross(nr,ax),r=.74*1;
-  const pt=(a,k,h)=>add(add(add(o,ax,C(a)*r*k),ay,S(a)*r*k*1.12),nr,h);const facing2=nr[2]>-.1;
-  for(let i=0;i<16;i++){const a=i/16*TAU,z=(i+1)/16*TAU;G(54);quad(pt(a,.78,.1),pt(z,.78,.1),pt(z,1,0),pt(a,1,0),m2);G(55);tri(pt(0,0,.2),pt(a,.78,.1),pt(z,.78,.1),facing2?(i%8<4?m1:m1):'brown');}
-  if(facing2){G(56);ball(add(o,nr,.2),.15,m2);for(const a of[0,PI/2,PI,PI*1.5])cap(pt(a,.2,.2),pt(a,.72,.13),.05,.05,m2);}R.shield=o;}
+ if(c.shield&&!(q.noSh>.5)){const fly=q.shd>.3,[m1,m2]=c.shield,bk=q.shb>.5,o=bk?T(-.62,.62,0):fly?[pel[0]+HF[0]*q.shd,q.shh+1.2,pel[2]+HF[2]*q.shd*.6]:add(add(R.hL,R.dL,-.12),add([0,0,0],CF,.12)),nr=bk?norm([-CF[0],.1,-CF[2]]):fly?norm([C(q.shd*2.2)*.8,.25,.62+S(q.shd*2.2)*.3]):norm(add(add([0,.1,0],CF,.72+(q.shf||0)*.12),CR,.7-(q.shf||0)*.12)),ax=norm(cross([0,1,0],nr)),ay=cross(nr,ax);
+  // A knight's shield: flat on top with a low peak, straight sides and a point below.
+  const pt=(x,y,h)=>add(add(add(o,ax,x*1.14),ay,y*1.14-.1),nr,h),facing2=nr[2]>-.1,n=HEATER.length,K=.8;
+  for(let i=0;i<n;i++){const[x,y]=HEATER[i],[z,w]=HEATER[(i+1)%n];G(54);quad(pt(x*K,y*K,.12),pt(z*K,w*K,.12),pt(z,w,0),pt(x,y,0),m2);G(55);tri(pt(0,.1,.24),pt(x*K,y*K,.12),pt(z*K,w*K,.12),facing2?m1:'brown');}
+  if(facing2){G(56);cap(pt(0,.58,.3),pt(0,-.66,.26),.075,.06,m2);cap(pt(-.42,.2,.27),pt(.42,.2,.27),.07,.07,m2);}R.shield=o;}
  if(c.book){// Open book floating over the palm, its pages turning
   const o=add(add(R.hL,[0,.26+S(time)*.03,0]),CF,.12),side=norm(add(HF,HR,-.25)),r1=norm(add(HR,[0,-1.5,0],1).map((v,i)=>i===1?1.5:-v*.55)),wB=.52,hB=wB*.78;G(58);
   for(const s of[-1,1]){const e=add(add(o,side,s*wB),[0,.14,0]);quad(add(o,r1,-hB),add(o,r1,hB),add(e,r1,hB),add(e,r1,-hB),c.book);const o2=add(o,[0,.05,0]),e2=add(add(o2,side,s*wB*.9),[0,.15,0]);G(59);quad(add(o2,r1,-hB*.88),add(o2,r1,hB*.88),add(e2,r1,hB*.88),add(e2,r1,-hB*.88),'paper',s<0?2:3);G(58);}
@@ -2628,9 +2635,9 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
     // running, with the streamer crown (test/pixel-fighters.test.mjs re-measures
     // it). Labels sit above this line so a name never covers a head, and they do
     // not jump when a weapon swings up during an attack.
-    const PX_TOP_ROW=Object.freeze({"kame":[56,61,68,55],"ninja":[72,76,67,71],"titan":[45,52,49,45],"trueno":[64,54,56,87],"esmeralda":[50,38,55,38],"bushido":[54,59,47,50],"guardian":[56,59,53,53]});
+    const PX_TOP_ROW=Object.freeze({"kame":[56,61,68,55],"ninja":[72,76,67,71],"titan":[45,52,49,45],"trueno":[64,54,56,87],"esmeralda":[50,38,55,38],"bushido":[54,59,47,50],"guardian":[49,52,44,45]});
     // Same line for each outfit (looks 1-4) of each fighter.
-    const PX_LOOK_TOP_ROW=Object.freeze({"kame":[[56,56,56,56],[61,61,61,61],[68,68,66,68],[55,55,55,55]],"ninja":[[72,72,70,72],[76,73,76,76],[64,67,67,67],[71,71,71,71]],"titan":[[46,45,43,45],[52,52,52,52],[49,49,49,48],[45,44,45,45]],"trueno":[[64,64,64,64],[54,54,54,54],[56,56,56,56],[87,87,87,87]],"esmeralda":[[50,50,50,50],[38,38,38,47],[55,55,55,55],[38,38,38,38]],"bushido":[[54,54,54,54],[59,59,57,59],[47,47,47,47],[50,50,50,50]],"guardian":[[56,56,56,56],[59,59,59,59],[53,53,53,53],[53,53,53,53]]});
+    const PX_LOOK_TOP_ROW=Object.freeze({"kame":[[56,56,56,56],[61,61,61,61],[68,68,66,68],[55,55,55,55]],"ninja":[[72,72,70,72],[76,73,76,76],[64,67,67,67],[71,71,71,71]],"titan":[[46,45,43,45],[52,52,52,52],[49,49,49,48],[45,44,45,45]],"trueno":[[64,64,64,64],[54,54,54,54],[56,56,56,56],[87,87,87,87]],"esmeralda":[[50,50,50,50],[38,38,38,47],[55,55,55,55],[38,38,38,38]],"bushido":[[54,54,54,54],[59,59,57,59],[47,47,47,47],[50,50,50,50]],"guardian":[[49,49,49,49],[52,52,52,52],[44,44,44,44],[45,45,45,45]]});
     function pixelFighterHeadroom(archetype,r=17.5,skin=0,look=0){const lk=pxLookIndex(look),k=pixelFighterKind(archetype),sk=pxSkinIndex(skin);return (PX_FEET-(lk?PX_LOOK_TOP_ROW[k][sk][lk-1]:PX_TOP_ROW[k][sk]))*pixelFighterScale(r);}
     const PIXEL_FIGHTER=Object.freeze({width:PX_W,height:PX_H,centerX:PX_CX,feetY:PX_FEET,artHeight:PX_ART_HEIGHT,frames:PX_FRAMES,fine:PxArt.FINE,topRow:PX_TOP_ROW,lookTopRow:PX_LOOK_TOP_ROW,lookCount:PX_LOOK_COUNT,powerRelease:PxArt.POWER_RELEASE});
     // --- v0.57 · Pixel scenery: backdrops, floating stone stage, ledges, round floor ---
