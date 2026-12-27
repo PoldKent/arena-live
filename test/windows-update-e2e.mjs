@@ -158,6 +158,30 @@ try{
   assert.ok(only(dir,NEW));
   assert.ok(!existsSync(LEGACY),'nada vuelve a escribir en AppData');
   console.log('Al cerrar: queda solo «Arena Live.exe», ya nuevo, y nada abierto.');
+  await closeAll();
+
+  // 5. «Borrar todos los datos», como con clics en Ajustes: se va lo de la app, también lo antiguo, y nada ajeno.
+  const home=process.env.USERPROFILE,temp=process.env.TEMP,ghost=join(temp,'nsPrueba1.tmp'),other=join(dir,'Creador de Narradores - datos');
+  const mine=[join(dir,DATA),LEGACY,join(home,'.arena-live'),join(home,'.arena-live-voz'),ghost,join(dir,'Arena-Live-actualizacion.exe.part')];
+  open(join(dir,HOME));
+  await until('abre para borrar',async()=>await status()===versionOf(NEW));
+  for(const place of [LEGACY,join(home,'.arena-live','voz-en-vivo'),join(home,'.arena-live-voz','modelos'),join(ghost,'app','resources'),other])mkdirSync(place,{recursive:true});
+  for(const file of [join(LEGACY,'ajustes.json'),join(home,'.arena-live','voz-en-vivo','x'),join(home,'.arena-live-voz','modelos','x'),join(ghost,'app',HOME),join(ghost,'app','resources','app.asar'),mine.at(-1),join(other,'x'),join(dir,'mi tarea.txt')])writeFileSync(file,'x');
+  await page("location.href=document.getElementById('stream').href");
+  await until('Ajustes muestra el botón',()=>page("!!document.getElementById('arenaEraseButton')"));
+  await page("document.getElementById('arenaEraseButton').click()");
+  await wait(1000);assert.ok(existsSync(join(dir,DATA)),'un clic no borra nada');
+  await page("document.getElementById('arenaEraseButton').click()").catch(()=>{});
+  await until('avisa cómo quedó',async()=>['listo','quedan'].includes(await page("document.body.dataset.estado")),180);
+  assert.equal(await page("document.body.dataset.estado"),'listo',await page('document.body.innerText'));
+  assert.deepEqual(mine.filter(existsSync),[]);
+  assert.deepEqual(readdirSync(dir).sort(),[HOME,'Creador de Narradores - datos','mi tarea.txt'].sort());assert.ok(existsSync(join(other,'x')));
+  await page('window.close()').catch(()=>{});
+  await until('la ventana del aviso se cierra',()=>running()===0);
+  // Al cerrarla tampoco vuelve a crear nada, ni queda su copia temporal.
+  await until('no queda copia temporal',()=>!readdirSync(temp).some(name=>/^ns\w+\.tmp$/i.test(name)&&existsSync(join(temp,name,'app',HOME))),60);
+  assert.deepEqual(mine.filter(existsSync),[]);
+  console.log('Borrar todos los datos: no queda nada de la app y lo ajeno sigue ahí.');
 }finally{
   try{ps("Stop-Process -Name 'Arena Live' -Force -ErrorAction SilentlyContinue; exit 0");}catch{/* ya cerrada */}
   server.close();server.closeAllConnections();

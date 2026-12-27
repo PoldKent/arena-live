@@ -1,6 +1,7 @@
 'use strict';
 // La app de Windows: el mismo servidor local en su propia ventana.
 const { app, BrowserWindow, Menu, dialog, shell } = require('electron');
+const { spawn } = require('node:child_process');
 const { dirname, join } = require('node:path');
 const { writeFileSync } = require('node:fs');
 const { pathToFileURL } = require('node:url');
@@ -8,7 +9,15 @@ const SMOKE = process.env.CREADOR_PRUEBA || '';
 // Todo queda junto al .exe, en «Creador de Narradores - datos». El lanzador portable pone PORTABLE_EXECUTABLE_FILE.
 const datos = require('./datos.cjs');
 const EXE = app.isPackaged && !SMOKE && process.env.PORTABLE_EXECUTABLE_FILE || '';
-const folder = datos.useFolder({ app, dir: EXE && dirname(EXE), name: 'Creador de Narradores - datos', big: ['narrador'] });
+const DATA_NAME = 'Creador de Narradores - datos';
+// Lo abre el botón «Borrar todos los datos»: su carpeta, la de AppData de antes y la que usa sin .exe.
+if (EXE && process.env.CREADOR_MODO === 'borrar') {
+  const data = join(dirname(EXE), DATA_NAME);
+  datos.eraseMode({ app, BrowserWindow, title: 'Creador de Narradores', exe: EXE, exeName: 'Creador de Narradores.exe',
+    paths: [data, data + '.nueva', app.getPath('userData'), join(app.getPath('home'), '.creador-de-narradores')] });
+  return;
+}
+const folder = datos.useFolder({ app, dir: EXE && dirname(EXE), name: DATA_NAME, big: ['narrador'] });
 if (!SMOKE && (folder.busy || !app.requestSingleInstanceLock())) { app.quit(); process.exit(0); }
 let win = null;
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
@@ -23,7 +32,10 @@ app.whenReady().then(async () => {
     await datos.finish(folder, { onSlow: () => { notice ||= datos.slowNotice(BrowserWindow, 'Creador de Narradores'); } });
     process.env.CREADOR_DIR ||= datos.pathOf(folder, 'narrador');
     const { serve } = await import(pathToFileURL(join(__dirname, 'servidor.mjs')).href);
-    const { origin, creador } = await serve();
+    const { origin, creador } = await serve({ borrar: EXE ? async () => {
+      await datos.launchErase(spawn, EXE, { CREADOR_MODO: 'borrar' }, process.argv.slice(1));
+      setTimeout(() => { cerrar(); app.exit(0); }, 500); // la página alcanza a mostrar que se está cerrando
+    } : null });
     cerrar = () => creador.close();
     win = new BrowserWindow({ width: 1040, height: 900, minWidth: 420, title: 'Creador de Narradores', ...(app.isPackaged ? {} : { icon: join(__dirname, 'icon.png') }),
       backgroundColor: '#16141e', webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false } });

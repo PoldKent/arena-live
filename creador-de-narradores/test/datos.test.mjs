@@ -4,6 +4,7 @@ import {existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,statSyn
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import datos from '../datos.cjs';
+import {serve} from '../servidor.mjs';
 
 // Una PC con cosas de la versión anterior en AppData y el .exe en otra carpeta.
 function pc({old=true,locked=0}={}){
@@ -63,4 +64,43 @@ test('el modelo del Creador se comparte sin ocupar el doble ni enlazar descargas
     assert.equal(datos.linkFolder(from,to),true);assert.deepEqual(readdirSync(to),['modelo.bin']);assert.equal(statSync(join(to,'modelo.bin')).ino,statSync(join(from,'modelo.bin')).ino);
     assert.equal(datos.linkFolder(from,to),false);
   }finally{p.done();}
+});
+
+test('borrar todo quita solo lo de la app, y dice qué no pudo',async()=>{
+  const p=pc();try{
+    mkdirSync(join(p.data,'narrador'),{recursive:true});writeFileSync(join(p.data,'narrador','1.mp3'),'x');writeFileSync(join(p.dir,'mi tarea.docx'),'ajeno');writeFileSync(join(p.dir,'App.exe'),'x');
+    mkdirSync(join(p.dir,'Otra app - datos'));
+    const exe=join(p.dir,'App.exe'),fast={tries:2,wait:1};
+    assert.deepEqual(await datos.erase([p.data,p.data+'.nueva',p.legacy,join(p.root,'no existe')],{keep:exe,...fast}),[]);
+    assert.ok(!existsSync(p.data)&&!existsSync(p.legacy));assert.deepEqual(readdirSync(p.dir).sort(),['App.exe','Otra app - datos','mi tarea.docx']);
+    // Si alguien puso el .exe dentro de una de esas carpetas, esa carpeta no se borra: puede tener cosas suyas.
+    assert.deepEqual(await datos.erase([p.dir],{keep:exe,...fast}),[p.dir]);assert.ok(existsSync(exe));
+  }finally{p.done();}
+});
+
+test('de la carpeta temporal solo se van las copias descomprimidas de esta app',()=>{
+  const root=mkdtempSync(join(tmpdir(),'temp ')),put=(...path)=>{mkdirSync(join(root,...path.slice(0,-1)),{recursive:true});writeFileSync(join(root,...path),'x');};
+  try{
+    put('nsA1.tmp','app','App.exe');put('nsB2.tmp.viejo','app','App.exe');put('2abcdefghijklmnopqrstuvwxyz','App.exe');
+    put('nsMia.tmp','app','App.exe');put('nsC3.tmp','app','Otra.exe');put('Mis cosas','App.exe');
+    datos.eraseUnpacked(root,'App.exe',join(root,'nsMia.tmp','app','App.exe'));
+    assert.deepEqual(readdirSync(root).sort(),['Mis cosas','nsC3.tmp','nsMia.tmp']);
+  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test('la copia que borra se abre antes de cerrar la app, y si no abre se avisa',async()=>{
+  let env;const child={once(name,run){if(name==='spawn')queueMicrotask(run);},unref(){}};
+  await datos.launchErase((exe,args,options)=>{env=options.env;return child;},'/x/App.exe',{MODO:'borrar'});assert.equal(env.MODO,'borrar');assert.equal(env.BORRAR_ESPERA,String(process.pid));
+  await assert.rejects(datos.launchErase(()=>({once(name,run){if(name==='error')queueMicrotask(()=>run(Error('bloqueado')));},unref(){}}),'/x/App.exe',{}),/bloqueado/);
+});
+
+test('el botón solo existe en la app de Windows y exige la página propia',async()=>{
+  let erased=0;const creador={status:async()=>({total:1})};
+  const post=(origin,from=origin)=>fetch(origin+'/api/borrar',{method:'POST',headers:{Origin:from}});
+  const off=await serve({port:0,creador}),on=await serve({port:0,creador,borrar:async()=>{erased++;}});
+  try{
+    assert.equal((await(await fetch(off.origin+'/api/estado')).json()).borrable,false);assert.equal((await post(off.origin)).status,404);
+    assert.equal((await(await fetch(on.origin+'/api/estado')).json()).borrable,true);assert.equal((await post(on.origin,'http://otra.com')).status,403);assert.equal(erased,0);
+    assert.equal((await post(on.origin)).status,202);assert.equal(erased,1);
+  }finally{for(const s of [off,on]){s.server.close();s.server.closeAllConnections();}}
 });

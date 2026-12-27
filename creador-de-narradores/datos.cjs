@@ -3,9 +3,9 @@
 // La usan el Creador de Narradores (app.cjs) y Arena Live (desktop/main.cjs).
 // Lo que versiones anteriores dejaron en AppData se trae una sola vez: primero se copia, y solo cuando la copia está
 // entera se borra el original. Si algo falla, se sigue usando AppData y se intenta otra vez al volver a abrir.
-const { copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, rmdirSync, writeFileSync } = require('node:fs');
+const { copyFileSync, existsSync, linkSync, mkdirSync, readFileSync, readdirSync, lstatSync, realpathSync, renameSync, rmSync, rmdirSync, writeFileSync } = require('node:fs');
 const { cp, rename, rm } = require('node:fs/promises');
-const { join, resolve } = require('node:path');
+const { dirname, join, resolve, sep } = require('node:path');
 
 const NOTE = 'traslado.json';
 // Cachés que el navegador interno vuelve a crear, y su candado: no se copian.
@@ -110,4 +110,72 @@ function slowNotice(BrowserWindow, title) {
   return win;
 }
 
-module.exports = { NOTE, useFolder, finish, pathOf, linkFolder, removeIfEmpty, slowNotice };
+// ---- «Borrar todos los datos» ----
+// Una app abierta no puede borrar sus propios archivos: Windows los tiene ocupados. Por eso el botón abre otra vez el mismo
+// .exe en modo «borrar» y se cierra; esa copia espera, borra y dice cómo quedó. Solo se borran rutas que la app crea.
+const exists = file => { try { lstatSync(file); return true; } catch { return false; } };
+const holds = (dir, file) => (real(file) + sep).toLowerCase().startsWith((real(dir) + sep).toLowerCase());
+
+// Carpetas temporales donde Windows descomprimió esta app y que quedaron de cierres bruscos. Si una está en uso, no deja
+// cambiarle el nombre y no se toca.
+function eraseUnpacked(temp, exeName, ownExe) {
+  for (const name of list(temp)) {
+    if (!/^(?:ns\w+\.tmp(?:\.viejo)?|[A-Za-z0-9]{27}(?:\.viejo)?)$/i.test(name)) continue;
+    const dir = join(temp, name);
+    if (holds(dir, ownExe) || ![join(dir, 'app', exeName), join(dir, exeName)].some(exists)) continue;
+    const old = name.endsWith('.viejo') ? dir : dir + '.viejo';
+    try { if (old !== dir) renameSync(dir, old); rmSync(old, { recursive: true, force: true }); } catch { /* en uso */ }
+  }
+}
+// Borra `paths` y devuelve lo que no se pudo. Lo ocupado se intenta otra vez. Nunca borra una carpeta que contenga `keep`.
+async function erase(paths, { keep = '', tries = 120, wait = 500 } = {}) {
+  const blocked = paths.filter(path => exists(path) && keep && holds(path, keep));
+  let left = paths.filter(path => !blocked.includes(path));
+  for (let turn = 1; ; turn++) {
+    for (const path of left) await rm(path, { recursive: true, force: true }).catch(() => {});
+    left = left.filter(exists);
+    if (!left.length || turn >= tries) return [...blocked, ...left];
+    await new Promise(done => setTimeout(done, wait));
+  }
+}
+// Abre la copia que borra. Se resuelve cuando Windows ya la abrió: recién ahí la app puede cerrarse.
+function launchErase(spawn, exe, env, args = []) {
+  return new Promise((done, fail) => {
+    const child = spawn(exe, args, { cwd: dirname(exe), detached: true, stdio: 'ignore', env: { ...process.env, ...env, BORRAR_ESPERA: String(process.pid) } });
+    child.once('error', fail);
+    child.once('spawn', () => { child.unref(); done(); });
+  });
+}
+const alive = pid => { try { process.kill(pid, 0); return true; } catch (error) { return error.code === 'EPERM'; } };
+const escapeHtml = text => String(text).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// La copia que borra. Lo suyo vive en la carpeta temporal donde se descomprimió, que Windows quita al cerrarla.
+function eraseMode({ app, BrowserWindow, title, exe, exeName, paths }) {
+  const pid = Number(process.env.BORRAR_ESPERA) || 0, own = join(dirname(process.execPath), 'sesion');
+  mkdirSync(own, { recursive: true });
+  app.setPath('userData', own);
+  app.setPath('sessionData', own);
+  app.on('window-all-closed', () => app.exit(0));
+  app.whenReady().then(async () => {
+    let busy = true;
+    const win = new BrowserWindow({ width: 560, height: 300, title, resizable: false, maximizable: false, autoHideMenuBar: true, backgroundColor: '#16141e', webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
+    win.on('close', event => { if (busy) event.preventDefault(); });
+    const say = (state, head, text) => win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(`<!doctype html><title>${title}</title><body data-estado="${state}" style="margin:0;padding:0 28px;display:grid;place-content:center;height:100vh;box-sizing:border-box;text-align:center;overflow-wrap:anywhere;background:#16141e;color:#fff;font:16px Segoe UI,sans-serif"><b role="status" style="font-size:19px;color:#ffd98a">${head}</b><p style="margin:.7em 0 0;color:#ccc">${text}</p>`)).catch(() => {});
+    await say('borrando', 'Borrando todos los datos…', 'Puede tardar un momento. Esta ventana te avisa cuando termine.');
+    for (let i = 0; i < 120 && pid && alive(pid); i++) await new Promise(done => setTimeout(done, 500));
+    let left = paths;
+    if (!pid || !alive(pid)) {
+      // Sin esto, el navegador interno trata los .asar de las copias viejas como carpetas y no los borra.
+      const asar = process.noAsar;
+      process.noAsar = true;
+      try { left = await erase(paths, { keep: exe }); eraseUnpacked(app.getPath('temp'), exeName, process.execPath); }
+      finally { process.noAsar = asar; }
+    }
+    busy = false;
+    left = left.filter(exists);
+    if (left.length) await say('quedan', 'No se pudo borrar todo', 'Algo lo está usando. Cierra ' + title + ', ábrelo otra vez y repite, o bórralo a mano:<br>' + left.map(escapeHtml).join('<br>'));
+    else await say('listo', 'Listo: se borraron todos los datos', 'Si ya no quieres el programa, cierra esta ventana y borra su .exe. Si lo vuelves a abrir, empieza como nuevo.');
+  });
+}
+
+module.exports = { NOTE, useFolder, finish, pathOf, linkFolder, removeIfEmpty, slowNotice, erase, eraseUnpacked, launchErase, eraseMode };

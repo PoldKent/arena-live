@@ -56,6 +56,14 @@ function chooseFolder() {
   return datos.useFolder({ app, dir: CLEAN_ONLY && dir && !existsSync(join(dir, DATA_NAME)) ? '' : dir, name: DATA_NAME,
     big: ['voz-en-vivo', 'voz'], skip: [STAGING, STATE], waitSeconds: UPDATE_MODE ? 30 : 0 });
 }
+// «Borrar todos los datos» (Ajustes › Sistema) abre este mismo .exe así: borra su carpeta, la de AppData de antes, las que usa
+// sin .exe (`npm start`) y las descargas a medias que haya junto a él. Los datos del Creador de Narradores no se tocan.
+if (UPDATE_MODE === 'borrar' && PORTABLE_FILE && app.isPackaged) {
+  const data = join(dirname(PORTABLE_FILE), DATA_NAME), home = app.getPath('home');
+  datos.eraseMode({ app, BrowserWindow, title: 'Arena Live', exe: PORTABLE_FILE, exeName: updater.APP_FILE,
+    paths: [data, data + '.nueva', legacyDir, join(home, '.arena-live'), join(home, '.arena-live-voz'), ...updater.extraFiles(PORTABLE_FILE, gameVersion()).leftovers] });
+  return;
+}
 const folder = chooseFolder();
 
 if (!SMOKE_DIR && !UPDATE_MODE && (folder.busy || !app.requestSingleInstanceLock())) {
@@ -107,7 +115,17 @@ function handleAppAction(win, url) {
     app.quit();
     return;
   }
+  if (pathname === '/__app/borrar') { void eraseEverything(win); return; }
   void showStart(win);
+}
+// La app se cierra y otra copia del .exe borra todo (datos.cjs). La página ya pidió el segundo clic.
+async function eraseEverything(win) {
+  if (!process.env.ARENA_CAN_ERASE || erasing) return;
+  // Justo después de actualizar, el .exe que corre está dentro de la carpeta que se va a borrar.
+  if (isStaged() && (!settled || homeFile === PORTABLE_FILE)) { void showStart(win, 'Todavía se está terminando de actualizar. Espera un minuto y prueba otra vez.'); return; }
+  erasing = true;
+  try { await datos.launchErase(spawn, homeFile, { ARENA_UPDATE_MODE: 'borrar' }, launchArgs()); app.quit(); }
+  catch (error) { erasing = false; void showStart(win, 'No se pudo borrar: ' + (error?.message || error)); }
 }
 function isAppAction(url) {
   try { return isLocal(url) && new URL(url).pathname.startsWith('/__app/'); } catch { return false; }
@@ -252,6 +270,8 @@ const updateDir = () => join(updateRoot, STAGING);
 const isStaged = () => updater.samePath(dirname(PORTABLE_FILE), updateDir());
 // El .exe de la carpeta del usuario. Justo después de actualizar, el que corre es el de updateDir.
 let homeFile = PORTABLE_FILE;
+let settled = false; // la actualización anterior ya terminó de ocupar su lugar
+let erasing = false;
 
 async function checkForUpdate() {
   if (!PORTABLE_FILE || !app.isPackaged || SMOKE_DIR) return;
@@ -276,7 +296,7 @@ async function checkForUpdate() {
 }
 
 function applyUpdateOnQuit() {
-  if (update.status !== 'ready' || !update.file || !PORTABLE_FILE) return;
+  if (erasing || update.status !== 'ready' || !update.file || !PORTABLE_FILE) return;
   try { updater.launchUpdate(spawn, update.file, update.relaunch ? 'abrir' : 'limpiar'); }
   catch (error) { console.error('Actualización al cerrar:', error?.message || error); }
 }
@@ -448,6 +468,8 @@ async function start() {
   process.env.ARENA_VOICE_DIR = datos.pathOf(folder, 'voz');
   process.env.ARENA_LIVE_VOICE_DIR = datos.pathOf(folder, 'voz-en-vivo');
   process.env.ARENA_CREATOR_DIR ||= creatorDir();
+  // El servidor se lo dice a la página, que solo entonces muestra «Borrar todos los datos».
+  if (PORTABLE_FILE && app.isPackaged && !SMOKE_DIR) process.env.ARENA_CAN_ERASE = '1';
   origin = `http://${HOST}:${port}`;
   try {
     await import(pathToFileURL(join(GAME_DIR, 'bridge', 'server.mjs')).href);
@@ -463,7 +485,7 @@ async function start() {
   await showStart(mainWindow, UPDATE_MODE ? `Listo: Arena Live v${gameVersion()} quedó como un solo archivo.` : '');
   if (SMOKE_DIR) void smokeTest(mainWindow);
   else setTimeout(async () => {
-    await finishUpdate().catch(error => console.error('Limpieza:', error?.message || error));
+    await finishUpdate().then(() => { settled = true; }, error => console.error('Limpieza:', error?.message || error));
     await checkForUpdate();
   }, 5000);
 }

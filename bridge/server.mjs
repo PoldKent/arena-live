@@ -236,6 +236,8 @@ const server = createServer(async (req, res) => {
       return;
     }
     if(pathname.startsWith('/api/voice/'))return await voiceRoute(req,res,pathname.slice(11));
+    // Only the Windows .exe can erase its own data (desktop/main.cjs).
+    if(req.method==='GET'&&pathname==='/api/app')return json(res,200,{canErase:!!process.env.ARENA_CAN_ERASE});
     if (req.method === 'GET' && pathname === '/api/status') return json(res, 200, snapshot());
     if (req.method === 'POST' && pathname === '/api/connect') {
       void connectLive();

@@ -74,6 +74,9 @@ jobs:
           if (Test-Path $old) { Get-ChildItem $old -Recurse | Select-Object -ExpandProperty FullName }
           Stop-Process -Name 'Creador*' -Force -ErrorAction SilentlyContinue
           if (-not $ok) { throw 'El Creador no guardó todo junto al .exe.' }
+      - name: Borrar todos los datos con el botón
+        run: node test/borrar-windows.mjs "$env:RUNNER_TEMP"
+        shell: pwsh
       - uses: actions/upload-artifact@v4
         with:
           name: creador-de-narradores

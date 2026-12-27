@@ -1736,5 +1736,19 @@ await check('v1.52: countdown and bot rotation are one click away above, and the
   await p.mouse.move(600,20);await p.locator('#arenaDualLobbyBtn').click();
   assert.deepEqual(await p.evaluate(()=>[gameState,!!document.fullscreenElement]),['LOBBY',true]);assert.deepEqual(dialogs,[]);await p.close();
 });
+await check('«Borrar todos los datos» lives in Settings › System of the Windows app only and needs a second press',async()=>{
+  assert.equal(await page.locator('#arenaEraseData').count(),0,'the browser version has nothing to erase');
+  const p=await browser.newPage({viewport:{width:1280,height:800}}),asked=[];p.setDefaultTimeout(15000);
+  await p.route('**/api/app',route=>route.fulfill({json:{canErase:true}}));await p.route('**/__app/**',route=>{asked.push(route.request().url());return route.fulfill({status:204});});
+  await p.goto(`http://127.0.0.1:${port}/`,{waitUntil:'load'});await p.waitForFunction(()=>window.ArenaLive&&arenaLiveInitialized&&document.getElementById('arenaEraseButton'));
+  await p.evaluate(()=>{setLanguage('es');toggleSettingsModal(true);selectArenaSettingsTab('system');});
+  const button=p.locator('#arenaEraseButton'),label=()=>button.textContent();await button.scrollIntoViewIfNeeded();
+  assert.equal(await label(),'Borrar todos los datos');await button.evaluate(node=>{node.click();node.click();});await p.waitForTimeout(700);assert.deepEqual(asked,[],'a double click never erases');
+  assert.equal(await label(),'Sí, borrar todo y cerrar');
+  if(process.env.ARENA_TEST_SCREENSHOTS)await p.screenshot({path:join(process.env.ARENA_TEST_SCREENSHOTS,'borrar-datos.png')});
+  await button.evaluate(node=>node.click());await p.waitForTimeout(200);assert.equal(asked.length,1);
+  await p.evaluate(()=>setLanguage('en'));assert.match(await p.locator('#arenaEraseData h3').textContent(),/Erase all data/);
+  await p.close();
+});
 assert.deepEqual(failedChecks,[]);assert.deepEqual(errors,[]);console.log(JSON.stringify({passed:checks.length,errors:errors.length,version:release}));
 } finally {await browser?.close();server.kill('SIGKILL');}

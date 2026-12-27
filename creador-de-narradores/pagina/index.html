@@ -9,7 +9,7 @@ section{background:#1d1a27;border:3px solid #0d0b12;padding:18px}.audios{display
 .audio{background:#262233;padding:14px}.audio h3{margin:0 0 6px;font-size:16px}.audio q{display:block;color:#efe6d2;margin-bottom:10px}
 label{display:block;margin:12px 0}input[type=text]{width:100%;max-width:340px;padding:9px;background:#121019;color:#fff;border:1px solid #6a627c;font:inherit}
 button,.boton{display:inline-block;padding:10px 16px;border:3px solid #0d0b12;background:#3a354b;color:#efe6d2;font:inherit;font-weight:700;cursor:pointer}
-button.principal{background:#b9431f;color:#fff}button:disabled{opacity:.5;cursor:default}button.chico{padding:4px 10px;font-size:14px}
+button.peligro{background:#8f1d1d;color:#fff}button.principal{background:#b9431f;color:#fff}button:disabled{opacity:.5;cursor:default}button.chico{padding:4px 10px;font-size:14px}
 button:focus-visible,input:focus-visible,.boton:focus-within{outline:3px solid #ffd98a;outline-offset:2px}
 audio{width:100%;margin-top:10px;height:36px}progress{width:100%;height:16px;accent-color:#e8b04a}.error{color:#ff9c85}.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 #oir{background:#262233;padding:12px;margin-top:12px}
@@ -41,6 +41,10 @@ li .texto::after{color:#ffb35c}li.nueva .texto::after{content:"  · toma nueva"}
 <label><input type="checkbox" id="muestras" checked> Incluir mis dos audios, para que la app de Windows también diga nombres y chat con mi voz</label>
 <p>Arena Live es un proyecto público: lo que subas lo puede descargar cualquiera, también esos dos audios.</p>
 <button class="principal" id="guardar" disabled>Guardar narrador</button> <span id="guardado" role="status"></span></section>
+
+<section id="zonaBorrar" hidden><h2>Borrar todos los datos</h2><p>Borra de esta PC todo lo que guardó el Creador: tus audios, las frases hechas, lo que marcaste y los modelos descargados. También lo que versiones anteriores dejaron en AppData. No se puede deshacer.</p>
+<p>Se quedan el programa y los narradores que ya guardaste como archivo. Arena Live conserva lo suyo; si usaba el modelo de voz del Creador, tendrá que bajarlo otra vez.</p>
+<button id="borrar">Borrar todos los datos</button> <span id="borrado" role="status"></span></section>
 </main><script>
 const $=id=>document.getElementById(id),chosen={},rows=new Map();let state=null,timer=0,pending=false;
 const player=$('player');
@@ -135,8 +139,17 @@ function drawReview(s){
     play.disabled=keep.disabled=redo.disabled=!c.ready;keep.checked=c.marca==='queda';redo.checked=c.marca==='cambiar';again.disabled=!c.ready||s.busy||c.marca==='queda';
   }
 }
+// Borrar todo pide un segundo clic en el mismo botón; un doble clic rápido no cuenta.
+let eraseAt=0,eraseTimer=0,erasing=false;
+function calm(){eraseAt=0;$('borrar').textContent='Borrar todos los datos';$('borrar').className='';}
+$('borrar').addEventListener('click',async()=>{
+  if(!eraseAt){eraseAt=Date.now();$('borrar').textContent='Sí, borrar todo y cerrar';$('borrar').className='peligro';$('borrado').className='';$('borrado').textContent=(state?.done?'Vas a perder «'+state.name+'», con '+state.done+' frases hechas. ':'')+'Pulsa otra vez para confirmar.';eraseTimer=setTimeout(()=>{calm();$('borrado').textContent='';},8000);return;}
+  if(Date.now()-eraseAt<600)return;
+  clearTimeout(eraseTimer);erasing=true;$('borrar').disabled=true;$('borrado').textContent='Cerrando para borrar todo…';
+  try{await ask('/api/borrar');}catch(error){erasing=false;calm();$('borrar').disabled=false;$('borrado').textContent='No se pudo: '+error.message;$('borrado').className='error';}
+});
 function draw(){
-  const s=state;if(!s)return;const all=s.done===s.total;
+  const s=state;if(!s)return;$('zonaBorrar').hidden=!s.borrable;const all=s.done===s.total;
   $('usar').disabled=s.busy||pending;$('parar').hidden=!s.busy||s.step!=='frases';$('seguir').hidden=s.busy||!s.audios||all;$('guardar').disabled=!all||s.busy;
   $('barra').hidden=!s.busy;$('barra').value=s.cambio?(s.cambio.van-1)/s.cambio.de*100:s.step==='frases'||!s.step?s.done/s.total*100:s.percent??0;
   $('estado').className=s.error?'error':'';
@@ -144,6 +157,6 @@ function draw(){
     :all?'«'+s.name+'» está completo: '+s.total+' frases.'+(s.doubts?' Empieza por las '+s.doubts+' dudosas al revisar.':''):s.done?s.done+' de '+s.total+' frases listas. Pulsa «Seguir creando» y hago solo las que faltan, con tus mismos audios.':s.redo?'La versión anterior guardó tus frases sin sonido. Pulsa «Seguir creando» para hacerlas de nuevo con tus mismos audios.':'Todavía no hay narrador.';
   drawReview(s);
 }
-async function look(){clearTimeout(timer);const before=edits;try{const next=await (await fetch('/api/estado')).json();if(before!==edits){timer=setTimeout(look,200);return;}state=next;if(!$('nombre').value&&state.name)$('nombre').value=state.name;draw();}catch{$('estado').textContent='El creador se cerró. Ábrelo otra vez.';}timer=setTimeout(look,state?.busy?1000:4000);}
+async function look(){clearTimeout(timer);const before=edits;try{const next=await (await fetch('/api/estado')).json();if(before!==edits){timer=setTimeout(look,200);return;}state=next;if(!$('nombre').value&&state.name)$('nombre').value=state.name;draw();}catch{if(!erasing)$('estado').textContent='El creador se cerró. Ábrelo otra vez.';}timer=setTimeout(look,state?.busy?1000:4000);}
 void look();
 </script></body></html>

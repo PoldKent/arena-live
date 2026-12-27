@@ -1,3 +1,14 @@
+## v1.63.0 — Borrar todos los datos de las apps de Windows (2026-12-27)
+
+PolKent pidió un botón que borre todo rastro de la app: su carpeta, la antigua de AppData y cualquier otro lugar donde haya creado archivos.
+
+- **Arena Live:** en la cabina, Ajustes › Sistema › «Borrar todos los datos». Borra «Arena Live - datos», la carpeta de AppData, las de la voz que se usan sin el .exe (`.arena-live` y `.arena-live-voz`), las descargas a medias junto al programa y las copias temporales que dejan los cierres bruscos.
+- **Creador de Narradores 2.7.0:** el mismo botón al final de su página, para lo suyo.
+- **Cada app borra solo lo suyo.** Se quedan el programa, los `.arenavoz` guardados y cualquier otro archivo de la carpeta.
+- **Confirmación:** un segundo clic en el mismo botón; un doble clic rápido no cuenta. No se puede deshacer.
+- **Cómo funciona:** una app abierta no puede borrar sus propios archivos en Windows. Se cierra, una copia del mismo .exe borra todo y dice si quedó algo.
+- El botón solo aparece en los .exe: la web y el celular no tienen carpetas que borrar.
+
 ## v1.62.0 — Todo el juego más ligero y fluido, sobre todo en el celular (2026-12-27)
 
 PolKent no lo sentía lo bastante fluido en el celular y pidió hacer más eficiente el juego entero y depurar el repositorio. Los movimientos de la v1.61 quedan como estaban.

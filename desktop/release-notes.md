@@ -13,6 +13,7 @@ App portable: no se instala y no necesita Node.js ni Git. Al abrirla eliges **Ju
 - **F11:** pantalla completa · **F5:** recargar · **F2:** pantalla de inicio.
 - El juego sigue corriendo aunque la ventana quede detrás de OBS o de TikTok LIVE Studio.
 - Tus ajustes, la calibración de OBS y la voz se guardan en la carpeta **Arena Live - datos**, junto a **Arena Live.exe**, y no en AppData. Lo que ya tenías se pasa solo la primera vez. Si mueves la app, mueve las dos cosas juntas; no se comparten con los que tenías en el navegador.
+- **Borrar todos los datos** está en la cabina, en **Ajustes › Sistema**. Borra esa carpeta, lo que versiones anteriores dejaron en AppData y los modelos de voz descargados, y cierra la app. Pide un segundo clic y no se puede deshacer.
 - Funciona en Windows 10 y 11 de 64 bits.
 
 ### Se actualiza sola

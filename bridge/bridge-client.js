@@ -372,3 +372,39 @@
   openSocket();
 })();
 
+/* v1.63 · «Borrar todos los datos», at the end of Settings › System. Only the Windows .exe shows it: the web and `npm start` have no folder of their own to erase. */
+(() => {
+  'use strict';
+  const COPY={
+    es:['Borrar todos los datos','Borra de esta PC todo lo que guardó Arena Live: ajustes, progreso, calibración de OBS, cuenta de TikTok, tu voz grabada y los modelos de voz descargados. También lo que versiones anteriores dejaron en AppData.','No se puede deshacer. No borra el programa ni los datos del Creador de Narradores.','Sí, borrar todo y cerrar','Pulsa otra vez para confirmar.','Cerrando para borrar todo…'],
+    en:['Erase all data','Erases everything Arena Live saved on this PC: settings, progress, OBS calibration, TikTok account, your recorded voice and the downloaded voice models. Also what older versions left in AppData.','This cannot be undone. It does not erase the program or the data of Creador de Narradores.','Yes, erase everything and close','Press again to confirm.','Closing to erase everything…'],
+    fr:['Effacer toutes les données','Efface tout ce qu’Arena Live a enregistré sur ce PC : réglages, progression, calibrage OBS, compte TikTok, votre voix enregistrée et les modèles de voix téléchargés. Aussi ce que les anciennes versions ont laissé dans AppData.','C’est irréversible. Le programme et les données de Creador de Narradores restent.','Oui, tout effacer et fermer','Appuyez encore pour confirmer.','Fermeture pour tout effacer…'],
+    de:['Alle Daten löschen','Löscht alles, was Arena Live auf diesem PC gespeichert hat: Einstellungen, Fortschritt, OBS-Kalibrierung, TikTok-Konto, deine aufgenommene Stimme und die geladenen Stimmmodelle. Auch Reste älterer Versionen in AppData.','Das lässt sich nicht rückgängig machen. Das Programm und die Daten von Creador de Narradores bleiben.','Ja, alles löschen und schließen','Zum Bestätigen erneut drücken.','Wird geschlossen, um alles zu löschen…'],
+    zh:['删除所有数据','删除 Arena Live 在这台电脑上保存的一切：设置、进度、OBS 校准、TikTok 账号、你录制的声音和已下载的语音模型，以及旧版本留在 AppData 中的内容。','此操作无法撤销。不会删除程序本身，也不会删除 Creador de Narradores 的数据。','是的，全部删除并关闭','再按一次确认。','正在关闭以删除所有数据…'],
+    ja:['すべてのデータを削除','Arena Live がこの PC に保存したものをすべて削除します：設定、進行状況、OBS 調整、TikTok アカウント、録音した声、ダウンロードした音声モデル。以前のバージョンが AppData に残したものも含みます。','元に戻せません。プログラム本体と Creador de Narradores のデータは残ります。','はい、すべて削除して閉じる','もう一度押すと確定します。','すべて削除するために終了しています…'],
+    pt:['Apagar todos os dados','Apaga deste PC tudo o que o Arena Live salvou: ajustes, progresso, calibração do OBS, conta do TikTok, sua voz gravada e os modelos de voz baixados. Também o que versões anteriores deixaram no AppData.','Não dá para desfazer. O programa e os dados do Creador de Narradores ficam.','Sim, apagar tudo e fechar','Pressione de novo para confirmar.','Fechando para apagar tudo…'],
+    it:['Cancella tutti i dati','Cancella da questo PC tutto ciò che Arena Live ha salvato: impostazioni, progressi, calibrazione OBS, account TikTok, la tua voce registrata e i modelli vocali scaricati. Anche ciò che le versioni precedenti hanno lasciato in AppData.','Non si può annullare. Il programma e i dati di Creador de Narradores restano.','Sì, cancella tutto e chiudi','Premi di nuovo per confermare.','Chiusura per cancellare tutto…']
+  };
+  async function install(){
+    const panel=document.getElementById('settingsGeneralPanel');if(!panel)return;
+    const answer=await fetch('/api/app');if(!answer.ok||!(await answer.json()).canErase)return;
+    const section=document.createElement('details');section.id='arenaEraseData';section.className='arena-settings-section';section.dataset.settingsCategory='system';section.dataset.noTranslate='';section.open=true;section.style.setProperty('order','99','important');
+    section.innerHTML='<summary><h3></h3></summary><div class="arena-settings-content"><p class="text-xs text-slate-300"></p><p class="text-xs text-slate-300"></p><div><button type="button" id="arenaEraseButton" class="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-xs text-slate-200"></button> <span role="status" class="text-xs text-slate-300"></span></div></div>';
+    const title=section.querySelector('h3'),[what,limits]=section.querySelectorAll('p'),button=section.querySelector('button'),note=section.querySelector('span');
+    const language=document.getElementById('languageSelect'),words=()=>COPY[language?.value]||COPY.es;
+    // The second press confirms. A fast double click does not count, and the question goes away by itself.
+    let asked=0,timer=0,closing=false;
+    const draw=()=>{const w=words();title.textContent='🗑 '+w[0];what.textContent=w[1];limits.textContent=w[2];button.textContent=w[asked?3:0];note.textContent=closing?w[5]:asked?w[4]:'';button.disabled=closing;button.style.cssText=asked?'background:#8f1d1d!important;color:#fff!important':'';};
+    button.addEventListener('click',()=>{
+      if(!asked){asked=Date.now();timer=setTimeout(()=>{asked=0;draw();},8000);draw();return;}
+      if(Date.now()-asked<600)return;
+      clearTimeout(timer);closing=true;draw();location.href='/__app/borrar';
+    });
+    language?.addEventListener('change',draw);
+    draw();panel.append(section);
+    if(typeof selectArenaSettingsTab==='function')selectArenaSettingsTab(arenaSettingsActiveTab,false);
+    // The saved language may be applied after this script.
+    new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  }
+  void install().catch(()=>{});
+})();

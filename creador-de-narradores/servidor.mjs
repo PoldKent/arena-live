@@ -15,7 +15,7 @@ export function createDefault(dir=homeDir(),frases){return createCreador({dir,vo
 async function body(req,limit){const parts=[];let size=0;for await(const part of req){size+=part.length;if(size>limit)throw Error('El audio pesa demasiado.');parts.push(part);}return Buffer.concat(parts);}
 const header=(req,name)=>{try{return decodeURIComponent(String(req.headers[name]||'')).replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,60);}catch{return '';}};
 
-export async function serve({port=4190,creador=createDefault()}={}){
+export async function serve({port=4190,creador=createDefault(),borrar=null}={}){
   let origin='',emotion=null;const page=await readFile(new URL('./pagina/index.html',import.meta.url));
   const server=createServer(async(req,res)=>{
     const send=(status,data,type='application/json; charset=utf-8',extra={})=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...extra});res.end(type.startsWith('application/json')?JSON.stringify(data):data);};
@@ -23,7 +23,7 @@ export async function serve({port=4190,creador=createDefault()}={}){
     const url=new URL(req.url,origin),route=req.method+' '+url.pathname;
     try{
       if(route==='GET /')return send(200,page,'text/html; charset=utf-8');
-      if(route==='GET /api/estado')return send(200,await creador.status());
+      if(route==='GET /api/estado')return send(200,{...await creador.status(),borrable:!!borrar});
       if(route==='GET /api/frase'){const clip=await creador.clip(url.searchParams.get('id'));return clip?send(200,clip,'audio/mpeg'):send(404,{error:'Esa frase todavía no existe.'});}
       if(route==='GET /api/narrador'){
         const pack=await creador.pack({samples:url.searchParams.get('muestras')!=='no'}),name=pack.voice.normalize('NFD').replace(/\p{M}/gu,'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')||'voz';
@@ -43,6 +43,8 @@ export async function serve({port=4190,creador=createDefault()}={}){
       if(route==='POST /api/otra'){void creador.again(url.searchParams.get('id'));return send(202,{ok:true});}
       if(route==='POST /api/marca'){await creador.marcar(url.searchParams.get('id'),url.searchParams.get('valor')||'');return send(200,{ok:true});}
       if(route==='POST /api/cambiar'){void creador.cambiar();return send(202,{ok:true});}
+      // Solo en la app de Windows: borra todo lo que guardó y se cierra (app.cjs).
+      if(route==='POST /api/borrar'&&borrar){await borrar();return send(202,{ok:true});}
       if(route==='POST /api/parar'){creador.stop();return send(200,{ok:true});}
       return send(404,{error:'Ruta inexistente.'});
     }catch(error){return send(400,{error:String(error?.message||error).slice(0,240)});}
