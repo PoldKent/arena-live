@@ -1,3 +1,14 @@
+## v1.66.0 — Volumen de efectos y un sonido equilibrado (2026-12-27)
+
+PolKent pidió un control de volumen para los efectos, aparte de la música y del general, y que todo junto sonara bien.
+
+- **Control «Efectos»:** está en los ajustes de sonido del LIVE y en las opciones del Modo Juego, junto al general y la música. En 0 % calla los golpes, saltos y poderes; la música y el narrador siguen.
+- **La música ya se oye en las peleas:** estaba unos 21 dB por debajo de los efectos y casi no se percibía. Ahora queda de 6 a 9 dB por debajo.
+- **El narrador se entiende mejor:** en la pelea medida pasa de unos 4 a unos 8 dB por encima de lo demás. Mientras habla, los efectos bajan más, y el eco de la música baja con ella.
+- **Efectos más parejos:** bajan la campana de inicio, la cuenta regresiva, los cortes, Titán y el Ultra K.O.; suben Guardián, Espíritu mago, la entrada, los regalos y la caja sorpresa. Son los mismos sonidos que eligió PolKent.
+- **Sin saturación:** un limitador evita que los golpes juntos distorsionen, también con todos los volúmenes al 100 %.
+- **Volúmenes de fábrica:** general 70, música 60, efectos 60 y narrador 50. Lo que cada uno haya guardado se conserva.
+
 ## v1.65.0 — El narrador suena siempre a la misma persona (2026-12-27)
 
 A PolKent le parecía que las frases del narrador las decían personas distintas. Grabó un solo audio y generó las 215 frases de nuevo con el Creador de Narradores 2.8.0.

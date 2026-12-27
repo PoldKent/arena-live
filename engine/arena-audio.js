@@ -16,7 +16,7 @@
 // a LIVE has nothing a platform could mute for copyright. Public names kept:
 // playSound(), toggleSound(), initAudio(), refreshArenaAudioVolume().
         let soundEnabled = true;
-        let audioCtx = null, arenaMasterGain=null, arenaSfxGain=null, arenaMusicGain=null, arenaNoiseBuffer=null, arenaMusicDuck=null, arenaVoiceDuck=null, arenaMusicVerbSend=null, arenaWaves={};
+        let audioCtx = null, arenaMasterGain=null, arenaSfxGain=null, arenaSfxLevel=null, arenaMusicGain=null, arenaNoiseBuffer=null, arenaMusicDuck=null, arenaVoiceDuck=null, arenaMusicVerbSend=null, arenaWaves={};
         const arenaAudioVoices=new Set(),arenaAudioLast=new Map();
         // Old event names stay valid; ARENA_SOUND_PICK maps each to its sound.
         const ARENA_AUDIO_TYPES=new Set(['combo','hit','crit','clash','jump','doublejump','ko','charge','laser','spiral','thunder','vine','colossus','slash','slice','whirl','powerup','start','transition','victory','gift','hype','rankup','surprise','blocked','count']);
@@ -26,12 +26,17 @@
         // the simulation's own random stream is never touched.
         const ARENA_AUDIO_VARIATION=[1,.96,1.05,.98,1.03,.94,1.06];
         let arenaAudioVariationStep=0;
-        const ARENA_MUSIC_LEVEL=.35;
+        const ARENA_MUSIC_LEVEL=1.4;
+        // v1.66 · The hits have their own volume. These three levels are the mix: with the factory volumes (music 60, effects 60,
+        // narrator 50) nothing covers anything else. The sliders move each group from there.
+        const ARENA_SFX_LEVEL=1.6667,ARENA_SPEECH_LEVEL=1.4;
         const arenaMidi=m=>440*2**((m-69)/12);
         function arenaAudioVary(){arenaAudioVariationStep=(arenaAudioVariationStep+1)%ARENA_AUDIO_VARIATION.length;return ARENA_AUDIO_VARIATION[arenaAudioVariationStep];}
         function arenaMusicVolume(){return Number.isFinite(Number(arenaRuntime.musicVolume))?Number(arenaRuntime.musicVolume):60;}
+        function arenaSfxVolume(){return Number.isFinite(Number(arenaRuntime.sfxVolume))?Number(arenaRuntime.sfxVolume):60;}
         function refreshArenaAudioVolume(){
             if(arenaMasterGain)arenaMasterGain.gain.setValueAtTime(soundEnabled?arenaRuntime.masterVolume/100:0,audioCtx.currentTime);
+            if(arenaSfxLevel)arenaSfxLevel.gain.setValueAtTime(ARENA_SFX_LEVEL*arenaSfxVolume()/100,audioCtx.currentTime);
             if(arenaMusicGain){arenaMusicGain.gain.cancelScheduledValues?.(audioCtx.currentTime);arenaMusicGain.gain.setValueAtTime(ARENA_MUSIC_LEVEL*arenaMusicVolume()/100,audioCtx.currentTime);}
         }
 
@@ -41,18 +46,20 @@
                 if (AudioContextClass) {
                     audioCtx = new AudioContextClass();
                     let out=audioCtx.destination;
-                    // A gentle limiter keeps stacked hits from clipping on stream.
-                    if(audioCtx.createDynamicsCompressor){const limiter=audioCtx.createDynamicsCompressor();limiter.threshold.value=-14;limiter.ratio.value=4;limiter.connect(out);out=limiter;}
+                    // A gentle compressor holds stacked hits together, and a true limiter behind it keeps every peak under full scale.
+                    // Browsers raise what a compressor lets through; the gain after the limiter takes that back.
+                    if(audioCtx.createDynamicsCompressor){const squeeze=(threshold,ratio,knee,attack,release)=>{const c=audioCtx.createDynamicsCompressor();for(const [key,value] of Object.entries({threshold,ratio,knee,attack,release}))if(c[key])c[key].value=value;return c;};
+                        const trim=audioCtx.createGain(),wall=squeeze(-4,20,0,.001,.12),glue=squeeze(-14,4,30,.003,.25);trim.gain.value=.77;glue.connect(wall);wall.connect(trim);trim.connect(out);out=glue;}
                     arenaMasterGain=audioCtx.createGain();arenaMasterGain.connect(out);
                     // The chip's effects go straight to the volume: dry, as from the console.
-                    arenaSfxGain=audioCtx.createGain();arenaSfxGain.connect(arenaMasterGain);
+                    arenaSfxGain=audioCtx.createGain();arenaSfxLevel=audioCtx.createGain();arenaSfxGain.connect(arenaSfxLevel);arenaSfxLevel.connect(arenaMasterGain);
                     arenaMusicGain=audioCtx.createGain();arenaMusicDuck=audioCtx.createGain();arenaVoiceDuck=audioCtx.createGain();arenaMusicGain.connect(arenaMusicDuck);arenaMusicDuck.connect(arenaVoiceDuck);arenaVoiceDuck.connect(arenaMasterGain);
                     arenaWaves=arenaMakeWaves();
                     // A darker generated hall (smoothed noise, no recordings): only the music goes through it.
                     if(audioCtx.createConvolver&&audioCtx.createBuffer){try{const len=Math.floor(audioCtx.sampleRate*1.3),ir=audioCtx.createBuffer(2,len,audioCtx.sampleRate);
                         for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);let seed=777+ch*31,lp=0;for(let i=0;i<len;i++){seed=(seed*1103515245+12345)&2147483647;lp+=((seed/1073741823-1)-lp)*.22;d[i]=lp*2.6*Math.pow(1-i/len,2.8);}}
                         const conv=audioCtx.createConvolver();conv.buffer=ir;conv.connect(arenaMasterGain);
-                        arenaMusicVerbSend=audioCtx.createGain();arenaMusicVerbSend.gain.value=.2;arenaMusicGain.connect(arenaMusicVerbSend);arenaMusicVerbSend.connect(conv);}catch(e){arenaMusicVerbSend=null;}}
+                        arenaMusicVerbSend=audioCtx.createGain();arenaMusicVerbSend.gain.value=.2;arenaVoiceDuck.connect(arenaMusicVerbSend);arenaMusicVerbSend.connect(conv);}catch(e){arenaMusicVerbSend=null;}}
                     refreshArenaAudioVolume();
                 }
             }
@@ -212,7 +219,8 @@
             for(let i=0;i<out.length;i++){if(!(i&SLICE))yield;y+=c*(out[i]-y);const z=y-x0+h*z0;x0=y;z0=z;out[i]=Math.tanh(z*.8);}
             return out;
         }
-        // Each sound with the tone (semitones), length and brightness PolKent set; v keeps it as loud as in his panel.
+        // Each sound with the tone (semitones), length and brightness PolKent set; v is its loudness: as in his panel until
+        // v1.66, when he asked for a balanced game (the bell and the count came down; quiet powers and gifts came up).
         const ARENA_CHIP_SOUNDS={
             // Golpe de chip
             golpe:{v:0.517,tune:-9,len:1,bright:0.5,layers:[['sq',0,0.09,520,90,0.9],['nz',0,0.07,6991,1748,0.8]]},
@@ -223,35 +231,35 @@
             // Golpe con eco
             critico:{v:1.059,tune:-9,len:1,bright:0.5,layers:[['fm','punch',0,0.2,190,50,0.9],['dac','smack',0,0.1,0.8,9000],['fm','punch',0.11,0.2,190,50,0.45],['dac','smack',0.11,0.1,0.36,9000],['fm','punch',0.22,0.2,190,50,0.225],['dac','smack',0.22,0.1,0.162,9000]]},
             // Aceros
-            choque:{v:0.585,tune:-9,len:1,bright:0.5,layers:[['fm','clang',0,0.3,520,510,0.7],['fm','blade',0,0.35,470,460,0.4],['nz',0,0.03,6991,0,0.5]]},
+            choque:{v:0.656,tune:-9,len:1,bright:0.5,layers:[['fm','clang',0,0.3,520,510,0.7],['fm','blade',0,0.35,470,460,0.4],['nz',0,0.03,6991,0,0.5]]},
             // Placa
-            bloqueo:{v:0.752,tune:-9,len:1,bright:0.5,layers:[['fm','clang',0,0.12,300,280,0.7],['dac','smack',0,0.05,0.5,8000]]},
+            bloqueo:{v:0.947,tune:-9,len:1,bright:0.5,layers:[['fm','clang',0,0.12,300,280,0.7],['dac','smack',0,0.05,0.5,8000]]},
             // Impulso
             salto:{v:0.338,tune:-9,len:1,bright:0.5,layers:[['dac','kick',0,0.06,0.7,10000],['nz',0.02,0.13,3000,8000,0.5,{q:3}]]},
             // Aire agudo
-            doble:{v:0.279,tune:-9,len:1,bright:0.5,layers:[['nz',0,0.15,5000,14000,0.7,{a:0.04,q:3}]]},
+            doble:{v:0.351,tune:-9,len:1,bright:0.5,layers:[['nz',0,0.15,5000,14000,0.7,{a:0.04,q:3}]]},
             // Energía que sube
-            carga:{v:0.232,tune:-9,len:1,bright:0.5,layers:[['fm','beam',0,0.7,90,420,0.7,{a:0.1}],['fm','whirr',0.1,0.6,180,840,0.4,{trem:20}]]},
+            carga:{v:0.26,tune:-9,len:1,bright:0.5,layers:[['fm','beam',0,0.7,90,420,0.7,{a:0.1}],['fm','whirr',0.1,0.6,180,840,0.4,{trem:20}]]},
             // Rayo grueso
             guerrero:{v:0.617,tune:-9,len:1,bright:0.5,layers:[['dac','boom',0,0.3,0.9,8000],['fm','beam',0,1.1,110,82,0.8],['fm','growl',0,1.05,165,110,0.5],['nz',0,0.9,6991,2500,0.35,{q:1.6}]]},
             // Remolino de aire
-            shinobi:{v:0.361,tune:-9,len:1,bright:0.5,layers:[['nz',0,0.6,1500,6500,0.8,{hold:1,vib:[9,9]}],['fm','thud',0.58,0.25,260,60,1],['dac','slap',0.58,0.08,0.7,9000]]},
+            shinobi:{v:0.429,tune:-9,len:1,bright:0.5,layers:[['nz',0,0.6,1500,6500,0.8,{hold:1,vib:[9,9]}],['fm','thud',0.58,0.25,260,60,1],['dac','slap',0.58,0.08,0.7,9000]]},
             // Terremoto
-            titan:{v:0.984,tune:-9,len:1,bright:1,layers:[['dac','boom',0,0.6,1,6000],['fm','punch',0,0.6,130,28,1],['fm','blast',0.03,0.95,50,30,0.5,{trem:13}],['dac','rumble',0.1,0.9,0.8,7000]]},
+            titan:{v:0.738,tune:-9,len:1,bright:1,layers:[['dac','boom',0,0.6,1,6000],['fm','punch',0,0.6,130,28,1],['fm','blast',0.03,0.95,50,30,0.5,{trem:13}],['dac','rumble',0.1,0.9,0.8,7000]]},
             // Relámpago
             rayo:{v:0.903,tune:-9,len:0.7,bright:0.5,layers:[['dac','crack',0,0.09,1,12000],['nz',0,0.35,13982,3000,0.8,{trem:26,q:2.5}],['fm','blast',0.04,0.9,140,35,0.7],['dac','rumble',0.08,1.1,0.9,8000]]},
             // Raíces
-            espiritu:{v:0.449,tune:-9,len:1,bright:0.5,layers:[['fm','wood',0,0.12,150,110,0.8],['fm','wood',0.06,0.12,188,148,0.8],['fm','wood',0.11,0.12,226,186,0.8],['fm','wood',0.16,0.12,264,224,0.8],['fm','wood',0.2,0.12,302,262,0.8],['fm','wood',0.24,0.12,340,300,0.8],['fm','wood',0.29,0.12,378,338,0.8],['dac','rumble',0,0.4,0.6,8000]]},
+            espiritu:{v:0.798,tune:-9,len:1,bright:0.5,layers:[['fm','wood',0,0.12,150,110,0.8],['fm','wood',0.06,0.12,188,148,0.8],['fm','wood',0.11,0.12,226,186,0.8],['fm','wood',0.16,0.12,264,224,0.8],['fm','wood',0.2,0.12,302,262,0.8],['fm','wood',0.24,0.12,340,300,0.8],['fm','wood',0.29,0.12,378,338,0.8],['dac','rumble',0,0.4,0.6,8000]]},
             // Onda cortante
-            bushido:{v:0.528,tune:-9,len:1.5,bright:0.5,layers:[['fm','zap',0,0.5,1100,220,0.6],['nz',0,0.5,9000,2200,0.6,{q:2}],['fm','blade',0,0.3,420,400,0.4]]},
+            bushido:{v:0.628,tune:-9,len:1.5,bright:0.5,layers:[['fm','zap',0,0.5,1100,220,0.6],['nz',0,0.5,9000,2200,0.6,{q:2}],['fm','blade',0,0.3,420,400,0.4]]},
             // Corte de chip
-            corte:{v:1.186,tune:-9,len:1,bright:0.5,layers:[['nz',0,0.28,13982,1748,1,{q:3}],['sq',0.02,0.3,700,50,0.7,{q:2.5}]]},
+            corte:{v:0.748,tune:-9,len:1,bright:0.5,layers:[['nz',0,0.28,13982,1748,1,{q:3}],['sq',0.02,0.3,700,50,0.7,{q:2.5}]]},
             // Lluvia de tajos
-            corteultra:{v:0.797,tune:-9,len:1,bright:0.5,layers:[['nz',0,0.06,13982,5000,0.7],['fm','blade',0,0.13,460,440,0.5],['nz',0.06,0.06,13982,5000,0.7],['fm','blade',0.06,0.13,530,510,0.5],['nz',0.12,0.06,13982,5000,0.7],['fm','blade',0.12,0.13,600,580,0.5],['nz',0.18,0.06,13982,5000,0.7],['fm','blade',0.18,0.13,670,650,0.5],['nz',0.24,0.06,13982,5000,0.7],['fm','blade',0.24,0.13,740,720,0.5],['dac','boom',0.33,0.6,1,6500],['fm','punch',0.33,0.55,160,30,1]]},
+            corteultra:{v:0.671,tune:-9,len:1,bright:0.5,layers:[['nz',0,0.06,13982,5000,0.7],['fm','blade',0,0.13,460,440,0.5],['nz',0.06,0.06,13982,5000,0.7],['fm','blade',0.06,0.13,530,510,0.5],['nz',0.12,0.06,13982,5000,0.7],['fm','blade',0.12,0.13,600,580,0.5],['nz',0.18,0.06,13982,5000,0.7],['fm','blade',0.18,0.13,670,650,0.5],['nz',0.24,0.06,13982,5000,0.7],['fm','blade',0.24,0.13,740,720,0.5],['dac','boom',0.33,0.6,1,6500],['fm','punch',0.33,0.55,160,30,1]]},
             // Vueltas de acero
-            guardian:{v:0.25,tune:-9,len:1,bright:0.5,layers:[['nz',0,0.17,3000,12000,0.7,{a:0.09,q:1.8}],['fm','blade',0.06,0.2,330,350,0.45],['nz',0.19,0.17,3800,12000,0.7,{a:0.09,q:1.8}],['fm','blade',0.25,0.2,380,400,0.45],['nz',0.37,0.17,4600,12000,0.7,{a:0.09,q:1.8}],['fm','blade',0.43,0.2,430,450,0.45],['fm','punch',0.42,0.28,170,55,0.7]]},
+            guardian:{v:0.499,tune:-9,len:1,bright:0.5,layers:[['nz',0,0.17,3000,12000,0.7,{a:0.09,q:1.8}],['fm','blade',0.06,0.2,330,350,0.45],['nz',0.19,0.17,3800,12000,0.7,{a:0.09,q:1.8}],['fm','blade',0.25,0.2,380,400,0.45],['nz',0.37,0.17,4600,12000,0.7,{a:0.09,q:1.8}],['fm','blade',0.43,0.2,430,450,0.45],['fm','punch',0.42,0.28,170,55,0.7]]},
             // Despertar
-            ultra:{v:0.182,tune:-9,len:1,bright:0.5,layers:[['dac','boom',0,0.4,1,7000],['fm','beam',0.05,0.75,70,560,0.6,{a:0.3}],['nz',0.05,0.75,2000,12000,0.35,{hold:1,a:0.6}],['fm','brass',0.8,1,138.5913,0,0.4472],['fm','brass',0.8,1,207.6523,0,0.4472],['fm','brass',0.8,1,277.1826,0,0.4472],['fm','brass',0.8,1,329.6276,0,0.4472],['fm','brass',0.8,1,415.3047,0,0.4472],['dac','kick',0.8,0.25,1,7500]]},
+            ultra:{v:0.257,tune:-9,len:1,bright:0.5,layers:[['dac','boom',0,0.4,1,7000],['fm','beam',0.05,0.75,70,560,0.6,{a:0.3}],['nz',0.05,0.75,2000,12000,0.35,{hold:1,a:0.6}],['fm','brass',0.8,1,138.5913,0,0.4472],['fm','brass',0.8,1,207.6523,0,0.4472],['fm','brass',0.8,1,277.1826,0,0.4472],['fm','brass',0.8,1,329.6276,0,0.4472],['fm','brass',0.8,1,415.3047,0,0.4472],['dac','kick',0.8,0.25,1,7500]]},
             // Eco final
             ko:{v:1.012,tune:-9,len:1,bright:0.5,layers:[['fm','punch',0,0.35,170,40,1],['dac','smack',0,0.16,0.9,7500],['fm','punch',0.18,0.35,170,40,0.55],['dac','smack',0.18,0.16,0.45,7500],['fm','punch',0.36,0.35,170,40,0.3025],['dac','smack',0.36,0.16,0.225,7500],['fm','punch',0.54,0.35,170,40,0.1664],['dac','smack',0.54,0.16,0.1125,7500]]},
             // Cohete
@@ -259,23 +267,23 @@
             // Final de chip
             noqueado:{v:0.937,tune:-8,len:1,bright:0.5,layers:[['sq',0,0.5,900,60,0.7,{q:1.5}],['nz',0,0.15,6991,2000,0.9],['nz',0.5,0.3,1748,600,1]]},
             // Pantalla rota
-            ultrako:{v:0.635,tune:-9,len:1,bright:0.5,layers:[['dac','smack',0,0.15,1,7000],['fm','punch',0,0.55,190,30,1],['nz',0.6,0.4,13982,5000,0.6,{q:3}],['fm','bell',0.6,0.25,1500,0,0.35],['fm','bell',0.635,0.25,2177,0,0.35],['fm','bell',0.67,0.25,2854,0,0.35],['fm','bell',0.705,0.25,1631,0,0.35],['fm','bell',0.74,0.25,2308,0,0.35],['fm','bell',0.775,0.25,2985,0,0.35],['fm','bell',0.81,0.25,1762,0,0.35],['dac','boom',0.97,0.8,1,6000],['fm','blast',0.97,0.9,90,26,0.8],['fm','brass',0.98,1.5,138.5913,0,0.5],['fm','brass',0.98,1.5,207.6523,0,0.5],['fm','brass',0.98,1.5,277.1826,0,0.5],['fm','brass',0.98,1.5,415.3047,0,0.5],['dac','crowd',1.1,2.1,1,9000]]},
+            ultrako:{v:0.534,tune:-9,len:1,bright:0.5,layers:[['dac','smack',0,0.15,1,7000],['fm','punch',0,0.55,190,30,1],['nz',0.6,0.4,13982,5000,0.6,{q:3}],['fm','bell',0.6,0.25,1500,0,0.35],['fm','bell',0.635,0.25,2177,0,0.35],['fm','bell',0.67,0.25,2854,0,0.35],['fm','bell',0.705,0.25,1631,0,0.35],['fm','bell',0.74,0.25,2308,0,0.35],['fm','bell',0.775,0.25,2985,0,0.35],['fm','bell',0.81,0.25,1762,0,0.35],['dac','boom',0.97,0.8,1,6000],['fm','blast',0.97,0.9,90,26,0.8],['fm','brass',0.98,1.5,138.5913,0,0.5],['fm','brass',0.98,1.5,207.6523,0,0.5],['fm','brass',0.98,1.5,277.1826,0,0.5],['fm','brass',0.98,1.5,415.3047,0,0.5],['dac','crowd',1.1,2.1,1,9000]]},
             // Reloj
-            cuenta:{v:4,tune:-9,len:1,bright:0.5,layers:[['fm','wood',0,0.12,900,860,1],['nz',0,0.02,13982,0,0.5]]},
+            cuenta:{v:1.893,tune:-9,len:1,bright:0.5,layers:[['fm','wood',0,0.12,900,860,1],['nz',0,0.02,13982,0,0.5]]},
             // Campana de ring
-            inicio:{v:1.152,tune:-9,len:1,bright:0.5,layers:[['fm','clang',0,0.35,620,0,0.8],['fm','clang',0.2,1.1,620,0,0.8],['dac','crowd',0.25,1.4,0.9,9000]]},
+            inicio:{v:0.577,tune:-9,len:1,bright:0.5,layers:[['fm','clang',0,0.35,620,0,0.8],['fm','clang',0.2,1.1,620,0,0.8],['dac','crowd',0.25,1.4,0.9,9000]]},
             // Barrido y golpe
-            cambio:{v:0.671,tune:-9,len:1,bright:0.5,layers:[['nz',0,0.62,1200,13000,0.6,{hold:1,a:0.5}],['fm','beam',0,0.62,80,480,0.6,{a:0.4}],['dac','boom',0.62,0.6,1,6500],['fm','punch',0.62,0.5,140,30,1]]},
+            cambio:{v:0.565,tune:-9,len:1,bright:0.5,layers:[['nz',0,0.62,1200,13000,0.6,{hold:1,a:0.5}],['fm','beam',0,0.62,80,480,0.6,{a:0.4}],['dac','boom',0.62,0.6,1,6500],['fm','punch',0.62,0.5,140,30,1]]},
             // Leyenda
             victoria:{v:0.347,tune:-9,len:1,bright:0.5,layers:[['fm','choir',0,0.45,277.1826,0,0.6],['fm','brass',0,0.42,138.5913,0,0.5],['fm','choir',0.4,0.45,415.3047,0,0.6],['fm','brass',0.4,0.42,207.6523,0,0.5],['fm','choir',0.8,0.45,554.3653,0,0.6],['fm','brass',0.8,0.42,277.1826,0,0.5],['fm','choir',1.2,1.8,277.1826,0,0.5367],['fm','choir',1.2,1.8,415.3047,0,0.5367],['fm','choir',1.2,1.8,554.3653,0,0.5367],['fm','choir',1.2,1.8,698.4565,0,0.5367],['fm','choir',1.2,1.8,830.6094,0,0.5367],['dac','boom',1.2,0.6,0.8,7000]]},
             // Mejora
-            entrada:{v:0.186,tune:-9,len:1,bright:0.5,layers:[['sq',0,0.35,440,0,0.6,{seq:[0,4,7,12,16,19,24],sp:3,q:1.5}],['fm','whirr',0,0.3,220,660,0.3]]},
+            entrada:{v:0.295,tune:-9,len:1,bright:0.5,layers:[['sq',0,0.35,440,0,0.6,{seq:[0,4,7,12,16,19,24],sp:3,q:1.5}],['fm','whirr',0,0.3,220,660,0.3]]},
             // Vida extra
-            regalo:{v:0.212,tune:-9,len:1,bright:0.5,layers:[['sq',0,0.1,830.6094,0,0.5,{q:2}],['sq',0.08,0.1,987.7666,0,0.5,{q:2}],['sq',0.16,0.1,1244.5079,0,0.5,{q:2}],['sq',0.24,0.1,1108.7305,0,0.5,{q:2}],['sq',0.32,0.1,1661.2188,0,0.5,{q:2}],['fm','epiano',0,0.25,415.3047,0,0.7],['fm','epiano',0.08,0.25,493.8833,0,0.7],['fm','epiano',0.16,0.25,622.254,0,0.7],['fm','epiano',0.24,0.25,554.3653,0,0.7],['fm','epiano',0.32,0.25,830.6094,0,0.7]]},
+            regalo:{v:0.299,tune:-9,len:1,bright:0.5,layers:[['sq',0,0.1,830.6094,0,0.5,{q:2}],['sq',0.08,0.1,987.7666,0,0.5,{q:2}],['sq',0.16,0.1,1244.5079,0,0.5,{q:2}],['sq',0.24,0.1,1108.7305,0,0.5,{q:2}],['sq',0.32,0.1,1661.2188,0,0.5,{q:2}],['fm','epiano',0,0.25,415.3047,0,0.7],['fm','epiano',0.08,0.25,493.8833,0,0.7],['fm','epiano',0.16,0.25,622.254,0,0.7],['fm','epiano',0.24,0.25,554.3653,0,0.7],['fm','epiano',0.32,0.25,830.6094,0,0.7]]},
             // Ascenso
-            rango:{v:0.341,tune:-9,len:1,bright:0.5,layers:[['fm','whirr',0,0.35,260,1040,0.6],['fm','bell',0.32,0.6,1108.7305,0,0.6],['fm','bell',0.4,0.6,1661.2188,0,0.6]]},
+            rango:{v:0.383,tune:-9,len:1,bright:0.5,layers:[['fm','whirr',0,0.35,260,1040,0.6],['fm','bell',0.32,0.6,1108.7305,0,0.6],['fm','bell',0.4,0.6,1661.2188,0,0.6]]},
             // Caja sorpresa
-            sorpresa:{v:0.178,tune:-9,len:1,bright:1,layers:[['sq',0,0.17,500,1500,0.5,{hold:1,vib:[20,1]}],['dac','slap',0.17,0.06,0.8,10000],['fm','bell',0.2,0.45,1108.7305,0,0.6],['fm','bell',0.26,0.45,1396.9129,0,0.6],['fm','bell',0.32,0.45,1661.2188,0,0.6]]}
+            sorpresa:{v:0.251,tune:-9,len:1,bright:1,layers:[['sq',0,0.17,500,1500,0.5,{hold:1,vib:[20,1]}],['dac','slap',0.17,0.06,0.8,10000],['fm','bell',0.2,0.45,1108.7305,0,0.6],['fm','bell',0.26,0.45,1396.9129,0,0.6],['fm','bell',0.32,0.45,1661.2188,0,0.6]]}
         };
         // The count sounds five semitones higher on "one".
         for(const [id,up] of [['cuenta1',0],['cuenta2',-5],['cuenta3',-5]])ARENA_CHIP_SOUNDS[id]={...ARENA_CHIP_SOUNDS.cuenta,tune:ARENA_CHIP_SOUNDS.cuenta.tune+up};
@@ -331,7 +339,7 @@ onmessage=e=>{for(const [id,sound] of e.data){const work=arenaChipWrite(sound);l
         }
 
         function playSound(type,options) {
-            if (!soundEnabled||!ARENA_AUDIO_TYPES.has(type)||arenaRuntime.masterVolume===0) return;
+            if (!soundEnabled||!ARENA_AUDIO_TYPES.has(type)||arenaRuntime.masterVolume===0||arenaSfxVolume()===0) return;
             try {
                 initAudio();
                 if (!audioCtx) return;
@@ -372,7 +380,7 @@ onmessage=e=>{for(const [id,sound] of e.data){const work=arenaChipWrite(sound);l
         const ARENA_BRIDGE=[[85,0,0,83,81,0,0,0],[80,0,0,0,76,0,0,0],[78,0,0,80,81,0,0,0],[80,0,0,0,0,0,-1,0],[85,0,0,88,85,0,83,0],[80,0,0,0,83,0,0,0],[81,0,80,78,81,0,0,0],[80,0,0,0,0,0,0,-1]];
         // The right hand answers like a rapper: short, repeated notes around C#.
         const ARENA_RIGHT=[[73,-1,73,73,-1,73,76,-1,73,-1,71,73,-1,-1,68,-1],[73,73,-1,73,76,-1,73,-1,78,-1,76,73,-1,71,-1,-1],[76,-1,76,76,-1,76,78,-1,76,-1,73,-1,71,-1,73,-1],[71,-1,71,-1,71,71,73,-1,71,-1,68,-1,66,-1,68,-1]];
-        const ARENA_MUSIC_TRACKS=Object.freeze({lobby:{from:0,to:36,loop:0,soft:1},combat:{from:36,to:68,loop:36,soft:1},final:{from:36,to:68,loop:36,soft:1,add:'qf'}});
+        const ARENA_MUSIC_TRACKS=Object.freeze({lobby:{from:0,to:36,loop:0,soft:1},combat:{from:36,to:68,loop:36,soft:1.3},final:{from:36,to:68,loop:36,soft:1.3,add:'qf'}});
         const arenaMusic={track:null,step:0,next:0,timer:null};
         function arenaMelodyLength(line,i){let n=1;while(i+n<line.length&&line[i+n]===0)n++;return n;}
         function arenaSongBar(track,step){const len=(track.to-track.from)*16;let k=step;if(k>=len)k=(track.loop-track.from)*16+(k-len)%((track.to-track.loop)*16);return{bar:track.from+Math.floor(k/16),s:k%16};}
@@ -441,7 +449,7 @@ onmessage=e=>{for(const [id,sound] of e.data){const work=arenaChipWrite(sound);l
         let arenaSpeechStop=null;
         function arenaSpeechDuck(on){
             if(!audioCtx)return;const t=audioCtx.currentTime;
-            for(const [node,level] of [[arenaVoiceDuck,.3],[arenaSfxGain,.55]]){const g=node?.gain;if(!g)continue;g.cancelScheduledValues?.(t);if(g.setTargetAtTime)g.setTargetAtTime(on?level:1,t,on?.05:.25);else g.value=on?level:1;}
+            for(const [node,level] of [[arenaVoiceDuck,.4],[arenaSfxGain,.4]]){const g=node?.gain;if(!g)continue;g.cancelScheduledValues?.(t);if(g.setTargetAtTime)g.setTargetAtTime(on?level:1,t,on?.05:.25);else g.value=on?level:1;}
         }
         // One line at a time: every way of speaking ends through here, also when the browser never says it finished.
         function arenaSpeechRun(start,limitMs){
@@ -480,7 +488,7 @@ onmessage=e=>{for(const [id,sound] of e.data){const work=arenaChipWrite(sound);l
         // volume comes after the rack: a quiet narrator has the same megaphone as a loud one.
         function arenaSpeechOut(gain,volume){
             if(!arenaSpeechFx&&audioCtx.createConvolver&&audioCtx.createWaveShaper&&audioCtx.createDelay)try{arenaSpeechFx=arenaSpeechRack(audioCtx,arenaMasterGain);arenaSpeechFx.set(ARENA_SPEECH_FX,true);}catch(_e){arenaSpeechFx=null;}
-            gain.gain.value=arenaSpeechFx?1:volume;if(arenaSpeechFx)arenaSpeechFx.level.value=volume;gain.connect(arenaSpeechFx?.input||arenaMasterGain);
+            volume*=ARENA_SPEECH_LEVEL;gain.gain.value=arenaSpeechFx?1:volume;if(arenaSpeechFx)arenaSpeechFx.level.value=volume;gain.connect(arenaSpeechFx?.input||arenaMasterGain);
         }
         function setArenaSpeechFx(echo,mega){ARENA_SPEECH_FX.echo=!!echo;ARENA_SPEECH_FX.mega=!!mega;arenaSpeechFx?.set(ARENA_SPEECH_FX);}
         function arenaPlaySpeech(buffer,volume=1,rate=1){
@@ -504,7 +512,7 @@ onmessage=e=>{for(const [id,sound] of e.data){const work=arenaChipWrite(sound);l
             return arenaSpeechRun(finish=>{
                 const line=new SpeechSynthesisUtterance(text),voice=arenaDeviceVoice(language);
                 if(voice)line.voice=voice;line.lang=voice?.lang||(ARENA_SPEECH_LANGS[language]||[language])[0];
-                line.volume=Math.max(0,Math.min(1,volume*arenaRuntime.masterVolume/100));[line.rate,line.pitch]=ARENA_SPEECH_MOODS[mood]||ARENA_SPEECH_MOODS.calm;
+                line.volume=Math.max(0,Math.min(1,volume*ARENA_SPEECH_LEVEL*arenaRuntime.masterVolume/100));[line.rate,line.pitch]=ARENA_SPEECH_MOODS[mood]||ARENA_SPEECH_MOODS.calm;
                 line.onend=()=>finish(true);line.onerror=()=>finish(false);synth.cancel();synth.speak(line);
                 return ()=>{line.onend=line.onerror=null;synth.cancel();};
             },2500+text.length*130);
