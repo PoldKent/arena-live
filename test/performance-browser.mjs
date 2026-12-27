@@ -438,16 +438,14 @@ try {
           for(const kind of ['kame','ninja','titan','trueno','esmeralda','bushido','guardian'])for(const [state,count] of [['idle',6],['run',8],['attack',8],['hurt',1]])
             for(let frame=0;frame<count;frame++)for(const facing of [1,-1])for(const streamer of [false,true])ArenaRender.pixelFighterSprite(kind,state,frame,facing,streamer);
           const cachedLabels=fighters.map(f=>[f,...(arenaFighterLabelCache.get(f)||[])]);
-          const cachedBodies=new Map(arenaFighterBodySprites);
           const labelSprites=new Set(cachedLabels.flatMap(([, ...entries])=>entries.map(e=>e?.sprite)).filter(Boolean));
-          const bodySprites=new Set([...cachedBodies.values()].map(e=>e.sprite));
           const liveTexts=new Set(Array.from({length:20},(_,i)=>'cache_live_'+i));
           const previousPowerText=showPowerText,previousStatusIcons=showStatusIcons;showPowerText=true;showStatusIcons=true;
           for(const text of liveTexts)spawnFloatingText(480,300,text,'#ffffff',12,'power');
           fighters[0].immunityTimer=60;fighters[0].shieldTimer=60;fighters[0].shieldHP=20;
           fighters[0].hp-=17;fighters[0].energy-=5;
           let calls=0,offscreenTextCalls=0,dynamicTextCalls=0,statusCalls=0,createdCanvases=0;
-          const labelDraws=[0,0],bodyDraws=[0,0],pixelDraws=[0,0];
+          const labelDraws=[0,0],pixelDraws=[0,0];
           CanvasRenderingContext2D.prototype.fillText = function(...args) {
             calls++;
             if(this!==ctx16&&this!==ctx9)offscreenTextCalls++;
@@ -456,18 +454,16 @@ try {
           };
           CanvasRenderingContext2D.prototype.drawImage=function(...args){
             const slot=this===ctx16?0:this===ctx9?1:-1;
-            if(slot>=0){if(labelSprites.has(args[0]))labelDraws[slot]++;if(bodySprites.has(args[0]))bodyDraws[slot]++;
-              if(args[0] instanceof HTMLCanvasElement&&args[0].width===ArenaRender.PIXEL_FIGHTER.width&&args[0].height===ArenaRender.PIXEL_FIGHTER.height)pixelDraws[slot]++;}
+            if(slot>=0){if(labelSprites.has(args[0]))labelDraws[slot]++;
+              if(args[0].joints!==undefined||args[0].ox!==undefined)pixelDraws[slot]++;}
             return originalDraw.apply(this,args);
           };
           document.createElement=function(...args){if(String(args[0]).toLowerCase()==='canvas')createdCanvases++;return originalCreate.apply(this,args);};
           try {
             renderBothScreensSimultaneously();
-            return{calls,offscreenTextCalls,dynamicTextCalls,statusCalls,createdCanvases,labelDraws,bodyDraws,pixelDraws,
+            return{calls,offscreenTextCalls,dynamicTextCalls,statusCalls,createdCanvases,labelDraws,pixelDraws,
               labelsReused:cachedLabels.every(([f,...entries])=>entries.every((entry,i)=>arenaFighterLabelCache.get(f)?.[i]===entry)),
-              bodiesReused:cachedBodies.size===arenaFighterBodySprites.size&&[...cachedBodies].every(([key,entry])=>arenaFighterBodySprites.get(key)===entry),
               players:fighters.length,usingSprites:arenaGpuSpritesEnabled,
-              bodyAtlas:arenaFighterBodySprites.size,
               cached16:fighters.filter(f=>Boolean(arenaFighterLabelCache.get(f)?.[0]?.sprite)).length,
               cached9:fighters.filter(f=>Boolean(arenaFighterLabelCache.get(f)?.[1]?.sprite)).length,
               dimensions:[[canvas16.width,canvas16.height],[canvas9.width,canvas9.height]] };
@@ -480,11 +476,10 @@ try {
         textureCacheMeasurements.push(result);
         console.log('TEXTURE_CACHE',JSON.stringify(result));
         assert.equal(result.players,128);
-        assert.equal(result.createdCanvases,0);assert.equal(result.labelsReused,true);assert.equal(result.bodiesReused,true);
+        assert.equal(result.createdCanvases,0);assert.equal(result.labelsReused,true);
         assert.equal(result.dynamicTextCalls,40,'live floating texts must still draw on both captures');
         assert.ok(result.statusCalls>=2,'with status icons switched on, active shield and immunity symbols must remain visible');
         if(forceSprites)assert.equal(result.usingSprites,true,'forced coverage must exercise the sprite path');
-        assert.equal(result.bodyAtlas,0,'pixel-art frames replace the old round body textures');
         assert.equal(result.pixelDraws[0],128,'every fighter body is one cached pixel-art frame on the 16:9 capture');
         if(result.usingSprites){
           assert.equal(result.cached16,128);

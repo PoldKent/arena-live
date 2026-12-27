@@ -1,3 +1,15 @@
+## v1.62.0 — Todo el juego más ligero y fluido, sobre todo en el celular (2026-12-27)
+
+PolKent no lo sentía lo bastante fluido en el celular y pidió hacer más eficiente el juego entero y depurar el repositorio. Los movimientos de la v1.61 quedan como estaban.
+
+- **Dibujos de los luchadores:** pintar uno nuevo tarda menos de la mitad y sale idéntico. Además se preparan en segundo plano antes de que hagan falta, así un golpe nuevo ya no frena la pelea. También ocupan una quinta parte de la memoria.
+- **Efectos de sonido:** también se preparan en segundo plano, en vez de gastar parte de las primeras peleas.
+- **Pantallas de 90 Hz:** antes se dibujaban 45 cuadros por segundo; ahora 90, con las posiciones intermedias. En 75 Hz pasa de 37 a 75, y en 144 Hz de 48 a 72.
+- **Avance parejo:** en 60 y 120 Hz, un retraso mínimo del navegador hacía que un cuadro no avanzara y el siguiente avanzara el doble. Ya no pasa.
+- **Gráficos en el celular:** «Detalle» no dibuja más puntos de los que la pantalla puede mostrar. Si el teléfono no llega durante unos seis segundos seguidos de pelea, baja un escalón solo (de 1080 a 900 y a 720, nunca menos). Volver a elegir los gráficos en Opciones lo reinicia.
+- **Las reglas no cambian:** con las mismas semillas, las peleas de 32, 64 y 128 luchadores terminan exactamente igual que en la v1.61.
+- **Depuración:** fuera el dibujo de los luchadores redondos anteriores a la v0.54, que ya nunca se mostraba, otras funciones sin uso y datos de equilibrio viejos que nada enlazaba. Siguen en el historial de git.
+
 ## v1.61.0 — Todos los movimientos completos y a la misma fluidez (2026-12-27)
 
 PolKent vio la corrida de Volta como un error y una patada hacia atrás de Shinobi mal dibujada, y pidió revisar los FPS de cada movimiento.

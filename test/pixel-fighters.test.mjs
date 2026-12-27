@@ -121,12 +121,12 @@ test('v1.61: the jump of the Shinobi tucks off the floor and opens into the very
 });
 
 test('v1.61: a fighter facing left is the same drawing mirrored around its feet, so turning does not move the body', () => {
-    const calls = [], ctx = {imageSmoothingEnabled:true, save(){ calls.push('save'); }, restore(){ calls.push('restore'); }, translate(x){ calls.push(['at', x]); }, scale(x, y){ calls.push(['scale', x, y]); }, drawImage(_s, x){ calls.push(['draw', x]); }};
+    const calls = [], ctx = {imageSmoothingEnabled:true, save(){ calls.push('save'); }, restore(){ calls.push('restore'); }, translate(x){ calls.push(['at', x]); }, scale(x, y){ calls.push(['scale', x, y]); }, drawImage(s, x){ calls.push(['draw', Math.round((x - s.ox * R.pixelFighterScale(17.5)) * 1e6) / 1e6]); }};// where its whole box would start
     const old = globalThis.document;
     globalThis.document = {createElement:() => ({getContext:() => ({createImageData:(w, h) => ({data:new Uint8ClampedArray(w * h * 4)}), putImageData(){}, })})};
     try {
         R.drawPixelFighter(ctx, {x:200, y:100, facing:1}); R.drawPixelFighter(ctx, {x:200, y:100, facing:-1});
     } finally { if (old === undefined) delete globalThis.document; else globalThis.document = old; }
-    const left = -R.PIXEL_FIGHTER.centerX * R.pixelFighterScale(17.5);
+    const left = Math.round(-R.PIXEL_FIGHTER.centerX * R.pixelFighterScale(17.5) * 1e6) / 1e6;
     assert.deepEqual(calls, [['draw', 200 + left], 'save', ['at', 200], ['scale', -1, 1], ['draw', left], 'restore']);
 });

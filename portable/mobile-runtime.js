@@ -123,16 +123,37 @@ function arenaMobileFitDuelBars(){
     const free=right-left>=area.width*.4,place={'--u':area.height+'px',left:(free?left:area.left+area.width*.06)-host.left+'px',width:(free?right-left:area.width*.88)+'px',top:(free?top:bottom+4)-host.top+'px'};
     for(const [key,value]of Object.entries(place))if(bars.style.getPropertyValue(key)!==value)bars.style.setProperty(key,value,'important');
 }
+// v1.62 · The chosen graphics are the ceiling. A screen with fewer pixels gets the ones it can show, and a phone that cannot keep
+// up for six seconds of fight in a row goes down one step (never under 720), instead of playing in jerks.
+const arenaMobileSharp={screen:0,step:0,late:0,seen:0,from:0,bad:0};
+const ARENA_MOBILE_STEPS=Object.freeze([1080,900,720]);
+function arenaMobileShortSide(){
+    const chosen=arenaPortableProfile.resolution;if(chosen<=720)return chosen;
+    const s=arenaMobileSharp;return Math.max(720,Math.min(chosen,s.screen||chosen,ARENA_MOBILE_STEPS[s.step]));
+}
+function arenaMobileMeasureScreen(video,wide){
+    const box=video?.getBoundingClientRect();if(!box?.width)return;
+    arenaMobileSharp.screen=Math.ceil((wide?box.height:box.width)*(window.devicePixelRatio||1)/2)*2;
+}
+// Called on every picture. Only the graphics part counts: when the fight itself is what is slow, fewer pixels would not help.
+function arenaMobileWatchPace(elapsed,busyMs){
+    const s=arenaMobileSharp;
+    if(gameState!=='COMBAT'||isGamePaused||arenaRuntime.renderFps!==60||!(elapsed<250)){s.seen=s.late=s.from=s.bad=0;return;}
+    s.seen++;s.from+=elapsed;if(elapsed>22&&busyMs<elapsed*.6)s.late++;
+    if(s.from<2000)return;
+    s.bad=s.late>s.seen*.35?s.bad+1:0;s.seen=s.late=s.from=0;
+    if(s.bad>=3&&s.step<ARENA_MOBILE_STEPS.length-1&&arenaMobileShortSide()>720){s.bad=0;do s.step++;while(s.step<ARENA_MOBILE_STEPS.length-1&&ARENA_MOBILE_STEPS[s.step]>=(s.screen||1080));}
+}
 function arenaMobileSyncCaptures(draw16,draw9) {
     if(draw16&&activeMode==='1v1'&&gameState==='COMBAT')arenaMobileFitDuelBars();
-    const short=arenaPortableProfile.resolution,long=Math.round(short*arenaMobileView16W/540);
+    const short=arenaMobileShortSide(),long=Math.round(short*arenaMobileView16W/540);
     for(const [canvas,ctx,w,h]of [[canvas16,ctx16,draw16?long:1,draw16?short:1],[canvas9,ctx9,draw9?short:1,draw9?long:1]]){
         if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;arenaBackgroundCache.delete(ctx);arenaStaticViewportCache.delete(ctx);}
     }
 }
 function arenaPortableResolution(value) {
     const parsed=Number(value);if(![540,720,1080].includes(parsed))return false;
-    arenaPortableProfile.resolution=parsed;arenaPortableRemember();
+    arenaPortableProfile.resolution=parsed;arenaMobileSharp.step=arenaMobileSharp.bad=0;arenaPortableRemember();
     renderBothScreensSimultaneously();return true;
 }
 function arenaPortableClose() {
@@ -214,7 +235,7 @@ function arenaPortableSyncPickers(){
     if(host.querySelector('[data-portable-skin]'))arenaGameDrawSkins();
 }
 function arenaPortableDrawClassPortraits(){
-    if(typeof ArenaRender==='undefined'||!ArenaRender.drawFighterArt)return;
+    if(typeof ArenaRender==='undefined'||!ArenaRender.drawPixelFighter)return;
     document.querySelectorAll('#arenaPortableSetup [data-portable-class] canvas,#arenaGameRoster [data-game-class] canvas').forEach(canvas=>{
         const card=canvas.parentElement,key=card.dataset.portableClass||card.dataset.gameClass,a=ARCHETYPES.find(item=>item.key===key);
         const ctx=canvas.getContext('2d');if(!ctx||!a)return;
@@ -224,8 +245,7 @@ function arenaPortableDrawClassPortraits(){
         const zoom=P&&ArenaRender.pixelFighterScale?Math.min(1.75,canvas.height*0.86/((P.feetY-top)*ArenaRender.pixelFighterScale(17.5))):1.75;
         ctx.translate(canvas.width/2,P?canvas.height*0.95-17.5*zoom:canvas.height*0.58);ctx.scale(zoom,zoom);
         // v0.54: the class cards show the same pixel-art fighter as the arena.
-        if(!(ArenaRender.drawPixelFighter&&ArenaRender.drawPixelFighter(ctx,{x:0,y:17.5,r:17.5,archetype:a.key,state:'idle',frame:0,facing:1})))
-            ArenaRender.drawFighterArt(ctx,{r:17.5,archetype:a.key,color:a.color,secondary:a.secondary,headband:a.headband,facing:1});
+        ArenaRender.drawPixelFighter(ctx,{x:0,y:17.5,r:17.5,archetype:a.key,state:'idle',frame:0,facing:1});
         ctx.restore();
     });
 }
@@ -390,6 +410,7 @@ function arenaPortableFitMobileStage(){
         root.style.setProperty('--arena-mobile-controls-top',topPx);
     if(shelf)shelf.setAttribute('data-overlay-only','true');
     if(typeof arenaMobilePositionTestDrawer==='function')arenaMobilePositionTestDrawer();
+    arenaMobileMeasureScreen(video,ratio==='16:9');
     // Consola: pause and fullscreen go in the free band left of the arena, or next to its scoreboard.
     if(consoleView){
         const arena=document.getElementById('viewport16x9')?.getBoundingClientRect();

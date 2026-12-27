@@ -128,18 +128,6 @@
             ctx.fillStyle=MARK_INK;ctx.fillRect(X-1,Y-u-1,u+2,u*3+2);ctx.fillRect(X-u-1,Y-1,u*3+2,u+2);ctx.fillStyle=MARK_STATUS.life;ctx.fillRect(X,Y-u,u,u*3);ctx.fillRect(X-u,Y,u*3,u);ctx.globalAlpha=a;drawn++;}
         return drawn;
     }
-    // A blocky impact star: four long arms and four short diagonals, inked, with a square core.
-    function pixelBurst(ctx,x,y,radius,fill,core,turn=0){
-        const u=Math.max(3,Math.round(radius/9)),R=Math.max(u*2,Math.round(radius/u)*u),X=Math.round(x),Y=Math.round(y);
-        const long=turn%2?[[1,1],[1,-1],[-1,1],[-1,-1]]:[[1,0],[-1,0],[0,1],[0,-1]],short=turn%2?[[1,0],[-1,0],[0,1],[0,-1]]:[[1,1],[1,-1],[-1,1],[-1,-1]];
-        const blocks=[];
-        for(const[dx,dy]of long)for(let s=u;s<=R;s+=u)blocks.push(X+dx*s,Y+dy*s);
-        for(const[dx,dy]of short)for(let s=u;s<=R*.5;s+=u)blocks.push(X+dx*s,Y+dy*s);
-        const h=u/2;ctx.fillStyle=ARCADE_INK;for(let i=0;i<blocks.length;i+=2)ctx.fillRect(blocks[i]-h-2,blocks[i+1]-h-2,u+4,u+4);
-        ctx.fillRect(X-u*1.5-2,Y-u*1.5-2,u*3+4,u*3+4);
-        ctx.fillStyle=fill;for(let i=0;i<blocks.length;i+=2)ctx.fillRect(blocks[i]-h,blocks[i+1]-h,u,u);
-        ctx.fillRect(X-u*1.5,Y-u*1.5,u*3,u*3);ctx.fillStyle=core;ctx.fillRect(X-h,Y-h,u,u);
-    }
     function drawSpecialEffects(targetCtx,effects,bounds,animationTime,actorIndex=null,actors=[],layer='front') {
     effects.forEach(ef => {
         // 'back' passes behind the caster and whoever dodged, and over whoever the power hits (v1.41): the far half
@@ -235,87 +223,6 @@
                     frame:{p50Ms:percentile(intervals,.5),p95Ms:percentile(intervals,.95),p99Ms:percentile(intervals,.99)},simulation:stats('simulation'),drawing:stats('drawing')};}});
     }
 
-    // Arcade fighter art: flat cel shading, heavy ink outline and fighting-game faces.
-    // Pure drawing: no randomness, so both captures stay identical.
-    function shade(hex,amount){
-        const value=String(hex||'#888888').replace('#','');
-        const n=parseInt(value.length===3?value.replace(/./g,c=>c+c):value.slice(0,6),16);
-        if(!Number.isFinite(n))return hex;
-        const mix=c=>Math.max(0,Math.min(255,Math.round(amount<0?c*(1+amount):c+(255-c)*amount)));
-        return `rgb(${mix(n>>16&255)},${mix(n>>8&255)},${mix(n&255)})`;
-    }
-    const FIGHTER_ART_EXTENT=1.5; // half-size of the art box, in radii (horns and crests included)
-    function drawFighterArt(ctx,{r=17.5,archetype='kame',color='#38bdf8',headband='#f43f5e',facing=1,hurt=false,streamer=false,lite=false}={}){
-        const f=facing<0?-1:1,min=lite==='min',crowd=min||lite==='crowd';
-        const body=hurt?'#ffffff':color,dark=hurt?'#cbd5e1':shade(color,-.42);
-        const ink=ARCADE_INK,line=w=>{ctx.lineWidth=w;ctx.strokeStyle=ink;ctx.stroke();};
-        ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
-        // Behind the head: horns, crown glow, sprout stem.
-        if(!min&&archetype==='titan'){
-            for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(side*r*.5,-r*.72);ctx.quadraticCurveTo(side*r*1.05,-r*1.05,side*r*1.18,-r*1.3);ctx.quadraticCurveTo(side*r*.92,-r*.9,side*r*.82,-r*.42);ctx.closePath();ctx.fillStyle=hurt?'#fff':'#fef3c7';ctx.fill();line(2.2);}
-        }
-        // Body with a hard cel shadow on the side away from the light (upper left).
-        ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fillStyle=dark;ctx.fill();
-        if(!crowd){ctx.save();ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.clip();ctx.beginPath();ctx.arc(-r*.2,-r*.22,r*.98,0,Math.PI*2);ctx.fillStyle=body;ctx.fill();ctx.restore();}
-        else{ctx.beginPath();ctx.arc(-r*.12,-r*.12,r*.86,0,Math.PI*2);ctx.fillStyle=body;ctx.fill();}
-        ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);line(streamer?3.2:2.8);
-        if(streamer){ctx.beginPath();ctx.arc(0,0,r+2.4,0,Math.PI*2);ctx.lineWidth=1.6;ctx.strokeStyle='#ffd23f';ctx.stroke();}
-        if(!crowd){ctx.beginPath();ctx.ellipse(-r*.45,-r*.5,r*.2,r*.11,-.6,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,.85)';ctx.fill();}
-        // Hair, crest and sprout on top of the head.
-        if(!min){
-            if(archetype==='kame'){
-                const pts=[[-1.02,-.62],[-1.12,-1.0],[-.66,-.9],[-.52,-1.34],[-.12,-1.02],[.18,-1.4],[.4,-1.0],[.84,-1.26],[.82,-.86],[1.1,-.8],[.98,-.34]];
-                ctx.beginPath();ctx.moveTo(-.98*r*f,-.3*r);for(const [x,y] of pts)ctx.lineTo(x*r*f,y*r);ctx.quadraticCurveTo(0,-r*.5,-.98*r*f,-.3*r);ctx.closePath();
-                ctx.fillStyle=hurt?'#e2e8f0':'#141832';ctx.fill();line(2.2);
-                if(!crowd){ctx.beginPath();ctx.moveTo(-.4*r*f,-.72*r);ctx.lineTo(-.28*r*f,-1.02*r);ctx.moveTo(.22*r*f,-.76*r);ctx.lineTo(.3*r*f,-1.08*r);ctx.lineWidth=1.4;ctx.strokeStyle='#4f5fa8';ctx.stroke();}
-            }else if(archetype==='trueno'){
-                ctx.beginPath();ctx.moveTo(-r*.5*f,-r*.6);ctx.lineTo(r*.02*f,-r*1.3);ctx.lineTo(-r*.05*f,-r*.92);ctx.lineTo(r*.6*f,-r*1.22);ctx.lineTo(r*.3*f,-r*.62);ctx.closePath();
-                ctx.fillStyle=hurt?'#fff':'#fffbeb';ctx.fill();line(2.2);
-            }else if(archetype==='esmeralda'){
-                ctx.beginPath();ctx.moveTo(0,-r*.95);ctx.quadraticCurveTo(r*.05,-r*1.12,r*.02,-r*1.22);line(2.4);
-                for(const side of [-1,1]){ctx.beginPath();ctx.ellipse(side*r*.22,-r*1.18,r*.24,r*.11,side*-.5,0,Math.PI*2);ctx.fillStyle=hurt?'#fff':'#86efac';ctx.fill();line(1.8);}
-            }else if(archetype==='bushido'){ // topknot
-                ctx.beginPath();ctx.ellipse(-r*.1*f,-r*1.12,r*.2,r*.26,0,0,Math.PI*2);ctx.fillStyle=hurt?'#fff':'#141832';ctx.fill();line(2);
-            }else if(archetype==='guardian'){ // helmet crest
-                ctx.beginPath();ctx.moveTo(-r*.55,-r*.78);ctx.quadraticCurveTo(0,-r*1.5,r*.55,-r*.78);ctx.closePath();ctx.fillStyle=hurt?'#fff':'#cbd5e1';ctx.fill();line(2);
-            }else if(archetype==='titan'){
-                ctx.beginPath();ctx.moveTo(-r*.7,-r*.62);ctx.quadraticCurveTo(0,-r*1.05,r*.7,-r*.62);ctx.quadraticCurveTo(0,-r*.78,-r*.7,-r*.62);ctx.fillStyle=hurt?'#e2e8f0':'#3b0a14';ctx.fill();
-            }
-            if(streamer){ // crown
-                ctx.beginPath();ctx.moveTo(-r*.5,-r*.9);ctx.lineTo(-r*.5,-r*1.25);ctx.lineTo(-r*.25,-r*1.06);ctx.lineTo(0,-r*1.3);ctx.lineTo(r*.25,-r*1.06);ctx.lineTo(r*.5,-r*1.25);ctx.lineTo(r*.5,-r*.9);ctx.closePath();
-                ctx.fillStyle='#ffd23f';ctx.fill();line(1.8);
-            }
-        }
-        // Headband (Shinobi wears a mask instead, plus a forehead plate).
-        ctx.beginPath();ctx.moveTo(-r*.96,-r*.3);ctx.quadraticCurveTo(0,-r*.46,r*.96,-r*.3);ctx.lineWidth=r*.3;ctx.strokeStyle=ink;ctx.stroke();ctx.lineWidth=r*.2;ctx.strokeStyle=headband;ctx.stroke();
-        if(archetype==='ninja'&&!min){ctx.beginPath();ctx.roundRect?ctx.roundRect(-r*.24,-r*.5,r*.48,r*.22,2):ctx.rect(-r*.24,-r*.5,r*.48,r*.22);ctx.fillStyle='#cbd5e1';ctx.fill();line(1.4);}
-        // Eyes look where the fighter faces; brows give each class its attitude.
-        const ex=f*r*.34,ey=-r*.02,round=archetype==='esmeralda',sx=r*.18,sy=round?r*.22:r*.17;
-        for(const side of [-1,1]){
-            const x=ex+side*r*.28;
-            ctx.beginPath();ctx.ellipse(x,ey,sx,sy,0,0,Math.PI*2);ctx.fillStyle='#ffffff';ctx.fill();if(!min){ctx.lineWidth=1.3;ctx.strokeStyle=ink;ctx.stroke();}
-            ctx.beginPath();ctx.arc(x+f*sx*.38,ey+sy*.12,sx*.52,0,Math.PI*2);ctx.fillStyle=ink;ctx.fill();
-            if(!crowd&&!round){ // angry brow slanting down toward the nose, cutting into the eye
-                const tilt=archetype==='titan'?.5:.32;
-                ctx.beginPath();ctx.moveTo(x+side*(sx+r*.06),ey-sy-r*.1);ctx.lineTo(x-side*(sx+r*.04),ey-sy+sy*tilt*1.6);
-                ctx.lineWidth=r*(archetype==='titan'?.17:.13);ctx.strokeStyle=ink;ctx.stroke();
-            }
-        }
-        if(!crowd){
-            if(round)for(const side of [-1,1]){const x=ex+side*r*.28;ctx.beginPath();ctx.arc(x,ey-sy-r*.12,r*.14,Math.PI*1.15,Math.PI*1.85);line(1.8);}
-            if(archetype==='ninja'){ // lower-face mask
-                ctx.beginPath();ctx.moveTo(-r*.92,r*.22);ctx.quadraticCurveTo(0,r*.12,r*.92,r*.22);ctx.arc(0,0,r,Math.atan2(.22,.92),Math.PI-Math.atan2(.22,.92));ctx.closePath();
-                ctx.fillStyle=hurt?'#e2e8f0':'#1e1b3a';ctx.fill();line(1.6);
-            }else if(archetype==='titan'){ // gritted teeth
-                ctx.beginPath();ctx.rect(ex-r*.3,r*.42,r*.6,r*.18);ctx.fillStyle='#fff';ctx.fill();line(1.4);
-            }else{ // grin
-                ctx.beginPath();ctx.moveTo(ex-r*.22,r*.44);ctx.quadraticCurveTo(ex,r*(archetype==='esmeralda'?.66:.56),ex+r*.22,r*.44);line(1.8);
-            }
-            if(archetype==='trueno'){ctx.fillStyle='#f59e0b';for(const side of [-1,1]){ctx.beginPath();ctx.moveTo(ex+side*r*.62,r*.18);ctx.lineTo(ex+side*r*.5,r*.36);ctx.lineTo(ex+side*r*.66,r*.34);ctx.lineTo(ex+side*r*.55,r*.52);ctx.lineWidth=1.6;ctx.strokeStyle='#f59e0b';ctx.stroke();}}
-            if(archetype==='esmeralda'){ctx.fillStyle='rgba(244,114,182,.55)';for(const side of [-1,1]){ctx.beginPath();ctx.ellipse(ex+side*r*.55,r*.3,r*.13,r*.08,0,0,Math.PI*2);ctx.fill();}}
-        }
-        ctx.restore();
-    }
     // --- v0.57 · Pixel-art fighters -------------------------------------------------
     // v1.20 · Twenty-eight original fighters, four per class, drawn from a posed
     // skeleton with long legs and small heads (the "Alto" shape), each with its
@@ -325,7 +232,8 @@
     // rim light, a dark outline and motion smears, and then cached, so a
     // broadcast with 128 fighters only copies images. Original designs: they
     // evoke genres without copying any existing character.
-    const PxArt=(function(){
+    // Self-contained: a copy of this function also runs in a background thread (see pixelPainter).
+    function pixelArt(){
 
 // v1.20 · New figure for the whole cast: a tall, long-legged body ("Alto") posed as a real 3D skeleton
 // (x forward, y up, z to the fighter's right) and painted in pixels with a depth buffer, so a body can
@@ -365,28 +273,38 @@ const norm=a=>{const l=Math.hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l];};
 const PITCH=.17,CP=Math.cos(PITCH),SP=Math.sin(PITCH);
 // ---- Canvas with depth --------------------------------------------------
 // Paint layers named fx/fx2 are light (trails, sparks): they carry no outline of their own.
-const isFx=m=>m==='fx'||m==='fx2'||m==='fx3';
-class Buf{constructor(lx){const n=W*H;this.z=new Float32Array(n).fill(-1e9);this.m=new Array(n).fill(null);this.t=new Uint8Array(n);this.g=new Int16Array(n);this.o=new Array(n).fill(null);this.grp=0;this.bb=[1e9,-1e9,1e9,-1e9];this.L=norm([lx,.78,.55]);}
- set(x,y,z,mt,nx,ny,nz,flat){x+=this.tx||0;y+=this.ty||0;const B=this.bb;if(isFx(mt)){if(x<2||y<2||x>W-3||y>H-3)return;}else{if(x<B[0])B[0]=x;if(x>B[1])B[1]=x;if(y<B[2])B[2]=y;if(y>B[3])B[3]=y;}if(x<0||y<0||x>=W||y>=H)return;const i=y*W+x;if(z<=this.z[i])return;this.z[i]=z;this.m[i]=mt;this.g[i]=this.grp;this.o[i]=null;const L=this.L,d=nx*L[0]+ny*L[1]+nz*L[2];
-  let t=d>.72?3:d>.12?2:1;if(METAL[mt]){const r=2*d*nz-L[2];t=r>.86?4:d>.6?3:d>.18?2:1;}this.t[i]=flat==null?t:flat;}
+// v1.62 · Every drawing is painted on the same buffers, with a number per material and only over the part it touches: the same
+// pixels as before in a fraction of the time. Only one drawing is painted at a time, so sharing them is safe.
+const MAT_ID=new Map(),MAT_NAMES=[null],MAT_METAL=[0];
+const matId=m=>{if(!m)return 0;let id=MAT_ID.get(m);if(!id){id=MAT_NAMES.length;MAT_ID.set(m,id);MAT_NAMES.push(m);MAT_METAL.push(METAL[m]?1:0);}return id;};
+for(const m of['fx','fx2','fx3'])matId(m);// 1, 2 and 3 are light; 0 is nothing.
+const BZ=new Float32Array(W*H),BM=new Uint8Array(W*H),BT=new Uint8Array(W*H),BG=new Int16Array(W*H),BO=new Uint32Array(W*H),BYTES=new Uint8ClampedArray(4),WORD=new Uint32Array(BYTES.buffer);
+const ink=c=>{if(!c)return 0;BYTES[0]=c[0];BYTES[1]=c[1];BYTES[2]=c[2];BYTES[3]=255;return WORD[0];};
+class Buf{constructor(lx){BZ.fill(-1e9);BM.fill(0);BO.fill(0);this.grp=0;this.bb=[1e9,-1e9,1e9,-1e9];this.L=norm([lx,.78,.55]);this.tx=this.ty=0;this.x0=W;this.x1=-1;this.y0=H;this.y1=-1;}
+ // One pixel of the material `id`: kept when nothing closer to the eye is there. Light stays off the border and out of the box.
+ dot(x,y,z,id,nx,ny,nz,flat){x+=this.tx;y+=this.ty;if(id>0&&id<4){if(x<2||y<2||x>W-3||y>H-3)return;}else{const B=this.bb;if(x<B[0])B[0]=x;if(x>B[1])B[1]=x;if(y<B[2])B[2]=y;if(y>B[3])B[3]=y;if(x<0||y<0||x>=W||y>=H)return;}const i=y*W+x;if(z<=BZ[i])return;BZ[i]=z;BM[i]=id;BG[i]=this.grp;BO[i]=0;
+  if(x<this.x0)this.x0=x;if(x>this.x1)this.x1=x;if(y<this.y0)this.y0=y;if(y>this.y1)this.y1=y;
+  if(flat!=null){BT[i]=flat;return;}const L=this.L,d=nx*L[0]+ny*L[1]+nz*L[2];if(MAT_METAL[id]){const r=2*d*nz-L[2];BT[i]=r>.86?4:d>.6?3:d>.18?2:1;}else BT[i]=d>.72?3:d>.12?2:1;}
  // Capsule between two projected points [x,y,z] in pixels (y goes down).
- cap(a,b,r1,r2,mt){r1=Math.max(.55,r1);r2=Math.max(.55,r2);const vx=b[0]-a[0],vy=b[1]-a[1],L2=vx*vx+vy*vy||1e-6,R=Math.max(r1,r2);
-  for(let y=Math.floor(Math.min(a[1],b[1])-R);y<=Math.max(a[1],b[1])+R;y++)for(let x=Math.floor(Math.min(a[0],b[0])-R);x<=Math.max(a[0],b[0])+R;x++){const px=x+.5,py=y+.5;let t=((px-a[0])*vx+(py-a[1])*vy)/L2;t=t<0?0:t>1?1:t;const r=r1+(r2-r1)*t,dx=px-a[0]-vx*t,dy=py-a[1]-vy*t,d2=dx*dx+dy*dy;
-   if(d2<=r*r){const nz=Math.sqrt(Math.max(0,1-d2/(r*r)));this.set(x,y,a[2]+(b[2]-a[2])*t+nz*r,mt,dx/r,-dy/r,nz);}}}
- ell(c,rx,ry,mt,rz){rz=rz||(rx+ry)/2;for(let y=Math.floor(c[1]-ry);y<=c[1]+ry;y++)for(let x=Math.floor(c[0]-rx);x<=c[0]+rx;x++){const dx=(x+.5-c[0])/rx,dy=(y+.5-c[1])/ry,d=dx*dx+dy*dy;if(d<=1){const nz=Math.sqrt(1-d);this.set(x,y,c[2]+nz*rz,mt,dx,-dy,nz);}}}
- tri(a,b,c,mt,flat){const u=sub(b,a),v=sub(c,a);let n=norm(cross(u,v));if(n[2]<0)n=[-n[0],-n[1],-n[2]];const D=u[0]*v[1]-u[1]*v[0];if(Math.abs(D)<.01)return;
-  const x0=Math.floor(Math.min(a[0],b[0],c[0])),x1=Math.ceil(Math.max(a[0],b[0],c[0])),y0=Math.floor(Math.min(a[1],b[1],c[1])),y1=Math.ceil(Math.max(a[1],b[1],c[1]));
-  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const px=x+.5-a[0],py=y+.5-a[1],s=(px*v[1]-py*v[0])/D,t=(u[0]*py-u[1]*px)/D;if(s>=-.02&&t>=-.02&&s+t<=1.02){this.set(x,y,a[2]+u[2]*s+v[2]*t,mt,n[0],-n[1],n[2],flat);}}}
- px(x,y,c,g){x=Math.round(x)+(this.tx||0);y=Math.round(y)+(this.ty||0);if(x<0||y<0||x>=W||y>=H)return;const i=y*W+x;if(g!=null&&this.g[i]!==g)return;if(!this.m[i])return;this.o[i]=c;}
- out(flip,ramps){const img=new Uint8ClampedArray(W*H*4),{m,z,t,o,g}=this;
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;let c=null;
-   if(m[i]){const R=ramps[m[i]]||RAMP[m[i]];c=o[i];if(!c){let k=t[i];if(!isFx(m[i])){
-      // Inner line where one part passes in front of another.
-      for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,y>0?i-W:-1,y<H-1?i+W:-1])if(j>=0&&m[j]&&!isFx(m[j])&&g[j]!==g[i]&&z[j]-z[i]>2.2){k=0;break;}}
-     else for(const j of[x>0?i-1:-1,x<W-1?i+1:-1,y>0?i-W:-1,y<H-1?i+W:-1])if(j>=0&&m[j]&&!isFx(m[j])&&z[j]>z[i]){c=(ramps[m[j]]||RAMP[m[j]])[0];break;}
-     if(!c)c=R[k];}}
-   else{for(const j of[y>0?i-W:-1,x>0?i-1:-1,x<W-1?i+1:-1,y<H-1?i+W:-1])if(j>=0&&m[j]&&!isFx(m[j])){c=(ramps[m[j]]||RAMP[m[j]])[0];break;}}
-   if(c){const p=(y*W+(flip?W-1-x:x))*4;img[p]=c[0];img[p+1]=c[1];img[p+2]=c[2];img[p+3]=255;}}
+ cap(a,b,r1,r2,mt){r1=Math.max(.55,r1);r2=Math.max(.55,r2);const id=matId(mt),ax=a[0],ay=a[1],az=a[2],bz=b[2]-az,vx=b[0]-ax,vy=b[1]-ay,L2=vx*vx+vy*vy||1e-6,R=Math.max(r1,r2),dr=r2-r1,ye=Math.max(ay,b[1])+R,xs=Math.floor(Math.min(ax,b[0])-R),xe=Math.max(ax,b[0])+R;
+  for(let y=Math.floor(Math.min(ay,b[1])-R);y<=ye;y++){const py=y+.5,ey=(py-ay)*vy;for(let x=xs;x<=xe;x++){const px=x+.5;let t=((px-ax)*vx+ey)/L2;t=t<0?0:t>1?1:t;const r=r1+dr*t,dx=px-ax-vx*t,dy=py-ay-vy*t,d2=dx*dx+dy*dy,r2=r*r;
+   if(d2<=r2){const nz=Math.sqrt(Math.max(0,1-d2/r2));this.dot(x,y,az+bz*t+nz*r,id,dx/r,-dy/r,nz);}}}}
+ ell(c,rx,ry,mt,rz){rz=rz||(rx+ry)/2;const id=matId(mt);for(let y=Math.floor(c[1]-ry);y<=c[1]+ry;y++)for(let x=Math.floor(c[0]-rx);x<=c[0]+rx;x++){const dx=(x+.5-c[0])/rx,dy=(y+.5-c[1])/ry,d=dx*dx+dy*dy;if(d<=1){const nz=Math.sqrt(1-d);this.dot(x,y,c[2]+nz*rz,id,dx,-dy,nz);}}}
+ tri(a,b,c,mt,flat){const id=matId(mt),ax=a[0],ay=a[1],az=a[2],u0=b[0]-ax,u1=b[1]-ay,u2=b[2]-az,v0=c[0]-ax,v1=c[1]-ay,v2=c[2]-az,D=u0*v1-u1*v0;if(Math.abs(D)<.01)return;let n=norm([u1*v2-u2*v1,u2*v0-u0*v2,D]);if(n[2]<0)n=[-n[0],-n[1],-n[2]];
+  const x0=Math.floor(Math.min(ax,b[0],c[0])),x1=Math.ceil(Math.max(ax,b[0],c[0])),y0=Math.floor(Math.min(ay,b[1],c[1])),y1=Math.ceil(Math.max(ay,b[1],c[1]));
+  for(let y=y0;y<=y1;y++){const py=y+.5-ay;for(let x=x0;x<=x1;x++){const px=x+.5-ax,s=(px*v1-py*v0)/D,t=(u0*py-u1*px)/D;if(s>=-.02&&t>=-.02&&s+t<=1.02)this.dot(x,y,az+u2*s+v2*t,id,n[0],-n[1],n[2],flat);}}}
+ px(x,y,c,g){x=Math.round(x)+this.tx;y=Math.round(y)+this.ty;if(x<0||y<0||x>=W||y>=H)return;const i=y*W+x;if(g!=null&&BG[i]!==g||!BM[i])return;BO[i]=ink(c);}
+ out(flip,ramps){const img=new Uint8ClampedArray(W*H*4),to=new Uint32Array(img.buffer),tones=new Uint32Array(MAT_NAMES.length*5);
+  for(let m=1;m<MAT_NAMES.length;m++){const R=ramps[MAT_NAMES[m]]||RAMP[MAT_NAMES[m]];if(R)for(let k=0;k<5;k++)tones[m*5+k]=ink(R[k]);}
+  // The ink outline goes one pixel past the figure.
+  const x0=Math.max(0,this.x0-1),x1=Math.min(W-1,this.x1+1),y0=Math.max(0,this.y0-1),y1=Math.min(H-1,this.y1+1);
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const i=y*W+x,m=BM[i],l=x>0?i-1:i,r=x<W-1?i+1:i,u=y>0?i-W:i,d=y<H-1?i+W:i;let c=0;
+   if(m>3){c=BO[i];if(!c){const g=BG[i],z=BZ[i];
+     // Inner line where one part passes in front of another.
+     c=tones[m*5+(BM[l]>3&&BG[l]!==g&&BZ[l]-z>2.2||BM[r]>3&&BG[r]!==g&&BZ[r]-z>2.2||BM[u]>3&&BG[u]!==g&&BZ[u]-z>2.2||BM[d]>3&&BG[d]!==g&&BZ[d]-z>2.2?0:BT[i])];}}
+   else if(m){c=BO[i];if(!c){const z=BZ[i],j=BM[l]>3&&BZ[l]>z?l:BM[r]>3&&BZ[r]>z?r:BM[u]>3&&BZ[u]>z?u:BM[d]>3&&BZ[d]>z?d:-1;c=j<0?tones[m*5+BT[i]]:tones[BM[j]*5];}}
+   else{const j=BM[u]>3?u:BM[l]>3?l:BM[r]>3?r:BM[d]>3?d:-1;if(j>=0)c=tones[BM[j]*5];}
+   if(c)to[y*W+(flip?W-1-x:x)]=c;}
   return img;}}
 // ---- Body: long legs, small head ----------------------------------------
 const FORM={torso:1.85,leg:3.2,arm:2.6,limb:.98,hand:1.02,foot:1.05,sh:1.12,head:1.02,exag:1.06};
@@ -982,7 +900,6 @@ const comboTail=(cls,st)=>AUTHORED[cls]&&SHEATHES[cls]?st==='k6'?150:/^k(8|9|1[0
 const FISTS={...BRAWL,...BRAWL_LIB},SWORDS={...FENCE,...FENCE_LIB};
 const STYLE={kame:{...FISTS,...PALM},trueno:{...FISTS,...VOLT},titan:{...FISTS,...MOLE,hit3:BRAWL_LIB.k13},ninja:{...SWORDS,...TWIN},esmeralda:{...MAGE,...BOOK},
  bushido:{...SWORDS,hitDownF:FENCE_LIB.k12,...KATANA},guardian:{...SWORDS,hitDownF:FENCE_LIB.k12,...SHIELD}};
-const BODY_KEYS={hurt:HURT_PEAK};
 // The drawing for hit `step` (1-based) of a combo of `last` hits; `run` counts the fighter's combos.
 function comboMove(cls,skin=0,step=1,last=3,run=0){
  return'k'+(step>=last?8+(((Math.floor(Number(skin)||0)%4)+4)%4):Math.max(0,Math.min(6,Math.floor(step)-1)));}
@@ -1383,8 +1300,13 @@ function anchors(J,tx,ty,yaw){const o={yaw};for(const k of['hR','hL','tip','book
 const rgb=(m,k)=>(RAMP[m]||RAMP.glow)[k],TONE_CSS=new Map();
 function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k).join(',')})`;TONE_CSS.set(key,v);}return v;}
 
-    return{W,H,CX,FEET,FRAMES,FINE,CHARS,LOOKS,POWER_RELEASE,character,build,fineFrame,comboMove,comboStep,comboTail,ultraFrame,ultraStep,ultraHold,rgb,tone};
-    })();
+    // The part of a drawing that has something on it, with one empty pixel around: a fifth of the memory of the whole box.
+    function trim(img){let x0=W,x1=-1,y0=H,y1=-1;for(let y=0,i=3;y<H;y++)for(let x=0;x<W;x++,i+=4)if(img[i]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y;}
+        if(x1<0)return{x:0,y:0,w:1,h:1,data:new Uint8ClampedArray(4),joints:img.joints};x0=Math.max(0,x0-1);y0=Math.max(0,y0-1);const w=Math.min(W-1,x1+1)-x0+1,h=Math.min(H-1,y1+1)-y0+1,data=new Uint8ClampedArray(w*h*4);
+        for(let y=0;y<h;y++){const from=((y0+y)*W+x0)*4;data.set(img.subarray(from,from+w*4),y*w*4);}return{x:x0,y:y0,w,h,data,joints:img.joints};}
+    return{W,H,CX,FEET,FRAMES,FINE,CHARS,LOOKS,POWER_RELEASE,character,build,trim,fineFrame,comboMove,comboStep,comboTail,ultraFrame,ultraStep,ultraHold,rgb,tone};
+    }
+    const PxArt=pixelArt();
     const PX_W=PxArt.W,PX_H=PxArt.H,PX_CX=PxArt.CX,PX_FEET=PxArt.FEET,PX_ART_HEIGHT=74;
     const PX_FRAMES=PxArt.FRAMES,PX_CLASSES=Object.freeze(['kame','ninja','titan','trueno','esmeralda','bushido','guardian']),PX_SKIN_COUNT=4;
     function pixelFighterKind(archetype){return PX_CLASSES.includes(archetype)?archetype:'kame';}
@@ -1410,19 +1332,46 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
     // Outfit names of one fighter: index 0 is the classic look, 1-4 the outfits.
     function pixelFighterLooks(archetype,skin=0){const c=PxArt.CHARS[pixelFighterKind(archetype)][pxSkinIndex(skin)];return [c.name,...(PxArt.LOOKS[c.id]||[]).map(v=>v.n)];}
     const pixelFighterCache=new Map(),MAX_PIXEL_FIGHTER_FRAMES=1600;
+    // v1.62 · The drawings a fighter is about to need are painted ahead in a background thread, so a new strike never stops the
+    // fight. Nothing waits for it: where it cannot run, each drawing is painted when it is first shown, as before.
+    const pixelReady=new Map(),pixelAsked=new Set(),MAX_PIXEL_READY=2400;let pixelWorker;
+    function pixelPainter(){
+        if(pixelWorker!==undefined)return pixelWorker;pixelWorker=null;
+        if(typeof document==='undefined'||typeof Worker!=='function'||typeof Blob!=='function'||typeof URL==='undefined'||!URL.createObjectURL)return null;
+        // The latest orders go first: they belong to what is on screen right now. `later` ones fill the free time.
+        const job=art=>{const now=[],later=[],A=art(),next=()=>{const o=now.pop()||later.shift();if(!o)return;const d=A.trim(A.build(...o.args));postMessage({key:o.key,d},[d.data.buffer]);setTimeout(next,0);};
+            onmessage=e=>{const idle=!now.length&&!later.length;if(e.data.later)later.push(...e.data.list);else now.push(...e.data.list.reverse());if(idle)setTimeout(next,0);};};
+        try{const url=URL.createObjectURL(new Blob(['('+job.toString()+')('+pixelArt.toString()+')'],{type:'text/javascript'}));
+            const worker=new Worker(url);URL.revokeObjectURL(url);
+            worker.onmessage=e=>{const {key,d}=e.data;pixelAsked.delete(key);if(pixelFighterCache.has(key))return;pixelReady.set(key,d);if(pixelReady.size>MAX_PIXEL_READY)pixelReady.delete(pixelReady.keys().next().value);};
+            worker.onerror=()=>{pixelWorker=null;pixelAsked.clear();};pixelWorker=worker;
+        }catch{pixelWorker=null;}
+        return pixelWorker;
+    }
+    const pixelKey=(type,st,fr,f,streamer,sk,lk)=>`${type}|${st}|${fr}|${f}|${streamer?1:0}|${sk}|${lk}`;
+    // Asks for a whole move, from the drawing on screen onwards. `fine` adds the in-between drawings.
+    function pixelFighterAhead({archetype,state,frame=0,streamer=false,skin=0,look=0,fine=true,later=false}){
+        const worker=PX_FRAMES[state]&&pixelPainter();if(!worker)return 0;
+        const type=pixelFighterKind(archetype),sk=pxSkinIndex(skin),lk=pxLookIndex(look),k=fine?PxArt.FINE[state]||3:1,n=PX_FRAMES[state]*k,from=Math.floor(PxArt.fineFrame(state,frame)*k+1e-6),list=[];
+        for(let i=0;i<n;i++){const fr=(from+i)%n/k,key=pixelKey(type,state,fr,1,streamer,sk,lk);
+            if(pixelFighterCache.has(key)||pixelReady.has(key)||later&&pixelAsked.has(key))continue;pixelAsked.add(key);list.push({key,args:[type,sk,state,fr,1,!!streamer,lk]});}
+        if(list.length)worker.postMessage({list,later});return list.length;
+    }
+    // Sprites are kept trimmed: `ox`,`oy` say where they go inside the 160×148 box, whose feet stand on (74,136).
+    function blitPixels(ctx,sprite,x,y,z=1){ctx.drawImage(sprite,x+sprite.ox*z,y+sprite.oy*z,sprite.width*z,sprite.height*z);}
     function pixelFighterSprite(archetype,state='idle',frame=0,facing=1,streamer=false,skin=0,look=0){
         const type=pixelFighterKind(archetype),st=PX_FRAMES[state]?state:'idle',fr=PxArt.fineFrame(st,frame),f=facing<0?-1:1;
-        const sk=pxSkinIndex(skin),lk=pxLookIndex(look);
-        const key=`${type}|${st}|${fr}|${f}|${streamer?1:0}|${sk}|${lk}`;
+        const sk=pxSkinIndex(skin),lk=pxLookIndex(look),key=pixelKey(type,st,fr,f,streamer,sk,lk);
         // v1.07 · A sprite in use moves to the back of the line, so the cache drops the ones nobody draws any more.
         let sprite=pixelFighterCache.get(key);if(sprite){pixelFighterCache.delete(key);pixelFighterCache.set(key,sprite);return sprite;}
         if(typeof document==='undefined'||!document.createElement)return null;
-        sprite=document.createElement('canvas');sprite.width=PX_W;sprite.height=PX_H;
-        const g=sprite.getContext('2d');if(!g)return null;
         // v1.13 · The same drawing facing the other way is mirrored, not painted again: many looks at once stay cheap.
-        const twin=pixelFighterCache.get(`${type}|${st}|${fr}|${-f}|${streamer?1:0}|${sk}|${lk}`);
-        if(twin){sprite.joints=twin.joints;g.translate(PX_W,0);g.scale(-1,1);g.drawImage(twin,0,0);g.setTransform(1,0,0,1,0,0);}
-        else{const from=typeof performance==='undefined'?0:performance.now(),data=g.createImageData(PX_W,PX_H);const art=buildPixelFighter(type,st,fr,f,streamer,sk,lk);data.data.set(art);sprite.joints=art.joints;g.putImageData(data,0,0);if(from)pixelInk+=performance.now()-from;}
+        const twin=pixelFighterCache.get(pixelKey(type,st,fr,-f,streamer,sk,lk));let d=twin?null:pixelReady.get(key);
+        if(!twin&&!d){const from=typeof performance==='undefined'?0:performance.now();d=PxArt.trim(buildPixelFighter(type,st,fr,f,streamer,sk,lk));if(from)pixelInk+=performance.now()-from;}
+        sprite=document.createElement('canvas');sprite.width=twin?twin.width:d.w;sprite.height=twin?twin.height:d.h;
+        const g=sprite.getContext('2d');if(!g)return null;
+        if(twin){sprite.ox=PX_W-twin.ox-twin.width;sprite.oy=twin.oy;sprite.joints=twin.joints;g.translate(twin.width,0);g.scale(-1,1);g.drawImage(twin,0,0);g.setTransform(1,0,0,1,0,0);}
+        else{const data=g.createImageData(d.w,d.h);data.data.set(d.data);g.putImageData(data,0,0);sprite.ox=d.x;sprite.oy=d.y;sprite.joints=d.joints;pixelReady.delete(key);}
         pixelFighterCache.set(key,sprite);
         if(pixelFighterCache.size>MAX_PIXEL_FIGHTER_FRAMES)pixelFighterCache.delete(pixelFighterCache.keys().next().value);
         return sprite;
@@ -1437,7 +1386,11 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
     function pixelFighterFrame(kind,state,frame,streamer,skin,look){
         const st=PX_FRAMES[state]?state:'idle',fr=PxArt.fineFrame(st,frame),base=Math.floor(fr);if(fr===base||typeof performance==='undefined')return fr;
         const now=performance.now();pixelInk=Math.max(0,pixelInk-(now-pixelInkAt)*PIXEL_INK.share);pixelInkAt=now;
-        return pixelInk<PIXEL_INK.most||pixelFighterCache.has(`${pixelFighterKind(kind)}|${st}|${fr}|1|${streamer?1:0}|${pxSkinIndex(skin)}|${pxLookIndex(look)}`)?fr:base;
+        const type=pixelFighterKind(kind),sk=pxSkinIndex(skin),lk=pxLookIndex(look),has=at=>{const key=pixelKey(type,st,at,1,streamer,sk,lk);return pixelFighterCache.has(key)||pixelReady.has(key);};
+        if(has(fr))return fr;
+        // On its way from the background: the closest drawing before it, if there is one, stands in for an instant.
+        if(pixelAsked.has(pixelKey(type,st,fr,1,streamer,sk,lk))){const k=PxArt.FINE[st]||3;for(let i=Math.round(fr*k)-1;i>=base*k;i--)if(has(i/k))return i/k;}
+        return pixelInk<PIXEL_INK.most?fr:base;
     }
     function drawPixelFighter(ctx,{x=0,y=0,r=17.5,archetype='kame',state='idle',frame=0,facing=1,streamer=false,skin=0,look=0}={}){
         // v1.61 · One sprite serves both sides: facing left it is mirrored around the feet. Before, the left one stood 11 art pixels
@@ -1445,8 +1398,8 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
         const sprite=pixelFighterSprite(archetype,state,pixelFighterFrame(archetype,state,frame,streamer,skin,look),1,streamer,skin,look);if(!sprite)return false;
         const s=pixelFighterScale(r),smoothing=ctx.imageSmoothingEnabled;
         ctx.imageSmoothingEnabled=false;
-        if(facing<0){ctx.save();ctx.translate(x,0);ctx.scale(-1,1);ctx.drawImage(sprite,-PX_CX*s,y-PX_FEET*s,PX_W*s,PX_H*s);ctx.restore();}
-        else ctx.drawImage(sprite,x-PX_CX*s,y-PX_FEET*s,PX_W*s,PX_H*s);
+        if(facing<0){ctx.save();ctx.translate(x,0);ctx.scale(-1,1);blitPixels(ctx,sprite,-PX_CX*s,y-PX_FEET*s,s);ctx.restore();}
+        else blitPixels(ctx,sprite,x-PX_CX*s,y-PX_FEET*s,s);
         ctx.imageSmoothingEnabled=smoothing;
         return true;
     }
@@ -1519,8 +1472,6 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
         function pages(g,m,x,y,time,count,wide,tall){for(let i=0;i<count;i++){const t=(time+i/count)%1,a=t*4+i*2.4,d=6+t*wide,px=x+Math.cos(a)*d*.8,py=y-t*tall;g(col(m,4),px,py,3,1);g(col(m,3),px+1,py-1,1,4);}}
         function runeRing(g,m,x,y,rx,ry,turn,part=0){const n=Math.round(rx*2.1);for(let i=0;i<n;i++){const a=i/n*TAU,s=Math.sin(a);if(part&&(s<0)!==(part<0))continue;g(col(m,(i+turn)%6<3?3:2),x+Math.cos(a)*rx,y+s*ry,2,1);}}
         // A crescent of light seen from the side: wide in the middle, sharp at both ends.
-        function crescent(g,m,x,y,H,thick,k=0,core=true){for(let j=-H;j<=H;j++){const u=1-(j/H)**2,o=x+u*22*H/34,w=u*thick*(1-k*.4);if(w<.4)continue;
-            g(col(m,2),o-w-4*u,y+j,w+4*u,1);g(col(m,3),o-w*.7,y+j,w*.7,1);if(core)g('#fff',o-w*.28,y+j,Math.max(1,w*.28),1);}}
         // Two crescents that lean to opposite sides and cross in the middle.
         function crossCut(g,m,x,y,H,thick,k=0,core=true){for(const lean of[-.62,.62])for(let j=-H;j<=H;j++){const u=1-(j/H)**2,o=x+u*24*H/34+j*lean,w=u*thick*(1-k*.35);if(w<.5)continue;
             g(col(m,1),o-w-6*u,y+j,w+6*u,1);g(col(m,2),o-w,y+j,w,1);g(col(m,3),o-w*.7,y+j,w*.7,1);if(core)g('#fff',o-w*.32,y+j,Math.max(1,w*.32),1);}}
@@ -1618,8 +1569,8 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
         // The fighter as a shadow: only the outline of his drawing, in dark violet, with two points of light for eyes.
         const SHADES=new Map();
         function shadeOf(who,state,at){const frame=PxArt.fineFrame(state,at),key=`${who.k}|${who.s}|${who.l||0}|${state}|${frame}`;let cv=SHADES.get(key);if(cv)return cv;if(typeof document==='undefined')return null;const sp=pixelFighterSprite(who.k,state,frame,1,false,who.s,who.l||0);if(!sp)return null;
-            cv=document.createElement('canvas');cv.width=PX_W;cv.height=PX_H;const x=cv.getContext('2d');x.drawImage(sp,0,0);x.globalCompositeOperation='source-atop';x.globalAlpha=.86;x.fillStyle='#2a1150';x.fillRect(0,0,PX_W,PX_H);x.globalAlpha=1;x.globalCompositeOperation='destination-over';x.fillStyle='#a77fd8';
-            const ed=document.createElement('canvas');ed.width=PX_W;ed.height=PX_H;const y=ed.getContext('2d');for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])y.drawImage(sp,a,b);y.globalCompositeOperation='source-in';y.fillStyle='#8d5fd0';y.fillRect(0,0,PX_W,PX_H);x.drawImage(ed,0,0);
+            cv=document.createElement('canvas');cv.width=PX_W;cv.height=PX_H;const x=cv.getContext('2d');blitPixels(x,sp,0,0);x.globalCompositeOperation='source-atop';x.globalAlpha=.86;x.fillStyle='#2a1150';x.fillRect(0,0,PX_W,PX_H);x.globalAlpha=1;x.globalCompositeOperation='destination-over';x.fillStyle='#a77fd8';
+            const ed=document.createElement('canvas');ed.width=PX_W;ed.height=PX_H;const y=ed.getContext('2d');for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])blitPixels(y,sp,a,b);y.globalCompositeOperation='source-in';y.fillStyle='#8d5fd0';y.fillRect(0,0,PX_W,PX_H);x.drawImage(ed,0,0);
             SHADES.set(key,cv);if(SHADES.size>160)SHADES.delete(SHADES.keys().next().value);return cv;}
         function shadowBody(ctx,who,x,y,s,dir,state,frame,alpha=1){const cv=shadeOf(who,state,frame);if(!cv)return;const a=ctx.globalAlpha,sm=ctx.imageSmoothingEnabled;ctx.save();ctx.globalAlpha=a*alpha;ctx.imageSmoothingEnabled=false;ctx.translate(x,y);ctx.scale(dir<0?-s:s,s);ctx.drawImage(cv,-PX_CX,-PX_FEET);ctx.restore();ctx.imageSmoothingEnabled=sm;}
         // v1.47 · A shadow of the Shinobi repeats each of his strikes an instant later, half a step behind him.
@@ -1830,7 +1781,6 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
         }
         // The circle keeps growing along the floor after the blade has passed.
         function floorRing(g,m,x,y,R,back,w=3){const n=Math.round(R*1.6);for(let i=0;i<n;i++){const a=i/n*TAU,sn=Math.sin(a);if((sn<0)!==back)continue;g(i%6<4?'#fff':col(m,4),x+Math.cos(a)*R,y+sn*R*.17,w+1,w-1);}}
-        function bigFlower(g,m,x,y,r,turn){for(const[n,d,k,o]of[[9,1,.42,0],[9,.68,.36,.35],[6,.36,.3,.1]])for(let i=0;i<n;i++){const a=i/n*TAU+o+turn,px=x+Math.cos(a)*r*d,py=y+Math.sin(a)*r*d*.8,q=r*k;disc(g,col(m,d>.9?1:2),px,py,q+1);disc(g,col(m,d>.9?2:d>.5?3:4),px-1,py-1,q);}disc(g,col('gold',2),x,y,r*.24);disc(g,col('gold',4),x-1,y-1,r*.16);}
         // The blow of the ultra on the real stage. It fills most of the picture, but almost all of it is painted
         // in the 'back' layer, behind the caster and over the rival it hits; 'front' only adds thin light over both.
         // Sizes follow the camera (S), not the reach of the hit, which stays where the simulation has it.
@@ -1994,7 +1944,6 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
         };
         function bolt(g,m,x,y0,y1,seed,w,wide=26){const n=Math.max(2,Math.round((y1-y0)/(w>8?30:17))),step=(y1-y0)/n,p=[];for(let i=0;i<=n;i++)p.push(i===n?x:x+(rnd(i+seed)-.5)*wide);boltLines(g,m,p,y0,step,Math.max(1,w));}
         function dust(g,v,q){for(let i=0;i<34;i++){const t=q*(.8+rnd(i+30)*.5),up=t*v.S*1.15*rnd(i+9)-t*t*v.S*.55;if(up<0)continue;const z=2+Math.round(rnd(i+2)*5),x=v.x+(rnd(i)-.5)*v.S*(1+t*.9);g(col('stone',0),x-1,v.y-up-1,z+2,z+2);g(col('stone',i%3?2:3),x,v.y-up,z,z);}}
-        function petals(g,v,n){for(let i=0;i<n;i++){const t=(rnd(i)+v.beat/(60+i%4*20))%1;g(col('pink',i%3?3:4),v.left+((rnd(i+7)+t*.4)%1)*v.W+Math.sin(v.beat*.2+i)*4,v.top+t*v.H,i%2?4:3,2);}}
         function smoke(g,x,y,r,k,seed=0){for(let i=0;i<9;i++){const a=i/9*TAU+seed,d=r*(.3+k*.9),q=r*(.42-k*.36)*(1+rnd(i+seed)*.4);if(q<1)continue;disc(g,col('violet',i%3?1:2),x+Math.cos(a)*d,y+Math.sin(a)*d*.8,q+1);disc(g,col('violet',i%2?3:2),x+Math.cos(a)*d-1,y+Math.sin(a)*d*.8-1,q*.7);}}
         const layers=new Map();
         // o: archetype, skin, look, x, y (feet), y0 (height of the blow), tx, dir, dirY, and gather 0-1 or q 0-1.
@@ -2428,7 +2377,7 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
         const ease3=x=>x*x*(3-2*x);
         let ultraCanvas=null,inkCanvas=null;
         // The same drawing without its colours.
-        function inInk(sp){const cv=inkCanvas||(inkCanvas=document.createElement('canvas'));cv.width=sp.width;cv.height=sp.height;const x=cv.getContext('2d');x.drawImage(sp,0,0);x.globalCompositeOperation='saturation';x.fillStyle='#808080';x.fillRect(0,0,cv.width,cv.height);x.globalCompositeOperation='destination-in';x.drawImage(sp,0,0);return cv;}
+        function inInk(sp){const cv=inkCanvas||(inkCanvas=document.createElement('canvas'));cv.width=sp.width;cv.height=sp.height;cv.ox=sp.ox;cv.oy=sp.oy;const x=cv.getContext('2d');x.drawImage(sp,0,0);x.globalCompositeOperation='saturation';x.fillStyle='#808080';x.fillRect(0,0,cv.width,cv.height);x.globalCompositeOperation='destination-in';x.drawImage(sp,0,0);return cv;}
         // Full screen cut of the ultra: `t` goes 0-1 while the fight stands still. Both captures paint the
         // same scene, each on its own grid of big square pixels (108 on the short side).
         function drawUltraCut(ctx,viewW,viewH,{archetype,skin=0,look=0,facing=1,t=0,title='',name='',streamer=false}){
@@ -2441,9 +2390,9 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
             {
                 x2.imageSmoothingEnabled=false;const place=(state,fr,px,py,z=1)=>{const j=pixelFighterSprite(archetype,state,fr,1,streamer,skin,look)?.joints||{},o={};for(const k in j)if(Array.isArray(j[k]))o[k]=[px+j[k][0]*z,py+j[k][1]*z];return o;};
                 script(g,W,H,m,{t,skin:pxSkinIndex(skin),tick:Math.floor(t*180),tall,who:PxArt.character(cls,pxSkinIndex(skin),pxLookIndex(look)),look2:place,
-                    act(state,fr,px,py,z=1,gray=false){const sp=pixelFighterSprite(archetype,state,fr,1,streamer,skin,look);if(sp)x2.drawImage(gray?inInk(sp):sp,px-PX_CX*z,py-PX_FEET*z,PX_W*z,PX_H*z);return place(state,fr,px,py,z);},
+                    act(state,fr,px,py,z=1,gray=false){const sp=pixelFighterSprite(archetype,state,fr,1,streamer,skin,look);if(sp)blitPixels(x2,gray?inInk(sp):sp,px-PX_CX*z,py-PX_FEET*z,z);return place(state,fr,px,py,z);},
                     shade(state,fr,px,py,dir=1,al=1,z=1){if(al>0)shadowBody(x2,{k:archetype,s:skin,l:look},px,py,z,dir,state,fr,al);},
-                    sil(state,fr,px,py,z,color,al=1){const sp=al>0&&pixelFighterSprite(archetype,state,fr,1,false,skin,look);if(sp){x2.globalAlpha=al;x2.drawImage(shadowOf(sp,color),px-PX_CX*z,py-PX_FEET*z,PX_W*z,PX_H*z);x2.globalAlpha=1;}},
+                    sil(state,fr,px,py,z,color,al=1){const sp=al>0&&pixelFighterSprite(archetype,state,fr,1,false,skin,look);if(sp){x2.globalAlpha=al;blitPixels(x2,shadowOf(sp,color),px-PX_CX*z,py-PX_FEET*z,z);x2.globalAlpha=1;}},
                     figure(g2,px,py,u,k,done,c=col){if(k>0)FIGURES[cls][pxSkinIndex(skin)](g2,c,px,py,u,k,done,Math.floor(t*180));}});
             }
             x2.restore();
@@ -2550,7 +2499,7 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
                 if(at<=BREAK||cv.key!==name+m){
                     cv.key=name+m;
                     const x2=cv.getContext('2d'),g=brush(x2),tick=Math.min(BREAK,Math.floor(at)),R=Math.hypot(W,H);x2.imageSmoothingEnabled=false;
-                    const put=(o,state,frame,x,y,facing,ink,z=1,real=false)=>{const sp=pixelFighterSprite(o.k,state,frame,facing,false,o.s,o.l);if(sp)x2.drawImage(real?sp:shadowOf(sp,ink),Math.round(x-PX_CX*z),Math.round(y-PX_FEET*z),PX_W*z,PX_H*z);};
+                    const put=(o,state,frame,x,y,facing,ink,z=1,real=false)=>{const sp=pixelFighterSprite(o.k,state,frame,facing,false,o.s,o.l);if(sp)blitPixels(x2,real?sp:shadowOf(sp,ink),Math.round(x-PX_CX*z),Math.round(y-PX_FEET*z),z);};
                     const burst=(back,odd,even,n=22)=>{x2.fillStyle=back;x2.fillRect(0,0,W,H);for(let i=0;i<n;i++){const a=(i+rnd(i)*.5+tick*.012)/n*TAU,w=.035+rnd(i+9)*.06;x2.fillStyle=i%3?odd:even;x2.beginPath();x2.moveTo(hx,hy);x2.lineTo(hx+Math.cos(a-w)*R,hy+Math.sin(a-w)*R);x2.lineTo(hx+Math.cos(a+w)*R,hy+Math.sin(a+w)*R);x2.fill();}};
                     if(tick<FACE){
                         // Close: the face of the rival, and the light of the blow on it.
@@ -2601,7 +2550,7 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
                 ctx.restore();
                 // The winner steps in front of the letters.
                 const into=clamp((t-hitB-14)/12);if(into>0){const z=Math.max(1,Math.round(Math.min(viewW,viewH)*(tall?.0078:.0085)*2)/2),e=1-(1-into)**3,wx=viewW/2+side*viewW*(tall?.2:.3)+side*(1-e)*viewW*.6,wy=tall?mid+viewH*.31:viewH*.985,pose=KO_POSE[cls],fr=pose[0]==='idle'?at/5.1:pose[1],sp=pixelFighterSprite(who.k,pose[0],fr,side<0?1:-1,false,who.s,who.l);
-                    if(sp){ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1-leave;const X=Math.round(wx-PX_CX*z),Y=Math.round(wy-PX_FEET*z+leave*viewH*.2),sh=shadowOf(sp,col(m,4));for(const[a,b]of[[-1,0],[1,0],[0,-1],[0,1]])ctx.drawImage(sh,X+a*z*1.4,Y+b*z*1.4,PX_W*z,PX_H*z);ctx.drawImage(sp,X,Y,PX_W*z,PX_H*z);ctx.globalAlpha=1;}}
+                    if(sp){ctx.imageSmoothingEnabled=false;ctx.globalAlpha=1-leave;const X=Math.round(wx-PX_CX*z),Y=Math.round(wy-PX_FEET*z+leave*viewH*.2),sh=shadowOf(sp,col(m,4));for(const[a,b]of[[-1,0],[1,0],[0,-1],[0,1]])blitPixels(ctx,sh,X+a*z*1.4,Y+b*z*1.4,z);blitPixels(ctx,sp,X,Y,z);ctx.globalAlpha=1;}}
             }
             ctx.restore();ctx.imageSmoothingEnabled=smoothing;return true;
         }
@@ -2847,7 +2796,7 @@ return{backdrop,deck,ledge,isoFloor};
     }
     const PIXEL_SCENERY=Object.freeze({backdrop:PxScene.backdrop,deck:PxScene.deck,ledge:PxScene.ledge,isoFloor:PxScene.isoFloor});
 
-    root.ArenaRender=Object.freeze({paintPixelBackdrop,paintPixelStage,paintPixelLedge,paintPixelArenaFloor,PIXEL_SCENERY,pixelFighterSkins,pixelFighterLooks,pixelFighterCombo,pixelFighterStep,pixelFighterTail,pixelUltraFrame,pixelUltraStep,pixelUltraHold,PIXEL_SKIN_COUNT:PX_SKIN_COUNT,PIXEL_LOOK_COUNT:PX_LOOK_COUNT,drawPixelFighter,pixelFighterHeadroom,pixelFighterSprite,buildPixelFighter,pixelFighterScale,PIXEL_FIGHTER,drawFighterArt,FIGHTER_ART_EXTENT,shade,intersects,effectVisible,drawSpecialEffects,PowerFx,pixelArc,pixelDisc,pixelShadow,pixelCorners,pixelFloorMark,pixelPedestal,pixelFocusFrame,pixelShieldPlates,pixelImmunity,pixelStatusFx,FX_PAL,reserveParticleSlots,drawParticles,paintCachedViewport,createDiagnostics,budgets});
+    root.ArenaRender=Object.freeze({paintPixelBackdrop,paintPixelStage,paintPixelLedge,paintPixelArenaFloor,PIXEL_SCENERY,pixelFighterSkins,pixelFighterLooks,pixelFighterCombo,pixelFighterStep,pixelFighterTail,pixelUltraFrame,pixelUltraStep,pixelUltraHold,PIXEL_SKIN_COUNT:PX_SKIN_COUNT,PIXEL_LOOK_COUNT:PX_LOOK_COUNT,drawPixelFighter,pixelFighterAhead,pixelFighterHeadroom,pixelFighterSprite,buildPixelFighter,pixelFighterScale,PIXEL_FIGHTER,intersects,effectVisible,drawSpecialEffects,PowerFx,pixelArc,pixelDisc,pixelShadow,pixelCorners,pixelFloorMark,pixelPedestal,pixelFocusFrame,pixelShieldPlates,pixelImmunity,pixelStatusFx,FX_PAL,reserveParticleSlots,drawParticles,paintCachedViewport,createDiagnostics,budgets});
 })(globalThis);
 // v0.56 · Original icons (drawn for Arena Live, not taken from any icon pack) and
 // drawn combat effects. Emoji stay in the game's text as plain markers; the

@@ -247,11 +247,12 @@ export async function buildMobile(output) {
         "arenaRuntime=ArenaCore.normalizeRuntime(saved);arenaMobileRuntimeDefaults(saved);}");
     html=replaceOnce(html,'        function gameLoop(timestamp){',
         '        function gameLoop(timestamp){\n            if(document.hidden||arenaPortableSuspended){previousFrameTime=timestamp;simulationAccumulator=0;arenaLastRenderTime=null;requestAnimationFrame(gameLoop);return;}');
-    html=replaceOnce(html,'1000/arenaRuntime.renderFps-.5','1000/(isGamePaused?5:arenaRuntime.renderFps)-.5');
+    html=replaceOnce(html,'arenaDrawWait(1000/arenaRuntime.renderFps)','arenaDrawWait(1000/(isGamePaused?5:arenaRuntime.renderFps))');
     html=replaceOnce(html,"if (isGamePaused || !autoChatEnabled || koSequenceActive || !['LOBBY', 'COMBAT', 'VICTORY'].includes(gameState)) return;",
         "if (document.hidden || arenaPortableSuspended || isGamePaused || !autoChatEnabled || koSequenceActive || !['LOBBY', 'COMBAT', 'VICTORY'].includes(gameState)) return;");
     html=replaceOnce(html,'            const orderedFighters = arenaDrawOrder;',
         '            arenaMobileSyncCaptures(draw16,draw9);\n            const orderedFighters = arenaDrawOrder;');
+    html=replaceOnce(html,'arenaLastRenderTime=timestamp;\n            }\n','arenaLastRenderTime=timestamp;\n            }\n            arenaMobileWatchPace(elapsed,performance.now()-simulationStart);\n');
     // v0.93 · Consola: the wide capture follows the phone's own shape (arenaMobileView16W, 960 outside Consola).
     html=replaceOnce(html,'renderWorldToViewport(ctx16, 960, 540,','renderWorldToViewport(ctx16, arenaMobileView16W, 540,');
     html=replaceOnce(html,'{ width: 960, height: 540, camX: camera16x9.x','{ width: arenaMobileView16W, height: 540, camX: camera16x9.x');

@@ -307,7 +307,20 @@
             }
             return false;
         }
-        if(typeof window!=='undefined'&&typeof window.requestAnimationFrame==='function'&&typeof setTimeout==='function'){const turn=()=>{if(!arenaChipPrepare())setTimeout(turn,16);};setTimeout(turn,600);}
+        // v1.62 · In a background thread when the browser has one: a phone spent a good part of its first fight on this.
+        function arenaChipBackground(giveUp){
+            if(typeof Worker!=='function'||typeof Blob!=='function'||typeof URL==='undefined'||!URL.createObjectURL)return false;
+            try{
+                const ids=[...new Set([...ARENA_CHIP_ORDER,...Object.keys(ARENA_CHIP_SOUNDS)])].filter(id=>!arenaChipDone.has(id));let left=ids.length;
+                const code=`const ARENA_CHIP_PATCH=${JSON.stringify(ARENA_CHIP_PATCH)},ARENA_CHIP_DAC=${JSON.stringify(ARENA_CHIP_DAC)},ARENA_CHIP_RATE=${ARENA_CHIP_RATE};${arenaChipWrite.toString()}
+onmessage=e=>{for(const [id,sound] of e.data){const work=arenaChipWrite(sound);let r;do r=work.next();while(!r.done);postMessage([id,r.value],[r.value.buffer]);}};`;
+                const url=URL.createObjectURL(new Blob([code],{type:'text/javascript'})),worker=new Worker(url);URL.revokeObjectURL(url);
+                worker.onmessage=e=>{const [id,data]=e.data;if(!arenaChipDone.has(id))arenaChipDone.set(id,data);if(!--left)worker.terminate();};
+                worker.onerror=()=>{worker.terminate();giveUp();};
+                worker.postMessage(ids.map(id=>[id,ARENA_CHIP_SOUNDS[id]]));return true;
+            }catch{return false;}
+        }
+        if(typeof window!=='undefined'&&typeof window.requestAnimationFrame==='function'&&typeof setTimeout==='function'){const turn=()=>{if(!arenaChipPrepare())setTimeout(turn,16);};setTimeout(()=>{if(!arenaChipBackground(turn))turn();},600);}
         // One sound is one buffer. Repeated blows move a hair in pitch so they never sound robotic, and a
         // streak sits a little lower with each hit.
         function arenaChipPlay(voice,type,t,o){

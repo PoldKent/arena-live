@@ -7463,32 +7463,6 @@
             return icons;
         }
 
-        // Static bodies are painted once and reused as transparent, high-DPI
-        // textures by both GPU-compositable Canvas 2D broadcast outputs.
-        const arenaFighterBodySprites = new Map();
-        const MAX_ARENA_BODY_SPRITES = 72;
-        const ARENA_BODY_SPRITE_SCALE = 3;
-        function getArenaFighterBodySprite(f) {
-            const hurt = f.hurtTimer > 0;
-            const key = `${f.radius}|${f.archetypeKey}|${f.color}|${f.headband}|${f.isStreamer}|${f.facing}|${hurt}`;
-            let entry = arenaFighterBodySprites.get(key);
-            if (entry) return entry;
-            const r = f.radius, extent = Math.ceil(r * ArenaRender.FIGHTER_ART_EXTENT + 4), size = extent * 2;
-            const sprite = document.createElement('canvas');
-            sprite.width = Math.ceil(size * ARENA_BODY_SPRITE_SCALE);
-            sprite.height = Math.ceil(size * ARENA_BODY_SPRITE_SCALE);
-            const brush = sprite.getContext('2d', {alpha:true, willReadFrequently:false});
-            brush.setTransform(sprite.width / size, 0, 0, sprite.height / size, 0, 0);
-            brush.translate(extent, extent);
-            ArenaRender.drawFighterArt(brush, {r, archetype:f.archetypeKey, color:f.color, headband:f.headband, facing:f.facing, hurt, streamer:f.isStreamer});
-            entry = {sprite, extent, size};
-            arenaFighterBodySprites.set(key, entry);
-            // Bound memory if a long broadcast switches many classes/colors.
-            if (arenaFighterBodySprites.size > MAX_ARENA_BODY_SPRITES)
-                arenaFighterBodySprites.delete(arenaFighterBodySprites.keys().next().value);
-            return entry;
-        }
-
         // v0.54 pixel-art fighters: pick the cached animation frame for the moment.
         // v1.07 · What each fighter did on its last drawing, so landings, turns, guards and dashes
         // can play their first drawings. Kept apart from the fighter so nothing new is sent to friends.
@@ -7532,6 +7506,21 @@
             if (fighters.length > 32 && /^k\d/.test(pose.state)) pose.state = Number(pose.state.slice(1)) % 2 ? 'hit2' : 'attack';
             if (fighters.length > 64 && pose.state !== 'run') pose.frame -= pose.frame % 4;
             return pose;
+        }
+        // v1.62 · When a fighter starts a move, the rest of its drawings (and the next strike of the chain) are painted in the background.
+        // With few fighters, what everybody does all the time is ready before the first blow.
+        const ARENA_COMMON_MOVES = Object.freeze(['idle', 'run', 'hurt', 'k0', 'k1', 'jump', 'fall', 'land', 'launched', 'dash', 'guard', 'turn', 'down', 'getup', 'k2', 'k3']);
+        function arenaPaintAhead(f, pose) {
+            const m = arenaPixelAnimMemory.get(f), count = fighters.length;
+            if (!m || count > 32 || !ArenaRender.pixelFighterAhead) return;
+            const skin = arenaFighterSkin(f), look = arenaFighterLook(f), who = `${f.archetypeKey}|${skin}|${look}|${f.isStreamer ? 1 : 0}`, now = who + pose.state;
+            if (m.ahead === now) return;
+            m.ahead = now;
+            const ask = (state, frame, later) => ArenaRender.pixelFighterAhead({archetype:f.archetypeKey, state, frame, streamer:f.isStreamer, skin, look, fine:count <= 16, later});
+            if (m.who !== who) { m.who = who; if (count <= 6) for (const state of ARENA_COMMON_MOVES) ask(state, 0, true); }
+            const chain = /^k(\d+)$/.exec(pose.state);
+            if (chain) ask('k' + (Number(chain[1]) + 1), 0, false);
+            ask(pose.state, pose.frame, false);
         }
         const ARENA_POWER_POSE_FRAMES = 30;
         // v1.44 · How far the ultra has gathered (0-1).
@@ -7710,6 +7699,7 @@
 
             const pixelPose = getArenaFighterPixelPose(f, animationTime);
             if (hold?.k > .5) { pixelPose.state = hold.state; pixelPose.frame = hold.frame; }
+            arenaPaintAhead(f, pixelPose);
             if (gameState === 'COMBAT' && !hold) drawArenaMoveTrail(targetCtx, f, drawX, drawY, r, pixelPose);
             // v1.12 · The whole body goes with the strike, in the direction it is thrown.
             const step = arenaStrikeStep(f, pixelPose), thrust = hold ? hold.move : step ? step.thrust : arenaStrikeThrust(f), facing = step?.flip ? -f.facing : f.facing;
@@ -7732,34 +7722,6 @@
             // v1.48 · What the combo of a rival leaves on this body.
             const by = fighters.length <= 16 && gameState === 'COMBAT' && arenaComboMarker(f);
             if (by) ArenaRender.PowerFx.drawMark(targetCtx, {x:drawX + thrust[0], y:drawY + r + thrust[1], r, archetype:by.archetypeKey, skin:arenaFighterSkin(by), look:arenaFighterLook(by), n:by.chainCount, last:arenaComboHits(), age:arenaSimulationTick - by.chainAt});
-            if (!pixelDrawn) {
-            const tailWave = Math.sin(animationTime * 0.01 + f.walkCycle) * 4.5;
-            targetCtx.strokeStyle = f.headband;
-            targetCtx.lineWidth = 4;
-            targetCtx.lineCap = 'round';
-            targetCtx.beginPath();
-            targetCtx.moveTo(drawX - f.facing * r * 0.6, drawY - r * 0.35);
-            targetCtx.quadraticCurveTo(
-                drawX - f.facing * r * 1.4,
-                drawY - r * 0.5 + tailWave,
-                drawX - f.facing * r * 1.85,
-                drawY - r * 0.2 - tailWave
-            );
-            targetCtx.stroke();
-
-            const bob = Math.sin(f.walkCycle) * 2.2;
-            if (arenaGpuSpritesEnabled) {
-                const bodySprite = getArenaFighterBodySprite(f);
-                targetCtx.drawImage(bodySprite.sprite, drawX - bodySprite.extent,
-                    drawY + bob - bodySprite.extent, bodySprite.size, bodySprite.size);
-            } else {
-                // Software rendering draws the same arcade art, with less detail in big crowds.
-                targetCtx.save();
-                targetCtx.translate(drawX, drawY + bob);
-                ArenaRender.drawFighterArt(targetCtx, {r, archetype:f.archetypeKey, color:f.color, headband:f.headband, facing:f.facing, hurt:f.hurtTimer > 0, streamer:f.isStreamer, lite:fighters.length > 64 ? 'min' : fighters.length > 24 ? 'crowd' : true});
-                targetCtx.restore();
-            }
-            }
             // v0.91 · The white swing arc is gone in every mode: the sprite draws a streak in the class
             // color on the hit frames and a contact spark marks the hit.
 
@@ -9173,6 +9135,7 @@
                     const screenX = arenaLastRenderShake.x+view.width * 0.5 + (fighter.x - view.camX) * view.zoom;
                     const screenY = arenaLastRenderShake.y+view.height * 0.56 + (fighter.y-(fighter.z||0)+(fighter.fallDrop||0) - view.camY) * view.zoom - Math.max(24, (fighter.radius || 20) * view.zoom + 14);
                     if (frame++ % 30 === 0) measure();
+                    if (!halfWidth) { requestAnimationFrame(updateBubblePosition); return; } // its view is not on screen
                     const side = Math.min(50, halfWidth + 1.2);
                     bubble.style.left = `${Math.max(side, Math.min(100 - side, screenX / view.width * 100))}%`;
                     bubble.style.top = `${Math.max(height + 1.5, 7, Math.min(91, screenY / view.height * 100))}%`;
@@ -9883,18 +9846,59 @@
 
         let arenaDroppedTimeMs=0,arenaLastRenderTime=null;
         const arenaDiagnostics=ArenaRender.createDiagnostics();
+        // v1.62 · The pace of the screen. The fight always runs at 60 steps per second. Before, a 90 Hz phone only drew 45 pictures per
+        // second and small delays of the browser gave a picture with no step and then one with two.
+        const ARENA_PACE_SAMPLES = 24;
+        const arenaPace = {gaps:[], gap:0, smooth:false}, arenaPaceBefore = new Map(), arenaPaceNow = [];
+        const arenaPaceCamera = {x:0, y:0, zoom:0, x16:0, y16:0, zoom16:0};
+        // The usual time between two pictures of this screen (the middle one of the last 24).
+        function arenaMeasurePace(elapsed) {
+            if (!(elapsed > 2 && elapsed < 60)) return;
+            arenaPace.gaps.push(elapsed);
+            if (arenaPace.gaps.length < ARENA_PACE_SAMPLES) return;
+            arenaPace.gaps.sort((a, b) => a - b); arenaPace.gap = arenaPace.gaps[ARENA_PACE_SAMPLES >> 1]; arenaPace.gaps.length = 0;
+            // 60 and 120 Hz fall exactly on the steps; 75, 90 or 144 Hz need the positions in between.
+            const half = SIMULATION_STEP_MS / 2; arenaPace.smooth = arenaPace.gap < 15.5 && Math.abs(arenaPace.gap / half - Math.round(arenaPace.gap / half)) > .08;
+        }
+        // A delay of up to a millisecond is noise of the browser, not time of the fight.
+        function arenaSteadyDelta(delta) { const half = SIMULATION_STEP_MS / 2, near = Math.round(delta / half) * half; return !arenaPace.smooth && near > 0 && Math.abs(delta - near) < 1 ? near : delta; }
+        // How long to wait between two drawings: every so many pictures of the screen, so that they are always evenly spaced.
+        function arenaDrawWait(target) { const gap = arenaPace.gap; return gap > 0 && gap < target * 1.2 ? (Math.max(1, Math.floor(target / gap + .15)) - .5) * gap : target; }
+        function arenaPaceRemember() {
+            arenaPaceBefore.clear();
+            for (const f of fighters) if (!f.eliminated) arenaPaceBefore.set(f, [f.x, f.y, f.z]);
+            const c = arenaPaceCamera; c.x = camera9x16.x; c.y = camera9x16.y; c.zoom = camera9x16.zoom; c.x16 = camera16x9.x; c.y16 = camera16x9.y; c.zoom16 = camera16x9.zoom;
+        }
+        // Draws everybody at the point between the last two steps that belongs to this instant. Only the drawing: the fight keeps its positions.
+        function arenaDrawBetween(part) {
+            const c = arenaPaceCamera, a = {...camera9x16}, b = {...camera16x9}, mix = (from, to) => from + (to - from) * part;
+            arenaPaceNow.length = 0;
+            for (const [f, [x, y, z]] of arenaPaceBefore) {
+                // Whoever has jumped to another place (a return, a teleport) is not dragged across the stage.
+                if (f.eliminated || Math.abs(f.x - x) > 70 || Math.abs(f.y - y) > 70) continue;
+                arenaPaceNow.push([f, f.x, f.y, f.z]); f.x = mix(x, f.x); f.y = mix(y, f.y); if (typeof f.z === 'number' && typeof z === 'number') f.z = mix(z, f.z);
+            }
+            if (Math.abs(a.x - c.x) < 70 && Math.abs(a.y - c.y) < 70) { camera9x16.x = mix(c.x, a.x); camera9x16.y = mix(c.y, a.y); camera9x16.zoom = mix(c.zoom, a.zoom); }
+            if (camera16x9.live && Math.abs(b.x - c.x16) < 70 && Math.abs(b.y - c.y16) < 70) { camera16x9.x = mix(c.x16, b.x); camera16x9.y = mix(c.y16, b.y); camera16x9.zoom = mix(c.zoom16, b.zoom); }
+            try { renderBothScreensSimultaneously(); }
+            finally {
+                for (const [f, x, y, z] of arenaPaceNow) { f.x = x; f.y = y; if (typeof z === 'number') f.z = z; }
+                camera9x16.x = a.x; camera9x16.y = a.y; camera9x16.zoom = a.zoom; camera16x9.x = b.x; camera16x9.y = b.y; camera16x9.zoom = b.zoom;
+            }
+        }
         function gameLoop(timestamp){
             if(previousFrameTime===null)previousFrameTime=timestamp;
-            const elapsed=Math.max(0,timestamp-previousFrameTime),frameDelta=Math.min(elapsed,MAX_FRAME_DELTA_MS);
-            if(!isGamePaused)arenaDroppedTimeMs+=Math.max(0,elapsed-frameDelta);previousFrameTime=timestamp;
+            const elapsed=Math.max(0,timestamp-previousFrameTime),frameDelta=arenaSteadyDelta(Math.min(elapsed,MAX_FRAME_DELTA_MS));arenaMeasurePace(elapsed);
+            if(!isGamePaused)arenaDroppedTimeMs+=Math.max(0,elapsed-MAX_FRAME_DELTA_MS);previousFrameTime=timestamp;
             const simulationStart=performance.now();
             if(isGamePaused)simulationAccumulator=0;
             else{simulationAccumulator=Math.min(simulationAccumulator+frameDelta,SIMULATION_STEP_MS*MAX_SIMULATION_STEPS_PER_FRAME);let steps=0;
-                while(simulationAccumulator>=SIMULATION_STEP_MS&&steps<MAX_SIMULATION_STEPS_PER_FRAME){updatePhysicsAndAI();simulationAccumulator-=SIMULATION_STEP_MS;steps++;}}
+                while(simulationAccumulator>=SIMULATION_STEP_MS-1e-6&&steps<MAX_SIMULATION_STEPS_PER_FRAME){if(arenaPace.smooth)arenaPaceRemember();updatePhysicsAndAI();simulationAccumulator=Math.max(0,simulationAccumulator-SIMULATION_STEP_MS);steps++;}}
             const simulationMs=performance.now()-simulationStart;
             if(typeof syncArenaMusic==='function')syncArenaMusic(gameState,activeMode);
-            if(arenaLastRenderTime===null||timestamp-arenaLastRenderTime>=1000/arenaRuntime.renderFps-.5){
-                const drawingStart=performance.now();renderBothScreensSimultaneously();
+            if(arenaLastRenderTime===null||timestamp-arenaLastRenderTime>=arenaDrawWait(1000/arenaRuntime.renderFps)-.5){
+                const drawingStart=performance.now(),part=simulationAccumulator/SIMULATION_STEP_MS;
+                if(arenaPace.smooth&&!isGamePaused&&gameState==='COMBAT'&&part<.98&&arenaPaceBefore.size)arenaDrawBetween(part);else renderBothScreensSimultaneously();
                 arenaDiagnostics.record(arenaLastRenderTime===null?0:timestamp-arenaLastRenderTime,simulationMs,performance.now()-drawingStart);arenaLastRenderTime=timestamp;
             }
             requestAnimationFrame(gameLoop);
@@ -10145,7 +10149,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.61';
+        const ARENA_RELEASE_VERSION = '1.62';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -13443,7 +13447,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.61.0',
+            version: '1.62.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
