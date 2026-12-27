@@ -227,7 +227,7 @@
     // v1.20 · Twenty-eight original fighters, four per class, drawn from a posed
     // skeleton with long legs and small heads (the "Alto" shape), each with its
     // own build. The fourth fighter of every class is a creature or a legend
-    // (wolf, crow, stone giant, storm lizard, forest spirit, oni, lion knight).
+    // (wolf, crow, stone giant, storm pup, forest spirit, oni, lion knight).
     // Every frame is painted once into a 160×148 sprite with flat tones, a cool
     // rim light, a dark outline and motion smears, and then cached, so a
     // broadcast with 128 fighters only copies images. Original designs: they
@@ -330,7 +330,7 @@ const CHARS={
   {id:'volta',name:'Volta',h:69,w:.86,fem:1,skin:'skinA',hair:['spikyS','hBlond'],goggles:'cyan',eye:[50,130,230],top:'yel',jacket:'char',sleeve:'long',arm:'char',pants:'char',flare:1.1,boot:'yel',belt:'black',glove:'yel',spark:'yel'},
   {id:'brasa',name:'Brasa',h:79,w:1.12,limb:1.06,skin:'skinC',hair:['spiky','hRed'],eye:[255,150,40],top:'ember',sleeve:'cap',pants:'black',flare:1.2,boot:'char',belt:'orange',glove:'black',spark:'fire'},
   {id:'escarcha',name:'Escarcha',h:80,w:.88,fem:1,skin:'skinA',hair:['long','hWhite'],eye:[90,190,255],top:'white',jacket:'ice',sleeve:'long',arm:'ice',pants:'navy',boot:'white',belt:'sky',coat:'ice',glove:'white',spark:'ice'},
-  {id:'zumbo',name:'Zumbo',creature:'lizard',h:46,w:1,skin:'liz',belly:'lizL',crest:'yel',eye:[255,240,120],spark:'yel'}],
+  {id:'zumbo',name:'Zumbo',creature:'pup',h:48,w:1,skin:'liz',belly:'wolfL',cloud:'white',crest:'yel',eye:[255,240,120],spark:'yel'}],
  esmeralda:[
   {id:'silva',name:'Silva',h:78,w:.98,skin:'skinB',hair:['hood','forest'],eye:[40,150,80],top:'green',robe:'green',trim:'gold',sleeve:'wide',belt:'brown',boot:'brown',book:'brown',fxc:'green',cape:'forest'},
   {id:'selene',name:'Selene',h:80,w:.88,fem:1,skin:'skinA',hair:['long','hWhite'],hat:'wizard',hatM:'night',eye:[110,90,230],top:'night',robe:'night',trim:'gold',sleeve:'wide',belt:'gold',boot:'dpurp',book:'violet',fxc:'violet'},
@@ -408,10 +408,10 @@ const LOOKS={
   {n:'Nieve',coat:null,top:'white',mantle:'wolfL',beanie:'sky',pants:'sky',boot:'white',glove:'sky',scarf:'sky'},
   {n:'Glaciar',coat:null,top:'ice',vest:'navy',kilt:'ice',pants:'navy',boot:'navy',glove:'navy',hair:['ponytail','hWhite'],earring:'ice',pendant:'ice'},
   {n:'Reina helada',coat:'white',top:'navy',pants:'white',cape:'ice',circlet:'frost',glove:'white'}],
- zumbo:[{n:'Desierto',skin:'sand',belly:'cream',crest:'rust',spark:'orange',saddle:'red'},
+ zumbo:[{n:'Desierto',skin:'sand',belly:'white',cloud:'cream',crest:'rust',spark:'orange',saddle:'red'},
   {n:'Selva',skin:'green',belly:'lime',crest:'yel',collar:'red'},
-  {n:'Noche',skin:'night',belly:'magenta',crest:'cyan',spark:'cyan',horn:'bone'},
-  {n:'Dorado',skin:'bronze',belly:'cream',crest:'crim',spark:'fire',collar:'gold',horn:'gold',saddle:'crim'}],
+  {n:'Noche',skin:'night',belly:'frost',cloud:'violet',cheek:'magenta',crest:'cyan',spark:'cyan',horn:'bone'},
+  {n:'Dorado',skin:'bronze',belly:'cream',cloud:'hBlond',crest:'crim',spark:'fire',collar:'gold',horn:'gold',saddle:'crim'}],
  silva:[{n:'Cazador',cape:'brown',top:'olive',robe:'olive',trim:'brown',vest:'brown',hair:['ponytail','hBrown'],band:'green',pouch:'brown',book:'forest'},
   {n:'Otoño',cape:'rust',top:'orange',robe:'orange',trim:'cream',hair:['hood','rust'],scarf:'cream',book:'rust',fxc:'fire'},
   {n:'Druida',cape:'moss',top:'cream',robe:'cream',trim:'moss',hair:['long','hBrown'],beard:'hBrown',pendant:'wood',book:'bark'},
@@ -842,7 +842,7 @@ const VOLT={
  hitUp:act({bob:.95,lean:.55,tw:.5,tL:1.2,kL:2,tR:-.4,kR:1.5,sR:-.5,eR:.8,sL:-.3,eL:1},{x:.5,air:1,tL:2.85,kL:.05,tR:-.05,kR:.25,lean:-.7,hd:.15,bob:0,sR:-.6,eR:.3,aR:.7,sL:-.4,eL:.3,aL:.7,flow:-1,arc:16},{air:.25,tL:1.6,kL:1.4},'foot'),
  k5:act({air:1,hip:0,yaw:-.8,lean:.1,tL:1.5,kL:2.4,tR:.8,kR:2.2,sR:1,eR:1.6,sL:.9,eL:1.6},{air:1,x:.7,yaw:TAU-.2,tL:1.72,kL:.02,tR:-.7,kR:.15,lean:-.3,sR:.2,eR:.3,aR:1,sL:-.6,eL:.3,aL:1,flow:1,arc:22},{air:.6,yaw:TAU,tL:1.3,kL:1.4},'foot'),
  k6:act({air:1.6,lean:-.2,hd:.1,tL:2.7,kL:.1,tR:-.2,kR:.8,sR:1.5,eR:.7,aR:.6,sL:1.4,eL:.7,aL:.6,flow:-1},{x:.8,air:.55,tL:.85,kL:.02,tR:-.6,kR:1.5,lean:.25,hd:-.1,sR:-.8,eR:.4,aR:.6,sL:-.6,eL:.4,aL:.6,flow:-1,arc:18},{air:0,bob:.85,lean:.5,tL:1.2,kL:1.85,tR:-.6,kR:1.2},'foot'),
- // Finishers: Volta claps, Brasa turns twice, Escarcha only points. Zumbo opens his mouth (LZ.storm).
+ // Finishers: Volta claps, Brasa turns twice, Escarcha only points. Zumbo has his own (PUP_HIT.storm).
  k8:act({x:-.1,sR:1.4,eR:.3,aR:1.35,sL:1.4,eL:.3,aL:1.35,open:1,lean:-.2,hd:-.2,bob:.5,tL:1,kL:1.35,tR:-.65,kR:.8,flow:-.8},{x:1.1,sR:1.5,eR:.12,aR:-.08,sL:1.5,eL:.12,aL:-.08,open:1,lean:.5,bob:.62,tL:1.3,kL:1.35,tR:-1.05,kR:.08,flow:1,arc:14},{},'hand'),
  k9:act({yaw:-1.2,tw:-.5,bob:.75,lean:.3,sR:.8,eR:1.6,sL:.9,eL:1.6,tL:1.1,kL:2,tR:-.1,kR:1.4},{x:1.1,yaw:TAU*2-.25,air:.5,tL:1.7,kL:.02,tR:-.35,kR:1.1,lean:-.5,sR:-.3,eR:.4,aR:.9,sL:-.8,eL:.3,aL:.9,hd:.2,flow:1,arc:44,thick:1.4},{yaw:TAU*2,air:0,tL:1.3,kL:1.2},'foot'),
  k10:act({tw:-.6,lean:-.15,bob:.2,sR:2.9,eR:.3,aR:.2,sL:.3,eL:1.2,open:1,tL:.5,kL:.5,tR:-.4,kR:.4,flow:-.5},{x:.7,sR:1.56,eR:.02,aR:0,sL:-1.5,eL:.05,aL:.5,open:1,tw:.6,lean:.5,hd:-.35,bob:0,tL:.12,kL:.12,tR:-1.35,kR:.25,flow:1,arc:12},{tR:-1.2},'hand')};
@@ -894,7 +894,12 @@ const STEPS={
   k5:{to:[0,0,0,0,1,1,1,1,1,1,1,1],up:[0,0,0,0,30,32,30,26,20,14,8,4],flip:1,ghost:[4,5]},k6:{to:[1,1,1,1,0,0,0,0,0,0,0,0],up:[10,22,34,40,34,22,10,2,0,0,0,0],flip:1,ghost:[4,5]}},
  bushido:{k5:{to:[0,0,0,0,1,1,1,1,1,1,1,1],flip:1,ghost:[4,5]},k6:{to:[1,1,1,1,0,0,0,0,0,0,0,0],flip:1,ghost:[4,5]}},
  guardian:{k6:{to:[0,0,.2,.4,.46,.4,.3,.2,.1,0,0,0],up:[0,0,26,38,22,8,0,0,0,0,0,0]}}};
-const comboStep=(cls,st,frame)=>{const fr=Math.floor(frame);const s=STEPS[cls]?.[st];const glide=l=>l?Math.abs((l[fr+1]??0)-l[fr])<(l===s.to?.5:99)?at(l,frame):l[fr]:0;return s?{to:glide(s.to),up:glide(s.up),flip:!!s.flip&&s.to[fr]>.5,ghost:!!s.ghost?.includes(fr),cross:!!s.ghost&&fr>3&&fr<10,from:s.to[3]}:null;};
+// v1.64 · Zumbo runs, rolls and jumps from side to side on his own legs: nothing of it is a flash.
+STEPS.zumbo={k0:{to:[0,0,0,0,.04,.06,.05,.02,0,0,0,0]},k1:{to:[0,0,0,.06,.4,.75,1,1.08,1.08,1.04,1,1],flip:[8,12],ghost:[4,5,6]},
+ k2:{to:[1,1,1,1,1,1,.8,.5,.2,0,0,0],up:[0,0,0,0,2,10,30,40,28,10,0,0],flip:[0,7]},k3:{to:[0,0,.03,.06,.1,.12,.1,.06,.03,0,0,0]},
+ k4:{to:[0,0,.05,.12,.2,.24,.22,.16,.08,.02,0,0],up:[0,0,0,2,10,20,26,26,20,10,2,0]},k5:{to:[0,0,.05,.15,.4,.7,.95,1,1,1,1,1],up:[0,0,6,16,28,36,40,38,32,24,16,8],flip:[9,12],ghost:[4,5,6]},
+ k6:{to:[1,.95,.85,.75,.6,.5,.4,.25,.1,0,0,0],up:[10,26,46,56,34,12,8,14,8,0,0,0],flip:[0,7]},k11:{to:[0,-.04,-.08,-.1,.18,.24,.24,.18,.1,.04,0,0],up:[0,0,0,0,2,4,8,16,14,4,0,0],ghost:[4,5]}};
+const comboStep=(cls,st,frame,skin=0)=>{const fr=Math.floor(frame);const s=STEPS[character(cls,skin).creature?'zumbo':cls]?.[st];const glide=l=>l?Math.abs((l[fr+1]??0)-l[fr])<(l===s.to?.5:99)?at(l,frame):l[fr]:0;return s?{to:glide(s.to),up:glide(s.up),flip:s.flip?.length?frame>=s.flip[0]&&frame<s.flip[1]:!!s.flip&&s.to[fr]>.5,ghost:!!s.ghost?.includes(fr),cross:!!s.ghost&&fr>3&&fr<10,from:s.to[3]}:null;};
 const SHEATHES={bushido:1,guardian:1};
 const comboTail=(cls,st)=>AUTHORED[cls]&&SHEATHES[cls]?st==='k6'?150:/^k(8|9|1[01])$/.test(st)?380:0:0;
 const FISTS={...BRAWL,...BRAWL_LIB},SWORDS={...FENCE,...FENCE_LIB};
@@ -1159,71 +1164,133 @@ function figure(b,c,cls,q,st,p,streamer){
   for(const s of[-1,1]){const e=add(add(o,side,s*wB),[0,.14,0]);quad(add(o,r1,-hB),add(o,r1,hB),add(e,r1,hB),add(e,r1,-hB),c.book);const o2=add(o,[0,.05,0]),e2=add(add(o2,side,s*wB*.9),[0,.15,0]);G(59);quad(add(o2,r1,-hB*.88),add(o2,r1,hB*.88),add(e2,r1,hB*.88),add(e2,r1,-hB*.88),'paper',s<0?2:3);G(58);}
   G(60);const pa=(p*(power?4:1)%1)*PI,pe=add(add(o,side,C(pa)*wB*.85),[0,.08+S(pa)*wB*.8,0]);quad(add(o,r1,-hB*.85),add(o,r1,hB*.85),add(pe,r1,hB*.85),add(pe,r1,-hB*.85),'paper',4);R.book=o;}
  const J={};for(const k in R)if(R[k]&&k[0]!=='d')J[k]=P(R[k]);if(tip)J.tip=P(tip);J.u=u;return J;}
-// Zumbo, the storm lizard of the Rayo class, stays a four-legged creature with its own skeleton and moves.
-const CRAWL={x:0,y:0,pit:0,yw:0,roll:0,jaw:0,tail:0,tup:.35,nk:.2,paw:0,air:0,zap:0};
-const LZ={
- bite:[{x:-.35,y:-.18,nk:.4,jaw:1},{x:.7,nk:0,jaw:.35,pit:.06}],butt:[{x:-.3,nk:-.5,y:-.22},{x:.65,nk:.6,pit:.22}],
- claw:[{pit:.3,x:-.15,paw:-.4},{x:.45,pit:.3,paw:1.15,jaw:.5}],zap:[{nk:.6,jaw:.3,x:-.2},{jaw:1,x:.12,nk:.1,zap:1}],
- tail:[{yw:-.6,tail:-.7},{yw:2.5,tail:.7,tup:.15,x:.35}],low:[{x:-.4,y:-.3,nk:.1},{y:-.42,x:.75,nk:-.15,jaw:.6}],
- pounce:[{pit:.75,y:.2,paw:.3},{x:.75,pit:-.12,y:-.08,paw:.8,jaw:.7}],up:[{y:-.35,nk:-.4},{pit:.95,y:.3,jaw:.6,nk:.35,paw:.5}],
- tailUp:[{pit:.2,tup:0},{pit:-.5,tup:1.7,x:.2,y:.1,nk:-.2}],storm:[{nk:.9,pit:.3,jaw:.5},{jaw:1,pit:.12,nk:.05,zap:2,x:.2}],
- roll:[{y:-.35,roll:-.3},{x:.6,y:.1,roll:.95,jaw:.6,nk:.1}],leap:[{y:-.4,pit:.2},{x:.65,y:.45,pit:.35,paw:1,jaw:1}],
- whip:[{yw:.5,tail:.8},{yw:-2.4,tail:-.8,tup:.3,x:.3}],slam:[{pit:1,y:.4,paw:.6},{pit:-.22,y:-.25,x:.4,paw:.5,nk:-.3}]};
-const LZ_OF={attack:'bite',hit2:'claw',hit3:'tail',hitUp:'up',hitDown:'low',hitUpF:'butt',hitDownF:'pounce',k0:'bite',k1:'claw',k2:'whip',k3:'zap',k4:'up',k5:'roll',k6:'pounce',k7:'tailUp',k8:'pounce',k9:'roll',k10:'whip',k11:'storm',k12:'leap',k13:'slam',airF:'bite',airN:'roll',airUp:'up',airDown:'bite',airUpF:'bite',airDownF:'claw',airBack:'tailUp',airUpB:'tailUp',airDownB:'tailUp'};
-const LZ_AIR={airF:0,airN:0,airUp:1.1,airDown:-1.1,airUpF:.6,airDownF:-.6,airBack:.05,airUpB:-.65,airDownB:.6};
-function lizardPose(st,p,fr,n){const B=CRAWL,s=S(p*TAU),c=C(p*TAU);
- if(st==='idle')return{...B,y:s*.04,nk:.2+S(p*TAU-.7)*.06,tail:S(p*TAU-1)*.35,tup:.35+c*.08};
- if(st==='run')return{...B,run:1,y:.06+Math.abs(s)*.1,pit:c*.07,nk:.12-c*.08,tail:-s*.5,tup:.3};
- if(STRIKES.has(st)){const[w,h]=LZ[LZ_OF[st]],W0={...B,...w},H0={...B,...h},air=st in LZ_AIR;let q=p<.32?mixPose(B,W0,ease(p/.32)):p<.62?mixPose(W0,H0,Math.min(1,.85+(p-.32)*5)):mixPose(H0,B,1-Math.pow(1-(p-.62)/.38,3));
-  if(air){const k=p<.32?p/.32:p<.62?1:1-(p-.62)/.38;q.pit=LZ_AIR[st]*k;q.air=1;q.y+=.1;}q.fx=p>=.32&&p<.62?1:0;if(!q.fx)q.zap=0;return q;}
- if(st==='power'){const t=fr/(n-1);return t<.46?{...B,nk:.2+t*1.7,pit:t*1.1,y:t*.2,jaw:t,tup:.35+t*1.8,charge:t/.46}:{...mixPose({...B,pit:.1,nk:.1,jaw:1,x:.25,tup:1},B,Math.max(0,(t-.8)/.2)),zap:t<.85?2:0,fx:1};}
- // v1.49 · The ultra of the lizard: he raises his head to the storm, stands up when it hits him and roars.
- if(st==='act'||st==='blow'){const t=fr/(n-1),K=st==='act'?[[0,{nk:-.1}],[.3,{nk:.05}],[.42,{nk:.9,pit:.35,jaw:.5}],[.455,{nk:1,pit:.45,jaw:.6}],[.47,{pit:.95,y:.35,nk:.5,jaw:1,paw:1.1,tup:1.2}],[.6,{pit:.85,y:.3,nk:.5,jaw:1,paw:1,tup:1.2}],[.7,{y:-.25,nk:.1,jaw:.5,tup:1.1}],[.88,{y:-.3,nk:.05,jaw:.6,tup:1.2}],[1,{pit:.6,y:.2,nk:.8,jaw:1,tup:1.4}]]:[[0,{pit:.5,nk:.7,jaw:.8}],[.2,{y:-.2,nk:.1,jaw:1,tup:1}],[.36,{y:-.45,nk:-.2,tup:.2}],[.43,{pit:1.35,y:.4,nk:.2,paw:1.1,tup:-.1,air:1}],[.7,{pit:-1.2,y:.4,nk:0,paw:1,jaw:1,air:1}],[.72,{y:-.4,nk:-.2,jaw:1,paw:.6,x:.3}],[.88,{y:-.38,nk:-.15,jaw:.8}],[1,{}]];let i=0;while(i<K.length-2&&t>=K[i+1][0])i++;const[a,A]=K[i],[z,Z]=K[i+1];return{...mixPose({...B,...A},{...B,...Z},ease(Math.min(1,(t-a)/(z-a)))),air:A.air||0};}
- if(st==='hurt'){const R=[{x:-.35,pit:.28,nk:.6},{x:-.45,y:.1,pit:.45,nk:.9,roll:.35},{x:-.2,y:-.35,nk:-.6,roll:-.2}][Math.min(2,Math.floor(fr/3))],k=fr%3;return{...mixPose(B,{...B,...R,jaw:.6},at([1.2,1,.5,.1],k)),hurt:1};}
- if(st==='guard')return{...mixPose(B,{...B,y:-.35,nk:-.35,tup:1.3,yw:-.25},at([.35,.7,1,1],fr)),x:fr>=3?-.25:0};
- if(st==='dash')return{...B,run:1,x:at([0,.25,.3,.1],fr),y:-.1,nk:.02,pit:-.04,tup:.12,gallop:1};
- if(st==='dizzy')return{...B,nk:.1+s*.3,roll:c*.16,tail:s*.6,y:-.1,hurt:1};
- if(st==='jump')return{...B,air:1,pit:at([.6,.4,.2,0,-.2,-.35],fr),y:.1,tup:at([-.1,.1,.3,.5,.7,.9],fr),paw:.35};
- if(st==='fall')return{...B,air:1,pit:-.3+s*.06,y:.1,tup:.9+c*.15,tail:s*.4,paw:.2};
- if(st==='crouch')return{...B,y:at([-.25,-.45,-.42],fr),nk:at([-.2,-.4,-.36],fr),pit:-.05,tup:.15};
- if(st==='land')return{...B,y:at([-.42,-.24,-.08],fr),nk:at([-.3,-.05,.12],fr),pit:at([-.1,-.05,0],fr)};
- if(st==='turn')return{...B,yw:at([2,1.1,.4],fr),tail:-.5};
- if(st==='launched')return{...B,air:1,y:.4,roll:(fr%3)/3*TAU+.6,pit:fr<3?.5:-.4,nk:.7,jaw:.8,hurt:1};
- if(st==='down')return{...B,roll:PI*at([.75,.92,1],fr),y:-.42,nk:.3,jaw:.5,air:1,hurt:1};
- if(st==='getup')return{...B,roll:PI*at([.95,.7,.35,.1,0],fr),y:at([-.42,-.35,-.25,-.15,0],fr),air:fr<2?1:0};
- if(st==='hang')return{...B,air:1,pit:1.35+s*.05,y:.35,paw:1.1,tail:s*.5,tup:-.1};
- if(st==='climb')return{...B,pit:at([1.1,.8,.5,.25,.1,0],fr),y:at([.3,.25,.15,.05,0,0],fr),paw:at([1,.8,.5,.2,0,0],fr),run:1};
+// v1.64 · Zumbo, the storm pup of the Rayo class: a small round dragon with a big head, soft gills and a tail that ends in a
+// little thundercloud. He never stands up to box: he gallops, rolls and somersaults, and strikes with his head, his tail and a
+// kick of his hind legs. An original design with its own skeleton and moves.
+// x forward and y up from where he stands (in units of `c.h/3.05` pixels); pit, yw and roll turn the whole body; arc bends the
+// back and len stretches it; nk, hy and ex move the head; tup, tc, tail and tl raise, curl, swing and stretch the tail; fA, fL,
+// hA, hL are the angle and reach of the fore and hind legs, fs and hs what sets left and right apart, and g keeps the feet down.
+const PUP={x:0,y:0,pit:0,yw:0,roll:0,arc:0,len:1,nk:0,hy:.42,ex:0,jaw:0,ear:0,tail:0,tup:.35,tc:1.75,tl:1,fA:.1,fL:.52,hA:-.02,hL:.52,fs:0,hs:0,g:1,mad:0,zap:0,charge:0};
+const CURL={arc:1.25,len:.72,nk:-1,ex:-.35,fA:.5,fL:.3,hA:.75,hL:.3,g:0,tup:-.9,tc:-2.6,ear:1,hy:.2,mad:1},// Rolled up in a ball.
+ DASH={len:1.3,arc:-.35,g:0,fA:-1.25,fL:.5,hA:-1.45,hL:.66,ear:1,tup:.05,tc:.2,hy:.12,mad:1},// Stretched out, head first.
+ GATHER={y:-.24,arc:.7,len:.84,nk:-.2,fA:.35,hA:.45,tup:.8,tc:1.2,ear:.6,mad:1};// Gathered to jump.
+// Every strike, drawing by drawing: [time, pose]. The blow lands at .36 and the rest of the time he is already leaving.
+const HALF=PI-1;// Half a turn that ends just where the mirrored figure starts.
+const PUP_HIT={
+ // The dash: gathers, shoots out with the head and bounces back off the rival.
+ butt:{sm:'head',keys:[[0,{}],[.24,{...GATHER,x:-.55,y:-.3}],[.36,{...DASH,x:1.15,y:.12,nk:-.5,ex:.35}],[.46,{...DASH,x:1.25,y:.16,nk:-.42,ex:.25}],[.62,{x:.5,y:.55,pit:.5,g:0,fA:.5,hA:.4,fL:.4,hL:.36,ear:-.3,tup:-.2,tc:1.2,mad:1}],[.8,{x:.05,y:-.2,arc:.5,nk:-.2,ear:.6}],[1,{}]]},
+ // The quick attack: flat along the floor, through the rival, and a skid to face him again. From the drawing where the figure is
+ // mirrored (STEPS.zumbo) the turn starts again from zero, so it looks like one single turn.
+ zip:{sm:'head',cut:.56,keys:[[0,{}],[.22,{...GATHER,x:-.5,y:-.32}],[.34,{...DASH,x:.2,y:-.12,nk:-.4,ex:.2,len:1.42}],[.5,{...DASH,x:.2,y:-.06,nk:-.35,ex:.15,len:1.36}],[.59,{y:-.12,yw:.7,arc:.5,g:0,fA:.7,hA:.8,ear:.8,tup:.3,tc:.4,tail:-.5,mad:1}],[.655,{y:-.26,yw:HALF,arc:.4,fA:-.4,hA:-.5,ear:.2,tup:.5,tc:.6,tail:-1,hy:0,mad:1}],[.656,{y:-.26,yw:0,arc:.4,fA:.5,hA:.5,ear:.2,tup:.5,tc:.6,tail:1,mad:1}],[.8,{y:-.2,arc:.3,tail:-.4,ear:-.3,tup:.8}],[1,{}]]},
+ // Turns his back, kicks with both hind legs and lets the kick throw him over the rival.
+ kick:{sm:'hind',cut:.5,keys:[[0,{}],[.22,{yw:2.2,y:-.22,arc:.9,len:.85,fA:.1,hA:.9,hL:.32,nk:-.3,hy:-.3,tup:1.5,tc:.8,mad:1}],[.36,{yw:2.6,x:.5,y:.36,pit:-.55,arc:-.5,len:1.2,fA:.5,fL:.62,hA:-1.62,hL:.92,nk:.35,hy:-.65,g:0,tup:1.7,tc:.7,ear:.8,mad:1}],[.47,{yw:2.6,x:.55,y:.42,pit:-.62,arc:-.45,len:1.18,fA:.5,fL:.6,hA:-1.6,hL:.88,nk:.35,hy:-.65,g:0,tup:1.7,tc:.7,ear:.8,mad:1}],[.575,{...CURL,yw:HALF,y:.4,pit:-2.2}],[.576,{...CURL,yw:0,y:.4,pit:-2.2}],[.76,{y:.2,pit:-TAU,arc:-.1,g:0,fA:.6,hA:-.2,ear:-.6,tup:1.2}],[.88,{pit:-TAU,y:-.24,arc:.4,ear:.5}],[1,{pit:-TAU}]]},
+ // Flat on the floor, he turns all the way round and the tail sweeps the feet.
+ sweep:{sm:'tail',keys:[[0,{}],[.24,{y:-.3,yw:1.2,arc:.4,tail:1,tup:-.05,tc:.2,nk:-.1,ear:.4,mad:1}],[.36,{y:-.32,yw:-2.7,x:.25,tail:-.7,tup:-.12,tc:.1,tl:1.4,len:1.05,nk:0,ear:.7,mad:1}],[.5,{y:-.3,yw:-4.3,x:.25,tail:-.9,tup:-.05,tc:.15,tl:1.3,nk:0,ear:.7,mad:1}],[.72,{y:-.1,yw:-TAU-.25,tail:-.8,tup:.2,tc:1,ear:.2}],[1,{yw:-TAU}]]},
+ // Standing whip: one turn with the tail at the height of the chest.
+ whip:{sm:'tail',keys:[[0,{}],[.24,{y:-.16,yw:1.1,arc:.5,tail:1.1,tup:.5,tc:.6,ear:.4,mad:1}],[.36,{y:.34,yw:-2.75,x:.35,tail:-.5,tup:.42,tc:.15,tl:1.4,g:0,fA:.3,hA:-.4,arc:-.2,ear:.7,mad:1}],[.52,{y:.36,yw:-4.6,x:.3,tail:-1,tup:.45,tc:.3,tl:1.3,g:0,fA:.4,hA:-.3,ear:.7,mad:1}],[.74,{y:-.2,yw:-TAU-.2,arc:.4,tail:-.7,tup:.6,ear:-.3}],[1,{yw:-TAU}]]},
+ // Backward somersault: the tail comes up from the floor and takes the rival with it.
+ moon:{sm:'tail',keys:[[0,{}],[.24,{...GATHER,x:-.05,y:-.3,tup:-.35,tc:-.2,nk:.2}],[.34,{y:.5,x:.1,pit:1.7,arc:-.5,len:1.12,g:0,fA:.9,hA:-.6,tup:-.3,tc:-.5,tl:1.35,ear:.8,mad:1}],[.44,{y:1.1,x:.1,pit:3.5,arc:-.3,g:0,fA:.6,hA:-.2,tup:-.1,tc:-.3,tl:1.4,ear:.8,mad:1}],[.6,{y:1.05,pit:5.2,arc:.8,len:.85,g:0,fA:.6,fL:.4,hA:.6,hL:.36,tup:.4,tc:.8,ear:.4,mad:1}],[.78,{y:.1,pit:TAU+.1,g:.3,fA:.4,hA:.1,ear:-.7,tup:1.1}],[.87,{pit:TAU,y:-.26,arc:.4,nk:-.1,ear:.5}],[1,{pit:TAU}]]},
+ // Turning on himself like a drill, head first.
+ drill:{sm:'head',cut:.6,keys:[[0,{}],[.24,{...GATHER,x:-.3}],[.34,{...DASH,pit:.62,y:.4,roll:1.2,nk:-.3,ex:.3}],[.64,{...DASH,pit:.45,y:.55,roll:TAU-.4,nk:-.3,ex:.3}],[.74,{y:.35,yw:HALF,roll:TAU,g:0,fA:.6,hA:.3,ear:-.3,tup:1,hy:0}],[.741,{y:.35,yw:0,roll:TAU,g:0,fA:.6,hA:.3,ear:-.3,tup:1}],[1,{roll:TAU}]]},
+ // Forward somersault: the tail comes over his head and falls like a hammer.
+ hammer:{sm:'tail',cut:.57,keys:[[0,{}],[.2,{y:.7,arc:.5,g:0,pit:.4,fA:.5,hA:.4,tup:.6,tc:-.4,ear:-.5,mad:1}],[.3,{...CURL,y:1,pit:-1.7,tup:.4,tc:.2}],[.4,{y:.35,x:.1,pit:-3.95,arc:-.2,len:1.1,g:0,fA:.5,hA:-.2,tup:.35,tc:.35,tl:1.5,ear:.8,mad:1}],[.52,{y:.3,x:.1,pit:-4.35,arc:-.1,len:1.05,g:0,fA:.5,hA:-.2,tup:.3,tc:.3,tl:1.4,ear:.6,mad:1}],[.575,{...CURL,yw:HALF,y:.45,pit:-4.9}],[.576,{...CURL,yw:0,y:.45,pit:-4.9}],[.7,{...CURL,y:.4,pit:-5.8}],[.84,{pit:-TAU,y:-.26,arc:.3,len:1.05,fA:.3,ear:.6,tup:.9}],[1,{pit:-TAU}]]},
+ // The storm tackle: paws the floor, wraps himself in lightning and goes in with everything.
+ storm:{sm:'head',aura:1,keys:[[0,{}],[.16,{...GATHER,x:-.8,y:-.32,nk:-.35,charge:.7}],[.3,{...GATHER,x:-1,y:-.34,nk:-.45,len:.78,arc:.9,charge:1}],[.36,{...DASH,x:1.2,y:.16,nk:-.55,ex:.45,len:1.45,zap:1}],[.53,{...DASH,x:1.4,y:.24,nk:-.5,ex:.4,len:1.38,zap:1}],[.72,{x:.6,y:.95,pit:PI,arc:.8,len:.8,g:0,fA:.6,fL:.36,hA:.6,hL:.36,tup:.6,ear:.5,mad:1}],[.86,{x:.1,pit:TAU,y:-.28,arc:.4,ear:.6}],[1,{pit:TAU}]]},
+ // Jumping headbutt, from below.
+ hop:{sm:'head',keys:[[0,{}],[.24,{...GATHER,y:-.36,nk:-.5}],[.36,{...DASH,x:.45,y:.8,pit:.95,nk:-.45,ex:.35}],[.5,{...DASH,x:.55,y:.95,pit:.75,nk:-.35,ex:.25}],[.7,{y:.5,x:.3,pit:0,g:0,fA:.7,hA:.2,ear:-.7,tup:1.2}],[.85,{y:-.24,arc:.4,ear:.5}],[1,{}]]},
+ // In the air.
+ airButt:{air:1,sm:'head',keys:[[0,{g:0}],[.24,{...CURL,pit:.5}],[.36,{...DASH,x:.7,nk:-.45,ex:.35}],[.56,{...DASH,x:.75,nk:-.4,ex:.3}],[1,{g:0,ear:-.4,fA:.5}]]},
+ airBall:{air:1,sm:'tail',aura:1,keys:[[0,{g:0}],[.2,{...CURL}],[.32,{...CURL,pit:-1.2,tl:1.25,tup:.2,tc:-.4,zap:1}],[.7,{...CURL,pit:-TAU+.5,tl:1.25,tup:.2,tc:-.4,zap:1}],[1,{g:0,pit:-TAU,ear:-.4,fA:.5}]]},
+ airMoon:{air:1,sm:'tail',keys:[[0,{g:0}],[.24,{...CURL,pit:-.4}],[.36,{pit:2.2,y:.15,arc:-.4,g:0,fA:.8,hA:-.4,tup:-.2,tc:-.4,tl:1.4,ear:.8,mad:1}],[.5,{pit:3.9,y:.2,arc:-.2,g:0,fA:.6,hA:-.2,tup:0,tc:-.2,tl:1.35,ear:.8,mad:1}],[.75,{pit:TAU,g:0,fA:.5,hA:.3}],[1,{pit:TAU,g:0,ear:-.4}]]},
+ airHammer:{air:1,sm:'tail',keys:[[0,{g:0}],[.24,{...CURL,pit:-1.2}],[.36,{pit:-3.5,arc:-.2,len:1.08,g:0,fA:.5,hA:-.2,tup:.35,tc:.35,tl:1.45,ear:.8,mad:1}],[.52,{pit:-4.4,arc:-.1,g:0,fA:.5,hA:-.2,tup:.3,tc:.3,tl:1.4,ear:.8,mad:1}],[.76,{...CURL,pit:-5.8}],[1,{pit:-TAU,g:0,ear:-.4}]]},
+ airDive:{air:1,sm:'head',keys:[[0,{g:0}],[.24,{...CURL,pit:.3}],[.36,{...DASH,pit:-1.45,y:.2,roll:1.5,ex:.3,nk:-.1}],[.66,{...DASH,pit:-1.45,y:.2,roll:TAU-.5,ex:.3,nk:-.1}],[1,{g:0,roll:TAU,pit:-.2,ear:-.5}]]},
+ airKick:{air:1,sm:'hind',keys:[[0,{g:0}],[.24,{...CURL,tup:.6,tc:.6}],[.36,{x:-.2,pit:-.22,arc:-.5,len:1.2,g:0,fA:.5,hA:-1.62,hL:.88,tup:.75,tc:.5,ear:.6,nk:.2,mad:1}],[.58,{x:-.2,pit:-.26,arc:-.45,len:1.18,g:0,fA:.5,hA:-1.6,hL:.85,tup:.75,tc:.5,ear:.6,nk:.2,mad:1}],[1,{g:0,ear:-.4}]]},
+};
+// The aimed blows of the air are the same ones, turned towards where they go.
+const PUP_OF={attack:'butt',hit2:'whip',hit3:'storm',hitUp:'moon',hitDown:'sweep',hitUpF:'hop',hitDownF:'hammer',k0:'butt',k1:'zip',k2:'kick',k3:'sweep',k4:'moon',k5:'drill',k6:'hammer',k7:'whip',k8:'storm',k9:'storm',k10:'storm',k11:'storm',k12:'hop',k13:'hammer',
+ airF:'airButt',airN:'airBall',airUp:'airMoon',airDown:'airDive',airUpF:'airButt',airDownF:'airHammer',airBack:'airKick',airUpB:'airKick',airDownB:'airKick'};
+const PUP_AIM={airUpF:.6,airUpB:-.6,airDownB:.6};
+const pupKeys=(K,p)=>{let i=0;while(i<K.length-2&&p>=K[i+1][0])i++;const[a,A]=K[i],[z,Z]=K[i+1];return mixPose({...PUP,...A},{...PUP,...Z},ease(clamp1((p-a)/(z-a))));};
+const PUP_ACT=[[0,{}],[.1,{y:-.12,nk:-.2,arc:.3,ear:.5}],[.2,{y:.1,g:0,roll:.12,ear:-.6,tup:1}],[.3,{nk:.35,hy:.5,ear:-.3,tup:1.1,tc:.6}],[.4,{...GATHER,y:-.32,nk:.1}],[.455,{y:.5,g:0,pit:.3,fA:-.4,hA:-.5,fL:.6,hL:.7,nk:.35,ear:-.8,tup:1.35,tc:.1,tl:1.5}],
+ [.47,{y:.62,g:0,pit:.12,arc:-.5,fA:.9,hA:-.9,fL:.6,hL:.7,nk:.5,ear:-1,tup:1.45,tc:.1,tl:1.6,jaw:1,charge:1}],[.6,{y:.6,g:0,pit:.12,arc:-.5,fA:.9,hA:-.9,fL:.6,hL:.7,nk:.45,ear:-1,tup:1.45,tc:.1,tl:1.6,jaw:1,charge:1}],[.7,{...GATHER,y:-.3,charge:.8}],[.75,{...GATHER,y:-.32,charge:1}],[.88,{y:-.1,yw:-TAU,tail:-1,tup:.6,tc:.4,arc:.3,charge:1,mad:1,ear:.6}],[1,{y:-.28,yw:-TAU,nk:.2,arc:.4,tup:1.4,tc:.4,tl:1.3,jaw:.8,charge:1,mad:1}]];
+const PUP_BLOW=[[0,{y:-.28,nk:.2,arc:.4,tup:1.4,tc:.4,tl:1.3,jaw:.8,charge:1,mad:1}],[.18,{y:-.12,yw:-TAU,tail:-1,tup:.6,tc:.4,charge:1,mad:1,ear:.6}],[.34,{...GATHER,yw:-TAU,y:-.4,charge:1}],[.42,{...DASH,yw:-TAU,pit:1.35,y:.5,nk:-.3,charge:1}],[.52,{...CURL,yw:-TAU,y:.3,pit:0,charge:1}],[.7,{...CURL,yw:-TAU,y:.2,pit:-TAU*2-2.4,charge:1}],[.735,{yw:-TAU,x:.2,y:-.05,pit:-TAU*2-3.9,arc:-.2,len:1.1,g:0,tup:.35,tc:.35,tl:1.5,ear:.8,mad:1,charge:1}],[.84,{yw:-TAU,x:.2,y:0,pit:-TAU*2-4.2,arc:-.2,len:1.1,g:0,tup:.35,tc:.35,tl:1.5,ear:.8,mad:1}],[.92,{...CURL,yw:-TAU,y:.3,pit:-TAU*3+.9}],[1,{yw:-TAU,pit:-TAU*3}]];
+// A list of values followed as one curve, with no corner at any drawing: a somersault keeps its speed from one to the next.
+const flow=(l,fr)=>{const n=l.length-1,i=Math.max(0,Math.min(n-1,Math.floor(fr))),t=Math.max(0,Math.min(1,fr-i)),a=l[Math.max(0,i-1)],b=l[i],c=l[i+1],d=l[Math.min(n,i+2)];return b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));};
+function pupPose(st,p,fr,n){const B=PUP,s=S(p*TAU),c=C(p*TAU);
+ // On his toes: he bounces twice per breath, the tail follows late and he blinks at the end.
+ if(st==='idle'){const h=S(p*TAU*2-.6);return{...B,y:c*.035-.02,arc:.12-c*.1,nk:S(p*TAU-.7)*.07,tail:S(p*TAU-1.1)*.5,tup:.35+h*.07,tc:1.75+S(p*TAU-1.6)*.25,ear:S(p*TAU-1)*.14,blink:fr>=10&&fr<11?1:0};}
+ // A bounding gallop, two strides per cycle: gathered under the belly, pushed by the hind legs, stretched in the air.
+ if(st==='run'){const a=p*TAU*2,k=C(a),e=S(a);return{...B,y:.02+.2*Math.max(0,-k)+.07*Math.max(0,k),pit:e*.2-.03,arc:.25+k*.85,len:1.06-k*.2,fA:.12-k*1.02,hA:-.18+k*1.05,fL:.5+.1*Math.max(0,-k)-.06*Math.max(0,k),hL:.52+.12*Math.max(0,-k)-.08*Math.max(0,k),fs:.16,hs:.14,g:0,nk:-.04-e*.14,hy:.26,ear:.72+S(a-1)*.22,tup:.3+S(a-1.2)*.32,tc:.75+S(a-2)*.5,tail:s*.42};}
+ if(STRIKES.has(st)){const mv=PUP_HIT[PUP_OF[st]],q=pupKeys(mv.keys,p);if(PUP_AIM[st])q.pit+=PUP_AIM[st]*(p<.36?ease(p/.36):p<.6?1:1-ease((p-.6)/.4));q.fx=p>=.32&&p<.66?1:0;q.sm=mv.sm;q.aura=mv.aura&&q.zap>.5;q.air=mv.air||0;if(mv.air)q.y+=.3;return q;}
+ // The super: rump up, the tail charges over his back and cracks forward above his head.
+ if(st==='power'){const t=fr/(n-1),go=11/(n-1),shake=t<go?S(fr*5)*.03*(fr/11):0,q=pupKeys([[0,{}],[.16,{y:.16,g:0,ear:-.5,tup:1,nk:.1}],[.27,{y:-.3,pit:-.16,arc:.2,nk:.12,tup:1.1,tc:.4,tl:1.1,ear:.5,mad:1,charge:.5}],[.45,{x:-.15,y:-.34,pit:-.2,arc:.35,nk:.1,tup:.85,tc:.5,tl:1.15,ear:.7,mad:1,charge:1}],[.49,{x:.2,y:.12,pit:-.42,len:1.12,nk:.35,hy:.3,tup:1.72,tc:.95,tl:1.45,ear:.3,jaw:1,mad:1,charge:.8}],[.8,{x:.2,y:.06,pit:-.4,len:1.1,nk:.36,hy:.3,tup:1.7,tc:1,tl:1.42,ear:.2,jaw:1,mad:1,charge:.6}],[1,{}]],t);q.x+=shake;q.fx=t>=go?1:0;return q;}
+ // The ultra: he calls the lightning with his tail, it hits him, he chases his tail to load it and takes off; he comes down as a ball.
+ if(st==='act'||st==='blow'){const t=fr/(n-1),q=pupKeys(st==='act'?PUP_ACT:PUP_BLOW,t);if(q.charge>.7)q.x+=S(fr*7)*.025;return q;}
+ if(st==='hurt'){const R=[{x:-.4,y:.12,pit:.35,nk:.5,arc:-.4,fA:.9,hA:.4,ear:-.8,tup:-.2,g:0},{x:-.5,y:.3,pit:.7,nk:.6,roll:.35,fA:1,hA:.7,ear:-1,g:0,tup:0},{x:-.2,y:-.32,nk:-.6,arc:.8,ear:.9,tup:.2,tc:.4}][Math.min(2,Math.floor(fr/3))],k=fr%3;return{...mixPose(B,{...B,...R,jaw:.8},at([1.15,1,.5,.1],k)),hurt:1};}
+ // Behind his own tail, flat on the floor.
+ if(st==='guard')return{...mixPose(B,{...B,y:-.3,arc:.6,len:.84,nk:-.35,ear:1,tup:1.75,tc:1.3,tl:1.12,mad:1},at([.45,.8,1,1],fr)),x:fr>=3?-.25:0,hurt:fr>=3?1:0};
+ if(st==='dash'){const k=S(fr*TAU/2);return{...B,...DASH,y:.05+k*.03,x:at([0,.25,.3,.1,0],fr),fA:at([.3,1.15,1.2,.6,.3],fr),fL:.58,hA:at([-.6,-1.35,-1.3,-.3,-.1],fr),len:at([1.1,1.32,1.28,1.05,1],fr),nk:-.12,tail:k*.2,ear:1,hy:.24};}
+ if(st==='dizzy')return{...B,y:-.18,arc:.4,nk:-.05+s*.22,roll:c*.16,hy:.42+c*.3,tail:s*.7,tup:.1,tc:.9,ear:.5+s*.3,hurt:1};
+ // One quick somersault on the way up, and all fours open to land.
+ if(st==='jump')return{...B,g:0,pit:flow([.75,.35,-1,-3,-5,-6.2,-TAU-.12],fr),y:.1,arc:flow([-.4,.5,1.1,1.2,.8,.2,-.15],fr),len:flow([1.2,.95,.78,.74,.85,1,1.06],fr),nk:flow([.1,-.35,-.8,-.9,-.5,0,.1],fr),ex:flow([0,-.1,-.27,-.3,-.12,0,0],fr),fA:flow([-.6,.1,.5,.6,.6,.75,.85],fr),fL:flow([.5,.42,.34,.32,.4,.52,.55],fr),hA:flow([-.7,0,.6,.7,.5,-.1,-.35],fr),hL:flow([.72,.5,.35,.32,.4,.5,.52],fr),ear:flow([1,.85,.9,.8,.2,-.5,-.7],fr),tup:flow([-.5,-.4,-.6,-.6,-.1,.6,.85],fr),tc:flow([.2,-.6,-1.7,-1.9,-.6,.6,1],fr)};
+ if(st==='fall')return{...B,g:0,pit:-.12+s*.05,y:.1,arc:-.15,len:1.06,nk:.1+c*.04,fA:.85+s*.16,fL:.55,hA:-.35-s*.16,hL:.52,fs:c*.14,hs:s*.14,ear:-.7+c*.25,tup:.85+c*.2,tc:1+s*.4,tail:s*.5};
+ if(st==='crouch')return{...B,y:at([-.18,-.34,-.3],fr),arc:at([.2,.3,.24],fr),len:1.05,nk:at([-.1,-.2,-.16],fr),fA:.45,ear:at([.4,.8,.7],fr),tup:at([.5,.75,.68],fr),tail:at([.2,.6,-.6],fr),mad:1};
+ if(st==='land')return{...B,y:at([-.36,-.26,-.06,0],fr),arc:at([.7,.5,.2,0.12],fr),len:at([.95,.98,1,1],fr),nk:at([-.35,-.15,.05,0.02],fr),fA:.3,ear:at([1,.2,-.4,0],fr),tup:at([-.1,.4,.7,0.5],fr),tc:at([.6,1.6,2,1.85],fr)};
+ if(st==='turn')return{...B,yw:at([2.3,1.2,.4,0],fr),y:at([.12,.2,.05,0],fr),g:0,arc:.5,len:.9,fA:.3,hA:.3,tail:at([-.9,-.8,-.5,-0.2],fr),ear:.5};
+ if(st==='launched')return{...B,g:0,air:1,y:.75,pit:(fr<3?.85:-.35)+S(fr/3*TAU)*.38,roll:(fr<3?.35:-.35)+C(fr/3*TAU)*.4,arc:-.3,fA:.9,hA:-.6,nk:.4,jaw:.8,ear:-.8,tup:.2,tc:.6,tail:S(fr/3*TAU-1)*.7,hurt:1};
+ if(st==='down')return{...B,g:0,air:1,roll:PI*at([.75,.92,1,1.02],fr),y:at([-.1,-.28,-.26,-0.27],fr),arc:-.1,fA:.3,hA:-.2,fL:.4,hL:.4,fs:.2,hs:.25,nk:-.1,jaw:.5,ear:.3,tup:0,tc:.3,hurt:1};
+ if(st==='getup')return{...B,g:at([0,0,.3,.8,1,1],fr),roll:PI*at([.95,.7,.35,.1,0,0],fr),y:at([-.26,-.1,.05,-.15,-.05,0],fr),arc:.4,ear:at([.3,.6,.8,-.4,.2,0],fr),tail:at([0,.4,.7,-.7,-.3,0],fr)};
+ if(st==='hang')return{...B,g:0,air:1,pit:1.35+s*.06,y:.62,fA:1.42,fL:.8,hA:-.1+s*.3,hs:.3,nk:-.75,hy:.5,ear:.2+c*.2,tail:s*.6,tup:-.1,tc:.7,arc:-.2,len:1.1};
+ if(st==='climb')return{...B,g:at([0,0,.2,.6,1,1,1],fr),pit:at([1.2,.95,.55,.2,.05,0,0],fr),y:at([.6,.6,.5,.2,-.15,0,0],fr),fA:at([1.4,1.3,1,.5,.2,.1,0.1],fr),fL:at([.7,.6,.55,.5,.5,.5,0.52],fr),hA:at([-.2,.6,.9,.5,.1,0,-0.02],fr),nk:at([-.6,-.4,-.2,0,0,0,0],fr),ear:at([.3,.7,.7,.2,-.3,0,0],fr),tup:at([-.1,.1,.4,.7,.9,.6,0.35],fr)};
  return B;}
-function lizard(b,c,q,st,p,streamer){const u=c.h/3.05,V=.5+q.yw,cy=C(V),sy=S(V),cp=C(q.pit),sp=S(q.pit),cr=C(q.roll),sr=S(q.roll),HT=.98+q.y;
+function pup(b,c,q,st,p,streamer){const u=c.h/3.05,V=.5+q.yw,cy=C(V),sy=S(V),cp=C(q.pit),sp=S(q.pit),cr=C(q.roll),sr=S(q.roll),HT=.74+q.y+(q.g<.5?.04:0);
  // Body space (x along the back, y up, z to the right) to the world, then to the sprite.
- const w3=(x,y,z)=>{const Y=y*cr-z*sr,Z=y*sr+z*cr,X=x*cp-Y*sp,T=x*sp+Y*cp;return[X*cy-Z*sy+q.x,Math.max(.05,T+HT),X*sy+Z*cy];};
- const P=v=>[CX+v[0]*u-4,FEET-(v[1]*CP-v[2]*SP)*u,(v[2]*CP+v[1]*SP)*u],G=k=>{b.grp=k;};
- const cap=(a,z,r1,r2,m)=>b.cap(P(a),P(z),r1*u,r2*u,m),B=(a,z,r1,r2,m)=>cap(w3(...a),w3(...z),r1,r2,m),ball=(a,r,m,ry)=>b.ell(P(w3(...a)),r*u,(ry||r)*u,m);
- const sk=c.skin,time=p*TAU,J={u};
- // Tail: seven links that lag behind the body, with a spark at the tip.
- G(1);let a=[-.85,.06,0],tz=0;for(let i=0;i<7;i++){const k=i/6,z=[a[0]-.3+q.tup*.05*i*k,a[1]-.09+q.tup*.13*i*.5+S(time-i*.6)*.02,tz+=q.tail*.1*i*.45];B(a,z,.33-i*.042,.3-i*.042,sk);if(i%2)G(2),B([z[0],z[1]+.2-i*.02,z[2]],[z[0]-.12,z[1]+.42-i*.03,z[2]],.08,.02,c.crest),G(1);a=z;}J.tail=P(w3(...a));
- // Legs: bent elbows out to the side, feet on the floor while it crawls.
- let g=4;for(const[x,s,ph]of[[.62,1,.5],[.62,-1,0],[-.62,1,0],[-.62,-1,.5]]){const fore=x>0,h=w3(x,-.08,s*.34),a0=(p+(q.gallop?(fore?0:.5):ph))*TAU,sw=q.run?S(a0)*.42:0,lf=q.run?Math.max(0,C(a0))*.32:0;let f;
-  if(q.air||(fore&&(q.paw>.05||q.pit>.4)))f=w3(x+(fore?.25+q.paw*.55:-.35),fore?-.62+q.paw*.55:-.72,s*.5);
-  else f=[h[0]+(sw+(fore?.12:-.05))*cy-s*.2*sy,.1+lf,h[2]+(sw)*sy+s*.2*cy];
-  const kn=lerp(h,f,.48);kn[0]+=(fore?-.14:.16)*cy-s*.2*sy;kn[2]+=s*.2*cy;kn[1]+=.06;G(g);cap(h,kn,.24,.17,sk);cap(kn,f,.16,.11,sk);
-  const d=q.air?sub(f,kn):[cy,0,sy],e=norm(d);for(const k of[-.09,.02,.13])cap(f,add(add(f,e,.2),[-sy,0,cy],k),.085,.035,k>.1||k<0?sk:c.crest);if(fore&&s>0)J.paw=P(f);g++;}
- // Trunk, belly, zigzag stripe and crest.
- G(9);B([-.8,.02,0],[-.1,.1,0],.4,.47,sk);B([-.1,.1,0],[.75,.06,0],.47,.38,sk);G(10);B([-.55,-.2,0],[.65,-.18,0],.29,.27,c.belly);
- G(11);let o=null;for(let i=0;i<=6;i++){const y=i%2?.36:.22,z=w3(-.8+i*.25,y-.04,.3);if(o)cap(o,z,.045,.045,c.crest);o=z;}
- if(c.saddle){G(12);B([-.42,.42,0],[.22,.42,0],.2,.2,c.saddle);B([-.1,.3,.4],[-.1,-.2,.42],.06,.06,'gold');}
- G(13);for(let i=0;i<5;i++)B([-.55+i*.3,.44,0],[-.72+i*.3,.78+(i===2?.12:0),0],.12,.025,c.crest);
- // Neck and head: long snout, jaw that opens, bright eyes.
- const cn=C(q.nk),sn=S(q.nk),n0=[.8,.18,0],hd=(x,y,z)=>w3(n0[0]+.42+x*cn-y*sn,n0[1]+.3+x*sn+y*cn,z),HC=(a,z,r1,r2,m)=>cap(hd(...a),hd(...z),r1,r2,m);
- G(14);cap(w3(.62,.12,0),hd(-.02,-.04,0),.34,.28,sk);if(c.collar){G(15);const k=lerp(w3(.62,.12,0),hd(-.02,-.04,0),.6);cap(add(k,[-sy,0,cy],-.16),add(k,[-sy,0,cy],.16),.24,.24,c.collar);}
- G(16);const jw=q.jaw*.55;HC([.05,-.14,0],[.6*C(jw),-.14-.6*S(jw),0],.17,.1,c.belly);if(q.jaw>.3)HC([.15,-.12,0],[.5,-.14-.18*q.jaw,0],.12,.07,'crim');
- G(17);b.ell(P(hd(.05,.05,0)),.36*u,.32*u,sk);HC([.15,.02,-.05],[.68,-.03,-.02],.24,.14,sk);HC([.15,.02,.05],[.68,-.03,.02],.24,.14,sk);
- for(const s of[-1,1]){G(18);const v=hd(.2,.2,s*.2);cap(v,v,.13,.13,sk);const e=P(hd(.26,.23,s*.29));if(e[2]>P(hd(.1,.1,0))[2]){const X=Math.round(e[0]),Y=Math.round(e[1]);if(q.hurt)for(const[i,j]of[[-1,-1],[0,0],[1,1],[1,-1],[-1,1]])b.px(X+i,Y+j,INK);else{for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)b.px(X+i,Y+j,c.eye);b.px(X+1,Y,INK);b.px(X+1,Y+1,INK);for(let i=-1;i<2;i++)b.px(X+i,Y-2,INK);}}}
- const no=P(hd(.8,.03,.08));b.px(no[0],no[1],INK);
- G(19);for(const[y,z,l]of[[.3,0,.62],[.2,-.18,.5],[.2,.18,.5]])HC([-.08,y,z],[-l,y+.3,z*1.9],.11,.025,c.crest);
- if(c.horn){G(20);HC([.55,.1,0],[.72,.5,0],.09,.025,c.horn);}
- if(streamer){G(21);for(let i=0;i<8;i++){const t=i/8*TAU,z=(i+1)/8*TAU;HC([C(t)*.24,.44,S(t)*.24],[C(z)*.24,.44,S(z)*.24],.06,.06,'crown');if(i%2===0)HC([C(t)*.24,.44,S(t)*.24],[C(t)*.27,.66,S(t)*.27],.06,.025,'crown');}}
- J.mouth=P(hd(.85,-.12,0));J.hR=J.mouth;return J;}
+ const w3=(x,y,z)=>{const Y=y*cr-z*sr,Z=y*sr+z*cr,X=x*cp-Y*sp,T=x*sp+Y*cp;return[X*cy-Z*sy+q.x,Math.max(q.air?-.3:.1,T+HT),X*sy+Z*cy];};
+ const P=v=>[CX+v[0]*u-1,FEET-(v[1]*CP-v[2]*SP)*u,(v[2]*CP+v[1]*SP)*u],G=k=>{b.grp=k;};
+ const cap=(a,z,r1,r2,m)=>b.cap(P(a),P(z),r1*u,r2*u,m),B=(a,z,r1,r2,m)=>cap(w3(...a),w3(...z),r1,r2,m),ball=(v,r,m,ry)=>b.ell(P(v),r*u,(ry||r)*u,m);
+ const sk=c.skin,J={u},hip=[-.4*q.len,-.02-q.arc*.1,0],chest=[.34*q.len,-q.arc*.09,0],mid=[0,.03+q.arc*.17,0],fat=1/Math.sqrt(q.len);
+ // Tail: ten links that thin out and a thundercloud at the end, his hammer.
+ G(1);let a=[hip[0]-.2,hip[1]+.1,0],th=q.tup,ph=0;const L=.165*q.tl;for(let i=0;i<10;i++){const k=i/9,z=[a[0]-C(th)*C(ph)*L,a[1]+S(th)*L,a[2]+S(ph)*L];B(a,z,.21-k*.1,.2-k*.1,sk);a=z;th+=q.tc*.115;ph+=q.tail*.13;}
+ const tip=w3(...a);J.tail=P(tip);G(2);ball(tip,.27,c.cloud);for(let i=0;i<6;i++){const d=th+i/6*TAU+.4;ball(w3(a[0]-C(d)*.2,a[1]+S(d)*.2,a[2]+(i%2?.1:-.06)),i%2?.17:.2,c.cloud);}
+ B([a[0]+C(q.tup+q.tc)*.3,a[1]-S(q.tup+q.tc)*.3,a[2]],[a[0]+C(q.tup+q.tc)*.2,a[1]-S(q.tup+q.tc)*.2,a[2]],.16,.16,c.crest);
+ // Legs: short, with round paws. On the floor the feet stay down; in the air they follow the body.
+ let g=4;for(const[o,fore]of[[chest,1],[hip,0]])for(const s of[1,-1]){const an=(fore?q.fA:q.hA)+s*(fore?q.fs:q.hs),l=fore?q.fL:q.hL,h=[o[0]+(fore?.06:-.02),o[1]-.1,s*(fore?.22:.25)],H=w3(...h);let f=w3(h[0]+S(an)*l,h[1]-C(an)*l,h[2]+s*.05);
+  if(q.g>0)f=lerp(f,[H[0]+S(an)*.42*cy,.12,H[2]+S(an)*.42*sy],q.g);if(!fore){G(g);ball(w3(h[0],h[1]+.03,s*.2),.25,sk);}G(g);cap(H,f,fore?.15:.17,.13,sk);const d=q.g>.5?[cy,0,sy]:norm(sub(w3(h[0]+S(an)*l+C(an)*.2,h[1]-C(an)*l+S(an)*.2,h[2]+s*.05),f));cap(f,add(f,d,.1),.145,.13,sk);
+  if(s>0){b.grp=g;const t=P(add(f,d,.2));b.px(t[0]-1,t[1],RAMP[sk][0],g);}if(fore&&s>0)J.paw=P(f);if(!fore&&s>0)J.hind=P(f);g++;}
+ // Round trunk with a light belly and a zigzag on the side.
+ G(9);B(hip,mid,.36*fat,.36*fat,sk);B(mid,chest,.36*fat,.33*fat,sk);G(10);B([hip[0]+.1,hip[1]-.16,0],[chest[0]+.02,chest[1]-.13,0],.24*fat,.25*fat,c.belly);
+ G(11);let o=null;for(let i=0;i<5;i++){const x=-.42+i*.17,z=w3(x*q.len,(i%2?.24:.08)+q.arc*.12*(1-Math.abs(x)*2),.3*fat);if(o)cap(o,z,.05,.05,c.crest);o=z;}
+ if(c.saddle){G(12);B([mid[0]-.16,mid[1]+.12,0],[mid[0]+.12,mid[1]+.12,0],.3,.3,c.saddle);B([mid[0]-.02,mid[1]+.05,.36],[mid[0]-.02,mid[1]-.2,.36],.05,.05,'gold');}
+ G(13);for(const[x,l]of[[-.32,.2],[-.08,.24]]){const y=x<-.2?hip[1]+.3:mid[1]+.3;B([x*q.len,y,0],[x*q.len-.14,y+l,0],.11,.03,c.crest);}
+ // Head: as big as the body, turned a little to the viewer so his face is always seen.
+ const cn=C(q.nk),sn=S(q.nk),ch=C(q.hy),sh=S(q.hy),R=.56,n0=[chest[0]+.3+q.ex,chest[1]+.42-Math.max(0,-q.nk)*.16,0],hd=(x,y,z)=>{const X=x*ch-z*sh,Z=x*sh+z*ch;return w3(n0[0]+X*cn-y*sn,n0[1]+X*sn+y*cn,Z);},HC=(a,z,r1,r2,m)=>cap(hd(...a),hd(...z),r1,r2,m);
+ G(14);cap(w3(...chest),hd(-.1,-.2,0),.29,.27,sk);if(c.collar){G(15);const k=lerp(w3(...chest),hd(-.1,-.2,0),.62);cap(add(k,[-sy,0,cy],-.12),add(k,[-sy,0,cy],.12),.27,.27,c.collar);const bell=add(k,[cy,-.5,sy],.3);G(24);ball(bell,.1,'gold');}
+ // Soft gills: they stand up when he falls and lie back when he runs.
+ for(const s of[-1,1])for(let i=0;i<3;i++){G(18+i+(s>0?3:0));const e=q.ear,y=[.3,.08,-.14][i],l=[.54,.46,.34][i],up=[.62,.14,-.3][i]-e*[.62,.32,.04][i],root=[-.12-i*.04,y,s*.4],m=[-.12-l*(.42+e*.14),y+l*up*.7,s*(.62-e*.06)],t=[-.14-l*(.98+e*.3),y+l*up*1.15+l*.1,s*(.8-e*.14)];HC(root,m,.12,.135,sk);HC(m,t,.135,.05,c.crest);}
+ G(17);const hc=hd(0,0,0);ball(hc,R,sk,R*.92);HC([.16,-.16,-.1],[.16,-.16,.1],.42,.42,sk);
+ G(25);HC([.35,-.16,-.09],[.35,-.16,.09],.26,.26,c.belly);
+ G(26);for(const[x,y,z,l]of[[.2,.45,.02,.15],[.04,.56,.06,.19],[-.16,.52,-.04,.17],[-.3,.42,0,.13]])b.ell(P(hd(x,y,z)),l*u,l*u,c.cloud);
+ for(const s of[-1,1]){G(29+(s>0?1:0));HC([-.02,.36,s*.36],[-.1,.68,s*.5],.095,.035,c.hornM||'gold');}
+ if(c.horn){G(27);HC([.4,.3,0],[.62,.56,0],.1,.03,c.horn);}
+ // The face, dot by dot: big eyes with two lights, pink cheeks, a small nose and one fang.
+ const zc=P(hc)[2],face=(x,y,z)=>{const v=P(hd(x,y,z));return v[2]>zc+u*.1?[Math.round(v[0]),Math.round(v[1])]:null;},up=sub(P(hd(0,1,0)),P(hc)),lie=Math.abs(up[0])>Math.abs(up[1])*1.2?up[0]>0?1:3:up[1]>0?2:0,dot=(v,i,j,m)=>{const x=[i,-j,-i,j][lie],y=[j,i,-j,-i][lie];for(const k of[17,25])b.px(v[0]+x,v[1]+y,m,k);},iris=c.eye,WH=[255,255,255];
+ for(const s of[-1,1]){const e=face(.47,.06,s*.28);if(e){
+   if(q.hurt)for(const[i,j]of s>0?[[1,-2],[0,-1],[-1,0],[0,1],[1,2]]:[[-1,-2],[0,-1],[1,0],[0,1],[-1,2]])dot(e,i,j,INK);
+   else if(q.blink)for(const i of[-1,0,1])dot(e,i,1,INK);
+   else{for(let j=-2;j<=2;j++)for(let i=-1;i<=1;i++)if(!(i&&j===-2&&q.mad))dot(e,i,j,INK);dot(e,-2,0,INK);dot(e,-2,-1,INK);dot(e,-2,1,INK);dot(e,-1,-1,WH);dot(e,0,-1,WH);dot(e,-1,-2,WH);dot(e,0,2,iris);dot(e,-1,1,iris);dot(e,1,1,WH);if(q.mad){for(const[i,j]of[[2*s,-2],[s,-2],[0,-3],[-s,-3]])dot(e,i,j,INK);}}}
+  const k=face(.4,-.17,s*.42);if(k)for(const[i,j]of[[0,0],[1,0],[-1,0],[0,1],[1,1]])dot(k,i,j,RAMP[c.cheek||'pink'][2]);}
+ const no=face(.6,-.12,0),mo=face(.56,-.28,0);if(no){dot(no,0,0,INK);dot(no,1,0,INK);}if(mo){if(q.jaw>.3){for(let j=0;j<(q.jaw>.7?3:2);j++)for(let i=-1;i<2;i++)dot(mo,i,j,j>1?RAMP.pink[2]:RAMP.crim[1]);dot(mo,1,0,WH);}else{dot(mo,-1,0,INK);dot(mo,0,1,INK);dot(mo,1,0,INK);dot(mo,2,0,INK);if(q.mad)dot(mo,1,1,WH);}}
+ if(streamer){G(28);for(let i=0;i<8;i++){const t=i/8*TAU,z=(i+1)/8*TAU;HC([C(t)*.26,.52,S(t)*.26],[C(z)*.26,.52,S(z)*.26],.06,.06,'crown');if(i%2===0)HC([C(t)*.26,.52,S(t)*.26],[C(t)*.3,.76,S(t)*.3],.07,.025,'crown');}}
+ J.mouth=P(hd(.72,-.2,0));J.head=P(hd(.3,.3,0));J.eye=P(hd(.47,.06,.28));J.pel=P(w3(...mid));J.hR=J.tail;return J;}
+// v1.64 · The way the head, the tail or the hind legs came by is drawn behind him: it is measured from the poses just before.
+function pupTrail(b,c,st,p,streamer){const mv=PUP_HIT[PUP_OF[st]];if(!mv||p<.33||p>(mv.cut||(mv.sm==='tail'?.7:.52)))return;const N=14,back=.13,pts=[],J=['tail','head','hind'].includes(mv.sm)?mv.sm:'head';
+ for(let i=0;i<=N;i++){const t=Math.max(.27,p-back*(1-i/N)),q=pupPose(st,t,0,12);pts.push(pup(new Dry(),c,q,st,t,false)[J]);}
+ const w=J==='tail'?4.4:J==='head'?5.5:3.6,fade=clamp1((.72-p)/.16);for(let i=1;i<=N;i++){const k=i/N,a=pts[i-1],z=pts[i];if(Math.hypot(a[0]-z[0],a[1]-z[1])<.6)continue;b.cap([a[0],a[1],-900],[z[0],z[1],-900],Math.max(.6,(k-1/N)*w*fade),Math.max(.6,k*w*fade),'fx');if(k>.45)b.cap([a[0],a[1],-880],[z[0],z[1],-880],(k-.4)*w*.7*fade,(k-.35)*w*.7*fade,'fx3');}}
+function pupLight(b,q,st,p,fr,J){const beat=fr*.9;
+ if(q.aura){const[x,y]=J.pel;for(let i=0;i<7;i++){const a=i/7*TAU+fr*.8;zig(b,[x+C(a)*13+6,y+S(a)*10,J.pel[2]],a+.5,2,fr*3+i,.7);}if(q.sm==='head')for(let i=-3;i<=3;i++){const a=i/3*1.15,z=(i+1)/3*1.15,h=J.head;if(i<3)b.cap([h[0]+C(a)*13-2,h[1]+3+S(a)*14,h[2]+40],[h[0]+C(z)*13-2,h[1]+3+S(z)*14,h[2]+40],2.1-Math.abs(i+.5)*.4,2.1-Math.abs(i+.5)*.4,i%2?'fx2':'fx3');}}
+ else if(q.fx&&q.sm==='head'&&p<.52){const h=J.head,A=J.pel,d=Math.atan2(h[1]+4-A[1],h[0]-A[0]),k=(p-.32)/.2;for(let i=-3;i<3;i++){const a=d+i/3*.9,z=d+(i+1)/3*.9,l=12+k*4,w=(1.9-Math.abs(i+.5)*.45)*(1.2-k*.6);b.cap([h[0]+C(a)*l,h[1]+4+S(a)*l,h[2]+40],[h[0]+C(z)*l,h[1]+4+S(z)*l,h[2]+40],w,w,i===0||i===-1?'fx3':'fx2');}}
+ else if(q.fx&&q.sm&&p<.5)spark(b,J[q.sm]||J.head,1.6+(p-.32)*14,beat,6);
+ if(q.charge>.05)spark(b,J.tail,1.2+q.charge*2.8+(fr%2)*.6,beat,6);else if(st==='idle'||st==='run')spark(b,J.tail,.9+(fr%3)*.3,beat,3);}
 // ---- Light: trails, orbs and sparks -------------------------------------
 const SMEAR={kame:'cyan',ninja:'violet',titan:'ember',trueno:'yel',esmeralda:'jade',bushido:'white',guardian:'sky'};
 const MARK={hand:'hR',handB:'hL',foot:'fL',footB:'fR',tip:'tip',tipB:'tipB',shield:'shield'};
@@ -1238,7 +1305,7 @@ function spark(b,pt,r,turn,n=5){b.ell([pt[0],pt[1],pt[2]+30],r,r,'fx2',2);for(le
 function bolt(b,pt,len,seed){let[x,y]=pt;const z=pt[2]+30;for(let i=0;i<len;i++){const nx=x+3.2,ny=y+(i%2?-1:1)*(1.5+((i*3+seed)%4));b.cap([x,y,z],[nx,ny,z],1.1,1.1,'fx2');x=nx;y=ny;}}
 function zig(b,pt,a,len,seed,w){let[x,y]=pt;const z=pt[2]+32;for(let i=0;i<len;i++){const o=(i%2?-1:1)*(1.4+Math.abs(i*3+seed)%3),nx=x+C(a)*4-S(a)*o,ny=y+S(a)*4+C(a)*o;b.cap([x,y,z],[nx,ny,z],w*1.5,w*1.4,'fx2');b.cap([x,y,z+4],[nx,ny,z+4],w*.6,w*.6,'fx3');x=nx;y=ny;}}
 function light(b,c,cls,q,st,p,fr,J){const beat=fr*.9;
- if(c.creature){if(q.zap>1&&st[0]==='k')for(const[a,l,w]of[[-.4,8,1.1],[0,11,1.7],[.4,8,1.1]])zig(b,J.mouth,a,l,fr*3+a*7,w);else if(q.zap)bolt(b,J.mouth,q.zap>1?11:7,fr*3);if(q.charge)spark(b,J.mouth,1.5+q.charge*4,beat);else if(st==='idle'||st==='run')spark(b,J.tail,1.2+(fr%3)*.5,beat,3);return;}
+ if(c.creature){pupLight(b,q,st,p,fr,J);return;}
  if(st==='power'){const go=fr>=POWER_RELEASE[cls],mid=J.hR&&J.hL?lerp(J.hR,J.hL,.5):J.hR;
   if(cls==='kame')spark(b,go?[mid[0]+5,mid[1],mid[2]]:mid,go?Math.max(1.5,8-(fr-10)*.5):1.5+fr*.5,beat,6);
   if(cls==='ninja'&&!go)spark(b,J.hR,1.5+fr*.45,beat*1.6,6);
@@ -1282,19 +1349,18 @@ function light(b,c,cls,q,st,p,fr,J){const beat=fr*.9;
   else if(go){const h=st==='k9'||st==='k10'?J.hR:lerp(J.hR,J.hL,.5),k=(p-.32)/.3;spark(b,[h[0]+4,h[1],h[2]],7-k*2,beat,8);for(let i=0;i<3;i++){const x=h[0]+7+i*5+k*7,r=7+i*4+k*3;for(let j=-4;j<4;j++){const a=j/4*1.05,e=(j+1)/4*1.05,w=1.7-Math.abs(j+.5)*.3;b.cap([x+C(a)*r*.5,h[1]+S(a)*r,h[2]+30],[x+C(e)*r*.5,h[1]+S(e)*r,h[2]+30],w,w,i===1?'fx3':'fx2');}}}}}
 const GLOW={k0:1,k1:2,k2:3,k3:4,k4:5,k5:6,k6:7,k8:8,k9:8,k10:8,k11:8};
 function character(cls,skin,look=0){const list=CHARS[cls]||CHARS.kame,base=list[((Math.floor(Number(skin)||0)%4)+4)%4],k=Math.floor(Number(look)||0),v=k>0&&LOOKS[base.id]?LOOKS[base.id][(k-1)%LOOKS[base.id].length]:null;return v?Object.assign({},base,v):base;}
-const REST_LZ=CRAWL;
 function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
  const c=character(cls,skin,look),st=FRAMES[state]?state:'idle',n=FRAMES[st],fr=fineFrame(st,frame),p=fr/n,ramps={};
  ramps.fx=RAMP[c.aura||c.fxc||c.spark||SMEAR[cls]]||RAMP.glow;ramps.fx2=RAMP[c.spark||c.fxc||c.aura||'glow']||RAMP.glow;ramps.fx3=RAMP.white;
  if(streamer){const acc=c.belt||c.top;if(acc)ramps[acc]=RAMP.crown;}
- const q0=c.creature?lizardPose(st,p,fr,n):pose(cls,st,p,fr,n),rest=c.creature?REST_LZ:REST_OF[cls];
+ const q0=c.creature?pupPose(st,p,fr,n):pose(cls,st,p,fr,n),rest=c.creature?PUP:REST_OF[cls];
  // A tall fighter or a long weapon that pokes out of the box is moved, and then pulled in a little.
  let tx=0,ty=0,b=draw(0);
  for(let k=0;k<14;k++){const[x0,x1,y0,y1]=b.bb;if(x0>=2&&x1<=W-3&&y0>=2&&y1<=H-3)break;
-  const loose=!!q0.hip||st==='down'||st==='launched'||q0.air===1&&c.creature;tx+=x0<2?2-x0:x1>W-3?W-3-x1:0;tx=Math.max(-14,Math.min(14,tx));if(loose)ty=Math.max(0,Math.min(12,ty+(y0<2?2-y0:0)));b=draw(k);}
+  const loose=!!q0.hip||st==='down'||st==='launched'||!!c.creature;tx+=x0<2?2-x0:x1>W-3?W-3-x1:0;tx=Math.max(-14,Math.min(14,tx));if(loose)ty=Math.max(0,Math.min(12,ty+(y0<2?2-y0:0)));b=draw(k);}
  const img=b.out(facing<0,ramps);if(st==='power'||st==='act'||st==='blow')img.joints=anchors(b.J,b.tx,b.ty,q0.yaw||0);return img;
- function draw(k){const g=1-.07*k;let q=k?mixPose(rest,q0,g):{...q0};if(k)for(const f of['hip','plant','low','fx','hurt','sm','yaw','open','from','roll','run','air','sh','arc','thick','shd','shh','noSh','hilt','shb',...(q0.lean>3?['lean']:[])])if(f in q0)q[f]=f==='air'&&!c.creature?q0.air*g*g:q0[f];
-  const b=new Buf(.34);b.tx=tx;b.ty=ty;if(!c.creature)smear(b,c,cls,q,st,p);const J=c.creature?lizard(b,c,q,st,p,streamer):figure(b,c,cls,q,st,p,streamer);light(b,c,cls,q,st,p,Math.floor(fr),J);b.J=J;return b;}}
+ function draw(k){const g=1-.07*k;let q=k&&!c.creature?mixPose(rest,q0,g):{...q0};if(k&&c.creature){q.x*=g;q.y*=g;q.tl=1+(q.tl-1)*g;}else if(k)for(const f of['hip','plant','low','fx','hurt','sm','yaw','open','from','roll','run','air','sh','arc','thick','shd','shh','noSh','hilt','shb',...(q0.lean>3?['lean']:[])])if(f in q0)q[f]=f==='air'?q0.air*g*g:q0[f];
+  const b=new Buf(.34);b.tx=tx;b.ty=ty;if(c.creature)pupTrail(b,c,st,p);else smear(b,c,cls,q,st,p);const J=c.creature?pup(b,c,q,st,p,streamer):figure(b,c,cls,q,st,p,streamer);light(b,c,cls,q,st,p,Math.floor(fr),J);b.J=J;return b;}}
 // Where the hands, blade tip, book, hips and mouth ended up, measured from the feet: powers are born there.
 function anchors(J,tx,ty,yaw){const o={yaw};for(const k of['hR','hL','tip','book','pel','mouth','tail','shield','lips','eye'])if(J[k])o[k]=[J[k][0]+tx-CX,J[k][1]+ty-FEET];return o;}
 const rgb=(m,k)=>(RAMP[m]||RAMP.glow)[k],TONE_CSS=new Map();
@@ -1321,7 +1387,9 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
     // v1.07 · Which strike a fighter draws on hit `step` of a combo of `last` hits.
     function pixelFighterCombo(archetype,skin=0,step=1,last=3,run=0){return PxArt.comboMove(pixelFighterKind(archetype),pxSkinIndex(skin),step,last,run);}
     // v1.44 · A strike that crosses to the other side of the rival, or jumps over it; null when it stays in place.
-    function pixelFighterStep(archetype,state,frame=0){return PxArt.comboStep(pixelFighterKind(archetype),state,frame);}
+    function pixelFighterStep(archetype,state,frame=0,skin=0){return PxArt.comboStep(pixelFighterKind(archetype),state,frame,pxSkinIndex(skin));}
+    // v1.64 · How many drawings per key one a strike shows. Zumbo turns his whole body in every blow, so he uses twice as many.
+    function pixelFighterPace(archetype,skin=0){return PxArt.character(pixelFighterKind(archetype),pxSkinIndex(skin)).creature?3:1.5;}
     // How long (ms) a strike keeps its last drawings on screen: the sheathing of the pause and of the finisher.
     function pixelFighterTail(archetype,state){return PxArt.comboTail(pixelFighterKind(archetype),state);}
     // The drawing of an ultra while it gathers ('gather') or lands ('blow'), k 0-1; null for the classes without one of their own.
@@ -2560,9 +2628,9 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
     // running, with the streamer crown (test/pixel-fighters.test.mjs re-measures
     // it). Labels sit above this line so a name never covers a head, and they do
     // not jump when a weapon swings up during an attack.
-    const PX_TOP_ROW=Object.freeze({"kame":[56,61,68,55],"ninja":[72,76,67,71],"titan":[45,52,49,45],"trueno":[64,54,56,101],"esmeralda":[50,38,55,38],"bushido":[54,59,47,50],"guardian":[56,59,53,53]});
+    const PX_TOP_ROW=Object.freeze({"kame":[56,61,68,55],"ninja":[72,76,67,71],"titan":[45,52,49,45],"trueno":[64,54,56,87],"esmeralda":[50,38,55,38],"bushido":[54,59,47,50],"guardian":[56,59,53,53]});
     // Same line for each outfit (looks 1-4) of each fighter.
-    const PX_LOOK_TOP_ROW=Object.freeze({"kame":[[56,56,56,56],[61,61,61,61],[68,68,66,68],[55,55,55,55]],"ninja":[[72,72,70,72],[76,73,76,76],[64,67,67,67],[71,71,71,71]],"titan":[[46,45,43,45],[52,52,52,52],[49,49,49,48],[45,44,45,45]],"trueno":[[64,64,64,64],[54,54,54,54],[56,56,56,56],[101,101,101,101]],"esmeralda":[[50,50,50,50],[38,38,38,47],[55,55,55,55],[38,38,38,38]],"bushido":[[54,54,54,54],[59,59,57,59],[47,47,47,47],[50,50,50,50]],"guardian":[[56,56,56,56],[59,59,59,59],[53,53,53,53],[53,53,53,53]]});
+    const PX_LOOK_TOP_ROW=Object.freeze({"kame":[[56,56,56,56],[61,61,61,61],[68,68,66,68],[55,55,55,55]],"ninja":[[72,72,70,72],[76,73,76,76],[64,67,67,67],[71,71,71,71]],"titan":[[46,45,43,45],[52,52,52,52],[49,49,49,48],[45,44,45,45]],"trueno":[[64,64,64,64],[54,54,54,54],[56,56,56,56],[87,87,87,87]],"esmeralda":[[50,50,50,50],[38,38,38,47],[55,55,55,55],[38,38,38,38]],"bushido":[[54,54,54,54],[59,59,57,59],[47,47,47,47],[50,50,50,50]],"guardian":[[56,56,56,56],[59,59,59,59],[53,53,53,53],[53,53,53,53]]});
     function pixelFighterHeadroom(archetype,r=17.5,skin=0,look=0){const lk=pxLookIndex(look),k=pixelFighterKind(archetype),sk=pxSkinIndex(skin);return (PX_FEET-(lk?PX_LOOK_TOP_ROW[k][sk][lk-1]:PX_TOP_ROW[k][sk]))*pixelFighterScale(r);}
     const PIXEL_FIGHTER=Object.freeze({width:PX_W,height:PX_H,centerX:PX_CX,feetY:PX_FEET,artHeight:PX_ART_HEIGHT,frames:PX_FRAMES,fine:PxArt.FINE,topRow:PX_TOP_ROW,lookTopRow:PX_LOOK_TOP_ROW,lookCount:PX_LOOK_COUNT,powerRelease:PxArt.POWER_RELEASE});
     // --- v0.57 · Pixel scenery: backdrops, floating stone stage, ledges, round floor ---
@@ -2796,7 +2864,7 @@ return{backdrop,deck,ledge,isoFloor};
     }
     const PIXEL_SCENERY=Object.freeze({backdrop:PxScene.backdrop,deck:PxScene.deck,ledge:PxScene.ledge,isoFloor:PxScene.isoFloor});
 
-    root.ArenaRender=Object.freeze({paintPixelBackdrop,paintPixelStage,paintPixelLedge,paintPixelArenaFloor,PIXEL_SCENERY,pixelFighterSkins,pixelFighterLooks,pixelFighterCombo,pixelFighterStep,pixelFighterTail,pixelUltraFrame,pixelUltraStep,pixelUltraHold,PIXEL_SKIN_COUNT:PX_SKIN_COUNT,PIXEL_LOOK_COUNT:PX_LOOK_COUNT,drawPixelFighter,pixelFighterAhead,pixelFighterHeadroom,pixelFighterSprite,buildPixelFighter,pixelFighterScale,PIXEL_FIGHTER,intersects,effectVisible,drawSpecialEffects,PowerFx,pixelArc,pixelDisc,pixelShadow,pixelCorners,pixelFloorMark,pixelPedestal,pixelFocusFrame,pixelShieldPlates,pixelImmunity,pixelStatusFx,FX_PAL,reserveParticleSlots,drawParticles,paintCachedViewport,createDiagnostics,budgets});
+    root.ArenaRender=Object.freeze({paintPixelBackdrop,paintPixelStage,paintPixelLedge,paintPixelArenaFloor,PIXEL_SCENERY,pixelFighterSkins,pixelFighterLooks,pixelFighterCombo,pixelFighterStep,pixelFighterPace,pixelFighterTail,pixelUltraFrame,pixelUltraStep,pixelUltraHold,PIXEL_SKIN_COUNT:PX_SKIN_COUNT,PIXEL_LOOK_COUNT:PX_LOOK_COUNT,drawPixelFighter,pixelFighterAhead,pixelFighterHeadroom,pixelFighterSprite,buildPixelFighter,pixelFighterScale,PIXEL_FIGHTER,intersects,effectVisible,drawSpecialEffects,PowerFx,pixelArc,pixelDisc,pixelShadow,pixelCorners,pixelFloorMark,pixelPedestal,pixelFocusFrame,pixelShieldPlates,pixelImmunity,pixelStatusFx,FX_PAL,reserveParticleSlots,drawParticles,paintCachedViewport,createDiagnostics,budgets});
 })(globalThis);
 // v0.56 · Original icons (drawn for Arena Live, not taken from any icon pack) and
 // drawn combat effects. Emoji stay in the game's text as plain markers; the

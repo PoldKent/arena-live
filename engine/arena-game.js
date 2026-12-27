@@ -7480,7 +7480,7 @@
             if (fighters.length > 16 || gameState !== 'COMBAT') return null;
             // v1.48 · While the blow of an ultra is on the stage, its caster may go to where the rival was hit.
             const blow = !!f.powerAnimBig && f.powerAnimTimer > 0 && activeMode === '1v1' && activeEffects.find(e => e.big && e.by === f.id && e.tx != null), ultra = !!blow || arenaIsUltraCast(f);
-            const step = blow ? ArenaRender.pixelUltraStep(f.archetypeKey, 1, 1 - f.powerAnimTimer / ARENA_ULTRA_SHOW) : ultra ? ArenaRender.pixelUltraStep(f.archetypeKey, arenaUltraGather(f)) : ArenaRender.pixelFighterStep(f.archetypeKey, pose.state, pose.frame);
+            const step = blow ? ArenaRender.pixelUltraStep(f.archetypeKey, 1, 1 - f.powerAnimTimer / ARENA_ULTRA_SHOW) : ultra ? ArenaRender.pixelUltraStep(f.archetypeKey, arenaUltraGather(f)) : ArenaRender.pixelFighterStep(f.archetypeKey, pose.state, pose.frame, typeof arenaFighterSkin === 'function' ? arenaFighterSkin(f) : 0);
             if (!step) return null;
             if (blow) return {thrust:[(blow.tx - f.x) * (step.on || 0), -step.up * f.radius / 17.5 + (blow.ty - f.y) * (step.on || 0)], flip:false, ghosts:null};
             const rival = ultra ? arenaUltraRival(f) : fighters.find(o => o.id === f.chainTarget && !o.eliminated), gap = rival ? rival.x - f.x : 0;
@@ -7610,7 +7610,8 @@
                 return {state:f.attackMove || 'attack', frame:f.attackWindupUntil - (typeof arenaSimulationTick!=='undefined'?arenaSimulationTick:0) > 1 ? 2 : 3};
             // The hit and its follow-through: drawings 4-11 over the same time as before.
             // v1.44 · A strike with a tail (sheathing the katana) leaves its last drawings for after the blow.
-            const strikeAt = n => 4 + Math.floor((1 - Math.min(8, f.attackAnimTimer) / 8) * n * 1.5 + 1e-6) / 1.5;
+            const pace = ArenaRender.pixelFighterPace(f.archetypeKey, typeof arenaFighterSkin === 'function' ? arenaFighterSkin(f) : 0);
+            const strikeAt = n => 4 + Math.floor((1 - Math.min(8, f.attackAnimTimer) / 8) * n * pace + 1e-6) / pace;
             const tail = rich && f.attackMove ? ArenaRender.pixelFighterTail(f.archetypeKey, f.attackMove) : 0;
             if (f.attackAnimTimer > 0 && tail) {
                 m.tailAt = t; m.tailOf = f.attackMove;
@@ -10149,7 +10150,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.63';
+        const ARENA_RELEASE_VERSION = '1.64';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -13447,7 +13448,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.63.0',
+            version: '1.64.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

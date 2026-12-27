@@ -1,3 +1,14 @@
+## v1.64.0 — Zumbo, más tierno y mucho más ágil (2026-12-27)
+
+PolKent pidió un Zumbo más kawaii, que peleara con todo el cuerpo como lo haría Pikachu: a cuatro patas, con saltos, cabezazos y coletazos, sin pararse a boxear.
+
+- **Figura nueva:** un cachorro de dragón de tormenta con cabeza y ojos grandes, mejillas rosadas, aletas suaves, cuernitos y una nube en la punta de la cola. Es un diseño propio y conserva sus cuatro trajes.
+- **Movimiento:** galopa, salta con una voltereta y cae sobre las cuatro patas. La cola y las aletas lo siguen con retraso.
+- **Combo de 8:** cabezazo, ataque rápido a través del rival, patada con las patas traseras, barrida de cola, coletazo hacia arriba, giro de taladro, martillo de cola y embestida eléctrica.
+- **Súper y ultra:** carga el rayo en la cola y lo lanza con ella.
+- **Fluidez:** igual o mayor que la del resto en peleas simuladas. Como gira el cuerpo entero en cada golpe, ahí muestra el doble de dibujos.
+- **Reglas:** el daño, la vida y el alcance no cambian.
+
 ## v1.63.0 — Borrar todos los datos de las apps de Windows (2026-12-27)
 
 PolKent pidió un botón que borre todo rastro de la app: su carpeta, la antigua de AppData y cualquier otro lugar donde haya creado archivos.

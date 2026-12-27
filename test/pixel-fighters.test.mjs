@@ -130,3 +130,37 @@ test('v1.61: a fighter facing left is the same drawing mirrored around its feet,
     const left = Math.round(-R.PIXEL_FIGHTER.centerX * R.pixelFighterScale(17.5) * 1e6) / 1e6;
     assert.deepEqual(calls, [['draw', 200 + left], 'save', ['at', 200], ['scale', -1, 1], ['draw', left], 'restore']);
 });
+
+test('v1.64: Zumbo crosses the rival on his own legs, faces him again on the other side and always ends where he started', () => {
+    const step = (st, f, skin = 3) => R.pixelFighterStep('trueno', st, f, skin);
+    // Through the rival and back over it, with no jump of more than half the way between two drawings.
+    for (const [st, from, to] of [['k1', 0, 1], ['k2', 1, 0], ['k5', 0, 1], ['k6', 1, 0]]) {
+        assert.ok(Math.abs(step(st, 0).to - from) < .1 && Math.abs(step(st, 11).to - to) < .1, st);
+        for (let f = 0; f < 11; f++) assert.ok(Math.abs(step(st, f + 1).to - step(st, f).to) < .5, `${st} ${f}`);
+        assert.equal(step(st, 0).flip, from === 1); assert.equal(step(st, 11).flip, to === 1);
+    }
+    assert.equal(step('k11', 11).to, 0);
+    // The rest of the class keeps its own steps.
+    assert.deepEqual(step('k1', 4, 0), R.pixelFighterStep('trueno', 'k1', 4)); assert.equal(step('k11', 4, 0), null);
+});
+
+test('v1.64: Zumbo gallops off the floor and lands on it, and no drawing of his combo repeats', () => {
+    const low = f => { const p = R.buildPixelFighter('trueno', 'run', f, 1, false, 3); let last = 0; for (let i = 3; i < p.length; i += 4) if (p[i]) last = Math.floor((i >> 2) / 160); return last; };
+    const feet = Array.from({length: 12}, (_, f) => low(f));
+    assert.ok(Math.max(...feet) >= 134 && Math.min(...feet) <= 131, feet.join());
+    for (let i = 1; i <= 8; i++) {
+        const st = R.pixelFighterCombo('trueno', 3, i, 8), seen = new Set();
+        for (let f = 0; f < 12; f++) seen.add(Buffer.from(R.buildPixelFighter('trueno', st, f, 1, false, 3)).toString('base64'));
+        assert.ok(seen.size >= 11, `${st} only has ${seen.size}`);
+    }
+});
+
+test('v1.64: Zumbo shows twice the drawings in each blow, and none of his moves stands still at its last key', () => {
+    assert.equal(R.pixelFighterPace('trueno', 3), 3); assert.equal(R.pixelFighterPace('trueno', 0), 1.5);
+    const {fine} = R.PIXEL_FIGHTER;
+    for (const st of ['idle', 'run', 'jump', 'fall', 'land', 'turn', 'dash', 'hurt', 'launched', 'down', 'getup', 'climb']) {
+        const n = frames[st] * fine[st], seen = new Set();
+        for (let i = 0; i < n; i++) seen.add(Buffer.from(R.buildPixelFighter('trueno', st, i / fine[st], 1, false, 3)).toString('base64'));
+        assert.equal(seen.size, n, st);
+    }
+});
