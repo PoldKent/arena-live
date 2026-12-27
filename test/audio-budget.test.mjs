@@ -46,10 +46,20 @@ test('the song: C# minor, 150 BPM; a 36-bar lobby that loops back to its start a
   assert.match(script,/60\/150\/4/);
   // every bar of the whole song schedules without an error
   f.run('initAudio()');const before=f.sources.length;f.run("for(let n=0;n<68*16;n++)arenaSongStep(Math.floor(n/16),n%16,n*.1,.1,1)");assert.ok(f.sources.length-before>2000);});
-test('a combo never climbs: each hit of a streak sits lower and the finisher lands below 700 Hz',()=>{const f=fixture();f.run('initAudio()');
-  const tones=o=>{const start=f.nodes.length;f.run(`audioCtx.currentTime+=3;playSound('hit',${JSON.stringify(o)})`);return f.nodes.slice(start).filter(n=>n.frequency&&n.started!==undefined).map(n=>n.frequency.value);};
-  const low=tones({combo:1}),later=tones({combo:6});assert.ok(Math.max(...later)<Math.max(...low),later+' vs '+low);
-  const ender=tones({combo:7,heavy:true});assert.ok(ender.length>=6,'the finisher adds its boom and chord');assert.ok(ender.every(v=>v<700),String(ender));});
+test('every event picks one of the chosen chip sounds, and each one renders clean, audible and the same every time',()=>{const f=fixture();
+  const ids=JSON.parse(f.run("JSON.stringify(Object.keys(ARENA_CHIP_SOUNDS))"));assert.equal(ids.length,33);
+  const picks=JSON.parse(f.run("JSON.stringify([...ARENA_AUDIO_TYPES].flatMap(t=>[{},{combo:4},{heavy:true},{ultra:true},{style:'smash'},{style:'ko'},{n:1},{n:2},{n:3}].map(o=>ARENA_SOUND_PICK[t](o))))"));
+  assert.deepEqual([...new Set(picks)].sort(),[...ids].sort(),'no sound is missing and none is left over');
+  for(const id of ids){const r=JSON.parse(f.run(`(()=>{const d=arenaChipData('${id}');let p=0,bad=0;for(const x of d){if(!Number.isFinite(x))bad++;p=Math.max(p,Math.abs(x));}return JSON.stringify({p,bad,s:d.length/ARENA_CHIP_RATE,v:ARENA_CHIP_SOUNDS['${id}'].v});})()`));
+    assert.equal(r.bad,0,id);assert.ok(r.p>.1&&r.p<=1,id+' '+r.p);assert.ok(r.s<4,id);assert.ok(r.v>0&&r.v<=4,id);}
+  const g=fixture();g.run('while(!arenaChipPrepare(50));');assert.equal(g.run('arenaChipDone.size'),33);
+  for(const id of ['golpe','rayo','ultrako'])assert.ok(g.run(`arenaChipDone.get('${id}')`).every((x,i)=>x===f.run(`arenaChipDone.get('${id}')`)[i]),id);});
+test('a sound asked for while it is being prepared is finished at once, complete',()=>{const f=fixture();f.run('arenaChipPrepare(0);arenaChipJob={id:"golpe",work:arenaChipWrite(ARENA_CHIP_SOUNDS.golpe)};arenaChipJob.work.next();');
+  f.run("playSound('hit',{})");assert.equal(f.run('arenaChipJob'),null);const whole=fixture().run("arenaChipData('golpe')");assert.ok(whole.every((x,i)=>x===f.run("arenaChipDone.get('golpe')")[i]));});
+test('a combo never climbs: the streak changes sound, each hit sits lower, and the finisher has its own',()=>{const f=fixture();f.run('initAudio();');
+  const play=o=>f.run(`audioCtx.currentTime+=3;arenaAudioVariationStep=6;playSound('hit',${JSON.stringify(o)});({rate:[...arenaAudioVoices].at(-1).sources[0].playbackRate.value,buffer:[...arenaAudioVoices].at(-1).sources[0].buffer})`);
+  const [light,third,later,ender]=[{combo:1},{combo:3},{combo:6},{combo:7,heavy:true}].map(play);
+  assert.ok(later.rate<third.rate);assert.equal(third.buffer,later.buffer);assert.equal(new Set([light.buffer,third.buffer,ender.buffer]).size,3);});
 test('impacts dip the music and a crowd of hits gets quieter; the streamer keeps the weight',()=>{const f=fixture();f.run("syncArenaMusic('COMBAT','iso')");
   assert.ok(f.run('!!arenaMusicDuck'));f.run('audioCtx.currentTime=1;arenaImpacts=[];');
   const gains=[];for(let i=0;i<8;i++)gains.push(f.run(`audioCtx.currentTime=1+${i}*.03;playSound('hit',{combo:0});[...arenaAudioVoices].at(-1).dest.gain.value`));
@@ -69,7 +79,5 @@ test('the narrator goes through the megaphone and the echo, each with its switch
   for(const [echo,mega] of [[false,true],[true,false],[false,false],[true,true]]){f.run(`setArenaSpeechFx(${echo},${mega})`);assert.deepEqual(heard(),{horn:mega,hall:echo,out:true});}
   // One rack for every phrase, and the end of a phrase leaves it connected so the echo rings out.
   const racks=made.filter(n=>n.hall).length;f.endAll();assert.equal(await line,true);assert.deepEqual(heard(),{horn:true,hall:true,out:true});f.run("arenaPlaySpeech({duration:1})");assert.equal(made.filter(n=>n.hall).length,racks);f.run('arenaSpeechStop()');});
-test('hits carry no tinny highs: no high-pass clicks or bell partials in hit, clash or crit',()=>{const f=fixture();f.run('initAudio()');
-  for(const type of ['hit','clash','crit','blocked']){const start=f.nodes.length;f.run(`audioCtx.currentTime+=3;playSound('${type}',{combo:3})`);
-    const filters=f.nodes.slice(start).filter(n=>n.type==='highpass');assert.equal(filters.length,0,type);
-    const tones=f.nodes.slice(start).filter(n=>n.frequency&&n.started!==undefined).map(n=>n.frequency.value);assert.ok(tones.every(v=>v<2400),type+' '+tones);}});
+test('hits carry no tinny highs: hit, clash, crit and block keep most of their energy under 2.4 kHz',()=>{const f=fixture();
+  for(const id of ['golpe','racha','fuerte','critico','choque','bloqueo']){const d=f.run(`arenaChipData('${id}')`),c=1-Math.exp(-2*Math.PI*2400/44100);let l=0,low=0,all=0;for(const x of d){l+=c*(x-l);low+=l*l;all+=x*x;}assert.ok(low/all>.5,id+' '+(low/all).toFixed(2));}});

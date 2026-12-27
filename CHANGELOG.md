@@ -1,3 +1,13 @@
+## v1.60.0 — Efectos nuevos al estilo de la Mega Drive (2026-12-26)
+
+A PolKent no le gustaban muchos de los sonidos y quería un estilo de SEGA Mega Drive. Escuchó cinco alternativas para cada uno en un panel, eligió las 31 y las corrigió: casi todas nueve semitonos más graves y con la mitad de brillo.
+
+- **Cambian los 31 efectos:** golpes, bloqueo, choque, saltos, los siete poderes, el ultra, los cuatro K.O., la cuenta regresiva, el inicio, los cambios de modo, la victoria y los avisos del público. La música y el narrador siguen igual.
+- **Al estilo del chip:** síntesis FM de cuatro operadores, tonos y ruido como los del PSG y golpes de 8 bits. Todo es original y se genera en el juego, sin grabaciones ni sonidos de ningún juego.
+- **Volumen:** cada efecto suena tan fuerte como en el panel, que igualaba el volumen de antes. Los saltos, que casi no se oían, suben un poco.
+- **Inicio de ronda:** la campana suena enseguida, sin los tres toques de antes.
+- **Sin esperas:** los efectos se preparan de a poco al abrir el juego, y cada uno gasta menos que antes al sonar.
+
 ## v1.59.0 — Narrador más bajo, y la web lista para decir los nombres (2026-12-26)
 
 PolKent pidió el volumen predeterminado del narrador un 10 % por debajo de la música y los efectos, y los nombres de los personajes grabados para la web.
