@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
@@ -206,6 +207,8 @@ test('PolKent: si un nombre sale mucho más agudo que el resto de su frase, se h
 });
 test('están todas las frases y cada momento tiene su ánimo',()=>{
   assert.equal(Object.values(FRASES).flat().length,290);assert.equal(moodOf('ko'),'emocion');assert.equal(moodOf('talk'),'normal');
+  // El ensayo de linea.mjs, que GitHub corre antes de publicar, usa momentos que existen y uno con pausas.
+  const ensayo=[...readFileSync(new URL('../linea.mjs',import.meta.url),'utf8').match(/fromEntries\(\[([^\]]+)\]/)[1].matchAll(/'(\w+)'/g)].map(m=>m[1]);assert.equal(ensayo.length,6);for(const moment of ensayo)assert.ok(FRASES[moment]?.length,moment);assert.ok(ensayo.includes('derriba'));
 });
 test('la página solo obedece a esta PC y pide el permiso de quien habla',async()=>{
   const f=await maker(),{server,origin}=await serve({port:0,creador:f.creador});
