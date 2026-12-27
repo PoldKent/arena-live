@@ -1,3 +1,14 @@
+## v1.67.0 — El narrador cuenta la pelea con frases completas (2026-12-27)
+
+PolKent pidió que el narrador no recite un nombre tras otro, sino que diga cosas como «Gorr eliminó a Ulf», sin grabar nada nuevo. Ahora arma cada frase con trozos de sus 215 frases y los 28 nombres.
+
+- **Quién derribó a quién:** «¡Gorr mandó a volar a Ulf!», «mandó a dormir a», «sacó de la arena a» y «le cerró la puerta a». Una de cada tres veces grita antes el golpe.
+- **Caídas sin rival o de dos a la vez:** «¡Hasta aquí llegó Kai!», «¡Kitsu y Kai, fuera de combate!».
+- **Duelo final:** «¡Solo quedan Kitsu y Kai!», «¡Kitsu contra Kai!» o «¡Kitsu y Kai, frente a frente!».
+- **Rachas y campeón:** «¡Gorr está imparable!», «¡La arena se rinde ante Mara!», sin repetir lo que acaba de decir.
+- **También con público:** en la web, las peleas con espectadores se cuentan así, con la voz del narrador en vez de la del equipo. El texto en pantalla sigue siendo lo que se oye.
+- **Otros narradores:** uno que no traiga esos trozos dice sus frases enteras y nunca nombres sueltos.
+
 ## v1.66.0 — Volumen de efectos y un sonido equilibrado (2026-12-27)
 
 PolKent pidió un control de volumen para los efectos, aparte de la música y del general, y que todo junto sonara bien.
