@@ -8631,7 +8631,7 @@
             taps:      'normalKnockback',
             likes:     'damageAndSpeed',
             share:     'healingAndImmunity',
-            follow:    'energyRegeneration',
+           follow:    'energyRegeneration',
             subscribe: 'shield',
             bits:      'specialAmplifier',
             donation:  'healthRegeneration',
@@ -9288,7 +9288,7 @@
             if(!feed)return;
             feed.appendChild(fragment);
             while(feed.children.length>chatRetention)feed.removeChild(feed.firstChild);
-            followArenaChat(feed);
+           followArenaChat(feed);
         }
 
         function appendChatMessage(username, platformKey, message, styleType = 'normal') {
@@ -9329,7 +9329,7 @@
             } else {
                 feed.appendChild(item);
                 while(feed.children.length>chatRetention)feed.removeChild(feed.firstChild);
-                followArenaChat(feed);
+               followArenaChat(feed);
             }
             return item;
         }
@@ -11634,7 +11634,7 @@
                 const words=arenaCutWords(clip.name);if(words.length<2||clip.cortes?.length!==words.length-1)continue;
                 words.forEach((text,at)=>{
                     // An outfit in the middle of the sentence leaves it open; at the end, it closes it.
-                    const look=/^(?:el|la) (?:del? (?:las? )?)?\p{Lu}/u.test(text),kind=look?at<words.length-1?'traje':'final':/^a \p{Lu}/u.test(text)?'a':/^y \p{Lu}/u.test(text)?'y':/^\p{Lu}\p{L}+$/u.test(text)&&!at?'abre':moment,who=kind!==moment;
+                    const look=/^(?:el|la) (?:del? (?:las? )?)?\p{Lu}/u.test(text),kind=look?at<words.length-1?'traje':'final':/^a \p{Lu}/u.test(text)?'a':/^y \p{Lu}/u.test(text)?'y':/^\p{Lu}\p{L}+$/u.test(text)&&!at?'abre':moment,who=kind!==moment;if(clip.evitar?.includes(at))return;
                     all[kind].push({key:who?clip.key+'|'+at:'dicho|'+text,name:text,clip,at,who,look});
                 });
             }
@@ -11661,13 +11661,22 @@
             if(moment==='win')return whom?[[any('win2')],[arenaSayNew('gana',all.gana),...whom]]:[[any('win2')]];
             return [];
         }
-        const ARENA_TOLD=['ko','ultra','streak','duel','win'],ARENA_TOLD_PAUSE=.13,ARENA_TOLD_JOIN=-.05,ARENA_NAME_LEVEL=.9;
+        const ARENA_TOLD=['ko','ultra','streak','duel','win'],ARENA_TOLD_PAUSE=.13,ARENA_TOLD_JOIN=.01,ARENA_LOOK_JOIN=.035,ARENA_NAME_LEVEL=.9;
         // How loud he speaks, without counting the silences.
         function arenaSpeechLevel(data){const step=480,all=[];for(let i=0;i+step<=data.length;i+=step){let sum=0;for(let k=i;k<i+step;k++)sum+=data[k]*data[k];all.push(sum/step);}const top=Math.max(...all)*.0144,spoken=all.filter(v=>v>top);return spoken.length?Math.sqrt(spoken.reduce((a,b)=>a+b,0)/spoken.length):0;}
         async function arenaPieceSound(piece){
             if(!piece.clip)return arenaPackPlayable(piece);const {clip,at}=piece;if(clip.pieces?.[at])return clip.pieces[at];
             initAudio();const whole=clip.whole||=await audioCtx.decodeAudioData(clip.data.slice(0)),rate=whole.sampleRate,edge=k=>k<0?0:k>=clip.cortes.length?whole.length:Math.round(clip.cortes[k]*rate),data=whole.getChannelData(0).subarray(edge(at-1),edge(at));
-            const part=audioCtx.createBuffer(1,data.length,rate);part.copyToChannel(data,0);return (clip.pieces||=[])[at]=arenaTrimSpeech(part);
+            const part=audioCtx.createBuffer(1,data.length,rate);part.copyToChannel(data,0);return (clip.pieces||=[])[at]=arenaTrimPiece(part);
+        }
+        // PolKent: no long pauses between a name and its outfit. A piece starts where he really speaks, without the breath he takes
+        // before it (2 or 3 % of the voice), but keeps soft endings such as the «f» of Ulf.
+        function arenaTrimPiece(buffer){
+            const data=buffer.getChannelData(0),rate=buffer.sampleRate,step=Math.round(rate*.005),loud=[];for(let i=0;i+step<=data.length;i+=step){let sum=0;for(let k=i;k<i+step;k++)sum+=data[k]*data[k];loud.push(Math.sqrt(sum/step));}
+            const top=Math.max(...loud),first=loud.findIndex(v=>v>top*.05),last=loud.findLastIndex(v=>v>top*.05);if(!(top>0)||first<0)return buffer;
+            let from=first,to=last;while(from>0&&first-from<20&&loud[from-1]>top*.035)from--;while(to<loud.length-1&&to-last<30&&loud[to+1]>top*.012)to++;
+            from=Math.max(0,(from-2)*step);to=Math.min(data.length,(to+3)*step);const short=audioCtx.createBuffer(1,to-from,rate),out=data.slice(from,to),fade=Math.min(step*2,out.length>>1);
+            for(let i=0;i<fade;i++){out[i]*=i/fade;out[out.length-1-i]*=i/fade;}short.copyToChannel(out,0);return short;
         }
         // The pitch of his voice in a piece (Hz, the middle one), heard in one of every four samples.
         function arenaSpeechTone(buffer){
@@ -11692,11 +11701,11 @@
             }
             return out;
         }
-        // One sound for the whole line: the pieces of a sentence follow at once, silence over silence, and between sentences he takes a breath.
+        // One sound for the whole line: the pieces of a sentence follow at once and between sentences he takes a breath.
         async function arenaToldClip(moment,told){
             const lines=arenaToldParts(moment,told||{}).map(line=>line.filter(Boolean)).filter(line=>line.length);if(!lines.length)return null;
             try{
-                const sounds=[];for(const line of lines)for(const [k,part] of (await arenaCalmNames(line)).entries())sounds.push({...part,pause:k?line[k].look||line[k-1].look?0:ARENA_TOLD_JOIN:sounds.length?ARENA_TOLD_PAUSE:0,size:Math.floor(part.sound.length/part.speed)});
+                const sounds=[];for(const line of lines)for(const [k,part] of (await arenaCalmNames(line)).entries())sounds.push({...part,pause:k?line[k].look||line[k-1].look?ARENA_LOOK_JOIN:ARENA_TOLD_JOIN:sounds.length?ARENA_TOLD_PAUSE:0,size:Math.floor(part.sound.length/part.speed)});
                 const rate=sounds[0].sound.sampleRate,buffer=audioCtx.createBuffer(1,sounds.reduce((sum,{size,pause})=>sum+size+Math.round(pause*rate),0),rate),out=buffer.getChannelData(0);let at=0;
                 for(const {sound,pause,gain,speed,size} of sounds){
                     at+=Math.round(pause*rate);const data=sound.getChannelData(0);
@@ -11986,7 +11995,7 @@
         // The phrases to use: those the person saved or the ones that come with the game.
         function arenaPackSource(){
             if(arenaPack.clips.size)return arenaPack.clips;if(typeof ARENA_BUILTIN_VOICE==='undefined')return new Map();
-            return arenaBuiltin.clips||=new Map(ARENA_BUILTIN_VOICE.clips.map(([moment,name,data,cortes])=>[moment+'|'+name,{key:moment+'|'+name,moment,name,cortes,type:ARENA_BUILTIN_VOICE.type,get data(){return arenaPackBase64.from(data);}}]));
+            return arenaBuiltin.clips||=new Map(ARENA_BUILTIN_VOICE.clips.map(([moment,name,data,cortes,evitar])=>[moment+'|'+name,{key:moment+'|'+name,moment,name,cortes,evitar,type:ARENA_BUILTIN_VOICE.type,get data(){return arenaPackBase64.from(data);}}]));
         }
         const arenaPack={clips:new Map(),voice:'',loaded:null,old:false,note:''};
         // Whose phrases come with this version of the game (tools/add-narrator.mjs changes them).
@@ -13543,7 +13552,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.68.2',
+            version: '1.68.3',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

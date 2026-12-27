@@ -120,8 +120,8 @@ $('combinar').addEventListener('click',async()=>{
     const sounds=await Promise.all(parts.map(async p=>ctx.decodeAudioData(await (await fetch('/api/frase?id='+p.c.id)).arrayBuffer())));if(mezcla!==ctx)return;
     let at=ctx.currentTime+.05;for(const [k,sound] of sounds.entries()){
       const {c,at:n}=parts[k],rate=sound.sampleRate,edge=i=>i<0?0:i>=(c.cortes?.length??0)?sound.length:Math.round(c.cortes[i]*rate),base=n===undefined?0:edge(n-1),data=sound.getChannelData(0).subarray(base,n===undefined?sound.length:edge(n));
-      const peak=data.reduce((most,v)=>Math.max(most,Math.abs(v)),0),from=data.findIndex(v=>Math.abs(v)>peak*.015),to=data.findLastIndex(v=>Math.abs(v)>peak*.015),length=(to-from)/rate,node=ctx.createBufferSource();
-      node.buffer=sound;node.connect(ctx.destination);node.start(at,Math.max(0,(base+from)/rate-.03),length+.08);at+=length+(esTraje(parts[k])||esTraje(parts[k+1])?.11:.06);
+      const peak=data.reduce((most,v)=>Math.max(most,Math.abs(v)),0),from=data.findIndex(v=>Math.abs(v)>peak*.05),to=data.findLastIndex(v=>Math.abs(v)>peak*.05),length=(to-from)/rate,node=ctx.createBufferSource();
+      node.buffer=sound;node.connect(ctx.destination);node.start(at,Math.max(0,(base+from)/rate-.015),length+.045);at+=length+(esTraje(parts[k])||esTraje(parts[k+1])?.08:.055);
     }
   }catch{$('combinada').textContent='No pude reproducir esa combinación.';}
 });

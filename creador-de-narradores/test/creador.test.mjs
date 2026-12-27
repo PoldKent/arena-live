@@ -72,7 +72,7 @@ test('los K.O. se gritan: queda la toma más aguda que se entienda, y los de ant
   }finally{await rm(dir,{recursive:true,force:true});}
 });
 test('«K.O.» y los poderes se dicen como suenan',()=>{
-  assert.equal(textoParaVoz('¡Ultra K.O.! ¡Ragnarok!'),'Ultra noc áut! Rágnarok!');assert.equal(textoParaVoz('¡K.O.!'),'Noc aut!');assert.equal(comoSuena('Kokoro y Hayate'),'Kokoro y Jayate');
+  assert.equal(textoParaVoz('¡Ultra K.O.! ¡Ragnarok!'),'Ultra noc áut! Rágnarok!');assert.equal(textoParaVoz('¡K.O.!'),'Noc aut!');assert.equal(comoSuena('Kokoro y Hayate'),'Kokoro y Hhayate');
   assert.ok(score('¡Ultra K.O.! ¡El Ryuhado lo barrió!','Ultra knock out, el Riujado lo barrió',3)>.95);
   assert.equal(textoParaVoz('¡Knock out! ¡Qué golpazo!'),'Noc aut! Qué golpazo!');assert.equal(textoParaVoz('¡Ultra knock out!'),'Ultra noc áut!');
   for(const heard of ['No cout, qué golpazo','Nock out, qué golpazo','Knockout! Qué golpazo'])assert.equal(score('¡Knock out! ¡Qué golpazo!',heard,2.5),1,heard);

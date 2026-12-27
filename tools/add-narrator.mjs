@@ -8,7 +8,7 @@ import vm from 'node:vm';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const CON_PAUSAS=['derriba','cae','quedan','gana','streak'];
-export const MAX_VOICE_BYTES=6500000;
+export const MAX_VOICE_BYTES=10000000;
 export function gamePhrases(source){
   const from=source.indexOf('ARENA_PACK_LINES=Object.freeze(')+17;
   return vm.runInNewContext(source.slice(from,source.indexOf('});',from)+2)).es;
@@ -24,11 +24,12 @@ export function readNarrator(text,phrases,pieces){
   const wanted=Object.entries(nuevo?pieces:phrases).flatMap(([moment,pool])=>pool.map(line=>[moment,line]));
   const missing=wanted.filter(([moment,line])=>!made.has(moment+'|'+line)).map(([,line])=>line);
   if(missing.length)throw Error(`Al narrador le faltan ${missing.length} frases: ${missing.slice(0,3).join(' ')}`);
-  const clips=wanted.map(([moment,line])=>{const {type,data,cortes}=made.get(moment+'|'+line),head=base64(data)?Buffer.from(data.slice(0,8),'base64'):Buffer.alloc(0);
+  const clips=wanted.map(([moment,line])=>{const {type,data,cortes,evitar}=made.get(moment+'|'+line),head=base64(data)?Buffer.from(data.slice(0,8),'base64'):Buffer.alloc(0);
     if(type!=='audio/mpeg'||!(head[0]===0xff||head.toString('latin1',0,3)==='ID3'))throw Error('Esta frase no es un mp3 válido: '+line);
     if(!nuevo||!CON_PAUSAS.includes(moment))return [moment,line,data];
     if(!Array.isArray(cortes)||cortes.length!==line.split(', ').length-1||!cortes.every((at,i)=>Number.isFinite(at)&&at>(cortes[i-1]??0)&&at<30))throw Error('A esta frase le faltan sus pausas: '+line);
-    return [moment,line,data,cortes];});
+    // Partes que no se entienden bien («Yana» en vez de «Jana»): el juego usa las otras tomas de ese nombre.
+    return Array.isArray(evitar)&&evitar.every(Number.isInteger)?[moment,line,data,cortes,evitar]:[moment,line,data,cortes];});
   // El Creador 2.0.0 y los anteriores guardaban a 32 kbps y 22 kHz, casi sin sonido.
   const mute=clips.filter(([,,data])=>(Buffer.from(data.slice(0,8),'base64').readUIntBE(0,3)&0xfffffc)===0xfff340).length;
   if(mute)throw Error('Este narrador se guardó casi sin sonido con una versión antigua del Creador de Narradores. Vuelve a crearlo con la 2.0.1 o una más nueva.');

@@ -33,7 +33,7 @@ test('a cut, foreign or incomplete file is refused with a reason',()=>{
     for(const data of ['','no es base64!',Buffer.from('<script>').toString('base64')]){const bad=pack();bad.clips[0].data=data;assert.throws(()=>read(bad),/mp3/);}
     const mute=pack();mute.clips[5].data=Buffer.concat([Buffer.from([0xff,0xf3,0x42,0xc4]),Buffer.alloc(2000)]).toString('base64');assert.throws(()=>read(mute),/casi sin sonido/);
     assert.throws(()=>read(pack({samples:{emocion:wav,normal:mp3}})),/dos audios/);
-    const heavy=pack();for(const clip of heavy.clips)clip.data=Buffer.concat([Buffer.from(mp3,'base64'),Buffer.alloc(33000)]).toString('base64');assert.throws(()=>read(heavy),/pesa demasiado/);
+    const heavy=pack();for(const clip of heavy.clips)clip.data=Buffer.concat([Buffer.from(mp3,'base64'),Buffer.alloc(52000)]).toString('base64');assert.throws(()=>read(heavy),/pesa demasiado/);
 });
 test('the web, the phone and the app are all built with the added narrator',async()=>{
     for(const name of ['checks','pages-preview','windows-app']){

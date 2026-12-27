@@ -194,9 +194,9 @@ test('with a narrator added to the game, the live voice speaks only when it is t
     n.arenaLive.state.own='Trueno';assert.equal(n.arenaLiveReady(),true,'recordings left by a narrator no longer in use do not silence the names');
 });
 test('his own voice comes with the game: every phrase in Spanish, playable and light',async()=>{
-    const file=await readFile(new URL('../engine/arena-voice.js',import.meta.url),'utf8'),{ARENA_PACK_LINES:lines}=narrator(),voice=vm.runInNewContext(file+';ARENA_BUILTIN_VOICE');
-    assert.ok(file.length<6000000,'keeps the phone file light');const have=new Set(voice.clips.map(([moment,text])=>moment+'|'+text));
-    for(const [moment,pool] of Object.entries(lines.es))for(const text of pool)assert.ok(have.has(moment+'|'+text),text);
+    const file=await readFile(new URL('../engine/arena-voice.js',import.meta.url),'utf8'),voice=vm.runInNewContext(file+';ARENA_BUILTIN_VOICE');
+    assert.ok(file.length<9900000,'keeps the phone file light');const have=new Set(voice.clips.map(([moment,text])=>moment+'|'+text));
+    for(const [moment,pool] of Object.entries(pieces))for(const text of pool)assert.ok(have.has(moment+'|'+text),text);
     for(const [,text,data] of voice.clips){const raw=Buffer.from(data,'base64');assert.ok(raw.length>1500&&(raw.toString('latin1',0,3)==='ID3'||raw[0]===0xff),text);}
 });
 test('PolKent: an ultra K.O. is shouted with the name of its power, one phrase for each of the 28',async()=>{
@@ -270,6 +270,7 @@ test('PolKent: under 300 recordings bring every name in ten ways or more, every 
     const cut=n.arenaCutPieces();for(const name of cast){const own=[cut.abre.filter(p=>p.name===name),cut.a.filter(p=>p.name==='a '+name),cut.y.filter(p=>p.name==='y '+name)];assert.ok(own[0].length>=4&&own[1].length>=4&&own[2].length>=1&&own.flat().length>=10,name);
         assert.equal(n.ARENA_LOOK_SAID[name].length,4,name);for(const look of n.ARENA_LOOK_SAID[name])assert.ok(cut.traje.some(p=>p.name===look)&&cut.final.some(p=>p.name===look),look);}
     assert.equal(new Set(pieces.derriba.map(line=>line.split(', ').slice(0,2).join())).size,112,'each appearance opens one sentence');assert.equal(new Set(pieces.derriba.map(line=>line.split(', a ')[1])).size,112,'and closes another');
+    const odd=newVoice(),first=odd.clips.find(clip=>clip[1].startsWith('¡Hana, '));first.push([0]);const other=narrator();other.ctx.ARENA_BUILTIN_VOICE=odd;assert.equal(other.arenaCutPieces().abre.filter(p=>p.name==='Hana').length,cut.abre.filter(p=>p.name==='Hana').length-1,'a take that is not well said is left out');
     assert.equal(new Set(cut.derriba.map(p=>p.name)).size,56);assert.equal(cut.cae.length,20);
     const from=source.indexOf('ARENA_TECHNIQUES = Object.freeze(')+33,powers=Object.values(vm.runInNewContext('('+source.slice(from,source.indexOf('});',from)+1)+')')).flat().map(pair=>pair[1]);assert.deepEqual(pieces.poder.map(plain),powers.map(power=>'¡'+plain(power)+'!'));
     for(const moment of Object.keys(pieces))assert.ok(n.arenaPackKnows(moment),moment);assert.equal(n.arenaPackKnows('otro'),false);
@@ -287,7 +288,7 @@ test('PolKent: with it, the fight is told in whole sentences joined in their pau
         audioCtx:{createBuffer:(channels,length)=>sound(length),decodeAudioData:async data=>{const buffer=sound(data.byteLength*100);for(const at of [20,120,220,320,420].slice(0,data.byteLength))buffer.getChannelData().fill(.5,at,at+60);return buffer;}},arenaPlaySpeech:async buffer=>{played.push(buffer.duration);return true;}});
     n.arenaNarratorSettings.show=false;vm.runInContext('showArenaNarratorFace=line=>shown.push(line)',n.ctx);n.ctx.ARENA_BUILTIN_VOICE=newVoice();assert.equal(n.arenaCastPack(),true);
     const say=async(...line)=>{shown.length=played.length=0;await n.arenaNarratorSay(...line);assert.ok(played.length<=1);return shown[0]||'';},fall=(...pair)=>{n.arenaNarrator.lastBotAt=0;n.arenaNarrateKO(...pair);return say('x','shock','ko',n.arenaNarratorTag(n.arenaNarratorPick()));};
-    const heard=[];for(let i=0;i<20;i++){heard.push(await fall(...bots));assert.match(heard.at(-1),/^¡[^,!¡]+ a Kai!$/);if(heard.at(-1).startsWith('¡Mara'))assert.ok(Math.abs(played[0]-2.03)<.05,'three pieces without their pauses: '+played);}
+    const heard=[];for(let i=0;i<20;i++){heard.push(await fall(...bots));assert.match(heard.at(-1),/^¡[^,!¡]+ a Kai!$/);if(heard.at(-1).startsWith('¡Mara'))assert.ok(Math.abs(played[0]-1.94)<.05,'three pieces without their pauses: '+played);}
     assert.ok(heard.some(line=>/^¡Mara /.test(line)));assert.equal(new Set(heard).size,20,'none comes back');
     assert.doesNotMatch(await fall(bots[0],who('@BotTres',0)),/^¡Kai/,'nobody knocks himself out');assert.match(await fall(bots[0]),/^¡(?!Mara).+ a Kai!$/);
     // There is one bot for each appearance, so its outfit is said too, also between two of the same character.

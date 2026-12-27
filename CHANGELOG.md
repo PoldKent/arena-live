@@ -1,3 +1,11 @@
+## v1.68.3 — Narrador nuevo de PolKent: 290 frases, con los nombres y los trajes (2026-12-27)
+
+PolKent grabó el narrador con el Creador 3.1.0 y pidió pausas más cortas entre el nombre y el traje, sin grabar nada más.
+
+- **Voz nueva de fábrica:** cuenta quién eliminó a quién y con qué traje, «¡Kai, el Callejero, mandó a volar a Mara, la Reina!», en la app y en la web, y no repite una frase en la misma pelea.
+- **Pausas cortas:** el juego quita la respiración que quedaba antes de cada parte y deja apenas un respiro entre el nombre y el traje.
+- **Hayate se dice con «j»**, y no se usan dos tomas donde Hana sonaba «Yana».
+
 ## v1.68.2 — Colgarse solo de los bordes del escenario (2026-12-27)
 
 PolKent pidió que los personajes no se cuelguen de las plataformas pequeñas: solo se cuelgan para salvarse en los bordes extremos.
