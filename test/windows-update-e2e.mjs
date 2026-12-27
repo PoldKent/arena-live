@@ -42,8 +42,8 @@ const server=createServer((req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 
 // Habla con la ventana de la app como lo haría un clic.
-async function page(expression){
-  const target=(await(await fetch('http://127.0.0.1:9333/json',{signal:AbortSignal.timeout(5000)})).json()).find(t=>t.type==='page');
+async function page(expression,port=9333){
+  const target=(await(await fetch(`http://127.0.0.1:${port}/json`,{signal:AbortSignal.timeout(5000)})).json()).find(t=>t.type==='page');
   const socket=new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((ok,no)=>{socket.onopen=ok;socket.onerror=no;});
   try{
@@ -70,9 +70,9 @@ function folder(label,files){
   for(const [name,file] of Object.entries(files))copyFileSync(file,join(dir,name));
   return dir;
 }
-function open(exe){
+function open(exe,port=9333){
   sent=0;
-  spawn(exe,['--remote-debugging-port=9333'],{cwd:tmpdir(),detached:true,stdio:'ignore',env:{...process.env,ARENA_UPDATE_TEST_ORIGIN:'http://127.0.0.1:'+server.address().port}}).unref();
+  spawn(exe,['--remote-debugging-port='+port],{cwd:tmpdir(),detached:true,stdio:'ignore',env:{...process.env,ARENA_UPDATE_TEST_ORIGIN:'http://127.0.0.1:'+server.address().port}}).unref();
 }
 async function ready(label,version){
   await until(label+': abre la v'+version,async()=>await status()===version);
@@ -163,20 +163,25 @@ try{
   // 5. «Borrar todos los datos», como con clics en Ajustes: se va lo de la app, también lo antiguo, y nada ajeno.
   const home=process.env.USERPROFILE,temp=process.env.TEMP,ghost=join(temp,'nsPrueba1.tmp'),other=join(dir,'Creador de Narradores - datos');
   const mine=[join(dir,DATA),LEGACY,join(home,'.arena-live'),join(home,'.arena-live-voz'),ghost,join(dir,'Arena-Live-actualizacion.exe.part')];
-  open(join(dir,HOME));
+  // Windows no deja reusar enseguida el puerto de la app que se cierra: cada copia toma uno libre y lo anota en su carpeta.
+  const portIn=folder=>Number(readFileSync(join(folder,'DevToolsActivePort'),'utf8').split('\n')[0]);
+  const unpacked=()=>readdirSync(temp).filter(name=>/^ns\w+\.tmp$/i.test(name)).map(name=>join(temp,name,'app'));
+  const app=expression=>page(expression,portIn(join(dir,DATA)));
+  const eraser=expression=>page(expression,portIn(unpacked().map(folder=>join(folder,'sesion')).find(folder=>existsSync(join(folder,'DevToolsActivePort')))));
+  open(join(dir,HOME),0);
   await until('abre para borrar',async()=>await status()===versionOf(NEW));
   for(const place of [LEGACY,join(home,'.arena-live','voz-en-vivo'),join(home,'.arena-live-voz','modelos'),join(ghost,'app','resources'),other])mkdirSync(place,{recursive:true});
   for(const file of [join(LEGACY,'ajustes.json'),join(home,'.arena-live','voz-en-vivo','x'),join(home,'.arena-live-voz','modelos','x'),join(ghost,'app',HOME),join(ghost,'app','resources','app.asar'),mine.at(-1),join(other,'x'),join(dir,'mi tarea.txt')])writeFileSync(file,'x');
-  await page("location.href=document.getElementById('stream').href");
-  await until('Ajustes muestra el botón',()=>page("!!document.getElementById('arenaEraseButton')"));
-  await page("document.getElementById('arenaEraseButton').click()");
+  // El inicio puede estar todavía cargando, o recargarse al mirar si hay versión nueva: se insiste hasta entrar a la cabina.
+  await until('Ajustes muestra el botón',()=>app("(()=>{const a=document.getElementById('stream');if(a&&a.href.startsWith('http'))a.click();return !!document.getElementById('arenaEraseButton');})()"));
+  await app("document.getElementById('arenaEraseButton').click()");
   await wait(1000);assert.ok(existsSync(join(dir,DATA)),'un clic no borra nada');
-  await page("document.getElementById('arenaEraseButton').click()").catch(()=>{});
-  await until('avisa cómo quedó',async()=>['listo','quedan'].includes(await page("document.body.dataset.estado")),180);
-  assert.equal(await page("document.body.dataset.estado"),'listo',await page('document.body.innerText'));
+  await app("document.getElementById('arenaEraseButton').click()").catch(()=>{});
+  await until('avisa cómo quedó',async()=>['listo','quedan'].includes(await eraser("document.body.dataset.estado")),180);
+  assert.equal(await eraser("document.body.dataset.estado"),'listo',await eraser('document.body.innerText'));
   assert.deepEqual(mine.filter(existsSync),[]);
   assert.deepEqual(readdirSync(dir).sort(),[HOME,'Creador de Narradores - datos','mi tarea.txt'].sort());assert.ok(existsSync(join(other,'x')));
-  await page('window.close()').catch(()=>{});
+  await eraser('window.close()').catch(()=>{});
   await until('la ventana del aviso se cierra',()=>running()===0);
   // Al cerrarla tampoco vuelve a crear nada, ni queda su copia temporal.
   await until('no queda copia temporal',()=>!readdirSync(temp).some(name=>/^ns\w+\.tmp$/i.test(name)&&existsSync(join(temp,name,'app',HOME))),60);
