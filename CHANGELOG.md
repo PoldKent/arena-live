@@ -1,3 +1,12 @@
+## v1.69.0 — La cámara aparta la pelea de los botones (2026-12-27)
+
+PolKent avisó de que en el celular horizontal la pelea se iba a veces justo debajo de los botones, sobre todo en la arena y en Smash.
+
+- **Arena:** la vista sigue fija y solo se desliza a un lado cuando tu luchador, o quien pelea a tu lado, quedaría debajo de un botón o del joystick. Después vuelve a su sitio.
+- **Smash:** la cámara encuadra la pelea en el espacio libre entre el joystick y los botones, y se aleja un poco si hace falta. Si no caben todos, primero va tu luchador y luego los más cercanos.
+- **1 vs 1:** misma distancia de siempre; la cámara se corre si te arrinconan junto a los botones.
+- Usa el lugar y el tamaño reales de tus botones, también si los moviste en «Acomodar». En vertical, en la PC, en OBS, con Táctil total y en Modo espectador no cambia nada.
+
 ## v1.68.3 — Narrador nuevo de PolKent: 290 frases, con los nombres y los trajes (2026-12-27)
 
 PolKent grabó el narrador con el Creador 3.1.0 y pidió pausas más cortas entre el nombre y el traje, sin grabar nada más.

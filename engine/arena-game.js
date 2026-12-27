@@ -6835,7 +6835,7 @@
         // while anyone is in the air. It follows the one up high; the one lower down may leave the bottom of the
         // frame. It stops rising before the one lower down leaves when that one is doing a super (Pablo) or,
         // in Jugar ahora, is your own fighter. A fighter fully out of the frame gets an arrow at that edge (drawArenaDuelOffscreenMarks).
-        function frameArenaDuelCamera(c,alive,w,h,zoom,g,top,jumpZoom=0){
+        function frameArenaDuelCamera(c,alive,w,h,zoom,g,top,jumpZoom=0,clear=null){
             let l=1e9,r=-1e9,hi=null,lo=null,air=false;
             for(const f of alive){const rad=f.radius||17.5,head=f.y-(f.z||0)-rad*2.1,feet=f.y-(f.z||0)+rad;l=Math.min(l,f.x);r=Math.max(r,f.x);
                 if((f.z||0)>2)air=true;if(!hi||head<hi.head)hi={f,head};if(!lo||feet>lo.feet)lo={f,feet};}
@@ -6849,12 +6849,16 @@
             // your fighter (or the one nearer the middle of the stage) and the other one leaves by the side.
             if(alive.length>1&&r-l>2*half-80){const a=you&&alive.includes(you)?you:alive.reduce((b,f)=>Math.abs(f.x-WORLD_W*.5)<Math.abs(b.x-WORLD_W*.5)?f:b);
                 mid=Math.max(a.x-half+40,Math.min(a.x+half-40,mid));}
-            const x=Math.max(STAGE_LEFT-edge+half,Math.min(STAGE_RIGHT+edge-half,mid));
+            let x=Math.max(STAGE_LEFT-edge+half,Math.min(STAGE_RIGHT+edge-half,mid));
             const rest=WORLD_H*.79-(g-.56)*h/c.zoom,headRoom=rest-h*.56/c.zoom+h*top/c.zoom;
             let rise=Math.max(0,headRoom-hi.head);
             const tick=typeof arenaSimulationTick==='number'?arenaSimulationTick:0,sup=f=>(f.duelSuperCam||0)>tick;
             if(hi.f!==lo.f&&((you&&lo.f===you)||(sup(lo.f)&&!sup(hi.f))))rise=Math.min(rise,Math.max(0,rest+h*.44/c.zoom-lo.feet-4));
-            c.x+=(x-c.x)*.18;c.y+=(rest-rise-c.y)*.3;
+            if(clear){x=arenaPadClearX(arenaPadOrder(alive,clear.you),clear.pad,clear.w,h,x,rest-rise,c.zoom).x;
+                const hw=clear.w*.5/c.zoom-18,room=Math.max(0,Math.min(1,(2*hw-(r-l))/120));// the nearer the rival, the more it stays in the picture
+                x+=(Math.max(r-hw,Math.min(l+hw,x))-x)*room;}
+            const slide=(x-c.x)*.18,most=clear?9/c.zoom:Infinity;
+            c.x+=Math.max(-most,Math.min(most,slide));c.y+=(rest-rise-c.y)*.3;
         }
         // v1.08 · The arrow shows only while a duel fighter is fully out of the frame (or its body is hidden behind
         // the health bars): a small arrow in its own color at that edge, pointing to it, in screen pixels.
@@ -6876,28 +6880,68 @@
                 ctx.restore();
             }
         }
+        // v1.69 · PolKent: on a phone held sideways the fight must not end up under the buttons. `pad` lists what covers the
+        // picture ({side,edge,top} in view units, from the portable layer). A fighter as low as a button has to stay on the free
+        // side of its edge; higher up the whole width is free, and in between the limit slides, so a jump never jerks the camera.
+        const ARENA_PAD_CLEAR=Object.freeze({ramp:70,near:190,zoom:.85,free:.6});
+        function arenaPadRange(f,pad,w,h,y,zoom){
+            const feet=h*.56+(f.y-(f.z||0)+(f.radius||17.5)*.8-y)*zoom,body=(f.radius||17.5)*zoom+8,A=ARENA_PAD_CLEAR;let l=0,r=w;
+            for(const p of pad){const t=Math.max(0,Math.min(1,(feet-p.top)/A.ramp+1)),k=t*t*(3-2*t);
+                if(p.side<0)l=Math.max(l,Math.min(w*(1-A.free),p.edge)*k);else r=Math.min(r,w-(w-Math.max(w*A.free,p.edge))*k);}
+            // Whoever flies past the stage is not followed: the K.O. limits stay where they were.
+            const past=activeMode==='iso'?100:30,x=Math.max(STAGE_LEFT-past,Math.min(STAGE_RIGHT+past,f.x));
+            return [l>0?x-(l+body-w*.5)/zoom:Infinity,r<w?x-(r-body-w*.5)/zoom:-Infinity];
+        }
+        // The camera x nearest to `x` that leaves everybody in `list` clear. The first ones count most when not all of them fit.
+        function arenaPadClearX(list,pad,w,h,x,y,zoom){
+            let lo=-Infinity,hi=Infinity,fits=true;
+            for(const f of list){const [max,min]=arenaPadRange(f,pad,w,h,y,zoom);
+                if(min>max){lo=hi=Math.max(lo,Math.min(hi,(min+max)*.5));fits=false;}
+                else if(min>hi){lo=hi;fits=false;}else if(max<lo){hi=lo;fits=false;}
+                else{lo=Math.max(lo,min);hi=Math.min(hi,max);}}
+            return {x:Math.max(lo,Math.min(hi,x)),fits};
+        }
+        // Your fighter first, then the rest from the nearest to the farthest.
+        function arenaPadOrder(alive,you,reach=Infinity){
+            const far=f=>Math.hypot(f.x-you.x,f.y-you.y);
+            return alive.filter(f=>f===you||far(f)<reach).sort((a,b)=>(b===you)-(a===you)||far(a)-far(b));
+        }
+        function arenaPadNow(alive){
+            const pad=typeof arenaMobilePadCover==='function'?arenaMobilePadCover():null,you=pad?.length?arenaProta():null;
+            return you&&alive.includes(you)?{pad,you,w:typeof arenaMobileView16W==='number'?arenaMobileView16W:960}:null;
+        }
         // v0.93 · Smash camera like Super Smash: it frames every fighter with the main floor in view,
         // comes closer when they fight close together and pulls back when one flies off the stage.
         const ARENA_SMASH_CAMERA=Object.freeze({zoom16:[.7,1.45,1],zoom9:[.64,1.18,.8],side:70,top:90,below:30,left:-60,right:1020,bottom:600});
         function arenaSmashCameraActive(){return gameState==='COMBAT'&&activeMode==='smash';}
-        function frameArenaSmashCamera(c,alive,w,h,range){
+        function frameArenaSmashCamera(c,alive,w,h,range,clear=null){
             const S=ARENA_SMASH_CAMERA,floor=WORLD_H*.79;let l=1e9,r=-1e9,t=1e9,b=floor+S.below;
             for(const f of alive){const y=f.y-(f.z||0)+(f.fallDrop||0),rad=f.radius||17.5;
                 // v1.12 · The camera stops before the KO limit, so whoever flies out really leaves the screen.
                 l=Math.min(l,Math.max(S.left,f.x-rad-S.side));r=Math.max(r,Math.min(S.right,f.x+rad+S.side));t=Math.min(t,y-rad*2.2-S.top);b=Math.max(b,y+rad+S.below);}
             // range: [farthest zoom, closest zoom, share of the height above the phone buttons]
-            const uh=h*range[2],z=Math.max(range[0],w/(S.right-S.left),Math.min(range[1],w/Math.max(1,r-l),uh/Math.max(1,b-t)));
-            c.zoom+=(z-c.zoom)*(z<c.zoom?.12:.05);
-            const hw=w*.5/c.zoom,above=h*.56/c.zoom,under=(uh-h*.56)/c.zoom;
+            const uh=h*range[2];let z=Math.max(range[0],w/(S.right-S.left),Math.min(range[1],w/Math.max(1,r-l),uh/Math.max(1,b-t)));
             const clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v));
-            const x=clamp((l+r)*.5,S.left+hw,S.right-hw),y=clamp((t+b)*.5+(above-under)*.5,-80+above,S.bottom-under);
+            const aim=zoom=>{const hw=w*.5/zoom,above=h*.56/zoom,under=(uh-h*.56)/zoom;
+                return [clamp((l+r)*.5,S.left+hw,S.right-hw),clamp((t+b)*.5+(above-under)*.5,-80+above,S.bottom-under)];};
+            const order=clear?arenaPadOrder(alive,clear.you):null;
+            // v1.69 · Between the buttons there is less width: step back a little, down to a limit, until everybody fits there.
+            if(order)while(z>ARENA_PAD_CLEAR.zoom){const [ax,ay]=aim(z);if(arenaPadClearX(order,clear.pad,w,h,ax,ay,z).fits)break;z=Math.max(ARENA_PAD_CLEAR.zoom,z-.03);}
+            c.zoom+=(z-c.zoom)*(z<c.zoom?.12:.05);
+            let [x,y]=aim(c.zoom);
+            if(order)x=arenaPadClearX(order,clear.pad,w,h,x,y,c.zoom).x;
             c.x+=(x-c.x)*.1;c.y+=(y-c.y)*.1;
         }
         function updateArenaCamera16x9(alive){
-            const R=ARENA_CAMERA16_REST,c=camera16x9;
-            if(arenaDuelCameraActive()&&alive.length){c.live=true;return frameArenaDuelCamera(c,alive,960,540,ARENA_DUEL.zoom,ARENA_DUEL.floor,.17,ARENA_DUEL.zoomJump);}
+            const R=ARENA_CAMERA16_REST,c=camera16x9,clear=gameState==='COMBAT'&&typeof arenaPadNow==='function'?arenaPadNow(alive):null;
+            if(arenaDuelCameraActive()&&alive.length){c.live=true;return frameArenaDuelCamera(c,alive,960,540,ARENA_DUEL.zoom,ARENA_DUEL.floor,.17,ARENA_DUEL.zoomJump,clear);}
             // v0.95 · Pablo: the 16:9 stream capture keeps its format but follows the Smash camera too.
-            if(arenaSmashCameraActive()&&alive.length){c.live=true;return frameArenaSmashCamera(c,alive,typeof arenaMobileView16W==='number'?arenaMobileView16W:960,540,ARENA_SMASH_CAMERA.zoom16);} // v0.93 Consola: the phone's own width
+            if(arenaSmashCameraActive()&&alive.length){c.live=true;return frameArenaSmashCamera(c,alive,typeof arenaMobileView16W==='number'?arenaMobileView16W:960,540,ARENA_SMASH_CAMERA.zoom16,clear);} // v0.93 Consola: the phone's own width
+            // v1.69 · The big arena keeps its fixed view and only slides aside while you, or whoever fights next to you, would be under a button.
+            if(clear&&activeMode==='iso'){
+                const x=arenaPadClearX(arenaPadOrder(alive,clear.you,ARENA_PAD_CLEAR.near),clear.pad,clear.w,540,R.x,R.y,1).x;
+                if(Math.abs(x-R.x)>1){c.live=true;c.x+=Math.max(-7,Math.min(7,(x-c.x)*.1));c.y+=(R.y-c.y)*.12;c.zoom+=(1-c.zoom)*.12;return;}
+            }
             if(!c.live)return;
             for(const k of ['x','y','zoom'])c[k]+=(R[k]-c[k])*.12;
             if(Math.abs(c.x-R.x)+Math.abs(c.y-R.y)<1&&Math.abs(c.zoom-1)<.002)Object.assign(c,R);
@@ -10147,7 +10191,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.68';
+        const ARENA_RELEASE_VERSION = '1.69';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -13552,7 +13596,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.68.3',
+            version: '1.69.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

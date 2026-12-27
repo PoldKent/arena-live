@@ -673,6 +673,24 @@ function arenaMobileApplyLayout(){
     const text=document.getElementById('arenaMobileSizeValue');
     if(text)text.textContent=size===desiredSize?size+' px':size+' px (adaptado; preferencia '+desiredSize+' px)';
 }
+// v1.69 · What the controls cover of the sideways picture, in its own units, for the camera (arenaPadNow in arena-game.js).
+// Measured a few times per second, never while the stick is away under the thumb.
+const arenaMobileCover={at:-1e9,list:null};
+function arenaMobilePadCover(){
+    const now=performance.now(),cover=arenaMobileCover;
+    if(now-cover.at<300)return cover.list;
+    if(document.getElementById('touchJoystick')?.classList.contains('is-floating')&&cover.list)return cover.list;
+    cover.at=now;cover.list=null;
+    if(!document.documentElement.classList.contains('arena-mobile-console')||!document.body.classList.contains('touch-controls-active')||arenaPortableProfile.touchMode!=='joystick')return null;
+    const view=document.getElementById('viewport16x9')?.getBoundingClientRect();if(!view?.width)return null;
+    const sx=arenaMobileView16W/view.width,sy=540/view.height,list=[];
+    for(const id of ['touchJoystick','arenaMobilePower','arenaMobileJump','arenaMobileAttack','arenaMobileGuard']){
+        const box=document.getElementById(id)?.getBoundingClientRect();if(!box?.width)continue;
+        const left=box.left+box.width/2<view.left+view.width/2;
+        list.push({side:left?-1:1,edge:((left?box.right:box.left)-view.left)*sx,top:(box.top-view.top)*sy});
+    }
+    return cover.list=list;
+}
 // v0.89 · The joystick follows the thumb: touching anywhere in the left part of the
 // control area puts the stick under it; letting go sends it back to its place.
 function arenaMobileInstallFloatingStick(){

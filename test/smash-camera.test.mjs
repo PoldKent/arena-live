@@ -81,3 +81,29 @@ test('v0.93 the duel puts the left fighter on the left and the right fighter on 
   ctx.triggerMidMatchModeTransition('smash','1v1',[you,rival]);
   assert.ok(rival.x<you.x);assert.equal(rival.facing,1);assert.equal(you.facing,-1);
 });
+
+// v1.69 · The phone's buttons in view units: a 667x375 screen (16:9), where they cover the most.
+const buttons=[{side:-1,edge:199,top:337},{side:1,edge:792,top:379},{side:1,edge:728,top:298},{side:1,edge:678,top:400},{side:1,edge:842,top:282}];
+const padEngine=(you,state={})=>{
+  const e=engine({arenaMobilePadCover:()=>buttons,arenaProta:()=>you,...state});
+  vm.runInContext(constant('ARENA_PAD_CLEAR')+['arenaPadRange','arenaPadClearX','arenaPadOrder','arenaPadNow'].map(source).join('\n'),e);return e;
+};
+const covered=(c,f)=>{const x=sx(c,f.x),feet=sy(c,f.y+f.radius*.8),r=f.radius*c.zoom;return buttons.some(p=>feet>p.top+1&&(p.side<0?x-r<p.edge:x+r>p.edge));};
+for(const [name,activeMode,you,rivals] of [
+  ['Smash, right edge','smash',fighter(815),[fighter(765),fighter(350),fighter(150)]],
+  ['Smash, left edge','smash',fighter(145),[fighter(195),fighter(610),fighter(810)]],
+  ['the arena, lower right rim','iso',fighter(800,385),[fighter(745,360),fighter(200,300)]],
+  ['the arena, lower left rim','iso',fighter(150,385),[fighter(215,360),fighter(760,300)]],
+  ['the duel, cornered','1v1',fighter(815),[fighter(760)]]]){
+  test('v1.69 the sideways phone camera keeps you and your rival clear of the buttons: '+name,()=>{
+    const all=[you,...rivals],before=run(engine({activeMode}),all),was=covered(before,you),c=run(padEngine(you,{activeMode}),all);
+    if(activeMode!=='1v1')assert.equal(was,true,'the old camera hid you');
+    assert.equal(covered(c,you),false,'you');assert.equal(covered(c,rivals[0]),false,'the rival next to you');assert.ok(inView(c,you)&&inView(c,rivals[0]));
+  });
+}
+test('v1.69 without buttons on screen the cameras are exactly the ones of before, and the arena returns to rest',()=>{
+  const you=fighter(800,385),all=[you,fighter(745,360)];
+  for(const activeMode of ['iso','smash','1v1'])assert.deepEqual({...run(padEngine(you,{activeMode,arenaMobilePadCover:()=>null}),all)},{...run(engine({activeMode}),all)});
+  const e=padEngine(you,{activeMode:'iso'});assert.equal(run(e,all).live,true);
+  Object.assign(you,{x:480,y:300});assert.deepEqual({...run(e,all.slice(0,1))},{x:480,y:540*.54,zoom:1,live:false});
+});
