@@ -1,7 +1,7 @@
 {
   "name": "creador-de-narradores",
   "productName": "Creador de Narradores",
-  "version": "2.8.0",
+  "version": "3.0.0",
   "private": true,
   "description": "Crea un narrador completo para Arena Live con tu voz, a partir de un audio",
   "author": "PoldKent",

@@ -13,16 +13,17 @@ import {wavFrom} from '../bridge/voice-live.mjs';
 const phrases=gamePhrases(await readFile(new URL('../engine/arena-game.js',import.meta.url),'utf8')),mp3=Buffer.concat([Buffer.from([0xff,0xf3,0x44,0xc4]),Buffer.alloc(2000)]).toString('base64');
 const wav=wavFrom(new Float32Array(24000*8).fill(.1),24000).toString('base64');
 const pack=(change={})=>({format:'arena-live-voice',version:1,voice:'Pol "Kent" </script>',clips:Object.entries(phrases).flatMap(([moment,pool])=>pool.map(name=>({moment,name,type:'audio/mpeg',data:mp3}))),samples:{emocion:wav,normal:wav},...change});
-const read=value=>readNarrator(JSON.stringify(value),phrases);
+const pieces=JSON.parse(await readFile(new URL('../creador-de-narradores/frases.json',import.meta.url),'utf8')),read=value=>readNarrator(JSON.stringify(value),phrases,pieces);
 
 test('a complete narrator becomes the script of the game, whatever its name',()=>{
     const {script,samples,clips}=read(pack()),voice=vm.runInNewContext(script+';ARENA_BUILTIN_VOICE');assert.equal(voice.voice,'Pol "Kent" </script>');assert.ok(!script.includes('</script'));
     assert.equal(voice.clips.length,clips);assert.equal(clips,Object.values(phrases).flat().length);assert.equal(samples.normal.toString('latin1',0,4),'RIFF');
     assert.equal(read(pack({samples:undefined})).samples,null);
 });
-test('the names of the characters come along when the narrator brings them, and nothing else does',()=>{
-    const named=pack();named.clips.push({moment:'name',name:'¡Kai!',type:'audio/mpeg',data:mp3},{moment:'name',name:'</script>',type:'audio/mpeg',data:mp3},{moment:'nexo',name:'mandó a volar a',type:'audio/mpeg',data:mp3},{moment:'nexo',name:'<b>',type:'audio/mpeg',data:mp3},{moment:'otro',name:'¡Hola!',type:'audio/mpeg',data:mp3});
-    const {script,clips}=read(named),voice=vm.runInNewContext(script+';ARENA_BUILTIN_VOICE');assert.equal(clips,Object.values(phrases).flat().length+2);assert.deepEqual([...voice.clips.slice(-2)].map(clip=>[clip[0],clip[1]]),[['name','¡Kai!'],['nexo','mandó a volar a']]);
+test('a narrator of the Creator 3 is checked against its own list, and nothing foreign comes along',()=>{
+    const made=Object.entries(pieces).flatMap(([moment,pool])=>pool.map(name=>({moment,name,type:'audio/mpeg',data:mp3}))),{script,clips}=read(pack({clips:[...made,{moment:'otro',name:'</script>',type:'audio/mpeg',data:mp3}]})),voice=vm.runInNewContext(script+';ARENA_BUILTIN_VOICE');
+    assert.equal(clips,made.length);assert.equal(voice.clips.length,made.length);assert.throws(()=>read(pack({clips:made.slice(3)})),/faltan 3 frases/);
+    const old=pack();old.clips.push({moment:'name',name:'¡Kai!',type:'audio/mpeg',data:mp3});assert.equal(read(old).clips,Object.values(phrases).flat().length,'the bare names of an older one are left out');
 });
 test('a cut, foreign or incomplete file is refused with a reason',()=>{
     assert.throws(()=>readNarrator('{"format":',phrases),/dañado/);assert.throws(()=>read({...pack(),format:'otro'}),/no es un narrador/);assert.throws(()=>read(pack({voice:' '})),/nombre/);

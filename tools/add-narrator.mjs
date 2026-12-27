@@ -14,18 +14,16 @@ export function gamePhrases(source){
 }
 const base64=value=>typeof value==='string'&&value.length>0&&/^[A-Za-z0-9+/]+={0,2}$/.test(value);
 // Comprueba el archivo entero antes de tocar nada; los mensajes dicen qué arreglar.
-export function readNarrator(text,phrases){
+export function readNarrator(text,phrases,pieces){
   let pack;try{pack=JSON.parse(text);}catch{throw Error('El archivo del narrador está dañado o incompleto.');}
   if(pack?.format!=='arena-live-voice'||pack.version!==1||!Array.isArray(pack.clips))throw Error('Ese archivo no es un narrador del Creador de Narradores.');
   const voice=String(pack.voice||'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,60);if(!voice)throw Error('El narrador no tiene nombre.');
-  const wanted=Object.entries(phrases).flatMap(([moment,pool])=>pool.map(line=>[moment,line])),made=new Map(pack.clips.map(clip=>[clip?.moment+'|'+clip?.name,clip]));
-  // Los nombres de los personajes («¡Kai!») son del Creador 2.5.0: un narrador anterior vale igual, sin ellos.
-  const names=[...made.values()].filter(clip=>clip?.moment==='name'&&/^¡\p{L}{2,20}!$/u.test(clip.name)).slice(0,60).map(clip=>['name',clip.name]);
-  // Los trozos que los unen («mandó a volar a») se recortan de sus propias frases; sin ellos, no dice los nombres sueltos.
-  const joints=[...made.values()].filter(clip=>clip?.moment==='nexo'&&/^[\p{Ll} ]{1,60}$/u.test(clip.name)).slice(0,60).map(clip=>['nexo',clip.name]);
+  // Desde el Creador 3.0.0 las frases son otras: exclamaciones enteras que el juego combina, cinco de ellas por personaje.
+  const made=new Map(pack.clips.map(clip=>[clip?.moment+'|'+clip?.name,clip])),nuevo=pack.clips.some(clip=>clip?.moment==='cae');
+  const wanted=Object.entries(nuevo?pieces:phrases).flatMap(([moment,pool])=>pool.map(line=>[moment,line]));
   const missing=wanted.filter(([moment,line])=>!made.has(moment+'|'+line)).map(([,line])=>line);
   if(missing.length)throw Error(`Al narrador le faltan ${missing.length} frases: ${missing.slice(0,3).join(' ')}`);
-  const clips=[...wanted,...names,...joints].map(([moment,line])=>{const {type,data}=made.get(moment+'|'+line),head=base64(data)?Buffer.from(data.slice(0,8),'base64'):Buffer.alloc(0);
+  const clips=wanted.map(([moment,line])=>{const {type,data}=made.get(moment+'|'+line),head=base64(data)?Buffer.from(data.slice(0,8),'base64'):Buffer.alloc(0);
     if(type!=='audio/mpeg'||!(head[0]===0xff||head.toString('latin1',0,3)==='ID3'))throw Error('Esta frase no es un mp3 válido: '+line);return [moment,line,data];});
   // El Creador 2.0.0 y los anteriores guardaban a 32 kbps y 22 kHz, casi sin sonido.
   const mute=clips.filter(([,,data])=>(Buffer.from(data.slice(0,8),'base64').readUIntBE(0,3)&0xfffffc)===0xfff340).length;
@@ -44,7 +42,7 @@ export async function addNarrator(file){
     const found=(await readdir(join(root,'narrador'))).filter(name=>/\.arenavoz$/i.test(name));if(!found.length)return null;
     if(found.length>1)throw Error('Deja un solo narrador en la carpeta narrador/. Ahora hay: '+found.join(', '));file=join(root,'narrador',found[0]);
   }
-  const narrator=readNarrator(await readFile(file,'utf8'),gamePhrases(await readFile(join(root,'engine/arena-game.js'),'utf8')));
+  const narrator=readNarrator(await readFile(file,'utf8'),gamePhrases(await readFile(join(root,'engine/arena-game.js'),'utf8')),JSON.parse(await readFile(join(root,'creador-de-narradores/frases.json'),'utf8')));
   await writeFile(join(root,'engine/arena-voice.js'),narrator.script);
   // Sin sus dos audios, la app de Windows deja nombres y chat en pantalla en vez de mezclar dos voces.
   if(narrator.samples){for(const [kind,wav] of Object.entries(narrator.samples))await writeFile(join(root,'bridge/voices',kind+'.wav'),wav);await writeFile(join(root,'bridge/voices/voz.json'),JSON.stringify({name:narrator.voice,words:narrator.words})+'\n');}

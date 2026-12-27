@@ -7,10 +7,10 @@ import {Mp3Encoder} from '@breezystack/lamejs';
 import {samplesFrom,tono} from './voz.mjs';
 
 export const FRASES=JSON.parse(await readFile(new URL('./frases.json',import.meta.url),'utf8'));
-const CALM=new Set(['join','back','talk']),GOOD=.85,TAKES=8;
+const CALM=new Set(['join','join2','back','back2','talk']),GOOD=.85,TAKES=8;
 // Lo que va gritado: se hacen tres tomas que se entiendan y queda la de más emoción, la de tono más alto sin pasar del de la muestra.
-// Un nombre suelto es tan corto que una letra distinta ya baja mucho la nota: se acepta con menos.
-const goodOf=moment=>moment==='name'?.6:GOOD;
+// Estas llevan el nombre de un personaje o de su ultra, que el oído suele escribir distinto («Gorr», «Gor»): se aceptan con menos.
+const goodOf=moment=>['golpe','cae','pie','gana','poder'].includes(moment)?.7:GOOD;
 const GRITA=new Set(['ko','ultra','rain','streak']),GRITOS=3;
 export const moodOf=moment=>CALM.has(moment)?'normal':'emocion';
 // Si tres tomas no se entienden, las siguientes alternan con el otro audio: a veces una frase solo sale bien con uno.
@@ -54,6 +54,12 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
     for(const [step,part] of [['voz',voz],['oido',oido]]){if(await part.ready())continue;state.step=step;state.percent=0;await part.prepare(value=>{state.percent=value;});}
     state.percent=null;
   }
+  async function todas(){
+    if(!await voz.audios())throw Error('Falta tu audio.');
+    await prepare();state.step='frases';await voz.learn?.(oido.hear);
+    for(const line of lines){if(stopping)return false;if(!lista(line))await make(line,TAKES,project.clips[line.id]);}
+    return true;
+  }
   async function make(line,takes,before=null){
     let best=null;const good=goodOf(line.moment),grita=GRITA.has(line.moment),gritos=[];state.current=line.text;
     const saved=await voz.audios(),unico=!!saved.unico;if(grita||unico)techo||=tono(saved.unico||saved.emocion)||300;
@@ -76,11 +82,11 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
     setAudios({name,...wavs}){return begin(async()=>{
       await voz.setAudios(wavs);await rm(folder,{recursive:true,force:true});project={name,clips:{},kbps:MP3_KBPS};redo=false;techo=0;await save();return true;
     });},
-    create(){return begin(async()=>{
+    create(){return begin(todas);},
+    // Un narrador entero nuevo con el mismo audio: no queda ninguna frase de antes.
+    nuevo(){return begin(async()=>{
       if(!await voz.audios())throw Error('Falta tu audio.');
-      await prepare();state.step='frases';await voz.learn?.(oido.hear);
-      for(const line of lines){if(stopping)return false;if(!lista(line))await make(line,TAKES,project.clips[line.id]);}
-      return true;
+      await rm(folder,{recursive:true,force:true});project={name:project.name,clips:{},kbps:MP3_KBPS};redo=false;await save();return todas();
     });},
     again(id){return begin(async()=>{
       const line=lines.find(item=>item.id===id);if(!line)throw Error('Esa frase no existe.');

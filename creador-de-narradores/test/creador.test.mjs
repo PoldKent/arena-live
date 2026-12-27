@@ -178,8 +178,16 @@ test('el motor usa la tarjeta gráfica con memoria y pasa al procesador si falla
     await motor.speech({input:'otra'});assert.equal(children.length,2,'sigue el mismo');assert.equal(motor.useProcessor(),false);children[1].exitCode=1;await motor.speech({input:'revive'});assert.equal(children.length,3);motor.close();assert.equal(children[2].exitCode,0);
   }finally{await rm(dir,{recursive:true,force:true});}
 });
+test('un narrador nuevo con el mismo audio no conserva ninguna frase de antes',async()=>{
+  const f=await maker();try{
+    assert.equal(await f.creador.nuevo(),false);assert.match(f.creador.state.error,/Falta tu audio/);
+    await f.creador.setAudios({name:'Pol Kent',unico:tone(9)});await f.creador.create();const [first]=(await f.creador.status()).clips;await f.creador.marcar(first.id,'queda');
+    assert.equal(await f.creador.nuevo(),true,f.creador.state.error);assert.equal(f.said.length>=8,true);const now=await f.creador.status();
+    assert.deepEqual([now.done,now.name,now.clips[0].take,now.clips[0].marca],[4,'Pol Kent',1,undefined]);
+  }finally{await f.done();}
+});
 test('están todas las frases y cada momento tiene su ánimo',()=>{
-  assert.equal(Object.values(FRASES).flat().length,215);assert.equal(Object.keys(FRASES).length,24);assert.equal(FRASES.name.length,28);assert.equal(moodOf('ko'),'emocion');assert.equal(moodOf('talk'),'normal');
+  assert.equal(Object.values(FRASES).flat().length,258);for(const moment of ['golpe','cae','pie','gana','poder'])assert.equal(FRASES[moment].length,28);assert.equal(moodOf('ko'),'emocion');assert.equal(moodOf('talk'),'normal');
 });
 test('la página solo obedece a esta PC y pide el permiso de quien habla',async()=>{
   const f=await maker(),{server,origin}=await serve({port:0,creador:f.creador});

@@ -38,6 +38,7 @@ export async function serve({port=4190,creador=createDefault(),borrar=null}={}){
         const ok=await creador.setAudios({name,unico:await body(req,2e8)});return ok?send(200,{ok}):send(400,{error:creador.state.error});
       }
       if(route==='POST /api/crear'){void creador.create();return send(202,{ok:true});}
+      if(route==='POST /api/nuevo'){void creador.nuevo();return send(202,{ok:true});}
       if(route==='POST /api/otra'){void creador.again(url.searchParams.get('id'));return send(202,{ok:true});}
       if(route==='POST /api/marca'){await creador.marcar(url.searchParams.get('id'),url.searchParams.get('valor')||'');return send(200,{ok:true});}
       if(route==='POST /api/cambiar'){void creador.cambiar();return send(202,{ok:true});}

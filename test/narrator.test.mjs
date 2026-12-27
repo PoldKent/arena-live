@@ -19,7 +19,7 @@ function narrator({stored={}}={}){
         viewerIdentityKey:(n,p='tiktok')=>p+':'+String(n).toLowerCase(),isBuiltInSpectatorBot:n=>/^@bot/i.test(n),arenaFighterIsBot:f=>/^@bot/i.test(f.name),
         arenaRankIndex:m=>[2,5,10,20].filter(x=>(m||0)>=x).length,arenaRankName:i=>['Novato','Bronce','Plata','Oro','Leyenda'][i],arenaVisualRandom:()=>0,protagonistShortLabel:()=>'Prota',
         canonicalizeChatCommandText:t=>String(t).trim().toLowerCase(),CLASS_SELECTION_COMMANDS:{g:'kame'},isArenaPowerRequest:t=>t==='p',arenaHasAudience:()=>true,arenaBossOutcome:()=>null,arenaRoundResult:null});
-    vm.runInContext(source.slice(start,end)+';globalThis.api={ARENA_JOINED,ARENA_JOINED_SHOUTS,arenaNarrator,arenaNarratorSettings,ARENA_NARRATOR_LINES,ARENA_NARRATOR_COPY,arenaNarratorTurn,arenaHostWinner,arenaLive,arenaLiveMood,arenaLiveReady,arenaPack,arenaPackSource,arenaDeal,arenaNarratorName,ARENA_PACK_LINES,ARENA_PACK_MOMENTS,arenaPackMoment,arenaNarrateJoin,arenaNarrateKO,arenaNarrateArrival,arenaNarratorPick,arenaNarratorLine,arenaNarratorTag,ARENA_NAME_TAGS,arenaNarratorSay,arenaTrimSpeech,arenaHostDuel,arenaHostMode,ARENA_DUEL_SAID,setArenaNarratorOption,arenaNarratorActive,ARENA_HOST_LINES,ARENA_FIGHT,arenaFight,arenaFightStart,arenaFightSecond,arenaNarrateClosed,arenaPackClip,arenaHostReadable,arenaHostChat,arenaHostLine};',ctx);
+    vm.runInContext(source.slice(start,end)+';globalThis.api={arenaToldClips,arenaCastPack,arenaPackKnows,arenaNarrator,arenaNarratorSettings,ARENA_NARRATOR_LINES,ARENA_NARRATOR_COPY,arenaNarratorTurn,arenaHostWinner,arenaLive,arenaLiveMood,arenaLiveReady,arenaPack,arenaPackSource,arenaDeal,arenaNarratorName,ARENA_PACK_LINES,ARENA_PACK_MOMENTS,arenaPackMoment,arenaNarrateJoin,arenaNarrateKO,arenaNarrateArrival,arenaNarratorPick,arenaNarratorLine,arenaNarratorTag,ARENA_NAME_TAGS,arenaNarratorSay,arenaTrimSpeech,arenaHostDuel,arenaHostMode,ARENA_DUEL_SAID,setArenaNarratorOption,arenaNarratorActive,ARENA_HOST_LINES,ARENA_FIGHT,arenaFight,arenaFightStart,arenaFightSecond,arenaNarrateClosed,arenaPackClip,arenaHostReadable,arenaHostChat,arenaHostLine};',ctx);
     return {...ctx.api,ctx,store,profiles,say(){const g=ctx.api.arenaNarratorPick();return g&&ctx.api.arenaNarratorLine(g);}};
 }
 const f=name=>({name,platformKey:'tiktok'});
@@ -262,38 +262,47 @@ test('PolKent: the fight is told with the names of the characters, greetings and
     n.arenaLive.state={ready:true,running:true,own:'',voice:'Pablo'};n.arenaNarrator.lastBotAt=0;n.arenaNarrateKO(...bots);line=n.arenaNarratorTag(n.arenaNarratorPick());assert.match(line,/Rin/);assert.match(line,/Kai/);
     n.ctx.gameState='VICTORY';n.arenaHostChat('@ana','tiktok','qué buena pelea');assert.match(n.say(),/ana.*qué buena pelea/);
 });
-test('PolKent: without the live voice he tells the fight in whole sentences, never a list of names',async()=>{
-    const names=JSON.parse(await readFile(new URL('../creador-de-narradores/frases.json',import.meta.url),'utf8')).name,render=await readFile(new URL('../engine/arena-render.js',import.meta.url),'utf8');
-    const cast=[...render.matchAll(/^  \{id:'[a-z]+',name:'([^']+)'/gm)].map(m=>'¡'+m[1]+'!');assert.equal(cast.length,28);assert.deepEqual([...names].sort(),cast.sort(),'the Creator asks for every character');
-    const played=[],shown=[],n=narrator(),who=(name,skin)=>({name,platformKey:'tiktok',archetypeKey:'kame',skin}),bots=[who('@BotUno',0),who('@BotDos',1)];
-    // 100 samples a second: every piece lasts 1 s of sound between half a second of silence.
-    const sound=length=>{const data=new Float32Array(length);return {numberOfChannels:1,sampleRate:100,length,duration:length/100,getChannelData:()=>data,copyToChannel:from=>data.set(from)};};
-    Object.assign(n.ctx,{ArenaRender:{pixelFighterLooks:(key,skin)=>[['Kai','Mara'][skin]]},arenaFighterSkin:f=>f.skin,arenaFighterLook:()=>0,initAudio(){},atob,shown,
-        audioCtx:{createBuffer:(channels,length)=>sound(length),decodeAudioData:async()=>{const buffer=sound(200);buffer.getChannelData().fill(.5,50,150);return buffer;}},arenaPlaySpeech:async buffer=>{played.push(buffer.duration);return true;}});
-    n.arenaNarratorSettings.show=false;vm.runInContext('showArenaNarratorFace=line=>shown.push(line)',n.ctx);
-    const pieces=[...new Set(Object.values(n.ARENA_JOINED).flat(2))].filter(part=>part.length>1||part==='y').map(part=>part.replace(/^, |, $/g,'')),clip=(moment,name)=>[moment,name,btoa('x')];
-    const all=[clip('ko','¡Directo al suelo!'),...n.ARENA_JOINED_SHOUTS.map(line=>clip('ko',line)),clip('versus','¡Duelo final!'),clip('duel','¡Solo quedan dos!'),clip('ultra','¡Ultra knock out! ¡Rashomon le cerró la puerta!'),clip('win','¡Increíble! ¡Se lleva toda la gloria!'),clip('streak','¡Otro más!'),clip('name','¡Kai!'),clip('name','¡Mara!'),...pieces.map(name=>clip('nexo',name))];
-    const voice=clips=>({voice:'Pablo',type:'audio/mpeg',clips});n.ctx.ARENA_BUILTIN_VOICE=voice(all);
-    const fall=async(...pair)=>{shown.length=played.length=0;n.arenaNarrator.lastBotAt=0;n.arenaNarrateKO(...pair);await n.arenaNarratorSay('x','shock','ko',n.arenaNarratorTag(n.arenaNarratorPick()));return [...shown];};
-    assert.deepEqual(await fall(...bots),['¡Mara mandó a volar a Kai!']);assert.equal(played.length,1,'one sound for the whole sentence');assert.ok(played[0]>3.05&&played[0]<3.4,'no silences between its pieces: '+played);
-    assert.match((await fall(...bots))[0],/^¡Mara .+ a Kai!$/);const third=await fall(...bots);assert.equal(third.length,2);assert.ok(n.ARENA_JOINED_SHOUTS.includes(third[0]));assert.match(third[1],/^¡Mara .+ a Kai!$/);
-    assert.match((await fall(bots[0]))[0],/^¡Kai, fuera de combate!$/);assert.match((await fall(bots[0],who('@BotTres',0))).at(-1),/Kai/,'the same character twice is named once');assert.equal(shown.at(-1).match(/Kai/g).length,1);
-    // A viewer in the fight is told the same way, by the name of the character.
-    assert.match((await fall(who('@ana',0),bots[1])).at(-1),/^¡Mara .+ a Kai!$/);
-    // Two that fall together share a sentence.
-    shown.length=0;n.arenaNarrator.lastBotAt=0;for(const bot of bots)n.arenaNarrateKO(bot);await n.arenaNarratorSay('x','shock','ko',n.arenaNarratorTag(n.arenaNarratorPick()));assert.equal(shown.at(-1),'¡Kai y Mara, fuera de combate!');
-    // The duel, the champion, the ultra and the streak; none repeats what the phrase before has just said.
-    const said=[];vm.runInContext('arenaNarratorTurn=async(...line)=>said.push(line)',Object.assign(n.ctx,{said}));const last=async()=>{shown.length=0;await n.arenaNarratorSay(...said.at(-1));return [...shown];};
-    n.arenaHostDuel(bots);const duel=await last();assert.equal(duel[0],'¡Duelo final!');assert.match(duel[1],/^¡(Solo quedan Kai y Mara|Kai contra Mara|Kai y Mara, frente a frente)!$/);assert.equal(duel.length,2);
-    for(let i=0;i<6;i++){n.arenaHostWinner(bots[1]);const [phrase,who]=await last();assert.match(phrase,/gloria/);assert.match(who,/Mara/);assert.doesNotMatch(who,/gloria/);}
-    n.ctx.navigator={userActivation:{hasBeenActive:true}};for(let i=0;i<8;i++){n.arenaNarrateKO(...bots,'Rashomon');const [phrase,who]=await last();assert.match(phrase,/^¡Ultra/);assert.match(who,/^¡Mara .+ a Kai!$/);assert.doesNotMatch(who,/puerta/);}
-    // A narrator without the pieces keeps its whole phrases and names nobody.
-    n.ctx.said=[];const old=narrator();Object.assign(old.ctx,{ArenaRender:n.ctx.ArenaRender,arenaFighterSkin:f=>f.skin,arenaFighterLook:()=>0,ARENA_BUILTIN_VOICE:voice(all.filter(([moment])=>moment!=='nexo'))});old.arenaNarrateKO(...bots);assert.equal(old.arenaNarratorTag(old.arenaNarratorPick()),'');
+const pieces=JSON.parse(await readFile(new URL('../creador-de-narradores/frases.json',import.meta.url),'utf8')),plain=t=>t.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+test('PolKent: a new narrator has five exclamations of its own for each character, and repeats itself little',async()=>{
+    const render=await readFile(new URL('../engine/arena-render.js',import.meta.url),'utf8'),cast=[...render.matchAll(/^  \{id:'[a-z]+',name:'([^']+)'/gm)].map(m=>m[1]),words=line=>plain(line).split(/[^a-z0-9]+/);assert.equal(cast.length,28);
+    const all=Object.values(pieces).flat(),n=narrator(),from=source.indexOf('ARENA_TECHNIQUES = Object.freeze(')+33,powers=Object.values(vm.runInNewContext('('+source.slice(from,source.indexOf('});',from)+1)+')')).flat().map(pair=>pair[1]);
+    for(const moment of ['golpe','cae','pie','gana','poder']){assert.equal(pieces[moment].length,28);for(const name of cast)assert.equal(pieces[moment].filter(line=>words(line).includes(plain(name))).length,1,moment+' '+name);}
+    for(const power of powers)assert.equal(pieces.poder.filter(line=>words(line).includes(plain(power))).length,1,power);
+    for(const moment of Object.keys(pieces))assert.ok(n.arenaPackKnows(moment),moment);assert.equal(n.arenaPackKnows('otro'),false);
+    assert.equal(new Set(all).size,all.length);assert.ok(all.filter(line=>/knock out/i.test(line)).length<=3);
+    // Each one is a single whole exclamation, so it can be said before or after any other.
+    for(const [moment,pool] of Object.entries(pieces))if(!['left','rain','crowd','heat','closed'].includes(moment))for(const line of pool)assert.match(line,/^[¡¿][^¡¿!?]+[!?]$/);
+    for(const line of pieces.duel)assert.match(line,n.ARENA_DUEL_SAID);for(const line of pieces.smash)assert.match(line,/modo Smash/);for(const line of pieces.iso)assert.match(line,/modo Arena/);
+    assert.deepEqual(pieces.left,[...n.ARENA_PACK_LINES.es.left],'the count is chosen by its exact words');
 });
-test('PolKent: the narrator of the game brings the 28 names, and every piece of the sentences or none',async()=>{
-    const voice=vm.runInNewContext(await readFile(new URL('../engine/arena-voice.js',import.meta.url),'utf8')+';ARENA_BUILTIN_VOICE'),pieces=voice.clips.filter(([moment])=>moment==='nexo').map(([,name])=>name);
-    assert.equal(voice.clips.filter(([moment])=>moment==='name').length,28);
-    if(pieces.length)for(const part of Object.values(narrator().ARENA_JOINED).flat(2))if(!['w','n'].includes(part))assert.ok(pieces.includes(part.replace(/^, |, $/g,'')),part);
+test('PolKent: with it, the fight is told with whole exclamations one after another, in a single sound',async()=>{
+    const played=[],shown=[],n=narrator(),who=(name,skin)=>({name,platformKey:'tiktok',archetypeKey:'kame',skin,kills:0}),bots=[who('@BotUno',0),who('@BotDos',1)],voice=clips=>({voice:'Pablo',type:'audio/mpeg',clips});let seed=9;
+    const sound=length=>{const data=new Float32Array(length);return {numberOfChannels:1,sampleRate:100,length,duration:length/100,getChannelData:()=>data,copyToChannel:from=>data.set(from)};};
+    Object.assign(n.ctx,{ArenaRender:{pixelFighterLooks:(key,skin)=>[['Kai','Mara'][skin]]},arenaFighterSkin:f=>f.skin,arenaFighterLook:()=>0,initAudio(){},atob,shown,arenaVisualRandom:()=>(seed=seed*16807%2147483647)/2147483647,navigator:{userActivation:{hasBeenActive:true}},
+        audioCtx:{createBuffer:(channels,length)=>sound(length),decodeAudioData:async()=>{const buffer=sound(100);buffer.getChannelData().fill(.5);return buffer;}},arenaPlaySpeech:async buffer=>{played.push(buffer.duration);return true;}});
+    n.arenaNarratorSettings.show=false;vm.runInContext('showArenaNarratorFace=line=>shown.push(line)',n.ctx);
+    n.ctx.ARENA_BUILTIN_VOICE=voice(Object.entries(pieces).flatMap(([moment,pool])=>pool.map(line=>[moment,line,btoa('x')])));assert.equal(n.arenaCastPack(),true);
+    const of=(moment,name)=>pieces[moment].find(line=>line.includes(name)),say=async(...line)=>{shown.length=played.length=0;await n.arenaNarratorSay(...line);assert.ok(played.length<=1);return shown[0]||'';},split=text=>text.match(/[¡¿][^!?]+[!?]/g);
+    const fall=(...pair)=>{n.arenaNarrator.lastBotAt=0;n.arenaNarrateKO(...pair);return say('x','shock','ko',n.arenaNarratorTag(n.arenaNarratorPick()));},pair=of('golpe','Mara')+' '+of('cae','Kai');
+    assert.equal(await fall(...bots),pair);assert.ok(Math.abs(played[0]-2.13)<.01,'one breath between them: '+played);assert.equal(await fall(...bots),pair);
+    const third=split(await fall(...bots));assert.ok(pieces.ko.includes(third[0]));assert.equal(third.slice(1).join(' '),pair,'one in three is shouted first');
+    assert.ok((await fall(bots[0])).endsWith(of('cae','Kai')));assert.ok(!(await fall(bots[0],who('@BotTres',0))).includes(of('golpe','Kai')),'nobody knocks himself out');
+    // A viewer fights with a character, so it is told the same way, also while the live voice is ready.
+    n.arenaLive.state={ready:true,running:true,own:'',voice:'Pablo'};assert.ok((await fall(who('@ana',0),bots[1])).endsWith(pair));n.arenaLive.state={ready:false};
+    n.arenaNarrator.lastBotAt=0;for(const bot of bots)n.arenaNarrateKO(bot);assert.equal(await say('x','shock','ko',n.arenaNarratorTag(n.arenaNarratorPick())),of('cae','Kai')+' '+of('cae','Mara'));
+    const said=[];vm.runInContext('arenaNarratorTurn=async(...line)=>said.push(line)',Object.assign(n.ctx,{said}));
+    n.arenaHostDuel(bots);let parts=split(await say(...said.at(-1)));assert.ok(pieces.duel.includes(parts[0]));assert.deepEqual(parts.slice(1),[of('pie','Kai'),of('pie','Mara')]);
+    n.arenaHostDuel([bots[0],who('@BotTres',0)]);parts=split(await say(...said.at(-1)));assert.ok(pieces.duel.includes(parts[0])&&pieces.duel2.includes(parts[1]));
+    n.arenaHostWinner(bots[1]);parts=split(await say(...said.at(-1)));assert.ok(pieces.win.includes(parts[0]));assert.equal(parts[1],of('gana','Mara'));
+    n.arenaNarrateKO(...bots,'Supernova');parts=split(await say(...said.at(-1)));assert.ok(pieces.ultra.includes(parts[0]));assert.deepEqual(parts.slice(1),[of('poder','Supernova'),of('cae','Kai')]);
+    for(const moment of ['soon','fresh','join','back','smash','iso']){parts=split(await say('x','joy',moment,''));assert.ok(pieces[moment].includes(parts[0])&&pieces[moment+'2'].includes(parts[1]),moment);}
+    assert.equal(await say(pieces.left[2],'hype','left',''),pieces.left[2]);assert.ok(pieces.streak.some(line=>shown.push(line)));
+    // A draw by time never says that both fell.
+    n.ctx.arenaRoundResult={reason:'timed'};for(let i=0;i<12;i++)assert.doesNotMatch(await say('x','shock','draw',''),/al suelo/);
+});
+test('PolKent: a narrator made before keeps its whole phrases and never recites bare names',()=>{
+    const n=narrator(),bots=[0,1].map(skin=>({name:'@Bot'+skin,platformKey:'tiktok',archetypeKey:'kame',skin}));Object.assign(n.ctx,{ArenaRender:{pixelFighterLooks:(key,skin)=>[['Kai','Mara'][skin]]},arenaFighterSkin:f=>f.skin,arenaFighterLook:()=>0,ARENA_BUILTIN_VOICE:{voice:'Pablo',type:'audio/mpeg',clips:[['ko','¡Fuera de combate!',btoa('x')],['name','¡Kai!',btoa('x')]]}});
+    n.arenaNarrateKO(...bots);assert.equal(n.arenaNarratorTag(n.arenaNarratorPick()),'');
 });
 test('PolKent: the narrator starts 10 points below the music, and only the old start follows',async()=>{
     const core=await readFile(new URL('../engine/arena-core.js',import.meta.url),'utf8'),music=Number(core.match(/musicVolume:.*?\*5:(\d+)/)[1]);assert.equal(narrator().arenaNarratorSettings.volume,music-10);

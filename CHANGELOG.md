@@ -1,3 +1,11 @@
+## v1.67.2 — Listo para el narrador que combina frases completas (2026-12-27)
+
+A PolKent se le notaban los recortes y pidió reinventar las frases. El Creador de Narradores 3.0.0 genera 258 exclamaciones cortas y completas, y el juego ya sabe contarlo todo con ellas.
+
+- **Sin recortes:** dice dos o tres exclamaciones enteras seguidas, como «¡Qué golpe de Gorr! ¡Ulf queda fuera de combate!».
+- **Cada personaje tiene cinco suyas:** cómo pega, cómo cae, cómo resiste, cómo gana y su ultra.
+- **Por ahora suena igual:** el cambio se oye al instalar un narrador hecho con el Creador 3.0.0. Los de antes siguen valiendo.
+
 ## v1.67.1 — El narrador deja de recitar nombres sueltos (2026-12-27)
 
 PolKent pidió que el narrador no recite un nombre tras otro. Las frases armadas con recortes de sus audios no le sonaron naturales, así que no se usan.

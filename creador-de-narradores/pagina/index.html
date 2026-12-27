@@ -30,7 +30,9 @@ li .texto::after{color:#ffb35c}li.nueva .texto::after{content:"  · toma nueva"}
 <div class="fila"><button class="principal" id="usar">Crear mi narrador</button><span id="aviso" role="status"></span></div></section>
 
 <section><h2>2. Las frases</h2><p id="dos" hidden>Este narrador se hizo con dos audios distintos, por eso unas frases suenan a otra persona. Para que todas suenen igual, graba un solo audio arriba y pulsa «Crear mi narrador».</p><p id="estado" role="status">Todavía no hay narrador.</p><progress id="barra" max="100" value="0" hidden></progress>
-<div class="fila"><button id="seguir" hidden>Seguir creando</button><button id="parar" hidden>Pausar</button></div>
+<div class="fila"><button id="seguir" hidden>Seguir creando</button><button id="parar" hidden>Pausar</button><button id="nuevo" hidden>Hacer todas de nuevo con el mismo audio</button><span id="avisoNuevo" role="status"></span></div>
+<p>Cada frase es una exclamación completa. El juego dice dos o tres seguidas, así que unas pocas cuentan miles de peleas distintas sin cortar ningún audio.</p>
+<div class="fila"><button id="combinar" disabled>Escuchar una combinación</button><span id="combinada" role="status"></span></div>
 <details id="detalle"><summary id="resumen">Revisar frases</summary>
 <p>Escucha cada frase y marca <b>Se queda</b> o <b>Cambiar</b>. Lo marcado se guarda solo, aunque cierres el programa.</p>
 <div id="revisar"><div id="oir"><span id="sonando" role="status">Pulsa ▶ en una frase lista.</span><audio id="player" controls></audio></div>
@@ -96,6 +98,36 @@ $('usar').addEventListener('click',async()=>{
 // Crear otro narrador borra las frases del anterior: se pide un segundo clic.
 let sure=0;function confirmed(){if(Date.now()-sure<8000)return true;sure=Date.now();note('Esto reemplaza al narrador «'+state.name+'». Pulsa otra vez para seguir.',true);return false;}
 $('seguir').addEventListener('click',()=>ask('/api/crear').then(look,error=>note(error.message,true)));
+// Rehacer todo borra las frases hechas: se pide un segundo clic, y un doble clic rápido no cuenta.
+let nuevoAt=0;
+$('nuevo').addEventListener('click',()=>{
+  const gap=Date.now()-nuevoAt;if(gap<600)return;
+  if(gap>8000){nuevoAt=Date.now();$('avisoNuevo').textContent='Se borran las '+state.done+' frases hechas y lo que marcaste. Pulsa otra vez para seguir.';return;}
+  nuevoAt=0;$('avisoNuevo').textContent='';ask('/api/nuevo').then(look,error=>{$('avisoNuevo').textContent=error.message;});
+});
+// Como en el juego: frases enteras, una tras otra, con la pausa de una respiración.
+const RECETAS=[['golpe','cae'],['ko','golpe','cae'],['golpe','cae'],['ultra','poder','cae'],['duel','pie','pie'],['golpe','streak'],['win','gana'],['soon','soon2']];let receta=0,mezcla=null;
+function combinacion(){
+  const ready=moment=>state.clips.filter(c=>c.moment===moment&&c.ready);
+  for(let i=0;i<RECETAS.length;i++){
+    const used=new Set(),clips=RECETAS[receta++%RECETAS.length].map(moment=>{const pool=ready(moment).filter(c=>!used.has(c.id)&&!used.has(quien(c))),c=pool[Math.floor(Math.random()*pool.length)];if(c){used.add(c.id);if(quien(c)!=null)used.add(quien(c));}return c;});
+    if(clips.every(Boolean))return clips;
+  }
+  return null;
+}
+// Las cinco frases de un personaje están en el mismo lugar de sus cinco listas.
+const quien=c=>['golpe','cae','pie','gana','poder'].includes(c.moment)?'p'+state.clips.filter(o=>o.moment===c.moment).findIndex(o=>o.id===c.id):null;
+$('combinar').addEventListener('click',async()=>{
+  const clips=state&&combinacion();if(!clips){$('combinada').textContent='Todavía faltan frases para combinar.';return;}
+  $('player').pause();void mezcla?.close();const ctx=mezcla=new AudioContext();$('combinada').textContent=clips.map(c=>c.text).join(' ');
+  try{
+    const sounds=await Promise.all(clips.map(async c=>ctx.decodeAudioData(await (await fetch('/api/frase?id='+c.id)).arrayBuffer())));if(mezcla!==ctx)return;
+    let at=ctx.currentTime+.05;for(const sound of sounds){
+      const data=sound.getChannelData(0),peak=data.reduce((most,v)=>Math.max(most,Math.abs(v)),0),from=data.findIndex(v=>Math.abs(v)>peak*.015),to=data.findLastIndex(v=>Math.abs(v)>peak*.015),length=(to-from)/sound.sampleRate,node=ctx.createBufferSource();
+      node.buffer=sound;node.connect(ctx.destination);node.start(at,from/sound.sampleRate,length+.05);at+=length+.24;
+    }
+  }catch{$('combinada').textContent='No pude reproducir esa combinación.';}
+});
 $('parar').addEventListener('click',()=>ask('/api/parar').then(look));
 // Antes de guardar se comprueba que cada frase tenga sonido de verdad.
 async function silent(){
@@ -149,7 +181,7 @@ $('borrar').addEventListener('click',async()=>{
 });
 function draw(){
   const s=state;if(!s)return;$('zonaBorrar').hidden=!s.borrable;const all=s.done===s.total;
-  $('usar').disabled=s.busy||pending;$('parar').hidden=!s.busy||s.step!=='frases';$('seguir').hidden=s.busy||!s.audios||all;$('guardar').disabled=!all||s.busy;
+  $('usar').disabled=s.busy||pending;$('parar').hidden=!s.busy||s.step!=='frases';$('seguir').hidden=s.busy||!s.audios||all;$('guardar').disabled=!all||s.busy;$('nuevo').hidden=s.busy||!s.audios||!s.done;$('combinar').disabled=!s.done;
   $('barra').hidden=!s.busy;$('barra').value=s.cambio?(s.cambio.van-1)/s.cambio.de*100:s.step==='frases'||!s.step?s.done/s.total*100:s.percent??0;
   $('estado').className=s.error?'error':'';
   $('estado').textContent=s.error?'No se pudo: '+s.error:s.busy?(s.step==='voz'?'Descargando la voz (2,7 GB, solo la primera vez; si se corta, sigue donde iba): '+(s.percent??0)+' %':s.step==='oido'?'Descargando el oído que revisa las frases (161 MB, solo la primera vez): '+(s.percent??0)+' %':(s.cambio?'Cambiando '+s.cambio.van+' de '+s.cambio.de:s.done===s.total?'Otra toma':'Frase '+(s.done+1)+' de '+s.total)+': '+s.current+(s.device?' · con '+s.device:' · despertando la voz…'))

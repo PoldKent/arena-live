@@ -1,10 +1,10 @@
 # Creador de Narradores
 
-Un audio tuyo y sale un narrador completo para [Arena Live](https://github.com/PoldKent/arena-live): 215 frases con tu voz, gratis y sin que tu audio salga de tu PC.
+Un audio tuyo y sale un narrador completo para [Arena Live](https://github.com/PoldKent/arena-live): 258 frases con tu voz, gratis y sin que tu audio salga de tu PC.
 
 ## Usarlo
 
-Abre **`Creador-de-Narradores-v2.8.0.exe`**, o haz doble clic en **`Abrir Creador.cmd`** si tienes Node.js 20 o más nuevo.
+Abre **`Creador-de-Narradores-v3.0.0.exe`**, o haz doble clic en **`Abrir Creador.cmd`** si tienes Node.js 20 o más nuevo.
 
 1. **Graba o elige tu audio**, de 12 a 15 segundos y sin música, con el mismo ánimo de principio a fin: animado, sin llegar a gritar. Todas las frases copian esa voz. Si es más largo, el creador usa su mejor tramo de 15 segundos.
 2. **Pulsa «Crear mi narrador».** La primera vez baja 2,9 GB (necesitas 3,5 GB libres). Después dice cada frase, la escucha y repite hasta ocho veces las que no se entienden. Usa tu tarjeta gráfica si tiene 4 GB libres; si no, el procesador, que tarda bastante más. Si lo cierras, sigue donde iba.
@@ -33,7 +33,7 @@ Usa solo tu voz o la de alguien que te dio permiso por escrito.
 | `node linea.mjs "Nombre" audio.wav salida.arenavoz --tengo-permiso` | Crea un narrador sin abrir la página |
 | `npm run exe` | Arma el .exe de Windows |
 
-- `frases.json` son las frases en español de Arena Live (`ARENA_PACK_LINES`). Si cambian allá, se copian aquí; Arena Live rechaza un narrador al que le falten. Los nombres de los personajes (`name`) son aparte: sin ellos, el narrador vale igual.
+- `frases.json` es la lista que Arena Live exige a un narrador nuevo. Cada frase es una exclamación completa: el juego dice dos o tres seguidas y nunca corta un audio. `golpe`, `cae`, `pie`, `gana` y `poder` tienen una por personaje, en el mismo orden; `soon2`, `win2`… siguen a la frase de su momento.
 - `voz-inventada/` crea voces desde una descripción, sin copiar a nadie, con Voicebox y Qwen3-TTS. Así se hizo la voz original de Don Ulo. Solo funciona en Windows y baja varios GB.
 
 Voz: [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) 1.7B de Alibaba (Apache-2.0), con [audio.cpp](https://github.com/0xShug0/audio.cpp) (Apache-2.0). Oído: Whisper base (MIT). Corre con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache-2.0). MP3: lamejs (LGPL-3.0).
