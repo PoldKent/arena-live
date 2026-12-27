@@ -10196,7 +10196,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.71';
+        const ARENA_RELEASE_VERSION = '1.72';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -11831,17 +11831,17 @@
             // The phone chooses its mode right after the start, so whether to speak is decided when the line comes up.
             arenaNarrator.opening=true;try{for(const f of fighters)arenaNarrateJoin(f);}finally{arenaNarrator.opening=false;}
         }
-        // PolKent: during the fight, the changes of mode and the welcomes go first and never count. The rest are remarks, one every
-        // seven seconds or so: four without names and then one that tells who knocked out whom.
-        const ARENA_REMARK=Object.freeze({every:6500,breath:2000,plain:4,wait:4000,fall:2500});
-        const ARENA_REMARK_MOMENTS=['ko','ultra','left','rain','crowd','heat','talk','closed'];
+        // PolKent: during the fight, the changes of mode and the welcomes go first. The rest are remarks, one every seven seconds or
+        // so, and the names of the characters are heard about twice a minute: 21 s
+        // later at the earliest, plus the wait until somebody falls or he finishes a welcome.
+        const ARENA_REMARK=Object.freeze({every:6500,breath:2000,names:21000,first:9000,wait:4000,fall:2500});
         const arenaIsRemark=e=>e.kind==='ko'||((e.bot||e.seen)&&['join','back'].includes(e.kind));
         function arenaRemarkTurn(now=Date.now()){return now-arenaNarrator.spokeAt>=ARENA_REMARK.every&&now-(arenaNarrator.quietAt||0)>=ARENA_REMARK.breath;}
-        function arenaNamedTurn(now=Date.now()){return arenaFight.plain>=ARENA_REMARK.plain&&arenaRemarkTurn(now);}
-        // Called with everything he begins to say. An entry only counts when it names nobody ('plain').
+        const arenaNamesDue=(now=Date.now())=>now-arenaFight.namedAt-ARENA_REMARK.names;
+        function arenaNamedTurn(now=Date.now()){return arenaNamesDue(now)>=0&&now-(arenaNarrator.quietAt||0)>=ARENA_REMARK.breath;}
+        // Called with everything he begins to say.
         function arenaRemarked(moment,remark=''){
-            arenaNarrator.spokeAt=Date.now();if(gameState!=='COMBAT')return;
-            if(remark==='named'||moment==='streak')arenaFight.plain=0;else if(remark==='plain'||ARENA_REMARK_MOMENTS.includes(moment))arenaFight.plain++;
+            arenaNarrator.spokeAt=Date.now();if(remark==='named'||moment==='streak'||moment==='duel')arenaFight.namedAt=arenaNarrator.spokeAt;
         }
         function arenaNarratorPick(now=Date.now()){
             const queue=arenaNarrator.queue=arenaNarrator.queue.filter(e=>now<e.until&&(e.kind!=='ko'||gameState==='COMBAT'||!e.bot)&&(e.kind!=='chat'||gameState!=='COMBAT'||!e.bot));
@@ -12031,7 +12031,7 @@
             // The last seconds of the lobby belong to the countdown.
             const counting=gameState==='LOBBY'&&countdownsEnabled&&arenaNarratorSettings.host&&lobbyCountdown<=ARENA_HOST.quiet;
             const ready=!counting&&!isGamePaused&&!document.hidden&&navigator.userActivation?.hasBeenActive!==false,group=ready?arenaNarratorPick():null;
-            if(group){arenaNarrator.late=false;await arenaNarratorTurn(arenaNarratorLine(group),group.kind==='ko'?'shock':['fresh','arrive','chat'].includes(group.kind)||group.rank?'joy':'calm',group.kind==='arrive'?'fresh':group.kind,arenaNarratorTag(group),group.kind==='ko'?'named':group.plain?'plain':'');
+            if(group){arenaNarrator.late=false;await arenaNarratorTurn(arenaNarratorLine(group),group.kind==='ko'?'shock':['fresh','arrive','chat'].includes(group.kind)||group.rank?'joy':'calm',group.kind==='arrive'?'fresh':group.kind,arenaNarratorTag(group),group.kind==='ko'?'named':'');
                 // A comment that no longer fitted before the countdown keeps its place for the next break.
                 if(arenaNarrator.late&&group.message&&!group.bot){arenaHost.readAt.delete(group.id);arenaNarratorAdd({kind:'chat',id:group.id,bot:false,name:group.names[0],message:group.message,boost:40});}
                 return;}
@@ -12269,9 +12269,9 @@
         // PolKent: a more entertaining narrator, above all while 128 fighters come down to 8. He counts who is left, notices
         // when many fall at once or one fighter cannot be stopped, and fills the silences with a remark.
         const ARENA_FIGHT=Object.freeze({left:[50,30,20,10],half:24,rainMs:2500,rain:4,rainEvery:14000,streakMs:12000,streak:3,streakEvery:11000});
-        const arenaFight={said:new Set(),start:0,seen:Infinity,told:new Set(),falls:[],by:new Map(),rainAt:0,streakAt:0,plain:0,last:''};
+        const arenaFight={said:new Set(),start:0,seen:Infinity,told:new Set(),falls:[],by:new Map(),rainAt:0,streakAt:0,namedAt:0,last:''};
         const arenaFightAlive=()=>fighters.filter(f=>!f.eliminated).length;
-        function arenaFightStart(){Object.assign(arenaFight,{said:new Set(),start:arenaFightAlive(),seen:Infinity,told:new Set(),falls:[],by:new Map(),rainAt:0,streakAt:0,plain:0,last:''});arenaNarrator.spokeAt=arenaNarrator.quietAt=Date.now();}
+        function arenaFightStart(){Object.assign(arenaFight,{said:new Set(),start:arenaFightAlive(),seen:Infinity,told:new Set(),falls:[],by:new Map(),rainAt:0,streakAt:0,namedAt:Date.now()-ARENA_REMARK.names+ARENA_REMARK.first,last:''});arenaNarrator.spokeAt=arenaNarrator.quietAt=Date.now();}
         const arenaFightLines=kind=>(ARENA_PACK_LINES[arenaNarratorLanguage()]||ARENA_PACK_LINES.es)[kind];
         // With recorded phrases, a narrator made before v1.32 has none of these: then he does not try.
         function arenaFightCan(kind){return arenaNarratorSettings.engine!=='pack'||[...arenaPackSource().values()].some(clip=>clip.moment===kind);}
@@ -12320,7 +12320,7 @@
             // A welcome still waiting goes before any remark.
             if(arenaNarrator.speaking||alive<2||!arenaRemarkTurn(now)||arenaNarrator.queue.some(e=>e.kind!=='chat'&&!arenaIsRemark(e)))return;
             // The turn of the names waits a little for somebody to fall.
-            if(arenaNamedTurn(now)&&arenaNarratorSettings.kos&&(arenaNarrator.queue.some(e=>e.kind==='ko')||now-arenaNarrator.spokeAt<ARENA_REMARK.every+ARENA_REMARK.wait))return;
+            if(arenaNamedTurn(now)&&arenaNarratorSettings.kos&&(arenaNarrator.queue.some(e=>e.kind==='ko')||arenaNamesDue(now)<ARENA_REMARK.wait))return;
             const kinds=['heat','talk',...alive>8?['crowd']:[]].filter(arenaFightCan),hit=arenaNarratorSettings.kos&&arenaFightCan('ko')&&arenaFight.falls.some(at=>now-at<ARENA_REMARK.fall);
             // Never two of the same sort in a row, and first those that still have something new to say.
             const choose=list=>{const other=list.filter(kind=>kind!==arenaFight.last),fresh=other.filter(arenaStillNew);return fresh.length?fresh:other.length?other:list;};
@@ -13714,7 +13714,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.71.0',
+            version: '1.72.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

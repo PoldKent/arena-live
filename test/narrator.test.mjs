@@ -20,7 +20,7 @@ function narrator({stored={}}={}){
         arenaRankIndex:m=>[2,5,10,20].filter(x=>(m||0)>=x).length,arenaRankName:i=>['Novato','Bronce','Plata','Oro','Leyenda'][i],arenaVisualRandom:()=>0,protagonistShortLabel:()=>'Prota',
         canonicalizeChatCommandText:t=>String(t).trim().toLowerCase(),CLASS_SELECTION_COMMANDS:{g:'kame'},isArenaPowerRequest:t=>t==='p',arenaHasAudience:()=>true,arenaBossOutcome:()=>null,arenaRoundResult:null});
     vm.runInContext(source.slice(start,end)+';globalThis.api={arenaRemarked,arenaNamedTurn,ARENA_FALL_ALONE,ARENA_TALK_JOIN,ARENA_LOOK_SAID,arenaCalmNames,arenaToldParts,arenaCutPieces,arenaSayNew,arenaCastPack,arenaPackKnows,arenaNarrator,arenaNarratorSettings,ARENA_NARRATOR_LINES,ARENA_NARRATOR_COPY,arenaNarratorTurn,arenaHostWinner,arenaLive,arenaLiveMood,arenaLiveReady,arenaPack,arenaPackSource,arenaDeal,arenaNarratorName,ARENA_PACK_LINES,ARENA_PACK_MOMENTS,arenaPackMoment,arenaNarrateJoin,arenaNarrateKO,arenaNarrateArrival,arenaNarratorPick,arenaNarratorLine,arenaNarratorTag,ARENA_NAME_TAGS,arenaNarratorSay,arenaTrimSpeech,arenaHostDuel,arenaHostMode,ARENA_DUEL_SAID,setArenaNarratorOption,arenaNarratorActive,ARENA_HOST_LINES,ARENA_FIGHT,arenaFight,arenaFightStart,arenaFightSecond,arenaNarrateClosed,arenaPackClip,arenaHostReadable,arenaHostChat,arenaHostLine};',ctx);
-    return {...ctx.api,ctx,store,profiles,named(){ctx.api.arenaFight.plain=4;ctx.api.arenaNarrator.spokeAt=ctx.api.arenaNarrator.quietAt=0;},say(){const g=ctx.api.arenaNarratorPick();return g&&ctx.api.arenaNarratorLine(g);}};
+    return {...ctx.api,ctx,store,profiles,named(){ctx.api.arenaFight.namedAt=0;ctx.api.arenaNarrator.spokeAt=ctx.api.arenaNarrator.quietAt=0;},say(){const g=ctx.api.arenaNarratorPick();return g&&ctx.api.arenaNarratorLine(g);}};
 }
 const f=name=>({name,platformKey:'tiktok'});
 
@@ -32,7 +32,7 @@ test('new viewers are welcomed first, then the most active, and bots last',()=>{
 test('a busy moment is read together, and every new viewer is still named',()=>{
     const n=narrator();for(const name of ['ana','beto','caro','dani','eva'])n.arenaNarrateJoin(f('@'+name));
     const first=n.say(),second=n.say();for(const name of ['ana','beto','caro'])assert.match(first,new RegExp(name,'i'));for(const name of ['dani','eva'])assert.match(second,new RegExp(name,'i'));
-    for(const name of ['uno','dos','tres','cuatro','cinco']){n.arenaNarrator.met.add('tiktok:@'+name);n.arenaNarrateKO(f('@'+name),f('@ana'));}
+    n.arenaFight.namedAt=Date.now();for(const name of ['uno','dos','tres','cuatro','cinco']){n.arenaNarrator.met.add('tiktok:@'+name);n.arenaNarrateKO(f('@'+name),f('@ana'));}
     assert.equal(n.say(),null,'names wait for their turn');n.named();
     assert.match(n.say(),/uno, dos, tres y 2 más/i);assert.equal(n.say(),null);
 });
@@ -225,20 +225,21 @@ test('PolKent: from 128 to 8 he counts who is left, notices a rain of falls and 
     const second=falls=>{for(let i=0;i<falls;i++){const v=n.ctx.fighters.find(x=>!x.eliminated);v.eliminated=true;n.arenaNarrateKO(v,n.ctx.fighters.at(-1-i%7));}n.arenaNarrator.queue.length=0;now+=1000;n.arenaFightSecond();};
     second(0);while(n.ctx.fighters.filter(x=>!x.eliminated).length>9)second(1);
     const at=kind=>turns.filter(t=>t[2]===kind).map(t=>t[0]);assert.deepEqual(at('left'),[...n.ARENA_PACK_LINES.es.left],'half, fifty, thirty, twenty and ten, once each');
-    assert.ok(at('crowd').length+at('heat').length>=5,'remarks: '+turns.length);assert.equal(at('rain').length,0);
+    assert.ok(['ko','crowd','heat','talk'].flatMap(at).length>=5,'remarks: '+turns.map(t=>t[2]));assert.equal(at('rain').length,0);
     n.ctx.fighters.forEach(x=>{x.eliminated=false;});n.arenaFightStart();now+=8000;turns.length=0;n.arenaNarrator.spokeAt=now;second(0);now+=7000;second(6);assert.equal(at('rain').length,1);second(6);assert.equal(at('rain').length,1,'not again at once');
     now+=60000;turns.length=0;const star=n.ctx.fighters.at(-1);n.named();for(let i=0;i<3;i++){now+=500;n.arenaNarrateKO(n.ctx.fighters.find(x=>!x.eliminated),star);}assert.equal(at('streak').length,1);
     // A narrator recorded before these phrases existed keeps quiet about them.
     n.arenaNarratorSettings.engine='pack';n.arenaPack.clips.set('ko|x',{key:'ko|x',moment:'ko',name:'x'});turns.length=0;now+=60000;second(0);second(5);assert.deepEqual(turns.map(t=>t[2]),['ko']);
 });
-test('PolKent: four remarks without names, then one that tells who fell, and nobody is welcomed twice',()=>{
-    const n=narrator(),said=[];n.arenaNarratorSettings.engine='device';vm.runInContext('arenaNarratorTurn=(...a)=>{said.push(a);arenaRemarked(a[2],a[4]);}',Object.assign(n.ctx,{said}));n.ctx.navigator={userActivation:{hasBeenActive:true}};
+test('PolKent: the names of the characters are heard about every 30 seconds, and nobody is welcomed twice',()=>{
+    const n=narrator(),said=[];n.arenaNarratorSettings.engine='device';vm.runInContext('arenaNarratorTurn=(...a)=>{said.push([...a,time]);arenaRemarked(a[2],a[4]);}',Object.assign(n.ctx,{said}));n.ctx.navigator={userActivation:{hasBeenActive:true}};
     let now=1e6,seed=7;n.ctx.Date=class extends Date{static now(){return now;}};vm.runInContext('Date=globalThis.Date',n.ctx);n.ctx.arenaVisualRandom=()=>(seed=seed*16807%2147483647)/2147483647;
     n.ctx.fighters=Array.from({length:12},(_,i)=>({...f('@bot'+i),id:i,eliminated:false}));n.arenaFightStart();
-    const pump=()=>{const g=n.arenaNarratorPick(now);if(g){const remark=g.kind==='ko'?'named':g.plain?'plain':'';said.push([n.arenaNarratorLine(g),'',g.kind,'',remark]);n.arenaRemarked(g.kind,remark);}};
-    for(let t=0;t<240;t++){now+=1000;if(t%3===0)n.arenaNarrateKO(f('@bot'+t),n.ctx.fighters[t%7]);if(t%20===10)n.arenaNarrateJoin(f('@botnuevo'+t));pump();n.arenaFightSecond();}
-    const names=said.map(([text])=>/bot/i.test(text));assert.ok(said.length>=25&&said.length<=37,'one every seven seconds or so: '+said.length);assert.ok(said.some(s=>s[2]==='join'));
-    let plain=0,told=0;for(const name of names)if(name){assert.ok(plain>=4&&plain<=5,'remarks before the names: '+plain);plain=0;told++;}else plain++;assert.ok(told>=4,String(told));
+    let time=0;n.ctx.time=0;const pump=()=>{const g=n.arenaNarratorPick(now);if(g){const remark=g.kind==='ko'?'named':'';said.push([n.arenaNarratorLine(g),'',g.kind,'',remark,time]);n.arenaRemarked(g.kind,remark);}};
+    for(let t=0;t<240;t++){now+=1000;time=n.ctx.time=t+1;if(t%3===0)n.arenaNarrateKO(f('@bot'+t),n.ctx.fighters[t%7]);if(t%20===10)n.arenaNarrateJoin(f('@botnuevo'+t));pump();n.arenaFightSecond();}
+    assert.ok(said.length>=25&&said.length<=42,'one every seven seconds or so: '+said.length);assert.ok(said.some(s=>s[2]==='join'));
+    const at=said.filter(([text])=>/bot/i.test(text)).map(s=>s.at(-1));assert.ok(at[0]<=22,'the first one comes soon: '+at[0]);
+    for(let i=1;i<at.length;i++)assert.ok(at[i]-at[i-1]>=21&&at[i]-at[i-1]<=34,'every 30 seconds or so: '+at);assert.ok(at.filter(t=>t<=180).length>=6,'six in three minutes: '+at);
     n.ctx.activeMode='1v1';n.arenaFightStart();said.length=0;for(let t=0;t<200;t++){now+=1000;n.arenaFightSecond();}assert.ok(said.length&&!said.some(([text])=>n.ARENA_TALK_JOIN.test(text)),'no invitations while nobody can join');
     // Arriving and then joining, in this fight or in the next one: one welcome with the name.
     n.arenaNarrator.queue.length=0;assert.equal(n.arenaNarrateArrival('@ana'),true);n.named();assert.match(n.say(),/ana/i);n.arenaNarrateJoin(f('@ana'));assert.ok(n.ARENA_PACK_LINES.es.join.includes(n.say()));assert.equal(n.arenaNarrateArrival('@ana'),false);

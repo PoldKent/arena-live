@@ -1,3 +1,11 @@
+## v1.72.0 — El narrador nombra a los personajes cada 30 segundos (2026-12-27)
+
+PolKent pidió que en una partida de 3 minutos se sienta que nombró a los personajes unas 6 veces.
+
+- **Dos veces por minuto:** cuenta quién eliminó a quién cada 30 segundos más o menos, en cuanto cae alguien. Antes había que esperar cuatro comentarios sin nombres y podía pasar más de un minuto.
+- **La primera llega pronto**, en cuanto cae alguien al empezar, y el duelo final cuenta como una de esas veces.
+- Lo demás sigue igual: primero los cambios de modo y las bienvenidas, y comentarios sin nombres entre medio.
+
 ## v1.71.0 — El narrador no satura con nombres (2026-12-27)
 
 PolKent notó que el narrador repetía todo el tiempo quién eliminó a quién. Vio la idea en una tabla y la aprobó antes de hacerla.
