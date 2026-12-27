@@ -333,39 +333,6 @@ function arenaPlaySyncLevel(){
 function arenaPlaySyncTitle(){
     const badge=document.getElementById('arenaPlayPathBadge');if(badge)badge.textContent='★ '+arenaPlayStars(arenaPlayProgress)+'/'+ARENA_PLAY_PATH.length*3;
 }
-// ----- Luchadores: class, fighter and outfit on one screen, with the one you take drawn big. -----
-let arenaPlayRosterTimer=null,arenaPlayRosterFrame=0;
-function arenaPlayDrawFighter(canvas,options){
-    const ctx=canvas?.getContext('2d');if(!ctx||typeof ArenaRender==='undefined')return;
-    ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,canvas.width,canvas.height);
-    ArenaRender.drawPixelFighter?.(ctx,{x:canvas.width/2,y:canvas.height*.94,r:canvas.height*.2,state:'idle',frame:0,facing:1,...options});
-}
-function arenaPlaySyncRoster(){
-    const sheet=document.getElementById('arenaGameRoster'),host=document.getElementById('arenaPlayPicker');if(!sheet||!host||typeof ArenaRender==='undefined')return;
-    const p=arenaPortableProfile,t=arenaMobileText,names=ArenaRender.pixelFighterSkins?.(p.classKey)||[],looks=ArenaRender.pixelFighterLooks?.(p.classKey,p.skin)||[];
-    const lookName=i=>i===0?t('Clásico'):t(looks[i]||String(i)),power=ARENA_GAME_POWER_TEXT[p.classKey]||['',''],row=arenaPlayProgress.classes[p.classKey]||{fights:0,wins:0};
-    document.getElementById('arenaPlayPickName').textContent=names[p.skin]||localizedClassName(p.classKey);
-    document.getElementById('arenaPlayPickAbout').innerHTML='<i>'+escapeHTML(localizedClassName(p.classKey))+' · '+escapeHTML(t(power[0]))+'</i><small>'+escapeHTML(t(power[1]))+'</small><small>'+escapeHTML(t('Victorias'))+': '+row.wins+' / '+row.fights+'</small>';
-    for(const [attr,value,label,options] of [['rosterSkin',p.skin,i=>names[i]||String(i+1),i=>({skin:i})],['rosterLook',p.look,lookName,i=>({skin:p.skin,look:i})]])
-        host.querySelectorAll('[data-'+attr.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())+']').forEach(b=>{
-            const i=Number(b.dataset[attr]);b.setAttribute('aria-pressed',String(i===value));b.querySelector('b').textContent=label(i);
-            arenaPlayDrawFighter(b.querySelector('canvas'),{archetype:p.classKey,...options(i)});
-        });
-    arenaPlayDrawPick();
-}
-function arenaPlayDrawPick(){
-    const p=arenaPortableProfile;arenaPlayRosterFrame=performance.now()/85%12;
-    arenaPlayDrawFighter(document.getElementById('arenaPlayPickArt'),{archetype:p.classKey,skin:p.skin,look:p.look,frame:arenaPlayRosterFrame});
-}
-{
-    const show=arenaGameShowRoster,sync=arenaGameSyncRoster;
-    arenaGameShowRoster=function(open){
-        const out=show.apply(this,arguments);clearInterval(arenaPlayRosterTimer);arenaPlayRosterTimer=open?setInterval(arenaPlayDrawPick,34):null;
-        if(!open&&!document.getElementById('arenaGameTitle')?.hidden)arenaGameDrawTitle();
-        return out;
-    };
-    arenaGameSyncRoster=function(){sync();arenaPlaySyncRoster();};
-}
 // ----- Menus with a controller or the arrow keys -----
 const ARENA_PLAY_MENU_ORDER=['arenaGameHelp','arenaGameOptions','arenaGameRoster','arenaGameRoom','arenaGamePath','arenaGameProgress','arenaGameResult','arenaGamePause','arenaGameTitle','arenaPortableSetup'];
 function arenaPlayMenu(){return ARENA_PLAY_MENU_ORDER.map(id=>document.getElementById(id)).find(n=>n&&!n.hidden)||null;}
@@ -460,7 +427,6 @@ const ARENA_PLAY_CSS=`#arenaGamePath,#arenaGameProgress{--g-ink:#0d0b12;--g-gold
 .arena-play-foot{display:grid;grid-template-columns:auto 1fr;gap:8px;background:#1d1a27}.arena-play-foot .is-quiet{padding-inline:16px}#arenaPlayPathTitle{font-size:34px}
 .arena-game-sheet .arena-game-btn .aic-run{display:inline-flex;align-items:center;justify-content:center;gap:.3em}
 #arenaPortableSetup:not(.is-wide,.is-fitted) .arena-portable-actions{box-shadow:0 18px 0 #1d1a27}
-html.arena-mobile-game #arenaPortableSetup:not(.is-wide) .arena-portable-class b{font-size:15px!important;letter-spacing:0;text-overflow:clip}
 html.arena-mobile-game #arenaPortableSetup:not(.is-wide) #arenaPortableModeOptions{display:grid!important;grid-template-columns:1fr 1fr;gap:6px}html.arena-mobile-game #arenaPortableSetup:not(.is-wide) .arena-mobile-mode-choice{margin:0!important;justify-content:center}html.arena-mobile-game #arenaPortableSetup:not(.is-wide) .arena-mobile-mode-choice small{display:none}
 .arena-play-sub{margin:-6px 0 0;text-align:center;font-size:24px;line-height:1;color:var(--g-gold)}
 .arena-game-row.arena-play-level,#arenaPortableSetup .arena-portable-rules .arena-play-level{grid-template-columns:minmax(0,1fr);gap:4px}.arena-play-level .arena-game-seg button{flex:1 1 auto;min-width:0}@media (max-height:480px){#arenaPortableSetup.is-wide .arena-play-level>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#arenaPortableSetup.is-wide .arena-play-values:not(:has(input:not([hidden]))){display:none}}.arena-play-values{display:grid;margin-bottom:6px;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 10px}.arena-play-values label{display:grid;gap:3px;align-content:start;min-width:0;font:600 12px/1.25 Inter,system-ui,sans-serif;color:#cfc5ad}.arena-play-values b{order:-1;font:400 22px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-gold-lit,#ffd98a)}.arena-play-values input{width:100%;min-width:0;min-height:28px;margin:0;accent-color:#e8b04a}.arena-play-values input[hidden]{display:none}
@@ -469,7 +435,7 @@ html.arena-mobile-game #arenaPortableSetup:not(.is-wide) #arenaPortableModeOptio
 .arena-play-stage>b{font-weight:400;font-size:30px;line-height:1;text-align:center;color:var(--g-gold)}.arena-play-stage strong{display:block;font-weight:400;font-size:22px;line-height:1}.arena-play-stage em{font-style:normal;color:var(--g-ember)}
 .arena-play-stage small{display:block;margin-top:3px;font:12px/1.25 Inter,system-ui,sans-serif;color:#b3a991}.arena-play-stage i{font-style:normal;font-size:19px;letter-spacing:.04em;color:var(--g-gold-lit);white-space:nowrap}
 .arena-play-stage[data-focus]{outline:2px solid var(--g-gold);background:#3d3850}.arena-play-stage:disabled{opacity:.55;cursor:default;box-shadow:none}
-.arena-play-stage:focus-visible,.arena-play-pick button:focus-visible,.arena-game-card:focus-visible{outline:3px solid var(--g-gold-lit);outline-offset:1px}
+.arena-play-stage:focus-visible{outline:3px solid var(--g-gold-lit);outline-offset:1px}
 .arena-play-goals,.arena-play-classes,.arena-play-medals{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 #arenaPlayResult{display:grid;gap:6px}.arena-play-goals li{display:flex;gap:8px;align-items:center;font-size:20px;line-height:1.05;color:#8f8798}.arena-play-goals li[data-ok=true]{color:#efe6d2}.arena-play-goals b{font-weight:400;font-size:26px;line-height:1;color:var(--g-gold-lit)}
 .arena-play-fresh{margin:0;padding:6px 8px;text-align:center;font-size:20px;line-height:1.1;background:#16141e;border:2px solid var(--g-gold)}.arena-play-fresh b{font-weight:400;color:var(--g-gold-lit)}
@@ -478,12 +444,6 @@ html.arena-mobile-game #arenaPortableSetup:not(.is-wide) #arenaPortableModeOptio
 .arena-play-medals li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:center;padding:6px 8px;background:#2a2637;border:2px solid var(--g-ink)}.arena-play-medals li[data-got=false]{opacity:.6}.arena-play-medals li>b{font-size:22px;color:var(--g-gold)}
 .arena-play-medals strong{display:block;font-weight:400;font-size:21px;line-height:1}.arena-play-medals li[data-got=true] strong{color:var(--g-gold-lit)}.arena-play-medals small{font:12px/1.25 Inter,system-ui,sans-serif;color:#b3a991}
 #arenaPlayEraseAsk{display:grid;grid-template-columns:1fr 1fr;gap:8px}#arenaPlayEraseAsk p{grid-column:1/-1;margin:0;text-align:center;font-size:20px;line-height:1.1}
-#arenaGameRoster .arena-game-sheet{width:min(94vw,440px)}#arenaGameRoster .arena-game-cards{grid-template-columns:repeat(auto-fit,minmax(50px,1fr));gap:5px}
-#arenaGameRoster .arena-game-card{display:flex;flex-direction:column;gap:2px;padding:4px 1px;text-align:center;min-width:0}#arenaGameRoster .arena-game-card canvas{width:48px;height:48px}#arenaGameRoster .arena-game-card b{font-size:clamp(12px,3.5vw,16px)}#arenaGameRoster .arena-game-card :is(i,small){display:none}
-#arenaPlayPicker{display:grid;gap:8px}.arena-play-hero{display:grid;grid-template-columns:128px 1fr;gap:12px;align-items:center;padding:8px;background:#16141e;border:2px solid var(--g-ink)}
-.arena-play-hero canvas{width:128px;height:128px;image-rendering:pixelated}.arena-play-hero b{display:block;font-weight:400;font-size:32px;line-height:1;color:var(--g-gold-lit)}.arena-play-hero i{display:block;margin:3px 0;font-style:normal;font-size:19px;line-height:1.05;color:var(--g-ember)}.arena-play-hero small{display:block;margin-top:3px;font:12px/1.3 Inter,system-ui,sans-serif;color:#b3a991}
-.arena-play-pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.arena-play-pick.is-looks{grid-template-columns:repeat(5,minmax(0,1fr))}.arena-play-pick span{grid-column:1/-1;font-size:18px;line-height:1;color:var(--g-gold)}
-.arena-play-pick button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;min-height:44px;padding:3px 1px;border:2px solid #4a4358;background:#1a1823;color:#efe6d2;font:inherit;cursor:pointer}.arena-play-pick button[aria-pressed=true]{border-color:var(--g-gold);background:#3d3850}.arena-play-pick canvas{width:44px;height:44px;image-rendering:pixelated}.arena-play-pick b{font-weight:400;font-size:15px;line-height:1;overflow-wrap:anywhere}
 #arenaPlayTraining{position:fixed;z-index:1200;left:50%;top:calc(max(8px,env(safe-area-inset-top)) + 236px);transform:translateX(-50%);display:grid;gap:5px;width:min(86vw,330px);padding:6px 8px;background:#16141ed9;border:2px solid #e8b04a;color:#efe6d2;font-family:"Jersey 15",system-ui,sans-serif;pointer-events:none}
 #arenaPlayTraining[hidden],html.arena-game-sheet-open #arenaPlayTraining,html.arena-mobile-setup-open #arenaPlayTraining{display:none}#arenaPlayLesson b{display:block;font-weight:400;font-size:21px;line-height:1;color:#ffd98a}#arenaPlayLesson span{display:block;margin-top:2px;font:600 13px/1.2 Inter,system-ui,sans-serif}
 #arenaPlayTraining div:last-child{display:flex;gap:6px}#arenaPlayTraining button{flex:1;min-height:34px;padding:2px 6px;border:2px solid #0d0b12;background:#2f2b3d;color:#efe6d2;font:400 17px/1 "Jersey 15",system-ui,sans-serif;cursor:pointer;pointer-events:auto;touch-action:manipulation}
@@ -494,10 +454,10 @@ html.arena-mobile-game .arena-narrator[data-phase="VICTORY"]{visibility:hidden}
 html.arena-mobile-gamepad :is(.arena-game-sheet,#arenaGameTitle,#arenaPortableSetup) :focus{outline:3px solid #ffd98a!important;outline-offset:2px}
 @media (max-width:380px){#arenaGameTitle .arena-game-tiles{gap:5px}#arenaGameTitle .arena-game-btn.is-tile{font-size:14px}#arenaGameTitle .arena-game-duo .arena-game-btn{font-size:22px}}
 @media (min-height:560px) and (orientation:landscape) and (min-aspect-ratio:5/4){html.arena-mobile-game .arena-narrator{top:32vh!important;max-width:min(40%,460px)}html.arena-mobile-game .arena-narrator .arena-narrator-frame{width:68px!important}html.arena-mobile-game .arena-narrator .arena-narrator-line{font-size:16px!important}}
-@media (orientation:landscape) and (min-aspect-ratio:5/4){html.arena-mobile-game .arena-narrator{top:calc(max(8px,env(safe-area-inset-top)) + 84px)}#arenaGamePath .arena-game-sheet,#arenaGameProgress .arena-game-sheet,#arenaGameRoster .arena-game-sheet{width:min(94vw,760px)}#arenaPlayStages,.arena-play-medals{grid-template-columns:1fr 1fr}.arena-play-classes{grid-template-columns:1fr 1fr;gap:6px 16px}#arenaPlayStats{grid-template-columns:repeat(6,1fr)}#arenaPlayPicker{grid-template-columns:1fr 1.15fr;align-items:start}.arena-play-hero{grid-row:1/3;height:100%;box-sizing:border-box}#arenaPlayTraining{top:max(8px,env(safe-area-inset-top));width:min(40vw,330px)}}
-@media (orientation:landscape) and (max-height:559px){:is(#arenaGamePath,#arenaGameProgress,#arenaGameRoster,#arenaGamePause,#arenaGameResult,#arenaGameHelp) .arena-game-sheet{gap:8px;padding:10px 12px;max-height:calc(100dvh - 16px)}:is(#arenaGamePath,#arenaGameProgress,#arenaGameRoster,#arenaGamePause,#arenaGameHelp) .arena-game-sheet h2{font-size:30px;margin:0}#arenaGameRoster .arena-game-cards canvas{width:30px;height:30px}#arenaPlayPicker{gap:4px}#arenaPlayPicker button canvas{width:32px;height:32px}
+@media (orientation:landscape) and (min-aspect-ratio:5/4){html.arena-mobile-game .arena-narrator{top:calc(max(8px,env(safe-area-inset-top)) + 84px)}#arenaGamePath .arena-game-sheet,#arenaGameProgress .arena-game-sheet{width:min(94vw,760px)}#arenaPlayStages,.arena-play-medals{grid-template-columns:1fr 1fr}.arena-play-classes{grid-template-columns:1fr 1fr;gap:6px 16px}#arenaPlayStats{grid-template-columns:repeat(6,1fr)}#arenaPlayTraining{top:max(8px,env(safe-area-inset-top));width:min(40vw,330px)}}
+@media (orientation:landscape) and (max-height:559px){:is(#arenaGamePath,#arenaGameProgress,#arenaGamePause,#arenaGameResult,#arenaGameHelp) .arena-game-sheet{gap:8px;padding:10px 12px;max-height:calc(100dvh - 16px)}:is(#arenaGamePath,#arenaGameProgress,#arenaGamePause,#arenaGameHelp) .arena-game-sheet h2{font-size:30px;margin:0}
 :is(#arenaGamePause,#arenaGameResult) .arena-game-sheet{width:min(94vw,600px);grid-template-columns:1fr 1fr}:is(#arenaGamePause,#arenaGameResult) .arena-game-sheet>:is(h2,p,.arena-game-stats,#arenaPlayResult,.is-go,.is-quiet){grid-column:1/-1}#arenaGameResult .arena-game-sheet h2{margin:0}
-#arenaGameTitle .arena-game-tiles{gap:5px}#arenaGameTitle .arena-game-btn.is-tile{font-size:clamp(12px,1.75vw,17px);padding-inline:0}#arenaGameTitle .arena-game-menu{width:min(47vw,380px)}#arenaGameResult .arena-game-sheet{width:min(94vw,680px);grid-template-columns:repeat(3,1fr)}#arenaGameResult .arena-game-sheet>.arena-game-btn.is-quiet{grid-column:auto}#arenaGameResult .arena-game-btn:not(.is-go){font-size:20px;padding-inline:2px}#arenaGameResult .arena-game-sheet h2{font-size:32px}#arenaPlayResult{grid-template-columns:1fr 1fr;align-items:center}.arena-play-goals{gap:2px}.arena-play-goals li{font-size:18px}.arena-play-goals b{font-size:20px}.arena-play-goals:only-child{grid-column:1/-1;grid-template-columns:repeat(3,auto)}.arena-play-goals{grid-row:1/4}#arenaPlayTraining{padding:4px 6px;gap:3px;top:calc(max(8px,env(safe-area-inset-top)) + 84px)}#arenaPlayLesson b{font-size:18px}#arenaPlayLesson span{font-size:12px}#arenaPlayTraining button{min-height:30px;font-size:15px}#arenaGameTitle .arena-game-btn.is-tile{min-height:58px;font-size:16px}.arena-play-hero{grid-template-columns:96px 1fr}.arena-play-hero canvas{width:96px;height:96px}}`;
+#arenaGameTitle .arena-game-tiles{gap:5px}#arenaGameTitle .arena-game-btn.is-tile{font-size:clamp(12px,1.75vw,17px);padding-inline:0}#arenaGameTitle .arena-game-menu{width:min(47vw,380px)}#arenaGameResult .arena-game-sheet{width:min(94vw,680px);grid-template-columns:repeat(3,1fr)}#arenaGameResult .arena-game-sheet>.arena-game-btn.is-quiet{grid-column:auto}#arenaGameResult .arena-game-btn:not(.is-go){font-size:20px;padding-inline:2px}#arenaGameResult .arena-game-sheet h2{font-size:32px}#arenaPlayResult{grid-template-columns:1fr 1fr;align-items:center}.arena-play-goals{gap:2px}.arena-play-goals li{font-size:18px}.arena-play-goals b{font-size:20px}.arena-play-goals:only-child{grid-column:1/-1;grid-template-columns:repeat(3,auto)}.arena-play-goals{grid-row:1/4}#arenaPlayTraining{padding:4px 6px;gap:3px;top:calc(max(8px,env(safe-area-inset-top)) + 84px)}#arenaPlayLesson b{font-size:18px}#arenaPlayLesson span{font-size:12px}#arenaPlayTraining button{min-height:30px;font-size:15px}#arenaGameTitle .arena-game-btn.is-tile{min-height:58px;font-size:16px}}`;
 function arenaPlayInstall(){
     if(!document.getElementById('arenaGameTitle')||document.getElementById('arenaGamePath'))return;
     const style=document.createElement('style');style.id='arenaPlayStyle';style.textContent=ARENA_PLAY_CSS;document.head.appendChild(style);
@@ -538,11 +498,6 @@ function arenaPlayInstall(){
     for(const [id,exit] of [['arenaGameResultChange','arenaGameResultExit'],['arenaGameChange','arenaGameExit']]){const n=document.getElementById(id),normal=n?.onclick;
         if(n)n.onclick=event=>{const kind=arenaPlaySession.kind;if(kind==='quick'||arenaPlayShared())return normal?.call(n,event);document.getElementById(exit).click();if(kind==='path')arenaPlayShowPath(true);arenaGameShowRoster(true);};}
     document.getElementById('arenaGamePauseHelp').textContent='❔ Cómo pelear';
-    // Luchadores: the picker goes between the class cards and Listo.
-    document.querySelector('#arenaGameRoster .arena-game-cards').insertAdjacentHTML('afterend','<div id="arenaPlayPicker"><div class="arena-play-hero"><canvas id="arenaPlayPickArt" width="160" height="160" aria-hidden="true"></canvas><div><b id="arenaPlayPickName"></b><div id="arenaPlayPickAbout"></div></div></div>'
-        +[['skin',4,'Luchador',''],['look',5,'Traje',' is-looks']].map(([kind,count,label,extra])=>'<div class="arena-play-pick'+extra+'"><span>'+label+'</span>'+Array.from({length:count},(_,i)=>'<button type="button" data-roster-'+kind+'="'+i+'" aria-pressed="false"><canvas width="64" height="64" aria-hidden="true"></canvas><b></b></button>').join('')+'</div>').join('')+'</div>');
-    document.querySelectorAll('[data-roster-skin]').forEach(b=>b.onclick=()=>{arenaGameSetSkin(b.dataset.rosterSkin);arenaPlaySyncRoster();});
-    document.querySelectorAll('[data-roster-look]').forEach(b=>b.onclick=()=>{arenaGameSetLook(b.dataset.rosterLook);arenaPlaySyncRoster();});
     // Training strip over the fight.
     const hud=document.createElement('section');hud.id='arenaPlayTraining';hud.hidden=true;hud.setAttribute('data-no-translate','');hud.setAttribute('aria-label','Entrenamiento');
     hud.innerHTML='<div id="arenaPlayLesson" role="status" aria-live="polite"></div><div><button type="button" id="arenaPlayRival"></button><button type="button" id="arenaPlaySkip"></button></div>';document.body.append(hud);

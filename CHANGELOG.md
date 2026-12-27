@@ -1,3 +1,13 @@
+## v1.68.0 — Pantalla nueva para elegir luchador, con rostros y las reglas de la partida (2026-12-27)
+
+PolKent pidió una grilla con las 7 clases y el rostro de cada personaje, «tipo Smash mezcla con Marvel vs. Capcom», con caras bonitas y detalladas de pixel art realista, el luchador en movimiento en grande y las reglas de la partida abajo.
+
+- **Un recuadro por clase:** los cuatro personajes de cada una se ven a la vez y se eligen con un toque. El elegido lleva la marca P1 y sale abajo con su retrato y su figura en movimiento, tan grande como cabe.
+- **Trajes:** al tocar otra vez al elegido (o el botón «Traje») aparecen sus cinco trajes de cuerpo entero. Cada personaje recuerda el último que usó.
+- **Rostros nuevos:** 140 retratos, uno por personaje y traje, de 80 × 80 píxeles. Se pintaron con un modelo de imágenes abierto y se pasaron a pixel art; cómo rehacerlos está en tools/faces/LEEME.md. Una prueba avisa si cambian los personajes.
+- **Reglas al estilo Super Smash Bros.:** «Jugar ahora» abre esta pantalla con Luchadores, Reglas, Vidas o Tiempo y Dificultad abajo, y la pelea empieza ahí mismo. «Más reglas» (⚙) lleva a Nueva partida, con el Modo espectador y lo demás.
+- Funciona con el dedo, el ratón, las flechas y el mando, de pie y de lado, en los ocho idiomas.
+
 ## v1.67.2 — Listo para el narrador que combina frases completas (2026-12-27)
 
 A PolKent se le notaban los recortes y pidió reinventar las frases. El Creador de Narradores 3.0.0 genera 258 exclamaciones cortas y completas, y el juego ya sabe contarlo todo con ellas.

@@ -64,7 +64,7 @@ test('the host drives friends with their own controls and the phone game ships t
     assert.match(engine,/function arenaNetAct\(f,fn\)/);
     assert.match(engine,/function arenaHumanCtl\(f\)/);
     assert.match(builder,/files\.get\('portable\/mobile-net\.js'\)/);
-    assert.match(builder,/'portable\/mobile-net\.js'\]\);/);
+    assert.match(builder,/'portable\/mobile-net\.js',[^\n]*\]\);/);
     assert.match(runtime,/id="arenaNetPanel"/);
     assert.match(runtime,/arenaNetOnMembers\(list\)/);
     assert.match(net,/arenaPortableStart=function/);

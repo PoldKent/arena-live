@@ -46,31 +46,35 @@ try{
         await page.locator('#arenaGameFighters').tap();
         assert.equal(await page.locator('#arenaGameRoster').isVisible(),true);
         assert.equal(await page.locator('#arenaGameRoster [data-game-class]').count(),7);
-        await page.locator('#arenaGameRoster [data-game-class="ninja"]').tap();
+        assert.equal(await page.locator('#arenaGameRoster [data-roster-pick]').count(),28);
+        await page.locator('[data-roster-pick="ninja:0"]').tap();
         assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().classKey),'ninja');
-        assert.equal(await page.locator('#arenaGameRoster [data-game-class="ninja"]').getAttribute('aria-pressed'),'true');
-        await page.locator('#arenaGameRoster [data-game-class="'+firstClass+'"]').tap();
+        assert.equal(await page.locator('[data-roster-pick="ninja:0"]').getAttribute('aria-pressed'),'true');
+        await page.locator('[data-roster-pick="'+firstClass+':0"]').tap();
         await page.locator('#arenaGameRosterClose').tap();
         assert.equal(await page.locator('#arenaGameRoster').isVisible(),false);
         assert.equal(await page.locator('#arenaGameTitle').isVisible(),true);
         await page.locator('#arenaGamePlay').tap();
         assert.equal(await page.locator('#arenaGameTitle').isVisible(),false);
+        // v1.65: Jugar ahora chooses the fighter and the rules in one screen; «Más reglas» leads to Nueva partida.
+        assert.equal(await page.locator('#arenaRosterStart').isVisible(),true);await page.locator('#arenaRosterMore').tap();
         assert.equal(await page.locator('#arenaPortableSetup').isVisible(),true);
         assert.equal(await page.locator('#arenaPortableNotice').isVisible(),false);
         // v0.71: Nueva partida is the way into Modo espectador, so the choice shows in the game too.
         assert.equal(await page.locator('#arenaPortableModeOptions').isVisible(),true);
         assert.equal(await page.locator('input[name="arenaPortableMode"][value="player"]').isChecked(),true);
-        assert.equal(await page.locator('[data-portable-skin]').count(),4);
         assert.match(await page.locator('[data-portable-count="12"]').innerText(),/Batalla/);
-        await page.locator('[data-portable-skin="2"]').tap();
+        // v1.65: Nueva partida shows your fighter and one button to the select screen.
+        await page.locator('#arenaPortableFighter').tap();await page.locator('[data-roster-pick="'+firstClass+':2"]').tap();
         assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().skin),2);
-        await page.locator('[data-portable-skin="0"]').tap();
-        // v0.63: the outfit row shows the classic look and the 4 outfits of the chosen fighter.
-        assert.equal(await page.locator('[data-portable-look]').count(),5);
-        assert.equal(await page.locator('[data-portable-look="0"] b').innerText(),'Clásico');
-        await page.locator('[data-portable-look="3"]').tap();
+        await page.locator('[data-roster-pick="'+firstClass+':0"]').tap();
+        // A second tap on the fighter you have opens the classic look and its 4 outfits.
+        assert.equal(await page.locator('#arenaRosterSkins').isVisible(),false);await page.locator('[data-roster-pick="'+firstClass+':0"]').tap();
+        assert.equal(await page.locator('[data-roster-look]').count(),5);
+        assert.equal(await page.locator('[data-roster-look="0"] b').innerText(),'Clásico');
+        await page.locator('[data-roster-look="3"]').tap();
         assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().look),3);
-        await page.locator('[data-portable-look="0"]').tap();
+        await page.locator('[data-roster-look="0"]').tap();await page.locator('#arenaGameRosterClose').tap();
         // Before the first match, closing the setup goes back to the title.
         await page.locator('#arenaPortableClose').tap();
         assert.equal(await page.locator('#arenaGameTitle').isVisible(),true);
@@ -105,9 +109,9 @@ try{
         if(output)await page.screenshot({path:join(output,'mobile-start.png')});
     });
     await page.locator('#arenaPortableDontShow').check();
-    await page.locator('[data-portable-class="ninja"]').tap();
-    assert.equal(await page.locator('#arenaPortableClass').inputValue(),'ninja','the class card drives the native select');
-    assert.equal(await page.locator('[data-portable-class="ninja"]').getAttribute('aria-checked'),'true');
+    await page.locator('#arenaPortableFighter').tap();await page.locator('[data-roster-pick="ninja:0"]').tap();await page.locator('#arenaGameRosterClose').tap();
+    assert.equal(await page.locator('#arenaPortableClass').inputValue(),'ninja','the select screen drives the native select');
+    assert.match(await page.locator('#arenaPortableFighter').innerText(),/Rin/);
     assert.equal(await page.locator('[data-portable-count="12"]').getAttribute('aria-checked'),'true');
     await page.locator('#arenaPortableStart').tap();
     await check('quick start includes Prota in the selected count and preserves class selection',async()=>{
@@ -914,9 +918,9 @@ try{
     await fallback.addInitScript(()=>{Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Storage denied','SecurityError');}});});
     await fallback.goto(pathToFileURL(build.path).href,{waitUntil:'load'});
     await check('still runs with blocked file storage and on a narrow phone',async()=>{
-        await fallback.locator('#arenaGamePlay').tap();
-        await fallback.locator('[data-portable-skin="1"]').tap();
-        await fallback.locator('[data-portable-look="2"]').tap();
+        await fallback.locator('#arenaGamePlay').tap();await fallback.locator('#arenaRosterMore').tap();
+        await fallback.locator('#arenaPortableFighter').tap();await fallback.locator('[data-roster-pick="titan:1"]').tap();
+        await fallback.locator('#arenaRosterLookBtn').tap();await fallback.locator('[data-roster-look="2"]').tap();await fallback.locator('#arenaGameRosterClose').tap();
         await fallback.locator('#arenaPortableStart').tap();await fallback.waitForTimeout(150);
         const state=await fallback.evaluate(()=>ArenaLive.getState());assert.equal(state.phase,'COMBAT');assert.equal(state.fighterBodies,12);assert.ok(state.simulationTick>0);
         assert.equal(await fallback.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -945,7 +949,7 @@ try{
     });
     await check('v0.61 a finished match shows the game result instead of the LIVE victory screen',async()=>{
         await fallback.locator('#arenaGamePlay').tap();
-        await fallback.locator('#arenaPortableStart').tap();await fallback.waitForTimeout(150);
+        await fallback.locator('#arenaRosterStart').tap();await fallback.waitForTimeout(150);
         await fallback.evaluate(()=>triggerVictoryScreen(fighters.find(f=>f.isStreamer)));
         assert.equal(await fallback.locator('#arenaGameResult').isVisible(),true);
         assert.equal(await fallback.locator('#arenaGameResultTitle').innerText(),'¡GANASTE!');
@@ -963,7 +967,7 @@ try{
     await check('v1.11 Nueva partida fits every window: wide in two columns and scaled, upright as always',async()=>{
         await deskPage.evaluate(()=>{arenaGameShowTitle(false);arenaPortableOpen();});
         const look=()=>deskPage.evaluate(()=>{const host=document.getElementById('arenaPortableSetup'),card=host.querySelector('.arena-portable-card'),r=card.getBoundingClientRect(),
-            box=q=>host.querySelector(q).getBoundingClientRect(),classes=box('.arena-portable-classes'),counts=box('.arena-portable-chips'),start=box('#arenaPortableStart');
+            box=q=>host.querySelector(q).getBoundingClientRect(),classes=box('#arenaPortableFighter'),counts=box('.arena-portable-chips'),start=box('#arenaPortableStart');
             return {wide:host.classList.contains('is-wide'),zoom:Number(card.style.zoom)||1,width:r.width,
                 inside:r.top>=0&&r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&start.bottom<=r.bottom&&host.scrollHeight<=host.clientHeight+1&&card.scrollHeight<=card.clientHeight+1,
                 beside:counts.left>=classes.right,below:counts.top>=classes.bottom,startLines:start.height};});
@@ -981,7 +985,7 @@ try{
         await deskPage.locator('.arena-mobile-mode-choice',{has:deskPage.locator('input[value="director"]')}).first().click();await deskPage.waitForTimeout(120);
         assert.ok(await deskPage.evaluate(()=>{const r=document.querySelector('.arena-portable-card').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'Modo espectador fits too');
         await deskPage.locator('.arena-mobile-mode-choice',{has:deskPage.locator('input[value="player"]')}).first().click();
-        await deskPage.locator('[data-portable-class="ninja"]').click();await deskPage.locator('[data-portable-count="4"]').click();
+        await deskPage.locator('#arenaPortableFighter').click();await deskPage.locator('[data-roster-pick="ninja:1"]').click();await deskPage.locator('#arenaGameRosterClose').click();await deskPage.locator('[data-portable-count="4"]').click();
         await deskPage.locator('#arenaPortableStart').click();await deskPage.waitForTimeout(150);
         assert.deepEqual(await deskPage.evaluate(()=>[ArenaLive.getState().phase,fighters.length,fighters.find(f=>f.isStreamer).archetypeKey]),['COMBAT',4,'ninja']);
     });

@@ -48,7 +48,7 @@ test('official engine is identical when virtually reconstructed for regression t
     assert.match(reconstructed,/window\.ArenaLive\s*=\s*Object\.freeze/);
 });
 test('offline mobile remains complete, self-contained, under 850 KB plus the recorded voice and sourced from official files',async()=>{
-    assert.ok(Buffer.byteLength(compressed,'utf8')<=850000+(await readFile(new URL('../engine/arena-voice.js',import.meta.url))).length,'compressed official mobile export exceeds 850 KB plus the voice');
+    assert.ok(Buffer.byteLength(compressed,'utf8')<=850000+(await readFile(new URL('../engine/arena-voice.js',import.meta.url))).length+(await readFile(new URL('../portable/mobile-faces.js',import.meta.url))).length,'compressed official mobile export exceeds 850 KB plus the voice and the portraits');
     assert.doesNotMatch(compressed,/<(?:script|link)\b[^>]+(?:src|href)\s*=/i);
     assert.match(offline,new RegExp('<meta name="arena-portable-version" content="'+pkg.version.replaceAll('.','\\.')+'">'));
     const raw=offline.match(/<script id="arena-mobile-build">const ARENA_PORTABLE_BUILD=Object\.freeze\((\{[^;]+\})\);<\/script>/)?.[1];
@@ -58,7 +58,7 @@ test('offline mobile remains complete, self-contained, under 850 KB plus the rec
     assert.equal(manifest.edition,'mobile-offline');
     const paths=['index.html','styles/arena-ui.css',
         ...['core','render','audio','settings','balance-evidence','voice','game'].map(name=>'engine/arena-'+name+'.js'),
-        'portable/mobile.css','portable/mobile-runtime.js','portable/mobile-touch.js','portable/mobile-play.js','portable/mobile-net.js'];
+        'portable/mobile.css','portable/mobile-runtime.js','portable/mobile-touch.js','portable/mobile-play.js','portable/mobile-net.js','portable/mobile-faces.js','portable/mobile-roster.js'];
     for(const path of paths){
         const source=(await read(path)).replace(/\r\n?/g,'\n');
         const fingerprint=createHash('sha1').update('blob '+Buffer.byteLength(source)+'\0').update(source).digest('hex');

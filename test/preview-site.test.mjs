@@ -25,7 +25,7 @@ test('offline mobile payload and desktop client assets are packaged',async()=>{
     const mobile=await read('mobile.html');
     assert.match(mobile,/Arena Live/);
     assert.match(mobile,/startArena/);
-    assert.ok((await stat(resolve(site,'mobile.html'))).size<=850000+(await readFile(new URL('../engine/arena-voice.js',import.meta.url))).length);
+    assert.ok((await stat(resolve(site,'mobile.html'))).size<=850000+(await readFile(new URL('../engine/arena-voice.js',import.meta.url))).length+(await readFile(new URL('../portable/mobile-faces.js',import.meta.url))).length);
     const desktop=await read('desktop/index.html');
     assert.match(desktop,/arena-preview/);
     assert.match(desktop,/TikTok LIVE necesita el servidor local/);

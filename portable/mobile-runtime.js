@@ -223,31 +223,11 @@ function arenaPortableSyncRotation(){
 function arenaPortableSyncPickers(){
     const host=document.getElementById('arenaPortableSetup');if(!host)return;
     const cls=document.getElementById('arenaPortableClass'),count=document.getElementById('arenaPortableCount');
-    host.querySelectorAll('[data-portable-class]').forEach(card=>{
-        const on=card.dataset.portableClass===cls.value;
-        card.setAttribute('aria-checked',String(on));card.classList.toggle('is-selected',on);card.disabled=cls.disabled&&!on;
-    });
     host.querySelectorAll('[data-portable-count]').forEach(chip=>{
         const on=chip.dataset.portableCount===count.value;
         chip.setAttribute('aria-checked',String(on));chip.classList.toggle('is-selected',on);
     });
-    // v1.05.2: the look and outfit rows follow the class shown, also when it was set without a tap (saved choice).
-    if(host.querySelector('[data-portable-skin]'))arenaGameDrawSkins();
-}
-function arenaPortableDrawClassPortraits(){
-    if(typeof ArenaRender==='undefined'||!ArenaRender.drawPixelFighter)return;
-    document.querySelectorAll('#arenaPortableSetup [data-portable-class] canvas,#arenaGameRoster [data-game-class] canvas').forEach(canvas=>{
-        const card=canvas.parentElement,key=card.dataset.portableClass||card.dataset.gameClass,a=ARCHETYPES.find(item=>item.key===key);
-        const ctx=canvas.getContext('2d');if(!ctx||!a)return;
-        ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();
-        // v0.57: the taller fighters are fitted to the card, feet near the bottom edge.
-        const P=ArenaRender.PIXEL_FIGHTER,top=P&&P.topRow&&P.topRow[a.key]?P.topRow[a.key][0]:0;
-        const zoom=P&&ArenaRender.pixelFighterScale?Math.min(1.75,canvas.height*0.86/((P.feetY-top)*ArenaRender.pixelFighterScale(17.5))):1.75;
-        ctx.translate(canvas.width/2,P?canvas.height*0.95-17.5*zoom:canvas.height*0.58);ctx.scale(zoom,zoom);
-        // v0.54: the class cards show the same pixel-art fighter as the arena.
-        ArenaRender.drawPixelFighter(ctx,{x:0,y:17.5,r:17.5,archetype:a.key,state:'idle',frame:0,facing:1});
-        ctx.restore();
-    });
+    arenaGameDrawSkins();
 }
 function arenaPortableOpen() {
     const dialog=document.getElementById('arenaPortableSetup');if(!dialog)return;
@@ -787,11 +767,11 @@ const ARENA_GAME_POWER_TEXT={kame:['Onda de energía','Una onda recta que golpea
 function arenaGameShowRoster(show){
     const sheet=document.getElementById('arenaGameRoster');if(!sheet)return;
     sheet.hidden=!show;
-    if(show){arenaGameSyncRoster();arenaPortableDrawClassPortraits();sheet.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});}
+    if(show){arenaGameSyncRoster();sheet.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});}
     arenaGameApplyShell();requestAnimationFrame(arenaMobileSyncOverlayNavigation);
     if(!show&&!document.getElementById('arenaGameTitle')?.hidden)document.getElementById('arenaGameFighters')?.focus({preventScroll:true});
 }
-function arenaGameSyncRoster(){document.querySelectorAll('#arenaGameRoster [data-game-class]').forEach(card=>card.setAttribute('aria-pressed',String(card.dataset.gameClass===arenaPortableProfile.classKey)));}
+function arenaGameSyncRoster(){/* portable/mobile-roster.js fills the screen. */}
 function arenaGameSetClass(key){
     if(!Object.hasOwn(CLASS_COMMANDS,key))return false;
     arenaPortableProfile={...arenaPortableProfile,classKey:key};arenaPortableRemember();
@@ -852,29 +832,8 @@ function arenaGameDrawTitle(){
     const cast=[{archetype:'ninja',skin:1,at:-1,facing:1},{archetype:'esmeralda',skin:3,at:1,facing:-1},{archetype:arenaPortableProfile.classKey,skin:arenaPortableProfile.skin,look:arenaPortableProfile.look,at:0,facing:1}];
     for(const f of cast)ArenaRender.drawPixelFighter?.(ctx,{x:snap(cx+f.at*ARENA_TITLE_CAST.step*px),y:snap(sy),r,archetype:f.archetype,state:'idle',frame:arenaGameTitleFrame,facing:f.facing,skin:f.skin,look:f.look||0});
 }
-function arenaGameDrawSkins(){
-    const host=document.getElementById('arenaPortableSetup');if(!host||typeof ArenaRender==='undefined')return;
-    const classKey=document.getElementById('arenaPortableClass')?.value||arenaPortableProfile.classKey;
-    const names=ArenaRender.pixelFighterSkins?ArenaRender.pixelFighterSkins(classKey):[];
-    host.querySelectorAll('[data-portable-skin]').forEach(chip=>{
-        const skin=Number(chip.dataset.portableSkin),on=skin===arenaPortableProfile.skin;
-        chip.setAttribute('aria-checked',String(on));chip.classList.toggle('is-selected',on);
-        const label=chip.querySelector('b');if(label)label.textContent=names[skin]||String(skin+1);
-        const canvas=chip.querySelector('canvas'),ctx=canvas?.getContext('2d');if(!ctx)return;
-        ctx.clearRect(0,0,canvas.width,canvas.height);
-        ArenaRender.drawPixelFighter?.(ctx,{x:canvas.width/2,y:canvas.height*.94,r:canvas.height*.2,archetype:classKey,state:'idle',frame:0,facing:1,skin});
-    });
-    // v0.63: the outfits of the chosen fighter, the classic one first.
-    const looks=ArenaRender.pixelFighterLooks?ArenaRender.pixelFighterLooks(classKey,arenaPortableProfile.skin):[];
-    host.querySelectorAll('[data-portable-look]').forEach(chip=>{
-        const look=Number(chip.dataset.portableLook),on=look===arenaPortableProfile.look;
-        chip.setAttribute('aria-checked',String(on));chip.classList.toggle('is-selected',on);
-        const label=chip.querySelector('b');if(label)label.textContent=look===0?arenaMobileText('Clásico'):(looks[look]||String(look));
-        const canvas=chip.querySelector('canvas'),ctx=canvas?.getContext('2d');if(!ctx)return;
-        ctx.clearRect(0,0,canvas.width,canvas.height);
-        ArenaRender.drawPixelFighter?.(ctx,{x:canvas.width/2,y:canvas.height*.94,r:canvas.height*.2,archetype:classKey,state:'idle',frame:0,facing:1,skin:arenaPortableProfile.skin,look});
-    });
-}
+// Nueva partida shows the chosen fighter on one card (portable/mobile-roster.js).
+function arenaGameDrawSkins(){if(typeof arenaRosterDrawSetup==='function')arenaRosterDrawSetup();}
 function arenaGameSetLook(look){
     const value=Number(look);if(!Number.isInteger(value)||value<0||value>4)return false;
     arenaPortableProfile={...arenaPortableProfile,look:value};arenaPortableRemember();
@@ -1067,20 +1026,6 @@ html.arena-mobile-game.arena-mobile-offline #arenaMobileFloating :is(#arenaMobil
 .arena-game-streamer input{width:24px;height:24px;margin-top:2px;accent-color:var(--g-gold);flex:none}
 .arena-game-streamer b{display:block;font-size:22px;font-weight:400;color:var(--g-gold-lit)}
 .arena-game-streamer small{display:block;font:13px/1.35 system-ui,sans-serif;color:#b3a991}
-#arenaPortableSetup .arena-portable-skins{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
-#arenaPortableSetup .arena-portable-skins.is-looks{grid-template-columns:repeat(5,minmax(0,1fr))}
-#arenaPortableSetup .arena-portable-skins button{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;padding:4px 2px;border:2px solid #4a4358;border-radius:0;background:#1a1823;color:#efe6d2;cursor:pointer}
-#arenaPortableSetup .arena-portable-skins button.is-selected{border-color:#e8b04a;background:#2f2b3d}
-#arenaPortableSetup .arena-portable-skins canvas{width:48px;height:48px;image-rendering:pixelated}
-#arenaPortableSetup .arena-portable-skins b{font:400 15px/1 "Jersey 15",system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
-#arenaPortableSetup .arena-portable-skins.is-looks b{font-size:13px;line-height:1.05;white-space:normal;overflow-wrap:anywhere;text-align:center}
-.arena-game-cards{display:grid;gap:6px}
-.arena-game-card{display:grid;grid-template-columns:56px 1fr;gap:10px;align-items:center;padding:6px;border:2px solid var(--g-ink);background:#2f2b3d;color:#efe6d2;text-align:left;cursor:pointer;box-shadow:0 3px 0 var(--g-ink)}
-.arena-game-card[aria-pressed="true"]{outline:2px solid var(--g-gold);background:#3d3850}
-.arena-game-card canvas{width:56px;height:56px;image-rendering:pixelated;background:#16141e}
-.arena-game-card b{display:block;font:400 24px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-gold-lit)}
-.arena-game-card i{display:block;font:400 17px/1.1 "Jersey 15",system-ui,sans-serif;font-style:normal;color:var(--g-ember)}
-.arena-game-card small{display:block;font:12px/1.3 Inter,system-ui,sans-serif;color:#b3a991}
 #arenaGameResult h2{font-size:52px}
 .arena-game-help{display:grid;gap:6px}
 .arena-game-help h3{margin:6px 0 0;font:400 24px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-teal);letter-spacing:.04em}
@@ -1104,7 +1049,7 @@ body.touch-device .arena-game-move kbd{display:none}
 .arena-game-stats small{font:400 15px/1 "Jersey 15",system-ui,sans-serif;color:#b3a991;letter-spacing:.1em}
 @media (orientation:landscape) and (min-aspect-ratio:5/4){#arenaGameTitle:not([hidden]){flex-direction:row;justify-content:flex-end;align-items:center;gap:4vw}.arena-game-logo{margin:0 auto 0 4vw;align-self:flex-start;margin-top:max(5vh,14px)}.arena-game-logo b{font-size:min(19vh,150px)}.arena-game-logo i{font-size:min(5vh,30px)}.arena-game-menu{margin:0 max(5vw,64px) 0 0;width:min(36vw,380px);gap:10px}}
 @media (orientation:landscape) and (max-height:559px){.arena-game-btn{min-height:42px;font-size:22px}.arena-game-btn.is-go{font-size:28px}.arena-game-menu{gap:8px}.arena-game-tiles{gap:8px}#arenaGameTitle .arena-game-btn{min-height:42px;font-size:22px}#arenaGameTitle .arena-game-btn.is-go{min-height:50px;font-size:28px}#arenaGameTitle .arena-game-btn.is-tile{min-height:56px;font-size:17px}#arenaGameTitle .arena-game-btn.is-tile .aic{width:20px;height:20px}.arena-game-tiles .aic-run{gap:3px}}
-html.arena-mobile-game.arena-mobile-offline body :is(#victoryOverlay16,#victoryOverlay9,.arena-hud-community),html.arena-mobile-game #arenaPortableSetup .arena-portable-class code{display:none!important}
+html.arena-mobile-game.arena-mobile-offline body :is(#victoryOverlay16,#victoryOverlay9,.arena-hud-community){display:none!important}
 html.arena-game-sheet-open #touchControlDock,html.arena-game-sheet-open #arenaMobileActionLayer{visibility:hidden!important}
 html.arena-mobile-console.arena-mobile-offline :is(body>header:first-of-type,#arenaMobileFullscreenBar){position:fixed!important;top:0!important;left:0!important;right:auto!important;width:auto!important;height:auto!important;min-height:0!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:calc(6px + env(safe-area-inset-top)) 0 0 calc(6px + env(safe-area-inset-left))!important;pointer-events:none!important;z-index:1100!important}
 html.arena-mobile-console.arena-mobile-offline :is(body>header:first-of-type,#arenaMobileFullscreenBar) .arena-brand-block{display:none!important}
@@ -1229,7 +1174,7 @@ function arenaGameInstall(){
         +'<button type="button" id="arenaGameRulesReset" class="arena-game-btn is-quiet">Reglas de fábrica</button></details></div></div>'
         +'<button type="button" id="arenaGameOptionsClose" class="arena-game-btn is-go">Listo</button></div>';
     const roster=document.createElement('section');roster.id='arenaGameRoster';roster.hidden=true;roster.setAttribute('role','dialog');roster.setAttribute('aria-modal','true');roster.setAttribute('aria-labelledby','arenaGameRosterTitle');roster.setAttribute('data-no-translate','');
-    roster.innerHTML='<div class="arena-game-sheet"><h2 id="arenaGameRosterTitle">Luchadores</h2><div class="arena-game-cards">'+Object.keys(CLASS_COMMANDS).map(key=>'<button type="button" class="arena-game-card" data-game-class="'+key+'" aria-pressed="false"><canvas width="96" height="96" aria-hidden="true"></canvas><span><b>'+escapeHTML(localizedClassName(key))+'</b><i>'+ARENA_GAME_POWER_TEXT[key][0]+'</i><small>'+ARENA_GAME_POWER_TEXT[key][1]+'</small></span></button>').join('')+'</div><button type="button" id="arenaGameRosterClose" class="arena-game-btn is-go">Listo</button></div>';
+    roster.innerHTML='<div class="arena-game-sheet"></div>';
     const result=document.createElement('section');result.id='arenaGameResult';result.hidden=true;result.setAttribute('role','dialog');result.setAttribute('aria-labelledby','arenaGameResultTitle');result.setAttribute('data-no-translate','');
     result.innerHTML='<div class="arena-game-sheet"><h2 id="arenaGameResultTitle"></h2><p id="arenaGameResultLine"></p><div class="arena-game-stats"><div><b id="arenaGameResultPlace"></b><small>PUESTO</small></div><div><b id="arenaGameResultKills"></b><small>K.O.</small></div><div><b id="arenaGameResultDamage"></b><small>DAÑO</small></div></div><button type="button" id="arenaGameResultRematch" class="arena-game-btn is-go">Revancha</button><button type="button" id="arenaGameResultChange" class="arena-game-btn">Cambiar luchador</button><button type="button" id="arenaGameResultExit" class="arena-game-btn is-quiet">Salir al inicio</button></div>';
     const help=document.createElement('section');help.id='arenaGameHelp';help.hidden=true;help.setAttribute('role','dialog');help.setAttribute('aria-modal','true');help.setAttribute('aria-labelledby','arenaGameHelpTitle');help.setAttribute('data-no-translate','');
@@ -1242,8 +1187,6 @@ function arenaGameInstall(){
     // On the web, a PC that opened the phone game gets the way back to streaming: on PC, playing means streaming.
     document.getElementById('arenaGameFighters').onclick=()=>arenaGameShowRoster(true);
     document.getElementById('arenaGameFullscreen').onclick=arenaGameTogglePageFullscreen;document.addEventListener('fullscreenchange',()=>{arenaGameSyncFullscreenButton();if(!document.getElementById('arenaGameTitle')?.hidden)requestAnimationFrame(arenaGameDrawTitle);});arenaGameSyncFullscreenButton();
-    roster.querySelectorAll('[data-game-class]').forEach(card=>card.onclick=()=>arenaGameSetClass(card.dataset.gameClass));
-    document.getElementById('arenaGameRosterClose').onclick=()=>arenaGameShowRoster(false);
     const rematch=()=>{arenaGameShowPause(false);arenaGameShowResult(null);const p=arenaPortableProfile;arenaPortableStart({count:p.count,classKey:p.classKey,mode:ARENA_MOBILE_MODES.PLAYER,touchMode:p.touchMode});};
     document.getElementById('arenaGameResultRematch').onclick=rematch;spectating.onclick=rematch;
     document.getElementById('arenaGameResultChange').onclick=()=>{arenaGameShowResult(null);arenaGameLastResult=null;arenaPortableOpen();};
@@ -1290,21 +1233,6 @@ function arenaGameInstall(){
         if(event.key!=='Escape')return;event.preventDefault();
         if(sheet===help)arenaGameShowHelp(false);else if(sheet===options)arenaGameShowOptions(false);else if(sheet===roster)arenaGameShowRoster(false);else arenaGameLeavePause();
     });
-    // The setup shows the 4 looks of the chosen class.
-    const setup=document.getElementById('arenaPortableSetup');
-    const classes=setup?.querySelector('.arena-portable-classes');
-    if(classes){
-        const row=document.createElement('div');row.className='arena-portable-skins';row.setAttribute('role','radiogroup');row.setAttribute('aria-label','Aspecto');
-        row.innerHTML=[0,1,2,3].map(i=>'<button type="button" data-portable-skin="'+i+'" role="radio" aria-checked="false"><canvas width="64" height="64" aria-hidden="true"></canvas><b></b></button>').join('');
-        classes.after(row);
-        row.querySelectorAll('[data-portable-skin]').forEach(chip=>chip.addEventListener('click',()=>arenaGameSetSkin(chip.dataset.portableSkin)));
-        const outfits=document.createElement('div');outfits.className='arena-portable-skins is-looks';outfits.setAttribute('role','radiogroup');outfits.setAttribute('aria-label','Traje');
-        outfits.innerHTML=[0,1,2,3,4].map(i=>'<button type="button" data-portable-look="'+i+'" role="radio" aria-checked="false"><canvas width="64" height="64" aria-hidden="true"></canvas><b></b></button>').join('');
-        row.after(outfits);
-        outfits.querySelectorAll('[data-portable-look]').forEach(chip=>chip.addEventListener('click',()=>arenaGameSetLook(chip.dataset.portableLook)));
-        document.getElementById('arenaPortableClass')?.addEventListener('change',arenaGameDrawSkins);
-        arenaGameDrawSkins();
-    }
     const close=document.getElementById('arenaPortableClose');if(close)close.onclick=arenaGameClosePortableSetup;
     window.addEventListener('resize',()=>{if(!document.getElementById('arenaGameTitle')?.hidden)arenaGameDrawTitle();});
     arenaRoomInstall();
@@ -1572,10 +1500,10 @@ html.arena-mobile-game #arenaPortableSetup .arena-portable-card{box-shadow:0 8px
 html.arena-mobile-game #arenaPortableSetup h2{text-align:left;font-size:36px!important;color:var(--g-gold-lit);-webkit-text-stroke:0;text-shadow:2px 2px 0 var(--g-ink)}
 html.arena-mobile-game #arenaPortableSetup #arenaPortableDescription{font:400 18px/1.15 "Jersey 15",system-ui,sans-serif!important;color:#cfc5ad!important;margin:0 46px 8px 0!important}
 html.arena-mobile-game #arenaPortableSetup :is(.arena-portable-step h3,#arenaPortableModeOptions legend){font-size:18px!important;letter-spacing:.08em}
-html.arena-mobile-game #arenaPortableSetup .arena-mobile-mode-choice b,html.arena-mobile-game #arenaPortableSetup .arena-portable-class b{font:400 19px/1.1 "Jersey 15",system-ui,sans-serif!important}
+html.arena-mobile-game #arenaPortableSetup .arena-mobile-mode-choice b{font:400 19px/1.1 "Jersey 15",system-ui,sans-serif!important}
 html.arena-mobile-game #arenaPortableSetup .arena-mobile-mode-choice b{display:flex;align-items:center;gap:6px}
 html.arena-mobile-game #arenaPortableSetup .arena-mobile-mode-choice{min-height:44px!important}
-html.arena-mobile-game #arenaPortableSetup :is(.arena-mobile-mode-choice small,[data-portable-count] small,.arena-portable-class small){font:400 15px/1.1 "Jersey 15",system-ui,sans-serif!important;color:#cfc5ad!important}
+html.arena-mobile-game #arenaPortableSetup :is(.arena-mobile-mode-choice small,[data-portable-count] small){font:400 15px/1.1 "Jersey 15",system-ui,sans-serif!important;color:#cfc5ad!important}
 html.arena-mobile-game #arenaPortableSetup [data-portable-count].is-selected{background:var(--g-gold)!important;color:#1a1206!important}
 html.arena-mobile-game #arenaPortableSetup [data-portable-count].is-selected small{color:#1a1206!important}
 html.arena-mobile-game #arenaPortableSetup [data-portable-count] b{font-size:24px}
@@ -1613,18 +1541,10 @@ html.arena-mobile-game #arenaPortableSetup #arenaPortableDescription{display:non
 #arenaPortableSetup.is-wide[data-setup-mode=director] :is(.arena-portable-step,.arena-portable-actions){grid-column:1/-1!important}
 #arenaPortableSetup.is-wide #arenaPortableRotation{grid-row:5}
 #arenaPortableSetup.is-wide[data-setup-mode=director] .arena-portable-actions{grid-row:6}
-#arenaPortableSetup.is-wide .arena-portable-class canvas{max-width:56px}
-#arenaPortableSetup.is-wide .arena-portable-class code{display:none}
-#arenaPortableSetup.is-wide .arena-portable-class small{display:block!important;min-height:2.2em}
-#arenaPortableSetup.is-wide .arena-portable-skins{margin-top:6px}
-#arenaPortableSetup.is-wide .arena-portable-skins canvas{width:40px;height:40px}
 #arenaPortableSetup.is-wide #arenaPortableStatus{grid-column:1/-1}
 /* Phones on their side are short: the power names give way so nothing has to shrink. */
 #arenaPortableSetup.is-wide.is-short .arena-portable-card{row-gap:6px;padding:8px 12px!important}
-#arenaPortableSetup.is-wide.is-short[data-setup-mode=player] #arenaPortableDescription,#arenaPortableSetup.is-wide.is-short .arena-portable-class small{display:none!important}
-#arenaPortableSetup.is-wide.is-short .arena-portable-class{gap:0;padding:0 2px 4px!important}
-#arenaPortableSetup.is-wide.is-short .arena-portable-class canvas{width:38px;margin-bottom:-2px}
-#arenaPortableSetup.is-wide.is-short .arena-portable-skins canvas{width:36px;height:36px}
+#arenaPortableSetup.is-wide.is-short[data-setup-mode=player] #arenaPortableDescription{display:none!important}
 #arenaPortableSetup.is-wide.is-short #arenaPortableStart{font-size:18px!important}
 #arenaPortableSetup.is-wide.is-short #arenaPortableClose{top:8px;right:12px}
 #arenaPortableSetup.is-wide.is-short h2{font-size:30px!important}`;
@@ -1651,14 +1571,8 @@ function arenaPortableFitSetup(){
 function arenaPortableReady() {
     const host=document.createElement('section');host.id='arenaPortableSetup';host.hidden=true;
     host.setAttribute('role','dialog');host.setAttribute('aria-modal','true');host.setAttribute('aria-labelledby','arenaPortableTitle');host.setAttribute('aria-describedby','arenaPortableDescription');host.setAttribute('data-no-translate','');
-    const powerNames={kame:'Onda de energía',ninja:'Esfera giratoria',titan:'Terremoto',trueno:'Relámpago',esmeralda:'Enredaderas',bushido:'Corte de katana',guardian:'Giro de espada'};
-    host.innerHTML=`<div class="arena-portable-card"><button type="button" id="arenaPortableClose" aria-label="Cerrar prueba rápida">×</button><div class="arena-portable-kicker">ARENA LIVE · MODO ESPECTADOR</div><h2 id="arenaPortableTitle">Nueva partida</h2><p id="arenaPortableDescription">Elige tu luchador, cuántos peleadores y pulsa jugar.</p><form id="arenaPortableForm" autocomplete="off"><fieldset id="arenaPortableModeOptions"><legend>¿Cómo quieres jugar?</legend><label class="arena-mobile-mode-choice"><input type="radio" name="arenaPortableMode" value="player" checked><span><b>🎮 Modo jugador</b><small>Tú peleas en la arena.</small></span></label><label class="arena-mobile-mode-choice"><input type="radio" name="arenaPortableMode" value="director"><span><b>🎛 Modo espectador</b><small>Diriges la partida y simulas el chat.</small></span></label></fieldset><section class="arena-portable-step" aria-labelledby="arenaPortableClassHeading"><h3 id="arenaPortableClassHeading">Tu luchador</h3><div class="arena-portable-classes" role="radiogroup" aria-labelledby="arenaPortableClassHeading">${Object.keys(CLASS_COMMANDS).map(key=>`<button type="button" class="arena-portable-class" data-portable-class="${key}" role="radio" aria-checked="false"><canvas width="112" height="112" aria-hidden="true"></canvas><b>${escapeHTML(localizedClassName(key))}</b><small>${powerNames[key]}</small><code>${localizedChatCommand(CLASS_COMMANDS[key].powers[0])}</code></button>`).join('')}</div><label class="arena-portable-native">Tu clase<select id="arenaPortableClass">${Object.keys(CLASS_COMMANDS).map(key=>`<option value="${key}">${escapeHTML(localizedClassName(key))}</option>`).join('')}</select></label></section><section class="arena-portable-step" aria-labelledby="arenaPortableCountHeading"><h3 id="arenaPortableCountHeading">Luchadores</h3><div class="arena-portable-chips" role="radiogroup" aria-labelledby="arenaPortableCountHeading">${ARENA_PORTABLE_COUNTS.map(n=>`<button type="button" data-portable-count="${n}" role="radio" aria-checked="false"${n>12?' class="is-crowd"':''}><b>${n===2?'1v1':n}</b><small>${n===2?'Duelo':n<=8?'Smash':n===12?'Batalla':'Arena'}</small></button>`).join('')}</div><label class="arena-portable-native">Peleadores<select id="arenaPortableCount">${ARENA_PORTABLE_COUNTS.map(n=>`<option value="${n}">${n} · ${n===2?'Duelo':n<=8?'Smash':n===12?'Batalla':'Arena'}</option>`).join('')}</select></label></section><section id="arenaPortableRules" class="arena-portable-step arena-portable-rules" aria-label="Reglas">${arenaGameRulesHTML(false,text=>text,true)}</section><section id="arenaPortableRotation" class="arena-portable-step arena-portable-rules" hidden><div class="arena-game-row"><span></span><div class="arena-game-seg"><button type="button" data-rotation="full"></button><button type="button" data-rotation="calm"></button><button type="button" data-rotation="off"></button></div></div><div class="arena-game-row" data-rotation-minutes><span></span><div class="arena-game-seg">${ARENA_CALM.minutes.map(n=>`<button type="button" data-minutes="${n}"></button>`).join('')}</div></div><p class="arena-game-note"></p></section><div class="arena-portable-legacy"><fieldset id="arenaPortableTouchOptions"><legend>Controles del jugador</legend><label class="arena-mobile-mode-choice"><input type="radio" name="arenaPortableTouch" value="touch"><span><b>👆 Controles táctiles</b><small>Gestos sobre la arena.</small></span></label><label class="arena-mobile-mode-choice"><input type="radio" name="arenaPortableTouch" value="joystick" checked><span><b>🕹 Joystick y botones</b><small>Joystick y cuatro botones.</small></span></label></fieldset><details class="arena-portable-more"><summary>⚙ Gráficos y rendimiento</summary><div class="arena-portable-grid"><label>Resolución de dibujo<select id="arenaPortableResolution"><option value="540">540p · Ahorro</option><option value="720">720p · Normal</option><option value="1080">1080p · Detalle</option></select></label><label>Fluidez de dibujo<select id="arenaPortableFps"><option value="30">30 FPS · Ahorro</option><option value="60">60 FPS · Fluidez</option></select></label></div></details></div><output id="arenaPortableStatus" role="status"></output><div class="arena-portable-actions"><button type="button" id="arenaPortableOptions">⚙ Opciones</button><button type="submit" id="arenaPortableStart">▶ Iniciar partida</button></div></form><aside id="arenaPortableNotice" aria-label="Sobre Arena Live"><strong>ⓘ ¿Qué es Arena Live?</strong><p>Un juego para streaming: quienes te ven se unen escribiendo en el chat, eligen clase y lanzan poderes con comandos. Aquí juegas sin conexión y el chat se simula.</p><label class="arena-portable-check"><input type="checkbox" id="arenaPortableDontShow"> No mostrar de nuevo</label></aside></div>`;
+    host.innerHTML=`<div class="arena-portable-card"><button type="button" id="arenaPortableClose" aria-label="Cerrar prueba rápida">×</button><div class="arena-portable-kicker">ARENA LIVE · MODO ESPECTADOR</div><h2 id="arenaPortableTitle">Nueva partida</h2><p id="arenaPortableDescription">Elige tu luchador, cuántos peleadores y pulsa jugar.</p><form id="arenaPortableForm" autocomplete="off"><fieldset id="arenaPortableModeOptions"><legend>¿Cómo quieres jugar?</legend><label class="arena-mobile-mode-choice"><input type="radio" name="arenaPortableMode" value="player" checked><span><b>🎮 Modo jugador</b><small>Tú peleas en la arena.</small></span></label><label class="arena-mobile-mode-choice"><input type="radio" name="arenaPortableMode" value="director"><span><b>🎛 Modo espectador</b><small>Diriges la partida y simulas el chat.</small></span></label></fieldset><section class="arena-portable-step" aria-labelledby="arenaPortableClassHeading"><h3 id="arenaPortableClassHeading">Tu luchador</h3><button type="button" id="arenaPortableFighter"><canvas aria-hidden="true"></canvas><span><strong></strong><small></small><i>Cambiar luchador</i></span></button><label class="arena-portable-native">Tu clase<select id="arenaPortableClass">${Object.keys(CLASS_COMMANDS).map(key=>`<option value="${key}">${escapeHTML(localizedClassName(key))}</option>`).join('')}</select></label></section><section class="arena-portable-step" aria-labelledby="arenaPortableCountHeading"><h3 id="arenaPortableCountHeading">Luchadores</h3><div class="arena-portable-chips" role="radiogroup" aria-labelledby="arenaPortableCountHeading">${ARENA_PORTABLE_COUNTS.map(n=>`<button type="button" data-portable-count="${n}" role="radio" aria-checked="false"${n>12?' class="is-crowd"':''}><b>${n===2?'1v1':n}</b><small>${n===2?'Duelo':n<=8?'Smash':n===12?'Batalla':'Arena'}</small></button>`).join('')}</div><label class="arena-portable-native">Peleadores<select id="arenaPortableCount">${ARENA_PORTABLE_COUNTS.map(n=>`<option value="${n}">${n} · ${n===2?'Duelo':n<=8?'Smash':n===12?'Batalla':'Arena'}</option>`).join('')}</select></label></section><section id="arenaPortableRules" class="arena-portable-step arena-portable-rules" aria-label="Reglas">${arenaGameRulesHTML(false,text=>text,true)}</section><section id="arenaPortableRotation" class="arena-portable-step arena-portable-rules" hidden><div class="arena-game-row"><span></span><div class="arena-game-seg"><button type="button" data-rotation="full"></button><button type="button" data-rotation="calm"></button><button type="button" data-rotation="off"></button></div></div><div class="arena-game-row" data-rotation-minutes><span></span><div class="arena-game-seg">${ARENA_CALM.minutes.map(n=>`<button type="button" data-minutes="${n}"></button>`).join('')}</div></div><p class="arena-game-note"></p></section><div class="arena-portable-legacy"><fieldset id="arenaPortableTouchOptions"><legend>Controles del jugador</legend><label class="arena-mobile-mode-choice"><input type="radio" name="arenaPortableTouch" value="touch"><span><b>👆 Controles táctiles</b><small>Gestos sobre la arena.</small></span></label><label class="arena-mobile-mode-choice"><input type="radio" name="arenaPortableTouch" value="joystick" checked><span><b>🕹 Joystick y botones</b><small>Joystick y cuatro botones.</small></span></label></fieldset><details class="arena-portable-more"><summary>⚙ Gráficos y rendimiento</summary><div class="arena-portable-grid"><label>Resolución de dibujo<select id="arenaPortableResolution"><option value="540">540p · Ahorro</option><option value="720">720p · Normal</option><option value="1080">1080p · Detalle</option></select></label><label>Fluidez de dibujo<select id="arenaPortableFps"><option value="30">30 FPS · Ahorro</option><option value="60">60 FPS · Fluidez</option></select></label></div></details></div><output id="arenaPortableStatus" role="status"></output><div class="arena-portable-actions"><button type="button" id="arenaPortableOptions">⚙ Opciones</button><button type="submit" id="arenaPortableStart">▶ Iniciar partida</button></div></form><aside id="arenaPortableNotice" aria-label="Sobre Arena Live"><strong>ⓘ ¿Qué es Arena Live?</strong><p>Un juego para streaming: quienes te ven se unen escribiendo en el chat, eligen clase y lanzan poderes con comandos. Aquí juegas sin conexión y el chat se simula.</p><label class="arena-portable-check"><input type="checkbox" id="arenaPortableDontShow"> No mostrar de nuevo</label></aside></div>`;
     document.body.appendChild(host);
-    arenaPortableDrawClassPortraits();
-    host.querySelectorAll('[data-portable-class]').forEach(card=>card.addEventListener('click',()=>{
-        const select=document.getElementById('arenaPortableClass');if(select.disabled)return;
-        select.value=card.dataset.portableClass;select.dispatchEvent(new Event('change',{bubbles:true}));
-    }));
     // v1.03: the count is the same one Opciones › Pelea shows, so both always agree.
     host.querySelectorAll('[data-portable-count]').forEach(chip=>chip.addEventListener('click',()=>{
         const select=document.getElementById('arenaPortableCount');

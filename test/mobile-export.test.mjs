@@ -9,7 +9,7 @@ import {buildMobile,packMobile,unpackMobile,compactScript} from '../tools/build-
 test('current release is under 850 KB plus the recorded voice, fully offline and decompresses losslessly',async()=>{
     const dir=await mkdtemp(join(tmpdir(),'arena-mobile-release-'));
     try{
-        const limit=850000+(await readFile(new URL('../engine/arena-voice.js',import.meta.url))).length;
+        const limit=850000+(await readFile(new URL('../engine/arena-voice.js',import.meta.url))).length+(await readFile(new URL('../portable/mobile-faces.js',import.meta.url))).length;
         const a=await buildMobile(join(dir,'one.html'));
         const b=await buildMobile(join(dir,'two.html'));
         assert.equal(a.sha256,b.sha256,'deterministic export');
