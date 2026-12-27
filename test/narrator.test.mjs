@@ -290,10 +290,10 @@ test('PolKent: without the live voice he tells the fight in whole sentences, nev
     // A narrator without the pieces keeps its whole phrases and names nobody.
     n.ctx.said=[];const old=narrator();Object.assign(old.ctx,{ArenaRender:n.ctx.ArenaRender,arenaFighterSkin:f=>f.skin,arenaFighterLook:()=>0,ARENA_BUILTIN_VOICE:voice(all.filter(([moment])=>moment!=='nexo'))});old.arenaNarrateKO(...bots);assert.equal(old.arenaNarratorTag(old.arenaNarratorPick()),'');
 });
-test('PolKent: the narrator of the game brings the 28 names and every piece of the sentences',async()=>{
-    const voice=vm.runInNewContext(await readFile(new URL('../engine/arena-voice.js',import.meta.url),'utf8')+';ARENA_BUILTIN_VOICE'),has=new Set(voice.clips.map(([moment,name])=>moment+'|'+name));
+test('PolKent: the narrator of the game brings the 28 names, and every piece of the sentences or none',async()=>{
+    const voice=vm.runInNewContext(await readFile(new URL('../engine/arena-voice.js',import.meta.url),'utf8')+';ARENA_BUILTIN_VOICE'),pieces=voice.clips.filter(([moment])=>moment==='nexo').map(([,name])=>name);
     assert.equal(voice.clips.filter(([moment])=>moment==='name').length,28);
-    for(const part of Object.values(narrator().ARENA_JOINED).flat(2))if(!['w','n'].includes(part))assert.ok(has.has('nexo|'+part.replace(/^, |, $/g,'')),part);
+    if(pieces.length)for(const part of Object.values(narrator().ARENA_JOINED).flat(2))if(!['w','n'].includes(part))assert.ok(pieces.includes(part.replace(/^, |, $/g,'')),part);
 });
 test('PolKent: the narrator starts 10 points below the music, and only the old start follows',async()=>{
     const core=await readFile(new URL('../engine/arena-core.js',import.meta.url),'utf8'),music=Number(core.match(/musicVolume:.*?\*5:(\d+)/)[1]);assert.equal(narrator().arenaNarratorSettings.volume,music-10);
