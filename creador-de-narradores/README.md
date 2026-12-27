@@ -1,12 +1,12 @@
 # Creador de Narradores
 
-Dos audios tuyos y sale un narrador completo para [Arena Live](https://github.com/PoldKent/arena-live): 215 frases con tu voz, gratis y sin que tus audios salgan de tu PC.
+Un audio tuyo y sale un narrador completo para [Arena Live](https://github.com/PoldKent/arena-live): 215 frases con tu voz, gratis y sin que tu audio salga de tu PC.
 
 ## Usarlo
 
-Abre **`Creador-de-Narradores-v2.7.0.exe`**, o haz doble clic en **`Abrir Creador.cmd`** si tienes Node.js 20 o más nuevo.
+Abre **`Creador-de-Narradores-v2.8.0.exe`**, o haz doble clic en **`Abrir Creador.cmd`** si tienes Node.js 20 o más nuevo.
 
-1. **Graba o elige tus dos audios**, desde 8 segundos y sin música: uno casi gritando de emoción y otro alegre. Pueden ser largos: el creador usa el mejor tramo de cada uno.
+1. **Graba o elige tu audio**, de 12 a 15 segundos y sin música, con el mismo ánimo de principio a fin: animado, sin llegar a gritar. Todas las frases copian esa voz. Si es más largo, el creador usa su mejor tramo de 15 segundos.
 2. **Pulsa «Crear mi narrador».** La primera vez baja 2,9 GB (necesitas 3,5 GB libres). Después dice cada frase, la escucha y repite hasta ocho veces las que no se entienden. Usa tu tarjeta gráfica si tiene 4 GB libres; si no, el procesador, que tarda bastante más. Si lo cierras, sigue donde iba.
 3. **Revisa.** Escucha las frases y marca cada una con **«Se queda»** o **«Cambiar»**; se guarda solo. Luego «Hacer otra vez las marcadas» rehace solo esas, y las tomas nuevas vuelven a «Por revisar».
 4. **Pulsa «Guardar narrador».** Sale un archivo `narrador-….arenavoz`.
@@ -19,7 +19,7 @@ Para no dejar rastro, el botón **«Borrar todos los datos»**, al final de la p
 
 Sube ese archivo a la carpeta [`narrador/`](https://github.com/PoldKent/arena-live/tree/main/narrador) de Arena Live. Con eso queda como la voz de siempre en la web de PC y de celular, y en la siguiente app de Windows.
 
-El archivo lleva también tus dos audios, para que la app de Windows diga nombres y chat con tu voz. Arena Live es un repositorio público, así que cualquiera podría descargarlos. Si no quieres, desmarca esa casilla antes de guardar.
+El archivo lleva también tu audio, para que la app de Windows diga nombres y chat con tu voz. Arena Live es un repositorio público, así que cualquiera podría descargarlo. Si no quieres, desmarca esa casilla antes de guardar.
 
 Usa solo tu voz o la de alguien que te dio permiso por escrito.
 
@@ -30,7 +30,7 @@ Usa solo tu voz o la de alguien que te dio permiso por escrito.
 | `npm install` y `npm start` | Abre la página en el navegador |
 | `npm run motor` | Baja el motor de voz para Windows a la carpeta `motor/` |
 | `npm test` | Pruebas, sin descargar modelos |
-| `node linea.mjs "Nombre" emocion.wav normal.wav salida.arenavoz --tengo-permiso` | Crea un narrador sin abrir la página |
+| `node linea.mjs "Nombre" audio.wav salida.arenavoz --tengo-permiso` | Crea un narrador sin abrir la página |
 | `npm run exe` | Arma el .exe de Windows |
 
 - `frases.json` son las frases en español de Arena Live (`ARENA_PACK_LINES`). Si cambian allá, se copian aquí; Arena Live rechaza un narrador al que le falten. Los nombres de los personajes (`name`) son aparte: sin ellos, el narrador vale igual.

@@ -16,7 +16,7 @@ async function body(req,limit){const parts=[];let size=0;for await(const part of
 const header=(req,name)=>{try{return decodeURIComponent(String(req.headers[name]||'')).replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,60);}catch{return '';}};
 
 export async function serve({port=4190,creador=createDefault(),borrar=null}={}){
-  let origin='',emotion=null;const page=await readFile(new URL('./pagina/index.html',import.meta.url));
+  let origin='';const page=await readFile(new URL('./pagina/index.html',import.meta.url));
   const server=createServer(async(req,res)=>{
     const send=(status,data,type='application/json; charset=utf-8',extra={})=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff',...extra});res.end(type.startsWith('application/json')?JSON.stringify(data):data);};
     if('http://'+req.headers.host!==origin||(req.headers.origin&&req.headers.origin!==origin))return send(403,{error:'Acceso no permitido.'});
@@ -32,12 +32,10 @@ export async function serve({port=4190,creador=createDefault(),borrar=null}={}){
       // Toda orden que cambia algo exige el origen de esta página.
       if(req.method!=='POST'||req.headers.origin!==origin)return send(404,{error:'Ruta inexistente.'});
       if(route==='POST /api/audio'){
-        const name=header(req,'x-nombre'),kind=header(req,'x-tipo');
+        const name=header(req,'x-nombre');
         if(req.headers['x-permiso']!=='si')return send(400,{error:'Hace falta confirmar que es tu voz o que tienes permiso.'});
-        if(!name||!['emocion','normal'].includes(kind))return send(400,{error:'Falta el nombre o el audio.'});
-        const data=await body(req,2e8);if(kind==='emocion'){emotion=data;return send(200,{ok:true});}
-        if(!emotion)return send(400,{error:'Falta el audio con emoción.'});
-        const ok=await creador.setAudios({name,emocion:emotion,normal:data});emotion=null;return ok?send(200,{ok}):send(400,{error:creador.state.error});
+        if(!name)return send(400,{error:'Falta el nombre.'});
+        const ok=await creador.setAudios({name,unico:await body(req,2e8)});return ok?send(200,{ok}):send(400,{error:creador.state.error});
       }
       if(route==='POST /api/crear'){void creador.create();return send(202,{ok:true});}
       if(route==='POST /api/otra'){void creador.again(url.searchParams.get('id'));return send(202,{ok:true});}

@@ -37,7 +37,7 @@ jobs:
       - run: npm run motor
       - name: Decir seis frases de verdad
         shell: bash
-        run: node linea.mjs "Ensayo" test/voz-de-prueba/emocion.wav test/voz-de-prueba/normal.wav ensayo.arenavoz --tengo-permiso --ensayo
+        run: node linea.mjs "Ensayo" test/voz-de-prueba/normal.wav ensayo.arenavoz --tengo-permiso --ensayo
       - name: Registro del motor si algo falla
         if: failure()
         shell: bash
@@ -104,7 +104,7 @@ jobs:
       - run: npm run motor
       - name: Crear un narrador completo
         shell: bash
-        run: node linea.mjs "Prueba" test/voz-de-prueba/emocion.wav test/voz-de-prueba/normal.wav prueba.arenavoz --tengo-permiso
+        run: node linea.mjs "Prueba" test/voz-de-prueba/normal.wav prueba.arenavoz --tengo-permiso
       - name: Registro del motor si algo falla
         if: failure()
         shell: bash

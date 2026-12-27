@@ -76,13 +76,15 @@ export function mejorParte(wav,kind='normal'){
 }
 
 // Una frase con la voz de la muestra. Con lo que se dice en ella (words) copia también la entonación; sin eso, solo la huella de la voz.
-export async function decir(motor,{line,wav,words=''}){
-  const audio=await motor.speech({input:line,language:'es',voice_ref:{type:'base64',data:wav},...(words?{reference_text:words}:{options:{x_vector_only_mode:true}}),max_tokens:Math.min(400,60+line.length*3)});
+export async function decir(motor,{line,wav,words='',options={}}){
+  const audio=await motor.speech({input:line,language:'es',voice_ref:{type:'base64',data:wav},...(words?{reference_text:words}:{}),...(words&&!Object.keys(options).length?{}:{options:{...options,...(words?{}:{x_vector_only_mode:true})}}),max_tokens:Math.min(400,60+line.length*3)});
   let sound=null;try{sound=samplesFrom(audio);}catch{/* No es un wav. */}if(!sound?.samples.length)throw Error('La voz no respondió.');
   return sound;
 }
+// Con un solo audio, el motor también improvisa menos: es lo que deja la voz más parecida de una frase a otra.
+const PAREJA=Object.freeze({temperature:.6,subtalker_temperature:.6});
 export function createVoz({dir,fetchImpl=fetch,motor=null}){
-  const models=join(dir,'modelo-qwen'),sample=kind=>join(dir,'audio-'+kind+'.wav'),words=kind=>join(dir,'audio-'+kind+'.txt'),[model]=Object.keys(VOZ.files),KINDS=['emocion','normal'];
+  const models=join(dir,'modelo-qwen'),sample=kind=>join(dir,'audio-'+kind+'.wav'),words=kind=>join(dir,'audio-'+kind+'.txt'),[model]=Object.keys(VOZ.files),KINDS=['unico','emocion','normal'];
   let samples=null;motor??=createMotor({dir,model:'modelo-qwen/'+model});
   const ready=()=>complete(models,VOZ.files);
   async function prepare(onPercent){
@@ -91,29 +93,33 @@ export function createVoz({dir,fetchImpl=fetch,motor=null}){
     const disk=await statfs(models).catch(()=>null);if(disk&&disk.bavail*disk.bsize<3.5e9)throw Error('Hacen falta 3,5 GB libres en el disco.');
     await download({...VOZ,dir:models,fetchImpl,onPercent});
   }
-  // Dos audios de la misma persona: uno casi gritando y otro alegre. La voz copia el ánimo de cada uno.
-  async function setAudios({emocion,normal}){
-    for(const wav of [emocion,normal]){let seconds=0;try{seconds=secondsOf(wav);}catch{/* No es un wav. */}if(!(seconds>=5))throw Error('Cada audio debe durar al menos 5 segundos.');}
-    await mkdir(dir,{recursive:true});await writeFile(sample('emocion'),mejorParte(emocion,'emocion'));await writeFile(sample('normal'),mejorParte(normal));
-    await Promise.all(KINDS.map(kind=>rm(words(kind),{force:true})));samples=null;
+  // Un solo audio para todas las frases. Hasta la 2.7.0 eran dos, uno casi gritando y otro alegre, y las frases parecían
+  // de dos personas: esos narradores se pueden terminar igual que empezaron.
+  async function setAudios(given){
+    const wavs=given.unico?{unico:given.unico}:{emocion:given.emocion,normal:given.normal};
+    for(const wav of Object.values(wavs)){let seconds=0;try{seconds=secondsOf(wav);}catch{/* No es un wav. */}if(!(seconds>=5))throw Error('El audio debe durar al menos 5 segundos.');}
+    await clear();await mkdir(dir,{recursive:true});for(const [kind,wav] of Object.entries(wavs))await writeFile(sample(kind),mejorParte(wav,kind));
   }
-  async function audios(){try{return {emocion:await readFile(sample('emocion')),normal:await readFile(sample('normal'))};}catch{return null;}}
+  async function audios(){
+    const unico=await readFile(sample('unico')).catch(()=>null);if(unico)return {unico};
+    try{return {emocion:await readFile(sample('emocion')),normal:await readFile(sample('normal'))};}catch{return null;}
+  }
   const palabras=async()=>Object.fromEntries(await Promise.all(KINDS.map(async kind=>[kind,await readFile(words(kind),'utf8').catch(()=>'')])));
   // Lo que se dice en cada audio: con eso la voz copia también la forma de hablar.
   async function learn(hear){
     for(const [kind,wav] of Object.entries(await audios()||{}))if(!await access(words(kind)).then(()=>true,()=>false)){await writeFile(words(kind),await hear(wav));samples=null;}
   }
   async function clear(){samples=null;await Promise.all(KINDS.flatMap(kind=>[rm(sample(kind),{force:true}),rm(words(kind),{force:true})]));}
-  // Dos formas de copiar que se turnan entre tomas: con la grabación entera (mejor entonación) o solo con la huella de
+  // Dos formas de copiar que se turnan entre tomas (con un solo audio, solo si tres seguidas no se entienden, porque cambian la voz): con la grabación entera (mejor entonación) o solo con la huella de
   // la voz (más segura en frases muy cortas, por eso ahí va primero).
   async function say({text,mood='emocion',turn=0}){
     const line=textoParaVoz(text);if(!line)throw Error('Falta el texto.');
     if(!samples){
-      const saved=await audios();if(!saved)throw Error('Faltan los dos audios.');
-      samples={};for(const kind of KINDS)samples[kind]={wav:saved[kind].toString('base64'),words:await readFile(words(kind),'utf8').catch(()=>'')};
+      const saved=await audios();if(!saved)throw Error('Falta tu audio.');
+      samples={};for(const kind of Object.keys(saved))samples[kind]={wav:saved[kind].toString('base64'),words:await readFile(words(kind),'utf8').catch(()=>'')};
     }
-    const {wav,words:said}=samples[mood],short=line.replace(/\P{L}/gu,'').length<=8,print=!said||(turn%2===0)===short;
-    const sound=await decir(motor,{line,wav,words:print?'':said});
+    const one=!!samples.unico,{wav,words:said}=samples.unico||samples[mood],short=line.replace(/\P{L}/gu,'').length<=8,print=!said||((one?turn<3||turn%2===0:turn%2===0))===short;
+    const sound=await decir(motor,{line,wav,words:print?'':said,options:one?PAREJA:{}});
     return wavFrom(sound.samples,sound.rate);
   }
   return {prepare,setAudios,audios,palabras,learn,clear,say,ready,close:()=>motor.close(),device:()=>motor.device(),useProcessor:()=>motor.useProcessor()};

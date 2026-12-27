@@ -19,18 +19,17 @@ li label{display:inline-flex;gap:6px;align-items:center;margin:0;min-height:32px
 li .texto::after{color:#ffb35c}li.nueva .texto::after{content:"  · toma nueva"}li.duda .texto::after{content:"  · dudosa"}li:not(.lista) .texto{color:#8f8799}li:not(.lista) .texto::after{content:"  · pendiente";color:inherit}li:not(.lista)>:not(.texto){visibility:hidden}
 .oculto{position:absolute;width:1px;height:1px;opacity:0}
 </style></head><body><main>
-<header><h1>Creador de Narradores</h1><p>Dos audios tuyos y sale un narrador completo para Arena Live. Todo se hace en esta PC y es gratis.</p></header>
+<header><h1>Creador de Narradores</h1><p>Un audio tuyo y sale un narrador completo para Arena Live. Todo se hace en esta PC y es gratis.</p></header>
 
-<section><h2>1. Tus dos audios</h2><p>Desde 8 segundos, sin música ni ruido. Pueden ser tan largos como quieras: se usa el mejor tramo de cada uno. Lee el texto o di algo parecido.</p>
+<section><h2>1. Tu audio</h2><p>Todas las frases copian esta voz, así que graba con <b>el mismo ánimo de principio a fin</b>: animado, como hablándole a todo el público, sin llegar a gritar ni bajar la voz. Entre 12 y 15 segundos, sin música ni ruido. Si es más largo, se usa su mejor tramo de 15 segundos.</p>
 <div class="audios">
-<div class="audio" data-tipo="emocion"><h3>Audio 1: casi gritando de emoción</h3><q>¡Señoras y señores, bienvenidos a la gran arena! ¡Miren ese golpe! ¡Increíble, lo mandó a volar! ¡Quedan dos, solo dos, y esto se decide ahora mismo! ¡Vamos, vamos! ¡Tenemos campeón!</q></div>
-<div class="audio" data-tipo="normal"><h3>Audio 2: alegre, hablando con tu público</h3><q>Hola, familia, qué gusto tenerlos aquí esta noche. Los luchadores ya se acomodan y todavía hay lugar para uno más. Si recién llegas, escribe una letra en el chat y prepárate.</q></div>
+<div class="audio" data-tipo="unico"><h3>Lee esto, todo con la misma energía</h3><q>¡Bienvenidos a la arena! Esta noche pelean los mejores guerreros del mundo, y ninguno piensa rendirse. ¡Miren ese golpe, qué fuerza! Quedan dos luchadores, habrá un solo campeón, y todo se decide aquí, ahora mismo, junto a ustedes.</q></div>
 </div>
 <label>Nombre del narrador<br><input type="text" id="nombre" maxlength="60"></label>
 <label><input type="checkbox" id="permiso"> Es mi voz o tengo permiso escrito de su dueño</label>
 <div class="fila"><button class="principal" id="usar">Crear mi narrador</button><span id="aviso" role="status"></span></div></section>
 
-<section><h2>2. Las frases</h2><p id="estado" role="status">Todavía no hay narrador.</p><progress id="barra" max="100" value="0" hidden></progress>
+<section><h2>2. Las frases</h2><p id="dos" hidden>Este narrador se hizo con dos audios distintos, por eso unas frases suenan a otra persona. Para que todas suenen igual, graba un solo audio arriba y pulsa «Crear mi narrador».</p><p id="estado" role="status">Todavía no hay narrador.</p><progress id="barra" max="100" value="0" hidden></progress>
 <div class="fila"><button id="seguir" hidden>Seguir creando</button><button id="parar" hidden>Pausar</button></div>
 <details id="detalle"><summary id="resumen">Revisar frases</summary>
 <p>Escucha cada frase y marca <b>Se queda</b> o <b>Cambiar</b>. Lo marcado se guarda solo, aunque cierres el programa.</p>
@@ -38,8 +37,8 @@ li .texto::after{color:#ffb35c}li.nueva .texto::after{content:"  · toma nueva"}
 <div class="fila" id="filtros" role="group" aria-label="Qué frases ver"></div><button class="principal" id="rehacer" disabled></button></div><p id="vacio" hidden>No hay frases aquí.</p><ul id="frases"></ul></details></section>
 
 <section><h2>3. Agregarlo a Arena Live</h2><p>Guarda el archivo y súbelo a la carpeta <b>narrador</b> del proyecto Arena Live. Queda como la voz de siempre en la web.</p>
-<label><input type="checkbox" id="muestras" checked> Incluir mis dos audios, para que la app de Windows también diga nombres y chat con mi voz</label>
-<p>Arena Live es un proyecto público: lo que subas lo puede descargar cualquiera, también esos dos audios.</p>
+<label><input type="checkbox" id="muestras" checked> Incluir mi audio, para que la app de Windows también diga nombres y chat con mi voz</label>
+<p>Arena Live es un proyecto público: lo que subas lo puede descargar cualquiera, también ese audio.</p>
 <button class="principal" id="guardar" disabled>Guardar narrador</button> <span id="guardado" role="status"></span></section>
 
 <section id="zonaBorrar" hidden><h2>Borrar todos los datos</h2><p>Borra de esta PC todo lo que guardó el Creador: tus audios, las frases hechas, lo que marcaste y los modelos descargados. También lo que versiones anteriores dejaron en AppData. No se puede deshacer.</p>
@@ -88,10 +87,10 @@ for(const box of document.querySelectorAll('.audio')){
 async function ask(path,options={}){const answer=await fetch(path,{method:'POST',...options}),data=await answer.json().catch(()=>({}));if(!answer.ok)throw Error(data.error||'No se pudo.');return data;}
 $('usar').addEventListener('click',async()=>{
   const name=$('nombre').value.trim();
-  if(!chosen.emocion||!chosen.normal){note('Faltan los dos audios.',true);return;}if(!name){note('Escribe el nombre del narrador.',true);return;}if(!$('permiso').checked){note('Confirma que es tu voz o que tienes permiso.',true);return;}
+  if(!chosen.unico){note('Falta tu audio.',true);return;}if(!name){note('Escribe el nombre del narrador.',true);return;}if(!$('permiso').checked){note('Confirma que es tu voz o que tienes permiso.',true);return;}
   if(state?.done&&!confirmed()){return;}
   pending=true;draw();
-  try{note('');for(const kind of ['emocion','normal'])await ask('/api/audio',{headers:{'Content-Type':'audio/wav','X-Nombre':encodeURIComponent(name),'X-Tipo':kind,'X-Permiso':'si'},body:chosen[kind]});await ask('/api/crear');}
+  try{note('');await ask('/api/audio',{headers:{'Content-Type':'audio/wav','X-Nombre':encodeURIComponent(name),'X-Permiso':'si'},body:chosen.unico});await ask('/api/crear');}
   catch(error){note(error.message,true);}pending=false;void look();
 });
 // Crear otro narrador borra las frases del anterior: se pide un segundo clic.
@@ -154,8 +153,8 @@ function draw(){
   $('barra').hidden=!s.busy;$('barra').value=s.cambio?(s.cambio.van-1)/s.cambio.de*100:s.step==='frases'||!s.step?s.done/s.total*100:s.percent??0;
   $('estado').className=s.error?'error':'';
   $('estado').textContent=s.error?'No se pudo: '+s.error:s.busy?(s.step==='voz'?'Descargando la voz (2,7 GB, solo la primera vez; si se corta, sigue donde iba): '+(s.percent??0)+' %':s.step==='oido'?'Descargando el oído que revisa las frases (161 MB, solo la primera vez): '+(s.percent??0)+' %':(s.cambio?'Cambiando '+s.cambio.van+' de '+s.cambio.de:s.done===s.total?'Otra toma':'Frase '+(s.done+1)+' de '+s.total)+': '+s.current+(s.device?' · con '+s.device:' · despertando la voz…'))
-    :all?'«'+s.name+'» está completo: '+s.total+' frases.'+(s.doubts?' Empieza por las '+s.doubts+' dudosas al revisar.':''):s.done?s.done+' de '+s.total+' frases listas. Pulsa «Seguir creando» y hago solo las que faltan, con tus mismos audios.':s.redo?'La versión anterior guardó tus frases sin sonido. Pulsa «Seguir creando» para hacerlas de nuevo con tus mismos audios.':'Todavía no hay narrador.';
-  drawReview(s);
+    :all?'«'+s.name+'» está completo: '+s.total+' frases.'+(s.doubts?' Empieza por las '+s.doubts+' dudosas al revisar.':''):s.done?s.done+' de '+s.total+' frases listas. Pulsa «Seguir creando» y hago solo las que faltan, con tu misma voz.':s.redo?'La versión anterior guardó tus frases sin sonido. Pulsa «Seguir creando» para hacerlas de nuevo con tu misma voz.':'Todavía no hay narrador.';
+  $('dos').hidden=!s.dosAudios||!s.done;drawReview(s);
 }
 async function look(){clearTimeout(timer);const before=edits;try{const next=await (await fetch('/api/estado')).json();if(before!==edits){timer=setTimeout(look,200);return;}state=next;if(!$('nombre').value&&state.name)$('nombre').value=state.name;draw();}catch{if(!erasing)$('estado').textContent='El creador se cerró. Ábrelo otra vez.';}timer=setTimeout(look,state?.busy?1000:4000);}
 void look();

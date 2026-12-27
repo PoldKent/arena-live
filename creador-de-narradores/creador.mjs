@@ -1,4 +1,4 @@
-// Hace el narrador completo: dice cada frase del juego con la voz de los dos audios, la escucha, repite las que no
+// Hace el narrador completo: dice cada frase del juego con la voz de tu audio, la escucha, repite las que no
 // se entienden y junta todo en un archivo .arenavoz. Guarda cada frase al terminarla, así una pausa no pierde nada.
 import {createHash} from 'node:crypto';
 import {mkdir,readFile,rm,writeFile} from 'node:fs/promises';
@@ -56,12 +56,14 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
   }
   async function make(line,takes,before=null){
     let best=null;const good=goodOf(line.moment),grita=GRITA.has(line.moment),gritos=[];state.current=line.text;
-    if(grita)techo||=tono((await voz.audios()).emocion)||300;
+    const saved=await voz.audios(),unico=!!saved.unico;if(grita||unico)techo||=tono(saved.unico||saved.emocion)||300;
+    // Con un solo audio, una toma mucho más grave o aguda que él parece de otra persona: se repite aunque se entienda.
+    const misma=wav=>{const hz=unico?tono(wav):0;return !hz||(hz>techo*.7&&hz<techo*1.5);},nota=take=>take.score-(take.misma?0:.3);
     for(let turn=0;turn<takes&&!(stopping&&best);turn++){
-      const wav=await voz.say({text:line.text,mood:grita?'emocion':moodFor(line.moment,turn),turn}),take={wav,...await oido.judge(line.text,wav)};
-      if(!best||take.score>best.score)best=take;
-      if(grita&&take.score>=GOOD)gritos.push({...take,tono:Math.min(techo,tono(wav))});
-      if(grita?gritos.length>=GRITOS:best.score>=good)break;
+      const wav=await voz.say({text:line.text,mood:grita?'emocion':moodFor(line.moment,turn),turn}),take={wav,misma:misma(wav),...await oido.judge(line.text,wav)};
+      if(!best||nota(take)>nota(best))best=take;
+      if(grita&&take.misma&&take.score>=GOOD)gritos.push({...take,tono:Math.min(techo,tono(wav))});
+      if(grita?gritos.length>=GRITOS:best.misma&&best.score>=good)break;
       // Una tarjeta gráfica que no se lleva bien con el motor da ruido: tras cuatro tomas sin nada, sigue el procesador.
       if(turn===3&&best.score<.4)voz.useProcessor?.();
     }
@@ -71,11 +73,11 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
   }
   return {
     state,lines,wait:()=>job,
-    setAudios({name,emocion,normal}){return begin(async()=>{
-      await voz.setAudios({emocion,normal});await rm(folder,{recursive:true,force:true});project={name,clips:{},kbps:MP3_KBPS};redo=false;techo=0;await save();return true;
+    setAudios({name,...wavs}){return begin(async()=>{
+      await voz.setAudios(wavs);await rm(folder,{recursive:true,force:true});project={name,clips:{},kbps:MP3_KBPS};redo=false;techo=0;await save();return true;
     });},
     create(){return begin(async()=>{
-      if(!await voz.audios())throw Error('Faltan los dos audios.');
+      if(!await voz.audios())throw Error('Falta tu audio.');
       await prepare();state.step='frases';await voz.learn?.(oido.hear);
       for(const line of lines){if(stopping)return false;if(!lista(line))await make(line,TAKES,project.clips[line.id]);}
       return true;
@@ -104,15 +106,16 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
     stop(){stopping=true;},close(){stopping=true;voz.close?.();},
     async clip(id){await loaded;if(!project.clips[id])return null;return readFile(join(folder,id+'.mp3')).catch(()=>null);},
     async status(){
-      await loaded;const clips=lines.map(line=>({...line,...project.clips[line.id],ready:lista(line),good:goodOf(line.moment)}));
-      return {...state,redo,device:voz.device?.()||'',name:project.name,audios:!!await voz.audios(),done:clips.filter(c=>c.ready).length,total:lines.length,doubts:clips.filter(c=>c.ready&&!c.marca&&c.score<c.good).length,good:GOOD,clips};
+      await loaded;const saved=await voz.audios(),clips=lines.map(line=>({...line,...project.clips[line.id],ready:lista(line),good:goodOf(line.moment)}));
+      return {...state,redo,device:voz.device?.()||'',name:project.name,audios:!!saved,dosAudios:!!saved?.emocion,done:clips.filter(c=>c.ready).length,total:lines.length,doubts:clips.filter(c=>c.ready&&!c.marca&&c.score<c.good).length,good:GOOD,clips};
     },
     // El archivo que se agrega a Arena Live. Con las muestras, la app de Windows también dice nombres y chat con esta voz.
     async pack({samples=true}={}){
       await loaded;const missing=lines.filter(line=>!lista(line)).length;if(missing)throw Error('Faltan '+missing+' frases.');
       const clips=[];for(const line of lines)clips.push({moment:line.moment,name:line.text,type:'audio/mpeg',data:(await readFile(join(folder,line.id+'.mp3'))).toString('base64')});
-      const saved=samples?await voz.audios():null;
-      return {format:'arena-live-voice',version:1,voice:project.name,clips,...(saved?{samples:{emocion:saved.emocion.toString('base64'),normal:saved.normal.toString('base64')},words:await voz.palabras?.()}:{})};
+      // Arena Live espera dos muestras, una por ánimo: con un solo audio, las dos son el mismo.
+      const saved=samples?await voz.audios():null,said=saved?await voz.palabras?.():undefined,both=(from,pick)=>Object.fromEntries(['emocion','normal'].map(kind=>[kind,pick(from[saved.unico?'unico':kind])]));
+      return {format:'arena-live-voice',version:1,voice:project.name,clips,...(saved?{samples:both(saved,wav=>wav.toString('base64')),words:said&&both(said,text=>text)}:{})};
     }
   };
 }

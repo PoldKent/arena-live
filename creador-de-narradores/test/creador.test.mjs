@@ -22,9 +22,9 @@ async function maker({hear=()=>1}={}){
 }
 const audios={name:'Pol Kent',emocion:tone(8),normal:tone(9)};
 
-test('dos audios dan un narrador completo, con las muestras si se piden',async()=>{
+test('un narrador de dos audios de antes se termina igual, con sus muestras',async()=>{
   const f=await maker();try{
-    await assert.rejects(f.creador.pack(),/Faltan 4/);assert.equal(await f.creador.create(),false);assert.match(f.creador.state.error,/dos audios/);
+    await assert.rejects(f.creador.pack(),/Faltan 4/);assert.equal(await f.creador.create(),false);assert.match(f.creador.state.error,/Falta tu audio/);
     assert.equal(await f.creador.setAudios(audios),true);assert.equal(await f.creador.create(),true,f.creador.state.error);
     const pack=await f.creador.pack();assert.deepEqual([pack.format,pack.version,pack.voice,pack.clips.length],['arena-live-voice',1,'Pol Kent',4]);
     for(const c of pack.clips){const mp3=Buffer.from(c.data,'base64');assert.equal(mp3[0],0xff,c.name);assert.ok(mp3.length>5500&&mp3.length<8000,'48 kbps: '+mp3.length);}
@@ -86,6 +86,29 @@ test('una pausa o un cierre no pierde frases, y otros audios empiezan de cero',a
     const id=(await again.status()).clips[0].id;assert.equal(await again.again(id),true);assert.equal(f.said.length,5);assert.ok((await again.clip(id)).length);assert.equal(await again.clip('../narrador'),null);
     await again.setAudios({...audios,name:'Otro'});assert.equal((await again.status()).done,0);
   }finally{await f.done();}
+});
+test('un solo audio da un narrador completo y vale como las dos muestras que espera Arena Live',async()=>{
+  const f=await maker();try{
+    const unico=tone(9);assert.equal(await f.creador.setAudios({name:'Yo',unico}),true,f.creador.state.error);assert.equal(await f.creador.create(),true,f.creador.state.error);
+    const pack=await f.creador.pack();assert.equal(pack.clips.length,4);assert.deepEqual(Object.keys(pack.samples),['emocion','normal']);for(const kind of ['emocion','normal'])assert.deepEqual(Buffer.from(pack.samples[kind],'base64'),unico);assert.deepEqual(Object.keys(pack.words),['emocion','normal']);
+    assert.equal((await f.creador.status()).dosAudios,false);await f.creador.setAudios(audios);assert.equal((await f.creador.status()).dosAudios,true,'los de antes no se mezclan con el único');
+    await f.creador.setAudios({name:'Yo',unico});const status=await f.creador.status();assert.deepEqual([status.dosAudios,status.done],[false,0]);
+  }finally{await f.done();}
+});
+test('con un solo audio cada frase copia siempre de la misma forma, y solo cambia si no se entiende',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'voz ')),asked=[],voz=createVoz({dir,motor:{speech:async body=>{asked.push(body);return tone(1);},close(){},device:()=>'procesador',useProcessor:()=>false}});
+  try{
+    await voz.setAudios({unico:tone(9)});await voz.learn(async()=>'lo que digo');
+    const form=async text=>{asked.length=0;for(let turn=0;turn<5;turn++)await voz.say({text,turn,mood:turn%2?'normal':'emocion'});return asked.map(b=>b.reference_text?'e':'h').join('');};
+    assert.equal(await form('¡Que empiece la pelea!'),'eeehe');assert.equal(new Set(asked.map(b=>b.voice_ref.data)).size,1);assert.ok(asked.every(b=>b.options.temperature===.6));assert.equal(await form('¡Kai!'),'hhheh');
+  }finally{await rm(dir,{recursive:true,force:true});}
+});
+test('con un solo audio se repite la toma que sale mucho más grave o aguda que él',async()=>{
+  const dir=await mkdtemp(join(tmpdir(),'creador ')),at=(hz,seconds=1)=>wavFrom(Float32Array.from({length:seconds*24000},(_,i)=>Math.sin(i*2*Math.PI*hz/24000)*.3),24000);
+  const hz=[100,340,210],voz=createVoz({dir});let n=0;Object.assign(voz,{ready:async()=>true,learn:async()=>{},say:async()=>at(hz[n++])});
+  const c=createCreador({dir,voz,frases:{go:['¡A pelear!']},oido:{ready:async()=>true,judge:async text=>({heard:text,score:1})}});
+  try{await c.setAudios({name:'Yo',unico:at(200,8)});assert.equal(await c.create(),true,c.state.error);assert.equal(n,3);assert.deepEqual(await c.clip((await c.status()).clips[0].id),mp3From(at(210)));}
+  finally{await rm(dir,{recursive:true,force:true});}
 });
 test('se marca lo que se queda y lo que cambia, y solo se rehace lo marcado',async()=>{
   const f=await maker();try{
@@ -162,9 +185,8 @@ test('la página solo obedece a esta PC y pide el permiso de quien habla',async(
   const f=await maker(),{server,origin}=await serve({port:0,creador:f.creador});
   try{
     assert.match(await (await fetch(origin)).text(),/Creador de Narradores/);assert.equal((await fetch(origin+'/api/estado',{headers:{Origin:'https://example.com'}})).status,403);assert.equal((await fetch(origin+'/api/crear',{method:'POST'})).status,404,'sin origen no hay órdenes');
-    const send=(kind,headers={})=>fetch(origin+'/api/audio',{method:'POST',headers:{Origin:origin,'X-Nombre':'Pol%20Kent','X-Tipo':kind,'X-Permiso':'si',...headers},body:audios[kind]});
-    assert.match((await (await send('emocion',{'X-Permiso':''})).json()).error,/permiso/);assert.equal((await send('normal')).status,400);
-    assert.equal((await send('emocion')).status,200);assert.equal((await send('normal')).status,200);
+    const send=(headers={})=>fetch(origin+'/api/audio',{method:'POST',headers:{Origin:origin,'X-Nombre':'Pol%20Kent','X-Permiso':'si',...headers},body:audios.normal});
+    assert.match((await (await send({'X-Permiso':''})).json()).error,/permiso/);assert.equal((await send({'X-Nombre':''})).status,400);assert.equal((await send()).status,200);
     assert.equal((await fetch(origin+'/api/narrador')).status,400);await fetch(origin+'/api/crear',{method:'POST',headers:{Origin:origin}});await f.creador.wait();
     const [clip]=(await f.creador.status()).clips,mark=(id,headers={Origin:origin})=>fetch(origin+'/api/marca?valor=cambiar&id='+id,{method:'POST',headers});
     assert.equal((await mark(clip.id,{})).status,404);assert.equal((await mark('nada')).status,400);assert.equal((await mark(clip.id)).status,200);
