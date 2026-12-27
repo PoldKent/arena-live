@@ -388,7 +388,9 @@
   async function install(){
     const panel=document.getElementById('settingsGeneralPanel');if(!panel)return;
     const answer=await fetch('/api/app');if(!answer.ok||!(await answer.json()).canErase)return;
-    const section=document.createElement('details');section.id='arenaEraseData';section.className='arena-settings-section';section.dataset.settingsCategory='system';section.dataset.noTranslate='';section.open=true;section.style.setProperty('order','99','important');
+    // The game first arranges its own sections by position; this one goes after them, as the last of all.
+    while(typeof arenaWorkspace==='undefined'||!arenaWorkspace.ready)await new Promise(done=>setTimeout(done,100));
+    const section=document.createElement('details');section.id='arenaEraseData';section.className='arena-settings-section';section.dataset.settingsCategory='system';section.dataset.noTranslate='';section.open=true;
     section.innerHTML='<summary><h3></h3></summary><div class="arena-settings-content"><p class="text-xs text-slate-300"></p><p class="text-xs text-slate-300"></p><div><button type="button" id="arenaEraseButton" class="rounded-lg border border-slate-600 bg-slate-950 px-3 py-2 text-xs text-slate-200"></button> <span role="status" class="text-xs text-slate-300"></span></div></div>';
     const title=section.querySelector('h3'),[what,limits]=section.querySelectorAll('p'),button=section.querySelector('button'),note=section.querySelector('span');
     const language=document.getElementById('languageSelect'),words=()=>COPY[language?.value]||COPY.es;

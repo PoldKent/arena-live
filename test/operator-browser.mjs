@@ -1743,6 +1743,7 @@ await check('«Borrar todos los datos» lives in Settings › System of the Wind
   await p.goto(`http://127.0.0.1:${port}/`,{waitUntil:'load'});await p.waitForFunction(()=>window.ArenaLive&&arenaLiveInitialized&&document.getElementById('arenaEraseButton'));
   await p.evaluate(()=>{setLanguage('es');toggleSettingsModal(true);selectArenaSettingsTab('system');});
   const button=p.locator('#arenaEraseButton'),label=()=>button.textContent();await button.scrollIntoViewIfNeeded();
+  assert.equal(await p.evaluate(()=>document.getElementById('settingsGeneralPanel').lastElementChild.id),'arenaEraseData','the last section, after the ones of the game');
   assert.equal(await label(),'Borrar todos los datos');await button.evaluate(node=>{node.click();node.click();});await p.waitForTimeout(700);assert.deepEqual(asked,[],'a double click never erases');
   assert.equal(await label(),'Sí, borrar todo y cerrar');
   if(process.env.ARENA_TEST_SCREENSHOTS)await p.screenshot({path:join(process.env.ARENA_TEST_SCREENSHOTS,'borrar-datos.png')});
