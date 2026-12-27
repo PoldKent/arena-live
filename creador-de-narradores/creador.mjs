@@ -26,7 +26,7 @@ export function mp3From(wav){
 
 export function createCreador({dir,voz,oido,frases=FRASES}){
   const lines=Object.entries(frases).flatMap(([moment,pool])=>pool.map(text=>({id:createHash('sha256').update(moment+'|'+text).digest('hex').slice(0,16),moment,text})));
-  const state={busy:false,step:'',percent:null,error:'',current:''},folder=join(dir,'frases'),file=join(dir,'narrador.json');
+  const state={busy:false,step:'',percent:null,error:'',current:'',cambio:null},folder=join(dir,'frases'),file=join(dir,'narrador.json');
   let project={name:'',clips:{},kbps:MP3_KBPS},job=null,stopping=false,redo=false,techo=0;
   // Los K.O. de antes de la 2.2.0 no se gritaban: son las únicas frases ya hechas que se repiten.
   const lista=line=>!!project.clips[line.id]&&(!GRITA.has(line.moment)||!!project.clips[line.id].grito);
@@ -37,14 +37,16 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
       project.name=saved.name||'';redo=Object.keys(saved.clips).length>0;
     }catch{/* Todavía no hay narrador. */}
   })();
-  const save=()=>writeFile(file,JSON.stringify(project));
+  // De a una: se puede marcar una frase mientras se guarda otra.
+  let saving=Promise.resolve();
+  const save=()=>saving=saving.catch(()=>{}).then(()=>writeFile(file,JSON.stringify(project)));
 
   function begin(work){
     if(state.busy)throw Error('Ya hay una tarea en marcha.');
     Object.assign(state,{busy:true,error:'',step:'',percent:null});stopping=false;
     job=(async()=>{
       try{await loaded;return await work();}catch(error){state.error=String(error?.message||error).slice(0,240);return false;}
-      finally{Object.assign(state,{busy:false,step:'',percent:null,current:''});}
+      finally{Object.assign(state,{busy:false,step:'',percent:null,current:'',cambio:null});}
     })();
     return job;
   }
@@ -80,13 +82,30 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
     });},
     again(id){return begin(async()=>{
       const line=lines.find(item=>item.id===id);if(!line)throw Error('Esa frase no existe.');
+      if(project.clips[id]?.marca==='queda')throw Error('Esa frase está marcada para quedarse.');
       await prepare();state.step='frases';await make(line,TAKES,project.clips[id]);return true;
+    });},
+    // Lo que decide quien revisa: 'queda', 'cambiar' o '' (sin revisar). Una toma nueva vuelve a quedar sin revisar.
+    async marcar(id,marca){
+      await loaded;const line=lines.find(item=>item.id===id);
+      if(!line||!lista(line))throw Error('Esa frase todavía no existe.');if(!['queda','cambiar',''].includes(marca))throw Error('Marca desconocida.');
+      if(marca)project.clips[id].marca=marca;else delete project.clips[id].marca;await save();
+    },
+    // Otra toma de todas las marcadas para cambiar. Una pausa conserva la marca de las que faltan.
+    cambiar(){return begin(async()=>{
+      const porCambiar=()=>lines.filter(line=>project.clips[line.id]?.marca==='cambiar'),seen=new Set();if(!porCambiar().length)throw Error('No hay frases marcadas para cambiar.');
+      await prepare();state.step='frases';
+      for(let line;(line=porCambiar().find(item=>!seen.has(item.id)));){
+        if(stopping)return false;state.cambio={van:seen.size+1,de:seen.size+porCambiar().filter(item=>!seen.has(item.id)).length};
+        seen.add(line.id);await make(line,TAKES,project.clips[line.id]);
+      }
+      return true;
     });},
     stop(){stopping=true;},close(){stopping=true;voz.close?.();},
     async clip(id){await loaded;if(!project.clips[id])return null;return readFile(join(folder,id+'.mp3')).catch(()=>null);},
     async status(){
       await loaded;const clips=lines.map(line=>({...line,...project.clips[line.id],ready:lista(line),good:goodOf(line.moment)}));
-      return {...state,redo,device:voz.device?.()||'',name:project.name,audios:!!await voz.audios(),done:clips.filter(c=>c.ready).length,total:lines.length,doubts:clips.filter(c=>c.ready&&c.score<c.good).length,good:GOOD,clips};
+      return {...state,redo,device:voz.device?.()||'',name:project.name,audios:!!await voz.audios(),done:clips.filter(c=>c.ready).length,total:lines.length,doubts:clips.filter(c=>c.ready&&!c.marca&&c.score<c.good).length,good:GOOD,clips};
     },
     // El archivo que se agrega a Arena Live. Con las muestras, la app de Windows también dice nombres y chat con esta voz.
     async pack({samples=true}={}){

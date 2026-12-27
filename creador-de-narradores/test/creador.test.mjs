@@ -87,6 +87,21 @@ test('una pausa o un cierre no pierde frases, y otros audios empiezan de cero',a
     await again.setAudios({...audios,name:'Otro'});assert.equal((await again.status()).done,0);
   }finally{await f.done();}
 });
+test('se marca lo que se queda y lo que cambia, y solo se rehace lo marcado',async()=>{
+  const f=await maker();try{
+    await f.creador.setAudios(audios);await f.creador.create();const ids=(await f.creador.status()).clips.map(c=>c.id),marks=async c=>(await c.status()).clips.map(x=>x.marca||'');
+    // Varias marcas a la vez, como al hacer clic rápido: ninguna se pierde ni rompe el archivo.
+    await Promise.all([f.creador.marcar(ids[0],'queda'),f.creador.marcar(ids[1],'cambiar'),f.creador.marcar(ids[2],'cambiar'),f.creador.marcar(ids[3],'queda')]);
+    const next=f.open();assert.deepEqual(await marks(next),['queda','cambiar','cambiar','queda'],'siguen al abrir otra vez');
+    await next.marcar(ids[3],'');await assert.rejects(next.marcar('nada','queda'),/no existe/);await assert.rejects(next.marcar(ids[0],'otra'),/desconocida/);
+    assert.equal(await next.again(ids[0]),false);assert.match(next.state.error,/quedarse/);
+    // Una pausa deja marcadas las que faltan; al seguir, se hacen solo esas.
+    const before=f.said.length,work=next.cambiar();while(f.said.length===before)await new Promise(r=>setTimeout(r,1));next.stop();assert.equal(await work,false);
+    assert.deepEqual(await marks(next),['queda','','cambiar','']);assert.equal(await next.cambiar(),true);assert.deepEqual(await marks(next),['queda','','','']);
+    assert.deepEqual(f.said.slice(before).map(s=>s.text),['¡Entra otro luchador!','¡Tenemos campeón!']);assert.deepEqual((await next.status()).clips.map(c=>c.take),[1,2,2,1]);
+    assert.equal(await next.cambiar(),false);assert.match(next.state.error,/No hay frases/);assert.equal((await next.pack()).clips.length,4);
+  }finally{await f.done();}
+});
 test('de un audio largo se usa el mejor tramo, sin partir palabras',async()=>{
   // Un minuto: habla floja con pausas y, de 30 a 42 s, gritos.
   const long=wavFrom(Float32Array.from({length:60*24000},(_,i)=>{const t=i/24000,talk=t%3<2.4&&(t<10||t>20);return talk?Math.sin(i/18)*(t>=30&&t<42?.6:.1):0;}),24000);
@@ -151,6 +166,9 @@ test('la página solo obedece a esta PC y pide el permiso de quien habla',async(
     assert.match((await (await send('emocion',{'X-Permiso':''})).json()).error,/permiso/);assert.equal((await send('normal')).status,400);
     assert.equal((await send('emocion')).status,200);assert.equal((await send('normal')).status,200);
     assert.equal((await fetch(origin+'/api/narrador')).status,400);await fetch(origin+'/api/crear',{method:'POST',headers:{Origin:origin}});await f.creador.wait();
+    const [clip]=(await f.creador.status()).clips,mark=(id,headers={Origin:origin})=>fetch(origin+'/api/marca?valor=cambiar&id='+id,{method:'POST',headers});
+    assert.equal((await mark(clip.id,{})).status,404);assert.equal((await mark('nada')).status,400);assert.equal((await mark(clip.id)).status,200);
+    assert.equal((await fetch(origin+'/api/cambiar',{method:'POST',headers:{Origin:origin}})).status,202);await f.creador.wait();assert.deepEqual([(await f.creador.status()).clips[0].take,(await f.creador.status()).clips[0].marca],[2,undefined]);
     const file=await fetch(origin+'/api/narrador?muestras=no');assert.match(file.headers.get('content-disposition'),/narrador-Pol-Kent\.arenavoz/);assert.equal((await file.json()).clips.length,4);
   }finally{server.close();server.closeAllConnections();await f.done();}
 });

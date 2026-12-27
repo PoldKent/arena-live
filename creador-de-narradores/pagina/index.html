@@ -13,7 +13,10 @@ button.principal{background:#b9431f;color:#fff}button:disabled{opacity:.5;cursor
 button:focus-visible,input:focus-visible,.boton:focus-within{outline:3px solid #ffd98a;outline-offset:2px}
 audio{width:100%;margin-top:10px;height:36px}progress{width:100%;height:16px;accent-color:#e8b04a}.error{color:#ff9c85}.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 #oir{background:#262233;padding:12px;margin-top:12px}
-ul{list-style:none;margin:12px 0 0;padding:0}li{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid #353046}li.duda span::after{content:"  · revisar";color:#ffb35c}li:not(.lista) span{color:#8f8799}li:not(.lista) span::after{content:"  · pendiente"}li:not(.lista) button{visibility:hidden}
+#revisar{position:sticky;top:0;z-index:1;background:#1d1a27;padding:12px 0;border-bottom:3px solid #0d0b12}#oir{margin-top:0}#filtros,#rehacer{margin-top:10px}#filtros button[aria-pressed=true]{background:#ffd98a;color:#16141e}
+summary{cursor:pointer;margin-top:12px;font-weight:700}ul{list-style:none;margin:0;padding:0}li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 8px;border-top:1px solid #353046;border-left:5px solid transparent}li .texto{flex:1 1 260px}
+li label{display:inline-flex;gap:6px;align-items:center;margin:0;min-height:32px;cursor:pointer}li input{width:20px;height:20px;margin:0}li .si{accent-color:#58c9b4}li .no{accent-color:#ff9c85}li.queda{border-left-color:#58c9b4}li.cambiar{border-left-color:#ff9c85}
+li .texto::after{color:#ffb35c}li.nueva .texto::after{content:"  · toma nueva"}li.duda .texto::after{content:"  · dudosa"}li:not(.lista) .texto{color:#8f8799}li:not(.lista) .texto::after{content:"  · pendiente";color:inherit}li:not(.lista)>:not(.texto){visibility:hidden}
 .oculto{position:absolute;width:1px;height:1px;opacity:0}
 </style></head><body><main>
 <header><h1>Creador de Narradores</h1><p>Dos audios tuyos y sale un narrador completo para Arena Live. Todo se hace en esta PC y es gratis.</p></header>
@@ -29,20 +32,22 @@ ul{list-style:none;margin:12px 0 0;padding:0}li{display:grid;grid-template-colum
 
 <section><h2>2. Las frases</h2><p id="estado" role="status">Todavía no hay narrador.</p><progress id="barra" max="100" value="0" hidden></progress>
 <div class="fila"><button id="seguir" hidden>Seguir creando</button><button id="parar" hidden>Pausar</button></div>
-<details id="detalle"><summary>Escuchar y repetir frases</summary>
-<div id="oir"><span id="sonando" role="status">Pulsa ▶ en una frase lista.</span><audio id="player" controls></audio></div><ul id="frases"></ul></details></section>
+<details id="detalle"><summary id="resumen">Revisar frases</summary>
+<p>Escucha cada frase y marca <b>Se queda</b> o <b>Cambiar</b>. Lo marcado se guarda solo, aunque cierres el programa.</p>
+<div id="revisar"><div id="oir"><span id="sonando" role="status">Pulsa ▶ en una frase lista.</span><audio id="player" controls></audio></div>
+<div class="fila" id="filtros" role="group" aria-label="Qué frases ver"></div><button class="principal" id="rehacer" disabled></button></div><p id="vacio" hidden>No hay frases aquí.</p><ul id="frases"></ul></details></section>
 
 <section><h2>3. Agregarlo a Arena Live</h2><p>Guarda el archivo y súbelo a la carpeta <b>narrador</b> del proyecto Arena Live. Queda como la voz de siempre en la web.</p>
 <label><input type="checkbox" id="muestras" checked> Incluir mis dos audios, para que la app de Windows también diga nombres y chat con mi voz</label>
 <p>Arena Live es un proyecto público: lo que subas lo puede descargar cualquiera, también esos dos audios.</p>
 <button class="principal" id="guardar" disabled>Guardar narrador</button> <span id="guardado" role="status"></span></section>
 </main><script>
-const $=id=>document.getElementById(id),chosen={};let state=null,timer=0,pending=false;
+const $=id=>document.getElementById(id),chosen={},rows=new Map();let state=null,timer=0,pending=false;
 const player=$('player');
 // Un botón de escuchar nunca se queda callado sin decir por qué.
 const NO_SE_OYE='Windows no está reproduciendo el sonido. Revisa la salida de audio y el volumen de la PC.';let playing=null;
 function heard(text,bad=false){$('sonando').textContent=text;$('sonando').className=bad?'error':'';}
-function marks(){for(const li of $('frases').children)li.children[1].textContent=playing===li.dataset.id&&!player.paused?'■':'▶';}
+function marks(){for(const [id,row] of rows)row.play.textContent=playing===id&&!player.paused?'■':'▶';}
 async function listen(clip){
   if(playing===clip.id&&!player.paused){player.pause();return;}
   playing=clip.id;heard('Abriendo: '+clip.text);player.src='/api/frase?id='+clip.id+'&t='+Date.now();
@@ -99,21 +104,46 @@ $('guardar').addEventListener('click',async()=>{
   $('guardado').textContent='Comprobando el sonido…';$('guardado').className='';
   try{const mute=await silent();if(mute.length)throw Error((mute.length===1?'Esta frase no tiene':'Estas '+mute.length+' frases no tienen')+' sonido. Pulsa «Otra toma» en: '+mute.slice(0,3).join(' '));}
   catch(error){$('guardado').textContent=error.message;$('guardado').className='error';return;}
-  $('guardado').textContent='';const link=document.createElement('a');link.href='/api/narrador?muestras='+($('muestras').checked?'si':'no');link.download='';link.click();});
+  const left=state.clips.filter(c=>c.marca==='cambiar').length;$('guardado').textContent=left?'Ojo: lo guardé con '+left+(left===1?' frase marcada':' frases marcadas')+' para cambiar.':'';const link=document.createElement('a');link.href='/api/narrador?muestras='+($('muestras').checked?'si':'no');link.download='';link.click();});
+// Revisar: cada frase se queda, se cambia o sigue sin revisar.
+const FILTROS={todas:['Todas',()=>true],revisar:['Por revisar',c=>c.ready&&!c.marca],queda:['Se quedan',c=>c.marca==='queda'],cambiar:['Por cambiar',c=>c.marca==='cambiar']};
+let filtro='todas',visibles=null,edits=0,ocupado=false;
+for(const key of Object.keys(FILTROS)){const button=document.createElement('button');button.className='chico';button.dataset.filtro=key;button.addEventListener('click',()=>{filtro=key;visibles=null;draw();});$('filtros').append(button);}
+$('rehacer').addEventListener('click',()=>ask('/api/cambiar').then(look,error=>heard(error.message,true)));
+async function mark(id,value){
+  edits++;state.clips.find(c=>c.id===id).marca=value;draw();
+  try{await ask('/api/marca?id='+id+'&valor='+value);}catch(error){heard('No pude guardar esa marca: '+error.message,true);}finally{edits++;}
+  void look();
+}
+function addRow(c){
+  const li=document.createElement('li'),text=document.createElement('span'),play=document.createElement('button'),again=document.createElement('button');
+  text.className='texto';text.textContent=c.text;play.textContent='▶';play.className=again.className='chico';play.setAttribute('aria-label','Escuchar: '+c.text);again.textContent='Otra toma';again.setAttribute('aria-label','Otra toma: '+c.text);
+  play.addEventListener('click',()=>void listen(c));again.addEventListener('click',()=>ask('/api/otra?id='+c.id).then(look,error=>heard(error.message,true)));
+  const box=(value,name,tone)=>{const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.className=tone;input.setAttribute('aria-label',name+': '+c.text);input.addEventListener('change',()=>void mark(c.id,input.checked?value:''));label.append(input,name);return {label,input};};
+  const keep=box('queda','Se queda','si'),change=box('cambiar','Cambiar','no');li.append(text,play,keep.label,change.label,again);$('frases').append(li);rows.set(c.id,{li,play,again,keep:keep.input,change:change.input});
+}
+function drawReview(s){
+  const count=key=>s.clips.filter(FILTROS[key][1]).length,seen=s.clips.filter(c=>c.marca).length,change=count('cambiar');
+  $('resumen').textContent='Revisar frases'+(s.done?' · '+seen+' de '+s.total+' revisadas':'');
+  for(const button of $('filtros').children){const key=button.dataset.filtro;button.textContent=FILTROS[key][0]+' ('+count(key)+')';button.setAttribute('aria-pressed',key===filtro);}
+  $('rehacer').disabled=!change||s.busy;$('rehacer').textContent=s.cambio?'Cambiando '+s.cambio.van+' de '+s.cambio.de+'…':!change?'Hacer otra vez las marcadas':change===1?'Hacer otra vez la marcada':'Hacer otra vez las '+change+' marcadas';
+  // Al marcar una frase no desaparece de la vista: la lista se rehace al elegir un filtro o al terminar una tarea.
+  if(ocupado&&!s.busy)visibles=null;ocupado=s.busy;visibles??=new Set(s.clips.filter(FILTROS[filtro][1]).map(c=>c.id));$('vacio').hidden=visibles.size>0;
+  for(const c of s.clips){
+    if(!rows.has(c.id))addRow(c);const {li,play,again,keep,change:redo}=rows.get(c.id);
+    li.hidden=!visibles.has(c.id);li.className=!c.ready?'':'lista '+(c.marca||(c.score<c.good?'duda':c.take>1?'nueva':''));
+    play.disabled=keep.disabled=redo.disabled=!c.ready;keep.checked=c.marca==='queda';redo.checked=c.marca==='cambiar';again.disabled=!c.ready||s.busy||c.marca==='queda';
+  }
+}
 function draw(){
   const s=state;if(!s)return;const all=s.done===s.total;
   $('usar').disabled=s.busy||pending;$('parar').hidden=!s.busy||s.step!=='frases';$('seguir').hidden=s.busy||!s.audios||all;$('guardar').disabled=!all||s.busy;
-  $('barra').hidden=!s.busy;$('barra').value=s.step==='frases'||!s.step?s.done/s.total*100:s.percent??0;
+  $('barra').hidden=!s.busy;$('barra').value=s.cambio?(s.cambio.van-1)/s.cambio.de*100:s.step==='frases'||!s.step?s.done/s.total*100:s.percent??0;
   $('estado').className=s.error?'error':'';
-  $('estado').textContent=s.error?'No se pudo: '+s.error:s.busy?(s.step==='voz'?'Descargando la voz (2,7 GB, solo la primera vez; si se corta, sigue donde iba): '+(s.percent??0)+' %':s.step==='oido'?'Descargando el oído que revisa las frases (161 MB, solo la primera vez): '+(s.percent??0)+' %':'Frase '+Math.min(s.done+1,s.total)+' de '+s.total+': '+s.current+(s.device?' · con '+s.device:' · despertando la voz…'))
-    :all?'«'+s.name+'» está completo: '+s.total+' frases.'+(s.doubts?' Escucha las '+s.doubts+' marcadas para revisar.':''):s.done?s.done+' de '+s.total+' frases listas. Pulsa «Seguir creando» y hago solo las que faltan, con tus mismos audios.':s.redo?'La versión anterior guardó tus frases sin sonido. Pulsa «Seguir creando» para hacerlas de nuevo con tus mismos audios.':'Todavía no hay narrador.';
-  const list=$('frases');
-  if(!list.children.length)for(const c of s.clips){
-    const li=document.createElement('li'),text=document.createElement('span'),play=document.createElement('button'),again=document.createElement('button');text.textContent=c.text;play.textContent='▶';play.className=again.className='chico';play.setAttribute('aria-label','Escuchar: '+c.text);again.textContent='Otra toma';again.setAttribute('aria-label','Otra toma: '+c.text);
-    li.dataset.id=c.id;play.addEventListener('click',()=>void listen(c));again.addEventListener('click',()=>ask('/api/otra?id='+c.id).then(look,error=>note(error.message,true)));li.append(text,play,again);list.append(li);
-  }
-  s.clips.forEach((c,i)=>{const li=list.children[i];li.className=(c.ready?'lista':'')+(c.ready&&c.score<c.good?' duda':'');li.children[1].disabled=!c.ready;li.children[2].disabled=!c.ready||s.busy;});
+  $('estado').textContent=s.error?'No se pudo: '+s.error:s.busy?(s.step==='voz'?'Descargando la voz (2,7 GB, solo la primera vez; si se corta, sigue donde iba): '+(s.percent??0)+' %':s.step==='oido'?'Descargando el oído que revisa las frases (161 MB, solo la primera vez): '+(s.percent??0)+' %':(s.cambio?'Cambiando '+s.cambio.van+' de '+s.cambio.de:s.done===s.total?'Otra toma':'Frase '+(s.done+1)+' de '+s.total)+': '+s.current+(s.device?' · con '+s.device:' · despertando la voz…'))
+    :all?'«'+s.name+'» está completo: '+s.total+' frases.'+(s.doubts?' Empieza por las '+s.doubts+' dudosas al revisar.':''):s.done?s.done+' de '+s.total+' frases listas. Pulsa «Seguir creando» y hago solo las que faltan, con tus mismos audios.':s.redo?'La versión anterior guardó tus frases sin sonido. Pulsa «Seguir creando» para hacerlas de nuevo con tus mismos audios.':'Todavía no hay narrador.';
+  drawReview(s);
 }
-async function look(){clearTimeout(timer);try{state=await (await fetch('/api/estado')).json();if(!$('nombre').value&&state.name)$('nombre').value=state.name;draw();}catch{$('estado').textContent='El creador se cerró. Ábrelo otra vez.';}timer=setTimeout(look,state?.busy?1000:4000);}
+async function look(){clearTimeout(timer);const before=edits;try{const next=await (await fetch('/api/estado')).json();if(before!==edits){timer=setTimeout(look,200);return;}state=next;if(!$('nombre').value&&state.name)$('nombre').value=state.name;draw();}catch{$('estado').textContent='El creador se cerró. Ábrelo otra vez.';}timer=setTimeout(look,state?.busy?1000:4000);}
 void look();
 </script></body></html>

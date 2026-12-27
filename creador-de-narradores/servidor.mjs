@@ -41,6 +41,8 @@ export async function serve({port=4190,creador=createDefault()}={}){
       }
       if(route==='POST /api/crear'){void creador.create();return send(202,{ok:true});}
       if(route==='POST /api/otra'){void creador.again(url.searchParams.get('id'));return send(202,{ok:true});}
+      if(route==='POST /api/marca'){await creador.marcar(url.searchParams.get('id'),url.searchParams.get('valor')||'');return send(200,{ok:true});}
+      if(route==='POST /api/cambiar'){void creador.cambiar();return send(202,{ok:true});}
       if(route==='POST /api/parar'){creador.stop();return send(200,{ok:true});}
       return send(404,{error:'Ruta inexistente.'});
     }catch(error){return send(400,{error:String(error?.message||error).slice(0,240)});}
