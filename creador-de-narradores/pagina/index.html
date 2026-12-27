@@ -31,7 +31,7 @@ li .texto::after{color:#ffb35c}li.nueva .texto::after{content:"  · toma nueva"}
 
 <section><h2>2. Las frases</h2><p id="dos" hidden>Este narrador se hizo con dos audios distintos, por eso unas frases suenan a otra persona. Para que todas suenen igual, graba un solo audio arriba y pulsa «Crear mi narrador».</p><p id="estado" role="status">Todavía no hay narrador.</p><progress id="barra" max="100" value="0" hidden></progress>
 <div class="fila"><button id="seguir" hidden>Seguir creando</button><button id="parar" hidden>Pausar</button><button id="nuevo" hidden>Hacer todas de nuevo con el mismo audio</button><span id="avisoNuevo" role="status"></span></div>
-<p>Cada frase es una exclamación completa. El juego dice dos o tres seguidas, así que unas pocas cuentan miles de peleas distintas sin cortar ningún audio.</p>
+<p>Las frases con comas llevan una pausa en cada una. El juego las separa en ese silencio y junta los nombres de unas con lo que pasa en otras, para no repetirse en toda la pelea.</p>
 <div class="fila"><button id="combinar" disabled>Escuchar una combinación</button><span id="combinada" role="status"></span></div>
 <details id="detalle"><summary id="resumen">Revisar frases</summary>
 <p>Escucha cada frase y marca <b>Se queda</b> o <b>Cambiar</b>. Lo marcado se guarda solo, aunque cierres el programa.</p>
@@ -105,26 +105,23 @@ $('nuevo').addEventListener('click',()=>{
   if(gap>8000){nuevoAt=Date.now();$('avisoNuevo').textContent='Se borran las '+state.done+' frases hechas y lo que marcaste. Pulsa otra vez para seguir.';return;}
   nuevoAt=0;$('avisoNuevo').textContent='';ask('/api/nuevo').then(look,error=>{$('avisoNuevo').textContent=error.message;});
 });
-// Como en el juego: frases enteras, una tras otra, con la pausa de una respiración.
-const RECETAS=[['golpe','cae'],['ko','golpe','cae'],['golpe','cae'],['ultra','poder','cae'],['duel','pie','pie'],['golpe','streak'],['win','gana'],['soon','soon2']];let receta=0,mezcla=null;
-function combinacion(){
-  const ready=moment=>state.clips.filter(c=>c.moment===moment&&c.ready);
-  for(let i=0;i<RECETAS.length;i++){
-    const used=new Set(),clips=RECETAS[receta++%RECETAS.length].map(moment=>{const pool=ready(moment).filter(c=>!used.has(c.id)&&!used.has(quien(c))),c=pool[Math.floor(Math.random()*pool.length)];if(c){used.add(c.id);if(quien(c)!=null)used.add(quien(c));}return c;});
-    if(clips.every(Boolean))return clips;
-  }
-  return null;
-}
-// Las cinco frases de un personaje están en el mismo lugar de sus cinco listas.
-const quien=c=>['golpe','cae','pie','gana','poder'].includes(c.moment)?'p'+state.clips.filter(o=>o.moment===c.moment).findIndex(o=>o.id===c.id):null;
+// Como en el juego: cada frase con comas se separa en sus pausas y las piezas de unas se unen con las de otras.
+const azar=list=>list[Math.floor(Math.random()*list.length)],piezas=(moment,at)=>state.clips.filter(c=>c.moment===moment&&c.ready&&(at===undefined||c.cortes)).map(c=>({c,at,text:at===undefined?c.text.replace(/[¡!]/g,''):c.text.replace(/[¡!]/g,'').split(', ')[at]}));
+const palabras=c=>c.text.replace(/[¡!]/g,'').split(', '),quien=text=>text.replace(/^[ay] /,'');
+// Un personaje con su traje: el nombre sale de una grabación y el traje, que es solo suyo, de otra.
+const conTraje=(at,no='')=>{const traje=azar(piezas('derriba',at+1).filter(p=>quien(palabras(p.c)[at])!==no));return traje?[azar(piezas('derriba',at).filter(p=>p.text===palabras(traje.c)[at])),traje]:[null];};
+const RECETAS=[()=>{const uno=conTraje(0);return [...uno,azar(piezas('derriba',2)),...conTraje(3,uno[0]?.text)];},()=>[azar(piezas('cae',0)),...conTraje(3)],()=>{const uno=azar(piezas('quedan',0));return [uno,azar(piezas('quedan',1).filter(p=>quien(p.text)!==uno?.text)),azar(piezas('quedan',2))];},()=>[...conTraje(0),azar(piezas('streak',1))],()=>[azar(piezas('gana',0)),...conTraje(3)]];let receta=0,mezcla=null;
+function combinacion(){for(let i=0;i<RECETAS.length;i++){const parts=RECETAS[receta++%RECETAS.length]();if(parts.every(Boolean))return parts;}return null;}
+const esTraje=p=>!!p&&/^(?:el|la) (?:del? (?:las? )?)?\p{Lu}/u.test(p.text);
 $('combinar').addEventListener('click',async()=>{
-  const clips=state&&combinacion();if(!clips){$('combinada').textContent='Todavía faltan frases para combinar.';return;}
-  $('player').pause();void mezcla?.close();const ctx=mezcla=new AudioContext();$('combinada').textContent=clips.map(c=>c.text).join(' ');
+  const parts=state&&combinacion();if(!parts){$('combinada').textContent='Todavía faltan frases para combinar.';return;}
+  $('player').pause();void mezcla?.close();const ctx=mezcla=new AudioContext(),line=parts.reduce((said,p,k)=>said+(k?esTraje(p)||esTraje(parts[k-1])?', ':' ':'')+p.text,'');$('combinada').textContent='¡'+line[0].toUpperCase()+line.slice(1)+'!';
   try{
-    const sounds=await Promise.all(clips.map(async c=>ctx.decodeAudioData(await (await fetch('/api/frase?id='+c.id)).arrayBuffer())));if(mezcla!==ctx)return;
-    let at=ctx.currentTime+.05;for(const sound of sounds){
-      const data=sound.getChannelData(0),peak=data.reduce((most,v)=>Math.max(most,Math.abs(v)),0),from=data.findIndex(v=>Math.abs(v)>peak*.015),to=data.findLastIndex(v=>Math.abs(v)>peak*.015),length=(to-from)/sound.sampleRate,node=ctx.createBufferSource();
-      node.buffer=sound;node.connect(ctx.destination);node.start(at,from/sound.sampleRate,length+.05);at+=length+.24;
+    const sounds=await Promise.all(parts.map(async p=>ctx.decodeAudioData(await (await fetch('/api/frase?id='+p.c.id)).arrayBuffer())));if(mezcla!==ctx)return;
+    let at=ctx.currentTime+.05;for(const [k,sound] of sounds.entries()){
+      const {c,at:n}=parts[k],rate=sound.sampleRate,edge=i=>i<0?0:i>=(c.cortes?.length??0)?sound.length:Math.round(c.cortes[i]*rate),base=n===undefined?0:edge(n-1),data=sound.getChannelData(0).subarray(base,n===undefined?sound.length:edge(n));
+      const peak=data.reduce((most,v)=>Math.max(most,Math.abs(v)),0),from=data.findIndex(v=>Math.abs(v)>peak*.015),to=data.findLastIndex(v=>Math.abs(v)>peak*.015),length=(to-from)/rate,node=ctx.createBufferSource();
+      node.buffer=sound;node.connect(ctx.destination);node.start(at,Math.max(0,(base+from)/rate-.03),length+.08);at+=length+(esTraje(parts[k])||esTraje(parts[k+1])?.11:.06);
     }
   }catch{$('combinada').textContent='No pude reproducir esa combinación.';}
 });

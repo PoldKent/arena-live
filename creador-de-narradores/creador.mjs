@@ -4,14 +4,22 @@ import {createHash} from 'node:crypto';
 import {mkdir,readFile,rm,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {Mp3Encoder} from '@breezystack/lamejs';
-import {samplesFrom,tono} from './voz.mjs';
+import {pausas,samplesFrom,tono,trozos} from './voz.mjs';
 
 export const FRASES=JSON.parse(await readFile(new URL('./frases.json',import.meta.url),'utf8'));
-const CALM=new Set(['join','join2','back','back2','talk']),GOOD=.85,TAKES=8;
+const CALM=new Set(['join','back','talk']),GOOD=.85,TAKES=8;
 // Lo que va gritado: se hacen tres tomas que se entiendan y queda la de más emoción, la de tono más alto sin pasar del de la muestra.
-// Estas llevan el nombre de un personaje o de su ultra, que el oído suele escribir distinto («Gorr», «Gor»): se aceptan con menos.
-const goodOf=moment=>['golpe','cae','pie','gana','poder'].includes(moment)?.7:GOOD;
-const GRITA=new Set(['ko','ultra','rain','streak']),GRITOS=3;
+// Estas dicen nombres con una pausa en cada coma: Arena Live las separa ahí para combinarlas («Gorr» + «mandó a volar» + «a Kai»).
+const CON_PAUSAS=['derriba','cae','quedan','gana','streak'],comas=line=>CON_PAUSAS.includes(line.moment)?line.text.split(', ').length-1:0;
+// Los nombres no deben sonar gritados: si alguno sale mucho más agudo que lo que pasa en su frase, se hace otra toma.
+const NOMBRE=/^(?:[ay] )?\p{Lu}\p{L}+$/u,TRAJE=/^(?:el|la) (?:del? (?:las? )?)?\p{Lu}/u;
+function gritado(wav,cortes,text){
+  const words=text.replace(/[¡!]/g,'').split(', '),hz=trozos(wav,cortes).map(tono),what=hz[words.findIndex(word=>!NOMBRE.test(word)&&!TRAJE.test(word))];
+  return !!what&&words.some((word,i)=>NOMBRE.test(word)&&hz[i]>what*1.2);
+}
+// El oído suele escribir distinto los nombres («Gorr», «Gor») y los poderes, que además van solos: se aceptan con menos.
+const goodOf=moment=>moment==='poder'?.6:CON_PAUSAS.includes(moment)?.75:GOOD;
+const GRITA=new Set(['ko','ultra','rain']),GRITOS=3;
 export const moodOf=moment=>CALM.has(moment)?'normal':'emocion';
 // Si tres tomas no se entienden, las siguientes alternan con el otro audio: a veces una frase solo sale bien con uno.
 const moodFor=(moment,turn)=>turn>2&&turn%2?(moodOf(moment)==='normal'?'emocion':'normal'):moodOf(moment);
@@ -29,7 +37,7 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
   const state={busy:false,step:'',percent:null,error:'',current:'',cambio:null},folder=join(dir,'frases'),file=join(dir,'narrador.json');
   let project={name:'',clips:{},kbps:MP3_KBPS},job=null,stopping=false,redo=false,techo=0;
   // Los K.O. de antes de la 2.2.0 no se gritaban: son las únicas frases ya hechas que se repiten.
-  const lista=line=>!!project.clips[line.id]&&(!GRITA.has(line.moment)||!!project.clips[line.id].grito);
+  const lista=line=>!!project.clips[line.id]&&(!comas(line)||!!project.clips[line.id].cortes)&&(!GRITA.has(line.moment)||!!project.clips[line.id].grito);
   const loaded=(async()=>{
     try{
       const saved=JSON.parse(await readFile(file,'utf8'));if(!saved?.clips)return;if(saved.kbps===MP3_KBPS){project=saved;return;}
@@ -64,18 +72,18 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
     let best=null;const good=goodOf(line.moment),grita=GRITA.has(line.moment),gritos=[];state.current=line.text;
     const saved=await voz.audios(),unico=!!saved.unico;if(grita||unico)techo||=tono(saved.unico||saved.emocion)||300;
     // Con un solo audio, una toma mucho más grave o aguda que él parece de otra persona: se repite aunque se entienda.
-    const misma=wav=>{const hz=unico?tono(wav):0;return !hz||(hz>techo*.7&&hz<techo*1.5);},nota=take=>take.score-(take.misma?0:.3);
+    const misma=wav=>{const hz=unico?tono(wav):0;return !hz||(hz>techo*.7&&hz<techo*1.5);},nota=take=>take.score-(take.misma?0:.3)-(take.cortes?0:.5)-(take.gritado?.2:0);
     for(let turn=0;turn<takes&&!(stopping&&best);turn++){
-      const wav=await voz.say({text:line.text,mood:grita?'emocion':moodFor(line.moment,turn),turn}),take={wav,misma:misma(wav),...await oido.judge(line.text,wav)};
+      const wav=await voz.say({text:comas(line)?line.text.replace('!','.'):line.text,mood:grita?'emocion':moodFor(line.moment,turn),turn}),take={wav,misma:misma(wav),cortes:comas(line)?pausas(wav,comas(line)):[],...await oido.judge(line.text,wav)};take.gritado=!!take.cortes?.length&&gritado(wav,take.cortes,line.text);
       if(!best||nota(take)>nota(best))best=take;
       if(grita&&take.misma&&take.score>=GOOD)gritos.push({...take,tono:Math.min(techo,tono(wav))});
-      if(grita?gritos.length>=GRITOS:best.misma&&best.score>=good)break;
+      if(grita?gritos.length>=GRITOS:best.misma&&best.cortes&&!best.gritado&&best.score>=good)break;
       // Una tarjeta gráfica que no se lleva bien con el motor da ruido: tras cuatro tomas sin nada, sigue el procesador.
       if(turn===3&&best.score<.4)voz.useProcessor?.();
     }
-    if(gritos.length)best=gritos.reduce((a,b)=>b.tono>a.tono?b:a);
+    best.cortes||=pausas(best.wav,comas(line),true);if(gritos.length)best=gritos.reduce((a,b)=>b.tono>a.tono?b:a);
     await mkdir(folder,{recursive:true});await writeFile(join(folder,line.id+'.mp3'),mp3From(best.wav));
-    project.clips[line.id]={score:+best.score.toFixed(2),heard:best.heard,take:(before?.take||0)+1,...(grita?{grito:true}:{})};await save();
+    project.clips[line.id]={score:+best.score.toFixed(2),heard:best.heard,take:(before?.take||0)+1,...(comas(line)&&best.cortes?{cortes:best.cortes}:{}),...(grita?{grito:true}:{})};await save();
   }
   return {
     state,lines,wait:()=>job,
@@ -118,7 +126,7 @@ export function createCreador({dir,voz,oido,frases=FRASES}){
     // El archivo que se agrega a Arena Live. Con las muestras, la app de Windows también dice nombres y chat con esta voz.
     async pack({samples=true}={}){
       await loaded;const missing=lines.filter(line=>!lista(line)).length;if(missing)throw Error('Faltan '+missing+' frases.');
-      const clips=[];for(const line of lines)clips.push({moment:line.moment,name:line.text,type:'audio/mpeg',data:(await readFile(join(folder,line.id+'.mp3'))).toString('base64')});
+      const clips=[];for(const line of lines)clips.push({moment:line.moment,name:line.text,type:'audio/mpeg',data:(await readFile(join(folder,line.id+'.mp3'))).toString('base64'),...(comas(line)?{cortes:project.clips[line.id].cortes}:{})});
       // Arena Live espera dos muestras, una por ánimo: con un solo audio, las dos son el mismo.
       const saved=samples?await voz.audios():null,said=saved?await voz.palabras?.():undefined,both=(from,pick)=>Object.fromEntries(['emocion','normal'].map(kind=>[kind,pick(from[saved.unico?'unico':kind])]));
       return {format:'arena-live-voice',version:1,voice:project.name,clips,...(saved?{samples:both(saved,wav=>wav.toString('base64')),words:said&&both(said,text=>text)}:{})};

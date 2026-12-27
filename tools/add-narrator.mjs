@@ -7,6 +7,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import vm from 'node:vm';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
+const CON_PAUSAS=['derriba','cae','quedan','gana','streak'];
 export const MAX_VOICE_BYTES=6500000;
 export function gamePhrases(source){
   const from=source.indexOf('ARENA_PACK_LINES=Object.freeze(')+17;
@@ -18,13 +19,16 @@ export function readNarrator(text,phrases,pieces){
   let pack;try{pack=JSON.parse(text);}catch{throw Error('El archivo del narrador está dañado o incompleto.');}
   if(pack?.format!=='arena-live-voice'||pack.version!==1||!Array.isArray(pack.clips))throw Error('Ese archivo no es un narrador del Creador de Narradores.');
   const voice=String(pack.voice||'').replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,60);if(!voice)throw Error('El narrador no tiene nombre.');
-  // Desde el Creador 3.0.0 las frases son otras: exclamaciones enteras que el juego combina, cinco de ellas por personaje.
-  const made=new Map(pack.clips.map(clip=>[clip?.moment+'|'+clip?.name,clip])),nuevo=pack.clips.some(clip=>clip?.moment==='cae');
+  // Desde el Creador 3.1.0 las frases son otras, y las que llevan comas dicen en qué segundo está cada pausa (cortes).
+  const made=new Map(pack.clips.map(clip=>[clip?.moment+'|'+clip?.name,clip])),nuevo=pack.clips.some(clip=>clip?.moment==='derriba');
   const wanted=Object.entries(nuevo?pieces:phrases).flatMap(([moment,pool])=>pool.map(line=>[moment,line]));
   const missing=wanted.filter(([moment,line])=>!made.has(moment+'|'+line)).map(([,line])=>line);
   if(missing.length)throw Error(`Al narrador le faltan ${missing.length} frases: ${missing.slice(0,3).join(' ')}`);
-  const clips=wanted.map(([moment,line])=>{const {type,data}=made.get(moment+'|'+line),head=base64(data)?Buffer.from(data.slice(0,8),'base64'):Buffer.alloc(0);
-    if(type!=='audio/mpeg'||!(head[0]===0xff||head.toString('latin1',0,3)==='ID3'))throw Error('Esta frase no es un mp3 válido: '+line);return [moment,line,data];});
+  const clips=wanted.map(([moment,line])=>{const {type,data,cortes}=made.get(moment+'|'+line),head=base64(data)?Buffer.from(data.slice(0,8),'base64'):Buffer.alloc(0);
+    if(type!=='audio/mpeg'||!(head[0]===0xff||head.toString('latin1',0,3)==='ID3'))throw Error('Esta frase no es un mp3 válido: '+line);
+    if(!nuevo||!CON_PAUSAS.includes(moment))return [moment,line,data];
+    if(!Array.isArray(cortes)||cortes.length!==line.split(', ').length-1||!cortes.every((at,i)=>Number.isFinite(at)&&at>(cortes[i-1]??0)&&at<30))throw Error('A esta frase le faltan sus pausas: '+line);
+    return [moment,line,data,cortes];});
   // El Creador 2.0.0 y los anteriores guardaban a 32 kbps y 22 kHz, casi sin sonido.
   const mute=clips.filter(([,,data])=>(Buffer.from(data.slice(0,8),'base64').readUIntBE(0,3)&0xfffffc)===0xfff340).length;
   if(mute)throw Error('Este narrador se guardó casi sin sonido con una versión antigua del Creador de Narradores. Vuelve a crearlo con la 2.0.1 o una más nueva.');

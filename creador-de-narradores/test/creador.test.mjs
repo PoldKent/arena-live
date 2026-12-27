@@ -10,7 +10,7 @@ import {score} from '../oido.mjs';
 import {serve} from '../servidor.mjs';
 import {createMotor,pickDevice} from '../motor.mjs';
 import {EventEmitter} from 'node:events';
-import {comoSuena,createVoz,mejorParte,samplesFrom,secondsOf,textoParaVoz,tono,wavFrom} from '../voz.mjs';
+import {comoSuena,createVoz,mejorParte,pausas,samplesFrom,secondsOf,textoParaVoz,tono,wavFrom} from '../voz.mjs';
 
 const tone=seconds=>wavFrom(Float32Array.from({length:Math.round(seconds*24000)},(_,i)=>Math.sin(i/18)*.3),24000);
 const frases={three:['¡Tres!'],join:['¡Entra otro luchador!'],win:['¡Tenemos campeón!','¡Victoria!']};
@@ -100,7 +100,7 @@ test('con un solo audio cada frase copia siempre de la misma forma, y solo cambi
   try{
     await voz.setAudios({unico:tone(9)});await voz.learn(async()=>'lo que digo');
     const form=async text=>{asked.length=0;for(let turn=0;turn<5;turn++)await voz.say({text,turn,mood:turn%2?'normal':'emocion'});return asked.map(b=>b.reference_text?'e':'h').join('');};
-    assert.equal(await form('¡Que empiece la pelea!'),'eeehe');assert.equal(new Set(asked.map(b=>b.voice_ref.data)).size,1);assert.ok(asked.every(b=>b.options.temperature===.6));assert.equal(await form('¡Kai!'),'hhheh');
+    assert.equal(await form('¡Que empiece la pelea!'),'eeehe');assert.equal(new Set(asked.map(b=>b.voice_ref.data)).size,1);assert.ok(asked.every(b=>b.options.temperature===.6));assert.equal(await form('¡Kai!'),'eeehe');
   }finally{await rm(dir,{recursive:true,force:true});}
 });
 test('con un solo audio se repite la toma que sale mucho más grave o aguda que él',async()=>{
@@ -186,8 +186,26 @@ test('un narrador nuevo con el mismo audio no conserva ninguna frase de antes',a
     assert.deepEqual([now.done,now.name,now.clips[0].take,now.clips[0].marca],[4,'Pol Kent',1,undefined]);
   }finally{await f.done();}
 });
+test('una frase con comas guarda dónde está cada pausa, y sin pausas claras se hace otra toma',async()=>{
+  const habla=(...tramos)=>wavFrom(Float32Array.from(tramos.flatMap((seconds,i)=>Array.from({length:Math.round(seconds*24000)},(_,k)=>i%2?0:Math.sin(k/18)*.3))),24000);
+  const buena=habla(.4,.25,.8,.3,.5),pegada=habla(.4,.25,.8,.08,.5);
+  assert.deepEqual(pausas(buena,2).map(at=>+at.toFixed(1)),[.5,1.6]);assert.equal(pausas(pegada,2),null,'el corte de una «p» no es una pausa');assert.equal(pausas(pegada,2,true).length,2);assert.equal(pausas(habla(1),1,true),null);
+  const f=await maker();try{
+    const tomas=[pegada,buena],voz={ready:async()=>true,audios:async()=>({unico:tone(9)}),learn:async()=>{},say:async()=>tomas.shift()||buena},frases={derriba:['¡Gorr, mandó a volar, a Kai!'],go:['¡A pelear!']};
+    const c=createCreador({dir:f.dir,voz,frases,oido:{ready:async()=>true,judge:async text=>({heard:text,score:1})}});assert.equal(await c.create(),true,c.state.error);assert.equal(tomas.length,0,'la primera toma no servía');
+    const [clip,otro]=(await c.pack({samples:false})).clips;assert.equal(clip.cortes.length,2);assert.equal(otro.cortes,undefined);
+  }finally{await f.done();}
+});
+test('PolKent: si un nombre sale mucho más agudo que el resto de su frase, se hace otra toma y se pide sin exclamación',async()=>{
+  const frase=(...hz)=>wavFrom(Float32Array.from(hz.flatMap((tone,i)=>[...Array.from({length:i?6000:0},()=>0),...Array.from({length:14400},(_,k)=>Math.sin(k*2*Math.PI*tone/24000)*.3)])),24000);
+  const f=await maker();try{
+    const tomas=[frase(340,220,230),frase(235,220,230)],pedidas=[],voz={ready:async()=>true,audios:async()=>({unico:tone(9)}),learn:async()=>{},say:async({text})=>{pedidas.push(text);return tomas.shift();}};
+    const c=createCreador({dir:f.dir,voz,frases:{derriba:['¡Gorr, mandó a volar, a Kai!']},oido:{ready:async()=>true,judge:async text=>({heard:text,score:1})}});assert.equal(await c.create(),true,c.state.error);
+    assert.equal(tomas.length,0);assert.ok(pedidas.every(text=>text.endsWith('Kai.')));
+  }finally{await f.done();}
+});
 test('están todas las frases y cada momento tiene su ánimo',()=>{
-  assert.equal(Object.values(FRASES).flat().length,258);for(const moment of ['golpe','cae','pie','gana','poder'])assert.equal(FRASES[moment].length,28);assert.equal(moodOf('ko'),'emocion');assert.equal(moodOf('talk'),'normal');
+  assert.equal(Object.values(FRASES).flat().length,290);assert.equal(moodOf('ko'),'emocion');assert.equal(moodOf('talk'),'normal');
 });
 test('la página solo obedece a esta PC y pide el permiso de quien habla',async()=>{
   const f=await maker(),{server,origin}=await serve({port:0,creador:f.creador});

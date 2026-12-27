@@ -20,9 +20,11 @@ test('a complete narrator becomes the script of the game, whatever its name',()=
     assert.equal(voice.clips.length,clips);assert.equal(clips,Object.values(phrases).flat().length);assert.equal(samples.normal.toString('latin1',0,4),'RIFF');
     assert.equal(read(pack({samples:undefined})).samples,null);
 });
-test('a narrator of the Creator 3 is checked against its own list, and nothing foreign comes along',()=>{
-    const made=Object.entries(pieces).flatMap(([moment,pool])=>pool.map(name=>({moment,name,type:'audio/mpeg',data:mp3}))),{script,clips}=read(pack({clips:[...made,{moment:'otro',name:'</script>',type:'audio/mpeg',data:mp3}]})),voice=vm.runInNewContext(script+';ARENA_BUILTIN_VOICE');
-    assert.equal(clips,made.length);assert.equal(voice.clips.length,made.length);assert.throws(()=>read(pack({clips:made.slice(3)})),/faltan 3 frases/);
+test('a narrator of the Creator 3.1 is checked against its own list, with the pauses of its sentences',()=>{
+    const cut=['derriba','cae','quedan','gana','streak'],made=()=>Object.entries(pieces).flatMap(([moment,pool])=>pool.map(name=>({moment,name,type:'audio/mpeg',data:mp3,...(cut.includes(moment)?{cortes:name.split(', ').slice(1).map((_,i)=>i+.5)}:{})})));
+    const {script,clips}=read(pack({clips:[...made(),{moment:'otro',name:'</script>',type:'audio/mpeg',data:mp3}]})),voice=vm.runInNewContext(script+';ARENA_BUILTIN_VOICE');
+    assert.equal(clips,made().length);assert.equal(voice.clips.length,made().length);assert.equal(JSON.stringify(voice.clips.find(clip=>clip[0]==='derriba')[3]),'[0.5,1.5,2.5,3.5]');assert.throws(()=>read(pack({clips:made().slice(3)})),/faltan 3 frases/);
+    for(const cortes of [undefined,[1],[1,2,4,3],['x',2,3,4]]){const bad=made();bad.find(clip=>clip.moment==='derriba').cortes=cortes;assert.throws(()=>read(pack({clips:bad})),/faltan sus pausas/);}
     const old=pack();old.clips.push({moment:'name',name:'¡Kai!',type:'audio/mpeg',data:mp3});assert.equal(read(old).clips,Object.values(phrases).flat().length,'the bare names of an older one are left out');
 });
 test('a cut, foreign or incomplete file is refused with a reason',()=>{

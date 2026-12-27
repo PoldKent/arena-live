@@ -1,3 +1,12 @@
+## v1.68.1 — Listo para un narrador que no repite frases en una pelea (2026-12-27)
+
+PolKent pidió que en una pelea no se repita ninguna frase, que no se note dónde se unen los nombres y que se diga el traje de cada personaje. Eligió 290 audios, los que hace el Creador de Narradores 3.1.0.
+
+- **Sin repetir:** el juego recuerda lo que ya dijo en la pelea. Hay 76 formas de contar una caída, para cualquier personaje, y solo vuelve a empezar si se acaban todas.
+- **Nombres dentro de la frase:** «¡Gorr, el Bárbaro, mandó a volar a Ulf, el Rubio!». Cada parte sale de una frase completa y se separa solo en sus pausas, así conserva su entonación. Cada nombre tiene diez grabaciones o más.
+- **Trajes:** los 112 trajes tienen su forma de decirse, así se distinguen dos Kai en la misma pelea. El clásico se nombra solo.
+- **Por ahora suena igual:** el cambio se oye al instalar un narrador hecho con el Creador 3.1.0. Los de antes siguen valiendo.
+
 ## v1.68.0 — Pantalla nueva para elegir luchador, con rostros y las reglas de la partida (2026-12-27)
 
 PolKent pidió una grilla con las 7 clases y el rostro de cada personaje, «tipo Smash mezcla con Marvel vs. Capcom», con caras bonitas y detalladas de pixel art realista, el luchador en movimiento en grande y las reglas de la partida abajo.

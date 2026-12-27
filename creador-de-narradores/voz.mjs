@@ -21,7 +21,7 @@ export function spanishNumber(digits){
 }
 // PolKent: «K.O.» se dice «knock out», nunca «ka o». La voz lo pronuncia bien escrito así, y sin acento cuando va
 // primero. Los nombres de los poderes se escriben como suenan en español.
-const SUENA=Object.freeze({ryuhado:'riujado',hayate:'jayate',ragnarok:'rágnarok',ymir:'ímir',golem:'gólem',kukulkan:'cuculcán',avalon:'ávalon',hanabi:'janabi',ryujin:'riuyín',rashomon:'rashomón',excalibur:'excálibur',camelot:'cámelot',hana:'jana',kenji:'kenyi'});
+const SUENA=Object.freeze({ryuhado:'riujado',hayate:'jayate',ragnarok:'rágnarok',ymir:'ímir',golem:'gólem',kukulkan:'cuculcán',avalon:'ávalon',hanabi:'janábi',ryujin:'riu-yin',rashomon:'rashomón',excalibur:'excálibur',camelot:'cámelot',hana:'jana',kenji:'ken-yi'});
 export const comoSuena=text=>String(text??'').replace(/(?<!\p{L})(?:k\s?\.?\s?o(?:\.(?!\p{L}))?|knock[\s-]?out|nocaut)(?!\p{L})/giu,(_,at,all)=>/\p{L}/u.test(all.slice(0,at))?'noc áut':'noc aut').replace(/\p{L}+/gu,word=>{const said=SUENA[word.toLowerCase()];return !said?word:/^\p{Lu}/u.test(word)?said.charAt(0).toUpperCase()+said.slice(1):said;});
 // The model reads plain sentences: no opening marks or quotes, and always an ending.
 export function textoParaVoz(text){
@@ -41,6 +41,19 @@ export function samplesFrom(wav){
   let at=12;while(wav.toString('latin1',at,at+4)!=='data')at+=8+wav.readUInt32LE(at+4);
   const n=Math.floor(Math.min(wav.readUInt32LE(at+4),wav.length-at-8)/2),out=new Float32Array(n);for(let i=0;i<n;i++)out[i]=wav.readInt16LE(at+8+i*2)/32768;return {samples:out,rate:wav.readUInt32LE(24)};
 }
+// En qué segundo está la mitad de cada pausa de una frase con comas («Gorr, acaba de eliminar, a Ulf»). Una pausa de verdad dura
+// bastante más que el corte de una «p» o una «t»: si no se distinguen, devuelve null y se hace otra toma. Con flojo, las mejores que haya.
+export function pausas(wav,n,flojo=false){
+  const {samples,rate}=samplesFrom(wav),step=Math.round(rate*.01),loud=[];
+  for(let i=0;i+step<=samples.length;i+=step){let sum=0;for(let k=i;k<i+step;k++)sum+=samples[k]**2;loud.push(Math.sqrt(sum/step));}
+  const floor=Math.max(...loud)*.03,first=loud.findIndex(v=>v>floor),last=loud.findLastIndex(v=>v>floor),gaps=[];
+  for(let i=first;i<last;i++)if(loud[i]<=floor){let end=i;while(loud[end]<=floor)end++;gaps.push([i,end]);i=end;}
+  gaps.sort((a,b)=>b[1]-b[0]-a[1]+a[0]);const size=k=>gaps[k]?(gaps[k][1]-gaps[k][0])/100:0;
+  if(size(n-1)<(flojo?.05:.15)||(!flojo&&size(n)>size(n-1)*.75))return null;
+  return gaps.slice(0,n).map(([from,to])=>+((from+to)/200).toFixed(3)).sort((a,b)=>a-b);
+}
+// Cada parte de una frase, separada en la mitad de sus pausas.
+export function trozos(wav,cortes){const {samples,rate}=samplesFrom(wav),edges=[0,...cortes.map(at=>Math.round(at*rate)),samples.length];return edges.slice(1).map((end,i)=>wavFrom(samples.subarray(edges[i],end),rate));}
 // El tono de la voz (Hz, mediana de los tramos con voz): al gritar, sube.
 export function tono(wav){
   const {samples,rate}=samplesFrom(wav),step=Math.max(1,Math.round(rate/8000)),hz=rate/step,size=320,low=[],loud=[],found=[];let top=0;
@@ -111,14 +124,14 @@ export function createVoz({dir,fetchImpl=fetch,motor=null}){
   }
   async function clear(){samples=null;await Promise.all(KINDS.flatMap(kind=>[rm(sample(kind),{force:true}),rm(words(kind),{force:true})]));}
   // Dos formas de copiar que se turnan entre tomas (con un solo audio, solo si tres seguidas no se entienden, porque cambian la voz): con la grabación entera (mejor entonación) o solo con la huella de
-  // la voz (más segura en frases muy cortas, por eso ahí va primero).
+  // la voz (más segura en frases muy cortas, por eso con dos audios ahí va primero).
   async function say({text,mood='emocion',turn=0}){
     const line=textoParaVoz(text);if(!line)throw Error('Falta el texto.');
     if(!samples){
       const saved=await audios();if(!saved)throw Error('Falta tu audio.');
       samples={};for(const kind of Object.keys(saved))samples[kind]={wav:saved[kind].toString('base64'),words:await readFile(words(kind),'utf8').catch(()=>'')};
     }
-    const one=!!samples.unico,{wav,words:said}=samples.unico||samples[mood],short=line.replace(/\P{L}/gu,'').length<=8,print=!said||((one?turn<3||turn%2===0:turn%2===0))===short;
+    const one=!!samples.unico,{wav,words:said}=samples.unico||samples[mood],short=line.replace(/\P{L}/gu,'').length<=8,print=!said||(one?turn>2&&turn%2===1:(turn%2===0)===short);
     const sound=await decir(motor,{line,wav,words:print?'':said,options:one?PAREJA:{}});
     return wavFrom(sound.samples,sound.rate);
   }
