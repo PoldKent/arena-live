@@ -1,3 +1,16 @@
+## v1.61.0 — Todos los movimientos completos y a la misma fluidez (2026-12-27)
+
+PolKent vio la corrida de Volta como un error y una patada hacia atrás de Shinobi mal dibujada, y pidió revisar los FPS de cada movimiento.
+
+- **Corrida del Rayo:** solo tenía dos dibujos, uno por pierna. Ahora Volta, Brasa y Escarcha corren con la zancada completa.
+- **Patada hacia atrás del Shinobi:** el golpe 5 del combo de 8 es un mortal completo: se agacha, patea hacia arriba, da la vuelta y cae de pie.
+- **Salto y caída del Shinobi:** la voltereta del salto giraba el cuerpo sin las piernas y se cortaba de golpe. Ahora da la vuelta entera, se abre para caer con una rodilla arriba y aterriza agachado con una mano en el piso.
+- **Misma fluidez:** cada movimiento muestra al menos 30 dibujos distintos por segundo a velocidad normal, con hasta 16 luchadores. Antes la mayoría iba de 4 a 22. Las poses quietas, como la defensa sostenida o estar en el piso, siguen quietas.
+- **Giros:** los golpes con vuelta muestran la espalda antes de pegar.
+- **Caídas largas y frenadas:** el cuerpo ya no se congela al caer a toda velocidad ni las piernas al deslizarse.
+- **Al darse vuelta:** el cuerpo ya no salta de lugar; mirando a la izquierda se dibujaba corrido unos 8 puntos.
+- **Rendimiento:** un dibujo sirve para los dos lados, y si el equipo va justo se usan los dibujos principales en vez de frenar.
+
 ## v1.60.0 — Efectos nuevos al estilo de la Mega Drive (2026-12-26)
 
 A PolKent no le gustaban muchos de los sonidos y quería un estilo de SEGA Mega Drive. Escuchó cinco alternativas para cada uno en un panel, eligió las 31 y las corrigió: casi todas nueve semitonos más graves y con la mitad de brillo.

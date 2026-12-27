@@ -2,7 +2,7 @@
 import {parentPort, workerData} from 'node:worker_threads';
 import '../engine/arena-render.js';
 
-const R = globalThis.ArenaRender, {width:W, height:H, frames} = R.PIXEL_FIGHTER;
+const R = globalThis.ArenaRender, {width:W, height:H, frames, fine} = R.PIXEL_FIGHTER;
 const measure = px => {
     let painted = 0, top = H, left = W, right = -1;
     for (let i = 3; i < px.length; i += 4) if (px[i]) {
@@ -27,6 +27,11 @@ for (const [kind, skin, look] of workerData) {
             const back = R.buildPixelFighter(kind, state, frame, -1, streamer, skin, look), b = measure(back);
             if (b.painted <= 400 || b.left < 1 || b.right > W - 2 || b.top < 1) problems.push(`${name} facing left leaves its box`);
         }
+    }
+    // v1.61 · The drawings in between, on the classic look: they keep inside the box too.
+    if (!look) for (const state of Object.keys(frames)) for (let i = 0, n = fine[state] || 3; i < frames[state] * n; i++) if (i % n) {
+        const m = measure(R.buildPixelFighter(kind, state, i / n, 1, false, skin, 0));
+        if (m.painted <= 400 || m.left < 1 || m.right > W - 2 || m.top < 1) problems.push(`${kind} ${skin} ${state} ${(i / n).toFixed(2)} leaves its box`);
     }
     results.push({kind, skin, look, headTop, problems});
 }

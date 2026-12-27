@@ -684,7 +684,7 @@ function arenaGameShowTitle(show){
     const title=document.getElementById('arenaGameTitle');if(!title)return;
     title.hidden=!show;
     clearInterval(arenaGameTitleTimer);arenaGameTitleTimer=null;
-    if(show){arenaGameTitleLeaveViewFullscreen();arenaGameSyncFullscreenButton();arenaGameDrawTitle();arenaGameTitleTimer=setInterval(arenaGameDrawTitle,160);document.getElementById('arenaGamePlay')?.focus({preventScroll:true});}
+    if(show){arenaGameTitleLeaveViewFullscreen();arenaGameSyncFullscreenButton();arenaGameDrawTitle();arenaGameTitleTimer=setInterval(arenaGameDrawTitle,34);document.getElementById('arenaGamePlay')?.focus({preventScroll:true});}
     arenaGameApplyShell();
 }
 function arenaGameShowPause(show){
@@ -820,7 +820,7 @@ function arenaGameDrawTitle(){
     const sy=!wide&&menu&&menu.top>0?Math.max(h*.45,Math.min(h*.66,menu.top-box.top-10*zoom)):h*(wide?.84:.62);
     ctx.save();ctx.translate(sx,sy);ctx.scale(zoom,zoom);ctx.translate(-480,-groundY);
     ArenaRender.paintPixelStage?.(ctx,250,groundY,460,'LOBBY');
-    arenaGameTitleFrame=(arenaGameTitleFrame+1)%12;
+    arenaGameTitleFrame=performance.now()/85%12;
     ctx.restore();
     // v1.48: the three share one scale, as in the fight, so each keeps its own height. It is as large as the
     // room between the logo, the menu and the edges allows, and on a short phone about the size they always had.

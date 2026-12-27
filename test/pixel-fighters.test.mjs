@@ -94,3 +94,39 @@ test('v1.07.1: the auto combo never repeats a strike, and always comes in the sa
     }
     assert.equal(seen.size, CLASSES.length * SKINS.length, 'two fighters share a combo');
 });
+
+test('v1.61: every fighter runs with a whole stride, and the drawings in between are really different', () => {
+    const {fine} = R.PIXEL_FIGHTER, distinct = (k, skin, state) => {
+        const seen = new Set(), n = frames[state] * fine[state];
+        for (let i = 0; i < n; i++) seen.add(Buffer.from(R.buildPixelFighter(k, state, i / fine[state], 1, false, skin)).toString('base64'));
+        return seen.size / n;
+    };
+    for (const k of CLASSES) for (const skin of SKINS) assert.ok(distinct(k, skin, 'run') > .9, `${k} ${skin} repeats drawings while running`);
+    for (const k of CLASSES) for (const state of ['jump', 'launched', 'dizzy', 'climb']) assert.ok(distinct(k, 0, state) > .8, `${k} ${state}`);
+});
+
+test('v1.61: the somersault kick of the Shinobi goes all the way round, with the head under the feet half way', () => {
+    const rows = f => { const px = R.buildPixelFighter('ninja', 'k4', f), out = []; for (let y = 0; y < 148; y++) for (let x = 0; x < 160; x++) if (px[(y * 160 + x) * 4 + 3]) { out.push(y); break; } return out; };
+    // Off the floor in the middle, on it at the start and at the end.
+    assert.ok(Math.max(...rows(2)) >= 134); assert.ok(Math.max(...rows(6)) < 125); assert.ok(Math.max(...rows(11)) >= 134);
+});
+
+test('v1.61: the jump of the Shinobi tucks off the floor and opens into the very drawing his long fall starts from', () => {
+    const px = (st, f) => R.buildPixelFighter('ninja', st, f), low = p => { let last = 0; for (let i = 3; i < p.length; i += 4) if (p[i]) last = Math.floor((i >> 2) / 160); return last; };
+    for (const f of [1, 2, 3]) assert.ok(low(px('jump', f)) < low(px('jump', 5)) - 8, 'tucked at ' + f);
+    // Same silhouette, but for a few points of the scarf.
+    const a = px('jump', 5.9), b = px('fall', 0); let apart = 0, body = 0;
+    for (let i = 3; i < b.length; i += 4) { body += !!b[i]; apart += !!a[i] !== !!b[i]; }
+    assert.ok(apart < body * .05, apart + ' of ' + body);
+});
+
+test('v1.61: a fighter facing left is the same drawing mirrored around its feet, so turning does not move the body', () => {
+    const calls = [], ctx = {imageSmoothingEnabled:true, save(){ calls.push('save'); }, restore(){ calls.push('restore'); }, translate(x){ calls.push(['at', x]); }, scale(x, y){ calls.push(['scale', x, y]); }, drawImage(_s, x){ calls.push(['draw', x]); }};
+    const old = globalThis.document;
+    globalThis.document = {createElement:() => ({getContext:() => ({createImageData:(w, h) => ({data:new Uint8ClampedArray(w * h * 4)}), putImageData(){}, })})};
+    try {
+        R.drawPixelFighter(ctx, {x:200, y:100, facing:1}); R.drawPixelFighter(ctx, {x:200, y:100, facing:-1});
+    } finally { if (old === undefined) delete globalThis.document; else globalThis.document = old; }
+    const left = -R.PIXEL_FIGHTER.centerX * R.pixelFighterScale(17.5);
+    assert.deepEqual(calls, [['draw', 200 + left], 'save', ['at', 200], ['scale', -1, 1], ['draw', left], 'restore']);
+});

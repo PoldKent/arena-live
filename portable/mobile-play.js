@@ -354,13 +354,13 @@ function arenaPlaySyncRoster(){
     arenaPlayDrawPick();
 }
 function arenaPlayDrawPick(){
-    const p=arenaPortableProfile;arenaPlayRosterFrame=(arenaPlayRosterFrame+1)%12;
+    const p=arenaPortableProfile;arenaPlayRosterFrame=performance.now()/85%12;
     arenaPlayDrawFighter(document.getElementById('arenaPlayPickArt'),{archetype:p.classKey,skin:p.skin,look:p.look,frame:arenaPlayRosterFrame});
 }
 {
     const show=arenaGameShowRoster,sync=arenaGameSyncRoster;
     arenaGameShowRoster=function(open){
-        const out=show.apply(this,arguments);clearInterval(arenaPlayRosterTimer);arenaPlayRosterTimer=open?setInterval(arenaPlayDrawPick,160):null;
+        const out=show.apply(this,arguments);clearInterval(arenaPlayRosterTimer);arenaPlayRosterTimer=open?setInterval(arenaPlayDrawPick,34):null;
         if(!open&&!document.getElementById('arenaGameTitle')?.hidden)arenaGameDrawTitle();
         return out;
     };
