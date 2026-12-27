@@ -1,3 +1,11 @@
+## v1.65.0 — El narrador suena siempre a la misma persona (2026-12-27)
+
+A PolKent le parecía que las frases del narrador las decían personas distintas. Grabó un solo audio y generó las 215 frases de nuevo con el Creador de Narradores 2.8.0.
+
+- **Una sola voz:** las frases tranquilas y las emocionadas ya se parecen entre sí tanto como las de un mismo grupo (de 0,40 a 0,68 en una medida de parecido de voz de 0 a 1).
+- **Los 28 personajes tienen su nombre grabado:** la web también dice quién cae, quién llega al duelo y quién gana en las peleas solo de bots.
+- **App de Windows:** los nombres de los espectadores y el chat copian el mismo audio nuevo.
+
 ## v1.64.0 — Zumbo, más tierno y mucho más ágil (2026-12-27)
 
 PolKent pidió un Zumbo más kawaii, que peleara con todo el cuerpo como lo haría Pikachu: a cuatro patas, con saltos, cabezazos y coletazos, sin pararse a boxear.

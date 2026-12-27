@@ -32,6 +32,9 @@ test('without a graphics card nothing is downloaded, and names stay on screen',a
 });
 test('emotion and calm use different recordings, one phrase at a time, and what nobody waits for is not made',async()=>{
     const f=await voice({delay:5});try{
+        // The narrator of the game may use one recording for both moods, so the two moods are told apart with one's own.
+        await f.live.speech({input:'¡Con ustedes, Ana!',own:false});const {words}=JSON.parse(await readFile(new URL('../bridge/voices/voz.json',import.meta.url),'utf8'));assert.ok(words.emocion);assert.equal(f.asked[0].reference_text,words.emocion);
+        f.asked.length=0;await f.live.setVoice({name:'Pablo',emocion:tone(9),normal:tone(8),words:{emocion:'¡Tenemos campeón!',normal:'Hola'}});
         const said=await Promise.all([f.live.speech({input:'¡Con ustedes, Ana!',mood:'emocion'}),f.live.speech({input:'Ana dice: hola a todos',mood:'normal'})]);assert.equal(said[0].type,'audio/wav');
         assert.notEqual(f.asked[0].voice_ref.data,f.asked[1].voice_ref.data);assert.equal(f.asked[0].language,'es');assert.match(f.asked[0].reference_text,/campeón/,'what the recording says copies its intonation too');
         await assert.rejects(f.live.speech({input:'¡Tarde!',wanted:()=>false}));assert.equal(f.asked.length,2);await assert.rejects(f.live.speech({input:'¡!'}));
