@@ -1,3 +1,11 @@
+## v1.70.0 — Mini selector animado cuando alguien del chat elige luchador (2026-12-27)
+
+PolKent pidió que, al elegir luchador un espectador, salga una versión pequeña del selector con todos los rostros, que el cursor pase por cuatro opciones y termine en la suya.
+
+- **En las dos capturas:** aparece en 16:9 y 9:16 con el nombre del espectador, dura unos 3 segundos y es más pequeño durante la pelea. Si eligen varios seguidos, esperan su turno.
+- **Los mismos rostros del selector** (`portable/mobile-faces.js`): si cambian allí, cambian aquí.
+- **Se puede apagar** en Ajustes con «Animación al elegir luchador». No sale en Modo Juego ni toca el combate.
+
 ## v1.69.0 — La cámara aparta la pelea de los botones (2026-12-27)
 
 PolKent avisó de que en el celular horizontal la pelea se iba a veces justo debajo de los botones, sobre todo en la arena y en Smash.

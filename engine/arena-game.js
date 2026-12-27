@@ -1657,12 +1657,12 @@
         // Timers
         // v0.49: shorter dead time between rounds, adjustable in Settings › Audience.
         const ARENA_ENGAGE_KEY=arenaEditionKey('arenaLiveEngageV1');
-        const ARENA_ENGAGE_DEFAULTS=Object.freeze({ticker:true,spotlight:true,camera:true,welcome:true,lobbySeconds:18,victorySeconds:10,top:true,crown:true,hype:true,vote:true,hypeGoal:300,teams:true,season:true,seasonRounds:5,ranks:true,botShow:true,calmShow:false,calmMinutes:3,bubbles:true,giftStreak:true,bossVote:true,bossPower:100});
+        const ARENA_ENGAGE_DEFAULTS=Object.freeze({ticker:true,spotlight:true,camera:true,welcome:true,lobbySeconds:18,victorySeconds:10,top:true,crown:true,hype:true,vote:true,hypeGoal:300,teams:true,season:true,seasonRounds:5,ranks:true,botShow:true,calmShow:false,calmMinutes:3,bubbles:true,giftStreak:true,bossVote:true,picker:true,bossPower:100});
         const ARENA_ENGAGE_LIMITS=Object.freeze({calmMinutes:[3,15],bossPower:[50,200],lobbySeconds:[5,60],victorySeconds:[5,60],hypeGoal:[50,5000],seasonRounds:[2,20]});
         const arenaEngageStored={...ARENA_ENGAGE_DEFAULTS};
         // v0.62: Jugar ahora is a plain game. The live extras read as off there, while the saved
         // streamer settings stay exactly as the streamer left them.
-        const ARENA_PLAY_GAME_ENGAGE_OFF=new Set(['ticker','spotlight','welcome','top','crown','hype','vote','teams','season','ranks','giftStreak','bossVote']);
+        const ARENA_PLAY_GAME_ENGAGE_OFF=new Set(['ticker','spotlight','welcome','top','crown','hype','vote','teams','season','ranks','giftStreak','bossVote','picker']);
         const arenaEngage=new Proxy(arenaEngageStored,{get(target,key){return ARENA_PLAY_GAME_ENGAGE_OFF.has(key)&&arenaPlayGameActive()?false:target[key];}});
         try{
             const saved=JSON.parse(localStorage.getItem(ARENA_ENGAGE_KEY)||'null');
@@ -8996,7 +8996,11 @@
                 appendChatMessage('@ArenaSystem',platformKey,`${arenaCombatRuleText('classOnly')} ${localizedClassName(arenaCombatRules.classRule)}.`, 'normal');
                 return existing||addOrBoostFighter(username,platformKey,false,classKey);
             }
-            if (!existing) return addOrBoostFighter(username, platformKey, false, classKey);
+            if (!existing) {
+                const joined = addOrBoostFighter(username, platformKey, false, classKey);
+                showArenaPick(joined);
+                return joined;
+            }
             if (existing.eliminated) {
                 appendChatMessage('@ArenaSystem', platformKey, '⏳ Debes reingresar antes de cambiar de clase.', 'normal');
                 return existing;
@@ -9012,6 +9016,7 @@
             const cfg = CLASS_COMMANDS[classKey];
             const icon = cfg?.icon || '✨';
             spawnFloatingText(existing.x, existing.y - 42, icon, existing.color, 18);
+            showArenaPick(existing);
             addKillFeed(`${icon} ${getFighterDisplayName(existing)} eligió ${cfg?.title || classKey}`);
             updateTargetSelectDropdown();
             if(existing.isStreamer)updateStreamerJoinButton();
@@ -10191,7 +10196,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.69';
+        const ARENA_RELEASE_VERSION = '1.70';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -11404,6 +11409,7 @@
             else{const n=Math.round(Number(value));if(!Number.isFinite(n))return false;const [lo,hi]=ARENA_ENGAGE_LIMITS[key];arenaEngage[key]=Math.max(lo,Math.min(hi,n));}
             if(key==='ticker'&&!arenaEngage.ticker)clearArenaTicker();
             if(key==='giftStreak'&&!arenaEngage.giftStreak)clearArenaGiftStreaks();
+            if(key==='picker'&&!arenaEngage.picker)clearArenaPick();
             if(key==='bubbles')syncArenaBubbles();
             if(key==='hypeGoal'){arenaHype.goal=arenaEngage.hypeGoal;arenaHype.value=Math.min(arenaHype.value,arenaHype.goal);}
             if(['hype','hypeGoal'].includes(key))renderArenaHypeBar();
@@ -11481,7 +11487,8 @@
         // v1.09.2: the lobby and result cards own the screen, so there alerts take turns in one row below the card.
         function arenaTickerSlots(){return gameState==='COMBAT'?ARENA_TICKER_MAX_VISIBLE:1;}
         function syncArenaTickerPhase(){
-            for(const sfx of ['16','9']){const host=document.getElementById('arenaLiveTicker'+sfx);if(host&&host.dataset.phase!==gameState)host.dataset.phase=gameState;const owl=document.getElementById('arenaNarrator'+sfx);if(owl)owl.dataset.phase=gameState;const streaks=document.getElementById('arenaGiftStreaks'+sfx);if(streaks)streaks.dataset.phase=gameState;}
+            for(const sfx of ['16','9']){const host=document.getElementById('arenaLiveTicker'+sfx);if(host&&host.dataset.phase!==gameState)host.dataset.phase=gameState;const owl=document.getElementById('arenaNarrator'+sfx);if(owl)owl.dataset.phase=gameState;const streaks=document.getElementById('arenaGiftStreaks'+sfx);if(streaks)streaks.dataset.phase=gameState;const pick=document.getElementById('arenaPick'+sfx);if(pick)pick.dataset.phase=gameState;}
+            if(gameState==='VICTORY')clearArenaPick();
             while(arenaTicker.active.length>arenaTickerSlots())retireArenaTickerEntry([...arenaTicker.active].sort((a,b)=>a.priority-b.priority||a.serial-b.serial)[0]);
             pumpArenaTicker();
         }
@@ -12509,7 +12516,7 @@
             if(!body)return;
             const box=document.createElement('div');box.id='arenaEngageSettings';box.className='arena-engage-settings';
             const title=document.createElement('h4');title.dataset.engageTitle='';box.appendChild(title);
-            for(const key of ['ticker','giftStreak','spotlight','camera','welcome','bubbles']){
+            for(const key of ['ticker','picker','giftStreak','spotlight','camera','welcome','bubbles']){
                 const label=document.createElement('label');label.className='arena-engage-option';
                 const input=document.createElement('input');input.type='checkbox';input.dataset.engageOption=key;input.id='arenaEngage_'+key;
                 input.addEventListener('change',()=>setArenaEngageOption(key,input.checked));
@@ -12714,6 +12721,77 @@
                 writeArenaHudText(bar.querySelector('[data-boss-rivals]'),rivals+' '+arenaBossText('rivals'));
                 writeArenaHudText(bar.querySelector('[data-boss-best]'),arenaBossBar.best);
             }
+        }
+
+        // --- Mini fighter select (v1.70, asked by PolKent): when a viewer picks a class in the chat, a small copy of the select screen
+        // shows every face; the cursor passes over four others and stops on the fighter that viewer got. It only draws: nothing here
+        // touches the fight. The faces are the ones of the select screen (portable/mobile-faces.js). ---
+        const ARENA_PICK_TINT=Object.freeze({kame:['#c2452f','#4a1626'],ninja:['#7a4bc4','#251640'],titan:['#8d8577','#2f2a2c'],trueno:['#d99a1e','#4d2a10'],esmeralda:['#2f9a5c','#0f3328'],bushido:['#3f63c4','#16204a'],guardian:['#2f9ab0','#10333f']});
+        const ARENA_PICK_SHOW=Object.freeze({steps:Object.freeze([420,280,320,380]),holdMs:1700,busyHoldMs:900,waiting:4,staleMs:9000,crop:58});
+        const ARENA_PICK_COPY=Object.freeze({es:'elige luchador',en:'picks a fighter',fr:'choisit son combattant',de:'wählt Kämpfer',zh:'选择战士',ja:'が選択中',pt:'escolhe lutador',it:'sceglie il lottatore'});
+        const arenaPickShow={queue:[],active:null,timer:0,sheet:null,ready:false};
+        // Four different fighters, never the chosen one, and never two in a row of the same class, so the cursor is seen to travel.
+        function arenaPickRoute(classIndex,skin,classes,skins,random=arenaVisualRandom){
+            const end=classIndex*skins+skin,route=[];
+            while(route.length<ARENA_PICK_SHOW.steps.length){
+                const last=route.length===ARENA_PICK_SHOW.steps.length-1,before=route.length?Math.floor(route.at(-1)/skins):-1,free=[];
+                for(let i=0;i<classes*skins;i++){const c=Math.floor(i/skins);if(i!==end&&!route.includes(i)&&c!==before&&!(last&&c===classIndex))free.push(i);}
+                route.push(free[Math.floor(random()*free.length)%free.length]);
+            }
+            return [...route,end];
+        }
+        function showArenaPick(f){
+            if(!f||f.isStreamer||f.eliminated||!arenaEngage.picker||koSequenceActive||!['LOBBY','COMBAT'].includes(gameState)||typeof ARENA_FACES==='undefined')return false;
+            const show=arenaPickShow,entry={f,classKey:f.archetypeKey,at:Date.now()};
+            // Someone who changes their mind keeps their turn with the new choice.
+            const own=show.queue.findIndex(e=>e.f===f);
+            if(own>=0)show.queue[own]=entry;
+            else{show.queue.push(entry);if(show.queue.length>ARENA_PICK_SHOW.waiting)show.queue.shift();}
+            if(!show.sheet){show.sheet=new Image();show.sheet.onload=()=>{show.ready=true;pumpArenaPick();};show.sheet.src=ARENA_FACES.src;}
+            pumpArenaPick();return true;
+        }
+        function clearArenaPick(){
+            clearTimeout(arenaPickShow.timer);arenaPickShow.queue.length=0;arenaPickShow.active=null;
+            for(const sfx of ['16','9'])document.getElementById('arenaPick'+sfx)?.replaceChildren();
+        }
+        function pumpArenaPick(){
+            const show=arenaPickShow;if(!show.ready||show.active)return;
+            let entry;do entry=show.queue.shift();while(entry&&(entry.f.eliminated||!fighters.includes(entry.f)||entry.f.archetypeKey!==entry.classKey||Date.now()-entry.at>ARENA_PICK_SHOW.staleMs));
+            // The scene of an ultra owns the screen.
+            if(!entry||gameState==='COMBAT'&&arenaUltraShade())return;
+            const {f,classKey}=entry,classes=ARENA_FACES.classes,column=classes.indexOf(classKey);if(column<0)return;
+            const skin=arenaFighterSkin(f),look=arenaFighterLook(f),route=arenaPickRoute(column,skin,classes.length,ARENA_SKIN_COUNT),boxes=[];
+            for(const sfx of ['16','9']){
+                const host=document.getElementById('arenaPick'+sfx);if(!host)continue;
+                const box=document.createElement('div'),head=document.createElement('p'),name=document.createElement('b'),says=document.createElement('span');
+                const grid=document.createElement('div'),art=document.createElement('canvas'),cursor=document.createElement('i'),foot=document.createElement('strong');
+                box.className='arena-pick';name.textContent=getFighterDisplayName(f);says.textContent=ARENA_PICK_COPY[currentLanguage]||ARENA_PICK_COPY.es;
+                head.append(name,says);grid.append(art,cursor);box.append(head,grid,foot);host.replaceChildren(box);
+                drawArenaPickFaces(art,column*ARENA_SKIN_COUNT+skin,look);boxes.push({box,cursor,foot});
+            }
+            show.active=entry;
+            const go=step=>{
+                const at=route[step],key=classes[Math.floor(at/ARENA_SKIN_COUNT)],done=step===route.length-1;
+                for(const {box,cursor,foot} of boxes){
+                    cursor.style.left=Math.floor(at/ARENA_SKIN_COUNT)*100/classes.length+'%';cursor.style.top=at%ARENA_SKIN_COUNT*100/ARENA_SKIN_COUNT+'%';
+                    foot.textContent=ArenaRender.pixelFighterSkins(key)[at%ARENA_SKIN_COUNT]+' · '+localizedClassName(key);
+                    box.classList.toggle('is-done',done);
+                }
+                show.timer=setTimeout(done?()=>{for(const {box} of boxes)box.remove();show.active=null;pumpArenaPick();}:()=>go(step+1),
+                    done?show.queue.length?ARENA_PICK_SHOW.busyHoldMs:ARENA_PICK_SHOW.holdMs:ARENA_PICK_SHOW.steps[step]);
+            };
+            go(0);
+        }
+        // One column per class with its four fighters. Drawn once per pick; only the cursor moves afterwards.
+        function drawArenaPickFaces(canvas,chosen,look){
+            const {classes,size,cols}=ARENA_FACES,crop=ARENA_PICK_SHOW.crop,gap=3,cell=crop+gap*2;
+            canvas.width=classes.length*cell;canvas.height=ARENA_SKIN_COUNT*cell;
+            const ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
+            classes.forEach((key,c)=>{for(let s=0;s<ARENA_SKIN_COUNT;s++){
+                const i=c*ARENA_SKIN_COUNT+s,index=i*5+(i===chosen?look:0),x=c*cell+gap,y=s*cell+gap,[light,deep]=ARENA_PICK_TINT[key];
+                ctx.fillStyle=deep;ctx.fillRect(x,y,crop,crop);ctx.fillStyle=light;ctx.fillRect(x,y+crop-4,crop,4);
+                ctx.drawImage(arenaPickShow.sheet,index%cols*size+(size-crop)/2,Math.floor(index/cols)*size+(size-crop)/2,crop,crop,x,y,crop,crop);
+            }});
         }
 
         // --- Gift streaks while they grow. TikTok repeats the event with a higher count until the streak ends, and
@@ -13596,7 +13674,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.69.0',
+            version: '1.70.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

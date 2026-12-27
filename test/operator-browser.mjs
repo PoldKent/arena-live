@@ -1128,6 +1128,27 @@ await check('Lobby vote and podium stay clear of the alert strip, fit their slot
  assert.ok(r.combatRows>1,'combat keeps several alerts');
  assert.deepEqual(r.missing,[]);assert.notEqual(r.first,r.second);
 });
+await check('Mini fighter select: a viewer picks a class, four other faces pass by and it stops on theirs, in both captures',async()=>{
+ const r=await page.evaluate(async()=>{
+  const wait=ms=>new Promise(done=>setTimeout(done,ms)),until=async test=>{for(let i=0;i<200&&!test();i++)await wait(40);return test();};
+  const boxes=()=>document.querySelectorAll('.arena-pick').length,say=(name,text)=>{chatRateLimits.clear();return processChatCommand(name,'tiktok',text);};
+  setArenaEngageOption('picker',true);openLobby(true);applyPlayerCountPreset(4);clearArenaPick();isGamePaused=false;
+  const out={quiet:(say('@callado','hola'),boxes())};
+  const seen=[],watch=new MutationObserver(()=>{const n=document.querySelector('#arenaPick9 strong');if(n&&seen.at(-1)!==n.textContent)seen.push(n.textContent);});
+  watch.observe(document.getElementById('arenaPick9'),{childList:true,subtree:true,characterData:true});
+  say('@elige_1','E');await until(()=>boxes()===2);out.both=boxes();out.name=document.querySelector('#arenaPick16 b').textContent;
+  await until(()=>document.querySelector('#arenaPick9 .is-done'));watch.disconnect();out.seen=seen;
+  const f=fighters.find(f=>f.name==='@elige_1');out.expected=ArenaRender.pixelFighterSkins('esmeralda')[arenaFighterSkin(f)]+' · '+localizedClassName('esmeralda');
+  const inside=['16x9','9x16'].map((view,i)=>{const a=document.getElementById('viewport'+view).getBoundingClientRect(),b=document.querySelector('#arenaPick'+['16','9'][i]+' .arena-pick').getBoundingClientRect();return b.left>=a.left&&b.right<=a.right&&b.top>=a.top&&b.bottom<=a.bottom;});
+  out.inside=inside;await until(()=>!boxes());out.gone=boxes();
+  for(let i=0;i<9;i++)say('@fila_'+i,'S');await until(()=>boxes());out.waiting=arenaPickShow.queue.length;
+  setArenaEngageOption('picker',false);out.off=boxes()+arenaPickShow.queue.length;say('@elige_2','T');out.stillOff=boxes()+arenaPickShow.queue.length;
+  setArenaEngageOption('picker',true);openLobby(false);return out;
+ });
+ assert.equal(r.quiet,0,'talking is not choosing');assert.equal(r.both,2);assert.equal(r.name,'@elige_1');
+ assert.equal(r.seen.length,5,JSON.stringify(r.seen));assert.equal(new Set(r.seen).size,5);assert.equal(r.seen.at(-1),r.expected);
+ assert.deepEqual(r.inside,[true,true]);assert.equal(r.gone,0);assert.ok(r.waiting<=4);assert.equal(r.off,0);assert.equal(r.stillOff,0);
+});
 await check('LIVE engagement: gift tiers, alert strip, spotlight, camera focus, phase guide and clean capture',async()=>{
  const r=await page.evaluate(async()=>{
   const wait=ms=>new Promise(done=>setTimeout(done,ms));

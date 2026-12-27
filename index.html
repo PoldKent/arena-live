@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.69 — TikTok LIVE</title>
+    <title>Arena Live v1.70 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.69">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.70">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEVzYlDQUjRCKCnPNDb/+92NeWAAAAD9wD7m1ryOXR6KdmCSg2TxQUDVoTcRDyD/joYVEh0PDBoaFyKKdmAnGSGBblrlqzr4uT0wISViUkOGc12ciXD05snMSy3qNzciFh03kCZAAAAAIHRSTlP5/////yAA////2SH//////v/+/v/+/////v3//////xQC618AAAE7SURBVHhehZPbdoQgDEVRqnNvkxhE6Aj//5dd4WLVsZ39kojHkwRQ9Z3xJqMq5dl40/XqpggKU6UuAKmbMoAFOD8zZ6pLCEZ5QMwaen5knhMiRh10RPDiABcRwbQ4tACov+5Bi4MhhAjIDzs2cyPMzWgfHO4hhEgikJaQx9PYcqaVXIcQ9EZgx+mTBGTJWQfNyCsHO9bxkgCZGSCXqF9xGkfKiSBtRhIguWxbe5h2gupgx4rdOpQp7JpUItYe8pg7AUC8xO0UtpkzTSmxd1ht1EsPZXPyaC9jAlBLq9kPBG8dtraLA1HZ6j8FjrbH/dvkKeVvHcphsZwF8TzPnK7DOod0H/IVBmZe7veSSw+8/AUHsFHD978ManiDGpxTLnMUB+UH44wXjqPqrt75VOYoXjvVd/m1KF5j1/8AB8hL2eLrcgwAAAAASUVORK5CYII=">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1613,6 +1613,28 @@ html.arena-toolbar-v2 .arena-onboarding-tools,html.arena-toolbar-v2 .arena-victo
 .arena-boss-bar p{margin:0;overflow:hidden;color:#d8cdb4;font-size:.88em;text-align:center;text-overflow:ellipsis;white-space:nowrap}
 .arena-ticker-boss{border-color:#e2603a}
 .arena-community-boss{flex-basis:100%;color:#ffb27a;font-weight:900;text-align:center}
+/* v1.70 · Mini fighter select: over the sky, below the bars, never over the alert strip. */
+.arena-pick-host{position:absolute;z-index:44;pointer-events:none}
+#viewport16x9 .arena-pick-host{left:1.6%;top:27.5%;width:21%;font-size:clamp(min(7px,1.3cqw),1.3cqw,25px)}
+#viewport9x16 .arena-pick-host{left:4%;bottom:7.5%;width:49%;font-size:clamp(min(7px,2.9cqw),2.9cqw,32px)}
+#viewport9x16 .arena-pick-host[data-phase="LOBBY"]{left:auto;right:3%;top:28.4%;bottom:auto;width:52%;font-size:clamp(min(7px,3cqw),3cqw,33px)}
+/* In the fight it is smaller, to leave the fighters in sight. */
+#viewport16x9 .arena-pick-host[data-phase="COMBAT"]{width:17%;font-size:clamp(min(7px,1.06cqw),1.06cqw,21px)}
+/* While it shows in the tall view, the narrator talks beside it, not over it. */
+#viewport9x16:has(.arena-pick) .arena-narrator[data-phase="COMBAT"] .arena-narrator-line{max-width:40cqw;-webkit-line-clamp:5}
+.arena-pick{border:2px solid #0d0b12;outline:2px solid #e8b04a;outline-offset:-4px;padding:.45em;background:#1d1a27f5;color:#efe6d2;font:800 1em/1.2 Inter,system-ui,sans-serif;animation:arenaPickIn .18s steps(4) both}
+.arena-pick p{display:flex;gap:.4em;margin:0;padding:.1em .2em .35em;white-space:nowrap;font-size:.86em}
+.arena-pick p b{min-width:0;overflow:hidden;color:#ffd98a;text-overflow:ellipsis}
+.arena-pick p span{flex:none}
+.arena-pick>div{position:relative}
+.arena-pick canvas{display:block;width:100%;height:auto}
+.arena-pick i{position:absolute;box-sizing:border-box;width:14.2857%;height:25%;border:.2em solid #fff4d6;outline:.12em solid #0d0b12;transition:left .13s steps(5),top .13s steps(5)}
+.arena-pick strong{display:block;padding:.25em .1em 0;overflow:hidden;font:400 1.5em/1 "Jersey 15",Impact,sans-serif;text-align:center;text-overflow:ellipsis;white-space:nowrap}
+.arena-pick.is-done strong{color:#ffbe0b}
+.arena-pick.is-done i{border-color:#ffbe0b;animation:arenaPickDone .36s steps(2) .13s 2;background:linear-gradient(#ffbe0b00,#ffbe0b30)}
+@keyframes arenaPickIn{from{opacity:0;transform:translateY(12%)}to{opacity:1;transform:none}}
+@keyframes arenaPickDone{50%{border-color:#fff;background:#fff4}}
+@media (prefers-reduced-motion:reduce){.arena-pick,.arena-pick.is-done i{animation:none}.arena-pick i{transition:none}}
 .arena-gift-streaks{position:absolute;z-index:46;display:flex;flex-direction:column;gap:.5em;pointer-events:none;font-family:Inter,system-ui,sans-serif}
 #viewport16x9 .arena-gift-streaks{right:1.6%;top:31%;width:20%;font-size:clamp(min(11px,1.5cqw),1.35cqw,21px)}
 #viewport9x16 .arena-gift-streaks{left:4%;top:48%;width:44%;font-size:clamp(min(11px,3.6cqw),3.4cqw,16px)}
@@ -2022,6 +2044,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
                         <div id="arenaLiveTicker16" class="arena-live-ticker" aria-live="polite"></div>
                         <div id="arenaHypeBar16" class="arena-hype-bar" hidden></div>
                         <div id="arenaGiftStreaks16" class="arena-gift-streaks" data-no-translate aria-live="off"></div>
+                        <div id="arenaPick16" class="arena-pick-host" data-no-translate aria-hidden="true"></div>
                         <button type="button" id="btnExitFullscreen16" class="arena-fullscreen-exit-button" title="Salir de pantalla completa" aria-label="Salir de pantalla completa"><span aria-hidden="true">⤡</span></button>
 
                         <!-- 16:9 TOP PERIMETER HUD -->
@@ -2193,6 +2216,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
                         <div id="arenaLiveTicker9" class="arena-live-ticker" aria-live="polite"></div>
                         <div id="arenaHypeBar9" class="arena-hype-bar" hidden></div>
                         <div id="arenaGiftStreaks9" class="arena-gift-streaks" data-no-translate aria-live="off"></div>
+                        <div id="arenaPick9" class="arena-pick-host" data-no-translate aria-hidden="true"></div>
                         <button type="button" id="btnExitFullscreen9" class="arena-fullscreen-exit-button" title="Salir de pantalla completa" aria-label="Salir de pantalla completa"><span aria-hidden="true">⤡</span></button>
                         <!-- Touch controls are anchored to the portrait 9:16 stream viewport. -->
                         <div id="touchControlDock" class="touch-control-dock" role="group" aria-label="Controles táctiles flotantes">
@@ -2766,19 +2790,20 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.69 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.70 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.69"></script>
-    <script src="engine/arena-render.js?v=1.69"></script>
-    <script src="engine/arena-audio.js?v=1.69"></script>
-    <script src="engine/arena-settings.js?v=1.69"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.69"></script>
-    <script defer src="engine/arena-voice.js?v=1.69"></script>
-    <script src="engine/arena-game.js?v=1.69"></script>
+    <script src="engine/arena-core.js?v=1.70"></script>
+    <script src="engine/arena-render.js?v=1.70"></script>
+    <script src="engine/arena-audio.js?v=1.70"></script>
+    <script src="engine/arena-settings.js?v=1.70"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.70"></script>
+    <script defer src="engine/arena-voice.js?v=1.70"></script>
+    <script defer src="portable/mobile-faces.js?v=1.70"></script>
+    <script src="engine/arena-game.js?v=1.70"></script>
 </body>
 </html>
 

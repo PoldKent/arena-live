@@ -234,6 +234,8 @@ export async function buildMobile(output) {
         html=replaceOnce(html,`<script ${name==='voice'?'defer ':''}src="${path}?v=${version.split('.').slice(0,2).join('.')}"></script>`,
             `<script data-bundled-source="${path}">\n${inline(files.get(path))}\n</script>`);
     }
+    // The faces go once, with the rest of the portable scripts.
+    html=replaceOnce(html,`<script defer src="portable/mobile-faces.js?v=${version.split('.').slice(0,2).join('.')}"></script>`,'');
     // Recreate the original classic-script order inside the self-contained
     // mobile HTML. The official PC page loads this source as a separate file.
     // Content remains identical; the portable-only adaptations are below.

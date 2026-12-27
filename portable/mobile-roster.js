@@ -1,7 +1,7 @@
 // v1.65 · Fighter select screen: one box per class with the faces of its four fighters, as in Smash, and slanted portraits
 // with a big one of the fighter you take, as in Marvel vs. Capcom. A tap takes a fighter; a tap on the one taken opens its outfits.
 const ARENA_ROSTER_LOOKS_KEY='arenaLiveRosterLooksV1';
-const ARENA_ROSTER_TINT=Object.freeze({kame:['#c2452f','#4a1626'],ninja:['#7a4bc4','#251640'],titan:['#8d8577','#2f2a2c'],trueno:['#d99a1e','#4d2a10'],esmeralda:['#2f9a5c','#0f3328'],bushido:['#3f63c4','#16204a'],guardian:['#2f9ab0','#10333f']});
+const ARENA_ROSTER_TINT=ARENA_PICK_TINT; // engine/arena-game.js: the mini select of the LIVE uses the same colours
 const arenaRosterSheet=new Image();let arenaRosterReady=false,arenaRosterTimer=null,arenaRosterFrame=0;
 // Outfit last worn by each fighter, so going back to one keeps it.
 const arenaRosterLooks=(value=>value&&typeof value==='object'?value:{})(arenaPlayRead(ARENA_ROSTER_LOOKS_KEY));
