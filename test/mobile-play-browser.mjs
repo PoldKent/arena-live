@@ -298,6 +298,14 @@ try{
         assert.ok(r.icons.length>=7&&r.icons.every(d=>d<5),JSON.stringify(r));
         await s.context.close();
     });
+    await check('v1.81: Modo espectador starts and stays in the chosen stage, and Jugar keeps the three of them',async()=>{
+        const s=await open({width:390,height:844}),r=await s.page.evaluate(()=>{
+            const look=()=>[activeMode,fighters.length,arenaFixedMode()],out={},start=mode=>arenaPortableStart({count:12,classKey:'kame',mode});setArenaFixedStage('smash');
+            start('director');out.smash=look();setArenaFixedStage('1v1');start('director');out.duel=[...look(),arenaStands.queue.length>0];
+            start('player');out.play=look();arenaPortableSetMode('director');out.midway=arenaFixedMode();start('director');out.back=look();setArenaFixedStage('rotate');return out;
+        });
+        assert.deepEqual(r,{smash:['smash',8,'smash'],duel:['1v1',2,'1v1',true],play:['iso',12,''],midway:'',back:['1v1',2,'1v1']});await s.context.close();
+    });
     // ----- Without storage -----
     await check('without storage the path still plays',async()=>{
         const s=await open({width:844,height:390},()=>{Object.defineProperty(window,'localStorage',{configurable:true,get(){throw new DOMException('blocked','SecurityError');}});});

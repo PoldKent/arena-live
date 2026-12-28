@@ -1,3 +1,15 @@
+## v1.81.0 — Un solo modo de principio a fin (2026-12-28)
+
+PolKent pidió poder desactivar la rotación de modos y empezar con Arena, Smash o 1 vs 1, con los demás en la tribuna hasta que haya un ganador. Vio la idea en imagen y eligió «El ganador se queda».
+
+- **«Modo de la partida»**, en Ajustes › Partida y en el botón nuevo «Modo» de la barra: Rotar (como siempre), Solo Arena, Solo Smash o Solo 1 vs 1. También en el Modo espectador del celular.
+- **La ronda empieza y termina en ese escenario:** pelean hasta 24 en Arena, 8 en Smash o 2 en 1 vs 1. Los bots completan si falta gente y ceden su lugar a los espectadores.
+- **Nadie entra hasta que haya un ganador**, tampoco con regalos ni el Anfitrión. Quien llega o cae espera en la tribuna.
+- **El ganador se queda** y entran los primeros de la fila. Los que cayeron pasan al final, sin tener que escribir otra vez. En 1 vs 1 el Anfitrión que pierde vuelve con su botón.
+- Se puede cambiar en la sala al momento; en plena pelea vale desde la próxima sala. Se guarda al cerrar.
+- Con un solo modo la rotación de bots descansa, y «Tribuna de espera» funciona aunque esté apagada.
+- En «Jugar» no cambia nada. Prueba nueva: `test/fixed-stage-browser.mjs`.
+
 ## v1.80.0 — Elegir personaje y traje por su nombre (2026-12-28)
 
 PolKent pidió sonido en el mini selector, comandos con el nombre de cada personaje y su traje, y que los bots que no están en la arena escriban el suyo en cada sala. Eligió que todos los trajes sean libres.

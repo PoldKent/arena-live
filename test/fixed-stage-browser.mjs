@@ -1,0 +1,92 @@
+// v1.81 · «Modo de la partida»: one stage from start to champion. Simulated rounds; no LIVE connection.
+import assert from 'node:assert/strict';
+import {openTestApp} from './browser-test-env.mjs';
+const app=await openTestApp(4195),errors=[];
+try{
+    const page=await app.browser.newPage({viewport:{width:1720,height:900}});page.on('pageerror',e=>errors.push(e.stack));
+    await page.route('https://**',r=>r.abort());
+    await page.addInitScript(()=>{
+        window.arenaTestStart={phone:false,gamePace:1,autoChat:false,autoAudienceRate:1,socialBoost:1,fighters:12,language:'es'};window.testIntervals=[];
+        window.setInterval=(fn,ms)=>testIntervals.push({fn,ms});
+        const timeout=window.setTimeout.bind(window),raf=window.requestAnimationFrame.bind(window);
+        window.setTimeout=(fn,ms,...a)=>String(fn).includes('triggerVictoryScreen')?-1:timeout(fn,ms,...a);
+        window.requestAnimationFrame=fn=>fn.name==='gameLoop'?0:raf(fn);
+    });
+    await page.goto(app.url,{waitUntil:'load'});await page.waitForFunction(()=>window.ArenaLive&&arenaLiveInitialized);
+    await page.evaluate(()=>{
+        soundEnabled=false;setRejoinRuleMode('free');setArenaRandomSeed(81);
+        window.alive=()=>fighters.filter(f=>!f.eliminated);
+        window.names=()=>fighters.map(f=>f.name);
+        window.line=()=>arenaStands.queue.filter(e=>!arenaFighterIsBot(e.f)).map(e=>e.f.name);
+        window.steps=n=>{for(let i=0;i<n;i++)updatePhysicsAndAI();};
+        // Plays until there is a champion; returns the stages seen and the most fighters standing at once.
+        window.play=async(max=60*400)=>{
+            const modes=new Set();let peak=0,t=0;
+            for(;t<max&&!koSequenceActive&&gameState==='COMBAT';t++){updatePhysicsAndAI();if(gameState==='COMBAT'){modes.add(activeMode);peak=Math.max(peak,alive().length);}if(t%600===0)await new Promise(r=>setTimeout(r,0));}
+            if(koSequenceActive&&pendingArenaResult)triggerVictoryScreen(pendingArenaResult.winner);
+            return {modes:[...modes],peak,seconds:Math.round(t/60),winner:currentWinner?.name||null,state:gameState};
+        };
+    });
+    const check=async(name,fn)=>{await fn();console.log('PASS',name);};
+    for(const [stage,room,start] of [['iso',24,12],['smash',8,8],['1v1',2,2]])await check(stage+': starts and ends in its stage, nobody enters, the winner stays and the first in line come in',async()=>{
+        const r=await page.evaluate(async stage=>{
+            const out={};currentWinner=arenaRoundResult=arenaLobbyChampion=null;openLobby(true);out.set=setArenaFixedStage(stage);out.lobby=fighters.length;steps(60*17);
+            if(gameState==='LOBBY')startCombatFromLobby();out.start=fighters.length;out.first=activeMode;
+            out.closed=[arenaEntryLocked(),arenaEntryLocked(true),arenaEntriesOpen(),document.getElementById('hudTimerLabel16').textContent];
+            const before=fighters.length,people=Array.from({length:30},(_,i)=>'@Fila'+String(i+1).padStart(2,'0'));
+            for(const n of people)admitArenaViewer(n,'tiktok',null,true);admitArenaSupporter('@Regalo','tiktok');joinAsStreamer();steps(300);
+            out.entered=fighters.length-before;out.waiting=line().length;
+            const fight=await play();out.fight=fight;openLobby(false);
+            out.after=names();steps(60*17);if(gameState==='LOBBY')startCombatFromLobby();out.second=names();out.rest=line();
+            const second=new Set(out.second);out.order=people.filter(n=>second.has(n));out.mode2=activeMode;
+            const again=await play();out.again=again;openLobby(false);out.end=[names(),line().slice(0,2),line().length];
+            return out;
+        },stage);
+        console.log(JSON.stringify({start:r.start,fight:r.fight,again:r.again,rest:r.rest.length,lobby:r.lobby}));
+        assert.equal(r.set,true);assert.equal(r.start,start,JSON.stringify(r));assert.equal(r.first,stage);
+        assert.deepEqual(r.closed.slice(0,3),[true,true,false]);assert.match(r.closed[3],/cerrada/i);
+        assert.equal(r.entered,0);assert.equal(r.waiting,31);
+        assert.deepEqual(r.fight.modes,[stage]);assert.equal(r.fight.state,'VICTORY',JSON.stringify(r.fight));
+        assert.ok(r.after.length>=2&&r.after[0]===r.fight.winner,JSON.stringify(r.after));
+        assert.equal(r.second.length,room,JSON.stringify(r.second));assert.equal(r.second[0],r.fight.winner);assert.equal(r.mode2,stage);
+        assert.deepEqual(r.order,Array.from({length:room-1},(_,i)=>'@Fila'+String(i+1).padStart(2,'0')));
+        assert.equal(r.rest.length,31-(room-1));assert.deepEqual(r.again.modes,[stage]);
+        assert.equal(r.end[0][0],r.again.winner);
+    });
+    await check('the Host has a place in the lobby, and choosing Rotar goes back to the three stages',async()=>{
+        const r=await page.evaluate(()=>{
+            const out={};setArenaFixedStage('1v1');openLobby(true);joinAsStreamer();out.host=[fighters.length,fighters.some(f=>f.isStreamer)];
+            startCombatFromLobby();out.fight=[fighters.length,activeMode];
+            setArenaFixedStage('rotate');out.still=arenaFixedMode();out.box=document.querySelector('[name=arenaFixedStage]:checked').value;
+            triggerVictoryScreen(alive()[0]);openLobby(false);out.next=arenaFixedMode();while(fighters.length<12)addOrBoostFighter('@N'+fighters.length);startCombatFromLobby();out.big=activeMode;
+            for(const f of alive().slice(5))handleFighterKO(f,fighters[0]);out.small=activeMode;return out;
+        });
+        assert.deepEqual(r,{host:[2,true],fight:[2,'1v1'],still:'1v1',box:'rotate',next:'',big:'iso',small:'smash'});
+    });
+    await check('changing it in the lobby seats the rest; it is kept after closing; the bot rotation rests',async()=>{
+        const r=await page.evaluate(()=>{
+            const out={};openLobby(true);applyPlayerCountPreset(12);setArenaFixedStage('smash');out.smash=[fighters.length,arenaStands.queue.length];setArenaFixedStage('1v1');out.duel=[fighters.length,arenaStands.queue.length>=10];
+            out.saved=JSON.parse(localStorage.getItem(ARENA_MATCH_KEY)).stage;out.rotation=[arenaShowActive(),arenaCalmActive(),document.querySelector('[name=arenaShowType]').disabled];
+            applyArenaPreset('factory');out.preset=arenaFixed.choice;setArenaFixedStage('1v1');return out;
+        });
+        assert.deepEqual(r,{smash:[8,4],duel:[2,true],saved:'1v1',rotation:[false,false,true],preset:'rotate'});
+        await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.ArenaLive&&arenaLiveInitialized);
+        assert.deepEqual(await page.evaluate(()=>[arenaFixed.choice,arenaFixedMode(),fighters.length]),['1v1','1v1',2]);
+    });
+    await check('the «Modo» button fits in the bar and chooses the stage without covering the captures of Modo OBS',async()=>{
+        const p=await app.browser.newPage({viewport:{width:1366,height:768}});p.on('pageerror',e=>errors.push(e.stack));
+        await p.addInitScript(()=>{window.arenaTestStart={phone:false,fighters:12,language:'es'};});
+        await p.goto(app.url,{waitUntil:'load'});await p.waitForFunction(()=>window.ArenaLive&&arenaLiveInitialized);
+        await p.locator('#arenaQuickStage').click();await p.locator('[data-quick-stage=smash]').click();assert.equal(await p.evaluate(()=>arenaFixed.choice),'smash');
+        await p.locator('#btnFullscreenDual').click();await p.waitForFunction(()=>arenaWorkspace.mode==='stream');await p.mouse.move(600,20);
+        await p.locator('#arenaQuickStage').click();await p.locator('[data-quick-stage="1v1"]').click();
+        await p.waitForFunction(()=>!!document.querySelector('#arenaDualTestsToggle>.al')); // the bar repaints its icons a moment after changing mode
+        assert.deepEqual(await p.evaluate(()=>{const bar=document.getElementById('arenaHeaderActions'),row=document.getElementById('arenaDesktopQuickPanel').getBoundingClientRect();
+            return [arenaFixed.choice,bar.scrollWidth<=bar.clientWidth,['viewport16x9','viewport9x16'].every(id=>row.bottom<=document.getElementById(id).getBoundingClientRect().top)];}),['1v1',true,true]);await p.close();
+    });
+    await check('128 people: two fight, everyone else keeps the place',async()=>{
+        const r=await page.evaluate(()=>{soundEnabled=false;openLobby(true);for(let i=0;i<140;i++)admitArenaViewer('@P'+i,'tiktok',null,true);const all=fighters.length+arenaStandsNew().length;startCombatFromLobby();for(let i=0;i<120;i++)updatePhysicsAndAI();return [all,fighters.length];});
+        assert.deepEqual(r,[128,2]);
+    });
+    assert.deepEqual(errors,[]);
+}finally{await app.close();}

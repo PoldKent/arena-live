@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.80 — TikTok LIVE</title>
+    <title>Arena Live v1.81 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.80">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.81">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEVzYlDQUjRCKCnPNDb/+92NeWAAAAD9wD7m1ryOXR6KdmCSg2TxQUDVoTcRDyD/joYVEh0PDBoaFyKKdmAnGSGBblrlqzr4uT0wISViUkOGc12ciXD05snMSy3qNzciFh03kCZAAAAAIHRSTlP5/////yAA////2SH//////v/+/v/+/////v3//////xQC618AAAE7SURBVHhehZPbdoQgDEVRqnNvkxhE6Aj//5dd4WLVsZ39kojHkwRQ9Z3xJqMq5dl40/XqpggKU6UuAKmbMoAFOD8zZ6pLCEZ5QMwaen5knhMiRh10RPDiABcRwbQ4tACov+5Bi4MhhAjIDzs2cyPMzWgfHO4hhEgikJaQx9PYcqaVXIcQ9EZgx+mTBGTJWQfNyCsHO9bxkgCZGSCXqF9xGkfKiSBtRhIguWxbe5h2gupgx4rdOpQp7JpUItYe8pg7AUC8xO0UtpkzTSmxd1ht1EsPZXPyaC9jAlBLq9kPBG8dtraLA1HZ6j8FjrbH/dvkKeVvHcphsZwF8TzPnK7DOod0H/IVBmZe7veSSw+8/AUHsFHD978ManiDGpxTLnMUB+UH44wXjqPqrt75VOYoXjvVd/m1KF5j1/8AB8hL2eLrcgwAAAAASUVORK5CYII=">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1001,14 +1001,14 @@ label[for="arenaScenarioSelect"]{position:absolute!important;width:1px;height:1p
 #arenaCabinNew{grid-column:1/-1}
 html .arena-cabin-scale span{border-color:transparent;background:none;padding:2px 4px}
 /* v1.52 · Bot rotation: one low row, so in Modo OBS it stays above the 16:9 capture. */
-#arenaDesktopQuickPanel:has(#arenaDesktopBotsActions:not([hidden])){width:max-content;max-width:calc(100vw - 16px);padding:6px 8px}
-#arenaDesktopBotsActions:not([hidden]){display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 14px;width:max-content;max-width:calc(100vw - 32px)}
-#arenaDesktopBotsActions>div:not([hidden]){display:flex;align-items:center;gap:4px}
-#arenaDesktopBotsActions span{margin-right:4px;color:#b9b2d8;font:700 11px Inter,system-ui,sans-serif}
-#arenaDesktopBotsActions button{width:auto;min-height:30px;padding:0 10px;border:1px solid #4a4358;border-radius:8px;background:#2f2b3d;color:#f1ecff;font:700 12px Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
-#arenaDesktopBotsActions button:hover:not(:disabled){border-color:#e8b04a}
-#arenaDesktopBotsActions button[aria-pressed="true"]{border-color:#e8b04a;background:#4a3512;color:#ffe9a8}
-#arenaDesktopBotsActions button:disabled{opacity:.45}
+#arenaDesktopQuickPanel:has(:is(#arenaDesktopBotsActions,#arenaDesktopStageActions):not([hidden])){width:max-content;max-width:calc(100vw - 16px);padding:6px 8px}
+:is(#arenaDesktopBotsActions,#arenaDesktopStageActions):not([hidden]){display:flex!important;flex-wrap:wrap;align-items:center;gap:6px 14px;width:max-content;max-width:calc(100vw - 32px)}
+:is(#arenaDesktopBotsActions,#arenaDesktopStageActions)>div:not([hidden]){display:flex;align-items:center;gap:4px}
+:is(#arenaDesktopBotsActions,#arenaDesktopStageActions) span{margin-right:4px;color:#b9b2d8;font:700 11px Inter,system-ui,sans-serif}
+:is(#arenaDesktopBotsActions,#arenaDesktopStageActions) button{width:auto;min-height:30px;padding:0 10px;border:1px solid #4a4358;border-radius:8px;background:#2f2b3d;color:#f1ecff;font:700 12px Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+:is(#arenaDesktopBotsActions,#arenaDesktopStageActions) button:hover:not(:disabled){border-color:#e8b04a}
+:is(#arenaDesktopBotsActions,#arenaDesktopStageActions) button[aria-pressed="true"]{border-color:#e8b04a;background:#4a3512;color:#ffe9a8}
+:is(#arenaDesktopBotsActions,#arenaDesktopStageActions) button:disabled{opacity:.45}
 #broadcastStageSection#broadcastStageSection#broadcastStageSection:fullscreen>#arenaDesktopQuickPanel#arenaDesktopQuickPanel:not([hidden]){display:block!important}
 /* ARENA_DESKTOP_QUICK_CSS_END */
 .arena-toolbar-separator {height:16px;flex:0 0 1px;background:#394250;margin:0 3px}
@@ -1432,9 +1432,9 @@ html.arena-cabin .arena-cabin-card{flex-direction:column;gap:8px;padding:12px;bo
 html.arena-cabin #arenaHeaderActions :is(#arenaViewMenuBtn,#arenaFullscreenMenuBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn,.arena-desktop-quick:not(#arenaDesktopProtaBtn)),
 html.arena-cabin #arenaHeaderActions .arena-toolbar-separator,
 html.arena-cabin header .hidden.md\:flex{display:none!important}
-html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaCabinTopFight,#arenaDualRematchBtn,#arenaDualLobbyBtn,#arenaQuickCount,#arenaQuickBots,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn):not([hidden]){
+html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaCabinTopFight,#arenaDualRematchBtn,#arenaDualLobbyBtn,#arenaQuickCount,#arenaQuickBots,#arenaQuickStage,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn):not([hidden]){
  display:inline-flex!important;max-width:none!important;flex:0 0 auto!important;place-items:initial!important;align-items:center!important;justify-content:center!important;gap:6px;line-height:1!important;width:auto!important;min-width:0!important;height:35px!important;padding:0 12px!important;border-radius:10px!important;font:700 12.5px/1 Inter,system-ui,sans-serif!important;white-space:nowrap}
-html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaCabinTopFight,#arenaDualRematchBtn,#arenaDualLobbyBtn,#arenaQuickCount,#arenaQuickBots,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn)::before{content:none!important}
+html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaCabinTopFight,#arenaDualRematchBtn,#arenaDualLobbyBtn,#arenaQuickCount,#arenaQuickBots,#arenaQuickStage,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn)::before{content:none!important}
 html.arena-toolbar-v2 #arenaHeaderActions #arenaCabinTopFight{order:-8;border:2px solid #0d0b12!important;background:#e8b04a!important;color:#1a0718!important;font:400 17px/1 "Jersey 15",Impact,sans-serif!important;letter-spacing:.06em}
 html.arena-toolbar-v2 #arenaHeaderActions #arenaDesktopProtaBtn{padding:0 9px!important}
 html.arena-toolbar-v2 #arenaHeaderActions .ai{width:16px;height:16px}
@@ -1444,7 +1444,7 @@ html.arena-toolbar-v2 #arenaHeaderActions #arenaDualFullscreenEntryLabel .ai{wid
 html.arena-toolbar-v2 #arenaHeaderActions [hidden]{display:none!important}
 html.arena-toolbar-v2 #arenaHeaderActions #arenaDualRematchBtn{order:-7}
 html.arena-toolbar-v2 #arenaHeaderActions #arenaDualLobbyBtn{order:-6}
-html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaQuickCount,#arenaQuickBots){order:-4}
+html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaQuickCount,#arenaQuickBots,#arenaQuickStage){order:-4}
 html.arena-toolbar-v2 #arenaHeaderActions #btnStreamerJoin{order:-3;margin-left:10px}
 html.arena-toolbar-v2 #arenaHeaderActions #arenaDesktopProtaBtn{order:-2;margin-right:10px}
 html.arena-toolbar-v2 #arenaHeaderActions #arenaDualPauseBtn{order:1}
@@ -1484,21 +1484,25 @@ html.arena-cabin #settingsGeneralPanel>.arena-settings-section>summary h3{font:4
 
 /* Narrower screens: secondary toolbar buttons keep their icon (name in the tooltip);
    Modo OBS and ¡A pelear! always keep their words. */
-@media (max-width:1399px){
- html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualRematchBtn,#arenaDualLobbyBtn,#arenaQuickCount,#arenaQuickBots) .al{display:none}
- html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualRematchBtn,#arenaDualLobbyBtn,#arenaQuickCount,#arenaQuickBots){padding:0 10px!important}
+@media (max-width:1719px){
+ html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn) .al{display:none}
+ html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn){padding:0 10px!important}
 }
-@media (max-width:1279px){
+@media (max-width:1519px){
+ html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualRematchBtn,#arenaDualLobbyBtn,#arenaQuickCount,#arenaQuickBots,#arenaQuickStage) .al{display:none}
+ html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualRematchBtn,#arenaDualLobbyBtn,#arenaQuickCount,#arenaQuickBots,#arenaQuickStage){padding:0 10px!important}
+}
+@media (max-width:1335px){
  html.arena-cabin #arenaTopStats{display:none!important}
  html.arena-toolbar-v2 #arenaHeaderActions #arenaDesktopProtaBtn .al{max-width:72px;overflow:hidden;text-overflow:ellipsis}
 }
 
 /* One look for every toolbar button; only real states get colour. */
-html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaDualRematchBtn,#arenaDualLobbyBtn,#arenaQuickCount,#arenaQuickBots,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn){border:1px solid #4a4358!important;border-radius:10px!important;background:#2f2b3d!important;color:#f1ecff!important}
-html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaDualRematchBtn,#arenaDualLobbyBtn,#arenaQuickCount,#arenaQuickBots,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn):hover:not(:disabled){border-color:#e8b04a!important;background:#352a6a!important}
+html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaDualRematchBtn,#arenaDualLobbyBtn,#arenaQuickCount,#arenaQuickBots,#arenaQuickStage,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn){border:1px solid #4a4358!important;border-radius:10px!important;background:#2f2b3d!important;color:#f1ecff!important}
+html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaDualRematchBtn,#arenaDualLobbyBtn,#arenaQuickCount,#arenaQuickBots,#arenaQuickStage,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#arenaDualSettingsBtn,#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn):hover:not(:disabled){border-color:#e8b04a!important;background:#352a6a!important}
 html.arena-toolbar-v2 #arenaHeaderActions #arenaDualPauseBtn[aria-pressed="true"],html.arena-toolbar-v2 #arenaHeaderActions #arenaDualSettingsBtn[aria-expanded="true"],html.arena-toolbar-v2 #arenaHeaderActions #arenaDesktopProtaBtn[aria-expanded="true"]{border-color:#e8b04a!important;background:#4a3512!important;color:#ffe9a8!important}
 html.arena-toolbar-v2 #arenaHeaderActions :is(#btnQuickSound,#arenaQuickCount)[aria-pressed="false"]{border-color:#f43f5e!important;color:#fecdd3!important}
-html.arena-toolbar-v2 #arenaHeaderActions #arenaQuickBots[aria-expanded="true"]{border-color:#e8b04a!important;background:#4a3512!important;color:#ffe9a8!important}
+html.arena-toolbar-v2 #arenaHeaderActions :is(#arenaQuickBots,#arenaQuickStage)[aria-expanded="true"]{border-color:#e8b04a!important;background:#4a3512!important;color:#ffe9a8!important}
 html.arena-toolbar-v2 #arenaHeaderActions #arenaDualTikTokConnectBtn[aria-pressed="true"]{border-color:#22c55e!important;color:#bbf7d0!important}
 html.arena-toolbar-v2 #arenaHeaderActions :disabled{opacity:.45}
 
@@ -1523,7 +1527,7 @@ html.arena-toolbar-v2 body #arenaStreamToolbarMount #arenaHeaderActions #arenaDe
  #arenaStreamToolbarMount #arenaHeaderActions :is(#btnQuickSound,#arenaDualPauseBtn,#arenaDualSettingsBtn) .al{display:none}
 }
 @container (max-width:1060px){
- #arenaStreamToolbarMount #arenaHeaderActions :is(#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualRematchBtn,#arenaDualLobbyBtn,#arenaQuickCount,#arenaQuickBots,#btnStreamerJoin) :is(.al,#streamerJoinLabel){display:none}
+ #arenaStreamToolbarMount #arenaHeaderActions :is(#btnQuickSound,#arenaDualTikTokConnectBtn,#arenaDualRematchBtn,#arenaDualLobbyBtn,#arenaQuickCount,#arenaQuickBots,#arenaQuickStage,#btnStreamerJoin) :is(.al,#streamerJoinLabel){display:none}
 }
 @container (max-width:820px){
  #arenaStreamToolbarMount #arenaHeaderActions :is(#arenaDualPauseBtn,#arenaDualSettingsBtn,#arenaDualTestsToggle,#arenaDualChatToggleBtn) .al{display:none}
@@ -2792,20 +2796,20 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.80 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.81 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.80"></script>
-    <script src="engine/arena-render.js?v=1.80"></script>
-    <script src="engine/arena-audio.js?v=1.80"></script>
-    <script src="engine/arena-settings.js?v=1.80"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.80"></script>
-    <script defer src="engine/arena-voice.js?v=1.80"></script>
-    <script defer src="portable/mobile-faces.js?v=1.80"></script>
-    <script src="engine/arena-game.js?v=1.80"></script>
+    <script src="engine/arena-core.js?v=1.81"></script>
+    <script src="engine/arena-render.js?v=1.81"></script>
+    <script src="engine/arena-audio.js?v=1.81"></script>
+    <script src="engine/arena-settings.js?v=1.81"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.81"></script>
+    <script defer src="engine/arena-voice.js?v=1.81"></script>
+    <script defer src="portable/mobile-faces.js?v=1.81"></script>
+    <script src="engine/arena-game.js?v=1.81"></script>
 </body>
 </html>
 

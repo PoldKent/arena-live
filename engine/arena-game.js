@@ -69,7 +69,7 @@
         function localizedKONotice(attacker, victim) {
             const a = attacker ? getFighterDisplayName(attacker, true) : localizedSystemActor();
             const v = getFighterDisplayName(victim, true);
-            return `💀 ${a} ${runtimeCopy('knocked')} ${v}`+(typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()?'':` (${runtimeCopy('reentry')} ♾️)`);
+            return `💀 ${a} ${runtimeCopy('knocked')} ${v}`+((typeof arenaPlayGameActive==='function'&&arenaPlayGameActive())||arenaFixedMode()?'':` (${runtimeCopy('reentry')} ♾️)`);
         }
         function localizeKnownFighterNames(value) {
             return String(value).replace(/__ARENA_HOST__|\bArena Host\b|\b@ArenaHost\b/gi, protagonistShortLabel());
@@ -1679,13 +1679,19 @@
         // the fighters (isBoss and side), so a replaced roster is simply a normal round again.
         const ARENA_BOSS=Object.freeze({hpPerRival:1.15,hpCrowd:1.2,damage:[.8,2],crowd:8,size:1.4,push:.3,fall:.06,hype:.06,points:100});
         const arenaBoss={next:false};
+        // PolKent (v1.81): the match can stay in one stage from start to champion. `choice` is the setting; `mode` is what rules
+        // since the last lobby, so nothing changes in the middle of a fight. `to` is 'stream' or 'play' while the phone starts a
+        // match, because its page changes after the lobby.
+        const ARENA_FIXED_STAGES=Object.freeze(['rotate','iso','smash','1v1']);
+        const ARENA_FIXED_ROOM=Object.freeze({iso:24,smash:8,'1v1':2});
+        const arenaFixed={choice:'rotate',mode:'',to:''};
         let countdownsEnabled = true;
         // v1.42 · These seven came back to the factory value every time the page was opened again.
         const ARENA_MATCH_KEY=arenaEditionKey('arenaLiveMatchV1');
         let arenaMatchReady=false; // Nothing is written while the page is still starting.
         function saveArenaMatchSettings(){
             if(!arenaMatchReady)return;
-            try{localStorage.setItem(ARENA_MATCH_KEY,JSON.stringify({lives:MAX_OPPORTUNITIES,duration:matchDurationSeconds,pace:gamePace,countdowns:countdownsEnabled,rate:autoAudienceRate,boost:socialBoostMultiplier,messages:chatRetention}));}catch(_e){/* Private browsing may block storage. */}
+            try{localStorage.setItem(ARENA_MATCH_KEY,JSON.stringify({lives:MAX_OPPORTUNITIES,duration:matchDurationSeconds,pace:gamePace,countdowns:countdownsEnabled,rate:autoAudienceRate,boost:socialBoostMultiplier,messages:chatRetention,stage:arenaFixed.choice}));}catch(_e){/* Private browsing may block storage. */}
             scheduleArenaPresets();
         }
         function loadArenaMatchSettings(){
@@ -1694,6 +1700,7 @@
             MAX_OPPORTUNITIES=Math.round(number(s.lives,1,9,MAX_OPPORTUNITIES));matchDurationSeconds=Math.round(number(s.duration,30,300,matchDurationSeconds));matchTimeSeconds=matchDurationSeconds;
             setGamePace(s.pace??gamePace);setCountdownsEnabled(typeof s.countdowns==='boolean'?s.countdowns:countdownsEnabled);
             setAutoAudienceRate(s.rate??ARENA_START_DEFAULTS.autoAudienceRate);setSocialBoostMultiplier(s.boost??ARENA_START_DEFAULTS.socialBoost);setChatRetention(s.messages??chatRetention);
+            if(ARENA_FIXED_STAGES.includes(s.stage))arenaFixed.choice=s.stage;
             syncArenaMatchChoices();
         }
         // The lists show the saved lives and time even while another entry rule hides them.
@@ -4067,7 +4074,7 @@
 
         function arenaEntryLocked(isStreamer = false) {
             return gameState === 'VICTORY' || koSequenceActive || !!arenaDoubleKO
-                || (gameState === 'COMBAT' && (activeMode === '1v1'
+                || (gameState === 'COMBAT' && (activeMode === '1v1' || (typeof arenaFixedMode === 'function' && !!arenaFixedMode())
                     || (!isStreamer && typeof arenaCalmClosed === 'function' && arenaCalmClosed())
                     || (rejoinRuleMode === 'timed' && matchTimeSeconds <= 0 && !isStreamer)));
         }
@@ -4082,6 +4089,9 @@
             }
             const alreadyRegistered = fighters.some(f => f.platformKey === platformKey
                 && f.name.toLocaleLowerCase() === String(username).toLocaleLowerCase());
+            // v1.81 · One stage only: whoever does not fit waits in the stands, and the Host takes the place of the last one.
+            if (!alreadyRegistered && arenaFixedMode() && gameState === 'LOBBY' && fighters.length >= arenaFixedRoom() && !(isStreamer && freeArenaFixedPlace(true)))
+                return isStreamer ? null : enterArenaStands(username, platformKey, preferredClassKey);
             // The configured capacity includes Prota and eliminated registered slots.
             // Existing identities keep their slot; no new body bypasses the operator limit.
             if (!alreadyRegistered && fighters.length >= getArenaPlayerLimit()) {
@@ -4178,7 +4188,7 @@
             // Below the cap, the sender gets their own fighter with their remembered/selected class.
             const fresh = new Fighter(username, platformKey, isStreamer, preferredClassKey);
             // Whoever comes from the stands keeps the body and id it waited with, with the state of a newcomer.
-            const f = typeof arenaStands !== 'undefined' && arenaStands.body ? Object.assign(arenaStands.body, fresh, {id:arenaStands.body.id}) : fresh;
+            const f = typeof arenaStands !== 'undefined' && arenaStands.body ? Object.assign(arenaStands.body, fresh, {id:arenaStands.body.id, joinedByTikTok:arenaStands.body.joinedByTikTok}) : fresh;
             fighters.push(f);
             reinforceArenaBossRound(f);
             if (!isStreamer) rememberViewerProfile(username, platformKey, f.preferredArchetypeKey, false);
@@ -4294,7 +4304,7 @@
                 }
             });
 
-            if(resumeCombat)gameState='COMBAT';
+            if(resumeCombat){gameState='COMBAT';if(arenaFixedMode())activeMode=arenaFixedMode();}
             if (gameState === 'COMBAT') {
                 // Re-space fighters cleanly for the new automatic mode
                 const groundY = WORLD_H * 0.79;
@@ -4388,6 +4398,7 @@
          * 4. GAME STATE TRANSITIONS & 100% AUTOMATIC MODE ENGINE
          *************************************************************************/
         function ensureMinimumLobbyRoster() {
+            if (typeof arenaFixedMode === 'function' && arenaFixedMode()) { fillArenaFixedLobby(); return; }
             // v1.35 · 3 to 5 bots: always starts with its own few bots, besides whoever is already here.
             const calm = typeof arenaCalmActive === 'function' && arenaCalmActive();
             if (calm) fillArenaCalmLobby();
@@ -4414,6 +4425,7 @@
         }
 
         function openLobby(clearFighters = false) {
+            syncArenaFixedMode();
             const champion = currentWinner || arenaRoundResult?.winner || arenaLobbyChampion;
             arenaLobbyChampion = champion ? {
                 name:champion.name,platformKey:champion.platformKey,isStreamer:!!champion.isStreamer,
@@ -4484,6 +4496,7 @@
             pendingMeleeAttacks.length=0;specialCastHits.clear();arenaLivePowers.length=0;arenaDoubleKO=null;
             if(typeof arenaResetEvents!=='undefined')arenaResetEvents(); // a new round never inherits wind, holes or a smaller floor
             trimArenaRosterToLimit();
+            if (arenaFixedMode()) seatArenaFixedRound();
             currentWinner=pendingArenaResult=arenaRoundResult=arenaVictoryActor=null;
             if (fighters.length < 2) {
                 rushArenaStands(joinArenaBot);
@@ -4496,6 +4509,7 @@
             lastMatchRoster=fighters.map(ArenaCore.rosterEntry);
 
             gameState = 'COMBAT';
+            if (arenaFixedMode()) activeMode = arenaFixedMode(); // it starts there: there is no change of stage to show
             arenaBotRoundTick=arenaSimulationTick;arenaBotQueue.length=0;
             startArenaShowRound();arenaNarrateStart();arenaHostGo();arenaFightStart();
             for(let i=0,bots=fighters.filter(arenaFighterIsBot);i<2&&bots.length;i++)arenaBotMoment('start',bots.splice(Math.floor(arenaVisualRandom()*bots.length)%bots.length,1)[0]);
@@ -4562,7 +4576,7 @@
             const roster=(fighters.length?fighters.map(ArenaCore.rosterEntry):lastMatchRoster).slice(0,getArenaPlayerLimit());
             arenaRoundRevision++;
             arenaRoundClockTicks=0;arenaAudienceQueue.length=0;arenaNextQueueTick=arenaSimulationTick;if(typeof arenaDuelHitstop!=='undefined'){arenaDuelHitstop=0;arenaDuelSparks.length=0;}
-            gameState='LOBBY';koSequenceActive=false;arenaDoubleKO=null;slowMoFactor=1;
+            gameState='LOBBY';koSequenceActive=false;arenaDoubleKO=null;slowMoFactor=1;syncArenaFixedMode();
             currentWinner=pendingArenaResult=arenaRoundResult=arenaVictoryActor=null;
             fighters=[];totalParticipants=0;eliminationOrder=[];
             particles.length=floatingTexts.length=activeEffects.length=arenaFx.length=0;
@@ -4672,7 +4686,11 @@
                 // Against the boss there is no closed final duel: whoever falls or arrives can still join the chat's side.
                 : Math.max(fighters.some(f => f.isBoss) || (typeof arenaCalm !== 'undefined' && arenaCalm.reopening) || (typeof arenaCalmHolding === 'function' && getArenaPlayerLimit() > 2 && arenaCalmHolding()) ? 3 : 0, aliveFighters.length + arenaPlayReturning());
 
-            if (countForMode <= 2) {
+            // The lobby keeps the look of its number of fighters; from the start to the champion the chosen stage rules.
+            const fixedMode = arenaFixedMode();
+            if (fixedMode && gameState !== 'LOBBY') {
+                activeMode = fixedMode;
+            } else if (countForMode <= 2) {
                 activeMode = '1v1';
             } else if (countForMode <= 8) {
                 activeMode = 'smash';
@@ -4692,17 +4710,18 @@
             const inactiveClass = 'px-2 py-0.5 rounded-lg text-[10px] font-bold transition-all border border-transparent text-slate-400 flex items-center gap-1';
             let activeBadge, activeBadgeClass;
 
+            const shownMode = fixedMode || activeMode;
             let modeIcon = '⚡';
             let modeTitle16 = '';
             let modeTitle9 = '';
 
-            if (activeMode === '1v1') {
+            if (shownMode === '1v1') {
                 activeBadge = b1v1;
                 activeBadgeClass = 'px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold transition-all bg-amber-500 text-slate-950 shadow-md shadow-amber-500/30 flex items-center gap-1';
                 modeIcon = '🥊';
                 modeTitle16 = 'Duelo';
                 modeTitle9 = 'Duelo';
-            } else if (activeMode === 'smash') {
+            } else if (shownMode === 'smash') {
                 activeBadge = bSmash;
                 activeBadgeClass = 'px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold transition-all bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/30 flex items-center gap-1';
                 modeIcon = '⚡';
@@ -4744,7 +4763,7 @@
             if (prevMode !== activeMode) {
                 if (gameState === 'COMBAT' && aliveCount >= 2) {
                     triggerMidMatchModeTransition(prevMode, activeMode, aliveFighters);
-                } else if (!silent && fighters.length >= 2) {
+                } else if (!silent && !fixedMode && fighters.length >= 2) {
                     if (activeMode === 'smash') {
                         showDualBanner('⚡ ESCALADO AUTOMÁTICO: MODO SMASH', `3 a 8 Jugadores (${fighters.length}) ➔ Plataformas y Doble Salto listos`);
                     } else if (activeMode === 'iso') {
@@ -6380,7 +6399,7 @@
                     Math.max(120, Math.min(WORLD_W - 120, victim.x)),
                     Math.max(90, victim.y - 24),
                     playBack ? `⏱️ ${getFighterDisplayName(victim, true)} · ${arenaText('timed')}`
-                        : arenaPlayGameActive() ? `💥 ${getFighterDisplayName(victim, true)} ${runtimeCopy('fell')}`
+                        : arenaPlayGameActive() || arenaFixedMode() ? `💥 ${getFighterDisplayName(victim, true)} ${runtimeCopy('fell')}`
                         : `♾️ ${getFighterDisplayName(victim, true)} cayó • ¡Dale tap tap para reingresar!`,
                     '#00f3ff',
                     14
@@ -8720,7 +8739,7 @@
 
         function joinArenaBot() {
             const waiting = arenaStandsNew();
-            if (fighters.length + waiting.length >= getArenaPlayerLimit()) {
+            if (fighters.length + waiting.length >= arenaCrowdLimit()) {
                 appendChatMessage('@ArenaSystem', 'tiktok', `⛔ ${arenaCombatRuleText('fullCapacity')} (${getArenaPlayerLimit()}).`, 'normal');
                 return null;
             }
@@ -9713,7 +9732,7 @@
         // `queue` holds who waits ({f, at}); a newcomer's `f` is a real Fighter that is not in `fighters` yet.
         const ARENA_STANDS=Object.freeze({seats:24,narrow:16,wait:150,gap:180,lobbyGap:80,jump:44,scale:.6,turns:Object.freeze([[20,20],[10,42],[5,72],[2,120]])});
         const arenaStands={queue:[],seats:new Map(),next:0,rush:0,body:null};
-        function arenaStandsActive(){return arenaEngage.stands&&arenaIsStreamStage();}
+        function arenaStandsActive(){return !!arenaFixedMode()||(arenaEngage.stands&&arenaIsStreamStage());} // with one stage only, the line lives there
         function arenaStandsSeat(f){return arenaStands.queue.find(e=>e.f===f)||null;}
         function arenaStandsSeatOf(username,platformKey){const id=viewerIdentityKey(normalizeChatUsername(username),platformKey);return arenaStands.queue.find(e=>viewerIdentityKey(e.f.name,e.f.platformKey)===id)||null;}
         // The ones that have no place in the round yet; a fallen fighter in line is already in `fighters`.
@@ -9727,6 +9746,7 @@
         function clearArenaStands(){arenaStands.queue.length=0;arenaStands.seats.clear();arenaStands.next=0;}
         // Switched on or off in the settings: nobody who was waiting is lost.
         function resetArenaStands(){
+            if(arenaFixedMode())return;
             if(!arenaEngage.stands)for(const seat of [...arenaStands.queue])callArenaStands(seat);
             if(!arenaEngage.stands)clearArenaStands();
             arenaIsometricFloorCache=null;renderArenaInvites();
@@ -9737,8 +9757,8 @@
             const waiting=arenaStandsSeatOf(username,platformKey);if(waiting)return waiting.f;
             const id=viewerIdentityKey(username,platformKey);let f=fighters.find(o=>viewerIdentityKey(o.name,o.platformKey)===id)||null;
             if(!f){
-                if(fighters.length+arenaStandsNew().length>=getArenaPlayerLimit()){
-                    appendChatMessage('@ArenaSystem',platformKey,`⛔ ${arenaCombatRuleText('fullCapacity')} (${getArenaPlayerLimit()}).`,'normal');return null;
+                if(fighters.length+arenaStandsNew().length>=arenaCrowdLimit()){
+                    appendChatMessage('@ArenaSystem',platformKey,`⛔ ${arenaCombatRuleText('fullCapacity')} (${arenaCrowdLimit()}).`,'normal');return null;
                 }
                 const own=classKey||BOT_PROFILE_BY_HANDLE.get(username.toLocaleLowerCase())?.classKey||null;
                 f=new Fighter(username,platformKey,false,own||rememberViewerProfile(username,platformKey,null,false)?.archetypeKey||null);
@@ -9757,7 +9777,7 @@
             if(bot&&arenaEntryLocked())return null;
             const f=enterArenaStands(username,platformKey,classKey);
             if(f&&!known)askArenaBotFighter(f);
-            return f&&arenaStands.rush?callArenaStands(arenaStandsSeat(f)):f;
+            return f&&arenaStands.rush&&!arenaFixedMode()?callArenaStands(arenaStandsSeat(f)):f;
         }
         // PolKent (v1.80): in every lobby, a bot that is not in the arena yet writes in the chat the comment that picks its fighter,
         // as a viewer would. When several arrive at once they write one after another.
@@ -9796,10 +9816,11 @@
             arenaStands.rush++;try{return join();}finally{arenaStands.rush--;}
         }
         // Real viewers go before bots.
-        function nextArenaStands(){return arenaStands.queue.find(e=>!arenaFighterIsBot(e.f))||arenaStands.queue[0]||null;}
+        function nextArenaStands(){return arenaFixedMode()?nextArenaFixedStands():arenaStands.queue.find(e=>!arenaFighterIsBot(e.f))||arenaStands.queue[0]||null;}
         function callArenaStands(seat){
             if(!seat||!arenaStands.queue.includes(seat)||!['LOBBY','COMBAT'].includes(gameState)||arenaEntryLocked())return null;
             const body=seat.f,index=arenaStands.seats.get(body.id)??0;let f=null;
+            if(arenaFixedMode()&&!fighters.includes(body)&&!freeArenaFixedPlace(!arenaFighterIsBot(body)))return null;
             // A replaced roster may already have this person fighting.
             const id=viewerIdentityKey(body.name,body.platformKey);
             if(fighters.some(o=>!o.eliminated&&viewerIdentityKey(o.name,o.platformKey)===id)){arenaStands.queue.splice(arenaStands.queue.indexOf(seat),1);return null;}
@@ -9828,7 +9849,7 @@
             if(!arenaStandsActive()){for(const seat of [...line])callArenaStands(seat);return;}
             if(!line.length||koSequenceActive||arenaSimulationTick<arenaStands.next)return;
             const seat=nextArenaStands();
-            if(arenaSimulationTick-seat.at>=Math.min(ARENA_STANDS.wait,arenaStandsGap()))callArenaStands(seat);
+            if(seat&&arenaSimulationTick-seat.at>=Math.min(ARENA_STANDS.wait,arenaStandsGap()))callArenaStands(seat);
         }
         // With two or fewer standing the round would close while people wait: they come in at once.
         function holdArenaStandsFight(){
@@ -9925,6 +9946,120 @@
             drawFighterOnCtx(ctx,f,animationTime);ctx.restore();
         }
 
+        // ==================== ONE STAGE ONLY (v1.81) ====================
+        // PolKent: switch off the change of stages and start in the Arena, Smash or 1 vs 1; the rest stay in the stands until
+        // there is a winner. The winner stays, and the first in line come in to challenge them. Nobody enters mid-round.
+        const ARENA_FIXED_SPARE=4; // bots that keep the stands company
+        function arenaFixedHere(){return arenaFixed.to?arenaFixed.to==='stream':arenaIsStreamStage();}
+        function arenaFixedMode(){return arenaFixed.mode&&arenaFixedHere()?arenaFixed.mode:'';}
+        function arenaFixedRoom(){return Math.min(getArenaPlayerLimit(),ARENA_FIXED_ROOM[arenaFixedMode()]||MAX_INDIVIDUAL_FIGHTERS);}
+        // How many start when there are few viewers: bots fill up to here, never up to the whole room.
+        function arenaFixedTarget(){return Math.max(2,Math.min(arenaFixedRoom(),arenaChosenFighters??ARENA_START_DEFAULTS.fighters));}
+        // Those in line do not count against the size of the round, only against the 128 of the whole game.
+        function arenaCrowdLimit(){return arenaFixedMode()?MAX_INDIVIDUAL_FIGHTERS:getArenaPlayerLimit();}
+        function arenaIsTitle(f){const t=arenaLobbyChampion;return !!t&&f.name===t.name&&f.platformKey===t.platformKey;}
+        function syncArenaFixedMode(){
+            const mode=arenaFixed.choice==='rotate'||!arenaFixedHere()?'':arenaFixed.choice;if(mode===arenaFixed.mode)return false;
+            arenaFixed.mode=mode;arenaIsometricFloorCache=null;return true;
+        }
+        function countArenaParticipants(){totalParticipants=fighters.reduce((sum,f)=>sum+(f.coopCount||1),0);}
+        function sitArenaFighter(f,first=false){
+            if(arenaStandsSeat(f))return;
+            ArenaCore.resetLife(f,{round:true});arenaStands.queue[first?'unshift':'push']({f,at:arenaSimulationTick});
+        }
+        // A place for whoever comes in: a free one, or the one of the last bot. The Host can also take the last viewer's.
+        function freeArenaFixedPlace(person){
+            if(fighters.length<(person?arenaFixedRoom():arenaFixedTarget()))return true;
+            if(!person||gameState!=='LOBBY')return false;
+            const others=fighters.filter(f=>!f.isStreamer&&!arenaIsTitle(f)),out=others.filter(arenaFighterIsBot).pop()||(arenaStands.body?null:others.pop());
+            if(!out)return false;
+            fighters=fighters.filter(f=>f!==out);sitArenaFighter(out,true);countArenaParticipants();return true;
+        }
+        // Viewers first, and bots only while the round is short of fighters.
+        function nextArenaFixedStands(){
+            const line=arenaStands.queue,person=line.find(e=>!arenaFighterIsBot(e.f));
+            if(person&&(fighters.length<arenaFixedRoom()||fighters.some(f=>arenaFighterIsBot(f)&&!arenaIsTitle(f))))return person;
+            return fighters.length<arenaFixedTarget()?line.find(e=>arenaFighterIsBot(e.f))||null:null;
+        }
+        function callArenaFixedNext(){
+            for(let n=arenaStands.queue.length;n>0;n--){const seat=nextArenaFixedStands();if(!seat)return null;const f=callArenaStands(seat);if(f)return f;if(arenaStands.queue.includes(seat))return null;}
+            return null;
+        }
+        // After a champion: only they keep their place (and the Host, except in 1 vs 1). Those of the round go to the end of the line.
+        function openArenaFixedLobby(){
+            const stays=f=>arenaIsTitle(f)||(f.isStreamer&&arenaFixedMode()!=='1v1');
+            for(const f of fighters)if(!stays(f)&&!f.isStreamer)sitArenaFighter(f);
+            fighters=fighters.filter(stays);
+            let bots=0;arenaStands.queue=arenaStands.queue.filter(e=>!arenaFighterIsBot(e.f)||++bots<=arenaFixedTarget()+ARENA_FIXED_SPARE);
+            countArenaParticipants();
+        }
+        // The lobby always has two fighters, so that its countdown runs; the others jump in by turns.
+        function fillArenaFixedLobby(){
+            while(fighters.length>arenaFixedRoom()){
+                const others=fighters.filter(f=>!f.isStreamer&&!arenaIsTitle(f)),out=others.filter(arenaFighterIsBot).pop()||others.pop()||fighters.find(f=>!f.isStreamer)||fighters[fighters.length-1];
+                fighters=fighters.filter(f=>f!==out);if(!out.isStreamer)sitArenaFighter(out,true);
+            }
+            countArenaParticipants();
+            for(let n=0;n<4&&fighters.length<2;n++)if(!callArenaFixedNext()&&!joinArenaBot())break;
+            if(manualSpectatorFighter&&!fighters.includes(manualSpectatorFighter)&&!arenaStandsSeat(manualSpectatorFighter))manualSpectatorFighter=null;
+        }
+        // The round starts: whoever still has a place in it comes in now.
+        function seatArenaFixedRound(){
+            fillArenaFixedLobby();while(callArenaFixedNext());
+            while(fighters.length<arenaFixedTarget()&&joinArenaBot()&&callArenaFixedNext());
+        }
+        // Once per second: one more bot sits down while the round and the stands are short of people.
+        function tickArenaFixed(){
+            if(gameState!=='LOBBY')return;
+            const bots=arenaStands.queue.filter(e=>arenaFighterIsBot(e.f)).length;
+            if(fighters.length+bots<arenaFixedTarget()+ARENA_FIXED_SPARE)joinArenaBot();
+        }
+        // In the lobby it applies at once; with a fight or a champion on screen, from the next lobby.
+        function setArenaFixedStage(choice){
+            if(!ARENA_FIXED_STAGES.includes(choice))return false;
+            if(choice!==arenaFixed.choice){
+                arenaFixed.choice=choice;
+                if(gameState==='LOBBY'&&fighters.length&&arenaIsStreamStage()){
+                    syncArenaFixedMode();
+                    if(arenaFixedMode()){ensureMinimumLobbyRoster();evaluateArenaMode(true);arrangeFightersForCurrentState();refreshArenaRosterUI();}
+                    else restartArenaRotation();
+                    updatePhaseUI();updateStreamerJoinButton();renderArenaInvites();
+                }
+            }
+            saveArenaMatchSettings();refreshArenaFixedSettings();refreshArenaShowSettings();scheduleArenaPresets();return true;
+        }
+        const ARENA_FIXED_COPY=Object.freeze({
+            es:{title:'Modo de la partida',names:['Rotar','Solo Arena','Solo Smash','Solo 1 vs 1'],help:'Rotar cambia de escenario según cuántos quedan. Con un solo modo, la ronda empieza y termina ahí: pelean hasta 24 en Arena, 8 en Smash o 2 en 1 vs 1, y nadie entra hasta que haya un ganador. El ganador se queda y entran los primeros de la fila de la tribuna. Si lo cambias en plena pelea, vale desde la próxima sala.',bots:'Con un solo modo la rotación de bots está apagada, y tu elección queda guardada.'},
+            en:{title:'Match mode',names:['Rotate','Arena only','Smash only','1 vs 1 only'],help:'Rotate changes the stage depending on how many are left. With a single mode the round starts and ends there: up to 24 fight in Arena, 8 in Smash or 2 in 1 vs 1, and nobody enters until there is a winner. The winner stays and the first in line in the stands come in. If you change it mid-fight, it applies from the next lobby.',bots:'With a single mode the bot rotation is off, and your choice is kept.'},
+            fr:{title:'Mode de la partie',names:['Alterner','Arène seule','Smash seul','1 contre 1 seul'],help:'Alterner change de scène selon le nombre de combattants restants. Avec un seul mode, la manche commence et finit là : jusqu’à 24 en Arène, 8 en Smash ou 2 en 1 contre 1, et personne n’entre avant qu’il y ait un vainqueur. Le vainqueur reste et les premiers de la file de la tribune entrent. En plein combat, le changement vaut dès le prochain lobby.',bots:'Avec un seul mode, la rotation des bots est désactivée et ton choix est conservé.'},
+            de:{title:'Spielmodus',names:['Wechseln','Nur Arena','Nur Smash','Nur 1 gegen 1'],help:'Wechseln ändert die Bühne je nachdem, wie viele übrig sind. Mit nur einem Modus beginnt und endet die Runde dort: bis zu 24 in der Arena, 8 in Smash oder 2 im 1 gegen 1, und niemand kommt dazu, bis es einen Sieger gibt. Der Sieger bleibt, und die Ersten in der Schlange der Tribüne kommen herein. Mitten im Kampf geändert, gilt es ab der nächsten Lobby.',bots:'Mit nur einem Modus ist die Bot-Rotation aus; deine Auswahl bleibt gespeichert.'},
+            zh:{title:'对战模式',names:['轮换','仅竞技场','仅 Smash','仅 1 对 1'],help:'轮换会根据剩余人数切换场景。选择单一模式时，整轮都在该场景进行：竞技场最多 24 人，Smash 最多 8 人，1 对 1 为 2 人；决出胜者前无人可以加入。胜者留下，看台队伍中最前面的人上场挑战。战斗中更改时，从下一个大厅开始生效。',bots:'使用单一模式时机器人轮换会关闭，你的选择会保留。'},
+            ja:{title:'対戦モード',names:['切り替え','アリーナのみ','Smashのみ','1対1のみ'],help:'「切り替え」は残り人数でステージが変わります。1つのモードを選ぶと、ラウンドは最後までそのステージです。アリーナは最大24人、Smashは8人、1対1は2人で、勝者が決まるまで誰も入れません。勝者は残り、観客席の列の先頭から挑戦者が入ります。戦闘中に変えた場合は次のロビーから適用されます。',bots:'1つのモードのときはボットの入れ替わりがオフになり、選択は保存されます。'},
+            pt:{title:'Modo da partida',names:['Alternar','Só Arena','Só Smash','Só 1 contra 1'],help:'Alternar muda de cenário conforme quantos restam. Com um só modo, a rodada começa e termina ali: até 24 lutam na Arena, 8 no Smash ou 2 no 1 contra 1, e ninguém entra até haver um vencedor. O vencedor fica e entram os primeiros da fila da arquibancada. Se você mudar no meio da luta, vale a partir do próximo lobby.',bots:'Com um só modo a rotação de bots fica desligada, e a sua escolha continua salva.'},
+            it:{title:'Modalità della partita',names:['Alterna','Solo Arena','Solo Smash','Solo 1 contro 1'],help:'Alterna cambia scenario in base a quanti restano. Con una sola modalità il round inizia e finisce lì: fino a 24 in Arena, 8 in Smash o 2 in 1 contro 1, e nessuno entra finché non c’è un vincitore. Il vincitore resta ed entrano i primi della fila in tribuna. Se la cambi durante lo scontro, vale dalla prossima lobby.',bots:'Con una sola modalità la rotazione dei bot è spenta, e la tua scelta resta salvata.'}
+        });
+        const arenaFixedCopy=()=>ARENA_FIXED_COPY[currentLanguage]||ARENA_FIXED_COPY.es;
+        function refreshArenaFixedSettings(){
+            window.arenaSyncQuickMatch?.();
+            if(typeof arenaPortableSyncRotation==='function')arenaPortableSyncRotation();
+            const host=document.getElementById('arenaFixedSettings');if(!host)return;
+            const copy=arenaFixedCopy(),write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+            write(host.querySelector('h4').firstElementChild,copy.title);write(host.querySelector('.arena-engage-help'),copy.help);
+            host.querySelectorAll('input').forEach((input,i)=>{input.checked=input.value===arenaFixed.choice;write(input.nextElementSibling,copy.names[i]);});
+        }
+        function installArenaFixedSettings(){
+            const rules=document.getElementById('ruleBtn-free')?.parentElement?.parentElement;if(!rules||document.getElementById('arenaFixedSettings'))return;
+            const box=document.createElement('div');box.id='arenaFixedSettings';box.className='arena-engage-settings';box.setAttribute('role','radiogroup');box.setAttribute('aria-labelledby','arenaFixedTitle');box.setAttribute('data-no-translate','');
+            const title=document.createElement('h4');title.id='arenaFixedTitle';title.appendChild(document.createElement('span'));box.appendChild(title);
+            for(const choice of ARENA_FIXED_STAGES){
+                const label=document.createElement('label'),input=document.createElement('input');label.className='arena-engage-option';
+                input.type='radio';input.name='arenaFixedStage';input.value=choice;input.addEventListener('change',()=>setArenaFixedStage(choice));
+                label.append(input,document.createElement('span'));box.appendChild(label);
+            }
+            const help=document.createElement('p');help.className='arena-engage-help';box.appendChild(help);
+            rules.before(box);refreshArenaFixedSettings();
+        }
+
         // ==================== SHOW WITHOUT AUDIENCE (v1.14, three waves since v1.33) ====================
         // Pablo: with no real viewers the LIVE cabin and the phone's spectator mode never sit still. Bots
         // drop in at random in the lobby; the fight goes Arena and Smash down to 3 fighters, and then a wave of
@@ -9941,7 +10076,7 @@
         }
         function arenaIsStreamStage(){const mode=document.documentElement.dataset.mobileMode;return !arenaPlayGameActive()&&(!mode||mode==='director');}
         // PolKent (v1.40): only with free entry, where anyone comes in and returns; by lives or by time it is a plain lobby.
-        function arenaRotationStage(){return rejoinRuleMode==='free'&&arenaIsStreamStage();}
+        function arenaRotationStage(){return rejoinRuleMode==='free'&&!arenaFixedMode()&&arenaIsStreamStage();}
         function arenaShowActive(){return arenaEngage.botShow&&!arenaEngage.calmShow&&autoChatEnabled&&arenaRotationStage()&&!arenaTakeover();}
         // PolKent (v1.38): Automática goes over to 3 to 5 bots by itself as soon as somebody in the audience takes part.
         // It goes back in the lobby after quietMs without anyone, never in the middle of a fight.
@@ -9959,6 +10094,7 @@
         function aimArenaShowLobby(){arenaShow.target=Math.min(getArenaPlayerLimit(),Math.max(arenaShowBetween(ARENA_SHOW.size),arenaChosenFighters||0));}
         // Each lobby starts almost empty (you, the champion and a few more) and fills up in sight of everyone.
         function openArenaShow(){
+            if(arenaFixedMode()){openArenaFixedLobby();return;}
             if(arenaCalmActive()){trimArenaCalmLobby();return;}
             if(!arenaShowActive())return;
             aimArenaShowLobby();
@@ -9992,6 +10128,7 @@
         // Once per second of the round.
         function tickArenaShow(){
             arenaShowOn=arenaShowActive()&&!fighters.some(f=>f.isBoss);
+            if(arenaFixedMode()){tickArenaFixed();return true;}
             if(arenaCalm.reopen)reopenArenaRotation();
             const calm=arenaCalmActive();if(arenaCalm.shown!==arenaCalm.takeover){arenaCalm.shown=arenaCalm.takeover;refreshArenaShowSettings();}
             if(calm){tickArenaCalm();return true;}
@@ -10622,7 +10759,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.80';
+        const ARENA_RELEASE_VERSION = '1.81';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -11050,7 +11187,7 @@
             const exitScreen=document.getElementById('arenaExitFullscreenBtn');
             if(exitScreen)exitScreen.disabled=!document.fullscreenElement;
             for (const button of document.querySelectorAll('#arenaHeaderActions button')) {
-                if (button.id !== 'btnStreamerJoin' && button.id !== 'arenaQuickBots' && button.id !== 'arenaDualTikTokConnectBtn' && !button.classList.contains('arena-desktop-quick')) button.title = localizeText(button.textContent.trim(), currentLanguage);
+                if (button.id !== 'btnStreamerJoin' && !['arenaQuickBots','arenaQuickStage'].includes(button.id) && button.id !== 'arenaDualTikTokConnectBtn' && !button.classList.contains('arena-desktop-quick')) button.title = localizeText(button.textContent.trim(), currentLanguage);
             }
             const hints={
                 btnFullscreenDual:`${arenaOperatorText(dual ? 'exitStream' : 'stream')} · 16:9 + 9:16 · OBS`,
@@ -11633,14 +11770,14 @@
         // existing controls and calls the same game functions, so no feature is lost.
         const ARENA_CABIN_KEY = 'arenaLiveCabinV1';
         const ARENA_CABIN_COPY = Object.freeze({
-            es:{match:'Partida',playNow:'Jugar ahora',playLeave:'¿Dejar la ronda?',chat:'Chat',tests:'Pruebas',tiktok:'TikTok',both:'Ambas',full:'Pantalla completa',round:'Ronda',fight:'¡A pelear!',rematch:'Revancha',lobby:'Al lobby',newMatch:'Partida nueva',newMatchNote:'Partida nueva borra al campeón anterior.',rules:'Reglas',editRules:'Cambiar reglas',scale:'Modo según jugadores',lives:'Vidas',timed:'Tiempo',free:'Libre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Sonido',muted:'Sin sonido',prota:'Anfitrión',protaOut:'Entrar',class:'Clase',count:'Conteo',noCount:'Sin conteo',bots:'Bots'},
-            en:{match:'Match',playNow:'Play now',playLeave:'Leave the round?',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Both',full:'Fullscreen',round:'Round',fight:'FIGHT!',rematch:'Rematch',lobby:'To lobby',newMatch:'New match',newMatchNote:'New match clears the last champion.',rules:'Rules',editRules:'Change rules',scale:'Mode by players',lives:'Lives',timed:'Timed',free:'Free',pause:'Pause',resume:'Resume',settings:'Settings',sound:'Sound',muted:'Muted',prota:'Host',protaOut:'Join',class:'Class',count:'Countdown',noCount:'No countdown',bots:'Bots'},
-            fr:{match:'Partie',playNow:'Jouer',playLeave:'Quitter la manche ?',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Les deux',full:'Plein écran',round:'Manche',fight:'COMBAT !',rematch:'Revanche',lobby:'Au lobby',newMatch:'Nouvelle partie',newMatchNote:'Nouvelle partie efface le dernier champion.',rules:'Règles',editRules:'Changer les règles',scale:'Mode selon joueurs',lives:'Vies',timed:'Temps',free:'Libre',pause:'Pause',resume:'Reprendre',settings:'Réglages',sound:'Son',muted:'Muet',prota:'Hôte',protaOut:'Entrer',class:'Classe',count:'Compte',noCount:'Sans compte',bots:'Bots'},
-            de:{match:'Match',playNow:'Jetzt spielen',playLeave:'Runde verlassen?',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Beide',full:'Vollbild',round:'Runde',fight:'KAMPF!',rematch:'Revanche',lobby:'Zur Lobby',newMatch:'Neues Match',newMatchNote:'Neues Match löscht den letzten Champion.',rules:'Regeln',editRules:'Regeln ändern',scale:'Modus nach Spielern',lives:'Leben',timed:'Zeit',free:'Frei',pause:'Pause',resume:'Weiter',settings:'Optionen',sound:'Ton',muted:'Stumm',prota:'Host',protaOut:'Beitreten',class:'Klasse',count:'Countdown',noCount:'Kein Countdown',bots:'Bots'},
-            zh:{match:'比赛',playNow:'立即开玩',playLeave:'离开本回合？',chat:'聊天',tests:'测试',tiktok:'TikTok',both:'双画面',full:'全屏',round:'回合',fight:'开战！',rematch:'再战',lobby:'回大厅',newMatch:'新比赛',newMatchNote:'新比赛会清除上届冠军。',rules:'规则',editRules:'修改规则',scale:'按人数切换模式',lives:'生命',timed:'计时',free:'自由',pause:'暂停',resume:'继续',settings:'设置',sound:'声音',muted:'静音',prota:'主播',protaOut:'加入',class:'职业',count:'倒计时',noCount:'无倒计时',bots:'机器人'},
-            ja:{match:'試合',playNow:'プレイ',playLeave:'ラウンドを離れる？',chat:'チャット',tests:'テスト',tiktok:'TikTok',both:'両方',full:'全画面',round:'ラウンド',fight:'ファイト！',rematch:'再戦',lobby:'ロビーへ',newMatch:'新しい試合',newMatchNote:'新しい試合で前回の王者を消去。',rules:'ルール',editRules:'ルール変更',scale:'人数でモード切替',lives:'ライフ',timed:'時間',free:'自由',pause:'一時停止',resume:'再開',settings:'設定',sound:'サウンド',muted:'ミュート',prota:'配信者',protaOut:'参加',class:'クラス',count:'カウント',noCount:'カウントなし',bots:'ボット'},
-            pt:{match:'Partida',playNow:'Jogar agora',playLeave:'Sair da rodada?',chat:'Chat',tests:'Testes',tiktok:'TikTok',both:'Ambas',full:'Tela cheia',round:'Rodada',fight:'LUTAR!',rematch:'Revanche',lobby:'Ao lobby',newMatch:'Nova partida',newMatchNote:'Nova partida apaga o último campeão.',rules:'Regras',editRules:'Mudar regras',scale:'Modo por jogadores',lives:'Vidas',timed:'Tempo',free:'Livre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Som',muted:'Sem som',prota:'Anfitrião',protaOut:'Entrar',class:'Classe',count:'Contagem',noCount:'Sem contagem',bots:'Bots'},
-            it:{match:'Partita',playNow:'Gioca ora',playLeave:'Lasciare il round?',chat:'Chat',tests:'Test',tiktok:'TikTok',both:'Entrambe',full:'Schermo intero',round:'Round',fight:'COMBATTI!',rematch:'Rivincita',lobby:'Alla lobby',newMatch:'Nuova partita',newMatchNote:'Nuova partita cancella l’ultimo campione.',rules:'Regole',editRules:'Cambia regole',scale:'Modalità per giocatori',lives:'Vite',timed:'Tempo',free:'Libero',pause:'Pausa',resume:'Riprendi',settings:'Opzioni',sound:'Audio',muted:'Muto',prota:'Host',protaOut:'Entra',class:'Classe',count:'Conteggio',noCount:'Senza conteggio',bots:'Bot'}
+            es:{match:'Partida',playNow:'Jugar ahora',playLeave:'¿Dejar la ronda?',chat:'Chat',tests:'Pruebas',tiktok:'TikTok',both:'Ambas',full:'Pantalla completa',round:'Ronda',fight:'¡A pelear!',rematch:'Revancha',lobby:'Al lobby',newMatch:'Partida nueva',newMatchNote:'Partida nueva borra al campeón anterior.',rules:'Reglas',editRules:'Cambiar reglas',scale:'Modo según jugadores',lives:'Vidas',timed:'Tiempo',free:'Libre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Sonido',muted:'Sin sonido',prota:'Anfitrión',protaOut:'Entrar',class:'Clase',count:'Conteo',noCount:'Sin conteo',bots:'Bots',stage:'Modo'},
+            en:{match:'Match',playNow:'Play now',playLeave:'Leave the round?',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Both',full:'Fullscreen',round:'Round',fight:'FIGHT!',rematch:'Rematch',lobby:'To lobby',newMatch:'New match',newMatchNote:'New match clears the last champion.',rules:'Rules',editRules:'Change rules',scale:'Mode by players',lives:'Lives',timed:'Timed',free:'Free',pause:'Pause',resume:'Resume',settings:'Settings',sound:'Sound',muted:'Muted',prota:'Host',protaOut:'Join',class:'Class',count:'Countdown',noCount:'No countdown',bots:'Bots',stage:'Mode'},
+            fr:{match:'Partie',playNow:'Jouer',playLeave:'Quitter la manche ?',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Les deux',full:'Plein écran',round:'Manche',fight:'COMBAT !',rematch:'Revanche',lobby:'Au lobby',newMatch:'Nouvelle partie',newMatchNote:'Nouvelle partie efface le dernier champion.',rules:'Règles',editRules:'Changer les règles',scale:'Mode selon joueurs',lives:'Vies',timed:'Temps',free:'Libre',pause:'Pause',resume:'Reprendre',settings:'Réglages',sound:'Son',muted:'Muet',prota:'Hôte',protaOut:'Entrer',class:'Classe',count:'Compte',noCount:'Sans compte',bots:'Bots',stage:'Mode'},
+            de:{match:'Match',playNow:'Jetzt spielen',playLeave:'Runde verlassen?',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Beide',full:'Vollbild',round:'Runde',fight:'KAMPF!',rematch:'Revanche',lobby:'Zur Lobby',newMatch:'Neues Match',newMatchNote:'Neues Match löscht den letzten Champion.',rules:'Regeln',editRules:'Regeln ändern',scale:'Modus nach Spielern',lives:'Leben',timed:'Zeit',free:'Frei',pause:'Pause',resume:'Weiter',settings:'Optionen',sound:'Ton',muted:'Stumm',prota:'Host',protaOut:'Beitreten',class:'Klasse',count:'Countdown',noCount:'Kein Countdown',bots:'Bots',stage:'Modus'},
+            zh:{match:'比赛',playNow:'立即开玩',playLeave:'离开本回合？',chat:'聊天',tests:'测试',tiktok:'TikTok',both:'双画面',full:'全屏',round:'回合',fight:'开战！',rematch:'再战',lobby:'回大厅',newMatch:'新比赛',newMatchNote:'新比赛会清除上届冠军。',rules:'规则',editRules:'修改规则',scale:'按人数切换模式',lives:'生命',timed:'计时',free:'自由',pause:'暂停',resume:'继续',settings:'设置',sound:'声音',muted:'静音',prota:'主播',protaOut:'加入',class:'职业',count:'倒计时',noCount:'无倒计时',bots:'机器人',stage:'模式'},
+            ja:{match:'試合',playNow:'プレイ',playLeave:'ラウンドを離れる？',chat:'チャット',tests:'テスト',tiktok:'TikTok',both:'両方',full:'全画面',round:'ラウンド',fight:'ファイト！',rematch:'再戦',lobby:'ロビーへ',newMatch:'新しい試合',newMatchNote:'新しい試合で前回の王者を消去。',rules:'ルール',editRules:'ルール変更',scale:'人数でモード切替',lives:'ライフ',timed:'時間',free:'自由',pause:'一時停止',resume:'再開',settings:'設定',sound:'サウンド',muted:'ミュート',prota:'配信者',protaOut:'参加',class:'クラス',count:'カウント',noCount:'カウントなし',bots:'ボット',stage:'モード'},
+            pt:{match:'Partida',playNow:'Jogar agora',playLeave:'Sair da rodada?',chat:'Chat',tests:'Testes',tiktok:'TikTok',both:'Ambas',full:'Tela cheia',round:'Rodada',fight:'LUTAR!',rematch:'Revanche',lobby:'Ao lobby',newMatch:'Nova partida',newMatchNote:'Nova partida apaga o último campeão.',rules:'Regras',editRules:'Mudar regras',scale:'Modo por jogadores',lives:'Vidas',timed:'Tempo',free:'Livre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Som',muted:'Sem som',prota:'Anfitrião',protaOut:'Entrar',class:'Classe',count:'Contagem',noCount:'Sem contagem',bots:'Bots',stage:'Modo'},
+            it:{match:'Partita',playNow:'Gioca ora',playLeave:'Lasciare il round?',chat:'Chat',tests:'Test',tiktok:'TikTok',both:'Entrambe',full:'Schermo intero',round:'Round',fight:'COMBATTI!',rematch:'Rivincita',lobby:'Alla lobby',newMatch:'Nuova partita',newMatchNote:'Nuova partita cancella l’ultimo campione.',rules:'Regole',editRules:'Cambia regole',scale:'Modalità per giocatori',lives:'Vite',timed:'Tempo',free:'Libero',pause:'Pausa',resume:'Riprendi',settings:'Opzioni',sound:'Audio',muted:'Muto',prota:'Host',protaOut:'Entra',class:'Classe',count:'Conteggio',noCount:'Senza conteggio',bots:'Bot',stage:'Modalità'}
         });
         const arenaCabin = {installed:false,active:false,toolbar:false,rail:'chat',test:'arenaPanelSocial',collapsed:false,view:'dual'};
         function arenaCabinText(key){return (ARENA_CABIN_COPY[currentLanguage]||ARENA_CABIN_COPY.es)[key]||ARENA_CABIN_COPY.es[key]||key;}
@@ -11669,7 +11806,7 @@
             const html=`${arenaCabinIcon(icon)}<span class="al">${escapeHTML(clean)}</span>`;
             // Compare with the DOM, not only the cache: Modo OBS and other refreshers rewrite these buttons.
             if(node.dataset.cabinHtml!==html||node.innerHTML!==html){node.innerHTML=html;node.dataset.cabinHtml=html;}
-            if(node.tagName==='BUTTON'&&node.id!=='arenaDualTikTokConnectBtn'&&node.id!=='arenaDesktopProtaBtn'&&node.id!=='arenaQuickBots'&&node.title!==clean&&!node.closest('#arenaSettingsTabs,#arenaTestCenterNav')){node.title=clean;}
+            if(node.tagName==='BUTTON'&&node.id!=='arenaDualTikTokConnectBtn'&&node.id!=='arenaDesktopProtaBtn'&&!['arenaQuickBots','arenaQuickStage'].includes(node.id)&&node.title!==clean&&!node.closest('#arenaSettingsTabs,#arenaTestCenterNav')){node.title=clean;}
         }
         function relabelArenaCabin(){
             document.querySelectorAll('[data-cabin-label]').forEach(node=>{const text=arenaCabinText(node.dataset.cabinLabel);if(node.textContent!==text)node.textContent=text;});
@@ -12704,7 +12841,7 @@
         function arenaFightCan(kind){return arenaNarratorSettings.engine!=='pack'||[...arenaPackSource().values()].some(clip=>clip.moment===kind);}
         function arenaFightSay(kind,text='',tag=''){return arenaFightCan(kind)&&arenaHostNow(text||arenaDeal('pelea|'+kind,arenaFightLines(kind)),'hype',kind,tag);}
         // A number is only said while it is true, give or take the one who falls as he speaks.
-        function arenaLeftStill(text){const at=arenaFightLines('left').indexOf(text)-1,alive=arenaFightAlive();if(at<0)return alive>10;const n=ARENA_FIGHT.left[at];return alive<=n&&alive>(n===10?8:n-3)&&(n!==10||activeMode==='iso');}
+        function arenaLeftStill(text){const at=arenaFightLines('left').indexOf(text)-1,alive=arenaFightAlive();if(at<0)return alive>10;const n=ARENA_FIGHT.left[at];return alive<=n&&alive>(n===10?8:n-3)&&(n!==10||(activeMode==='iso'&&!(typeof arenaFixedMode==='function'&&arenaFixedMode())));}
         // The entries close for this round (3 to 5 bots): said once, and never over the announcement of the duel.
         function arenaNarrateClosed(){if(arenaFight.told.has('closed'))return false;arenaFight.told.add('closed');return activeMode!=='1v1'&&arenaFightSay('closed');}
         function arenaNarrateUltra(victim,by,power){
@@ -12726,7 +12863,7 @@
         }
         // An invitation to join is only said while there is a way in.
         const ARENA_TALK_JOIN=/tap tap|una letra|refuerzos|one letter|une lettre|ein buchstabe|一个字母|一文字|uma letra|una lettera/i;
-        function arenaEntriesOpen(){return gameState!=='COMBAT'||(activeMode!=='1v1'&&!(typeof arenaCalmClosed==='function'&&arenaCalmClosed()));}
+        function arenaEntriesOpen(){return gameState!=='COMBAT'||(activeMode!=='1v1'&&!(typeof arenaFixedMode==='function'&&arenaFixedMode())&&!(typeof arenaCalmClosed==='function'&&arenaCalmClosed()));}
         // Whether the recordings of this sort still have one not heard in this fight.
         function arenaStillNew(kind){
             if(arenaNarratorSettings.engine!=='pack')return true;
@@ -12875,7 +13012,7 @@
         const arenaInvite={step:0,news:0,timer:0};
         function arenaDuelClosed(){return gameState==='COMBAT'&&activeMode==='1v1';}
         // Nobody can enter: the final duel, or 3 to 5 bots once the champion's time has come.
-        function arenaEntriesClosed(){return arenaDuelClosed()||arenaCalmClosed();}
+        function arenaEntriesClosed(){return arenaDuelClosed()||arenaCalmClosed()||(gameState==='COMBAT'&&!!arenaFixedMode());}
         function arenaInviteWorks(key){
             const powers=arenaClassPowersAllowed(),social=arenaSocialPowersAllowed();
             if(key==='letter'||key==='name')return arenaCombatRules.classRule==='any';
@@ -12889,11 +13026,12 @@
             if(key==='crown')return arenaEngage.crown&&arenaEngage.top&&fighters.some(f=>!f.eliminated&&arenaIsChampion(f));
             if(key==='talk')return arenaHostActive()&&arenaNarratorSettings.chat;
             if(key==='final')return arenaSeasonIsFinal();
+            if(key==='modes')return !arenaFixedMode();
             return true;
         }
         function arenaInvites(){return ARENA_INVITE_PLAN[arenaDuelClosed()?'DUEL':arenaEntriesClosed()?'CLOSED':gameState].filter(arenaInviteWorks);}
         function renderArenaInvites(){
-            const copy=ARENA_INVITE_COPY[currentLanguage]||ARENA_INVITE_COPY.es,list=arenaInvites(),duel=arenaDuelClosed(),closed=arenaEntriesClosed();
+            const copy=ARENA_INVITE_COPY[currentLanguage]||ARENA_INVITE_COPY.es,list=arenaInvites(),duel=arenaDuelClosed()&&!arenaFixedMode(),closed=arenaEntriesClosed();
             const text=list.length?copy[list[arenaInvite.step%list.length]].replace('{n}',String(arenaEngage.hypeGoal)):'';
             for(const sfx of ['16','9']){
                 const guide=document.getElementById('arenaAudienceGuide'+sfx),line=guide?.querySelector('.arena-guide-explain');if(!line)continue;
@@ -12924,7 +13062,7 @@
                 if(input.type==='checkbox')input.checked=!!arenaEngage[key];
                 else if(document.activeElement!==input)input.value=String(arenaEngage[key]);
             });
-            refreshArenaStaySettings();refreshArenaNarratorSettings();refreshArenaShowSettings();
+            refreshArenaStaySettings();refreshArenaNarratorSettings();refreshArenaFixedSettings();refreshArenaShowSettings();
         }
         // --- Settings › Match: Rotación de bots (v1.37; PolKent chose the name and the two rotations) ---
         const ARENA_SHOW_COPY=Object.freeze({
@@ -12941,12 +13079,13 @@
             window.arenaSyncQuickMatch?.();
             if(typeof arenaPortableSyncRotation==='function')arenaPortableSyncRotation();
             const host=document.getElementById('arenaShowSettings');if(!host)return;
-            const copy=ARENA_SHOW_COPY[currentLanguage]||ARENA_SHOW_COPY.es,type=arenaShowType(),locked=rejoinRuleMode!=='free',write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+            const copy=ARENA_SHOW_COPY[currentLanguage]||ARENA_SHOW_COPY.es,type=arenaShowType(),fixed=arenaFixed.choice!=='rotate',locked=fixed||rejoinRuleMode!=='free',write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
             write(host.querySelector('h4').firstElementChild,copy.title);
             for(const input of host.querySelectorAll('[name=arenaShowType]')){input.checked=input.value===type;input.disabled=locked;write(input.nextElementSibling,copy[{full:'automatic',calm:'few',off:'off'}[input.value]]);}
             const over=!locked&&type==='full'&&arenaCalm.takeover;
-            write(host.querySelector('.arena-engage-help'),locked?copy.locked:(over?copy.now+' ':'')+copy[type+'Help']+' '+copy.when);
-            const free=host.querySelector('#arenaShowFree');free.hidden=!locked;write(free,copy.free);
+            host.toggleAttribute('data-fixed',fixed);
+            write(host.querySelector('.arena-engage-help'),fixed?arenaFixedCopy().bots:locked?copy.locked:(over?copy.now+' ':'')+copy[type+'Help']+' '+copy.when);
+            const free=host.querySelector('#arenaShowFree');free.hidden=!locked||fixed;write(free,copy.free);
             const row=host.querySelector('.arena-show-bots:not(.arena-show-minutes)');row.hidden=locked||(type!=='calm'&&!over);
             write(row.querySelector('span'),copy.bots);write(row.querySelector('output'),String(arenaCalmBots()));
             const time=host.querySelector('.arena-show-minutes'),select=time.querySelector('select');time.hidden=locked||type==='off';write(time.querySelector('span'),copy.every);
@@ -12976,7 +13115,7 @@
             }
             const help=document.createElement('p');help.className='arena-engage-help';
             const free=document.createElement('button');free.type='button';free.id='arenaShowFree';free.className='arena-engage-reset';free.addEventListener('click',()=>setRejoinRuleMode('free'));
-            box.append(time,row,help,free);body.prepend(box);refreshArenaShowSettings();
+            box.append(time,row,help,free);body.prepend(box);installArenaFixedSettings();refreshArenaShowSettings();
         }
         function installArenaEngageSettings(){
             if(document.getElementById('arenaEngageSettings'))return;
@@ -13056,7 +13195,7 @@
             arenaVote.pairIndex=(arenaVote.pairIndex+1)%ARENA_VOTE_PAIRS.length;
             arenaVote.options=[...ARENA_VOTE_PAIRS[arenaVote.pairIndex]];
             // v1.21 · Every third lobby the chat may ask for Todos contra Prota, only with Prota already in.
-            if(arenaEngage.bossVote&&!arenaBoss.next&&arenaVote.pairIndex%3===0&&fighters.some(f=>f.isStreamer))arenaVote.options[1]='boss';
+            if(arenaEngage.bossVote&&arenaFixedMode()!=='1v1'&&!arenaBoss.next&&arenaVote.pairIndex%3===0&&fighters.some(f=>f.isStreamer))arenaVote.options[1]='boss';
             arenaVote.counts=[0,0];arenaVote.voters.clear();renderArenaLobbyExtras();
         }
         function registerArenaVote(identity,choice){
@@ -13116,7 +13255,7 @@
         function prepareArenaBossRound(){
             clearArenaBossRound();
             const [a,b]=arenaVote.counts,voted=arenaEngage.vote&&a+b>0&&arenaVote.options[b>a?1:0]==='boss';
-            if(arenaPlayGameActive()||!(arenaBoss.next||voted))return false;
+            if(arenaPlayGameActive()||arenaFixedMode()==='1v1'||!(arenaBoss.next||voted))return false;
             if(!fighters.some(f=>f.isStreamer&&!f.eliminated))joinAsStreamer();
             const boss=fighters.find(f=>f.isStreamer&&!f.eliminated);
             if(!boss||fighters.length<2)return false;
@@ -13962,7 +14101,7 @@
                 const prota=document.getElementById('arenaProtaClassToolbar');
                 const panel=document.createElement('section');
                 panel.id='arenaDesktopQuickPanel';panel.hidden=true;panel.setAttribute('aria-label','Accesos rápidos de Partida y Anfitrión');
-                panel.innerHTML='<div id="arenaDesktopMatchActions" hidden></div><div id="arenaDesktopProtaActions" hidden></div><div id="arenaDesktopBotsActions" hidden></div>';
+                panel.innerHTML='<div id="arenaDesktopMatchActions" hidden></div><div id="arenaDesktopProtaActions" hidden></div><div id="arenaDesktopBotsActions" hidden></div><div id="arenaDesktopStageActions" hidden></div>';
                 document.body.appendChild(panel);
                 const createShortcut=(id,emoji,label)=>{
                     const button=document.createElement('button');
@@ -13984,23 +14123,29 @@
                 const botsActions=panel.querySelector('#arenaDesktopBotsActions');
                 const count=document.createElement('button');count.type='button';count.id='arenaQuickCount';
                 const bots=document.createElement('button');bots.type='button';bots.id='arenaQuickBots';bots.setAttribute('aria-controls',panel.id);bots.setAttribute('aria-expanded','false');
-                toolbar.append(count,bots);
+                // v1.81 · «Modo»: rotate or stay in one stage.
+                const stageActions=panel.querySelector('#arenaDesktopStageActions'),stage=document.createElement('button');stage.type='button';stage.id='arenaQuickStage';stage.setAttribute('aria-controls',panel.id);stage.setAttribute('aria-expanded','false');
+                toolbar.append(count,stage,bots);
                 count.onclick=()=>setCountdownsEnabled(!countdownsEnabled);
                 const choice=(host,key,value,act)=>{const b=document.createElement('button');b.type='button';b.dataset[key]=value;b.onclick=act;host.appendChild(b);return b;};
                 const kinds=document.createElement('div'),times=document.createElement('div');kinds.setAttribute('role','group');times.setAttribute('role','group');
                 for(const type of ['full','calm','off'])choice(kinds,'quickRotation',type,()=>setArenaShowType(type));
                 times.appendChild(document.createElement('span'));for(const n of ARENA_CALM.minutes)choice(times,'quickMinutes',String(n),()=>setArenaEngageOption('calmMinutes',n));
                 const free=document.createElement('button');free.type='button';free.id='arenaQuickFree';free.onclick=()=>setRejoinRuleMode('free');
-                botsActions.append(kinds,times,free);
+                const stages=document.createElement('div');stages.setAttribute('role','group');stages.appendChild(document.createElement('span'));
+                for(const name of ARENA_FIXED_STAGES)choice(stages,'quickStage',name,()=>setArenaFixedStage(name));
+                stageActions.append(stages);botsActions.append(kinds,times,free);
                 window.arenaSyncQuickMatch=()=>{
-                    const copy=ARENA_SHOW_COPY[currentLanguage]||ARENA_SHOW_COPY.es,type=arenaShowType(),locked=rejoinRuleMode!=='free',write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+                    const copy=ARENA_SHOW_COPY[currentLanguage]||ARENA_SHOW_COPY.es,type=arenaShowType(),fixed=arenaFixed.choice!=='rotate',locked=fixed||rejoinRuleMode!=='free',write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+                    const only=arenaFixedCopy();setArenaCabinButton(stage,'arena',arenaCabinText('stage'));stage.title=only.title;stage.setAttribute('aria-label',only.title);stages.setAttribute('aria-label',only.title);stages.title=only.help;write(stages.firstElementChild,only.title);
+                    stages.querySelectorAll('button').forEach((b,i)=>{write(b,only.names[i]);b.setAttribute('aria-pressed',String(b.dataset.quickStage===arenaFixed.choice));});
                     setArenaCabinButton(count,'clock',arenaCabinText(countdownsEnabled?'count':'noCount'));count.setAttribute('aria-pressed',String(countdownsEnabled));
                     setArenaCabinButton(bots,'bot',arenaCabinText('bots'));bots.title=copy.title;bots.setAttribute('aria-label',copy.title);
                     kinds.setAttribute('aria-label',copy.title);times.setAttribute('aria-label',copy.every);
                     for(const b of kinds.children){const key=b.dataset.quickRotation;write(b,copy[{full:'automatic',calm:'few',off:'off'}[key]]);b.title=copy[key+'Help']+' '+copy.when;b.disabled=locked;b.setAttribute('aria-pressed',String(key===type));}
                     times.hidden=locked||type==='off';write(times.firstElementChild,copy.every);
                     for(const b of times.querySelectorAll('button')){write(b,copy.min.replace('{n}',b.dataset.quickMinutes));b.setAttribute('aria-pressed',String(Number(b.dataset.quickMinutes)===arenaEngage.calmMinutes));}
-                    free.hidden=!locked;write(free,copy.free);free.title=copy.locked;
+                    free.hidden=!locked||fixed;write(free,copy.free);free.title=copy.locked;
                 };
                 window.arenaSyncQuickMatch();
                 const newMatch=document.createElement('button');
@@ -14008,8 +14153,8 @@
                 newMatch.title='Iniciar una partida nueva sin conservar al campeón anterior';newMatch.onclick=()=>{currentWinner=arenaRoundResult=arenaLobbyChampion=null;openLobby(true);};
                 matchActions.appendChild(newMatch);
                 const close=()=>{
-                    panel.hidden=true;matchActions.hidden=true;protaActions.hidden=true;botsActions.hidden=true;
-                    bots.setAttribute('aria-expanded','false');
+                    panel.hidden=true;matchActions.hidden=true;protaActions.hidden=true;botsActions.hidden=true;stageActions.hidden=true;
+                    bots.setAttribute('aria-expanded','false');stage.setAttribute('aria-expanded','false');
                     matchShortcut.setAttribute('aria-expanded','false');
                     protaShortcut.setAttribute('aria-expanded','false');
                 };
@@ -14035,20 +14180,20 @@
                     const host=document.fullscreenElement||document.body;
                     if(panel.parentElement!==host)host.appendChild(panel);
                     panel.dataset.active=name;
-                    matchActions.hidden=name!=='match';protaActions.hidden=name!=='prota';botsActions.hidden=name!=='bots';
+                    matchActions.hidden=name!=='match';protaActions.hidden=name!=='prota';botsActions.hidden=name!=='bots';stageActions.hidden=name!=='stage';
                     panel.hidden=false;
                     button.setAttribute('aria-expanded','true');
                     const rect=button.getBoundingClientRect();
                     panel.style.left=Math.max(8,Math.min(window.innerWidth-Math.max(288,panel.offsetWidth+8),rect.left))+'px';
                     panel.style.top=Math.min(window.innerHeight-70,rect.bottom+6)+'px';
-                    panel.querySelector(name==='bots'?'#arenaDesktopBotsActions button:not(:disabled):not([hidden])':name==='match'?'#arenaDesktopMatchActions button:not(:disabled)':'#arenaDesktopProtaActions select:not(:disabled)')?.focus({preventScroll:true});
+                    panel.querySelector(name==='stage'?'#arenaDesktopStageActions button':name==='bots'?'#arenaDesktopBotsActions button:not(:disabled):not([hidden])':name==='match'?'#arenaDesktopMatchActions button:not(:disabled)':'#arenaDesktopProtaActions select:not(:disabled)')?.focus({preventScroll:true});
                 };
                 matchShortcut.onclick=()=>toggle('match',matchShortcut);
-                protaShortcut.onclick=()=>toggle('prota',protaShortcut);bots.onclick=()=>toggle('bots',bots);
+                protaShortcut.onclick=()=>toggle('prota',protaShortcut);bots.onclick=()=>toggle('bots',bots);stage.onclick=()=>toggle('stage',stage);
                 panel.addEventListener('click',event=>{if(event.target.closest('button')&&!event.target.closest('#arenaDesktopBotsActions'))close();}); // the rotation and its minutes are chosen together
                 prota?.querySelector('select')?.addEventListener('change',close);
                 document.addEventListener('pointerdown',event=>{
-                    if(!panel.hidden&&!event.target.closest('#arenaDesktopQuickPanel,#arenaDesktopMatchBtn,#arenaDesktopProtaBtn,#arenaQuickBots'))close();
+                    if(!panel.hidden&&!event.target.closest('#arenaDesktopQuickPanel,#arenaDesktopMatchBtn,#arenaDesktopProtaBtn,#arenaQuickBots,#arenaQuickStage'))close();
                 },true);
                 document.addEventListener('keydown',event=>{
                     if(event.key==='Escape'&&!panel.hidden){event.preventDefault();event.stopImmediatePropagation();close();}
@@ -14147,7 +14292,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.80.0',
+            version: '1.81.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
