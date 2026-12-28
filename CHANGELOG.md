@@ -1,3 +1,13 @@
+## v1.74.0 — Los rostros se parecen a su figura de la pelea (2026-12-28)
+
+PolKent notó que varios rostros de la pantalla para elegir luchador no se parecían a su figura de la pelea. Eligió el estilo con muestras y vio los 140 completos antes de publicarlos.
+
+- **140 retratos nuevos:** cada uno está pintado desde cero, mirando de lado a tres cuartos, y tiene el casco, el sombrero, el peinado, los lentes, la máscara y la ropa de su figura.
+- **El mismo rostro en los cinco trajes:** cada personaje se reconoce con cualquiera de ellos, y todas las cabezas tienen un tamaño parecido.
+- **Mismo tamaño en el menú:** la figura grande de la pantalla usa el mismo acercamiento para todos. Así Selene «Reina lunar» ya no se ve más pequeña que sus otros trajes.
+- **Celular en horizontal:** el rostro llena su recuadro y el nombre ya no le tapa la boca.
+- Las figuras, las alturas y la pelea no cambian.
+
 ## v1.73.0 — El Guardián estrena escudo y postura (2026-12-27)
 
 PolKent pidió ajustar el brazo y el escudo del Guardián, con un movimiento inspirado en Link. Vio la animación de antes y propuesta y la aprobó antes de hacer el cambio.

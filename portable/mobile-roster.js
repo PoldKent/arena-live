@@ -17,14 +17,21 @@ function arenaRosterFit(canvas){
 function arenaRosterDrawFace(canvas,classKey,skin,look,whole=false){
     const fit=arenaRosterReady&&arenaRosterFit(canvas);if(!fit)return;
     const {ctx,w,h}=fit,size=ARENA_FACES.size,index=(ARENA_FACES.classes.indexOf(classKey)*4+skin)*5+look,sx=index%ARENA_FACES.cols*size,sy=Math.floor(index/ARENA_FACES.cols)*size;
-    const k=Math.max(1,whole?Math.floor(Math.min(w/64,h/64)):Math.round(Math.max(w/78,h/72))),name=whole?0:canvas.nextElementSibling?.offsetHeight*h/Math.max(1,canvas.offsetHeight)||0;
+    const steps=h>=canvas.offsetHeight*1.9?2:1; // on a fine screen half a step more is not noticed, and the face fills its box
+    const k=Math.max(1,whole?Math.floor(Math.min(w/64,h/64)):Math.round(Math.max(w/78,h/72)*steps)/steps),name=whole?0:canvas.nextElementSibling?.offsetHeight*h/Math.max(1,canvas.offsetHeight)||0;
     const x=Math.round(w/2)-size/2*k,y=whole?Math.max(h-size*k,h<size*k?-4*k:0):Math.max(h-size*k,Math.min(0,Math.round((h-name)/2)-39*k));
     ctx.drawImage(arenaRosterSheet,sx,sy,size,size,x,y,size*k,size*k);
 }
-// The body takes the whole height it is given, as large as whole pixels allow; the feet stay on the floor.
-function arenaRosterDrawBody(canvas,classKey,skin,look,frame){
+// Every fighter stands at the same zoom, so the menu shows the sizes of the fight: tall is tall and Zumbo is small. The box is
+// the widest and the tallest body of the cast; among the outfits of one fighter it is that fighter's own. Feet on the floor.
+const ARENA_ROSTER_BODY=Object.freeze({w:86,h:97});
+function arenaRosterZoom(classKey,skin,w,h,own){
+    const all=own?[0,1,2,3,4].map(look=>ArenaRender.pixelFighterSprite(classKey,'idle',0,1,false,skin,look)).filter(Boolean):[],box=all.length?{w:Math.max(...all.map(s=>s.width)),h:Math.max(...all.map(s=>s.height))}:ARENA_ROSTER_BODY;
+    return Math.max(1,Math.floor(Math.min(h/(box.h+3),w/(box.w+2))*2)/2);
+}
+function arenaRosterDrawBody(canvas,classKey,skin,look,frame,own=false){
     const fit=arenaRosterFit(canvas);if(!fit)return;const {ctx,w,h}=fit,still=ArenaRender.pixelFighterSprite(classKey,'idle',0,1,false,skin,look);if(!still)return;
-    const k=Math.max(1,Math.floor(Math.min(h/(still.height+4),w/(still.width+4))));
+    const k=arenaRosterZoom(classKey,skin,w,h,own);
     ArenaRender.drawPixelFighter(ctx,{x:Math.round(w/2-(still.ox+still.width/2-74)*k),y:h-3*k,r:k*ArenaRender.PIXEL_FIGHTER.artHeight/3,archetype:classKey,skin,look,state:'idle',frame,facing:1});
 }
 function arenaRosterDrawFaces(){
@@ -37,7 +44,7 @@ function arenaRosterDrawFaces(){
 function arenaRosterDrawMoving(){
     const p=arenaPortableProfile;arenaRosterFrame=performance.now()/85%12;
     if(document.getElementById('arenaRosterSkins').hidden)arenaRosterDrawBody(document.getElementById('arenaPlayPickArt'),p.classKey,p.skin,p.look,arenaRosterFrame);
-    else for(const b of document.querySelectorAll('[data-roster-look]')){const look=Number(b.dataset.rosterLook),on=look===p.look;if(on||b.dataset.drawn!==p.classKey+p.skin){arenaRosterDrawBody(b.querySelector('canvas'),p.classKey,p.skin,look,on?arenaRosterFrame:0);b.dataset.drawn=on?'':p.classKey+p.skin;}}
+    else for(const b of document.querySelectorAll('[data-roster-look]')){const look=Number(b.dataset.rosterLook),on=look===p.look;if(on||b.dataset.drawn!==p.classKey+p.skin){arenaRosterDrawBody(b.querySelector('canvas'),p.classKey,p.skin,look,on?arenaRosterFrame:0,true);b.dataset.drawn=on?'':p.classKey+p.skin;}}
 }
 // A rule that asks for one class leaves only its box open while a match is being prepared.
 const arenaRosterLocked=key=>arenaPortableSetupOpen&&arenaCombatRules.classRule!=='any'&&arenaCombatRules.classRule!==key;

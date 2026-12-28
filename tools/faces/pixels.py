@@ -1,134 +1,68 @@
-"""Painting -> pixel portrait of 80x80: same head size for everyone, few flat tones and eyes drawn pixel by pixel."""
-import sys,json,os
-from matte import *
-from paths import WORK,HERE,PICK,cast
-from mask import foxmask
-N=80;EYE=(40,35);CHIN=19.5;BEASTS={'lobo','cuervo','roca','zumbo','raiz','leo'} # where the eyes go and how far below them the chin is
-LIST=cast()['list']
-BOX=json.load(open(HERE+'/heads.json')) # animals and the like: middle of the eyes and distance to the chin, as fractions of the picture
-_b={}
-def base_marks(k,T=640):
-    """Eyes and mouth of a fighter in every dressed picture: dress.py puts the face at the same place in all of them."""
-    if k not in _b:
-        b=Image.open(WORK+f'/base/{k}-{PICK[k]}.png').convert('RGB');r=face(b);x,y,w,h=r[:4];s=T/max(h*2.5,1)
-        _b[k]=((r[4:14].reshape(5,2)-[x+w/2,y+h/2])*s+T/2,h*s)
-    return _b[k]
-def geometry(k,i,im):
-    key=f'{k}{i}'
-    if key in BOX or k in BOX:
-        ex,ey,chin,*e=BOX.get(key,BOX.get(k));return ex*640,ey*640,chin*640/CHIN,None
-    m,h=base_marks(k);u=(np.linalg.norm((m[3]+m[4])/2-(m[0]+m[1])/2)*1.72+h*.60)/2/CHIN # eyes to chin, from the mouth and from the face
-    r=face(im);n=m.copy()
-    if r is not None and np.abs(r[4:8].reshape(2,2)*640/im.width-m[:2]).max()<34:n[:2]=r[4:8].reshape(2,2)*640/im.width
-    n[:2,1]=n[:2,1].mean() # heal.py levelled the head: both eyes in the same row
-    e=(n[0]+n[1])/2;return e[0],e[1],u,n
-def iris(c):
-    """The game's eyes glow; a painted iris needs its hue but not its light."""
-    if min(c)>200:return [104,70,48]
-    l=.3*c[0]+.59*c[1]+.11*c[2];return [v*min(1,135/l) for v in c]
-TINT=dict(zumbo1=(214,176,112),zumbo4=(206,140,62))
-def horns(a,col,light=None):
-    """The painting cuts Onimaru's horns: it goes down a little and they end in a point."""
-    d=48;o=np.empty_like(a);o[:d]=0 if a.ndim==2 else a[:1];o[d:]=a[:-d]
-    for t,l in(([(51,d+2),(97,d+2),(84,26),(92,4),(66,20)],[(51,d+2),(62,d+2),(74,22),(92,4),(66,20)]),([(499,d+2),(558,d+2),(546,24),(514,2),(518,24)],[(545,d+2),(558,d+2),(546,24),(514,2),(536,26)])):
-        cv2.fillPoly(o,[np.int32(t)],col,cv2.LINE_AA if light else 8)
-        if light:cv2.fillPoly(o,[np.int32(l)],light,cv2.LINE_AA)
-    return o
-def source(q):
-    """The picture of a portrait. Raiz's outfits are the first one in other colours."""
-    if q[:-1]=='oni':return Image.fromarray(horns(np.asarray(Image.open(WORK+f'/oni/{q}.png').convert('RGB')),(52,44,44),(112,98,92)))
-    return Image.open(WORK+f"/{'look' if q[:-1] in BEASTS else 'heal'}/{'raiz0' if q[:-1]=='raiz' else q}.png").convert('RGB')
-def tint(im,col):
-    """Colours the grey scales and leaves the ears, eyes and gold as they are."""
-    a=np.asarray(im.convert('RGB')).astype(np.float32);s=(a.max(2)-a.min(2))/(a.max(2)+1);w=np.clip((.42-s)/.2,0,1)[...,None]
-    g=a.mean(2,keepdims=True)/150;return Image.fromarray(np.clip(a*(1-w)+w*np.minimum(np.array(col)*g,255),0,255).astype(np.uint8))
-def eye(out,x,y,look,skin,fem,side):
-    """x,y: centre. Upper lid, white, iris with its light and a soft lower lid; 6 pixels wide."""
-    H,W=out.shape[:2];x=int(round(x))-3;y=int(round(y))-1
-    lid=(34,20,26);iris=np.array(look,float);dark=tuple((iris*.42).astype(int));mid=tuple(np.clip(iris*.92+8,0,255).astype(int));b=np.clip(.55+np.mean(skin)/360,.66,1);white=tuple((np.array((238,230,222))*b).astype(int));grey=tuple((np.array((176,160,160))*b).astype(int))
-    low=tuple((np.array(skin)*.74).astype(int));P={}
-    for c in range(6):P[c,0]=lid
-    P[0,1]=grey if side<0 else white;P[1,1]=white;P[2,1]=dark;P[3,1]=dark;P[4,1]=white;P[5,1]=white if side<0 else grey
-    if fem:
-        P[-1 if side<0 else 6,0]=lid;P[1,2]=white;P[2,2]=mid;P[3,2]=mid;P[4,2]=white;P[2,1]=dark;P[3,1]=(250,250,250)
-        for c in(1,2,3,4):P[c,3]=low
-        P[0,2]=low;P[5,2]=low
-    else:
-        P[2,1]=mid;P[3,1]=dark
-        for c in(1,2,3,4):P[c,2]=low
-    for (c,r),v in P.items():
-        if 0<=x+c<W and 0<=y+r<H and out[y+r,x+c,3]:out[y+r,x+c,:3]=v
-ONE=dict(leo='leo-31',roca='roca-32')
-EAR={0:[(.68,.30),(.71,.17),(.80,.08),(.98,.06),(.97,.17),(.90,.33),(.82,.41)],1:[(.68,.30),(.71,.17),(.80,.08),(.97,.06),(.96,.17),(.89,.32),(.82,.41)],2:[(.68,.30),(.71,.17),(.80,.08),(.98,.06),(.97,.17),(.90,.33),(.82,.41)],3:[(.70,.26),(.74,.13),(.84,.05),(.93,.0),(.94,.1),(.88,.28),(.82,.38)],4:[(.70,.26),(.74,.13),(.84,.05),(.93,.0),(.94,.1),(.88,.30),(.82,.38)]}
-def poly(m,l):
-    H,W=m.shape[:2];return cv2.fillPoly(np.zeros((H,W),np.uint8),[np.int32([(x*W,y*H) for x,y in l])],1).astype(m.dtype)
-_o=[]
-def onimatte():
-    """Onimaru stands the same way in his five colours: together they give the whole outline."""
-    if not _o:
-        m=np.max([matte(Image.open(WORK+f'/oni/oni{j}.png').convert('RGB')) for j in range(5)],0);b=(m>.4).astype(np.uint8)
-        b=cv2.morphologyEx(b,cv2.MORPH_CLOSE,np.ones((9,9),np.uint8));H,W=b.shape
-        cv2.fillPoly(b,[np.int32([(x*W,y*H) for x,y in[(0,.86),(.14,.74),(.36,.66),(.66,.66),(.88,.73),(1,.84),(1,1),(0,1)]])],1);_o.append(horns(b,(1,)).astype(np.float32))
-    return _o[0]
-HOOD={1:(105,.45,2.6,60),2:(9,1.5,1.35,6),3:(163,.72,1.9,18),4:(24,.7,1.25,6)}
-def hood(im,i):
-    """Raiz's green hood in the colour of each outfit: snow, autumn, cherry blossom and old moss."""
-    H,S,V,U=HOOD[i];a=cv2.cvtColor(np.asarray(im),cv2.COLOR_RGB2HSV).astype(np.float32);w=np.clip(1-np.abs(a[...,0]-62)/34,0,1)*np.clip((a[...,1]-50)/40,0,1);w=(w>.15)&(np.mgrid[0:a.shape[0],0:a.shape[1]][0]>a.shape[0]*.3)
-    a[...,0][w]=H;a[...,1][w]*=S;a[...,2][w]=np.minimum(255,a[...,2][w]*V+U);return Image.fromarray(cv2.cvtColor(np.clip(a,0,255).astype(np.uint8),cv2.COLOR_HSV2RGB))
-def portrait(im,k,i,colors=17,alpha=None):
-    if k=='raiz' and i:alpha=matte(im) if alpha is None else alpha;im=hood(im,i)
-    ex,ey,u,marks=geometry(k,i,im);n=N
-    if k=='kitsu' and i<4:alpha=matte(im) if alpha is None else alpha;im=foxmask(im,marks)
-    P=n*8;f=im.width/640;s=u*n*f;z=P/s;c=LIST[[j for j,e in enumerate(LIST) if e['id']==k][i]]['c']
-    M=np.float32([[z,0,EYE[0]*8-ex*f*z],[0,z,EYE[1]*8-ey*f*z]]);a=cv2.cvtColor(np.asarray(im.convert('RGB')),cv2.COLOR_RGB2BGR);m=matte(im) if alpha is None else alpha
-    if f'{k}{i}' in TINT:a=cv2.cvtColor(np.asarray(tint(im,TINT[f'{k}{i}'])),cv2.COLOR_RGB2BGR)
-    if k=='oni':m=onimatte()
-    if k in ONE or k=='cuervo' and i>2:m=matte(Image.open(WORK+f"/base/{'cuervo-0' if k=='cuervo' else ONE[k]}.png").convert('RGB'))
-    if k=='kitsu':m=np.clip(m*6,0,1) # her ears and her white ponytail are faint for the background remover
-    if k=='roca':m=np.maximum(m,poly(m,[(0,1),(0,.72),(.04,.64),(.20,.50),(.27,.55),(.34,.66),(.66,.66),(.72,.55),(.78,.50),(.96,.62),(1,.72),(1,1)]))
-    if k=='zumbo':m=np.maximum(m,poly(m,EAR[i])) # the ear that the background remover takes for sky
-    if f'{k}{i}'=='gorr4':m=np.maximum(m,poly(m,[(.0,.72),(.1,.62),(.32,.52),(.66,.52),(.9,.62),(1,.72),(1,1),(0,1)]))
-    edge=cv2.BORDER_REPLICATE if marks is not None else cv2.BORDER_CONSTANT
-    h0=a.shape[0];e=h0//3;a=np.vstack([a,a[-e:][::-1]]);m=np.vstack([m,m[-e:][::-1]]) # a little more chest under the picture
-    if k=='oni': # the shoulder that stayed human takes his colour too
-        hsv=cv2.cvtColor(a,cv2.COLOR_BGR2HSV).astype(np.float32);col=np.float32(((40,30,170),(150,80,20),(70,140,30),(100,55,75),(35,25,165))[i]);yy=np.arange(len(a))[:,None]/h0
-        w=(np.clip(1-np.abs(hsv[...,0]-12)/12,0,1)*np.clip((hsv[...,1]-35)/40,0,1)*np.clip((210-hsv[...,1])/40,0,1)*(yy>.6))[...,None];w=cv2.GaussianBlur(np.clip(w*2,0,1).astype(np.float32),(0,0),2)[...,None]
-        a=np.clip(a*(1-w)+w*col*(hsv[...,2:]/165),0,255).astype(np.uint8)
-    A=cv2.warpAffine(cv2.GaussianBlur(a,(0,0),max(.1,.35/z)),M,(P,P),flags=cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE);mm=cv2.warpAffine(m.astype(np.float32),M,(P,P),borderMode=edge)
-    A=cv2.pyrMeanShiftFiltering(A,9,20);q=cv2.resize(A,(n,n),interpolation=cv2.INTER_AREA).astype(np.float32)
-    q=np.clip(q+.6*(q-cv2.GaussianBlur(q,(0,0),1.0)),0,255);on=cv2.resize(mm,(n,n),interpolation=cv2.INTER_AREA)>.5
-    kk,l=cv2.connectedComponents(on.astype(np.uint8))
-    if kk>2:cc=np.bincount(l.ravel());cc[0]=0;on=l==cc.argmax()
-    lab=cv2.cvtColor(q/255,cv2.COLOR_BGR2LAB);lab[...,0]=np.clip((lab[...,0]-50)*1.14+54,0,100);lab[...,1:]*=1.28
-    yy,xx=np.mgrid[0:n,0:n];fc=(((xx-EYE[0])/12.)**2+((yy-EYE[1]-6)/15.)**2<1)&on
-    if marks is not None:
-        sk=(((xx-EYE[0])/9.)**2+((yy-EYE[1]-7)/11.)**2<1)&on;mb=np.median(lab[sk][:,2]);cold=fc&(yy>EYE[1]-6)&(lab[...,2]<mb*.45)&(lab[...,0]>np.median(lab[sk][:,0])-6);md=cv2.medianBlur(lab.astype(np.float32),5)
-        lab[cold]=md[cold]
-        if (c.get('hair') or ['bald',''])[0]!='hood' and (c.get('hair') or ['','hBlack'])[1] in('hBlack','hBrown','hAub','hRed','hBlond') and not(c.get('helm') or c.get('circlet') or k in('kitsu','daigo')):
-            ch=np.hypot(lab[...,1],lab[...,2]);zone=(np.abs(xx-EYE[0])<12)&(yy>EYE[1]-15)&(yy<EYE[1]-1)
-            if not c.get('mask') and not c.get('beard'):zone|=(np.abs(xx-EYE[0])<13)&(yy>EYE[1]+1)&(yy<EYE[1]+10)
-            b=on&zone&(ch<np.median(ch[sk])*.75)&(lab[...,0]>np.median(lab[sk][:,0])-4);lab[b]=np.percentile(lab[sk],70,axis=0)
-        top=np.percentile(lab[fc][:,0],80);lab[...,0]=np.where(fc,np.minimum(lab[...,0],top+(lab[...,0]-top)*.25),lab[...,0]) # no wet shine on the skin
-    pts=np.concatenate([lab[on],lab[fc],lab[fc]]).astype(np.float32);cv2.setRNGSeed(7);_,_,ce=cv2.kmeans(pts,colors,None,(3,80,.1),4,cv2.KMEANS_PP_CENTERS)
-    img=np.full((n,n),-1);img[on]=np.linalg.norm(lab[on][:,None]-ce[None],axis=2).argmin(1)
-    for _ in range(3):
-        o=img.copy()
-        for y in range(1,n-1):
-            for x in range(1,n-1):
-                if o[y,x]<0:continue
-                nb=[t for t in(o[y-1,x],o[y+1,x],o[y,x-1],o[y,x+1]) if t>=0]
-                if nb and nb.count(o[y,x])<=(1 if not fc[y,x] else 0):
-                    v,cc=np.unique(nb,return_counts=True);t=v[cc.argmax()]
-                    if cc.max()>1 and np.linalg.norm(ce[t]-ce[o[y,x]])<(34 if not fc[y,x] else 22):img[y,x]=t
-    rgb=(np.clip(cv2.cvtColor(ce[None],cv2.COLOR_LAB2RGB)[0],0,1)*255).round().astype(np.uint8)
-    out=np.zeros((n,n,4),np.uint8);out[on,:3]=rgb[img[on]];out[on,3]=255
-    if marks is not None:
-        p=(marks*f)@np.array([[z,0],[0,z]])/8+M[:,2]/8;skin=np.median(out[int(EYE[1])+5:int(EYE[1])+9,30:50][:, :,:3].reshape(-1,3),0)
-        for e,side in((p[0],-1),(p[1],1)):eye(out,e[0],e[1],iris(c['eye']),skin,c.get('fem'),side)
-    ed=on&~cv2.erode(on.astype(np.uint8),np.array([[0,1,0],[1,1,1],[0,1,0]],np.uint8),borderValue=1).astype(bool);out[ed,:3]=(22,15,28)
-    return Image.fromarray(out)
-if __name__=='__main__': # a look at some of them: pixels.py kai0 mara2
-    ids=sys.argv[1:];c=7;S=Image.new('RGB',(c*240,-(-len(ids)//c)*240),(70,56,100))
-    for t,q in enumerate(ids):
-        k,i=q[:-1],int(q[-1]);im=source(q);p=portrait(im,k,i).resize((240,240),0);S.paste(p,(t%c*240,t//c*240),p)
+"""From the painting to the face of the menu: 80 pixels, few colours in flat patches and a dark outline. The painting is only framed and
+reduced; no part of it is moved or redrawn. PICK.json says which painting of new/ was chosen for each outfit and how to frame it."""
+import os,sys,json,numpy as np,cv2
+from PIL import Image
+from paths import WORK,HERE
+from matte import matte,face
+N=80;U8=np.uint8
+PICKS=json.load(open(HERE+'/PICK.json')) if os.path.exists(HERE+'/PICK.json') else {}
+yy,xx=np.mgrid[0:N,0:N].astype(np.float32)
+oval=lambda e:np.clip(1.6-1.2*np.hypot((xx-e[0])/e[2],(yy-e[1])/e[3]),0,1)
+def cut(im,gaps=(),solid=()):
+    """The figure on its plain background: the model's cutout plus whatever clearly isn't the background (white hair, plumes, horns).
+    gaps: ovals of the painting (x, y, rx, ry) where the background shows between locks of hair or horns; solid: where it doesn't."""
+    m=matte(im);a=np.asarray(im)[...,::-1].copy();R=640;lab=cv2.cvtColor((a/255.).astype(np.float32),cv2.COLOR_BGR2LAB);far=m<.05;Y,X=np.mgrid[0:R,0:R]
+    B=np.stack([X.ravel()/R,Y.ravel()/R,(X*Y).ravel()/R**2,np.ones(R*R)],1);f=(far&((Y<40)|(X<40)|(X>600))).ravel()
+    if f.sum()<500:f=far.ravel()
+    for _ in range(3):bg=(B@np.linalg.lstsq(B[f],lab.reshape(-1,3)[f],rcond=None)[0]).reshape(R,R,3);d=np.linalg.norm((lab-bg)*(1,1.6,1.6),axis=2);f=(far&(d<9)&(Y<420)).ravel()
+    g=np.full((R,R),cv2.GC_PR_BGD,U8);g[(d>20)|(m>.2)|(d>10)&(Y>460)]=cv2.GC_PR_FGD;g[(m>.7)|(d>38)|(m>.3)&(d>14)|(d>14)&(Y>520)]=cv2.GC_FGD;g[(d<5)&(m<.05)]=cv2.GC_BGD;h=lambda q,i:cv2.resize(q,(320,320),interpolation=i)
+    s=cv2.grabCut(h(a,cv2.INTER_AREA),h(g,cv2.INTER_NEAREST),None,np.zeros((1,65)),np.zeros((1,65)),3,cv2.GC_INIT_WITH_MASK)[0];s=((s==1)|(s==3)).astype(U8);n,l,st,_=cv2.connectedComponentsWithStats(1-s)
+    for j in range(1,n): # holes inside the body
+        if st[j,4]<1500 and st[j,0]>0 and st[j,0]+st[j,2]<320 and st[j,1]>210:s[l==j]=1
+    for x,y,rx,ry in gaps:s[(h(d.astype(np.float32),cv2.INTER_AREA)<16)&(np.hypot((X[::2,::2]-x)/rx,(Y[::2,::2]-y)/ry)<1)]=0
+    for x,y,rx,ry in solid:s[np.hypot((X[::2,::2]-x)/rx,(Y[::2,::2]-y)/ry)<1]=1
+    return cv2.resize(s.astype(np.float32),(R,R),interpolation=cv2.INTER_LINEAR)
+EYES=(372,302);SPAN=95. # where most paintings have the middle of the eyes, and from there to the mouth
+def frame(im,m,p):
+    """The square of the painting that is shown (every head at the same size) and, in its pixels, the eyes and the middle of the face."""
+    r=None if p.get('noface') else face(im);ok=r is not None and r[14]>.8 and 250<r[4]<450
+    e=(r[4:6],r[6:8]) if ok else (np.float32((EYES[0]-42,EYES[1]+4)),np.float32((EYES[0]+42,EYES[1]-3)));mid=(e[0]+e[1])/2;span=np.hypot(*(mid-(r[10:12]+r[12:14])/2)) if ok else SPAN
+    w=np.clip(N*span/13.2,540,610);on=np.where((m>.5).sum(1)>6)[0];top=on[0] if len(on) else 60;w=max(w,min(640,636-top+8)) # hats and hair stay inside
+    x,y=mid[0]-46.5/N*w,634-w;col=np.where((m[:400]>.5).sum(0)>4)[0]
+    if len(col) and col[0]<x and col[-1]<x+w-8:x=max(col[0]-6,col[-1]-w+8) # and what falls behind the head
+    x=float(np.clip(x,0,640-w));y=float(np.clip(y,0,640-w))
+    if 'box' in p:x,y,w=p['box']
+    k=N/w;return (x,y,w),[((q[0]-x)*k,(q[1]-y)*k) for q in e],((mid[0]-x)*k,(mid[1]-y)*k+6)
+def portrait(q,file=None,colors=32):
+    p=PICKS.get(q,{});im=Image.open(file or f"{WORK}/new/{q}-{p.get('seed',1)}.png").convert('RGB').resize((640,640),1);m=cut(im,p.get('gaps',()),p.get('solid',()));(x,y,w),eyes,(cx,cy)=frame(im,m,p)
+    c=(x,y,x+w,y+w);im=im.crop(c).resize((640,640),1);m=np.asarray(Image.fromarray((m*255).astype(U8)).crop(c).resize((640,640),1))/255.
+    a=np.asarray(im)[...,::-1].astype(np.float32);a=np.clip(a+.7*(a-cv2.GaussianBlur(a,(0,0),9)),0,255).astype(U8);small=lambda q:np.asarray(Image.fromarray(q).resize((N,N),Image.LANCZOS)).astype(np.float32)
+    F=p.get('face',(cx,cy,17,21));fc=oval(F)[...,None];more=np.max([oval(e) for e in p.get('keep',())]+[fc[...,0]],0)[...,None]
+    s=small(a);s=np.clip(s+.4*(s-cv2.GaussianBlur(s,(0,0),1.)),0,255).round().astype(U8);t=small(cv2.pyrMeanShiftFiltering(cv2.resize(a,(160,160),interpolation=cv2.INTER_AREA),4,17,maxLevel=1))*(1-more)+cv2.bilateralFilter(s,5,22,1.6)*more
+    for i,(ex,ey) in enumerate(eyes):e=oval((ex,ey,4.8-i*.6,2.6))[...,None];t=np.clip(t+e*p.get('eyes',.6)*(t-cv2.GaussianBlur(t,(0,0),2.2)),0,255) # the eyes have to read at this size
+    if p.get('eyes',.6)>0: # and their white a touch lighter
+        L=t.mean(2)
+        for i,(ex,ey) in enumerate(eyes):
+            z=oval((ex,ey+.4,4.4-i*.6,1.7))>.6;v=L[z];w=np.clip((L-np.percentile(v,55))/(np.ptp(v)+1e-3)*2.5,0,1)*z;t=t+(w*p.get('white',38))[...,None]*np.float32((1.05,1,.95))
+        t=np.clip(t,0,255)
+    on=cv2.resize(m.astype(np.float32),(N,N),interpolation=cv2.INTER_AREA)>.42;o3=np.ones((3,3),U8);on&=cv2.dilate(cv2.morphologyEx(on.astype(U8),cv2.MORPH_OPEN,o3),o3)>0
+    n,l=cv2.connectedComponents(on.astype(U8),connectivity=4);z=np.bincount(l.ravel());z[0]=0;on=l==z.argmax()
+    lab=cv2.cvtColor((t/255).astype(np.float32),cv2.COLOR_BGR2LAB);lab[...,0]=np.clip((lab[...,0]-50)*1.12+54+p.get('light',0),0,100);lab[...,1:]*=1.08;lip=oval((cx,cy+8,11,6))>.5;lab[...,2]=np.where(lip&(lab[...,1]>7)&(lab[...,2]<10)&bool(p.get('lips')),10,lab[...,2]);f=(fc[...,0]>.5)&on
+    km=lambda v,k:cv2.kmeans(v.astype(np.float32),k,None,(3,80,.1),4,cv2.KMEANS_PP_CENTERS)[2]
+    cv2.setRNGSeed(7);kf=colors*7//12;ce=np.concatenate([km(lab[f],kf),km(lab[on&~f],colors-kf)]);ds=np.linalg.norm(lab[...,None,:]-ce,axis=-1);ds[~f]+=np.r_[np.full(kf,6.),np.zeros(colors-kf)];ix=ds.argmin(-1)
+    for _ in range(2): # outside the face, a pixel alone in its colour joins its neighbours
+        P=np.pad(ix,1,mode='edge');V=np.stack([P[i:i+N,j:j+N] for i in range(3) for j in range(3)],-1);cnt=(V[...,None]==np.arange(len(ce))).sum(2);own=np.take_along_axis(cnt,ix[...,None],-1)[...,0];ix=np.where((own<=2)&(more[...,0]<.5),cnt.argmax(-1),ix)
+    rgb=(np.clip(cv2.cvtColor(ce[None],cv2.COLOR_LAB2RGB)[0],0,1)*255).round().astype(U8);o=np.zeros((N,N,4),U8);o[on,:3]=rgb[ix[on]];o[on,3]=255
+    if 'scar' in p: # Kenji's, over the near eye: x and how strong
+        x,w=p['scar'];e=int(round(eyes[0][1]))
+        for y in[*range(e-6,e-2),*range(e+3,e+9)]:o[y,x+(y>e),:3]=(o[y,x+(y>e),:3]*(1-w)+np.float32((168,48,42))*w).astype(U8)
+    for e in p.get('iris',()): # animals: the coloured pixels of the eye take the colour that the figure has, with their own light
+        v=o[...,:3].astype(np.float32);z=(np.hypot((xx-e[0])/e[2],(yy-e[1])/e[3])<=1)&(np.ptp(v,-1)>34)&on
+        if z.any():l=v.max(-1);o[z,:3]=(np.float32(p['light_of'])*np.clip(l[z]/l[z].max(),.45,1)[:,None]).astype(U8)
+    for x,y,w in p.get('glow',()): # the lights that the figure has behind the visor: where they start and how wide
+        g=np.float32(p['light_of']);o[y,x:x+w,:3]=g;o[y+1,x:x+w,:3]=(g*.55).astype(U8);o[y,x+1:x+max(2,w-1),:3]=np.minimum(g*.5+128,255)
+    o[on&~cv2.erode(on.astype(U8),np.array([[0,1,0],[1,1,1],[0,1,0]],U8),borderValue=1).astype(bool),:3]=(22,15,28);return Image.fromarray(o)
+if __name__=='__main__': # pixels.py kai0 mara: leaves a look at them in v.png
+    ids=[q for a in sys.argv[1:] for q in([a] if a[-1].isdigit() else [a+str(j) for j in range(5)])];c=7;S=Image.new('RGB',(c*240,-(-len(ids)//c)*240),(70,56,100))
+    for t,q in enumerate(ids):p=portrait(q).resize((240,240),0);S.paste(p,(t%c*240,t//c*240),p)
     S.save(WORK+'/v.png')
