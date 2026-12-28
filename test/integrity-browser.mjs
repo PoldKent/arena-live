@@ -378,6 +378,33 @@ try {
         const rows=await page.evaluate(()=>{fixture();const before=JSON.stringify(arenaCombatRules);return Object.keys(LANGUAGE_LABELS).map(language=>{setLanguage(language);refreshArenaBalancePanel(true);const labels=[...document.querySelectorAll('[data-runtime-copy],[data-class-preference-label],[data-training-copy]')].map(n=>n.textContent.trim());const preferences=[...document.querySelectorAll('[data-class-preference]')].map(n=>({label:document.querySelector('[data-class-preference-label=\"'+n.dataset.classPreference+'\"]').textContent,options:[...n.options].every(o=>o.textContent.trim())}));const evidence=document.getElementById('arenaBalanceEvidence');const selector=evidence.querySelector('select');selector.value='5';selector.dispatchEvent(new Event('change'));return{language,labels:labels.length,valid:labels.every(Boolean),preferences,rows:evidence.querySelectorAll('[data-balance-win]').length,hasConfidence:evidence.textContent.includes('95'),unchanged:before===JSON.stringify(arenaCombatRules)};});});
         for(const r of rows){assert.ok(r.labels>=24);assert.equal(r.valid,true);assert.equal(r.preferences.length,7);assert.ok(r.preferences.every(p=>p.label&&p.options));assert.equal(r.rows,7);assert.equal(r.hasConfidence,true);assert.equal(r.unchanged,true);}await page.evaluate(()=>setLanguage('es'));
     });
+    await check('Waiting stands: everyone waits for a short turn, the fallen go back there, and a closed duel keeps the seats for the next lobby',async()=>{
+        const r=await page.evaluate(()=>{
+            const out={},say=(name,message)=>ArenaLive.sendChat({username:name,message}),run=n=>{for(let i=0;i<n;i++)updatePhysicsAndAI();},alive=name=>fighters.some(f=>f.name===name&&!f.eliminated);
+            fixture(5);setRejoinRuleMode('free');setArenaShowType('off');setArenaEngageOption('stands',true);clearArenaStands();
+            say('@uno','G');say('@dos','T');say('@uno','E');renderBothScreensSimultaneously();
+            out.first=[arenaStands.queue.length,arenaStands.queue[0].f.archetypeKey,alive('@uno'),arenaStands.seats.size];
+            const body=arenaStands.queue[0].f;run(200);out.turn=[alive('@uno'),fighters.includes(body),alive('@dos')];run(200);out.second=alive('@dos');
+            out.repeat=[ArenaLive.joinOnTap({username:'@tres'}),ArenaLive.joinOnTap({username:'@tres'}),arenaStands.queue.length];
+            out.gift=typeof ArenaLive.joinOnShare({username:'@regalo'});out.giftIn=alive('@regalo');
+            const fallen=fighters.find(f=>f.name==='@dos');fallen.eliminated=true;clearArenaStands();renderBothScreensSimultaneously();
+            out.fallen=[arenaStands.seats.has(fallen.id),arenaStands.queue.length];chatRateLimits.clear();ArenaLive.joinOnTap({username:'@dos'});out.back=arenaStands.queue.length;run(250);out.returned=!fallen.eliminated;
+            // Two left with people waiting: the round goes on instead of closing.
+            clearArenaStands();while(fighters.filter(f=>!f.eliminated).length>3)fighters.find(f=>!f.eliminated).eliminated=true;evaluateArenaMode(true);
+            say('@espera','G');handleFighterKO(fighters.find(f=>!f.eliminated),null);out.saved=[activeMode,alive('@espera')];
+            fixture(2);say('@luego','G');say('@luego2','S');run(400);out.duel=[activeMode,alive('@luego'),arenaStands.queue.length];
+            openLobby(false);run(400);out.lobby=[alive('@luego'),alive('@luego2'),arenaStands.queue.length];
+            gameState='VICTORY';say('@campeon','B');out.victory=arenaStands.queue.map(e=>e.f.name+e.f.archetypeKey);
+            clearArenaStands();fixture(9);for(let i=0;i<60;i++)enterArenaStands('@fila_'+i,'tiktok');renderBothScreensSimultaneously();out.crowd=[arenaStands.queue.length,arenaStands.seats.size];
+            let ticks=0;while(arenaStands.queue.length&&ticks<4000){updatePhysicsAndAI();ticks++;}out.crowdTicks=ticks;
+            setArenaEngageOption('stands',false);say('@directo','G');out.off=alive('@directo');fixture(8);return out;
+        });
+        assert.deepEqual(r.first,[2,'esmeralda',false,2]);assert.deepEqual(r.turn,[true,true,false]);assert.ok(r.second);
+        assert.deepEqual(r.repeat,[true,false,1]);assert.equal(r.gift,'string');assert.ok(r.giftIn);
+        assert.deepEqual(r.fallen,[true,0]);assert.equal(r.back,1);assert.ok(r.returned);
+        assert.deepEqual(r.saved,['smash',true]);assert.deepEqual(r.duel,['1v1',false,2]);assert.deepEqual(r.lobby,[true,true,0]);
+        assert.deepEqual(r.victory,['@campeonbushido']);assert.deepEqual(r.crowd,[60,24]);assert.ok(r.crowdTicks<4000,String(r.crowdTicks));assert.ok(r.off);
+    });
     await check('Exported diagnostics identify CPU timing and native resolutions without claiming a physical GPU',async()=>{
         const d=await page.evaluate(()=>ArenaLive.getDiagnostics());assert.deepEqual(d.captures,[[1920,1080],[1080,1920]]);assert.match(d.timing,/CPU/);assert.match(d.gpu,/cannot be verified/);assert.ok(d.samples<=240);assert.ok(d.frame.p99Ms>=d.frame.p50Ms);
     });

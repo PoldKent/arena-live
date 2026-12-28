@@ -1,3 +1,15 @@
+## v1.79.0 — Tribuna de espera (2026-12-28)
+
+PolKent pidió que los peleadores se unan a una tribuna al fondo, esperen ahí, manden mensajes y después aparezcan en la arena. Vio la idea en imagen y eligió «Todos, por turnos cortos».
+
+- **Todos pasan por la tribuna, también los bots:** quien escribe o da tap tap aparece al fondo con su luchador y salta a la arena cuando le toca. Con uno o dos en la fila el turno es de 3 segundos; con más gente es más corto. Los espectadores pasan antes que los bots.
+- **El que cae vuelve a la tribuna.** Con tap tap se pone otra vez en la fila, si le quedan vidas.
+- **Los mensajes salen sobre quien espera**, más pequeños que los de quienes pelean. Mientras espera puede cambiar de clase sin perder el turno.
+- **Con la entrada cerrada** (duelo final y pantalla del campeón) se guarda el lugar para la próxima sala.
+- **Regalos, compartir y seguir entran al momento**, para que el premio llegue a su luchador.
+- Si quedan dos peleando y hay gente en la fila, entra enseguida y la ronda sigue.
+- Se apaga en Ajustes › Público con «Tribuna de espera». Los recuadros del Modo OBS no cambian. En «Jugar» no aparece.
+
 ## v1.78.0 — 140 retratos nuevos en «Elige tu luchador» (2026-12-28)
 
 PolKent pidió una solución definitiva para los retratos: se perdían acuerdos de uno a otro. Primero aprobó un rostro fijo para cada uno de los 28 luchadores y después revisó los trajes clase por clase.

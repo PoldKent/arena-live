@@ -37,5 +37,6 @@ export async function useClassicStart(page){
         setCombatDisplayOption('numbers',false);setCombatDisplayOption('powerText',false);
         // The stage checks measure the tall 9:21 carrier; v1.27 starts at 9:16. The event icons were off before v1.27.
         setArenaObsCalibration('format','21');setCombatDisplayOption('eventIcons',false);
+        setArenaEngageOption('stands',false); // v1.79 · the older checks expect whoever joins to be fighting at once
     });
 }
