@@ -1,3 +1,14 @@
+## v1.76.0 — Gancho contra quien salta hacia ti y golpe en picada al caer (2026-12-28)
+
+PolKent pidió una forma de golpear, en el modo arena, a quien salta hacia ti, y la misma regla al caer sobre un rival. Acordó la regla y vio el video de los dos golpes antes de publicarlos.
+
+- **Gancho:** con el mismo botón Golpe, si un rival baja de un salto hacia ti y está cerca, sale un golpe hacia arriba que corta su ataque y lo tumba al piso.
+- **Picada:** si eres tú quien cae sobre un rival, Golpe pega hacia abajo y lo tumba.
+- **Un solo golpe:** no forman parte del combo, y a quien está tirado no se le puede pegar hasta que se levanta.
+- **Tienen riesgo:** si no tocan a nadie, quien golpeó queda un instante sin poder moverse. El gancho no alcanza a quien salta para alejarse, a quien todavía sube ni a quien pasa por lo más alto.
+- **Si coinciden, gana el gancho.** Los bots usan los dos, pero no siempre.
+- Smash y 1 vs 1 siguen igual.
+
 ## v1.75.0 — En la arena se golpea al norte y al sur, no al cielo ni al piso (2026-12-28)
 
 PolKent notó que, en el modo arena, golpear con «arriba» se veía como un golpe al cielo aunque el rival estuviera al norte. Vio la imagen y el video de hoy y propuesta, pidió el sur también y los aprobó antes de hacer el cambio.

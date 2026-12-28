@@ -24,7 +24,7 @@ function engine(mode = 'smash', random = 0.5) {
     window:{}, gameState:'COMBAT', activeMode:mode, koSequenceActive:false, arenaSimulationTick:100, arenaSpecialCaster:null,
     specialCastHits:new Map(), pendingMeleeAttacks:[], fighters:[], keys:{w:false,a:false,s:false,d:false,space:false,jumpPressed:false},
     arenaRoundMod:{damage:1,knockback:1,energyRegen:1,movement:1}, arenaCombatRules:{damage:1,knockback:1,powerMode:'full'},
-    ARENA_GROUND_JUMP_IMPULSE:9.4, ARENA_SPECIAL_LAUNCH_MULTIPLIER:2, ARENA_MELEE_AIMS:['forward','up','down','upForward','downForward'],
+    ARENA_GROUND_JUMP_IMPULSE:9.4, ARENA_PUNCH_TEMPO:.5, ARENA_SPECIAL_LAUNCH_MULTIPLIER:2, ARENA_MELEE_AIMS:['forward','up','down','upForward','downForward'],
     STAGE_LEFT:125, STAGE_RIGHT:835, WORLD_W:960, WORLD_H:540, currentLanguage:'es', screenShake:0,
     streamerManualControl:true, isGamePaused:false, isSettingsOpen:false, autoAttackEnabled:true,
     arenaRandom:() => random, arenaVisualRandom:() => 0.5, arenaClassPowersAllowed:() => true, arenaPlayGameActive:() => true,
@@ -232,6 +232,80 @@ test('v1.75: in the arena up and down are north and south, so the chain is drawn
   // With nobody there, the body goes where it was aimed.
   Object.assign(b, {x:900}); a.attackCooldown = 0;
   assert.equal(e.performMeleeAttack(a, 'down'), false); assert.equal(a.attackWay, 's');
+});
+
+// v1.76 · One tick of the arena: the blow that is out looks for its rival and the hits land.
+const airTick = (e, ...who) => { e.arenaSimulationTick++; for (const f of who) { f.hurtTimer = 0; e.arenaIsoAirStrikeTick(f); } e.resolveMeleeAttacks(); };
+const jumper = (e, x, over = {}) => fighter(e, x, {y:300, z:36, vz:-2, vx:-3, vy:0, onGround:true, ...over});
+
+test('v1.76: in the arena the same button hooks a rival that comes down on you, and one hit puts it on the floor', () => {
+  for (const aim of ['forward', 'up', 'down', 'downForward']) {
+    const e = engine('iso', .2), a = fighter(e, 480, {y:300}), b = jumper(e, 525), hp = b.hp;
+    assert.equal(e.performMeleeAttack(a, aim), true, aim);
+    assert.equal(a.attackMove, 'hitUp', aim);
+    e.resolveMeleeAttacks();
+    assert.ok(b.hp < hp, aim); assert.ok(b.vz > 0 && b.floored && b.knockbackTimer > 0, aim);
+    assert.ok(Math.hypot(b.vx, b.vy) <= e.run('ARENA_AIR_STRIKE.push') + .01, 'it falls near, never flying out');
+    assert.equal(a.chainCount || 0, 0, 'it is not part of the combo');
+  }
+});
+
+test('v1.76: the hook leaves alone whoever goes away, passes over at the top, is still going up, or stands on the floor', () => {
+  for (const [name, over] of Object.entries({away:{vx:3}, rising:{vz:3}, floor:{z:0, vz:0}, far:{x:480 + 140}})) {
+    const e = engine('iso', .2), a = fighter(e, 480, {y:300}); jumper(e, 525, over);
+    e.performMeleeAttack(a, 'forward');
+    assert.notEqual(a.attackMove, 'hitUp', name); assert.ok(!(a.airHook > 0), name);
+  }
+  const e = engine('iso', .2), a = fighter(e, 480, {y:300}), b = jumper(e, 510, {z:50, vz:-.2}), hp = b.hp;
+  e.performMeleeAttack(a, 'forward'); e.resolveMeleeAttacks();
+  assert.equal(b.hp, hp, 'at the top of its jump it is out of reach');
+});
+
+test('v1.76: a hook or a blow from above that touches nobody leaves the fighter open for a moment', () => {
+  const e = engine('iso', .2), a = fighter(e, 480, {y:300}), b = jumper(e, 570);
+  assert.equal(e.performMeleeAttack(a, 'forward'), true); assert.ok(a.airHook > 0);
+  b.x = 900;
+  for (let i = 0; i < 12; i++) airTick(e, a);
+  assert.equal(a.airHook, 0); assert.ok(a.counterStunTimer > 0); assert.equal(e.arenaMoveLocked(a), true);
+  const e2 = engine('iso', .2), c = jumper(e2, 530), d = fighter(e2, 480, {y:300});
+  assert.equal(e2.performMeleeAttack(c, 'forward'), true); assert.equal(c.attackMove, 'airDown');
+  d.x = 100; c.z = 0; airTick(e2, c);
+  assert.equal(c.airDive, 0); assert.ok(c.counterStunTimer > 0);
+});
+
+test('v1.76: falling on a rival the button strikes down; going up it does not', () => {
+  const e = engine('iso', .2), a = jumper(e, 520, {z:24}), b = fighter(e, 490, {y:300}), hp = b.hp;
+  assert.equal(e.performMeleeAttack(a, 'forward'), true); assert.equal(a.attackMove, 'airDown');
+  e.resolveMeleeAttacks();
+  assert.ok(b.hp < hp && b.floored && b.knockbackTimer > 0); assert.ok(a.vz > 0, 'a small bounce off the rival');
+  const e2 = engine('iso', .2), c = jumper(e2, 520, {z:24, vz:3}); fighter(e2, 490, {y:300});
+  e2.performMeleeAttack(c, 'forward'); assert.notEqual(c.attackMove, 'airDown');
+});
+
+test('v1.76: when both strike at once the hook wins', () => {
+  const e = engine('iso', .2), a = fighter(e, 480, {y:300}), b = jumper(e, 515, {z:24}), hpA = a.hp, hpB = b.hp;
+  assert.equal(e.performMeleeAttack(b, 'forward'), true); assert.equal(e.performMeleeAttack(a, 'forward'), true);
+  e.resolveMeleeAttacks();
+  assert.equal(a.hp, hpA); assert.ok(b.hp < hpB && b.floored);
+});
+
+test('v1.76: the boss takes the hit standing, and Smash and 1v1 keep their own air hits', () => {
+  const e = engine('iso', .2), a = jumper(e, 520, {z:24}), b = fighter(e, 490, {y:300, isBoss:true});
+  e.performMeleeAttack(a, 'forward'); e.resolveMeleeAttacks();
+  assert.ok(!b.floored);
+  for (const mode of ['smash', '1v1']) {
+    const s = engine(mode, .2), c = fighter(s, 400), d = fighter(s, 430, {onGround:false});
+    s.performMeleeAttack(c, 'forward');
+    assert.ok(!(c.airHook > 0) && !(c.airDive > 0) && !d.floored, mode);
+  }
+});
+
+test('v1.76: bots answer some jumps, never all of them, and do not try the same jump twice', () => {
+  const lucky = engine('iso', .1), a = fighter(lucky, 480, {y:300, isStreamer:false}); jumper(lucky, 525);
+  lucky.performMeleeAttack(a, 'forward'); assert.equal(a.attackMove, 'hitUp');
+  const slow = engine('iso', .9), b = fighter(slow, 480, {y:300, isStreamer:false}); jumper(slow, 525);
+  slow.performMeleeAttack(b, 'forward'); assert.notEqual(b.attackMove, 'hitUp');
+  assert.ok(b.airPass > slow.arenaSimulationTick);
 });
 
 test('a press toward the back in the air becomes the back kick', () => {

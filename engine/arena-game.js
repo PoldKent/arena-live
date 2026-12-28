@@ -3040,6 +3040,8 @@
             justWindow:Object.freeze([15,15,14,14,13,12,11]),justRetry:28,justStun:24,justPush:4.2,justAI:.14,justAIHuman:.03,downHits:2,linkAI:.82});
         // Which hit of a chain (1-8) is landing right now, for the stun, the push and the drawing; 0 outside a chain.
         let arenaComboStep=0;
+        // v1.76 · The hit landing now is a hook or a blow from above: one hit that throws, never a stagger.
+        let arenaAirHit=false;
         let arenaComboOn=true;
         function arenaComboHits(){return arenaComboOn?ARENA_COMBO.hits:3;}
         function arenaMoveLocked(f){return !!f&&(!!f.guarding||f.staggerTimer>0||f.dizzyTimer>0||f.downTimer>0||f.dodgeTimer>0||f.dashTimer>0||f.counterStunTimer>0||f.heldTimer>0||f.grabWindup>0||f.grabHold>0||f.chargeFrames>=ARENA_MOVES.chargeMin);}
@@ -3491,7 +3493,7 @@
             if(f.guardFlash>0)f.guardFlash=Math.max(0,f.guardFlash-dt);
             if(f.dizzyTimer>0){f.dizzyTimer=Math.max(0,f.dizzyTimer-dt);f.vx*=Math.pow(.85,dt);}
             if(f.staggerTimer>0){f.staggerTimer=Math.max(0,f.staggerTimer-dt);if(f.staggerTimer===0)f.comboTaken=0;}else if(f.comboTaken)f.comboTaken=0;
-            if(f.downTimer>0){f.downTimer=Math.max(0,f.downTimer-dt);f.vx*=Math.pow(.8,dt);if(activeMode==='iso')f.downTimer=0;if(f.downTimer===0)f.downHits=0;}
+            if(f.downTimer>0){f.downTimer=Math.max(0,f.downTimer-dt);f.vx*=Math.pow(.8,dt);if(activeMode==='iso')f.vy*=Math.pow(.8,dt);if(f.downTimer===0)f.downHits=0;}
             if(f.onGround)f.airDodgeUsed=false;
             const ctl=typeof arenaHumanCtl==='function'?arenaHumanCtl(f):(f.isStreamer&&streamerManualControl?{keys,guard:arenaProtaGuardHeld,charge:arenaProtaChargeHeld}:null),manual=!!ctl;
             if(f.guardAITimer>0){f.guardAITimer=Math.max(0,f.guardAITimer-dt);if(f.guardAITimer===0)arenaStopGuard(f);}
@@ -3766,6 +3768,86 @@
             const angle=Math.atan2(target.y-attacker.y,Math.max(0,(target.x-attacker.x)*attacker.facing)),turn=Math.abs(angle);
             return turn<Math.PI/8?'':(angle<0?'n':'s')+(turn<Math.PI*3/8?'e':'');
         }
+        // v1.76 · PolKent: the same Golpe button answers a jump. Standing on the floor, a rival that comes down on you is met with
+        // a hook to the sky; falling on a rival, the blow goes down. Each one is a single hit that puts the rival on the floor and
+        // leaves whoever misses it open. A jump that goes away, or passes over at its top, is still safe from the hook.
+        const ARENA_AIR_STRIKE=Object.freeze({near:62,see:96,top:46,low:7,diveSee:60,drop:26,diveNear:46,plunge:3.2,active:9,miss:34,open:16,damage:1.6,launch:.75,push:4.2,lift:3.4,floor:22,bot:.35,pass:40});
+        function arenaIsoGap(f,o){return Math.hypot(o.x-f.x,o.y-f.y)-Math.max(0,(o.radius||17.5)-17.5);}
+        function arenaIsoComing(f,o){
+            // The jumper's own way over the floor: toward the fighter, or falling right on top of it.
+            const dx=f.x-o.x,dy=f.y-o.y,d=Math.hypot(dx,dy);
+            return d<f.radius*1.3||((o.vx||0)*dx+(o.vy||0)*dy)/Math.max(1,d)>.35;
+        }
+        // 'hook', 'dive' or '' for the blow this fighter would throw now; `reach` asks for a rival it already touches.
+        function arenaIsoAirRival(f,kind,reach){
+            const A=ARENA_AIR_STRIKE;let best=null,near=Infinity;
+            for(const o of fighters){
+                if(!canFighterAttack(f,o)||o.fallDrop>0)continue;
+                const gap=arenaIsoGap(f,o);if(gap>=near)continue;
+                if(kind==='hook'){
+                    if(!(o.z>0)||o.knockbackTimer>0||o.staggerTimer>0||(o.vz||0)>0||!arenaIsoComing(f,o)||gap>(reach?A.near:A.see)||(reach?o.z>A.top:o.z<=A.low))continue;
+                }else{
+                    const drop=(f.z||0)-(o.z||0);
+                    if(drop<(reach?0:A.low)||drop>(reach?A.drop:A.diveSee)||gap>(reach?A.diveNear:A.see*.8)||!reach&&!arenaIsoComing(o,f))continue;
+                }
+                best=o;near=gap;
+            }
+            return best;
+        }
+        function arenaIsoAirStrike(f){
+            if(activeMode!=='iso'||f.fallDrop>0||f.knockbackTimer>0)return null;
+            const kind=(f.z||0)>ARENA_AIR_STRIKE.low?((f.vz||0)<0?'dive':''):!(f.z<0)?'hook':'';
+            const target=kind&&arenaIsoAirRival(f,kind,false);if(!target)return null;
+            if(!arenaHumanCtl(f)){
+                // Bots answer some jumps, not all of them: one throw of the dice for each.
+                if(f.airPass>arenaSimulationTick)return null;
+                if(arenaRandom()>=ARENA_AIR_STRIKE.bot){f.airPass=arenaSimulationTick+ARENA_AIR_STRIKE.pass;return null;}
+            }
+            return {kind,target};
+        }
+        function arenaIsoStartAirStrike(f,{kind,target}){
+            const A=ARENA_AIR_STRIKE;
+            if(Math.abs(target.x-f.x)>4)f.facing=target.x>f.x?1:-1;
+            Object.assign(f,{attackWay:arenaIsoWay(f,target,'forward'),attackMove:kind==='hook'?'hitUp':'airDown',attackAnimTimer:8,attackCooldown:A.miss*ARENA_PUNCH_TEMPO,
+                lastAttackAim:kind==='hook'?'up':'down',chainCount:0,airHook:0,airDive:0});
+            f[kind==='hook'?'airHook':'airDive']=arenaSimulationTick+(kind==='hook'?A.active:40);
+            // From above the whole body goes down with the blow.
+            if(kind==='dive')f.vz=Math.min(f.vz,-A.plunge);
+            arenaIsoAirStrikeTick(f);
+        }
+        // While the blow is out it lands on the first rival it touches.
+        function arenaIsoAirStrikeTick(f){
+            const kind=f.airHook>0?'hook':f.airDive>0?'dive':'';if(!kind)return false;
+            const key=kind==='hook'?'airHook':'airDive';
+            if(activeMode!=='iso'||f.eliminated||f.hurtTimer>0||f.knockbackTimer>0||f.staggerTimer>0){f[key]=0;return false;}
+            // It touched nobody: a moment without moving or striking.
+            if(f[key]<arenaSimulationTick||kind==='dive'&&!((f.z||0)>0)){
+                f[key]=0;f.counterStunTimer=Math.max(f.counterStunTimer||0,ARENA_AIR_STRIKE.open);f.attackCooldown=Math.max(f.attackCooldown,ARENA_AIR_STRIKE.open*ARENA_PUNCH_TEMPO);return false;
+            }
+            if(kind==='dive')f.attackAnimTimer=Math.max(f.attackAnimTimer,4);
+            const target=arenaIsoAirRival(f,kind,true);if(!target)return false;
+            f[key]=0;
+            const isCrit=arenaRandom()<(f.critChance+(f.critBoostTimer>0?.35:0));
+            const damage=f.baseDamage*(f.berserkTimer>0?1.6:1)*getFighterAttackDamageMultiplier(f)*(isCrit?1.65:1)*ARENA_AIR_STRIKE.damage;
+            pendingMeleeAttacks.push({attacker:f,hits:[{target,aim:'forward'}],damage:Math.round(damage),isCrit,launch:ARENA_AIR_STRIKE.launch,label:'',charged:false,air:kind,
+                due:arenaSimulationTick,reach:0,scale:1,pressed:arenaSimulationTick});
+            return true;
+        }
+        function arenaIsoAirStrikeLanded(f,target,kind){
+            // A super that holds, or the boss, takes the hit standing.
+            if(target.isBoss||!(target.knockbackTimer>0))return;
+            f.attackCooldown=Math.min(f.attackCooldown,8);
+            target.floored=1;target.airHook=target.airDive=0;
+            // The hook lifts the rival off its way; the blow from above drops it where it stands.
+            if(kind==='hook'){
+                const push=Math.hypot(target.vx,target.vy),keep=push>ARENA_AIR_STRIKE.push?ARENA_AIR_STRIKE.push/push:1;
+                target.vx*=keep;target.vy*=keep;target.vz=ARENA_AIR_STRIKE.lift;
+            }
+            else{target.vx*=.45;target.vy*=.45;target.vz=Math.min(2.2,Math.max(1.4,target.vz||0));f.vz=Math.max(2.6,f.vz||0);f.vx*=.4;f.vy*=.4;}
+            const angle=kind==='hook'?-Math.PI/2:Math.PI/2,x=(f.x+target.x)/2,y=target.y-(target.z||0)-target.radius*.4;
+            arenaAddComboFx('finish',x,y,angle,ARENA_COMBO.hits,ARENA_COMBO_COLORS[4]);playSound('crit');
+            if(f.isStreamer||target.isStreamer)screenShake=Math.max(screenShake,7);
+        }
         function arenaComboImpact(attacker,target,aim,finisher,charged,damage){
             const step=finisher?ARENA_COMBO.hits:Math.max(1,attacker.chainCount||1),dir=target.x>=attacker.x?1:-1,iso=activeMode==='iso',base=iso?ARENA_ISO_WAY_ANGLE[arenaIsoWay(attacker,target,aim)]||0:ARENA_AIM_ANGLE[aim]||0;
             attacker.comboDamage=(step===1?0:attacker.comboDamage||0)+damage;
@@ -3844,6 +3926,7 @@
             fighter.vz -= ISOMETRIC_ARENA.gravity * dt;
             if (!position.outside && previousHeight >= 0 && fighter.z <= 0) {
                 // Only a real landing from above restores support and jump charges.
+                if (fighter.floored) { fighter.floored = 0; fighter.downTimer = ARENA_AIR_STRIKE.floor; fighter.downHits = ARENA_COMBO.downHits; fighter.knockbackTimer = Math.min(fighter.knockbackTimer, 4); arenaStopGuard(fighter); fighter.chargeFrames = 0; }
                 fighter.z = 0; fighter.vz = 0; fighter.fallDrop = 0; fighter.ringOutTimer = 0;
                 fighter.onGround = true; fighter.jumpsLeft = fighter.maxJumps;
                 fighter.doubleJumpCooldown = 0;
@@ -4845,6 +4928,10 @@
                 ||koSequenceActive||attacker.attackCooldown>0||attacker.castingSkill||(typeof arenaMoveLocked==='function'&&arenaMoveLocked(attacker)))return false;
             if(attacker.ledgeHang&&typeof arenaLedgeAction==='function')return arenaLedgeAction(attacker,'attack');
             if(attacker.ledgeClimb>0)return false;
+            // v1.76 · In the arena the same button meets a rival in the air, or strikes down while falling on one.
+            const airStrike=opts?.charged?null:arenaIsoAirStrike(attacker);
+            if(airStrike){arenaIsoStartAirStrike(attacker,airStrike);return true;}
+            attacker.airHook=attacker.airDive=0;
             // v0.91 · On the platforms the air hits have their own moves; 'back' is the back kick.
             const air=activeMode!=='iso'&&!attacker.onGround&&!(attacker.fallDrop>0);
             const aim=air&&['back','upBack','downBack'].includes(requestedAim)?requestedAim:arenaAttackAim(requestedAim);attacker.lastAttackAim=aim;
@@ -4934,6 +5021,8 @@
                     if(!rival||!rival.hits.some(other=>other.target===attack.attacker))continue;
                     // The boss trades blows; a crowd would otherwise cancel every hit it throws.
                     if(attack.attacker.isBoss||rival.attacker.isBoss)continue;
+                    // The hook wins over whoever comes down, and a blow from above over one on the floor.
+                    if(attack.air!==rival.air){cancelled.add(attack.air==='hook'||rival.air!=='hook'&&attack.air?rival:attack);continue;}
                     const ids=[String(attack.attacker.id),String(rival.attacker.id)].sort();
                     const key=ids.join(':');
                     if(clashes.has(key))continue;
@@ -4975,7 +5064,7 @@
                     // v0.72 · Three hits in a row on the same rival end in a finisher (Smash and 1v1).
                     let damage=attack.damage,launch=attack.launch||1,label=attack.label;
                     const a0=attack.attacker,movesReady=typeof ARENA_MOVES!=='undefined';let finisher=false;arenaComboStep=0;
-                    if(movesReady&&(activeMode!=='iso'||arenaComboOn)&&!attack.charged&&aim!=='groundBounce'){
+                    if(movesReady&&(activeMode!=='iso'||arenaComboOn)&&!attack.charged&&!attack.air&&aim!=='groundBounce'){
                         const tick=arenaSimulationTick;
                         a0.chainCount=a0.chainTarget===target.id&&tick-(a0.chainAt||-999)<=ARENA_MOVES.chainWindow?(a0.chainCount||0)+1:1;
                         a0.chainTarget=target.id;a0.chainAt=tick;
@@ -4991,9 +5080,10 @@
                     }
                     if(movesReady)damage=arenaStyledDamage(a0,damage);
                     const hpBefore=target.hp;
-                    if(movesReady)arenaLaunchBoost=launch;
-                    try{applyDamage(target,damage,attack.attacker,attack.isCrit,'normal',arenaDamageAim(aim));}finally{if(movesReady)arenaLaunchBoost=1;arenaComboStep=0;}
-                    if(target.hp<hpBefore&&aim!=='groundBounce')arenaComboImpact(a0,target,aim,finisher,!!attack.charged,hpBefore-target.hp);
+                    if(movesReady)arenaLaunchBoost=launch;arenaAirHit=!!attack.air;
+                    try{applyDamage(target,damage,attack.attacker,attack.isCrit,'normal',arenaDamageAim(aim));}finally{if(movesReady)arenaLaunchBoost=1;arenaComboStep=0;arenaAirHit=false;}
+                    if(attack.air){if(target.hp<hpBefore&&!target.eliminated)arenaIsoAirStrikeLanded(a0,target,attack.air);}
+                    else if(target.hp<hpBefore&&aim!=='groundBounce')arenaComboImpact(a0,target,aim,finisher,!!attack.charged,hpBefore-target.hp);
                     if(label&&!finisher&&target.hp<hpBefore){
                         spawnFloatingText(a0.x,a0.y-48,label,'#f5b83d',16);
                         screenShake=Math.max(screenShake,attack.charged?9:6);
@@ -5879,7 +5969,7 @@
                 if (!!!(target&&(target.isStreamer||target.netCtl)) || arenaPlayGameActive()) target.edgeRecoveryPending = true;
 
                 // v0.85 · Combo hits 1-7, in every mode: a short push on the floor and a stagger.
-                const comboStagger=movesReady&&arenaComboOn&&!special&&launchBoost<=1&&target.hp>0&&attacker&&!lying
+                const comboStagger=movesReady&&arenaComboOn&&!special&&!arenaAirHit&&launchBoost<=1&&target.hp>0&&attacker&&!lying
                     &&(activeMode==='iso'?attackAim!=='groundBounce':attackAim==='forward')&&(target.comboTaken||0)<ARENA_COMBO.hits-1;
                 if(comboStagger){
                     const hitStep=arenaComboStep||1,heavy=hitStep===ARENA_COMBO.heavy,lift=hitStep>=ARENA_COMBO.launcher;
@@ -6431,6 +6521,7 @@
                 if (f.hitlag > 0) { f.hitlag = Math.max(0, f.hitlag - dt); continue; }
                 if (f.hitlagAim && (arenaSimulationTick > f.hitlagAimUntil || f.eliminated)) f.hitlagAim = null;
                 if (f.hitlagAim && !(f.attackCooldown > 0)) { const aim = f.hitlagAim; f.hitlagAim = null; performMeleeAttack(f, aim); }
+                if (f.airHook > 0 || f.airDive > 0) arenaIsoAirStrikeTick(f);
                 // COMBAT STATE TIMERS
                 // v0.81 · Punch timers run at half the pace of movement, so 1× punches like a Smash jab, not twice as fast.
                 if (f.attackCooldown > 0) f.attackCooldown -= dt * ARENA_PUNCH_TEMPO;
@@ -6452,6 +6543,8 @@
                 if (f.respawnSafe > 0) f.respawnSafe--;
                 if (f.immunityTimer > 0) f.immunityTimer = Math.max(0, f.immunityTimer - 1);
                 if (f.knockbackTimer > 0) f.knockbackTimer = Math.max(0, f.knockbackTimer - dt);
+                // Whoever a hook or a blow from above hit tumbles until it lies on the floor.
+                if (f.floored) { if ((f.z > 0 || f.vz > 0) && !(f.fallDrop > 0)) f.knockbackTimer = Math.max(f.knockbackTimer, 2); else f.floored = 0; }
                 arenaMovesTick(f, dt);
                 if (f.aiSpecialCooldown > 0) f.aiSpecialCooldown = Math.max(0, f.aiSpecialCooldown - 1);
                 if (f.smashDropTimer > 0) f.smashDropTimer = Math.max(0, f.smashDropTimer - dt);
@@ -7524,7 +7617,7 @@
             const t = 1 - Math.min(8, f.attackAnimTimer) / 8, k = t < .25 ? t * 4 : t < .6 ? 1 : Math.max(0, 1 - (t - .6) / .4);
             const aim = f.lastAttackAim || 'forward', back = /ack$/.test(aim), a = ARENA_AIM_ANGLE[aim] || 0, d = f.radius * .42 * k, side = (f.facing < 0 ? -1 : 1) * (back ? -1 : 1);
             // In the arena up and down are places of the floor.
-            if (activeMode === 'iso') { const w = ARENA_ISO_WAY_ANGLE[f.attackWay] || 0; return [Math.cos(w) * d * side, Math.sin(w) * d * .8]; }
+            if (activeMode === 'iso') { if (f.attackMove === 'hitUp') return [0, -d * .5]; const w = ARENA_ISO_WAY_ANGLE[f.attackWay] || 0; return [Math.cos(w) * d * side, Math.sin(w) * d * .8]; }
             // On the floor the feet stay on it: only upward and sideways strikes move the body.
             return [Math.cos(a) * d * side, f.onGround ? Math.min(0, Math.sin(a) * d * .8) : Math.sin(a) * d];
         }
@@ -7561,7 +7654,7 @@
             if (fighters.length > 64 && pose.state !== 'run') pose.frame -= pose.frame % 4;
             // v1.75 · In the arena the body turns toward where the strike goes. A big crowd only uses north and south.
             const way = activeMode === 'iso' && !(f.chargeFrames >= ARENA_MOVES.chargeMin) && f.attackWay || '';
-            if (way && (fighters.length <= 32 || way.length === 1) && /^(k\d+|attack|hit\d)$/.test(pose.state)) pose.state += '@' + way;
+            if (way && (fighters.length <= 32 || way.length === 1) && /^(k\d+|attack|hit\d|hitUp|airDown)$/.test(pose.state)) pose.state += '@' + way;
             return pose;
         }
         // v1.62 · When a fighter starts a move, the rest of its drawings (and the next strike of the chain) are painted in the background.
@@ -7644,7 +7737,7 @@
             if (f.ledgeHang) return {state:'hang', frame:t / 220 % 4};
             if (f.ledgeClimb > 0) return {state:'climb', frame:Math.max(0, Math.min(5.9, (1 - f.ledgeClimb / ARENA_LEDGE.climb) * 6))};
             const up = iso ? (f.vz || 0) : -(f.vy || 0);
-            if (airborne && f.knockbackTimer > 0 && (f.hurtTimer > 0 || f.launchFly)) return {state:'launched', frame:(up > 0 ? 0 : 3) + t / 80 % 3};
+            if (airborne && f.knockbackTimer > 0 && (f.hurtTimer > 0 || f.launchFly || f.floored)) return {state:'launched', frame:(up > 0 ? 0 : 3) + t / 80 % 3};
             // Each reaction plays its snap, its pose and the way back, over as long as the stun lasts.
             if (f.hurtTimer > (m.hurt || 0)) m.hurtOf = f.hurtTimer; m.hurt = f.hurtTimer;
             const hurt = 1 - Math.max(0, f.hurtTimer) / (m.hurtOf || 12);
@@ -10212,7 +10305,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.75';
+        const ARENA_RELEASE_VERSION = '1.76';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -13730,7 +13823,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.75.0',
+            version: '1.76.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

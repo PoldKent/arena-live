@@ -245,7 +245,7 @@ const FRAMES={idle:12,run:12,attack:12,hurt:9,guard:4,dash:4,dizzy:8,hit2:12,hit
 // v1.75 · On the round floor a strike also goes north, south and to the corners: the same drawing with the body turned on its feet.
 // `k0@n` is the first blow of the chain thrown north; s is south, and ne and se are the corners on the side it looks at.
 const TURNS=Object.freeze({n:-1.72,s:.8,ne:-1.2,se:.42});
-for(const st of Object.keys(FRAMES))if(/^(k\d+|attack|hit\d)$/.test(st))for(const w in TURNS)FRAMES[st+'@'+w]=FRAMES[st];
+for(const st of Object.keys(FRAMES))if(/^(k\d+|attack|hit\d|hitUp|airDown)$/.test(st))for(const w in TURNS)FRAMES[st+'@'+w]=FRAMES[st];
 Object.freeze(FRAMES);
 // The blows that rise to the sky have no place there: they give way to a level one.
 const LEVEL=(cls,st)=>st==='k4'?'k0':cls==='guardian'&&st==='k3'?'k1':cls==='guardian'&&st==='k11'?'k9':st;
