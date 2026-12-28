@@ -1,3 +1,11 @@
+## v1.74.1 — La pelea gira con el celular en pantalla completa (2026-12-28)
+
+PolKent avisó de que, en el Modo Juego, al poner pantalla completa en vertical y girar el celular, la pelea se quedaba en vertical sobre la pantalla horizontal. Vio la imagen de antes y propuesta y eligió que gire en los dos sentidos.
+
+- **Gira en los dos sentidos:** la pelea pasa de vertical a horizontal y al revés sin salir de pantalla completa.
+- **También si empiezas de lado:** en Android la pantalla ya no queda fija en horizontal al empezar la pelea así.
+- **Al salir:** el botón Atrás o el gesto del celular también cierran la vista ampliada, y al volver al inicio el menú sigue en pantalla completa.
+
 ## v1.74.0 — Los rostros se parecen a su figura de la pelea (2026-12-28)
 
 PolKent notó que varios rostros de la pantalla para elegir luchador no se parecían a su figura de la pelea. Eligió el estilo con muestras y vio los 140 completos antes de publicarlos.

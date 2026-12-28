@@ -333,14 +333,30 @@ function arenaMobileSyncConsole(){
     document.documentElement.classList.toggle('arena-mobile-console',on);
     return on;
 }
-// On Android, starting a match sideways goes to fullscreen and keeps the screen horizontal.
+// The whole page goes to fullscreen, not one card: the browser never changes the fullscreen card when the
+// phone turns, so a card kept the vertical game on a horizontal screen. The theater view follows the turn.
+let arenaPortableTheaterNative=false,arenaPortableTheaterOwnsPage=false;
+async function arenaPortableEnterPageFullscreen(){
+    if(!document.fullscreenEnabled)return false;
+    const already=arenaPageFullscreenNative()===document.documentElement;
+    try{if(!already)await document.documentElement.requestFullscreen({navigationUI:'hide'});}catch(_){return false;}
+    if(!arenaPageFullscreenNative())return false;
+    arenaPortableTheaterNative=true;arenaPortableTheaterOwnsPage=!already;
+    arenaPortableSetTheater(true);
+    return true;
+}
+// Leaves the view; the page stays in fullscreen when it was already there from the title button.
+async function arenaPortableLeaveTheater(){
+    const leavePage=arenaPortableTheaterOwnsPage&&!!arenaPageFullscreenNative();
+    arenaPortableTheaterNative=arenaPortableTheaterOwnsPage=false;
+    arenaPortableSetTheater(false);
+    if(leavePage)try{await document.exitFullscreen();}catch(_){return false;}
+    return true;
+}
+// On Android, starting a match sideways goes to fullscreen; turning the phone still changes the view.
 function arenaMobileConsoleFullscreen(){
     if(!arenaMobileSyncConsole()||document.fullscreenElement||arenaPortableTheater||!document.fullscreenEnabled)return;
-    void toggleArenaFullscreen('16:9').then(ok=>{
-        if(!ok||!document.fullscreenElement)return;
-        try{screen.orientation?.lock?.('landscape')?.catch(()=>{});}catch(_){}
-        requestAnimationFrame(arenaPortableFitMobileStage);refreshArenaPortableFloatingUI();
-    });
+    void arenaPortableEnterPageFullscreen();
 }
 function arenaPortableFitMobileStage(){
     const consoleView=arenaMobileSyncConsole();
@@ -410,21 +426,11 @@ function arenaPortableSetTheater(enabled){
 async function arenaPortableToggleFullscreen(){
     closeArenaOperatorPopover(false);
     arenaMobileSyncOverlayNavigation();
-    if(arenaPortableTheater){arenaPortableSetTheater(false);return true;}
+    if(arenaPortableTheater)return arenaPortableLeaveTheater();
     if(document.fullscreenElement){
         try{await document.exitFullscreen();return true;}catch(_){return false;}
     }
-    const ratio=arenaPortableActiveRatio();
-    if(document.fullscreenEnabled){
-        try{
-            const ok=await toggleArenaFullscreen(ratio);
-            if(ok&&document.fullscreenElement){
-                requestAnimationFrame(arenaPortableFitMobileStage);
-                refreshArenaPortableFloatingUI();
-                return true;
-            }
-        }catch(_){/* Some Android content:// viewers disallow native fullscreen. */}
-    }
+    if(await arenaPortableEnterPageFullscreen())return true;
     // Chrome's file/content provider may block requestFullscreen. Keep one
     // real responsive overlay inside the usable browser viewport, not a dead
     // fullscreen button. Browser chrome itself cannot be hidden with CSS.
@@ -678,6 +684,8 @@ async function arenaGameTogglePageFullscreen(){
 // Back at the title from a match in one-view fullscreen: leave that view so the title shows, and keep the
 // page without browser bars when the browser allows it.
 function arenaGameTitleLeaveViewFullscreen(){
+    // The page keeps its fullscreen for the menus; only the match view closes.
+    if(arenaPortableTheater){arenaPortableTheaterNative=arenaPortableTheaterOwnsPage=false;arenaPortableSetTheater(false);}
     const el=arenaPageFullscreenNative();if(!el||el===document.documentElement)return;
     document.exitFullscreen().then(()=>{if(!arenaPageFullscreenNative())return document.documentElement.requestFullscreen?.({navigationUI:'hide'});}).catch(()=>{}).finally(arenaGameSyncFullscreenButton);
 }
@@ -1713,13 +1721,15 @@ function arenaPortableReady() {
     dockForView();
     document.addEventListener('fullscreenchange',()=>{
         document.dispatchEvent(new Event('arena-touch-disable'));
+        // Leaving with the phone's own gesture or Back button also closes the match view.
+        if(arenaPortableTheaterNative&&!arenaPageFullscreenNative())void arenaPortableLeaveTheater();
         dockForView();
         requestAnimationFrame(arenaPortableFitMobileStage);
         if(document.fullscreenElement)document.getElementById('arenaMobileFloating')?.querySelector('#arenaPortableFullscreen')?.focus({preventScroll:true});
     });
     window.matchMedia('(orientation:portrait)').addEventListener('change',()=>{
         document.dispatchEvent(new Event('arena-touch-disable'));
-        if(!document.fullscreenElement&&!arenaPortableTheater){setMonitorFocus(arenaPreparationDefaultFocus());requestAnimationFrame(fitDualMonitorsSideBySide);}else requestAnimationFrame(arenaPortableFitMobileStage);
+        if(!document.fullscreenElement){setMonitorFocus(arenaPreparationDefaultFocus());requestAnimationFrame(fitDualMonitorsSideBySide);}else requestAnimationFrame(arenaPortableFitMobileStage);
     });
     document.addEventListener('visibilitychange',()=>{
         arenaPortableSuspended=document.hidden;previousFrameTime=null;simulationAccumulator=0;arenaLastRenderTime=null;
