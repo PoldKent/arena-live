@@ -7655,6 +7655,13 @@
             // v1.75 · In the arena the body turns toward where the strike goes. A big crowd only uses north and south.
             const way = activeMode === 'iso' && !(f.chargeFrames >= ARENA_MOVES.chargeMin) && f.attackWay || '';
             if (way && (fighters.length <= 32 || way.length === 1) && /^(k\d+|attack|hit\d|hitUp|airDown)$/.test(pose.state)) pose.state += '@' + way;
+            // v1.77 · Running, dashing and jumping too: the body looks where it goes.
+            const go = arenaMoveWay(f);
+            if (go && (fighters.length <= 32 || go.length === 1) && (fighters.length <= 64 ? /^(run|dash|jump|fall|land)$/ : /^run$/).test(pose.state)) {
+                // Over 64 the turned run shows four of its drawings, like the other moves of a crowd that size.
+                if (fighters.length > 64) pose.frame -= pose.frame % 3;
+                pose.state += '@' + go;
+            }
             return pose;
         }
         // v1.62 · When a fighter starts a move, the rest of its drawings (and the next strike of the chain) are painted in the background.
@@ -7715,6 +7722,18 @@
         function arenaPowerRelease(classKey) { return ArenaRender.PIXEL_FIGHTER.powerRelease[classKey] || 10; }
         // v1.61 · Up and down between 0 and 1, for the poses that only have two drawings and sway between them.
         const arenaPoseSway = (t, ms) => 1 - Math.abs(1 - t / ms % 2);
+        // v1.77 · In the arena, where a fighter is heading over the floor: '' to the sides, or n, s, ne, se. It takes a clear change of
+        // course to turn, so a run along the border between two of them never flickers; when it stops it keeps the last one.
+        function arenaMoveWay(f) {
+            const m = arenaPixelAnimMemory.get(f);
+            if (activeMode !== 'iso' || !m) return '';
+            const vx = Math.abs(f.vx || 0), vy = f.vy || 0;
+            if (f.knockbackTimer > 0 || Math.hypot(vx, vy) < .6) return m.way || '';
+            const steep = Math.atan2(Math.abs(vy), vx) * 180 / Math.PI, side = vy < 0 ? 'n' : 's', old = m.way || '';
+            const now = old.length === 1 ? 2 : old ? 1 : 0, low = now >= 1 ? 17 : 27, high = now === 2 ? 53 : 63;
+            m.way = steep < low ? '' : steep < high ? side + 'e' : side;
+            return m.way;
+        }
         function arenaFighterPixelPoseNow(f, t) {
             let m = arenaPixelAnimMemory.get(f);
             if (!m) { m = {air:false, facing:f.facing, landAt:-1e9, turnAt:-1e9, guard:false, guardAt:-1e9, dash:false, dashAt:-1e9}; arenaPixelAnimMemory.set(f, m); }
@@ -7794,7 +7813,7 @@
             const landed = t - m.landAt;
             if (rich && landed >= 0 && landed < (moving ? 100 : 150)) return {state:'land', frame:Math.min(2.9, landed / 50)};
             const turned = t - m.turnAt;
-            if (rich && !presenting && turned >= 0 && turned < 135) return {state:'turn', frame:Math.min(2.9, turned / 45)};
+            if (rich && !presenting && turned >= 0 && turned < 135 && !(iso && moving && (m.way || '').length === 1)) return {state:'turn', frame:Math.min(2.9, turned / 45)};
             if (moving) {
                 const tau = Math.PI * 2, cycle = (((f.walkCycle || 0) % tau) + tau) % tau;
                 return {state:'run', frame:cycle / tau * 12 % 12};
@@ -10305,7 +10324,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.76';
+        const ARENA_RELEASE_VERSION = '1.77';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -13823,7 +13842,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.76.0',
+            version: '1.77.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

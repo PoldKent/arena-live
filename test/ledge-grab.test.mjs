@@ -308,6 +308,20 @@ test('v1.76: bots answer some jumps, never all of them, and do not try the same 
   assert.ok(b.airPass > slow.arenaSimulationTick);
 });
 
+test('v1.77: in the arena the body turns to where it runs, without flickering between two directions', () => {
+  const e = engine('iso'); vm.runInContext('const arenaPixelAnimMemory = new Map();' + source('arenaMoveWay'), e);
+  const f = {vx:0, vy:0}; e.run('arenaPixelAnimMemory').set(f, {});
+  const go = (vx, vy, over = {}) => { Object.assign(f, {vx, vy, knockbackTimer:0}, over); return e.arenaMoveWay(f); };
+  assert.equal(go(0, -2), 'n'); assert.equal(go(0, 2), 's'); assert.equal(go(2, 0), ''); assert.equal(go(-2, 0), '');
+  for (const vx of [2, -2]) { assert.equal(go(vx, -2), 'ne'); assert.equal(go(vx, 2), 'se'); }
+  const at = deg => go(Math.cos(deg * Math.PI / 180) * 2, -Math.sin(deg * Math.PI / 180) * 2);
+  assert.equal(at(90), 'n'); assert.equal(at(58), 'n'); assert.equal(at(48), 'ne'); assert.equal(at(58), 'ne'); assert.equal(at(66), 'n');
+  assert.equal(at(5), ''); assert.equal(at(22), ''); assert.equal(at(30), 'ne'); assert.equal(at(22), 'ne');
+  // Standing still or flying from a hit it keeps the last course.
+  go(0, -2); assert.equal(go(0, 0), 'n'); assert.equal(go(3, 0, {knockbackTimer:9}), 'n');
+  e.activeMode = 'smash'; assert.equal(go(0, -2), '');
+});
+
 test('a press toward the back in the air becomes the back kick', () => {
   const e = engine();
   const a = fighter(e, 400, {onGround:false, facing:1});

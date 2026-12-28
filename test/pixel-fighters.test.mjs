@@ -175,3 +175,11 @@ test('v1.75: every strike of the chain has a drawing for north, south and the co
         assert.equal(R.pixelFighterTail(k, `k8@${way}`), R.pixelFighterTail(k, 'k8'));
     }
 });
+
+test('v1.77: running, dashing and jumping have a drawing for north, south and the corners, turned the whole time', () => {
+    for (const k of CLASSES) for (const way of ['n', 's', 'ne', 'se']) for (const s of ['run', 'dash', 'jump', 'fall', 'land']) {
+        assert.equal(frames[`${s}@${way}`], frames[s], s);
+        // The last drawing is turned too: a run is a loop and must not swing back at its end.
+        for (const f of [0, frames[s] - 1]) assert.notDeepEqual(R.buildPixelFighter(k, `${s}@${way}`, f), R.buildPixelFighter(k, s, f), `${k} ${s} ${way} ${f}`);
+    }
+});

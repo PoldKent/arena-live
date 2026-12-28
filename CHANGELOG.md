@@ -1,3 +1,11 @@
+## v1.77.0 — En la arena se corre mirando hacia donde se va (2026-12-28)
+
+PolKent notó que faltaba la corrida al norte y al sur: los golpes ya giraban, pero al correr el cuerpo seguía de lado. Pidió todas las direcciones, como en los golpes, y vio el video de hoy y propuesta antes de publicarlo.
+
+- **Corre hacia donde mira:** de espaldas al norte, de frente al sur y girado en las cuatro diagonales. Vale para las 7 clases, sus trajes, Zumbo y los bots.
+- **También al saltar y en la carrera rápida**, para que el cuerpo no se ponga de lado a mitad de camino.
+- La velocidad y el control no cambian. Smash y 1 vs 1 siguen igual.
+
 ## v1.76.0 — Gancho contra quien salta hacia ti y golpe en picada al caer (2026-12-28)
 
 PolKent pidió una forma de golpear, en el modo arena, a quien salta hacia ti, y la misma regla al caer sobre un rival. Acordó la regla y vio el video de los dos golpes antes de publicarlos.

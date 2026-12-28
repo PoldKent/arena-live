@@ -244,8 +244,10 @@ const FRAMES={idle:12,run:12,attack:12,hurt:9,guard:4,dash:4,dizzy:8,hit2:12,hit
  hitUpF:12,hitDownF:12,airF:12,airN:12,airUp:12,airDown:12,airUpF:12,airDownF:12,airBack:12,airUpB:12,airDownB:12,hang:4,climb:6,power:24,act:36,blow:36};
 // v1.75 · On the round floor a strike also goes north, south and to the corners: the same drawing with the body turned on its feet.
 // `k0@n` is the first blow of the chain thrown north; s is south, and ne and se are the corners on the side it looks at.
+// v1.77 · The states of moving around hold their turn the whole time: they are loops, or go on into the next one.
+const HELD=/^(run|dash|jump|fall|land)$/;
 const TURNS=Object.freeze({n:-1.72,s:.8,ne:-1.2,se:.42});
-for(const st of Object.keys(FRAMES))if(/^(k\d+|attack|hit\d|hitUp|airDown)$/.test(st))for(const w in TURNS)FRAMES[st+'@'+w]=FRAMES[st];
+for(const st of Object.keys(FRAMES))if(/^(k\d+|attack|hit\d|hitUp|airDown|run|dash|jump|fall|land)$/.test(st))for(const w in TURNS)FRAMES[st+'@'+w]=FRAMES[st];
 Object.freeze(FRAMES);
 // The blows that rise to the sky have no place there: they give way to a level one.
 const LEVEL=(cls,st)=>st==='k4'?'k0':cls==='guardian'&&st==='k3'?'k1':cls==='guardian'&&st==='k11'?'k9':st;
@@ -1375,7 +1377,7 @@ function build(cls,skin=0,state='idle',frame=0,facing=1,streamer=false,look=0){
  if(streamer){const acc=c.belt||c.top;if(acc)ramps[acc]=RAMP.crown;}
  const q0=c.creature?pupPose(st,p,fr,n):pose(cls,st,p,fr,n),rest=c.creature?PUP:REST_OF[cls];
  // It comes back toward the side it looks at while the arm returns.
- if(way)q0.turn=TURNS[way]*(p>.8?1-ease(clamp1((p-.8)/.2))*.6:1);
+ if(way)q0.turn=TURNS[way]*(p>.8&&!HELD.test(own)?1-ease(clamp1((p-.8)/.2))*.6:1);
  // A tall fighter or a long weapon that pokes out of the box is moved, and then pulled in a little.
  let tx=0,ty=0,b=draw(0);
  for(let k=0;k<14;k++){const[x0,x1,y0,y1]=b.bb;if(x0>=2&&x1<=W-3&&y0>=2&&y1<=H-3)break;
