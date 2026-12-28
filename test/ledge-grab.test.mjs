@@ -219,6 +219,21 @@ test('air hits have their own moves and the back kick hits behind without turnin
   }
 });
 
+test('v1.75: in the arena up and down are north and south, so the chain is drawn turned toward the rival', () => {
+  const e = engine('iso'), a = fighter(e, 480, {y:300}), b = fighter(e, 480, {y:250});
+  const strike = (x, y, aim) => { Object.assign(b, {x:480 + x, y:300 + y}); a.attackCooldown = 0; assert.equal(e.performMeleeAttack(a, aim), true, aim); return a.attackWay; };
+  assert.equal(strike(0, -50, 'up'), 'n'); assert.doesNotMatch(a.attackMove, /Up|Down/);
+  assert.equal(strike(0, 50, 'down'), 's'); assert.doesNotMatch(a.attackMove, /Up|Down/);
+  assert.equal(strike(32, -32, 'upForward'), 'ne');
+  assert.equal(strike(32, 32, 'downForward'), 'se');
+  assert.equal(strike(40, 0, 'forward'), '');
+  // A plain hit that reaches somebody to the north turns too.
+  assert.equal(strike(4, -40, 'forward'), 'n');
+  // With nobody there, the body goes where it was aimed.
+  Object.assign(b, {x:900}); a.attackCooldown = 0;
+  assert.equal(e.performMeleeAttack(a, 'down'), false); assert.equal(a.attackWay, 's');
+});
+
 test('a press toward the back in the air becomes the back kick', () => {
   const e = engine();
   const a = fighter(e, 400, {onGround:false, facing:1});

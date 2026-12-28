@@ -1,3 +1,12 @@
+## v1.75.0 — En la arena se golpea al norte y al sur, no al cielo ni al piso (2026-12-28)
+
+PolKent notó que, en el modo arena, golpear con «arriba» se veía como un golpe al cielo aunque el rival estuviera al norte. Vio la imagen y el video de hoy y propuesta, pidió el sur también y los aprobó antes de hacer el cambio.
+
+- **El luchador gira hacia el rival:** al norte se le ve de espaldas, al sur de frente, y también gira en las diagonales. Vale para las 7 clases, sus trajes, Zumbo y los bots.
+- **Usa su combo normal:** los golpes que subían al cielo dentro del combo se cambian por uno recto cuando va al norte, al sur o en diagonal.
+- **Los destellos acompañan:** ondas, rayos y hojas salen hacia el rival, y la chispa marca el cuerpo y no la cabeza.
+- El daño, el alcance y la velocidad no cambian. Smash y 1 vs 1 siguen igual.
+
 ## v1.74.1 — La pelea gira con el celular en pantalla completa (2026-12-28)
 
 PolKent avisó de que, en el Modo Juego, al poner pantalla completa en vertical y girar el celular, la pelea se quedaba en vertical sobre la pantalla horizontal. Vio la imagen de antes y propuesta y eligió que gire en los dos sentidos.

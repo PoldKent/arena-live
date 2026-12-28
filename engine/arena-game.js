@@ -3350,7 +3350,7 @@
         function arenaStartGrab(f){
             if(activeMode==='iso'||!arenaCanUseMove(f)||!f.onGround||f.knockbackTimer>0||f.dodgeTimer>0||f.grabCooldown>0)return false;
             arenaStopGuard(f);
-            Object.assign(f,{guardAITimer:0,chargeFrames:0,aiCharge:0,grabWindup:ARENA_GRAB.startup,grabCooldown:ARENA_GRAB.cooldown,grabAim:'forward',attackMove:'attack',attackAnimTimer:8});
+            Object.assign(f,{guardAITimer:0,chargeFrames:0,aiCharge:0,grabWindup:ARENA_GRAB.startup,grabCooldown:ARENA_GRAB.cooldown,grabAim:'forward',attackWay:'',attackMove:'attack',attackAnimTimer:8});
             f.vx*=.3;return true;
         }
         function arenaGrabConnect(f){
@@ -3370,7 +3370,7 @@
             const back=f.grabAim==='back';
             if(back)f.facing*=-1;
             Object.assign(o,{heldTimer:0,heldBy:null,grabSafe:ARENA_GRAB.safe,x:f.x+f.facing*f.radius*ARENA_GRAB.gap});
-            Object.assign(f,{grabTarget:null,attackMove:'hit3',attackAnimTimer:8,attackCooldown:Math.max(f.attackCooldown||0,ARENA_MOVES.chainFinisherCooldown)});
+            Object.assign(f,{grabTarget:null,attackWay:'',attackMove:'hit3',attackAnimTimer:8,attackCooldown:Math.max(f.attackCooldown||0,ARENA_MOVES.chainFinisherCooldown)});
             arenaLaunchBoost=ARENA_GRAB.launch;
             try{applyDamage(o,arenaStyledDamage(f,ARENA_GRAB.damage*getFighterAttackDamageMultiplier(f)),f,false,'normal',f.grabAim==='up'?'up':'forward');}finally{arenaLaunchBoost=1;}
             f.energy=Math.min(100,(f.energy||0)+ARENA_ENERGY.hit);screenShake=Math.max(screenShake,8);
@@ -3757,11 +3757,20 @@
             const life=kind==='finish'?20:kind==='block'?16:12;
             addActiveEffect({type:'comboFx',kind,x,y,angle,step,color,timer:life,maxTimer:life});
         }
+        // The way a strike goes on the round floor: to the rival it reaches or, with nobody there, where it was aimed.
+        // '' is the side the fighter looks at; n and s are north and south, and ne and se the corners on that side.
+        const ARENA_ISO_WAYS=Object.freeze({up:'n',down:'s',upForward:'ne',downForward:'se'});
+        const ARENA_ISO_WAY_ANGLE=Object.freeze({n:-Math.PI/2,s:Math.PI/2,ne:-Math.PI/4,se:Math.PI/4});
+        function arenaIsoWay(attacker,target,aim){
+            if(!target)return ARENA_ISO_WAYS[aim]||'';
+            const angle=Math.atan2(target.y-attacker.y,Math.max(0,(target.x-attacker.x)*attacker.facing)),turn=Math.abs(angle);
+            return turn<Math.PI/8?'':(angle<0?'n':'s')+(turn<Math.PI*3/8?'e':'');
+        }
         function arenaComboImpact(attacker,target,aim,finisher,charged,damage){
-            const step=finisher?ARENA_COMBO.hits:Math.max(1,attacker.chainCount||1),dir=target.x>=attacker.x?1:-1,base=ARENA_AIM_ANGLE[aim]||0;
+            const step=finisher?ARENA_COMBO.hits:Math.max(1,attacker.chainCount||1),dir=target.x>=attacker.x?1:-1,iso=activeMode==='iso',base=iso?ARENA_ISO_WAY_ANGLE[arenaIsoWay(attacker,target,aim)]||0:ARENA_AIM_ANGLE[aim]||0;
             attacker.comboDamage=(step===1?0:attacker.comboDamage||0)+damage;
             if(fighters.length>24&&!finisher)return;
-            const angle=dir>0?base:Math.PI-base,x=target.x-dir*target.radius*.5,y=target.y-(target.z||0)-target.radius*(aim==='down'||aim==='downForward'?.1:.8);
+            const angle=dir>0?base:Math.PI-base,x=target.x-dir*target.radius*.5,y=target.y-(target.z||0)-target.radius*(iso&&base?.35:aim==='down'||aim==='downForward'?.1:.8);
             arenaAddComboFx(finisher||charged?'finish':'hit',x,y,angle,step,ARENA_COMBO_COLORS[step-1]);
             if(!finisher)return;
             arenaComboLabel(attacker,target,ARENA_COMBO.hits,attacker.comboDamage);
@@ -4865,9 +4874,11 @@
                 return Math.hypot(dx,dy)<=reach&&forward&&Math.abs(dy)<58;
             });
             const hits=target?[{target,aim}]:[];
+            // v1.75 · PolKent: in the arena up is north, not the sky. The same strikes are drawn turned toward the rival.
+            const isoWay=activeMode==='iso'?arenaIsoWay(attacker,target,aim):'';attacker.attackWay=isoWay;
             // v0.77 · Each hit of the chain has its own drawing; the server never reads it.
             const vertical=air?({up:'airUp',down:'airDown',upForward:'airUpF',downForward:'airDownF',back:'airBack',upBack:'airUpB',downBack:'airDownB'})[aim]||''
-                :({up:'hitUp',down:'hitDown',upForward:'hitUpF',downForward:'hitDownF'})[aim]||'';
+                :activeMode==='iso'?'':({up:'hitUp',down:'hitDown',upForward:'hitUpF',downForward:'hitDownF'})[aim]||'';
             if(activeMode==='iso'&&!(typeof arenaComboOn!=='undefined'&&arenaComboOn)){attacker.isoSwing=((attacker.isoSwing||0)+1)%2;attacker.attackMove=attacker.isoSwing?'hit2':'attack';}
             else{
                 const step=opts?.charged?3:target&&attacker.chainTarget===target.id
@@ -5836,7 +5847,7 @@
             target.damageTaken = damageBeforeHit + amount;
             if (!armored && !steady) target.hurtTimer = 12;
             // v0.80 · Which of the three hit reactions to draw: head back for hits from below, else they alternate.
-            target.hurtPose = attackAim==='up'||attackAim==='upForward'?1:((target.hurtPose||0)+1)%3===1?2:0;
+            target.hurtPose = activeMode!=='iso'&&(attackAim==='up'||attackAim==='upForward')?1:((target.hurtPose||0)+1)%3===1?2:0;
             if(attacker)attacker.damageDealt+=effectiveDamage;
 
             // Impulse reference is a ground jump (9.4). Specials get twice that.
@@ -7512,6 +7523,8 @@
             if (!(f.attackAnimTimer > 0) || f.hurtTimer > 0 || gameState !== 'COMBAT' || f.attackWindupUntil > arenaSimulationTick) return ARENA_NO_THRUST;
             const t = 1 - Math.min(8, f.attackAnimTimer) / 8, k = t < .25 ? t * 4 : t < .6 ? 1 : Math.max(0, 1 - (t - .6) / .4);
             const aim = f.lastAttackAim || 'forward', back = /ack$/.test(aim), a = ARENA_AIM_ANGLE[aim] || 0, d = f.radius * .42 * k, side = (f.facing < 0 ? -1 : 1) * (back ? -1 : 1);
+            // In the arena up and down are places of the floor.
+            if (activeMode === 'iso') { const w = ARENA_ISO_WAY_ANGLE[f.attackWay] || 0; return [Math.cos(w) * d * side, Math.sin(w) * d * .8]; }
             // On the floor the feet stay on it: only upward and sideways strikes move the body.
             return [Math.cos(a) * d * side, f.onGround ? Math.min(0, Math.sin(a) * d * .8) : Math.sin(a) * d];
         }
@@ -7546,6 +7559,9 @@
             // v1.13 · With over 32 on screen the strikes of a chain share two drawings: nearly a hundred looks at once stay light.
             if (fighters.length > 32 && /^k\d/.test(pose.state)) pose.state = Number(pose.state.slice(1)) % 2 ? 'hit2' : 'attack';
             if (fighters.length > 64 && pose.state !== 'run') pose.frame -= pose.frame % 4;
+            // v1.75 · In the arena the body turns toward where the strike goes. A big crowd only uses north and south.
+            const way = activeMode === 'iso' && !(f.chargeFrames >= ARENA_MOVES.chargeMin) && f.attackWay || '';
+            if (way && (fighters.length <= 32 || way.length === 1) && /^(k\d+|attack|hit\d)$/.test(pose.state)) pose.state += '@' + way;
             return pose;
         }
         // v1.62 · When a fighter starts a move, the rest of its drawings (and the next strike of the chain) are painted in the background.
@@ -7559,8 +7575,8 @@
             m.ahead = now;
             const ask = (state, frame, later) => ArenaRender.pixelFighterAhead({archetype:f.archetypeKey, state, frame, streamer:f.isStreamer, skin, look, fine:count <= 16, later});
             if (m.who !== who) { m.who = who; if (count <= 6) for (const state of ARENA_COMMON_MOVES) ask(state, 0, true); }
-            const chain = /^k(\d+)$/.exec(pose.state);
-            if (chain) ask('k' + (Number(chain[1]) + 1), 0, false);
+            const chain = /^k(\d+)(@\w+)?$/.exec(pose.state);
+            if (chain) ask('k' + (Number(chain[1]) + 1) + (chain[2] || ''), 0, false);
             ask(pose.state, pose.frame, false);
         }
         const ARENA_POWER_POSE_FRAMES = 30;
@@ -10196,7 +10212,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.74';
+        const ARENA_RELEASE_VERSION = '1.75';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -13714,7 +13730,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.74.1',
+            version: '1.75.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

@@ -164,3 +164,14 @@ test('v1.64: Zumbo shows twice the drawings in each blow, and none of his moves 
         assert.equal(seen.size, n, st);
     }
 });
+
+test('v1.75: every strike of the chain has a drawing for north, south and the corners, and none rises to the sky', () => {
+    for (const k of CLASSES) for (const way of ['n', 's', 'ne', 'se']) {
+        for (const s of ['attack', 'hit2', 'hit3', 'k0', 'k4', 'k8', 'k11']) {
+            assert.equal(frames[`${s}@${way}`], frames[s], s);
+            assert.notDeepEqual(R.buildPixelFighter(k, `${s}@${way}`, 5), R.buildPixelFighter(k, s, 5), `${k} ${s} ${way}`);
+        }
+        assert.deepEqual(R.buildPixelFighter(k, `k4@${way}`, 5), R.buildPixelFighter(k, `k0@${way}`, 5));
+        assert.equal(R.pixelFighterTail(k, `k8@${way}`), R.pixelFighterTail(k, 'k8'));
+    }
+});
