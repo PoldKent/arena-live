@@ -1149,6 +1149,41 @@ await check('Mini fighter select: a viewer picks a class, four other faces pass 
  assert.equal(r.seen.length,5,JSON.stringify(r.seen));assert.equal(new Set(r.seen).size,5);assert.equal(r.seen.at(-1),r.expected);
  assert.deepEqual(r.inside,[true,true]);assert.equal(r.gone,0);assert.ok(r.waiting<=4);assert.equal(r.off,0);assert.equal(r.stillOff,0);
 });
+await check('A viewer picks a fighter and an outfit by name, keeps them, and goes back to the class with its letter',async()=>{
+ const r=await page.evaluate(()=>{
+  const say=(name,text)=>{chatRateLimits.clear();return processChatCommand(name,'tiktok',text);},who=name=>fighters.find(f=>f.name===name),worn=f=>[f.archetypeKey,arenaFighterSkin(f),arenaFighterLook(f)].join();
+  setArenaEngageOption('picker',true);setRejoinRuleMode('free');openLobby(true);applyPlayerCountPreset(4);clearArenaPick();isGamePaused=false;const out={};
+  say('@nombre_1','kenji shogun');out.joined=worn(who('@nombre_1'));out.picker=arenaPickShow.queue.length+(arenaPickShow.active?1:0);
+  const id=viewerIdentityKey('@nombre_1','tiktok');out.saved=JSON.stringify([viewerProfiles.get(id).skin,viewerProfiles.get(id).look]);
+  loadViewerProfiles();out.reloaded=worn(who('@nombre_1'));
+  out.gift=giveArenaNightLook(who('@nombre_1'),2);say('@nombre_1','Hana');out.other=worn(who('@nombre_1'));giveArenaNightLook(who('@nombre_1'),2);out.dressed=worn(who('@nombre_1'));
+  say('@nombre_1','Lobo rojo');out.outfit=worn(who('@nombre_1'));say('@nombre_1','B');out.letter=worn(who('@nombre_1'));
+  say('@nombre_1','Leo 4');startCombatFromLobby();isGamePaused=false;who('@nombre_1').classChangeCooldown=0;say('@nombre_1','Rin');say('@nombre_1','Zumbo');out.cooldown=worn(who('@nombre_1'));
+  isGamePaused=true;arenaAudienceQueue.length=0;say('@nombre_2','Silva 2');out.waiting=arenaAudienceQueue.length;isGamePaused=false;arenaNextQueueTick=0;drainArenaAudienceQueue();out.after=who('@nombre_2')&&worn(who('@nombre_2'));
+  viewerProfiles.delete(id);viewerProfiles.delete(viewerIdentityKey('@nombre_2','tiktok'));arenaNamedPicks.clear();openLobby(false);return out;
+ });
+ assert.deepEqual(r,{joined:'bushido,0,4',picker:1,saved:'[0,4]',reloaded:'bushido,0,4',gift:false,other:'bushido,1,0',dressed:'bushido,1,2',outfit:'kame,3,2',letter:'bushido,0,0',cooldown:'ninja,0,0',waiting:1,after:'esmeralda,0,2'});
+});
+await check('In the lobby, whoever waits in the stands picks by name and every bot writes the comment of its own fighter',async()=>{
+ const r=await page.evaluate(async()=>{
+  const wait=ms=>new Promise(done=>setTimeout(done,ms)),say=(name,text)=>{chatRateLimits.clear();return processChatCommand(name,'tiktok',text);},worn=f=>[f.archetypeKey,arenaFighterSkin(f),arenaFighterLook(f)].join();
+  const before={stands:arenaEngage.stands,chat:autoChatEnabled},feed=()=>[...document.querySelectorAll('#chatFeed>*')].map(n=>n.textContent),out={};
+  setArenaEngageOption('picker',true);setRejoinRuleMode('free');openLobby(true);applyPlayerCountPreset(4);clearArenaStands();clearArenaPick();setArenaEngageOption('stands',true);autoChatEnabled=true;isGamePaused=true;arenaBotAskAt=0;
+  isGamePaused=false;arenaStands.next=arenaSimulationTick+6000;
+  say('@sentado','Selene');const seat=arenaStandsSeatOf('@sentado','tiktok');out.seated=!!seat&&worn(seat.f);
+  const turn=arenaStands.queue.indexOf(seat);say('@sentado','kenji 4');out.changed=worn(seat.f)+arenaStands.queue.indexOf(seat)===worn(seat.f)+turn&&worn(seat.f);
+  for(let i=0;i<100&&!document.querySelector('.arena-pick');i++)await wait(40);out.shown=document.querySelector('.arena-pick b')?.textContent;
+  document.getElementById('chatFeed').replaceChildren();
+  const bots=[joinArenaBot(),joinArenaBot(),joinArenaBot()];out.quiet=feed().length;out.queued=arenaPickShow.queue.filter(e=>arenaFighterIsBot(e.f)).length;await wait(2600);
+  const lines=feed();out.wrote=bots.map(f=>{const text=arenaFighterChatName({classKey:f.archetypeKey,skin:arenaFighterSkin(f),look:arenaFighterLook(f)}),cast=arenaBotProfile(f);
+   return cast.skin===arenaFighterSkin(f)&&cast.look===arenaFighterLook(f)&&lines.filter(line=>line.includes(getFighterDisplayName(f))&&line.includes(text)).length;});
+  out.behind=arenaPickShow.queue.filter(e=>arenaFighterIsBot(e.f)).length;
+  autoChatEnabled=false;out.off=askArenaBotFighter(bots[0]);autoChatEnabled=before.chat;
+  arenaStands.next=0;for(let i=0;i<200&&!fighters.includes(seat.f);i++)await wait(40);out.entered=fighters.includes(seat.f)&&worn(seat.f);
+  setArenaEngageOption('stands',before.stands);clearArenaStands();clearArenaPick();viewerProfiles.delete(viewerIdentityKey('@sentado','tiktok'));arenaNamedPicks.clear();openLobby(true);applyPlayerCountPreset(4);openLobby(false);return out;
+ });
+ assert.deepEqual(r,{seated:'esmeralda,1,0',changed:'bushido,0,4',shown:'@sentado',quiet:0,queued:0,wrote:[1,1,1],behind:0,off:false,entered:'bushido,0,4'});
+});
 await check('LIVE engagement: gift tiers, alert strip, spotlight, camera focus, phase guide and clean capture',async()=>{
  const r=await page.evaluate(async()=>{
   const wait=ms=>new Promise(done=>setTimeout(done,ms));

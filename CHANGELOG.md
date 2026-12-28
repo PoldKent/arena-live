@@ -1,3 +1,14 @@
+## v1.80.0 — Elegir personaje y traje por su nombre (2026-12-28)
+
+PolKent pidió sonido en el mini selector, comandos con el nombre de cada personaje y su traje, y que los bots que no están en la arena escriban el suyo en cada sala. Eligió que todos los trajes sean libres.
+
+- **Se elige por nombre en el chat:** «Kenji» para el clásico, «Kenji Shogun» o «Kenji 4» para un traje. Si el traje ya dice quién es, basta con él: «Lobo rojo». Son 140 combinaciones; da igual usar mayúsculas, tildes o «!». Las letras de clase siguen igual.
+- **Se recuerda:** quien eligió por nombre vuelve con ese luchador y traje. Escribir la letra de una clase regresa al luchador de su rango.
+- **También desde la tribuna**, sin perder el turno, y el mini selector lo muestra al elegir.
+- **Los bots escriben el comando de su luchador** al llegar en la sala, uno tras otro. En el mini selector los espectadores van antes que los bots.
+- **Sonido en cada cuadrito y al confirmar**, graves y suaves: más bajos que un golpe.
+- Una frase nueva invita a elegir por nombre, en los 8 idiomas.
+
 ## v1.79.0 — Tribuna de espera (2026-12-28)
 
 PolKent pidió que los peleadores se unan a una tribuna al fondo, esperen ahí, manden mensajes y después aparezcan en la arena. Vio la idea en imagen y eligió «Todos, por turnos cortos».

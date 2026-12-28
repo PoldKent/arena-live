@@ -19,7 +19,7 @@
         let audioCtx = null, arenaMasterGain=null, arenaSfxGain=null, arenaSfxLevel=null, arenaMusicGain=null, arenaNoiseBuffer=null, arenaMusicDuck=null, arenaVoiceDuck=null, arenaMusicVerbSend=null, arenaWaves={};
         const arenaAudioVoices=new Set(),arenaAudioLast=new Map();
         // Old event names stay valid; ARENA_SOUND_PICK maps each to its sound.
-        const ARENA_AUDIO_TYPES=new Set(['combo','hit','crit','clash','jump','doublejump','ko','charge','laser','spiral','thunder','vine','colossus','slash','slice','whirl','powerup','start','transition','victory','gift','hype','rankup','surprise','blocked','count']);
+        const ARENA_AUDIO_TYPES=new Set(['combo','hit','crit','clash','jump','doublejump','ko','charge','laser','spiral','thunder','vine','colossus','slash','slice','whirl','powerup','start','transition','victory','gift','hype','rankup','surprise','blocked','count','pickstep','picked']);
         // Busy sounds are spaced out so 128 fighters never turn into noise.
         const ARENA_AUDIO_SPACING={jump:.09,doublejump:.09,hit:.03,clash:.06,slice:.07};
         // Fixed pitch variation (no random calls): repeats never sound robotic and
@@ -222,6 +222,10 @@
         // Each sound with the tone (semitones), length and brightness PolKent set; v is its loudness: as in his panel until
         // v1.66, when he asked for a balanced game (the bell and the count came down; quiet powers and gifts came up).
         const ARENA_CHIP_SOUNDS={
+            // Cursor del mini selector: un paso por cada cuadrito (v1.80: PolKent los pidió 9 tonos más graves y con la mitad de brillo)
+            paso:{v:0.27,tune:-18,len:1,bright:0.25,layers:[['sq',0,0.045,880,840,0.7],['dac','slap',0,0.03,0.5,9000]]},
+            // Se queda con su luchador
+            elegido:{v:0.29,tune:-18,len:1,bright:0.25,layers:[['dac','kick',0,0.12,0.8,9000],['fm','brass',0,0.12,554.37,0,0.55],['fm','brass',0.1,0.5,830.61,0,0.6],['sq',0.1,0.4,1108.73,1108.73,0.25]]},
             // Golpe de chip
             golpe:{v:0.517,tune:-9,len:1,bright:0.5,layers:[['sq',0,0.09,520,90,0.9],['nz',0,0.07,6991,1748,0.8]]},
             // Golpe que sube
@@ -292,7 +296,7 @@
         const ARENA_SOUND_PICK={hit:o=>o.heavy?'fuerte':(Number(o.combo)||0)>=3?'racha':'golpe',combo:()=>'fuerte',crit:()=>'critico',clash:()=>'choque',blocked:()=>'bloqueo',jump:()=>'salto',doublejump:()=>'doble',
             charge:()=>'carga',laser:()=>'guerrero',spiral:()=>'shinobi',colossus:()=>'titan',thunder:()=>'rayo',vine:()=>'espiritu',slash:()=>'bushido',slice:o=>o.heavy?'corteultra':'corte',whirl:()=>'guardian',hype:()=>'ultra',
             ko:o=>o.ultra?'ultrako':o.style==='smash'?'vuela':o.style==='ko'?'noqueado':'ko',count:o=>'cuenta'+Math.max(1,Math.min(3,Number(o.n)||1)),start:()=>'inicio',transition:()=>'cambio',victory:()=>'victoria',
-            powerup:()=>'entrada',gift:()=>'regalo',rankup:()=>'rango',surprise:()=>'sorpresa'};
+            powerup:()=>'entrada',gift:()=>'regalo',rankup:()=>'rango',surprise:()=>'sorpresa',pickstep:()=>'paso',picked:()=>'elegido'};
         const ARENA_SOUND_DIP={laser:0,spiral:.58,thunder:0,slash:0,whirl:0,colossus:0,start:0,transition:.62,victory:0,hype:0};
         const arenaChipDone=new Map(),arenaChipBuffers=new Map();let arenaChipJob=null;
         function arenaChipData(id){

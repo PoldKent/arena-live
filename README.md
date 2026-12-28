@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <b>v1.79.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
+  <b>v1.80.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
 </p>
 
 ---
 
-# Arena Live · v1.79.0
+# Arena Live · v1.80.0
 
 **Arena Live es un juego de combate en pixel con dos formas de jugar: en la PC haces stream y el público de tu TikTok LIVE entra a pelear con comandos de chat, taps y regalos; en el celular juegas ahora, como cualquier juego.** Las dos usan el mismo motor y la misma física.
 
@@ -38,6 +38,8 @@ Quien comenta entra a la arena. Basta una letra, sin "!":
 | `P` | Lanza tu poder |
 | `R` / `A` | Te une a los Rojos o a los Azules |
 | `+` | Apoya desde fuera cuando te han derribado |
+
+También se elige por nombre, con cualquiera de sus trajes: `Kenji`, `Kenji Shogun` o `Kenji 4`. Si el traje ya dice quién es, basta con él: `Lobo rojo`. Da igual usar mayúsculas, tildes o "!".
 
 Los comandos con "!" también sirven: `!jugar`, `!guerrero` / `!onda`, `!shinobi` / `!esfera`, `!titan` / `!coloso`, `!rayo` / `!trueno`, `!espiritu` / `!enred`, `!bushido` / `!katana` y `!guardian` / `!giro`. Los taps llenan una barra colectiva que hace llover poderes.
 
@@ -142,7 +144,7 @@ Si Git avisa de cambios locales, consérvalos y resuelve el conflicto; **no** us
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v1.79.0-movil.html`**, un solo archivo de unos 10 MB (casi todo es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
+Genera **`dist/Arena-Live-v1.80.0-movil.html`**, un solo archivo de unos 10 MB (casi todo es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
 
 ## Probar y mantener
 

@@ -52,12 +52,12 @@ test('the song: C# minor, 150 BPM; a 36-bar lobby that loops back to its start a
   // every bar of the whole song schedules without an error
   f.run('initAudio()');const before=f.sources.length;f.run("for(let n=0;n<68*16;n++)arenaSongStep(Math.floor(n/16),n%16,n*.1,.1,1)");assert.ok(f.sources.length-before>2000);});
 test('every event picks one of the chosen chip sounds, and each one renders clean, audible and the same every time',()=>{const f=fixture();
-  const ids=JSON.parse(f.run("JSON.stringify(Object.keys(ARENA_CHIP_SOUNDS))"));assert.equal(ids.length,33);
+  const ids=JSON.parse(f.run("JSON.stringify(Object.keys(ARENA_CHIP_SOUNDS))"));assert.equal(ids.length,35);
   const picks=JSON.parse(f.run("JSON.stringify([...ARENA_AUDIO_TYPES].flatMap(t=>[{},{combo:4},{heavy:true},{ultra:true},{style:'smash'},{style:'ko'},{n:1},{n:2},{n:3}].map(o=>ARENA_SOUND_PICK[t](o))))"));
   assert.deepEqual([...new Set(picks)].sort(),[...ids].sort(),'no sound is missing and none is left over');
   for(const id of ids){const r=JSON.parse(f.run(`(()=>{const d=arenaChipData('${id}');let p=0,bad=0;for(const x of d){if(!Number.isFinite(x))bad++;p=Math.max(p,Math.abs(x));}return JSON.stringify({p,bad,s:d.length/ARENA_CHIP_RATE,v:ARENA_CHIP_SOUNDS['${id}'].v});})()`));
     assert.equal(r.bad,0,id);assert.ok(r.p>.1&&r.p<=1,id+' '+r.p);assert.ok(r.s<4,id);assert.ok(r.v>0&&r.v<=4,id);}
-  const g=fixture();g.run('while(!arenaChipPrepare(50));');assert.equal(g.run('arenaChipDone.size'),33);
+  const g=fixture();g.run('while(!arenaChipPrepare(50));');assert.equal(g.run('arenaChipDone.size'),35);
   for(const id of ['golpe','rayo','ultrako'])assert.ok(g.run(`arenaChipDone.get('${id}')`).every((x,i)=>x===f.run(`arenaChipDone.get('${id}')`)[i]),id);});
 test('a sound asked for while it is being prepared is finished at once, complete',()=>{const f=fixture();f.run('arenaChipPrepare(0);arenaChipJob={id:"golpe",work:arenaChipWrite(ARENA_CHIP_SOUNDS.golpe)};arenaChipJob.work.next();');
   f.run("playSound('hit',{})");assert.equal(f.run('arenaChipJob'),null);const whole=fixture().run("arenaChipData('golpe')");assert.ok(whole.every((x,i)=>x===f.run("arenaChipDone.get('golpe')")[i]));});

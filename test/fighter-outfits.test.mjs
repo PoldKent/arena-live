@@ -47,7 +47,7 @@ function outfitContext() {
     const start = source.indexOf('        // v0.63 · Outfits:');
     const end = source.indexOf('        function arenaStreakIsLive(');
     assert.ok(start > 0 && end > start, 'outfit block is missing');
-    const ctx = vm.createContext({viewerIdentityKey:(n, p = 'tiktok') => p + ':' + String(n).toLowerCase(), arenaIdentityCache:new WeakMap(),
+    const ctx = vm.createContext({viewerIdentityKey:(n, p = 'tiktok') => p + ':' + String(n).toLowerCase(), arenaIdentityCache:new WeakMap(), arenaNamedPicks:new Map(),
         arenaBotProfile:f => f.name === '@bot' ? {classKey:'ninja', skin:2, look:3} : null});
     vm.runInContext(source.slice(start, end) + ';globalThis.api={arenaFighterLook,giveArenaNightLook,arenaNightLooks,setProta:v=>{arenaProtaLook=v;}};', ctx);
     return ctx.api;
