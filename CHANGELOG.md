@@ -1,3 +1,12 @@
+## v1.78.0 — 140 retratos nuevos en «Elige tu luchador» (2026-12-28)
+
+PolKent pidió una solución definitiva para los retratos: se perdían acuerdos de uno a otro. Primero aprobó un rostro fijo para cada uno de los 28 luchadores y después revisó los trajes clase por clase.
+
+- **Un mismo rostro en los 5 trajes:** la cara, el cuello y la pose de cada luchador no se vuelven a pintar; solo cambian la ropa, el pelo y los accesorios.
+- **Se parecen a su monigote:** cascos, sombreros, máscaras, cuernos, capuchas y peinados siguen al luchador de la pelea.
+- **Todos en tres cuartos y con las cabezas a la misma escala.**
+- La pelea, las figuras y las alturas no cambian.
+
 ## v1.77.0 — En la arena se corre mirando hacia donde se va (2026-12-28)
 
 PolKent notó que faltaba la corrida al norte y al sur: los golpes ya giraban, pero al correr el cuerpo seguía de lado. Pidió todas las direcciones, como en los golpes, y vio el video de hoy y propuesta antes de publicarlo.

@@ -11,6 +11,27 @@ Dos reglas que pidió PolKent: la referencia es siempre el monigote que pelea (c
 
 Antes de guardar, cada retrato se mira en grande al lado de su monigote.
 
+## Desde la v1.78.0: un rostro fijo por luchador
+
+Los pasos de arriba pintaban cada traje desde cero y la cara cambiaba de uno a otro. Los 140 actuales se hicieron así:
+
+1. PolKent aprobó un retrato por luchador. Ese rostro, su cuello y su pose no se vuelven a pintar ni cambian de color de piel.
+2. `lock.py` pinta los otros trajes sobre ese retrato: solo cambia la zona que se le abre (ropa, pelo, casco o máscara), con un boceto debajo.
+3. Cada retrato se revisa en grande, uno por uno, junto al rostro fijo y al monigote, y PolKent aprueba la clase completa.
+4. `tiles.py` guarda los aprobados. `OUTFITS.json` dice cuál lleva cada luchador en cada traje.
+
+Los 5 de Cuervo están 10 píxeles más abajo que los demás: su cabeza es más alta y el recuadro angosto del celular en vertical la cortaba.
+
+Para corregir uno solo no hace falta pintar los demás:
+
+```
+python tiles.py out /tmp/retratos      # saca los 140 de portable/mobile-faces.js
+python tiles.py in /tmp/retratos       # los junta otra vez después de cambiar uno
+cd ../.. && npm run build:faces -- /tmp/arena-faces/sheet.webp
+```
+
+`PICK.json` y `sheet.py` son de los retratos anteriores (v1.74.0).
+
 ## Qué hace falta
 
 Python con `torch`, `diffusers`, `transformers`, `opencv-python`, `onnxruntime` y `pillow`, unos 16 GB de memoria y, en la carpeta de trabajo (`ARENA_FACES_DIR`, por defecto `/tmp/arena-faces`):
