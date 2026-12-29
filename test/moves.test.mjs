@@ -311,7 +311,7 @@ test('v1.09 blast zones, no ceiling or duel wall for a flying fighter, round-sta
   assert.match(html, /const flying=f=>f\.launchFly\|\|/);
   assert.match(html, /if \(f\.knockbackTimer > 0 && !f\.floorBounced && f\.vy > SL\.bounceMin\) \{/);
   assert.match(html, /for \(const f of fighters\) f\.immunityTimer = Math\.max\(f\.immunityTimer \|\| 0, ARENA_ROUND_START_GUARD_TICKS\);/);
-  assert.match(html, /if\(target\.attackAnimTimer>0&&r<\(duel\?\.035:\.03\)\*\(arenaHumanCtl\(target\)\?\.4:1\)\)/);
+  assert.match(html, /if\(target\.attackAnimTimer>0&&r<\(duel\?\.035:\.03\)\*\(arenaHumanCtl\(target\)\?arenaBotCare\(\):1\)\)/);
   assert.match(html, /return lost>=\.4\|\|nearEdge\|\|arenaSimulationTick-fighter\.superFullSince>=480;/);
   // The stream keeps "Solo comandos y controles": only Jugar lets bots use the 1v1 super on their own.
   assert.match(html, /function arenaAiSupersInPlay\(f=null\)\{return arenaRuntime\.specialSource==='commands'&&arenaPlayGameActive\(\)&&\(activeMode==='1v1'\|\|\(!!f&&arenaUltraReady\(f\)\)\);\}/);

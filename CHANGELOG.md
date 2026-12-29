@@ -1,3 +1,10 @@
+## v1.92.0 — El nuevo Camino del campeón (2026-12-29)
+
+- **30 peleas en 8 capítulos**, con título y una frase cada una. La historia se descubre jugando: lo que falta por alcanzar sale a oscuras.
+- **Aliados, guerras de clases y rivales gigantes**, y sorpresas a mitad de pelea.
+- **Cada pelea con su modo y su regla:** Original, Solo Arena, Solo Smash o Duelo; por vidas, por tiempo o resistiendo hasta que acabe el reloj.
+- Las estrellas del camino empiezan de cero, ahora hasta 90. Las medallas ganadas se conservan.
+
 ## v1.91.0 — Pantalla más limpia y el idioma de cada quien (2026-12-29)
 
 - **Números de daño e íconos apagados de fábrica**, también en la PC. El nombre del poder sigue visible en la PC. Se encienden en Ajustes › Pantalla.

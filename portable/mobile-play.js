@@ -1,4 +1,4 @@
-// v1.18 · The game around the fight in Jugar ahora: Camino del campeón (ten fights with stars), Entrenamiento,
+// v1.18 · The game around the fight in Jugar ahora: Camino del campeón (the fights are in portable/mobile-path.js), Entrenamiento,
 // Dificultad, Mi progreso with medals, the full fighter picker and menus that work with a controller or arrows.
 // Combat stays in engine/arena-game.js: this file only picks who fights, with which rules, and keeps the score.
 const ARENA_PLAY_KEY='arenaLivePlayProgressV1';
@@ -17,19 +17,8 @@ function arenaPlayOwnValue(key,value){
     return Number.isFinite(n)?Number(Math.max(low,Math.min(high,Math.round(n/step)*step)).toFixed(2)):ARENA_PLAY_LEVELS.own[key];
 }
 function arenaPlayLevelValues(key=arenaPlayProgress.level){return key==='own'?arenaPlayProgress.own:ARENA_PLAY_LEVELS[key];}
-// top: the place that clears the fight. bonus: the second and third star.
-const ARENA_PLAY_PATH=Object.freeze([
-    {name:'Primer duelo',count:2,top:1,damage:.4,hp:.7,bonus:[['hp',50],['fast',60]]},
-    {name:'Cuatro en la isla',count:4,top:1,damage:.36,hp:.75,bonus:[['ko',1],['ko',2]]},
-    {name:'La sombra',count:2,top:1,damage:.34,hp:.7,rival:'ninja',bonus:[['hp',50],['fast',60]]},
-    {name:'Isla llena',count:8,top:3,damage:.7,hp:.85,bonus:[['ko',2],['win',1]]},
-    {name:'El gigante',count:2,top:1,damage:.45,hp:.9,rival:'titan',boss:true,bonus:[['hp',40],['fast',75]]},
-    {name:'Gran arena',count:12,top:4,damage:.75,hp:.75,bonus:[['ko',2],['win',1]]},
-    {name:'Contra el reloj',count:4,top:2,damage:.4,hp:.7,time:90,bonus:[['ko',2],['win',1]]},
-    {name:'Solo golpes',count:4,top:1,damage:.42,hp:.75,powers:'melee',bonus:[['ko',1],['ko',2]]},
-    {name:'Noche de campeones',count:12,top:3,damage:.85,hp:.8,bonus:[['ko',3],['win',1]]},
-    {name:'El último campeón',count:2,top:1,damage:.54,hp:1,rival:'trueno',boss:true,bonus:[['hp',30],['fast',90]]}
-].map(Object.freeze));
+// ARENA_PLAY_PATH, the fights of the path, comes from portable/mobile-path.js. top: the place that clears the fight. bonus: the second and third star.
+const ARENA_PLAY_PATH_EDITION=2; // another list of fights starts its stars from zero; medals already won stay
 const ARENA_PLAY_MEDALS=Object.freeze([
     ['first','Primera victoria','Gana una pelea.',s=>[s.wins,1]],
     ['ten','Diez coronas','Gana 10 peleas.',s=>[s.wins,10]],
@@ -43,7 +32,7 @@ const ARENA_PLAY_MEDALS=Object.freeze([
     ['all','Maestro de todo','Gana con todas las clases.',s=>[Object.keys(CLASS_COMMANDS).filter(k=>s.classes[k]?.wins>0).length,Object.keys(CLASS_COMMANDS).length]],
     ['trained','Bien entrenado','Completa el entrenamiento.',s=>[s.trained,1]],
     ['path','Campeón de la arena','Termina el Camino del campeón.',s=>[ARENA_PLAY_PATH.filter((_,i)=>s.path[i]>0).length,ARENA_PLAY_PATH.length]],
-    ['stars','Camino perfecto','Consigue las 30 estrellas.',s=>[arenaPlayStars(s),ARENA_PLAY_PATH.length*3]]
+    ['stars','Camino perfecto','Consigue las 90 estrellas.',s=>[arenaPlayStars(s),ARENA_PLAY_PATH.length*3]]
 ]);
 const arenaPlayCount=value=>Math.max(0,Math.min(1e9,Math.floor(Number(value)||0)));
 function arenaPlayStars(progress){return ARENA_PLAY_PATH.reduce((sum,_,i)=>sum+(progress.path[i]||0),0);}
@@ -52,7 +41,8 @@ function arenaPlayNormalize(saved){
     const s=saved&&typeof saved==='object'?saved:{},out={level:Object.hasOwn(ARENA_PLAY_LEVELS,s.level)?s.level:'normal',own:{},path:[],classes:{},medals:[]};
     for(const key of Object.keys(ARENA_PLAY_OWN))out.own[key]=arenaPlayOwnValue(key,s.own?.[key]);
     for(const key of ['fights','wins','kos','damage','streak','best','crowd','clean','hard','trained'])out[key]=arenaPlayCount(s[key]);
-    for(let i=0;i<ARENA_PLAY_PATH.length;i++)out.path.push(Math.min(3,arenaPlayCount(Array.isArray(s.path)?s.path[i]:0)));
+    out.pathEdition=ARENA_PLAY_PATH_EDITION;const path=s.pathEdition===ARENA_PLAY_PATH_EDITION&&Array.isArray(s.path)?s.path:[];
+    for(let i=0;i<ARENA_PLAY_PATH.length;i++)out.path.push(Math.min(3,arenaPlayCount(path[i])));
     if(s.classes&&typeof s.classes==='object')for(const key of Object.keys(CLASS_COMMANDS))if(s.classes[key])out.classes[key]={fights:arenaPlayCount(s.classes[key].fights),wins:arenaPlayCount(s.classes[key].wins)};
     if(Array.isArray(s.medals))out.medals=ARENA_PLAY_MEDALS.map(m=>m[0]).filter(id=>s.medals.includes(id));
     return out;
@@ -67,27 +57,29 @@ const arenaPlayMe=()=>typeof fighters==='undefined'?null:fighters.find(f=>f.isSt
 const arenaPlayShared=()=>typeof arenaNetMatch!=='undefined'&&!!arenaNetMatch;
 function arenaPlayFactor(){
     if(arenaPlayShared()||arenaPlaySession.kind==='training')return ARENA_PLAY_LEVELS.normal;
-    const level=arenaPlayLevelValues();
-    if(arenaPlaySession.kind!=='path')return level;
-    return {...level,damage:level.damage*ARENA_PLAY_PATH[arenaPlaySession.stage].damage};
+    return arenaPlayLevelValues();
 }
 {
     const damage=arenaPlayDamageScale,push=arenaPlayKnockbackScale,chase=arenaPlayChaseCap;
-    arenaPlayDamageScale=function(){return damage()*arenaPlayFactor().damage;};
-    arenaPlayKnockbackScale=function(target){const scale=push(target);return target?.isStreamer&&arenaPlayGameActive()?scale*arenaPlayFactor().push:scale;};
-    arenaPlayChaseCap=function(){const cap=chase();return cap===Infinity?cap:cap*arenaPlayFactor().chase;};
+    // A path fight says by itself how much its rivals hurt, however many are left.
+    arenaPlayDamageScale=function(){return (arenaPathStage()?.damage??damage())*arenaPlayFactor().damage;};
+    arenaPlayKnockbackScale=function(target){const scale=push(target);return target?.isStreamer&&arenaPlayGameActive()?scale*(arenaPathStage()?.push||1)*arenaPlayFactor().push:scale;};
+    arenaPlayChaseCap=function(){const cap=chase();return cap===Infinity?cap:cap*(arenaPathStage()?.chase||1)*arenaPlayFactor().chase;};
 }
 // The rules of a path fight or the training are borrowed: the player's own come back afterwards, also when the
 // game was closed in the middle of one.
-function arenaPlayBorrowRules({lives=1,time=0,powers='full',bots=true}){
+function arenaPlayBorrowRules({lives=1,time=0,powers='full',bots=true,path=false}){
     arenaPortableRuleFor(ARENA_MOBILE_MODES.PLAYER);
     if(!arenaPlayRestore){
-        arenaPlayRestore={rule:rejoinRuleMode,lives:MAX_OPPORTUNITIES,time:matchDurationSeconds,powers:arenaCombatRules.powerMode,count:arenaPortableProfile.count,bots:autoAttackEnabled};
+        arenaPlayRestore={rule:rejoinRuleMode,lives:MAX_OPPORTUNITIES,time:matchDurationSeconds,powers:arenaCombatRules.powerMode,count:arenaPortableProfile.count,bots:autoAttackEnabled,classRule:arenaCombatRules.classRule,maxPlayers:arenaCombatRules.maxPlayers,modeHeal:arenaCombatRules.modeHeal};
         try{localStorage.setItem(ARENA_PLAY_RESTORE_KEY,JSON.stringify(arenaPlayRestore));}catch(_){}
     }
     setRejoinRuleMode(time?'timed':'3_lives');
     if(time)setMatchDuration(time);else setPlayerLives(lives);
     setArenaCombatRule('powerMode',powers);
+    // The path brings its own cast: a single class or a small limit would leave part of it out.
+    // A change of stage gives you your whole life back, and only you.
+    if(path){setArenaCombatRule('classRule','any');setArenaCombatRule('modeHeal','full');if(arenaCombatRules.maxPlayers<12)setArenaCombatRule('maxPlayers',12);}
     if(autoAttackEnabled!==bots)toggleAutoAttackLive();
 }
 function arenaPlayReturnRules(){
@@ -97,6 +89,7 @@ function arenaPlayReturnRules(){
     setRejoinRuleMode('3_lives');setPlayerLives(r.lives);setRejoinRuleMode('timed');setMatchDuration(r.time);
     setRejoinRuleMode(['timed','free','3_lives'].includes(r.rule)?r.rule:'3_lives');
     setArenaCombatRule('powerMode',r.powers);
+    if(r.classRule)setArenaCombatRule('classRule',r.classRule);if(r.maxPlayers)setArenaCombatRule('maxPlayers',r.maxPlayers);if(r.modeHeal)setArenaCombatRule('modeHeal',r.modeHeal);
     if(typeof r.bots==='boolean'&&autoAttackEnabled!==r.bots)toggleAutoAttackLive();
     if(ARENA_PORTABLE_COUNTS.includes(r.count)){arenaPortableProfile={...arenaPortableProfile,count:r.count};arenaPortableRemember();}
     // Nueva partida may already be open behind the title with the borrowed count and rules.
@@ -124,29 +117,27 @@ function arenaPlayLaunch(session,count){
 function arenaPlayOpenStage(index){return index===0||arenaPlayProgress.path[index-1]>0;}
 function arenaPlayStartStage(index){
     const stage=ARENA_PLAY_PATH[index];if(!stage||!arenaPlayOpenStage(index)||arenaPlayShared())return false;
-    arenaPlayBorrowRules({time:stage.time||0,powers:stage.powers||'full'});
-    const ok=arenaPlayLaunch({kind:'path',stage:index},stage.count);if(!ok)return false;
-    for(const f of fighters)if(!f.isStreamer){
-        if(stage.rival)applyFighterArchetype(f,stage.rival);
-        if(stage.hp){f.maxHp=Math.round(f.maxHp*stage.hp);f.hp=f.maxHp;}
-    }
-    arenaPortableReport?.(arenaMobileText(stage.name)+' · '+arenaPlayGoal(stage));
+    arenaPlayBorrowRules({time:stage.last||stage.time||0,lives:arenaPathLives(stage)||1,powers:stage.powers||'full',path:true});
+    const cast=1+arenaPathList(stage.with).length+arenaPathList(stage.foes).length;
+    // The nearest number of fighters the game knows; mobile-path.js puts the cast of the fight in their place.
+    const ok=arenaPlayLaunch({kind:'path',stage:index},ARENA_PORTABLE_COUNTS.find(n=>n>=cast));if(!ok)return false;
+    arenaPathStarted(stage);
     return true;
 }
-function arenaPlayGoal(stage){return stage.top>1?arenaMobileText('Queda entre los {n} primeros').replace('{n}',stage.top):arenaMobileText('Gana la pelea');}
+function arenaPlayGoal(stage){return stage.last?arenaMobileText('Resiste {n} segundos').replace('{n}',stage.last):stage.time&&!stage.free?arenaMobileText('Más K.O. que el otro bando'):stage.top>1?arenaMobileText('Queda entre los {n} primeros').replace('{n}',stage.top):arenaMobileText('Gana la pelea');}
 function arenaPlayBonusText([kind,value]){
-    return arenaMobileText({hp:'Termina con {n} % de vida o más',fast:'Gana en {n} segundos o menos',ko:'Consigue {n} K.O.',win:'Queda en primer lugar'}[kind]).replace('{n}',value);
+    return arenaMobileText({hp:'Termina con {n} % de vida o más',fast:'Gana en {n} segundos o menos',ko:'Consigue {n} K.O.',win:'Queda en primer lugar',ally:'Que {n} siga en pie'}[kind]).replace('{n}',kind==='ally'?arenaPathName(value):value);
 }
 // What one finished path fight earned: the place first, then each extra star on its own.
-function arenaPlayJudge(stage,{place,kills,hp,seconds}){
+function arenaPlayJudge(stage,{place,kills,hp,seconds,standing=[]}){
     if(!(place>0&&place<=stage.top))return [false,false,false];
-    return [true,...stage.bonus.map(([kind,value])=>kind==='hp'?hp>=value:kind==='fast'?seconds<=value:kind==='ko'?kills>=value:place===1)];
+    return [true,...stage.bonus.map(([kind,value])=>kind==='hp'?hp>=value:kind==='fast'?seconds<=value:kind==='ko'?kills>=value:kind==='ally'?standing.includes(value):place===1)];
 }
 function arenaPlayFacts(result){
     const standings=result?.standings||[],index=standings.findIndex(f=>f.isStreamer);if(index<0)return null;
     const me=standings[index],live=arenaPlayMe();
     return {place:result.draw?standings.length:index+1,total:standings.length,won:!!result.winner?.isStreamer,kills:arenaPlayCount(me.kills),damage:arenaPlayCount(me.damageDealt),
-        hp:live?Math.max(0,live.hp)/Math.max(1,live.maxHp)*100:0,seconds:Math.max(0,arenaSimulationTick-arenaPlaySession.startTick)/60,classKey:me.archetypeKey||arenaPortableProfile.classKey};
+        hp:live?Math.max(0,live.hp)/Math.max(1,live.maxHp)*100:0,seconds:Math.max(0,arenaSimulationTick-arenaPlaySession.startTick)/60,standing:standings.filter(f=>f.castId&&!f.eliminated).map(f=>f.castId),classKey:me.archetypeKey||arenaPortableProfile.classKey};
 }
 // Adds one finished fight to the record and returns the medals it earned.
 function arenaPlayRecord(progress,facts,{level='normal',shared=false}={}){
@@ -196,7 +187,7 @@ function arenaPlayDecorateResult(){
         +(s.fresh||[]).map(m=>'<p class="arena-play-fresh">🏅 '+escapeHTML(t('Medalla nueva:'))+' <b>'+escapeHTML(t(m[1]))+'</b></p>').join('')
         +(!path&&arenaPlayProgress.streak>1&&s.fresh?'<p class="arena-play-fresh">🔥 '+escapeHTML(t('Racha de victorias:'))+' <b>'+arenaPlayProgress.streak+'</b></p>':'');
     box.hidden=!box.innerHTML;
-    if(passed)document.getElementById('arenaGameResultTitle').textContent=t('¡SUPERADO!');
+    if(path&&s.earned)document.getElementById('arenaGameResultTitle').textContent=t(passed?'¡SUPERADO!':'DERROTA');
     const last=path&&s.stage===ARENA_PLAY_PATH.length-1;
     next.hidden=!passed;next.textContent=t(last?'Ver el camino':'Siguiente pelea');
     again.classList.toggle('is-go',!passed);
@@ -283,11 +274,8 @@ function arenaPlayBuildPath(){
     const t=arenaMobileText,next=arenaPlayNextStage(),list=document.getElementById('arenaPlayStages');
     document.getElementById('arenaPlayPathStars').textContent='★ '+arenaPlayStars(arenaPlayProgress)+' / '+ARENA_PLAY_PATH.length*3;
     document.getElementById('arenaPlayPathHint').hidden=ARENA_PLAY_PATH.every((_,i)=>i===0||arenaPlayProgress.path[i-1]>0);
-    list.innerHTML=ARENA_PLAY_PATH.map((stage,i)=>{
-        const open=arenaPlayOpenStage(i),stars=arenaPlayProgress.path[i];
-        const about=open?[stage.count===2?'1v1':stage.count+' '+t('luchadores'),stage.rival?localizedClassName(stage.rival):'',stage.time?stage.time+' s':'',arenaPlayGoal(stage)].filter(Boolean).join(' · '):'';
-        return '<button type="button" class="arena-play-stage" data-play-stage="'+i+'"'+(open?'':' disabled')+(i===next?' data-focus':'')+(stage.boss?' data-boss':'')+'><b>'+(i+1)+'</b><span><strong>'+escapeHTML(t(stage.name))+(stage.boss?' <em>'+escapeHTML(t('JEFE'))+'</em>':'')+'</strong><small>'+escapeHTML(about)+'</small></span><i aria-label="'+stars+' / 3">'+(open?arenaPlayStarText(stars):'🔒')+'</i></button>';
-    }).join('');
+    arenaPathStyle();
+    list.innerHTML=ARENA_PLAY_PATH.map((stage,i)=>arenaPathStageHTML(stage,i,{open:arenaPlayOpenStage(i),stars:arenaPlayProgress.path[i],next:i===next})).join('');
     list.querySelectorAll('[data-play-stage]').forEach(b=>b.onclick=()=>arenaPlayStartStage(Number(b.dataset.playStage)));
     const go=document.getElementById('arenaPlayPathGo');go.textContent='▶ '+t('Pelea')+' '+(next+1);
     requestAnimationFrame(()=>list.querySelector('[data-focus]')?.scrollIntoView({block:'nearest'}));
@@ -528,19 +516,13 @@ const ARENA_PLAY_TRANSLATIONS=Object.freeze([
     ["Fácil","Easy","Facile","Leicht","简单","かんたん","Fácil","Facile"],
     ["Normal","Normal","Normal","Normal","普通","ふつう","Normal","Normale"],
     ["Difícil","Hard","Difficile","Schwer","困难","むずかしい","Difícil","Difficile"],
-    ["Primer duelo","First duel","Premier duel","Erstes Duell","首次对决","最初の決闘","Primeiro duelo","Primo duello"],
-    ["Cuatro en la isla","Four on the island","Quatre sur l'île","Vier auf der Insel","四人之岛","島の四人","Quatro na ilha","Quattro sull'isola"],
-    ["La sombra","The shadow","L'ombre","Der Schatten","暗影","影","A sombra","L'ombra"],
-    ["Isla llena","Crowded island","Île bondée","Volle Insel","拥挤之岛","満員の島","Ilha cheia","Isola affollata"],
-    ["El gigante","The giant","Le géant","Der Riese","巨人","巨人","O gigante","Il gigante"],
-    ["Gran arena","Grand arena","Grande arène","Große Arena","大竞技场","大アリーナ","Grande arena","Grande arena"],
-    ["Contra el reloj","Against the clock","Contre la montre","Gegen die Uhr","争分夺秒","時間との勝負","Contra o relógio","Contro il tempo"],
-    ["Noche de campeones","Night of champions","Nuit des champions","Nacht der Champions","冠军之夜","王者たちの夜","Noite de campeões","Notte dei campioni"],
-    ["El último campeón","The last champion","Le dernier champion","Der letzte Champion","最后的冠军","最後の王者","O último campeão","L'ultimo campione"],
-    ["JEFE","BOSS","BOSS","BOSS","首领","ボス","CHEFE","BOSS"],
-    ["luchadores","fighters","combattants","Kämpfer","名战士","人","lutadores","lottatori"],
     ["Gana la pelea","Win the fight","Gagne le combat","Gewinne den Kampf","赢得战斗","戦いに勝つ","Vença a luta","Vinci l'incontro"],
     ["Queda entre los {n} primeros","Finish in the top {n}","Finis dans les {n} premiers","Komm unter die ersten {n}","进入前 {n} 名","{n}位以内に入る","Fique entre os {n} primeiros","Arriva tra i primi {n}"],
+    ["Resiste {n} segundos","Hold out for {n} seconds","Tiens {n} secondes","Halte {n} Sekunden durch","坚持 {n} 秒","{n}秒間耐える","Resista {n} segundos","Resisti {n} secondi"],
+    ["Más K.O. que el otro bando","More K.O.s than the other side","Plus de K.O. que l’autre camp","Mehr K.O.s als die andere Seite","击倒数超过对方","相手より多くK.O.する","Mais K.O. que o outro lado","Più K.O. dell’altra squadra"],
+    ["Que {n} siga en pie","Keep {n} standing","{n} doit rester debout","{n} muss stehen bleiben","让 {n} 坚持到最后","{n}を最後まで残す","Mantenha {n} de pé","{n} deve restare in piedi"],
+    ["Capítulo","Chapter","Chapitre","Kapitel","章节","章","Capítulo","Capitolo"],
+    ["DERROTA","DEFEAT","DÉFAITE","NIEDERLAGE","失败","敗北","DERROTA","SCONFITTA"],
     ["Queda en primer lugar","Finish first","Finis premier","Werde Erster","获得第一名","1位になる","Fique em primeiro lugar","Arriva primo"],
     ["Termina con {n} % de vida o más","Finish with {n}% health or more","Finis avec {n} % de vie ou plus","Beende mit mindestens {n} % Leben","剩余生命不低于 {n}%","体力{n}%以上で勝つ","Termine com {n}% de vida ou mais","Finisci con almeno il {n}% di vita"],
     ["Gana en {n} segundos o menos","Win in {n} seconds or less","Gagne en {n} secondes ou moins","Gewinne in höchstens {n} Sekunden","在 {n} 秒内获胜","{n}秒以内に勝つ","Vença em até {n} segundos","Vinci in {n} secondi o meno"],
@@ -585,7 +567,7 @@ const ARENA_PLAY_TRANSLATIONS=Object.freeze([
     ["Campeón de la arena","Arena champion","Champion de l'arène","Champion der Arena","竞技场冠军","アリーナ王者","Campeão da arena","Campione dell'arena"],
     ["Termina el Camino del campeón.","Finish the Champion's path.","Termine la Voie du champion.","Beende den Weg des Champions.","完成冠军之路。","「王者への道」を終える。","Termine o Caminho do campeão.","Completa la Via del campione."],
     ["Camino perfecto","Perfect path","Voie parfaite","Perfekter Weg","完美之路","完璧な道","Caminho perfeito","Via perfetta"],
-    ["Consigue las 30 estrellas.","Earn all 30 stars.","Obtiens les 30 étoiles.","Hol dir alle 30 Sterne.","获得全部 30 颗星。","星を30個集める。","Consiga as 30 estrelas.","Ottieni tutte le 30 stelle."],
+    ["Consigue las 90 estrellas.","Earn all 90 stars.","Obtiens les 90 étoiles.","Hol dir alle 90 Sterne.","获得全部 90 颗星。","星を90個集める。","Consiga as 90 estrelas.","Ottieni tutte le 90 stelle."],
     ["Medalla nueva:","New medal:","Nouvelle médaille :","Neue Medaille:","新奖牌：","新しいメダル：","Medalha nova:","Nuova medaglia:"],
     ["Racha de victorias:","Win streak:","Série de victoires :","Siegesserie:","连胜：","連勝：","Sequência de vitórias:","Serie di vittorie:"],
     ["¡SUPERADO!","CLEARED!","RÉUSSI !","GESCHAFFT!","通过！","クリア！","SUPERADO!","SUPERATO!"],

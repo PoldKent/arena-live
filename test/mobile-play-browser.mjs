@@ -325,7 +325,7 @@ try{
         });
         assert.deepEqual(r,{open:['LOBBY',0],smash:['smash',8,'smash'],duel:['1v1',2,'1v1',true],play:['1v1',2,''],midway:'',back:['1v1',2,'1v1']});await s.context.close();
     });
-    await check('v1.85: Jugar stays in the chosen stage to the end; the path and the rest of the matches keep their own',async()=>{
+    await check('v1.85: Jugar stays in the chosen stage to the end; the path uses its own and the rest of the matches keep theirs',async()=>{
         const s=await open({width:390,height:844}),r=await s.page.evaluate(()=>{
             const out={},live=()=>fighters.filter(f=>!f.eliminated),start=count=>arenaPortableStart({count,classKey:'kame',mode:'player'}),drop=n=>{for(const f of live().filter(f=>!f.isStreamer).slice(0,live().length-n)){f.permanentlyOut=true;f.joinsUsed=99;handleFighterKO(f,live()[0]);}return activeMode;};
             const stage=(name,count)=>{setArenaFixedStage(name);start(count);const first=[activeMode,fighters.length,fighters.some(f=>f.isStreamer),arenaStandsOn()];return [...first,drop(5>fighters.length?2:5),drop(2)];};
@@ -337,8 +337,36 @@ try{
             document.querySelector('[data-stage=rotate]').click();out.ui.push(row());return out;
         });
         assert.deepEqual(r,{iso:['iso',12,true,false,'iso','iso'],few:['iso',4,true,false,'iso','iso'],smash:['smash',8,true,false,'smash','smash'],duel:['1v1',2,true,false,'1v1','1v1'],kept:12,
-            path:[r.path[0],r.path[1],''],other:'',rotate:['iso',12,true,false,'smash','1v1'],ui:[false,false,true,true,3,'8',7]});
-        assert.equal(r.path[0],r.path[1]>8?'iso':r.path[1]>2?'smash':'1v1');await s.context.close();
+            path:['1v1',2,'1v1'],other:'',rotate:['iso',12,true,false,'smash','1v1'],ui:[false,false,true,true,3,'8',7]});
+        await s.context.close();
+    });
+    await check('the path: locked fights are dark tiles, and a fight brings its cast, sides, stage, lives and surprises',async()=>{
+        const s=await open({width:390,height:844}),r=await s.page.evaluate(()=>{
+            const out={},tick=n=>{for(let i=0;i<n;i++)updatePhysicsAndAI();},who=id=>fighters.find(f=>f.castId===id),me=()=>fighters.find(f=>f.isStreamer);
+            const save=i=>{arenaPlayProgress.path.fill(0);arenaPlayProgress.path.fill(1,0,i);};
+            save(3);arenaPlayBuildPath();const tiles=[...document.querySelectorAll('[data-play-stage]')];
+            out.list=[tiles.length,tiles.filter(b=>b.classList.contains('is-dark')).length,tiles[4].querySelectorAll('.arena-path-face').length,tiles[4].textContent,tiles[2].querySelectorAll('.arena-path-face').length,tiles[2].querySelector('strong').textContent,document.querySelectorAll('.arena-path-step strong').length];
+            arenaPlayProgress.path.fill(1);const start=i=>{ArenaPlay.startStage(i);return fighters.map(f=>f.castId||'me').join(' ');};
+            out.three=[start(2),who('kai').side===me().side,canFighterAttack(who('kai'),me()),canFighterAttack(who('rin'),me()),activeMode,MAX_OPPORTUNITIES];
+            // Original: somebody arrives and the duel opens; whoever was there does not heal with the change of stage.
+            start(5);out.arrive=[activeMode];who('seki').hp=who('seki').maxHp*.4;tick(3);out.arrive.push(activeMode,!!who('rin'),who('seki').hp<who('seki').maxHp*.5);
+            // Lives for you, one long life for the giant; both sides count until nobody is left.
+            start(6);out.giant=[who('gorr').radius>30||(tick(2),who('gorr').radius>30),me().joinsUsed,who('gorr').joinsUsed];me().immunityTimer=0;handleFighterKO(me(),who('gorr'));out.giant.push(koSequenceActive,!!me().playReturnAt);tick(100);out.giant.push(me().eliminated);handleFighterKO(me(),who('gorr'));out.giant.push(koSequenceActive,pendingArenaResult.winner.isStreamer);
+            // By time: everybody comes back and the sides are counted, not the best fighter.
+            start(7);who('kenji').kills=5;who('elena').kills=6;matchTimeSeconds=1;tickArenaRoundSecond();out.time=[rejoinRuleMode,pendingArenaResult.reason,pendingArenaResult.winner.isStreamer];
+            // Holding out: alive at 00:00 is enough.
+            start(3);who('gorr').kills=1;matchTimeSeconds=1;tickArenaRoundSecond();out.last=pendingArenaResult.winner.isStreamer;
+            // The betrayal: with two rivals left, one or two of the three allies change side and the fight goes on.
+            const turned=new Set();for(let k=0;k<12;k++){start(17);for(const id of ['daigo','kenji','oni'])handleFighterKO(who(id),me());const before=fighters.filter(f=>f.castId&&f.side==='me').length;handleFighterKO(who('hana'),me());turned.add(before+'-'+['aurelio','zumbo','rin'].filter(id=>who(id).side==='x').length);}
+            for(const f of fighters.filter(f=>f.side==='x'&&!f.eliminated)){if(koSequenceActive)turned.add('early');handleFighterKO(f,me());}
+            out.side=[[...turned].sort(),koSequenceActive,pendingArenaResult.winner.isStreamer];
+            // One after another, and then nobody.
+            start(26);handleFighterKO(who('raizAnciano'),me());out.row=[koSequenceActive,!!who('oniRey')];handleFighterKO(who('oniRey'),me());out.row.push(koSequenceActive);handleFighterKO(who('aurelioNegro'),me());out.row.push(koSequenceActive);
+            // A normal match afterwards keeps nothing of the path.
+            openLobby(true);arenaPlayReturnRules();arenaPortableStart({count:4,classKey:'kame',mode:'player'});out.after=[fighters.length,fighters.some(f=>f.side||f.giant||f.castId),arenaPathFight];return out;
+        });
+        assert.deepEqual(r,{list:[30,26,0,'5🔒',4,'On the same side',2],three:['me kai rin kitsu cuervo',true,false,true,'smash',1],arrive:['1v1','smash',true,true],giant:[true,1,2,false,true,false,true,false],time:['timed','timed',true],last:true,
+            side:[['3-1','3-2'],true,true],row:[false,true,false,true],after:[4,false,null]});await s.context.close();
     });
     // ----- Without storage -----
     await check('without storage the path still plays',async()=>{

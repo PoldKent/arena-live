@@ -130,7 +130,7 @@
             if (!fighter) return '';
             if (fighter.isStreamer) return compact ? protagonistShortLabel() : protagonistLabel();
             // v0.62: Jugar ahora shows rivals as fighters, not as chat handles.
-            if (typeof arenaPlayGameActive === 'function' && arenaPlayGameActive()) return arenaGameFighterName(fighter.name);
+            if (typeof arenaPlayGameActive === 'function' && arenaPlayGameActive()) return fighter.castName || arenaGameFighterName(fighter.name);
             return fighter.name;
         }
         function arenaGameFighterName(name) {
@@ -2829,6 +2829,7 @@
                 this.isStreamer = isStreamer;
                 this.isBoss = false;  // Todos contra Prota: the boss, and which side each fighter is on.
                 this.side = null;
+                this.giant = 0;       // Camino del campeón (portable/mobile-path.js): a boss that is not the Host, as many times bigger.
                 // Las cuentas de simulación son espectadores de prueba; las identidades reales siguen separadas.
                 this.isNPC = isBuiltInSpectatorBot(username);
                 this.joinedByTikTok = false; // Explicit TikTok tap or !jugar, not a preset or ordinary message.
@@ -3156,7 +3157,7 @@
             return false;
         }
         function arenaDecisiveHit(f,attacker){
-            if(!attacker||attacker===f||activeMode!=='smash'||f.hp<=0||f.isBoss||koSequenceActive||!f.launchFly)return false;
+            if(!attacker||attacker===f||activeMode!=='smash'||f.hp<=0||f.isBoss||f.giant||koSequenceActive||!f.launchFly)return false;
             const same=arenaDecisive.round===arenaRoundRevision;
             if(same&&arenaSimulationTick<arenaDecisive.until)return false;
             let alive=0;for(const o of fighters)if(!o.eliminated)alive++;
@@ -3407,7 +3408,7 @@
         const ARENA_GRAB=Object.freeze({reach:2.5,height:1.2,startup:5,hold:16,miss:26,damage:18,launch:1.15,cooldown:70,safe:75,gap:1.45,ai:.07,aiDuel:.09});
         const ARENA_GRAB_COPY=Object.freeze({es:'¡AGARRE!',en:'GRAB!',fr:'SAISIE !',de:'GRIFF!',zh:'抓投！',ja:'つかみ！',pt:'AGARRÃO!',it:'PRESA!'});
         function arenaGrabbable(f,o){
-            return o!==f&&!o.eliminated&&!o.isBoss&&!!o.onGround&&!(o.fallDrop>0)&&!(o.heldTimer>0)&&!(o.grabHold>0)&&!(o.grabSafe>0)&&!(o.downTimer>0)&&!(o.staggerTimer>0)
+            return o!==f&&!o.eliminated&&!o.isBoss&&!o.giant&&!!o.onGround&&!(o.fallDrop>0)&&!(o.heldTimer>0)&&!(o.grabHold>0)&&!(o.grabSafe>0)&&!(o.downTimer>0)&&!(o.staggerTimer>0)
                 &&!(o.knockbackTimer>0)&&!o.ledgeHang&&!arenaMoveInvulnerable(o)&&canFighterAttack(f,o);
         }
         function arenaGrabReaches(f,o){const dx=(o.x-f.x)*f.facing;return dx>-f.radius*.3&&dx<=f.radius*ARENA_GRAB.reach&&Math.abs(o.y-f.y)<=f.radius*ARENA_GRAB.height;}
@@ -3602,6 +3603,7 @@
         }
         // v1.29 · A bot used to swing on the very tick a person came into reach, so the person always lost the first blow.
         // Against a person it now needs a moment to react (0.15 to 0.4 s) before it opens; bots among themselves do not.
+        function arenaBotCare(){return .4;} // how much of its reading of the rival a bot uses against a person
         function arenaBotReady(f,target){
             if(!arenaHumanCtl(target))return true;
             const now=arenaSimulationTick;
@@ -3631,12 +3633,12 @@
             // perfect guard and its counter). Guarding at random is now rare.
             const edgeRoom=f.x>STAGE_LEFT+90&&f.x<STAGE_RIGHT-90,away=-Math.sign(dx)||-f.facing;
             if(target.castingSkill&&dist<220){
-                if((target.castingSkill.powerFactor||1)>1&&f.dodgeCooldown<=0&&edgeRoom&&r<(duel?.06:.03)*(arenaHumanCtl(target)?.4:1))return arenaStartDodge(f,away,0);
+                if((target.castingSkill.powerFactor||1)>1&&f.dodgeCooldown<=0&&edgeRoom&&r<(duel?.06:.03)*(arenaHumanCtl(target)?arenaBotCare():1))return arenaStartDodge(f,away,0);
                 if(r<(duel?.08:.03)){f.facing=dx>=0?1:-1;if(arenaStartGuard(f)){f.guardAITimer=24+arenaRandom()*24;return true;}}
             }
             if(Math.abs(dx)<reach*1.2&&Math.abs(dy)<60){
                 if(target.chargeFrames>=ARENA_MOVES.chargeMin&&f.dodgeCooldown<=0&&edgeRoom&&r<(duel?.05:.025))return arenaStartDodge(f,away,0);
-                if(target.attackAnimTimer>0&&r<(duel?.035:.03)*(arenaHumanCtl(target)?.4:1)){f.facing=dx>=0?1:-1;if(arenaStartGuard(f)){f.guardAITimer=10+arenaRandom()*18;return true;}}
+                if(target.attackAnimTimer>0&&r<(duel?.035:.03)*(arenaHumanCtl(target)?arenaBotCare():1)){f.facing=dx>=0?1:-1;if(arenaStartGuard(f)){f.guardAITimer=10+arenaRandom()*18;return true;}}
                 if(r<(duel?.002:.001)){f.facing=dx>=0?1:-1;if(arenaStartGuard(f)){f.guardAITimer=18+arenaRandom()*30;return true;}}
                 if(f.hp<f.maxHp*.5&&f.dodgeCooldown<=0&&r>.996&&f.x>STAGE_LEFT+90&&f.x<STAGE_RIGHT-90)return arenaStartDodge(f,-Math.sign(dx)||-f.facing,0);
                 if(target.hp<target.maxHp*.45&&f.attackCooldown<=0&&arenaRandom()<.006){
@@ -3650,9 +3652,10 @@
         const ARENA_EVENT_KINDS=['wind','holes','shrink'];
         function arenaResetEvents(){arenaEvent.kind=null;arenaEvent.timer=0;arenaEvent.warn=0;arenaEvent.clock=0;arenaEvent.holes=[];arenaEvent.scale=1;}
         function arenaHurryEvent(){if(activeMode==='iso'&&gameState==='COMBAT'&&!arenaEvent.kind)arenaEvent.clock=Math.max(arenaEvent.clock,ARENA_MOVES.eventEvery-90);}
+        function arenaEventWanted(){return null;} // a fight of the Camino del campeón may ask for its own
         function arenaStartEvent(){
             const choices=ARENA_EVENT_KINDS.filter(k=>k!==arenaEvent.last);
-            const kind=choices[Math.floor(arenaRandom()*choices.length)%choices.length];
+            const kind=arenaEventWanted()||choices[Math.floor(arenaRandom()*choices.length)%choices.length];
             arenaEvent.kind=kind;arenaEvent.last=kind;arenaEvent.warn=ARENA_MOVES.eventWarn;arenaEvent.timer=ARENA_MOVES.eventFrames;arenaEvent.holes=[];arenaEvent.scale=1;
             if(kind==='wind'){const a=arenaRandom()*Math.PI*2;arenaEvent.windX=Math.cos(a);arenaEvent.windY=Math.sin(a);}
             if(kind==='holes'){
@@ -3680,7 +3683,7 @@
             if(!arenaEvent.kind||!!(f&&(f.isStreamer||f.netCtl))||arenaEvent.kind==='wind')return null;
             const {centerX:cx,centerY:cy,radiusX:rx,radiusY:ry}=ISOMETRIC_ARENA;
             const nx=(f.x-cx)/rx,ny=(f.y+f.radius*.85-cy)/ry;
-            if(arenaEvent.kind==='shrink'){const d=Math.hypot(nx,ny);return d>ARENA_MOVES.shrinkScale-.08?[-nx/Math.max(.01,d),-ny/Math.max(.01,d)]:null;}
+            if(arenaEvent.kind==='shrink'){const d=Math.hypot(nx,ny);return d>(arenaEvent.warn>0?ARENA_MOVES.shrinkScale:arenaEvent.scale)-.08?[-nx/Math.max(.01,d),-ny/Math.max(.01,d)]:null;}
             for(const h of arenaEvent.holes){const hx=nx-h.x,hy=ny-h.y,d=Math.hypot(hx,hy);if(d<h.r+.1)return [hx/Math.max(.01,d),hy/Math.max(.01,d)];}
             return null;
         }
@@ -3695,7 +3698,7 @@
                 else{pit(x,y,ax,ay);ArenaRender.pixelArc(targetCtx,x,y,ax,ay,Math.PI,Math.PI*2,u,'#5c4d3f');ArenaRender.pixelArc(targetCtx,x,y,ax,ay,0,Math.PI,u,'#8a7660');}
             }
             if(arenaEvent.kind==='shrink'){
-                const s=ARENA_MOVES.shrinkScale;
+                const s=warn?ARENA_MOVES.shrinkScale:arenaEvent.scale;
                 if(warn){if(blink)ArenaRender.pixelArc(targetCtx,cx,cy,rx*s,ry*s,0,Math.PI*2,u,'#d9482b','#0b0a14',1);}
                 else{targetCtx.save();targetCtx.beginPath();targetCtx.ellipse(cx,cy,rx+2,ry+2,0,0,Math.PI*2);targetCtx.ellipse(cx,cy,rx*s,ry*s,0,0,Math.PI*2);
                     targetCtx.fillStyle='rgba(5,6,12,0.82)';targetCtx.fill('evenodd');targetCtx.restore();
@@ -3898,7 +3901,7 @@
         }
         function arenaIsoAirStrikeLanded(f,target,kind){
             // A super that holds, or the boss, takes the hit standing.
-            if(target.isBoss||!(target.knockbackTimer>0))return;
+            if(target.isBoss||target.giant||!(target.knockbackTimer>0))return;
             f.attackCooldown=Math.min(f.attackCooldown,8);
             target.floored=1;target.airHook=target.airDive=0;
             // The hook lifts the rival off its way; the blow from above drops it where it stands.
@@ -4848,7 +4851,7 @@
                 f.edgeRecoveryPending = false;
                 f.onGround = false;
                 // v0.78 · Rule "Vida llena al cambiar de modo": survivors start the new mode with full health.
-                if (arenaCombatRules.modeHeal === 'full' && !f.eliminated && !f.isBoss) f.hp = f.maxHp;
+                if (arenaCombatRules.modeHeal === 'full' && !f.eliminated && !f.isBoss && !f.castId) f.hp = f.maxHp;
                 f.shieldTimer = Math.max(f.shieldTimer, 95); // Brief transition protection
                 f.shieldHP = Math.min(180, (f.shieldHP || 0) + 35);
 
@@ -5090,7 +5093,7 @@
             for(const a of pendingMeleeAttacks){
                 if((a.due??now)>now){pendingMeleeAttacks[waiting++]=a;continue;}
                 if((a.due??0)>(a.pressed??0)){
-                    const f=a.attacker,last=arenaDoubleKO?.victim===f;if((f.eliminated&&!last)||(!last&&f.lastHitTick!=null&&f.lastHitTick>a.pressed&&!f.isBoss&&!(a.charged&&arenaComboOn))||(!last&&f.downTimer>0))continue;
+                    const f=a.attacker,last=arenaDoubleKO?.victim===f;if((f.eliminated&&!last)||(!last&&f.lastHitTick!=null&&f.lastHitTick>a.pressed&&!f.isBoss&&!f.giant&&!(a.charged&&arenaComboOn))||(!last&&f.downTimer>0))continue;
                     a.hits=a.hits.filter(h=>h.aim==='groundBounce'||(!h.target.eliminated&&arenaStrikeTouches(f,h.target,h.aim,a.scale*1.15)));
                     if(!a.hits.length)continue;
                 }
@@ -5106,7 +5109,7 @@
                     const rival=byAttacker.get(hit.target.id);
                     if(!rival||!rival.hits.some(other=>other.target===attack.attacker))continue;
                     // The boss trades blows; a crowd would otherwise cancel every hit it throws.
-                    if(attack.attacker.isBoss||rival.attacker.isBoss)continue;
+                    if(attack.attacker.isBoss||rival.attacker.isBoss||attack.attacker.giant||rival.attacker.giant)continue;
                     // The hook wins over whoever comes down, and a blow from above over one on the floor.
                     if(attack.air!==rival.air){cancelled.add(attack.air==='hook'||rival.air!=='hook'&&attack.air?rival:attack);continue;}
                     const ids=[String(attack.attacker.id),String(rival.attacker.id)].sort();
@@ -5441,7 +5444,7 @@
         function canFighterAttack(attacker, target) {
             return !!(attacker && target && attacker.id !== target.id && (!attacker.eliminated || arenaDoubleKO?.victim === attacker) && !target.eliminated
                 && !(attacker.fallDrop > 0) && !(target.fallDrop > 0) && !(target.respawnSafe > 0)
-                && !(attacker.side && attacker.side === target.side)); // Todos contra Prota: the chat fights as one.
+                && !attacker.idle && !target.idle && !(attacker.side && attacker.side === target.side)); // Todos contra Prota: the chat fights as one.
         }
 
         // v0.74 Jugar ahora difficulty, measured over thousands of simulated matches against
@@ -5460,7 +5463,7 @@
         const ARENA_ROUND_START_GUARD_TICKS=180;
         let arenaPlayGraceUntil=0;
         function arenaPlayKnockbackScale(target){
-            if(target?.isBoss)return ARENA_BOSS.push;
+            if(target?.isBoss||target?.giant)return ARENA_BOSS.push;
             if(!target||!arenaPlayGameActive())return 1;
             if(!!!(target&&(target.isStreamer||target.netCtl)))return activeMode==='smash'?1:0.75;// v1.29 · on the Smash stage a bot flies as far as anyone
             if(arenaSimulationTick<arenaPlayGraceUntil)return 0;
@@ -5479,7 +5482,7 @@
             return false;
         }
         function findPreferredCombatTarget(attacker, inRange = null) {
-            if (!attacker || attacker.eliminated || attacker.fallDrop > 0) return null;
+            if (!attacker || attacker.eliminated || attacker.idle || attacker.fallDrop > 0) return null;
             // One scan and cached policies preserve nearest ties and all default
             // narrative choices while allowing an independent policy per class.
             const policy = ArenaCore.combatTargetPolicy(attacker.archetypeKey,arenaRuntime);
@@ -5491,7 +5494,7 @@
             for (const other of fighters) {
                 // Filter in place: at 128 fighters this avoids ~16,000 helper
                 // calls per physics tick while retaining live roster order.
-                if (!other || other.id === attacker.id || other.eliminated || other.fallDrop > 0 || (attacker.side && attacker.side === other.side)) continue;
+                if (!other || other.id === attacker.id || other.eliminated || other.fallDrop > 0 || (attacker.side && attacker.side === other.side) || other.idle) continue;
                 if (inRange && !inRange(other)) continue;
                 const sameClass = other.archetypeKey === attacker.archetypeKey;
                 const dx = other.x - attacker.x, dy = other.y - attacker.y;
@@ -5967,6 +5970,7 @@
             const rivalry = getArenaClassDamageMultiplier(attacker?.archetypeKey, target.archetypeKey);
             amount = Math.max(1,Math.round(boostedAmount*arenaCombatRules.damage*arenaRoundMod.damage*rivalry*(typeof arenaPaceDamage==='function'?arenaPaceDamage():1)));
             if (attacker?.isBoss) amount = Math.round(amount * arenaBossForce());
+            else if (attacker?.force) amount = Math.max(1, Math.round(amount * attacker.force));
             // Jugar ahora: each bot hit on your fighter counts less, so a round stays winnable.
             if (!!(target&&(target.isStreamer||target.netCtl)) && attacker && !!!(attacker&&(attacker.isStreamer||attacker.netCtl)) && typeof arenaPlayDamageScale === 'function' && arenaPlayGameActive()) {
                 amount = Math.max(1, Math.round(amount * arenaPlayDamageScale()));
@@ -6028,7 +6032,7 @@
             if (amount === 0) return;
 
             // The boss shrugs off ordinary hits: only a special interrupts, flinches or pushes it.
-            const steady = !!target.isBoss && !special;
+            const steady = !!(target.isBoss || target.giant) && !special;
             if (amount > 0 && target.castingSkill && !steady && !armored) {
                 if (movesReady) arenaCutPower(target); else target.castingSkill = null;
             }
@@ -6659,7 +6663,7 @@
                     f.hp = Math.min(f.maxHp, f.hp + 0.08);
                 }
                 f.energy = Math.min(100, f.energy + (f.energyRegenerationTimer > 0 ? 0.32 : ARENA_ENERGY.regen) * dt * arenaCombatRules.energyRegen * arenaRoundMod.energyRegen);
-                f.radius = 17.5 * (f.isBoss ? ARENA_BOSS.size : f.berserkTimer > 0 ? 1.28 : 1) * Math.min(1.35, 1 + (f.coopCount - 1) * 0.06);
+                f.radius = 17.5 * (f.isBoss ? ARENA_BOSS.size : f.giant ? f.giant : f.berserkTimer > 0 ? 1.28 : 1) * Math.min(1.35, 1 + (f.coopCount - 1) * 0.06);
 
                 // Isometric charges still obey movement, gravity and the real floor edge.
                 if (activeMode === 'iso' && f.fallDrop > 0) f.castingSkill = null;
@@ -7266,7 +7270,7 @@
         const arenaDrawOrder = [];
         let arenaRenderFighterCount=0,arenaLastRenderShake={x:0,y:0};
         // The boss of Todos contra Prota is always drawn over the crowd around it.
-        const arenaFighterDepthOrder = (a, b) => (a.isBoss ? 1 : 0) - (b.isBoss ? 1 : 0) || a.y - b.y;
+        const arenaFighterDepthOrder = (a, b) => (a.isBoss || a.giant ? 1 : 0) - (b.isBoss || b.giant ? 1 : 0) || a.y - b.y;
         const arenaRenderFighterIndex = new Map();
         function renderBothScreensSimultaneously() {
             const fullscreenId = document.fullscreenElement?.id;
@@ -10946,7 +10950,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.91';
+        const ARENA_RELEASE_VERSION = '1.92';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -13689,7 +13693,7 @@
         }
         // Falling off costs the boss part of its life and puts it back in the middle; it only dies with little left.
         function catchArenaBoss(f){
-            if(!f.isBoss)return false;
+            if(!f.isBoss&&!f.giant)return false;
             const cost=Math.round(f.maxHp*ARENA_BOSS.fall);if(f.hp<=cost)return false;
             f.hp-=cost;
             const by=f.lastHitTick!=null&&arenaSimulationTick-f.lastHitTick<=480?f.lastAttacker:null;if(by)by.damageDealt+=cost;
@@ -13720,13 +13724,13 @@
         }
         const arenaBossBar={key:'',tick:-1,best:''};
         function renderArenaBossBar(){
-            const boss=gameState==='COMBAT'?fighters.find(f=>f.isBoss):null;
+            const boss=gameState==='COMBAT'?fighters.find(f=>f.isBoss)||fighters.find(f=>f.giant&&f.side!=='me'&&!f.eliminated):null;
             if(!boss){if(arenaBossBar.key!=='off'){arenaBossBar.key='off';for(const sfx of ['16','9']){const bar=document.getElementById('arenaBossBar'+sfx);if(bar)bar.hidden=true;}}return;}
             // The bar follows every hit; the best attacker is looked up twice a second.
             const slot=Math.floor(arenaSimulationTick/30);
             if(slot!==arenaBossBar.tick){
                 arenaBossBar.tick=slot;const top=arenaBossRanking()[0];
-                arenaBossBar.best=top&&top.damageDealt>0?arenaBossText('best')+': '+getFighterDisplayName(top)+' · '+Math.round(top.damageDealt):arenaBossText('start');
+                arenaBossBar.best=top&&top.damageDealt>0?arenaBossText('best')+': '+getFighterDisplayName(top)+' · '+Math.round(top.damageDealt):boss.isBoss?arenaBossText('start'):'';
             }
             const pct=Math.max(0,Math.min(100,Math.ceil(boss.hp/boss.maxHp*100))),rivals=fighters.reduce((n,f)=>n+(f.isBoss||f.eliminated?0:1),0);
             const key=[pct,rivals,arenaBossBar.best,currentLanguage].join('|');if(key===arenaBossBar.key)return;arenaBossBar.key=key;
@@ -14703,7 +14707,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.91.0',
+            version: '1.92.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

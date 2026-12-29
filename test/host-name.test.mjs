@@ -16,7 +16,7 @@ test('the streamer fighter is the host in the eight languages, and a room guest 
 });
 test('no visible text keeps the old name',async()=>{
     const old=/(?<![-\w])(?:Prota|MC|PROTA|[Pp]rotagonista)(?![-\w])|主角|主人公|Hauptfigur|personnage principal/;
-    for(const path of ['engine/arena-game.js','engine/arena-settings.js','portable/mobile-runtime.js','portable/mobile-touch.js','portable/mobile-play.js','portable/mobile-net.js']){
+    for(const path of ['engine/arena-game.js','engine/arena-settings.js','portable/mobile-runtime.js','portable/mobile-touch.js','portable/mobile-path.js','portable/mobile-play.js','portable/mobile-net.js']){
         const code=(await read(path)).split('\n').filter(line=>!line.trim().startsWith('//')).join('\n').replaceAll(":'Prota')+'Panel'",'');
         for(const [text] of code.matchAll(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"/g))assert.doesNotMatch(text,old,path);
     }
