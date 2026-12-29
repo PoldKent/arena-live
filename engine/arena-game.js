@@ -2712,7 +2712,7 @@
         }
 
         // Without a clock, the box tells viewers how they get in: free entry, how many lives, or that the duel is closed.
-        function arenaOpenRuleLabel() { return arenaEntriesClosed() ? (ARENA_INVITE_COPY[currentLanguage] || ARENA_INVITE_COPY.es).shut : rejoinRuleMode === '3_lives' ? arenaLifeCount(MAX_OPPORTUNITIES) : arenaText('freeEntry'); }
+        function arenaOpenRuleLabel() { return rejoinRuleMode === '3_lives' && !arenaDuelClosed() && !arenaFixedMode() ? arenaLifeCount(MAX_OPPORTUNITIES) : arenaEntriesClosed() ? (ARENA_INVITE_COPY[currentLanguage] || ARENA_INVITE_COPY.es).shut : arenaText('freeEntry'); }
         function updateCombatTimerDisplay() {
             if (gameState !== 'COMBAT') return;
             if (typeof renderArenaInvites === 'function') renderArenaInvites();
@@ -4497,6 +4497,7 @@
             if(typeof arenaResetEvents!=='undefined')arenaResetEvents(); // a new round never inherits wind, holes or a smaller floor
             trimArenaRosterToLimit();
             if (arenaFixedMode()) seatArenaFixedRound();
+            else if (rejoinRuleMode !== 'free') for (const seat of [...arenaStands.queue]) callArenaStands(seat); // the last ones in line do not lose the round
             currentWinner=pendingArenaResult=arenaRoundResult=arenaVictoryActor=null;
             if (fighters.length < 2) {
                 rushArenaStands(joinArenaBot);
@@ -8398,9 +8399,10 @@
 
         // v1.02 · Jugar (and Pelear juntos on the host): whoever falls comes back by themselves when the rule allows it,
         // with lives left under Por vidas, or while the clock runs under Por tiempo. Entrada libre stays one life here.
+        // v1.82 · PolKent: the same on the stream, "si tienes vidas no sales de la pelea hasta que pierdes la ronda".
         const ARENA_PLAY_RETURN_TICKS = 90;
         function arenaPlayCanReturn(f) {
-            if (!f || gameState !== 'COMBAT' || !arenaPlayGameActive()) return false;
+            if (!f || f.isBoss || gameState !== 'COMBAT' || !(arenaPlayGameActive() || arenaIsStreamStage())) return false;
             if (rejoinRuleMode === '3_lives') return !f.permanentlyOut && (f.joinsUsed || 1) < MAX_OPPORTUNITIES;
             if (rejoinRuleMode === 'timed') return matchTimeSeconds > 0;
             return false;
@@ -8427,6 +8429,7 @@
                 if (!arenaPlayCanReturn(f)) { if (rejoinRuleMode === '3_lives') f.permanentlyOut = true; dropped = true; continue; }
                 back = true;
                 f.joinsUsed = (f.joinsUsed || 1) + 1;
+                if (!arenaPlayGameActive() && !arenaFighterIsBot(f)) bumpArenaReport('rejoins');
                 ArenaCore.resetLife(f, { energy: 65, protection: true });
                 arenaPlaceReturning(f);
                 for (let i = 0; i < 18; i++) spawnParticle(f.x, f.y - f.z, f.color, 4.5, 30);
@@ -9732,16 +9735,20 @@
         // `queue` holds who waits ({f, at}); a newcomer's `f` is a real Fighter that is not in `fighters` yet.
         const ARENA_STANDS=Object.freeze({seats:24,narrow:16,wait:150,gap:180,lobbyGap:80,jump:44,scale:.6,turns:Object.freeze([[20,20],[10,42],[5,72],[2,120]])});
         const arenaStands={queue:[],seats:new Map(),next:0,rush:0,body:null};
+        // PolKent (v1.82): the stands are for the next round, whatever the stage; only free entry lets people in mid-fight.
+        function arenaRoundClosed(){return gameState==='COMBAT'&&rejoinRuleMode!=='free'&&arenaStandsActive();}
         function arenaStandsActive(){return !!arenaFixedMode()||(arenaEngage.stands&&arenaIsStreamStage());} // with one stage only, the line lives there
         function arenaStandsSeat(f){return arenaStands.queue.find(e=>e.f===f)||null;}
         function arenaStandsSeatOf(username,platformKey){const id=viewerIdentityKey(normalizeChatUsername(username),platformKey);return arenaStands.queue.find(e=>viewerIdentityKey(e.f.name,e.f.platformKey)===id)||null;}
         // The ones that have no place in the round yet; a fallen fighter in line is already in `fighters`.
         function arenaStandsNew(){return arenaStands.queue.map(e=>e.f).filter(f=>!fighters.includes(f));}
-        function arenaStandsShows(f){return !!f&&arenaStandsActive()&&(!!f.eliminated||!!arenaStandsSeat(f));}
+        // Whoever comes back by themselves with a life left never leaves the fight, so they have no seat.
+        function arenaStandsFallen(f){return !!f.eliminated&&!f.playReturnAt;}
+        function arenaStandsShows(f){return !!f&&arenaStandsActive()&&(arenaStandsFallen(f)||!!arenaStandsSeat(f));}
         function arenaStandsPerson(username,platformKey){
             if(!arenaStandsActive())return null;
             const id=viewerIdentityKey(username,platformKey);
-            return arenaStandsSeatOf(username,platformKey)?.f||fighters.find(f=>f.eliminated&&viewerIdentityKey(f.name,f.platformKey)===id)||null;
+            return arenaStandsSeatOf(username,platformKey)?.f||fighters.find(f=>arenaStandsFallen(f)&&viewerIdentityKey(f.name,f.platformKey)===id)||null;
         }
         function clearArenaStands(){arenaStands.queue.length=0;arenaStands.seats.clear();arenaStands.next=0;}
         // Switched on or off in the settings: nobody who was waiting is lost.
@@ -9773,11 +9780,12 @@
             const id=viewerIdentityKey(normalizeChatUsername(username),platformKey),known=fighters.find(f=>viewerIdentityKey(f.name,f.platformKey)===id);
             // The boost of whoever is fighting and the refusal of whoever has no lives left stay as they were.
             if(known&&(!known.eliminated||known.isStreamer||(rejoinRuleMode==='3_lives'&&(known.permanentlyOut||known.joinsUsed>=MAX_OPPORTUNITIES))))return direct();
+            if(known&&arenaPlayCanReturn(known)){known.playReturnAt=known.playReturnAt||arenaSimulationTick+1;return known;}
             const bot=isBuiltInSpectatorBot(normalizeChatUsername(username));
             if(bot&&arenaEntryLocked())return null;
             const f=enterArenaStands(username,platformKey,classKey);
             if(f&&!known)askArenaBotFighter(f);
-            return f&&arenaStands.rush&&!arenaFixedMode()?callArenaStands(arenaStandsSeat(f)):f;
+            return f&&arenaStands.rush&&!arenaFixedMode()&&!arenaRoundClosed()?callArenaStands(arenaStandsSeat(f)):f;
         }
         // PolKent (v1.80): in every lobby, a bot that is not in the arena yet writes in the chat the comment that picks its fighter,
         // as a viewer would. When several arrive at once they write one after another.
@@ -9818,7 +9826,7 @@
         // Real viewers go before bots.
         function nextArenaStands(){return arenaFixedMode()?nextArenaFixedStands():arenaStands.queue.find(e=>!arenaFighterIsBot(e.f))||arenaStands.queue[0]||null;}
         function callArenaStands(seat){
-            if(!seat||!arenaStands.queue.includes(seat)||!['LOBBY','COMBAT'].includes(gameState)||arenaEntryLocked())return null;
+            if(!seat||!arenaStands.queue.includes(seat)||!['LOBBY','COMBAT'].includes(gameState)||arenaEntryLocked()||arenaRoundClosed())return null;
             const body=seat.f,index=arenaStands.seats.get(body.id)??0;let f=null;
             if(arenaFixedMode()&&!fighters.includes(body)&&!freeArenaFixedPlace(!arenaFighterIsBot(body)))return null;
             // A replaced roster may already have this person fighting.
@@ -9889,7 +9897,7 @@
         }
         // Everybody keeps the same seat while they are there. Those who wait go before those who fell.
         function seatArenaStands(){
-            const seats=arenaStands.seats,waiting=arenaStands.queue.map(e=>e.f),people=[...waiting,...fighters.filter(f=>f.eliminated&&!waiting.includes(f))],here=new Map(people.map(f=>[f.id,f]));
+            const seats=arenaStands.seats,waiting=arenaStands.queue.map(e=>e.f),people=[...waiting,...fighters.filter(f=>arenaStandsFallen(f)&&!waiting.includes(f))],here=new Map(people.map(f=>[f.id,f]));
             for(const id of seats.keys())if(!here.has(id))seats.delete(id);
             const taken=new Map([...seats].map(([id,i])=>[i,id])),free=[];for(let i=0;i<ARENA_STANDS.seats;i++)if(!taken.has(i))free.push(i);
             const line=new Set(waiting.map(f=>f.id));
@@ -10295,9 +10303,9 @@
                         updateCombatTimerDisplay();
 
                         if (matchTimeSeconds <= 0) {
-                            const ranked=[...fighters].sort(ArenaCore.compareScore);
-                            const winner=fighters.find(f=>f.isBoss)||(ranked.length&&(!ranked[1]||ArenaCore.compareScore(ranked[0],ranked[1])!==0)?ranked[0]:null);
-                            triggerFinalKOSequence(winner,winner?'⏰ '+getFighterDisplayName(winner)+' · K.O. × 250 + HP':arenaResultText('help'),'⏰ '+arenaActionText('timeUp'),'timed');
+                            const ranked=[...fighters].sort(ArenaCore.compareTimed);
+                            const winner=fighters.find(f=>f.isBoss)||(ranked.length&&(!ranked[1]||ArenaCore.compareTimed(ranked[0],ranked[1])!==0)?ranked[0]:null);
+                            triggerFinalKOSequence(winner,winner?'⏰ '+getFighterDisplayName(winner)+' · '+(winner.kills||0)+' K.O.':arenaResultText('help'),'⏰ '+arenaActionText('timeUp'),'timed');
                             return;
                         }
                     } else {
@@ -10759,7 +10767,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.81';
+        const ARENA_RELEASE_VERSION = '1.82';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -12863,7 +12871,7 @@
         }
         // An invitation to join is only said while there is a way in.
         const ARENA_TALK_JOIN=/tap tap|una letra|refuerzos|one letter|une lettre|ein buchstabe|一个字母|一文字|uma letra|una lettera/i;
-        function arenaEntriesOpen(){return gameState!=='COMBAT'||(activeMode!=='1v1'&&!(typeof arenaFixedMode==='function'&&arenaFixedMode())&&!(typeof arenaCalmClosed==='function'&&arenaCalmClosed()));}
+        function arenaEntriesOpen(){return gameState!=='COMBAT'||(activeMode!=='1v1'&&!(typeof arenaFixedMode==='function'&&arenaFixedMode())&&!(typeof arenaCalmClosed==='function'&&arenaCalmClosed())&&!(typeof arenaRoundClosed==='function'&&arenaRoundClosed()));}
         // Whether the recordings of this sort still have one not heard in this fight.
         function arenaStillNew(kind){
             if(arenaNarratorSettings.engine!=='pack')return true;
@@ -13012,7 +13020,7 @@
         const arenaInvite={step:0,news:0,timer:0};
         function arenaDuelClosed(){return gameState==='COMBAT'&&activeMode==='1v1';}
         // Nobody can enter: the final duel, or 3 to 5 bots once the champion's time has come.
-        function arenaEntriesClosed(){return arenaDuelClosed()||arenaCalmClosed()||(gameState==='COMBAT'&&!!arenaFixedMode());}
+        function arenaEntriesClosed(){return arenaDuelClosed()||arenaCalmClosed()||arenaRoundClosed()||(gameState==='COMBAT'&&!!arenaFixedMode());}
         function arenaInviteWorks(key){
             const powers=arenaClassPowersAllowed(),social=arenaSocialPowersAllowed();
             if(key==='letter'||key==='name')return arenaCombatRules.classRule==='any';
@@ -13020,7 +13028,7 @@
             if(key==='follow'||key==='share'||key==='gift')return social;
             if(key==='hype')return arenaEngage.hype;
             if(key==='stands')return arenaStandsActive();
-            if(key==='back')return rejoinRuleMode!=='3_lives'||MAX_OPPORTUNITIES>1;
+            if(key==='back')return rejoinRuleMode==='free';
             if(key==='sides')return arenaEngage.teams;
             if(key==='rank')return arenaEngage.ranks;
             if(key==='crown')return arenaEngage.crown&&arenaEngage.top&&fighters.some(f=>!f.eliminated&&arenaIsChampion(f));
@@ -14292,7 +14300,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.81.0',
+            version: '1.82.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

@@ -1,3 +1,14 @@
+## v1.82.0 — La tribuna es para la próxima ronda (2026-12-28)
+
+PolKent: «si tienes vidas no sales de la pelea hasta que pierdes la ronda» y «la única forma de ingresar sin esperar es cuando la entrada es libre».
+
+- **Con vidas, quien cae reaparece solo en la pelea** al segundo y medio, sin pasar por la tribuna ni dar tap tap, hasta perderlas todas. Por tiempo, igual mientras corra el reloj.
+- **Con vidas o por tiempo, quien llega nuevo espera en la tribuna a la próxima ronda**, también con regalos y también los bots. La guía en pantalla dice «Entrada cerrada» y ya no invita a volver con tap tap.
+- **Al empezar la ronda entran todos los que esperan**, hasta el cupo de jugadores.
+- **Por tiempo gana quien más derribó.** El daño solo decide un empate; antes contaba 250 puntos por derribo más el daño.
+- **Con Entrada libre** sigue igual: se entra a media pelea por turnos cortos. Con un solo modo (Arena, Smash o 1 vs 1) todos esperan al ganador, también con Entrada libre.
+- Con «Tribuna de espera» apagada, y para el Anfitrión, la entrada no cambia.
+
 ## v1.81.0 — Un solo modo de principio a fin (2026-12-28)
 
 PolKent pidió poder desactivar la rotación de modos y empezar con Arena, Smash o 1 vs 1, con los demás en la tribuna hasta que haya un ganador. Vio la idea en imagen y eligió «El ganador se queda».

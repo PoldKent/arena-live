@@ -23,7 +23,7 @@ try {
             toggleSettingsModal(false);isGamePaused=false;isSettingsOpen=false;
             gameState='LOBBY';koSequenceActive=false;soundEnabled=false;autoChatEnabled=false;countdownsEnabled=false;
             arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};arenaRuntime={...ARENA_RUNTIME_DEFAULTS,...arenaClassicRuntime};setArenaRandomSeed(4521);
-            setRejoinRuleMode('3_lives');setPlayerLives(3);applyPlayerCountPreset(count);startCombatFromLobby();
+            setRejoinRuleMode('3_lives');setPlayerLives(1);applyPlayerCountPreset(count);startCombatFromLobby();
             autoAttackEnabled=false;testFinals.length=0;chatRateLimits.clear();
         };
     });
@@ -37,7 +37,7 @@ try {
         assert.deepEqual(r.after,r.before);assert.equal(r.hosts,1);
     });
     await check('A second life clears old killer and bonuses; an unassisted fall cannot credit that old killer',async()=>{
-        const r=await page.evaluate(()=>{fixture();const [a,v]=fighters;v.berserkTimer=v.critBoostTimer=300;applyDamage(v,10000,a);const first=a.kills;addOrBoostFighter(v.name,v.platformKey,false,v.archetypeKey,true);const state=[v.lastAttacker,v.berserkTimer,v.critBoostTimer,v.joinsUsed];handleFighterKO(v,null);return {first,after:a.kills,state};});
+        const r=await page.evaluate(()=>{fixture();setPlayerLives(3);const [a,v]=fighters;v.berserkTimer=v.critBoostTimer=300;applyDamage(v,10000,a);const first=a.kills;addOrBoostFighter(v.name,v.platformKey,false,v.archetypeKey,true);const state=[v.lastAttacker,v.berserkTimer,v.critBoostTimer,v.joinsUsed];handleFighterKO(v,null);return {first,after:a.kills,state};});
         assert.equal(r.first,1);assert.equal(r.after,1);assert.deepEqual(r.state,[null,0,0,2]);
     });
     await check('Only effective HP damage counts, and stale ring-out attribution expires',async()=>{
@@ -392,10 +392,10 @@ try {
             // Two left with people waiting: the round goes on instead of closing.
             clearArenaStands();while(fighters.filter(f=>!f.eliminated).length>3)fighters.find(f=>!f.eliminated).eliminated=true;evaluateArenaMode(true);
             say('@espera','G');handleFighterKO(fighters.find(f=>!f.eliminated),null);out.saved=[activeMode,alive('@espera')];
-            fixture(2);say('@luego','G');say('@luego2','S');run(400);out.duel=[activeMode,alive('@luego'),arenaStands.queue.length];
+            fixture(2);setRejoinRuleMode('free');say('@luego','G');say('@luego2','S');run(400);out.duel=[activeMode,alive('@luego'),arenaStands.queue.length];
             openLobby(false);run(400);out.lobby=[alive('@luego'),alive('@luego2'),arenaStands.queue.length];
             gameState='VICTORY';say('@campeon','B');out.victory=arenaStands.queue.map(e=>e.f.name+e.f.archetypeKey);
-            clearArenaStands();fixture(9);for(let i=0;i<60;i++)enterArenaStands('@fila_'+i,'tiktok');renderBothScreensSimultaneously();out.crowd=[arenaStands.queue.length,arenaStands.seats.size];
+            clearArenaStands();fixture(9);setRejoinRuleMode('free');for(let i=0;i<60;i++)enterArenaStands('@fila_'+i,'tiktok');renderBothScreensSimultaneously();out.crowd=[arenaStands.queue.length,arenaStands.seats.size];
             let ticks=0;while(arenaStands.queue.length&&ticks<4000){updatePhysicsAndAI();ticks++;}out.crowdTicks=ticks;
             setArenaEngageOption('stands',false);say('@directo','G');out.off=alive('@directo');fixture(8);return out;
         });
@@ -404,6 +404,28 @@ try {
         assert.deepEqual(r.fallen,[true,0]);assert.equal(r.back,1);assert.ok(r.returned);
         assert.deepEqual(r.saved,['smash',true]);assert.deepEqual(r.duel,['1v1',false,2]);assert.deepEqual(r.lobby,[true,true,0]);
         assert.deepEqual(r.victory,['@campeonbushido']);assert.deepEqual(r.crowd,[60,24]);assert.ok(r.crowdTicks<4000,String(r.crowdTicks));assert.ok(r.off);
+    });
+    await check('Lives and time: whoever has lives comes back into the fight without the stands, and newcomers wait for the next round',async()=>{
+        const r=await page.evaluate(()=>{
+            const out={},run=n=>{for(let i=0;i<n;i++)updatePhysicsAndAI();},alive=name=>fighters.some(f=>f.name===name&&!f.eliminated);
+            for(const rule of ['3_lives','timed']){
+                openLobby(true);setRejoinRuleMode(rule);setPlayerLives(2);setArenaShowType('off');setArenaEngageOption('stands',true);applyPlayerCountPreset(5);clearArenaStands();startCombatFromLobby();matchTimeSeconds=60;
+                const o=out[rule]={},f=fighters[0];for(const x of fighters)x.immunityTimer=1e6;
+                handleFighterKO(f,null);renderBothScreensSimultaneously();o.fall=[f.eliminated,f.playReturnAt>0,arenaStands.seats.has(f.id)];
+                ArenaLive.joinOnTap({username:f.name});o.tap=arenaStands.queue.length;run(100);o.back=[!f.eliminated,f.joinsUsed];
+                chatRateLimits.clear();ArenaLive.sendChat({username:'@nuevo',message:'G'});ArenaLive.joinOnShare({username:'@regalo'});joinArenaBot();run(400);
+                o.wait=[alive('@nuevo'),alive('@regalo'),arenaStands.queue.length,arenaEntriesOpen(),arenaInvites().includes('back')];
+                if(gameState==='COMBAT'&&rule==='3_lives'){handleFighterKO(f,null);renderBothScreensSimultaneously();o.out=[f.permanentlyOut,f.playReturnAt,arenaStands.seats.has(f.id)];}
+                for(let i=0;i<50;i++)enterArenaStands('@fila'+i);
+                openLobby(false);startCombatFromLobby();o.next=[alive('@nuevo'),alive('@regalo'),alive('@fila49'),arenaStands.queue.length];
+            }
+            clearArenaStands();setRejoinRuleMode('3_lives');setArenaEngageOption('stands',false);fixture(8);return out;
+        });
+        for(const rule of ['3_lives','timed']){
+            const o=r[rule],why=JSON.stringify(r);assert.deepEqual(o.fall,[true,true,false],why);assert.equal(o.tap,0,why);assert.deepEqual(o.back,[true,2],why);
+            assert.deepEqual(o.wait,[false,false,3,false,false],why);assert.deepEqual(o.next,[true,true,true,0],why);
+        }
+        assert.deepEqual(r['3_lives'].out,[true,0,true]);
     });
     await check('Exported diagnostics identify CPU timing and native resolutions without claiming a physical GPU',async()=>{
         const d=await page.evaluate(()=>ArenaLive.getDiagnostics());assert.deepEqual(d.captures,[[1920,1080],[1080,1920]]);assert.match(d.timing,/CPU/);assert.match(d.gpu,/cannot be verified/);assert.ok(d.samples<=240);assert.ok(d.frame.p99Ms>=d.frame.p50Ms);

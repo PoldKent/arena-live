@@ -23,6 +23,8 @@
     function compareScore(a,b){return score(b)-score(a)||(b.kills||0)-(a.kills||0)
         ||Number(!!a.eliminated)-Number(!!b.eliminated)
         ||(b.eliminated?0:b.hp/Math.max(1,b.maxHp))-(a.eliminated?0:a.hp/Math.max(1,a.maxHp));}
+    // PolKent (v1.82): by time the winner is whoever knocked out the most; the damage only breaks a tie.
+    function compareTimed(a,b){return (b.kills||0)-(a.kills||0)||compareScore(a,b);}
     function snapshot(f){return Object.freeze({...f,lastAttacker:null,castingSkill:null,platform:Object.freeze({...f.platform})});}
     function result(fighters,winner,{reason='survival',eliminations=[],ranking=[]}={}) {
         const byId=new Map(fighters.map(f=>[f.id,snapshot(f)]));
@@ -34,7 +36,7 @@
         // A boss round is ranked by damage to the boss, not by who lasted longer.
         for(const f of ranking)add(byId.get(f.id));
         if(reason==='survival')for(const f of [...eliminations].reverse())add(byId.get(f.id));
-        for(const f of [...byId.values()].sort(compareScore))add(f);
+        for(const f of [...byId.values()].sort(reason==='timed'?compareTimed:compareScore))add(f);
         return Object.freeze({reason,winner:selected,podium:Object.freeze(order.slice(0,3)),
             standings:Object.freeze(order),draw:!selected,scorePerKO:250});
     }
@@ -77,5 +79,5 @@
         return Object.freeze({get length(){return length;},get dropped(){return dropped;},push(value){if(length===capacity){entries[start]=value;start=(start+1)%capacity;dropped++;}else{entries[(start+length)%capacity]=value;length++;}},
             slice(from=0,to=length){from=Math.max(0,from);to=Math.min(length,to);return Array.from({length:Math.max(0,to-from)},(_,i)=>entries[(start+from+i)%capacity]);},map(fn){return this.slice().map(fn);}});
     }
-    root.ArenaCore=Object.freeze({resetLife,rosterEntry,score,compareScore,snapshot,result,createRandom,normalizeRuntime,createHistory,targetingKeys,targetingOptions,targetingMode,combatTargetPolicy});
+    root.ArenaCore=Object.freeze({resetLife,rosterEntry,score,compareScore,compareTimed,snapshot,result,createRandom,normalizeRuntime,createHistory,targetingKeys,targetingOptions,targetingMode,combatTargetPolicy});
 })(globalThis);

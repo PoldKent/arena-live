@@ -22,7 +22,10 @@ test('v1.02 in Jugar a fallen fighter comes back only while the rule allows it',
     ctx.rejoinRuleMode='free';ctx.matchTimeSeconds=40;assert.equal(can({joinsUsed:1}),false,'Entrada libre stays one life in Jugar');
     ctx.rejoinRuleMode='3_lives';ctx.gameState='LOBBY';assert.equal(can({joinsUsed:1}),false);
     ctx.gameState='COMBAT';ctx.document={documentElement:{classList:{contains:()=>false}}};
-    assert.equal(can({joinsUsed:1}),false,'the stream keeps its !jugar re-entry');
+    ctx.arenaIsStreamStage=()=>true;assert.equal(can({joinsUsed:1}),true,'v1.82: on the stream too, nobody with lives leaves the fight');
+    assert.equal(can({joinsUsed:3}),false);assert.equal(can({joinsUsed:1,isBoss:true}),false);
+    ctx.rejoinRuleMode='free';assert.equal(can({joinsUsed:1}),false,'free entry keeps its tap to come back');
+    ctx.rejoinRuleMode='3_lives';ctx.arenaIsStreamStage=()=>false;assert.equal(can({joinsUsed:1}),false);
     ctx.fighters=[{eliminated:true,playReturnAt:120},{eliminated:true,playReturnAt:0},{eliminated:false,playReturnAt:0}];
     assert.equal(vm.runInContext('arenaPlayReturning()',ctx),1);
 });
