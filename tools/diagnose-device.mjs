@@ -102,7 +102,7 @@ export async function diagnoseDevice(options,{root=ROOT,readStatus=readDeviceBri
     await mkdir(folder,{recursive:true});
     console.log('Carpeta de diagnóstico: '+folder);
     const sources=Object.fromEntries(await Promise.all(MOBILE_ASSETS.map(async file=>[file,await fingerprint(join(root,file))])));
-    const mobileFile='mobile-builds/Arena-Live-v'+pkg.version+'-movil.html';
+    const mobileFile='dist/Arena-Live-v'+pkg.version+'-movil.html';
     const mobile=await exists(join(root,mobileFile))?{path:mobileFile,...await fingerprint(join(root,mobileFile)),...inspectDeviceMobile(await readFile(join(root,mobileFile),'utf8'),sources,pkg.version)}:{path:mobileFile,status:'missing'};
     const bridge={...await readStatus(options.port),port:options.port};
     if(bridge.status==='observed')bridge.matchesSourceVersion=bridge.version===pkg.version;

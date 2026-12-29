@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <b>v1.97.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
+  <b>v1.98.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
 </p>
 
 ---
 
-# Arena Live · v1.97.0
+# Arena Live · v1.98.0
 
 **Arena Live es un juego de combate en pixel con dos formas de jugar: en la PC haces stream y el público de tu TikTok LIVE entra a pelear con comandos de chat, taps y regalos; en el celular juegas ahora, como cualquier juego.** Las dos usan el mismo motor y la misma física.
 
@@ -23,7 +23,7 @@
 | **Abrir en la web** | [Abrir la cabina](https://poldkent.github.io/arena-live/desktop/) | [Jugar ahora](https://poldkent.github.io/arena-live/mobile.html) |
 | **Qué es** | Cabina del streamer con dos capturas para OBS: **16:9** y **9:16** | Juego directo: inicio, luchadores, trajes, opciones, pausa y revancha |
 | **TikTok LIVE** | Sí, con el servidor local (`npm.cmd start`) | No. El **Modo espectador**, en Opciones, simula un LIVE para practicar: ves el chat y lanzas los comandos con botones |
-| **Con amigos** | No | Sí: **👥 Jugar con amigos** abre una sala por enlace (hasta 16 personas) y todos pelean en la misma partida, con bots en los lugares libres |
+| **Con amigos** | No | Sí: **👥 Multijugador** abre una sala por enlace (hasta 16 personas) y todos pelean en la misma partida, con bots en los lugares libres |
 | **Sin conexión** | Vista previa en la web | Un solo archivo HTML que funciona offline |
 
 > La web es una vista previa: no se conecta a TikTok. Para transmitir en vivo, instala el juego en tu PC como se explica abajo.
@@ -60,11 +60,11 @@ Cada minuto activo da un premio sorpresa y sube de rango (Novato, Bronce, Plata,
 
 ## Qué trae
 
-- **Combate:** hasta 128 luchadores, siete clases con golpes y poderes, golpe en 8 direcciones con su propio dibujo, también en el aire, y zonas de golpe que coinciden con lo que se ve. En Smash y 1v1 cada golpe tiene retroceso y una pausa de impacto como en Super Smash: cuanto más fuerte, más dura.
-- **Movimientos por modo:** en Smash y 1v1, defensa, agarre que rompe la defensa, dash, esquiva, contra, remate cargado, salto corto (un toque rápido del salto) y colgarse del borde del escenario para salvarse, como en Smash (de las plataformas chicas no); en todos los modos, combo de 8 golpes (tres rápidos, estocada, gancho que los sube, dos en el aire y remate hacia donde apuntes; cada golpe aturde más que el anterior y el rival puede cortarlo con un bloqueo justo) y el golpe cargado aguanta 3 golpes; todo poder es un súper que gasta un tercio de la barra; en 1v1, con la barra llena sale el ultra, con su propia escena; en Arena y Smash también, pero hay que sumar 60 segundos con la barra llena sin gastarla ni caer; en isométrico, embestida, bolos y eventos de arena. Con menos vida sales volando más lejos, de costado y hasta salir de la pantalla, que es K.O.; con la dirección apretada tuerces un poco el vuelo. Al rival caído también se le puede pegar, dos veces por caída. La guía «Cómo pelear» del juego explica cada combinación.
-- **Modos y cámara:** con 9 o más vivos, arena isométrica; de 8 a 3, Smash, con una cámara que se acerca cuando pelean juntos y se aleja para no perder a quien sale volando, también en la captura 16:9 del stream; con 2, duelo con cámara de juego de pelea como Marvel vs Capcom: cerca en el piso y un paso atrás fijo al saltar, sin alejarse más; sigue al que está arriba, y si un luchador queda entero fuera del cuadro una flecha de su color en el borde muestra dónde está. Al cambiar de modo, cada luchador empieza del lado en que estaba.
+- **Combate:** hasta 128 luchadores, siete clases con golpes y poderes, golpe en 8 direcciones con su propio dibujo, también en el aire, y zonas de golpe que coinciden con lo que se ve. En Smash y Duelo cada golpe tiene retroceso y una pausa de impacto como en Super Smash: cuanto más fuerte, más dura.
+- **Movimientos por modo:** en Smash y Duelo, defensa, agarre que rompe la defensa, dash, esquiva, contra, remate cargado, salto corto (un toque rápido del salto) y colgarse del borde del escenario para salvarse, como en Smash (de las plataformas chicas no); en todos los modos, combo de 8 golpes (tres rápidos, estocada, gancho que los sube, dos en el aire y remate hacia donde apuntes; cada golpe aturde más que el anterior y el rival puede cortarlo con un bloqueo justo) y el golpe cargado aguanta 3 golpes; todo poder es un súper que gasta un tercio de la barra; en Duelo, con la barra llena sale el ultra, con su propia escena; en Arena y Smash también, pero hay que sumar 60 segundos con la barra llena sin gastarla ni caer (20 en Solo Arena y Solo Smash); en isométrico, embestida, bolos y eventos de arena. Con menos vida sales volando más lejos, de costado y hasta salir de la pantalla, que es K.O.; con la dirección apretada tuerces un poco el vuelo. Al rival caído también se le puede pegar, dos veces por caída. La guía «Cómo pelear» del juego explica cada combinación.
+- **Modos y cámara:** con 9 o más vivos, Arena; de 8 a 3, Smash, con una cámara que se acerca cuando pelean juntos y se aleja para no perder a quien sale volando, también en la captura 16:9 del stream; con 2, Duelo, con cámara de juego de pelea como Marvel vs Capcom: cerca en el piso y un paso atrás fijo al saltar, sin alejarse más; sigue al que está arriba, y si un luchador queda entero fuera del cuadro una flecha de su color en el borde muestra dónde está. Al cambiar de modo, cada luchador empieza del lado en que estaba.
 - **28 luchadores:** 4 por clase, altos y con movimiento propio al golpear, saltar, caer y lanzar su poder. Cada uno tiene su aspecto clásico y 4 trajes que cambian ropa y accesorios: 112 trajes en total.
-- **Reglas:** duelo 1v1, reingreso libre, por vidas o por tiempo, con podio y revancha. Quien revive cae desde arriba, al centro, y en el 1v1 al otro lado de la pantalla de su rival, con 2,5 segundos de inmunidad.
+- **Reglas:** Duelo, reingreso libre, por vidas o por tiempo, con podio y revancha. Quien revive cae desde arriba, al centro, y en Duelo al otro lado de la pantalla de su rival, con 2,5 segundos de inmunidad.
 - **Presets:** De fábrica, Tranquilo, Fiesta, Torneo y Sala llena se eligen en una lista arriba de Ajustes y llenan Partida, Combate, Clases y Público a la vista: marca dorada en lo que puso el preset, celeste en lo que cambiaste tú, y ↺ para volver ese ajuste a fábrica. La «i» de cada ajuste explica qué hace.
 - **Estilo propio:** todo en pixel con paleta de piedra, oro y fuego: luchadores, golpes, especiales, escenarios con paisaje e isla de piedra, menús y letras. Sonido y música sintetizados en el juego, sin archivos de audio: efectos originales al estilo del chip de la Mega Drive, elegidos uno por uno por PolKent, y una canción original en C♯ menor a 150 BPM con piano, coro, flauta y marcha, al estilo de las consolas de 32 bits.
 - **Jugar ahora en el celular:** pantalla de inicio con botón de pantalla completa arriba a la derecha (quita las barras del navegador), elección de luchador y traje, joystick con botones o control táctil, pausa y resultado con revancha. Con el celular de lado la pelea ocupa toda la pantalla (en Android entra sola en pantalla completa) y se puede jugar con mando.
@@ -87,7 +87,7 @@ Sirven en Jugar ahora y para el Anfitrión de la cabina. El teclado tiene dos es
 | Golpe | K (con W/S apunta) | J o L hacia el rival (I arriba, K abajo) | X / □ | ⚔ |
 | Remate cargado | Mantén K | Mantén hacia el rival | Mantén X / □ | Mantén ⚔ |
 | Defensa | Mantén J | Mantén la tecla contraria al rival | B / ○, LB o LT | Mantén 🛡 |
-| Agarre (Smash y 1v1) | Mantén J y pulsa K | Mantén la contraria y pulsa hacia el rival | Mantén B / ○ y pulsa X / □ | Mantén 🛡 y toca ⚔ |
+| Agarre (Smash y Duelo) | Mantén J y pulsa K | Mantén la contraria y pulsa hacia el rival | Mantén B / ○ y pulsa X / □ | Mantén 🛡 y toca ⚔ |
 | Dash / esquiva en el aire | J + A/D | Contraria + A/D, o dos toques de A/D | B / ○ con una dirección | 🛡 con el joystick a un lado |
 | Especial | L | O | Y / △, RB o RT | Especial |
 | Pausa | Esc o P | Esc o P | Start | ⏸ |
@@ -110,7 +110,7 @@ Descarga **Arena-Live-v…-Windows-portable.exe** desde [Releases](https://githu
 - **OBS:** agrega **Captura de ventana** y elige **[Arena Live.exe]: Arena Live**. El juego sigue corriendo aunque la ventana quede detrás.
 - **F11** pantalla completa · **F5** recargar · **F2** inicio. La app guarda sus propios ajustes y calibración de OBS.
 - La app no tiene firma digital de pago: si Windows SmartScreen avisa, pulsa **Más información** y **Ejecutar de todas formas**.
-- Se arma con `node tools/build-desktop.mjs` (Electron, carpeta `desktop/`). GitHub Actions la arma y la abre en Windows en cada subida a `main`; la Release se publica a mano desde el flujo «App de Windows» con «publicar».
+- Se arma con `node tools/build-desktop.mjs` (Electron, carpeta `desktop/`). GitHub Actions la arma y la abre en Windows en cada subida a `main`; si pasa las pruebas, publica sola la Release de esa versión y borra la anterior. Con `[borrador]` en el mensaje del commit queda en borrador.
 
 ## Instalar en el PC (Windows / PowerShell)
 
@@ -144,7 +144,7 @@ Si Git avisa de cambios locales, consérvalos y resuelve el conflicto; **no** us
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v1.97.0-movil.html`**, un solo archivo de unos 10 MB (casi todo es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
+Genera **`dist/Arena-Live-v1.98.0-movil.html`**, un solo archivo de unos 10 MB (casi todo es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. Si solo quieres jugar, abre [Jugar ahora](https://poldkent.github.io/arena-live/mobile.html): es el mismo juego, sin generar nada. No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
 
 ## Probar y mantener
 

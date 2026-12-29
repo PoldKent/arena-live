@@ -5,8 +5,8 @@ El **móvil offline** es un archivo HTML compilado desde `main`: no es una segun
 ## Estado de la distribución
 
 - **Versión:** la de `package.json`; se ve también en la pantalla de Ajustes del juego.
-- **Exportación oficial:** el único archivo de [`mobile-builds/`](../mobile-builds/), generado desde `main` en cada entrega.
-- **Para regenerarla:** `npm.cmd run build:mobile` la deja en `dist/`.
+- **Para jugar sin generar nada:** [Jugar ahora](https://poldkent.github.io/arena-live/mobile.html), que la web publica desde `main` en cada entrega.
+- **Para tener el archivo:** `npm.cmd run build:mobile` lo deja en `dist/`. Desde la v1.98 ya no se guarda una copia de 10 MB en el repositorio.
 - `npm.cmd start` o `npm.cmd run dev` también compilan el móvil durante el paso `prestart`/`predev` y lo muestran en http://127.0.0.1:4173/mobile.
 
 La generación utiliza `index.html`, `styles/arena-ui.css`, los siete scripts `engine/` (uno es la voz grabada de Don Ulo) y `portable/mobile-*`. Incluye los scripts y CSS completos; no descarga paquetes externos. Cada compilación añade información de los archivos fuente para identificarla. Desde la v0.86 los scripts del archivo pierden los comentarios de línea completa y la sangría (el resto del código queda igual, símbolo por símbolo) y el HTML se comprime con DEFLATE escrito en JavaScript dentro del propio archivo, sin red. El exportador exige **850.000 bytes como máximo** y verifica la descompresión sin pérdida; la v0.86 pesa unos 566.000. **El límite es un contrato del generador, no una validación actual de todos los teléfonos.**

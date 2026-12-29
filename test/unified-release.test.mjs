@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile,mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -13,8 +13,9 @@ const pkg=JSON.parse(await read('package.json'));
 const index=await read('index.html');
 const game=await read('engine/arena-game.js');
 const server=await read('bridge/server.mjs');
-const officialPath='mobile-builds/Arena-Live-v'+pkg.version+'-movil.html';
-const compressed=await read(officialPath);
+const exportDir=await mkdtemp(join(tmpdir(),'arena-release-'));
+after(()=>rm(exportDir,{recursive:true,force:true}));
+const compressed=await readFile((await buildMobile(join(exportDir,'mobile.html'))).path,'utf8');
 const encoded=compressed.split('"').find(text=>text.length>=10000&&!/[^A-Za-z0-9+/=]/.test(text));
 if(!encoded)throw Error('Official mobile compressed payload missing');
 const offline=unpackMobile(encoded);
@@ -32,13 +33,10 @@ test('official lightweight HTML keeps the original classic engine and LIVE/OBS c
     assert.equal(pkg.scripts.prestart,'node tools/build-mobile.mjs');
     assert.equal(pkg.scripts.predev,'node tools/build-mobile.mjs');
 });
-test('the committed mobile download equals a fresh export without modifying the committed file',async()=>{
-    const dir=await mkdtemp(join(tmpdir(),'arena-release-parity-'));
-    try{
-        const generated=await buildMobile(join(dir,'mobile.html'));
-        assert.equal(await readFile(generated.path,'utf8'),compressed,'Regenerate the versioned mobile download from current sources');
-        assert.equal(await read(officialPath),compressed,'Validation must never replace its own input');
-    }finally{await rm(dir,{recursive:true,force:true});}
+test('the mobile download is the same every time it is built, and the repository keeps no copy of it',async()=>{
+    const again=await buildMobile(join(exportDir,'again.html'));
+    assert.equal(await readFile(again.path,'utf8'),compressed,'Two exports of the same sources must be identical');
+    for(const folder of ['dist/','mobile-builds/'])assert.ok((await read('.gitignore')).split(/\r?\n/).includes(folder),folder+' is generated: 10 MB for each version');
 });
 test('official engine is identical when virtually reconstructed for regression tests',async()=>{
     const reconstructed=await readEngineSource();

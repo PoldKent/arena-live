@@ -27,7 +27,7 @@ const ARENA_PLAY_MEDALS=Object.freeze([
     ['ko250','Tormenta de K.O.','Suma 250 K.O.',s=>[s.kos,250]],
     ['streak','Imparable','Gana 3 peleas seguidas.',s=>[s.best,3]],
     ['crowd','Rey de la arena','Gana con 12 luchadores.',s=>[s.crowd,1]],
-    ['clean','Casi intocable','Gana un 1v1 con 80 % de vida o más.',s=>[s.clean,1]],
+    ['clean','Casi intocable','Gana un duelo con 80 % de vida o más.',s=>[s.clean,1]],
     ['hard','Sin miedo','Gana en Difícil.',s=>[s.hard,1]],
     ['all','Maestro de todo','Gana con todas las clases.',s=>[Object.keys(CLASS_COMMANDS).filter(k=>s.classes[k]?.wins>0).length,Object.keys(CLASS_COMMANDS).length]],
     ['trained','Bien entrenado','Completa el entrenamiento.',s=>[s.trained,1]],
@@ -294,7 +294,8 @@ function arenaPlayBuildProgress(){
 }
 function arenaPlayAskErase(ask){
     document.getElementById('arenaPlayErase').hidden=ask;document.getElementById('arenaPlayEraseAsk').hidden=!ask;
-    if(ask)document.getElementById('arenaPlayEraseNo').focus({preventScroll:true});
+    // «Listo» stays stuck to the bottom of the sheet, so the question goes above it.
+    if(ask){document.getElementById('arenaPlayEraseNo').focus({preventScroll:true});document.getElementById('arenaPlayEraseAsk').scrollIntoView({block:'center'});}
 }
 function arenaPlayErase(){
     arenaPlayProgress=arenaPlayNormalize({level:arenaPlayProgress.level,own:arenaPlayProgress.own});arenaPlaySave();arenaPlayBuildProgress();arenaPlaySyncTitle();
@@ -409,7 +410,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 const ARENA_PLAY_CSS=`#arenaGamePath,#arenaGameProgress{--g-ink:#0d0b12;--g-gold:#e8b04a;--g-gold-lit:#ffd98a;--g-ember:#e2603a;--g-teal:#5fd8c4;position:fixed;inset:0;z-index:1720;display:flex;align-items:center;justify-content:center;padding:16px;background:#0b0a10c4;font-family:"Jersey 15",system-ui,sans-serif;color:#efe6d2}
 #arenaGamePath[hidden],#arenaGameProgress[hidden],.arena-game-sheet [hidden]{display:none!important}
-#arenaGameTitle .arena-game-duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}#arenaGameTitle .arena-game-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#arenaGameTitle .arena-game-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#arenaGameTitle .arena-game-duo .arena-game-btn{padding-inline:4px;font-size:min(20px,5.2vw)}#arenaGameTitle .arena-game-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#arenaGameTitle .arena-game-btn.is-tile{letter-spacing:0}
 #arenaGameTitle .arena-game-btn.is-tile{font-size:17px;padding:8px 1px 6px}
 #arenaGameTitle .arena-play-main{position:relative;flex-wrap:wrap;background:#3a3350}#arenaPlayPathBadge{color:var(--g-gold-lit);font-size:20px;white-space:nowrap}
 .arena-game-sheet>:is(.is-go:last-child,.arena-play-foot),#arenaRoomClose{position:sticky;bottom:0;z-index:3;box-shadow:0 4px 0 var(--g-ink),0 18px 0 4px #1d1a27}
@@ -441,7 +442,7 @@ html.arena-mobile-game .arena-narrator .arena-narrator-frame{width:46px!importan
 html.arena-mobile-game .arena-narrator .arena-narrator-line{display:-webkit-box!important;margin:0!important;max-width:none!important;padding:4px 8px!important;border-width:2px;outline-width:2px;font:700 12px/1.25 Inter,system-ui,sans-serif!important;text-transform:none!important;-webkit-line-clamp:2!important}
 html.arena-mobile-game .arena-narrator[data-phase="VICTORY"]{visibility:hidden}
 html.arena-mobile-gamepad :is(.arena-game-sheet,#arenaGameTitle,#arenaPortableSetup) :focus{outline:3px solid #ffd98a!important;outline-offset:2px}
-@media (max-width:380px){#arenaGameTitle .arena-game-tiles{gap:5px}#arenaGameTitle .arena-game-btn.is-tile{font-size:14px}#arenaGameTitle .arena-game-duo .arena-game-btn{font-size:22px}}
+@media (max-width:380px){#arenaGameTitle .arena-game-tiles{gap:5px}#arenaGameTitle .arena-game-btn.is-tile{font-size:14px}}
 @media (min-height:560px) and (orientation:landscape) and (min-aspect-ratio:5/4){html.arena-mobile-game .arena-narrator{top:32vh!important;max-width:min(40%,460px)}html.arena-mobile-game .arena-narrator .arena-narrator-frame{width:68px!important}html.arena-mobile-game .arena-narrator .arena-narrator-line{font-size:16px!important}}
 @media (orientation:landscape) and (min-aspect-ratio:5/4){html.arena-mobile-game .arena-narrator{top:calc(max(8px,env(safe-area-inset-top)) + 84px)}#arenaGamePath .arena-game-sheet,#arenaGameProgress .arena-game-sheet{width:min(94vw,760px)}#arenaPlayStages,.arena-play-medals{grid-template-columns:1fr 1fr}.arena-play-classes{grid-template-columns:1fr 1fr;gap:6px 16px}#arenaPlayStats{grid-template-columns:repeat(6,1fr)}#arenaPlayTraining{top:max(8px,env(safe-area-inset-top));width:min(40vw,330px)}}
 @media (orientation:landscape) and (max-height:559px){:is(#arenaGamePath,#arenaGameProgress,#arenaGamePause,#arenaGameResult,#arenaGameHelp) .arena-game-sheet{gap:8px;padding:10px 12px;max-height:calc(100dvh - 16px)}:is(#arenaGamePath,#arenaGameProgress,#arenaGamePause,#arenaGameHelp) .arena-game-sheet h2{font-size:30px;margin:0}
@@ -463,7 +464,7 @@ function arenaPlayInstall(){
     document.getElementById('arenaGamePlay').insertAdjacentHTML('afterend','<button type="button" id="arenaGamePathBtn" class="arena-game-btn arena-play-main"><span>🏆 Camino del campeón</span><span id="arenaPlayPathBadge"></span></button><div class="arena-game-duo"></div>');
     const duo=document.querySelector('#arenaGameTitle .arena-game-duo');
     duo.innerHTML='<button type="button" id="arenaGameTrainBtn" class="arena-game-btn">🎯 Entrenar</button>';duo.append(document.getElementById('arenaGameFriends'));
-    const friends=document.getElementById('arenaGameFriends');friends.textContent='👥 Amigos';friends.title='Jugar con amigos';friends.setAttribute('aria-label','Jugar con amigos');
+    const friends=document.getElementById('arenaGameFriends');arenaRoomRenderTitle();
     document.getElementById('arenaGameFighters').insertAdjacentHTML('afterend','<button type="button" id="arenaGameProgressBtn" class="arena-game-btn is-tile">🏅 Progreso</button>');
     on('arenaGamePathBtn',()=>arenaPlayShowPath(true));on('arenaGameTrainBtn',()=>{arenaPlayStartTraining();arenaMobileConsoleFullscreen();});on('arenaGameProgressBtn',()=>arenaPlayShowProgress(true));
     // Difficulty, where the other rules of a fight are.
@@ -502,7 +503,6 @@ const ARENA_PLAY_TRANSLATIONS=Object.freeze([
     ["🏆 Camino del campeón","🏆 Champion's path","🏆 Voie du champion","🏆 Weg des Champions","🏆 冠军之路","🏆 王者への道","🏆 Caminho do campeão","🏆 Via del campione"],
     ["🎯 Entrenar","🎯 Training","🎯 S'entraîner","🎯 Training","🎯 训练","🎯 練習","🎯 Treinar","🎯 Allenati"],
     ["Entrenamiento","Training","Entraînement","Training","训练","トレーニング","Treino","Allenamento"],
-    ["👥 Amigos","👥 Friends","👥 Amis","👥 Freunde","👥 好友","👥 フレンド","👥 Amigos","👥 Amici"],
     ["🏅 Progreso","🏅 Progress","🏅 Progrès","🏅 Erfolge","🏅 进度","🏅 記録","🏅 Progresso","🏅 Progressi"],
     ["Mi progreso","My progress","Mes progrès","Mein Fortschritt","我的进度","マイ記録","Meu progresso","I miei progressi"],
     ["Eco del narrador","Narrator echo","Écho du narrateur","Echo des Erzählers","解说回声","実況のエコー","Eco do narrador","Eco del narratore"],
@@ -558,7 +558,7 @@ const ARENA_PLAY_TRANSLATIONS=Object.freeze([
     ["Rey de la arena","King of the arena","Roi de l'arène","König der Arena","竞技场之王","アリーナの王","Rei da arena","Re dell'arena"],
     ["Gana con 12 luchadores.","Win against 11 rivals.","Gagne à 12 combattants.","Gewinne mit 12 Kämpfern.","在 12 人战中获胜。","12人戦で勝つ。","Vença com 12 lutadores.","Vinci con 12 lottatori."],
     ["Casi intocable","Almost untouchable","Presque intouchable","Fast unberührbar","几乎无伤","ほぼ無傷","Quase intocável","Quasi intoccabile"],
-    ["Gana un 1v1 con 80 % de vida o más.","Win a 1v1 with 80% health or more.","Gagne un 1v1 avec 80 % de vie ou plus.","Gewinne ein 1v1 mit mindestens 80 % Leben.","以 80% 以上生命赢得 1v1。","1v1に体力80%以上で勝つ。","Vença um 1v1 com 80% de vida ou mais.","Vinci un 1v1 con almeno l'80% di vita."],
+    ["Gana un duelo con 80 % de vida o más.","Win a duel with 80% health or more.","Gagne un duel avec 80 % de vie ou plus.","Gewinne ein Duell mit mindestens 80 % Leben.","以 80% 以上生命赢得决斗。","デュエルに体力80%以上で勝つ。","Vença um duelo com 80% de vida ou mais.","Vinci un duello con almeno l'80% di vita."],
     ["Sin miedo","Fearless","Sans peur","Furchtlos","无所畏惧","恐れ知らず","Sem medo","Senza paura"],
     ["Gana en Difícil.","Win on Hard.","Gagne en Difficile.","Gewinne auf Schwer.","在困难难度获胜。","「むずかしい」で勝つ。","Vença no Difícil.","Vinci in Difficile."],
     ["Maestro de todo","Master of all","Maître de tout","Meister aller Klassen","全能大师","全てを極めし者","Mestre de tudo","Maestro di tutto"],

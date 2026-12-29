@@ -433,10 +433,10 @@ const ARENA_PATH_CSS=`#arenaPlayStages .arena-play-stage{grid-template-columns:3
 .arena-play-stage.is-dark{background:#0d0a12;opacity:.75}.arena-play-stage.is-dark b,.arena-play-stage.is-dark i{opacity:.45}
 .arena-boss-bar.is-score .arena-boss-track{background:#e2603a}.arena-boss-bar.is-score .arena-boss-track i{background:#5fd8c4;box-shadow:inset 0 .28em 0 #a5f2e4}.arena-boss-bar.is-score .ai,.arena-boss-bar.is-score p{display:none}
 .arena-boss-bar.is-path span,.arena-boss-bar.is-path p{display:none}.arena-boss-bar.is-path strong{margin-left:auto}#viewport16x9 .arena-boss-bar.is-path>div:first-child{padding-left:88px}
-#arenaPathIntro{position:fixed;z-index:60;left:50%;bottom:9%;width:max-content;max-width:min(88vw,560px);padding:10px 22px 12px;transform:translate(-50%,12px);border:3px solid #0d0b12;outline:2px solid #f5b83d;outline-offset:-5px;background:rgba(22,20,30,.94);color:#efe6d2;text-align:center;font-family:"Jersey 15",Impact,sans-serif;line-height:1.05;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,transform .25s,visibility .25s}
+#arenaPathIntro{position:fixed;z-index:60;left:50%;top:25%;width:max-content;max-width:min(88vw,560px);padding:5px 16px 6px;transform:translate(-50%,-12px);border:3px solid #0d0b12;outline:2px solid #f5b83d;outline-offset:-5px;background:rgba(22,20,30,.94);color:#efe6d2;text-align:center;font-family:"Jersey 15",Impact,sans-serif;line-height:1.05;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,transform .25s,visibility .25s}
 #arenaPathIntro.is-on{opacity:1;visibility:visible;transform:translate(-50%,0)}
-#arenaPathIntro>*{display:block}#arenaPathIntro small{font-size:18px;color:#5fd8c4}#arenaPathIntro strong{font-weight:400;font-size:clamp(30px,6vmin,46px);color:#ffd98a}#arenaPathIntro span{font-size:clamp(19px,3.4vmin,25px)}#arenaPathIntro em{margin-top:5px;font-style:normal;font-size:20px;color:#ff9a6b}
-@media(orientation:portrait){#arenaPathIntro{bottom:auto;top:62%}}`;
+#arenaPathIntro>*{display:block}#arenaPathIntro small{font-size:14px;color:#5fd8c4}#arenaPathIntro strong{font-weight:400;font-size:clamp(22px,4.4vmin,34px);color:#ffd98a}#arenaPathIntro span{font-size:clamp(15px,2.6vmin,20px)}#arenaPathIntro em{margin-top:3px;font-style:normal;font-size:16px;color:#ff9a6b}
+@media(orientation:portrait){#arenaPathIntro{top:21%}}`;
 function arenaPathFaceHTML({id,size,hidden},mine){
     const [classKey,skin,look]=ARENA_PATH_CAST[id],n=(ARENA_FACES.classes.indexOf(classKey)*4+skin)*5+look;
     return '<span class="arena-path-face"'+(mine?' data-me':'')+(size?' data-giant':'')+(hidden?' data-hidden':'')+' style="--x:'+n%ARENA_FACES.cols+';--y:'+Math.floor(n/ARENA_FACES.cols)+'"></span>';
@@ -461,7 +461,13 @@ function arenaPathIntro(stage){
     let box=document.getElementById('arenaPathIntro');if(!box){box=document.createElement('div');box.id='arenaPathIntro';box.setAttribute('role','status');box.dataset.noTranslate='';document.body.append(box);}
     box.innerHTML='<small>'+escapeHTML(stage.step?arenaMobileText('Capítulo')+' '+(arenaPathChapter(index)+1)+' · '+arenaPathSay(ARENA_PATH_CHAPTERS[arenaPathChapter(index)]):arenaMobileText('Pelea')+' '+(index+1))+'</small><strong>'+escapeHTML(title)+'</strong><span>'+escapeHTML(line)+'</span>'+(goal?'<em>'+escapeHTML(goal)+'</em>':'');
     box.classList.remove('is-on');void box.offsetWidth;box.classList.add('is-on');
+    arenaPathIntroPlace(box);requestAnimationFrame(()=>arenaPathIntroPlace(box));
     clearTimeout(arenaPathIntroTimer);arenaPathIntroTimer=setTimeout(arenaPathIntroOff,4000);
+}
+// Right under the bars of the duel (in portrait, also under the narrator, who speaks there): it hides neither them nor the fighters.
+function arenaPathIntroPlace(box){
+    const bars=[...document.querySelectorAll('#hud1v1Bars9,#hud1v1Bars16')].map(n=>n.getBoundingClientRect()).find(r=>r.width&&r.bottom>0&&r.top<innerHeight*.4);
+    box.style.top=bars?Math.round(bars.bottom+(innerHeight>innerWidth?66:10))+'px':'';
 }
 function arenaPathIntroOff(){clearTimeout(arenaPathIntroTimer);document.getElementById('arenaPathIntro')?.classList.remove('is-on');}
 function arenaPathStyle(){

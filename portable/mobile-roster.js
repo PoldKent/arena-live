@@ -51,7 +51,7 @@ const arenaRosterLocked=key=>arenaPortableSetupOpen&&arenaCombatRules.classRule!
 arenaGameSyncRoster=function(){
     const sheet=document.getElementById('arenaGameRoster');if(!sheet||!document.getElementById('arenaRosterStage'))return;
     const p=arenaPortableProfile,t=arenaMobileText,name=arenaRosterName(p.classKey,p.skin),power=ARENA_GAME_POWER_TEXT[p.classKey],row=arenaPlayProgress.classes[p.classKey]||{fights:0,wins:0},looks=ArenaRender.pixelFighterLooks(p.classKey,p.skin);
-    const lookName=i=>i?t(looks[i]):t('Clásico');
+    const lookName=i=>i?arenaLookName(looks[i]):t('Clásico');
     for(const box of sheet.querySelectorAll('[data-game-class]')){box.dataset.on=String(box.dataset.gameClass===p.classKey);box.querySelector('h3').textContent=localizedClassName(box.dataset.gameClass);}
     for(const b of sheet.querySelectorAll('[data-roster-pick]')){const [key,skin]=b.dataset.rosterPick.split(':'),on=key===p.classKey&&+skin===p.skin;
         b.setAttribute('aria-pressed',String(on));b.disabled=arenaRosterLocked(key)&&!on;b.title=on?t('Cambiar traje'):'';}
@@ -86,7 +86,7 @@ function arenaRosterWear(look){
 // They are the same rules as in Nueva partida, which stays one tap away («Más reglas») with Modo espectador and the rest.
 let arenaRosterMatch=false;
 const ARENA_ROSTER_RULES=Object.freeze({
-    count:{label:()=>'Luchadores',list:()=>ARENA_GAME_COUNTS,now:()=>arenaPortableProfile.count,text:v=>v===2?'1v1':String(v),set:v=>arenaGameSetCount(v)},
+    count:{label:()=>'Luchadores',list:()=>ARENA_GAME_COUNTS,now:()=>arenaPortableProfile.count,text:v=>String(v),set:v=>arenaGameSetCount(v)},
     kind:{label:()=>'Reglas',list:()=>['lives','time'],now:()=>arenaGameRuleKind(),text:v=>v==='time'?'Por tiempo':'Por vidas',set:v=>arenaGameSetRule(v)},
     amount:{label:()=>arenaGameRuleKind()==='time'?'Tiempo':'Vidas',list:()=>arenaGameRuleKind()==='time'?ARENA_GAME_TIMES.map(t=>t[0]):ARENA_GAME_LIVES,
         now:()=>arenaGameRuleKind()==='time'?matchDurationSeconds:rejoinRuleMode==='3_lives'?MAX_OPPORTUNITIES:1,
@@ -116,7 +116,7 @@ function arenaRosterDrawSetup(){
     const p=arenaPortableProfile,classKey=document.getElementById('arenaPortableClass').value||p.classKey,t=arenaMobileText;
     card.style.setProperty('--tint',ARENA_ROSTER_TINT[classKey][0]);card.style.setProperty('--deep',ARENA_ROSTER_TINT[classKey][1]);
     card.querySelector('strong').textContent=arenaRosterName(classKey,p.skin);
-    card.querySelector('small').textContent=localizedClassName(classKey)+' · '+(p.look?t(ArenaRender.pixelFighterLooks(classKey,p.skin)[p.look]):t('Clásico'));
+    card.querySelector('small').textContent=localizedClassName(classKey)+' · '+(p.look?arenaLookName(ArenaRender.pixelFighterLooks(classKey,p.skin)[p.look]):t('Clásico'));
     card.querySelector('i').textContent=t('Cambiar luchador');
     arenaRosterDrawFace(card.querySelector('canvas'),classKey,p.skin,p.look,true);
 }

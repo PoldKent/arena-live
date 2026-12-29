@@ -65,7 +65,7 @@ try{
         // v0.71: Nueva partida is the way into Modo espectador, so the choice shows in the game too.
         assert.equal(await page.locator('#arenaPortableModeOptions').isVisible(),true);
         assert.equal(await page.locator('input[name="arenaPortableMode"][value="player"]').isChecked(),true);
-        assert.match(await page.locator('[data-portable-count="12"]').innerText(),/Batalla/);
+        assert.match(await page.locator('[data-portable-count="12"]').innerText(),/Arena/);
         // v1.65: Nueva partida shows your fighter and one button to the select screen.
         await page.locator('#arenaPortableFighter').tap();await page.locator('[data-roster-pick="'+firstClass+':2"]').tap();
         assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().skin),2);
@@ -1047,7 +1047,7 @@ try{
         assert.match(await roomPage.inputValue('#arenaRoomCodeInput'),/^[A-Z]+[1-9][0-9]$/);
         assert.equal(await roomPage.inputValue('#arenaRoomPassword'),'');
         await roomPage.locator('#arenaRoomClose').tap();
-        assert.match(await roomPage.locator('#arenaGameFriends').innerText(),/amigos/i);
+        assert.match(await roomPage.locator('#arenaGameFriends').innerText(),/^👥\s*Multijugador$/);
     });
     await friends.close();assert.deepEqual(errors,[]);
     if(output)await writeFile(join(output,'mobile-validation.json'),JSON.stringify({build,checks,samples,network,errors,environment:'Chromium software rendering; touch and phone viewport emulation, not a physical phone or GPU'},null,2));

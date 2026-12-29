@@ -33,7 +33,7 @@ try{
     // ----- v1.45 · Starting values of the phone -----
     await check('a phone starts with its own settings and language; a PC keeps its own, without numbers or icons',async()=>{
         const read=page=>page.evaluate(()=>[arenaPortableProfile.count,arenaPortableProfile.resolution,arenaRuntime.quality,arenaRuntime.specialSource,autoAudienceRate,rejoinRuleMode,MAX_OPPORTUNITIES,showCombatNumbers,showPowerText,showEventIcons,showStatusIcons,currentLanguage]);
-        const phone=[4,1080,'high','both',1,'3_lives',2,false,false,false,false],pc=[12,720,'performance','commands',4,'free',3,false,true,false,false];
+        const phone=[4,1080,'high','both',1,'3_lives',2,false,false,false,false],pc=[12,720,'performance','commands',4,'3_lives',3,false,true,false,false];
         for(const [languages,expected] of [[['es-BO'],'es'],[['ru-RU','pt-BR'],'pt'],[['ru-RU'],'en']]){
             const {context,page}=await open({width:390,height:844},`Object.defineProperty(navigator,'languages',{get:()=>${JSON.stringify(languages)}})`);
             assert.deepEqual(await read(page),[...phone,expected]);await context.close();
@@ -235,7 +235,7 @@ try{
         await page.evaluate(()=>arenaGameShowTitle(true));await page.locator('#arenaGamePlay').tap();
         const value=rule=>page.locator('[data-roster-rule="'+rule+'"] b').innerText(),turn=async(rule,back)=>{const b=page.locator('[data-roster-rule="'+rule+'"]'),box=await b.boundingBox();await b.tap({position:{x:back?6:box.width-6,y:box.height/2}});};
         await page.evaluate(()=>{arenaGameSetCount(4);arenaGameSetRule('lives',2);arenaPlaySetLevel('normal');arenaRosterSyncRules();});
-        await turn('count');assert.equal(await value('count'),'8');await turn('count',true);await turn('count',true);assert.equal(await value('count'),'1v1');
+        await turn('count');assert.equal(await value('count'),'8');await turn('count',true);await turn('count',true);assert.equal(await value('count'),'2');
         await turn('amount');assert.equal(await value('amount'),'3');await turn('level');assert.equal(await page.evaluate(()=>arenaPlayProgress.level),'hard');
         await turn('kind');assert.match(await value('amount'),/^\d:\d\d$/);await turn('kind',true);assert.equal(await value('amount'),'3');
         // The same rules show in Nueva partida, and Volver goes to the title.
@@ -398,6 +398,20 @@ try{
         });
         assert.deepEqual(r,{list:[30,26,0,'5🔒',4,'On the same side',2],three:['me kai rin kitsu cuervo',true,false,true,'smash',1],arrive:['1v1','smash',true,true],giant:[true,1,2,false,true,false,true,false],time:['timed','timed',true],last:true,
             side:[['3-1','3-2'],true,true],row:[false,true,false,true],after:[4,false,null]});await s.context.close();
+    });
+    // ----- v1.98 · The revision of the 19 points -----
+    await check('Opciones and the start fit a narrow phone in eight languages, and Spanish keeps one word for each thing',async()=>{
+        const {context,page}=await open({width:360,height:640});
+        const wide=ids=>page.evaluate(ids=>ids.flatMap(id=>[...document.querySelectorAll(id+','+id+' *')]).filter(n=>n.checkVisibility()&&n.getBoundingClientRect().width).filter(n=>{const r=n.getBoundingClientRect();const box=(n.closest('.arena-game-combat')||n.closest('.arena-game-sheet')||document.body).getBoundingClientRect();return r.right>box.right+1||r.left<box.left-1||(n.tagName==='BUTTON'&&!n.classList.contains('arena-help-i')&&n.scrollWidth>n.clientWidth+1);}).map(n=>n.id||n.className||n.textContent),ids);
+        const old=()=>page.evaluate(()=>{const out=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode()){const t=w.currentNode.textContent.trim();if(t&&w.currentNode.parentElement.checkVisibility()&&/\blobby\b|\b1 ?vs? ?1\b|isom[ée]tric|\bbatalla\b|berserk|amigos/i.test(t))out.push(t);}return out;});
+        for(const language of ['es','en','fr','de','zh','ja','pt','it']){
+            await page.evaluate(l=>{setLanguage(l);arenaGameShowTitle(true);},language);
+            assert.deepEqual(await wide(['#arenaGamePlay','#arenaGameFriends']),[],language);if(language==='es')assert.deepEqual(await old(),[]);
+            await page.evaluate(()=>{arenaGameShowOptions(true);document.querySelectorAll('#arenaGameOptions details').forEach(d=>d.open=true);});
+            assert.deepEqual(await wide(['#arenaGameOptions']),[],language);if(language==='es')assert.deepEqual(await old(),[]);
+            await page.evaluate(()=>arenaGameShowOptions(false));
+        }
+        await context.close();
     });
     // ----- Without storage -----
     await check('without storage the path still plays',async()=>{

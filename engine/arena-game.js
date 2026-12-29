@@ -44,14 +44,14 @@
         });
         const PROTAGONIST_SHORT_LABELS = Object.freeze({ es: 'Anfitrión', pt: 'Anfitrião', it: 'Host', en: 'Host', fr: 'Hôte', de: 'Host', ja: '配信者', zh: '主播' });
         const UI_COPY = Object.freeze({
-            es: { join: 'Unirse como Anfitrión', rejoin: 'Reingresar Anfitrión', lobbyJoined: 'Anfitrión inscrito', inArena: 'Anfitrión en arena', available: 'Disponible en lobby', finalizing: 'Partida finalizando', joinTitle: 'El Anfitrión puede unirse en el lobby o durante Arena/Smash, excepto 1vs1.', ai: 'IA', manual: 'manual', manualTitle: '🎮 Lo controlo yo', timerRemaining: 'Tiempo restante', joinStatus: 'El Anfitrión puede unirse con cualquier regla, excepto durante 1vs1.', specialAttack: 'ataque especial', specialAttackTitle: 'Ataque especial (R)' , "classShort": "Clase", "audio": "Audio", "playerTarget": "🎯 Jugador objetivo"},
-            en: { join: 'Join as Host', rejoin: 'Rejoin Host', lobbyJoined: 'Host joined', inArena: 'Host in arena', available: 'Available in lobby', finalizing: 'Match ending', joinTitle: 'The Host can join in the lobby or during Arena/Smash, except 1v1.', ai: 'AI', manual: 'manual', manualTitle: '🎮 Host manual controls', timerRemaining: 'Time remaining', joinStatus: 'The Host can join with any rule except during 1v1.', specialAttack: 'special attack', specialAttackTitle: 'Special attack (R)' , "classShort": "Class", "audio": "Audio", "playerTarget": "🎯 Target Player"},
+            es: { join: 'Unirse como Anfitrión', rejoin: 'Reingresar Anfitrión', lobbyJoined: 'Anfitrión inscrito', inArena: 'Anfitrión en arena', available: 'Disponible en la sala', finalizing: 'Partida finalizando', joinTitle: 'El Anfitrión puede unirse en la sala o durante Arena/Smash, excepto en Duelo.', ai: 'IA', manual: 'manual', manualTitle: '🎮 Lo controlo yo', timerRemaining: 'Tiempo restante', joinStatus: 'El Anfitrión puede unirse con cualquier regla, excepto en Duelo.', specialAttack: 'ataque especial', specialAttackTitle: 'Ataque especial (R)' , "classShort": "Clase", "audio": "Audio", "playerTarget": "🎯 Jugador objetivo"},
+            en: { join: 'Join as Host', rejoin: 'Rejoin Host', lobbyJoined: 'Host joined', inArena: 'Host in arena', available: 'Available in lobby', finalizing: 'Match ending', joinTitle: 'The Host can join in the lobby or during Arena/Smash, except in Duel.', ai: 'AI', manual: 'manual', manualTitle: '🎮 Host manual controls', timerRemaining: 'Time remaining', joinStatus: 'The Host can join with any rule except in Duel.', specialAttack: 'special attack', specialAttackTitle: 'Special attack (R)' , "classShort": "Class", "audio": "Audio", "playerTarget": "🎯 Target Player"},
             fr: { join: 'Rejoindre en tant qu’Hôte', rejoin: 'Réintégrer en tant qu’Hôte', lobbyJoined: 'Hôte inscrit', inArena: 'Hôte dans l’arène', available: 'Disponible au lobby', finalizing: 'Fin du match', joinTitle: 'L’Hôte peut rejoindre depuis le lobby ou pendant tout mode de combat.', ai: 'IA', manual: 'manuel', manualTitle: '🎮 Commandes manuelles de l’Hôte', timerRemaining: 'Temps restant', joinStatus: 'L’Hôte peut rejoindre le lobby ou le combat, quelle que soit la règle.', specialAttack: 'attaque spéciale', specialAttackTitle: 'Attaque spéciale (R)' , "classShort": "Classe", "audio": "Audio", "playerTarget": "🎯 Joueur ciblé"},
             de: { join: 'Als Host beitreten', rejoin: 'Host erneut beitreten', lobbyJoined: 'Host angemeldet', inArena: 'Host in der Arena', available: 'In der Lobby verfügbar', finalizing: 'Match endet', joinTitle: 'Der Host kann in der Lobby oder in jedem Kampfmodus beitreten.', ai: 'KI', manual: 'manuell', manualTitle: '🎮 Host-Steuerung', timerRemaining: 'Verbleibende Zeit', joinStatus: 'Der Host kann unabhängig von der Regel in der Lobby oder im Kampf beitreten.', specialAttack: 'Spezialangriff', specialAttackTitle: 'Spezialangriff (R)' , "classShort": "Klasse", "audio": "Audio", "playerTarget": "🎯 Zielspieler"},
             zh: { join: '加入主播', rejoin: '主播重新加入', lobbyJoined: '主播已加入', inArena: '主播在竞技场', available: '大厅可加入', finalizing: '对局结束中', joinTitle: '主播可在大厅或任何战斗模式中加入。', ai: 'AI', manual: '手动', manualTitle: '🎮 主播手动控制', timerRemaining: '剩余时间', joinStatus: '主播可在大厅或战斗中加入，不受规则限制。', specialAttack: '特殊攻击', specialAttackTitle: '特殊攻击 (R)' , "classShort": "职业", "audio": "音频", "playerTarget": "🎯 目标玩家"},
             ja: { join: '配信者として参加', rejoin: '配信者再参加', lobbyJoined: '配信者参加中', inArena: '配信者アリーナ参加中', available: 'ロビーで参加可能', finalizing: '試合終了処理中', joinTitle: '配信者はロビーまたはどの対戦モードでも参加できます。', ai: 'AI', manual: '手動', manualTitle: '🎮 配信者手動操作', timerRemaining: '残り時間', joinStatus: '配信者はルールに関係なくロビーまたは対戦中に参加できます。', specialAttack: '必殺技', specialAttackTitle: '必殺技 (R)' , "classShort": "クラス", "audio": "音声", "playerTarget": "🎯 対象プレイヤー"},
-            pt: { join: 'Entrar como Anfitrião', rejoin: 'Anfitrião voltar', lobbyJoined: 'Anfitrião inscrito', inArena: 'Anfitrião na arena', available: 'Disponível no lobby', finalizing: 'Partida encerrando', joinTitle: 'O Anfitrião pode entrar no lobby ou durante qualquer modo de combate.', ai: 'IA', manual: 'manual', manualTitle: '🎮 Controles manuais do Anfitrião', timerRemaining: 'Tempo restante', joinStatus: 'O Anfitrião pode entrar no lobby ou durante o combate, com qualquer regra.', specialAttack: 'ataque especial', specialAttackTitle: 'Ataque especial (R)' , "classShort": "Classe", "audio": "Áudio", "playerTarget": "🎯 Jogador alvo"},
-            it: { join: 'Entra come Host', rejoin: 'Fai rientrare l’Host', lobbyJoined: 'Host registrato', inArena: 'Host nell’arena', available: 'Disponibile nella lobby', finalizing: 'Partita in chiusura', joinTitle: 'L’Host può entrare nella lobby o durante qualsiasi modalità di combattimento.', ai: 'IA', manual: 'manuale', manualTitle: '🎮 Comandi manuali dell’Host', timerRemaining: 'Tempo rimanente', joinStatus: 'L’Host può entrare nella lobby o durante il combattimento, con qualsiasi regola.', specialAttack: 'attacco speciale', specialAttackTitle: 'Attacco speciale (R)', classShort: 'Classe', audio: 'Audio', playerTarget: '🎯 Giocatore bersaglio' }
+            pt: { join: 'Entrar como Anfitrião', rejoin: 'Anfitrião voltar', lobbyJoined: 'Anfitrião inscrito', inArena: 'Anfitrião na arena', available: 'Disponível na sala', finalizing: 'Partida encerrando', joinTitle: 'O Anfitrião pode entrar na sala ou durante qualquer modo de combate.', ai: 'IA', manual: 'manual', manualTitle: '🎮 Controles manuais do Anfitrião', timerRemaining: 'Tempo restante', joinStatus: 'O Anfitrião pode entrar na sala ou durante o combate, com qualquer regra.', specialAttack: 'ataque especial', specialAttackTitle: 'Ataque especial (R)' , "classShort": "Classe", "audio": "Áudio", "playerTarget": "🎯 Jogador alvo"},
+            it: { join: 'Entra come Host', rejoin: 'Fai rientrare l’Host', lobbyJoined: 'Host registrato', inArena: 'Host nell’arena', available: 'Disponibile nella sala', finalizing: 'Partita in chiusura', joinTitle: 'L’Host può entrare nella sala o durante qualsiasi modalità di combattimento.', ai: 'IA', manual: 'manuale', manualTitle: '🎮 Comandi manuali dell’Host', timerRemaining: 'Tempo rimanente', joinStatus: 'L’Host può entrare nella sala o durante il combattimento, con qualsiasi regola.', specialAttack: 'attacco speciale', specialAttackTitle: 'Attacco speciale (R)', classShort: 'Classe', audio: 'Audio', playerTarget: '🎯 Giocatore bersaglio' }
         });
         // Critical runtime notices are translated as complete sentences, not token-by-token.
         const RUNTIME_COPY = Object.freeze({
@@ -130,8 +130,8 @@
             if (!fighter) return '';
             if (fighter.isStreamer) return compact ? protagonistShortLabel() : protagonistLabel();
             // v0.62: Jugar ahora shows rivals as fighters, not as chat handles.
-            if (typeof arenaPlayGameActive === 'function' && arenaPlayGameActive()) return fighter.castName || arenaGameFighterName(fighter.name);
-            return fighter.name;
+            if (typeof arenaPlayGameActive === 'function' && arenaPlayGameActive()) return keepArenaName(fighter.castName || arenaGameFighterName(fighter.name));
+            return keepArenaName(String(fighter.name ?? ''));
         }
         function arenaGameFighterName(name) {
             const raw = String(name || '');
@@ -154,18 +154,18 @@
         // Phrase-first translations give natural wording for the main interface; the lexicon covers dynamic notices.
         const I18N_EXTRA_PHRASES = [
             ['Arena Live — Prototipo Interactivo para Streams','Arena Live — Protótipo interativo para lives','Arena Live — Prototipo interattivo per live'],
-            ['LOBBY ABIERTO','LOBBY ABERTO','LOBBY APERTO'], ['EN COMBATE','EM COMBATE','IN COMBATTIMENTO'], ['VICTORIA','VITÓRIA','VITTORIA'],
+            ['SALA ABIERTA','SALA ABERTA','SALA APERTA'], ['EN COMBATE','EM COMBATE','IN COMBATTIMENTO'], ['VICTORIA','VITÓRIA','VITTORIA'],
             ['⏸️ PAUSADO','⏸️ PAUSADO','⏸️ IN PAUSA'], ['Auto-Escala:','Escala automática:','Scala automatica:'], ['⚙️ Ajustes','⚙️ Configurações','⚙️ Impostazioni'],
  
             ['HORIZONTAL · Twitch / YouTube / Kick','HORIZONTAL · Twitch / YouTube / Kick','ORIZZONTALE · Twitch / YouTube / Kick'],
             ['Activos','Ativos','Attivi'], ['Auto-Inicio','Início automático','Avvio automatico'], ['Tiempo restante','Tempo restante','Tempo rimanente'],
-            ['Nuevo Lobby','Novo lobby','Nuova lobby'], ['Lobby 16:9 en Vivo','Lobby 16:9 ao vivo','Lobby 16:9 dal vivo'],
+            ['Nueva Sala','Nova sala','Nuova sala'], ['Sala 16:9 en Vivo','Sala 16:9 ao vivo','Sala 16:9 dal vivo'],
             ['¡ESCRIBE','DIGITE','SCRIVI'],  ['Clases:','Classes:','Classi:'],
              ['Inicio:','Início:','Inizio:'],
             ['3 vidas','3 vidas','3 vite'], ['Por tiempo','Por tempo','A tempo'],  ['Entrada libre','Entrada livre','Ingresso libero'],
             ['+4 Espectadores','+4 espectadores','+4 spettatori'], 
             ['🏆 CAMPEÓN DE LA ARENA 🏆','🏆 CAMPEÃO DA ARENA 🏆','🏆 CAMPIONE DELL’ARENA 🏆'], ['Daño','Dano','Danni'], ['Apoyo','Apoio','Supporto'],
-            ['Lobby en','Lobby em','Lobby tra'], ['🔥 Revancha','🔥 Revanche','🔥 Rivincita'], ['TAPS / LIKES','TOQUES / CURTIDAS','TAP / MI PIACE'],
+            ['Sala en','Sala em','Sala tra'], ['🔥 Revancha','🔥 Revanche','🔥 Rivincita'], ['TAPS / LIKES','TOQUES / CURTIDAS','TAP / MI PIACE'],
             ['= +Energía y +Crítico','= +Energia e +Crítico','= +Energia e +Critico'], ['🔥 Poderes:','🔥 Poderes:','🔥 Poteri:'],
             ['VERTICAL · TikTok LIVE','VERTICAL · TikTok LIVE','VERTICALE · TikTok LIVE'], ['🎯 Auto-Zoom','🎯 Zoom automático','🎯 Zoom automatico'],
             ['Jug.','Jog.','Gioc.'], ['¡COMENTA','COMENTE','COMMENTA'], ['Inicia en','Começa em','Inizia tra'],
@@ -180,8 +180,8 @@
             ['🎮 Anfitrión:','🎮 Anfitrião:','🎮 Host:'], 
 
             ['Mover','Mover','Muovi'], ['Espacio','Espaço','Spazio'], ['Saltar','Pular','Salta'], ['Golpe','Golpe','Colpo'], ['Especial','Especial','Speciale'],
-            ['🏟️ ARENA ISOMÉTRICA 2.5D','🏟️ ARENA ISOMÉTRICA 2.5D','🏟️ ARENA ISOMETRICA 2.5D'],
-            ['SMASH PLATAFORMAS','SMASH DE PLATAFORMAS','SMASH A PIATTAFORME'], ['1 VS 1 • DUELO FINAL','1 VS 1 • DUELO FINAL','1 VS 1 • DUELLO FINALE'],
+            ['🏟️ ARENA','🏟️ ARENA','🏟️ ARENA'],
+            ['SMASH','SMASH','SMASH'], ['DUELO FINAL','DUELO FINAL','DUELLO FINALE'],
             ['WASD','WASD','WASD'], ['¡Doble Salto!','Salto duplo!','Doppio salto!'], ['🪽 ¡DOBLE SALTO!','🪽 SALTO DUPLO!','🪽 DOPPIO SALTO!'],
             ['⚡ MODO POR TIEMPO','⚡ MODO POR TEMPO','⚡ MODALITÀ A TEMPO'], ['🌐 ENTRADA LIBRE','🌐 ENTRADA LIVRE','🌐 INGRESSO LIBERO'],
             ['Idioma','Idioma','Lingua'],
@@ -195,22 +195,22 @@
             ['Dual 16:9 + 9:16','Duas telas 16:9 + 9:16','Doppio 16:9 + 9:16'], ['Solo 16:9','Apenas 16:9','Solo 16:9'], ['Solo 9:16','Apenas 9:16','Solo 9:16'],
             ['Sonido: ON','Som: ON','Audio: ON'], 
             ['Preajustes de Cantidad de Jugadores (Auto-Escala):','Predefinições de jogadores (escala automática):','Preset numero giocatori (scalabilità automatica):'],
-            ['🏟️ 9 Vivos (Iso)','🏟️ 9 vivos (Iso)','🏟️ 9 vivi (Iso)'], ['⚡ 4 Vivos (Smash)','⚡ 4 vivos (Smash)','⚡ 4 vivi (Smash)'], ['🥊 2 Vivos (1v1)','🥊 2 vivos (1v1)','🥊 2 vivi (1v1)'],
+            ['🏟️ 9 Vivos (Arena)','🏟️ 9 vivos (Arena)','🏟️ 9 vivi (Arena)'], ['⚡ 4 Vivos (Smash)','⚡ 4 vivos (Smash)','⚡ 4 vivi (Smash)'], ['🥊 2 Vivos (Duelo)','🥊 2 vivos (Duelo)','🥊 2 vivi (Duello)'],
              ['💥 K.O. 1 Rival','💥 K.O. em 1 rival','💥 K.O. 1 rivale'],
              ['⏩ -15s Reloj','⏩ -15s no relógio','⏩ -15s timer'], ['💡 Atajo rápido:','💡 Atalho rápido:','💡 Scorciatoia:'],
             ['Reanudar Partida','Retomar partida','Riprendi partita'], ['⏱️ Por tiempo','⏱️ Por tempo','⏱️ A tempo'], ['🌐 Entrada libre','🌐 Entrada livre','🌐 Ingresso libero'],
             ['+ Unir Espectador (!jugar)','+ Entrar como espectador (!jugar)','+ Unisci spettatore (!jugar)'],
             ['+ Unir / Re-ingresar (!jugar)','+ Entrar / voltar (!jugar)','+ Entra / rientra (!jugar)'],
             ['Re-ingresar Caído (!jugar)','Trazer eliminado de volta (!jugar)','Fai rientrare eliminato (!jugar)'],
-            ['Ráfaga Taps (+Crit)','Rajada de toques (+crítico)','Raffica tap (+critico)'], ['Regalo / Berserk 💎','Presente / Berserk 💎','Regalo / Berserk 💎'],
+            ['Ráfaga Taps (+Crit)','Rajada de toques (+crítico)','Raffica tap (+critico)'], ['Regalo / Furia 💎','Presente / Fúria 💎','Regalo / Furia 💎'],
             ['Chat simulado: activo','Chat simulado: ativo','Chat simulato: attivo'], ['Chat simulado: apagado','Chat simulado: desligado','Chat simulato: spento'],
             ['¡Arena Live lista! Vistas 16:9 y 9:16 sincronizadas.','Arena Live pronta! Telas 16:9 e 9:16 sincronizadas.','Arena Live pronta! Schermi 16:9 e 9:16 sincronizzati.'],
-            ['🥊 ¡ÚLTIMOS 2 EN PIE! DUELO FINAL 1 VS 1','🥊 ÚLTIMOS 2! DUELO FINAL 1 VS 1','🥊 ULTIMI 2! DUELLO FINALE 1 VS 1'],
-            ['Modo 1 vs 1 Duelo Final + Doble Salto activado','Modo duelo final 1 vs 1 + salto duplo ativado','Modalità duello finale 1 vs 1 + doppio salto attivo'],
-            ['Modo Smash Plataformas (8–3 Vivos) + Doble Salto activado','Modo Smash de plataformas (8–3 vivos) + salto duplo ativado','Modalità Smash a piattaforme (8–3 vivi) + doppio salto attivo'],
-            ['⚡ Smash Plataformas + Doble Salto (Cae a 1v1 en 2 Vivos)','⚡ Smash de plataformas + salto duplo (vira 1v1 com 2 vivos)','⚡ Smash a piattaforme + doppio salto (passa a 1v1 con 2 vivi)'],
-            ['SMASH PLATAFORMAS (8-3 VIVOS • 2x SALTO)','SMASH DE PLATAFORMAS (8–3 VIVOS • SALTO DUPLO)','SMASH A PIATTAFORME (8–3 VIVI • DOPPIO SALTO)'],
-            ['LOBBY • 1 VS 1 • DUELO FINAL (DOBLE SALTO)','LOBBY • 1 VS 1 • DUELO FINAL (SALTO DUPLO)','LOBBY • 1 VS 1 • DUELLO FINALE (DOPPIO SALTO)'],
+            ['🥊 ¡ÚLTIMOS 2 EN PIE! DUELO FINAL','🥊 ÚLTIMOS 2! DUELO FINAL','🥊 ULTIMI 2! DUELLO FINALE'],
+            ['Modo Duelo + Doble Salto activado','Modo Duelo + salto duplo ativado','Modalità Duello + doppio salto attivo'],
+            ['Modo Smash (8–3 Vivos) + Doble Salto activado','Modo Smash (8–3 vivos) + salto duplo ativado','Modalità Smash (8–3 vivi) + doppio salto attivo'],
+            ['⚡ Smash + Doble Salto (Cae a Duelo en 2 Vivos)','⚡ Smash + salto duplo (vira Duelo com 2 vivos)','⚡ Smash + doppio salto (passa a Duello con 2 vivi)'],
+            ['SMASH (8-3 VIVOS • 2x SALTO)','SMASH (8–3 VIVOS • SALTO DUPLO)','SMASH (8–3 VIVI • DOPPIO SALTO)'],
+            ['SALA • DUELO FINAL (DOBLE SALTO)','SALA • DUELO FINAL (SALTO DUPLO)','SALA • DUELLO FINALE (DOPPIO SALTO)'],
             ['🎮 Anfitrión: WASD mover · Espacio/🪽 doble salto · E golpe · R poder','🎮 Anfitrião: WASD mover · Espaço/🪽 salto duplo · E golpe · R poder','🎮 Host: WASD muovi · Spazio/🪽 doppio salto · E colpo · R potere']
         ];
         const I18N_EXTRA_WORDS = {
@@ -225,14 +225,14 @@
             'público': ['público','pubblico'], 'audiencia': ['público','pubblico'], 'chat': ['chat','chat'], 'control': ['controle','controllo'], 'manual': ['manual','manuale'],
             'modo': ['modo','modalità'], 'tiempo': ['tempo','tempo'], 'entrada': ['entrada','ingresso'], 'libre': ['livre','libero'], 'reingresar': ['voltar','rientrare'],
             'disponible': ['disponível','disponibile'], 'activo': ['ativo','attivo'], 'apagado': ['desligado','spento'], 'encendido': ['ligado','acceso'], 'desactivar': ['desativar','disattivare'],
-            'plataformas': ['plataformas','piattaforme'], 'doble': ['duplo','doppio'], 'salto': ['salto','salto'], 'isométrica': ['isométrica','isometrica'], 'arena': ['arena','arena'],
+            'plataformas': ['plataformas','piattaforme'], 'doble': ['duplo','doppio'], 'salto': ['salto','salto'], 'arena': ['arena','arena'],
             'regla': ['regra','regola'], 'reglas': ['regras','regole'], 'botón': ['botão','pulsante'], 'superior': ['acima','in alto'], 'reloj': ['relógio','timer'], 'segundos': ['segundos','secondi'],
             'minutos': ['minutos','minuti'], 'resultado': ['resultado','risultato'], 'ganador': ['vencedor','vincitore'],
             'anfitrión':['Anfitrião','Host']
         };
         const I18N_PHRASES = [
             ['Arena Live — Prototipo Interactivo para Streams','Arena Live — Interactive Streaming Prototype','Arena Live — Prototype interactif pour le streaming','Arena Live — Interaktiver Streaming-Prototyp','Arena Live — 直播互动原型','Arena Live — 配信インタラクティブ試作'],
-            ['LOBBY ABIERTO','OPEN LOBBY','LOBBY OUVERT','LOBBY OFFEN','大厅开放','ロビー公開'],
+            ['SALA ABIERTA','OPEN LOBBY','LOBBY OUVERT','LOBBY OFFEN','大厅开放','ロビー公開'],
             ['EN COMBATE','IN COMBAT','EN COMBAT','IM KAMPF','战斗中','戦闘中'],
             ['VICTORIA','VICTORY','VICTOIRE','SIEG','胜利','勝利'],
             ['⏸️ PAUSADO','⏸️ PAUSED','⏸️ EN PAUSE','⏸️ PAUSIERT','⏸️ 已暂停','⏸️ 一時停止'],
@@ -245,8 +245,8 @@
             ['Activos','Active','Actifs','Aktiv','存活','活動中'],
             ['Auto-Inicio','Auto-start','Démarrage auto','Autostart','自动开始','自動開始'],
             ['Tiempo restante','Time remaining','Temps restant','Verbleibende Zeit','剩余时间','残り時間'],
-            ['Nuevo Lobby','New Lobby','Nouveau lobby','Neue Lobby','新大厅','新しいロビー'],
-            ['Lobby 16:9 en Vivo','16:9 Live Lobby','Lobby 16:9 en direct','16:9-Live-Lobby','16:9直播大厅','16:9ライブロビー'],
+            ['Nueva Sala','New Lobby','Nouveau lobby','Neue Lobby','新大厅','新しいロビー'],
+            ['Sala 16:9 en Vivo','16:9 Live Lobby','Lobby 16:9 en direct','16:9-Live-Lobby','16:9直播大厅','16:9ライブロビー'],
             ['¡ESCRIBE','TYPE','ÉCRIS','SCHREIBE','输入','チャットに'],
 
             ['Clases:','Classes:','Classes :','Klassen:','职业：','クラス：'],
@@ -263,8 +263,8 @@
             ['K.O.s','KOs','K.-O.','K.-o.','击倒','KO'],
             ['Daño','Damage','Dégâts','Schaden','伤害','ダメージ'],
             ['Apoyo','Support','Soutien','Unterstützung','助攻','サポート'],
-            ['Lobby en','Lobby in','Lobby dans','Lobby in','大厅倒计时','ロビーまで'],
-            ['🔄 Lobby','🔄 Lobby','🔄 Lobby','🔄 Lobby','🔄 大厅','🔄 ロビー'],
+            ['Sala en','Lobby in','Lobby dans','Lobby in','大厅倒计时','ロビーまで'],
+            ['🔄 Sala','🔄 Lobby','🔄 Lobby','🔄 Lobby','🔄 大厅','🔄 ロビー'],
             ['🔥 Revancha','🔥 Rematch','🔥 Revanche','🔥 Revanche','🔥 再战','🔥 再戦'],
             ['16:9 LIVE','16:9 LIVE','16:9 EN DIRECT','16:9 LIVE','16:9直播','16:9ライブ'],
             ['TAPS / LIKES','TAPS / LIKES','TAPS / J’AIME','TAPS / LIKES','点赞','いいね'],
@@ -297,7 +297,7 @@
             ['+ Unir / Re-ingresar (!jugar)','+ Join / Re-enter (!jugar)','+ Rejoindre / revenir (!jugar)','+ Beitreten / zurückkehren (!jugar)','+ 加入/重返（!jugar）','+ 参加/再参加（!jugar）'],
             ['Re-ingresar Caído (!jugar)','Re-enter Eliminated Player (!jugar)','Faire revenir un joueur éliminé (!jugar)','Ausgeschiedenen zurückholen (!jugar)','让淘汰玩家重返（!jugar）','脱落プレイヤーを再参加（!jugar）'],
             ['Ráfaga Taps (+Crit)','Tap Burst (+Crit)','Rafale de likes (+critique)','Tap-Serie (+Kritisch)','点赞连击（+暴击）','いいね連打（会心+）'],
-            ['Regalo / Berserk 💎','Gift / Berserk 💎','Cadeau / Berserk 💎','Geschenk / Berserk 💎','礼物 / 狂暴 💎','ギフト / 狂暴 💎'],
+            ['Regalo / Furia 💎','Gift / Fury 💎','Cadeau / Furie 💎','Geschenk / Wut 💎','礼物 / 狂怒 💎','ギフト / フューリー 💎'],
             ['⚡ COMANDOS DE HABILIDAD (Carga + Impacto):','⚡ SKILL COMMANDS (Charge + Impact):','⚡ COMMANDES DE COMPÉTENCE (charge + impact) :','⚡ FÄHIGKEITSBEFEHLE (Aufladen + Wirkung):','⚡ 技能指令（蓄力+冲击）：','⚡ スキルコマンド（チャージ+発動）：'],
             ['1-Clic','One click','Un clic','Ein Klick','单击','ワンクリック'],
             ['Enviar','Send','Envoyer','Senden','发送','送信'],
@@ -344,9 +344,9 @@
             ['Sonido: ON','Sound: ON','Son : ACTIVÉ','Ton: EIN','声音：开','音声：ON'],
 
             ['Preajustes de Cantidad de Jugadores (Auto-Escala):','Player Count Presets (Auto-scaling):','Préréglages du nombre de joueurs (échelle auto) :','Spielerzahl-Voreinstellungen (Auto-Skalierung):','玩家数量预设（自动缩放）：','プレイヤー数プリセット（自動スケール）：'],
-            ['🏟️ 9 Vivos (Iso)','🏟️ 9 Players (Iso)','🏟️ 9 joueurs (Iso)','🏟️ 9 Spieler (Iso)','🏟️ 9人（等距竞技场）','🏟️ 9人（アイソメ）'],
+            ['🏟️ 9 Vivos (Arena)','🏟️ 9 Players (Arena)','🏟️ 9 joueurs (Arène)','🏟️ 9 Spieler (Arena)','🏟️ 9人（竞技场）','🏟️ 9人（アリーナ）'],
             ['⚡ 4 Vivos (Smash)','⚡ 4 Players (Smash)','⚡ 4 joueurs (Smash)','⚡ 4 Spieler (Smash)','⚡ 4人（Smash）','⚡ 4人（Smash）'],
-            ['🥊 2 Vivos (1v1)','🥊 2 Players (1v1)','🥊 2 joueurs (1v1)','🥊 2 Spieler (1v1)','🥊 2人（1对1）','🥊 2人（1対1）'],
+            ['🥊 2 Vivos (Duelo)','🥊 2 Players (Duel)','🥊 2 joueurs (Duel)','🥊 2 Spieler (Duell)','🥊 2人（决斗）','🥊 2人（デュエル）'],
 
             ['💥 K.O. 1 Rival','💥 K.O. 1 Rival','💥 K.-O. d’un rival','💥 Einen Gegner K. o.','💥 击倒1名对手','💥 相手を1人KO'],
 
@@ -360,7 +360,7 @@
 
 
 
-            ['El streamer puede unirse desde el lobby o durante el combate, con cualquier regla.','The streamer can join from the lobby or during combat under any rule.','Le streamer peut rejoindre depuis le lobby ou pendant le combat, quelle que soit la règle.','Der Streamer kann unabhängig von der Regel aus der Lobby oder während des Kampfes beitreten.','无论采用哪种规则，主播都可以从大厅或战斗中加入。','ルールに関係なく、配信者はロビーまたは戦闘中に参加できます。'],
+            ['El streamer puede unirse desde la sala o durante el combate, con cualquier regla.','The streamer can join from the lobby or during combat under any rule.','Le streamer peut rejoindre depuis le lobby ou pendant le combat, quelle que soit la règle.','Der Streamer kann unabhängig von der Regel aus der Lobby oder während des Kampfes beitreten.','无论采用哪种规则，主播都可以从大厅或战斗中加入。','ルールに関係なく、配信者はロビーまたは戦闘中に参加できます。'],
 
 
             ['Guerrero','Warrior','Guerrier','Krieger','战士','戦士'],
@@ -369,11 +369,11 @@
             ['Titan','Titan','Titan','Titan','巨人','巨人'],
             ['Rayo','Lightning','Foudre','Blitz','闪电','稲妻'],
             ['Hay reingresos ilimitados hasta que el reloj llegue a cero. El streamer también puede participar.','Unlimited re-entry is allowed until the timer reaches zero. The streamer can also participate.','Les retours sont illimités jusqu’à zéro au chronomètre. Le streamer peut également participer.','Bis der Timer null erreicht, sind Wiedereinstiege unbegrenzt. Der Streamer kann ebenfalls teilnehmen.','计时器归零前可无限重返，主播也可以参与。','タイマーがゼロになるまで何度でも再参加でき、配信者も参加できます。'],
-            ['El streamer puede unirse desde el lobby o durante el combate, con cualquier regla.','The streamer can join from the lobby or during combat under any rule.','Le streamer peut rejoindre depuis le lobby ou pendant le combat, quelle que soit la règle.','Der Streamer kann unabhängig von der Regel aus der Lobby oder während des Kampfes beitreten.','无论采用哪种规则，主播都可以从大厅或战斗中加入。','ルールに関係なく、配信者はロビーまたは戦闘中に参加できます。'],
-            ['para unirte (Escalado automático 1v1 ➔ Smash ➔ Isométrico)','to join (automatic scaling 1v1 ➔ Smash ➔ Isometric)','pour rejoindre (échelle auto 1v1 ➔ Smash ➔ isométrique)','zum Beitreten (automatische Skalierung 1v1 ➔ Smash ➔ Isometrisch)','即可加入（自动切换 1对1 ➔ Smash ➔ 等距模式）','参加するには（自動切替 1対1 ➔ Smash ➔ アイソメトリック）'],
+            ['El streamer puede unirse desde la sala o durante el combate, con cualquier regla.','The streamer can join from the lobby or during combat under any rule.','Le streamer peut rejoindre depuis le lobby ou pendant le combat, quelle que soit la règle.','Der Streamer kann unabhängig von der Regel aus der Lobby oder während des Kampfes beitreten.','无论采用哪种规则，主播都可以从大厅或战斗中加入。','ルールに関係なく、配信者はロビーまたは戦闘中に参加できます。'],
+            ['para unirte (Escalado automático Duelo ➔ Smash ➔ Arena)','to join (automatic scaling Duel ➔ Smash ➔ Arena)','pour rejoindre (échelle auto Duel ➔ Smash ➔ Arène)','zum Beitreten (automatische Skalierung Duell ➔ Smash ➔ Arena)','即可加入（自动切换 决斗 ➔ Smash ➔ 竞技场）','参加するには（自動切替 デュエル ➔ Smash ➔ アリーナ）'],
 
 
-            ['⚡ Smash Plataformas + Doble Salto (Cae a 1v1 en 2 Vivos)','⚡ Smash Platforms + Double Jump (drops to 1v1 at 2 players alive)','⚡ Smash sur plateformes + double saut (passe en 1v1 à 2 joueurs vivants)','⚡ Smash-Plattformen + Doppelsprung (wechselt bei 2 Überlebenden zu 1-gegen-1)','⚡ 平台 Smash + 二段跳（剩余2人时切换至1对1）','⚡ プラットフォームSmash＋二段ジャンプ（生存者2人で1対1に移行）'],
+            ['⚡ Smash + Doble Salto (Cae a Duelo en 2 Vivos)','⚡ Smash + Double Jump (drops to Duel at 2 players alive)','⚡ Smash + double saut (passe en Duel à 2 joueurs vivants)','⚡ Smash + Doppelsprung (wechselt bei 2 Überlebenden zum Duell)','⚡ Smash + 二段跳（剩余2人时切换至决斗）','⚡ Smash＋二段ジャンプ（生存者2人でデュエルに移行）'],
 
 
 
@@ -390,19 +390,19 @@
             ['¡El jugador cayó! Escribe ','The player fell! Type ','Le joueur est tombé ! Tapez ','Der Spieler ist gefallen! Gib ','玩家倒下了！输入 ','プレイヤーが倒れました！'],
             [' para reingresar.',' to re-enter.',' pour revenir.',' um wieder einzusteigen.','即可重返战斗。','再参加するには'],
             ['⚡ ESCALADO AUTOMÁTICO: MODO SMASH','⚡ AUTO-SCALING: SMASH MODE','⚡ MISE À L’ÉCHELLE AUTO : MODE SMASH','⚡ AUTO-SKALIERUNG: SMASH-MODUS','⚡ 自动切换：Smash模式','⚡ 自動スケール：Smashモード'],
-            ['🏟️ ESCALADO AUTOMÁTICO: ARENA ISOMÉTRICA','🏟️ AUTO-SCALING: ISOMETRIC ARENA','🏟️ MISE À L’ÉCHELLE AUTO : ARÈNE ISOMÉTRIQUE','🏟️ AUTO-SKALIERUNG: ISOMETRISCHE ARENA','🏟️ 自动切换：等距竞技场','🏟️ 自動スケール：アイソメトリックアリーナ'],
+            ['🏟️ ESCALADO AUTOMÁTICO: ARENA','🏟️ AUTO-SCALING: ARENA','🏟️ MISE À L’ÉCHELLE AUTO : ARÈNE','🏟️ AUTO-SKALIERUNG: ARENA','🏟️ 自动切换：竞技场','🏟️ 自動スケール：アリーナ'],
             ['3 a 8 Jugadores (','3 to 8 Players (','3 à 8 joueurs (','3 bis 8 Spieler (','3至8名玩家（','プレイヤー3～8人（'],
             [') ➔ Plataformas y Doble Salto listos',') ➔ Platforms and Double Jump ready',') ➔ Plateformes et double saut prêts',') ➔ Plattformen und Doppelsprung bereit',') ➔ 平台与二段跳已就绪',') ➔ 平台と二段ジャンプ準備完了'],
             ['9+ Jugadores (','9+ Players (','9+ joueurs (','9+ Spieler (','9名以上玩家（','プレイヤー9人以上（'],
-            [') ➔ Coliseo 2.5D activado',') ➔ 2.5D Colosseum activated',') ➔ Colisée 2.5D activé',') ➔ 2.5D-Kolosseum aktiviert',') ➔ 2.5D竞技场已启用',') ➔ 2.5Dコロシアム起動'],
-            ['1 VS 1 • DUELO FINAL (DOBLE SALTO)','1 VS 1 • FINAL DUEL (DOUBLE JUMP)','1 VS 1 • DUEL FINAL (DOUBLE SAUT)','1 GEGEN 1 • FINALDUELL (DOPPELSPRUNG)','1对1 • 最终决斗（二段跳）','1対1 • ファイナルデュエル（二段ジャンプ）'],
-            ['SMASH PLATAFORMAS (8-3 VIVOS • 2x SALTO)','SMASH PLATFORMS (8–3 ALIVE • DOUBLE JUMP)','SMASH SUR PLATEFORMES (8–3 VIVANTS • DOUBLE SAUT)','SMASH-PLATTFORMEN (8–3 AM LEBEN • DOPPELSPRUNG)','平台Smash（存活8–3人 • 二段跳）','プラットフォームSmash（生存8～3人・二段ジャンプ）'],
-            ['ARENA ISOMÉTRICA 2.5D (9+ VIVOS)','2.5D ISOMETRIC ARENA (9+ ALIVE)','ARÈNE ISOMÉTRIQUE 2.5D (9+ VIVANTS)','ISOMETRISCHE ARENA 2.5D (9+ AM LEBEN)','2.5D等距竞技场（存活9人以上）','2.5Dアイソメトリックアリーナ（生存者9人以上）'],
-            ['Modo 1 vs 1 Duelo Final + Doble Salto activado','1 vs 1 Final Duel + Double Jump activated','Mode duel final 1 contre 1 + double saut activé','1-gegen-1-Finalduell + Doppelsprung aktiviert','1对1最终决斗+二段跳已启用','1対1ファイナルデュエル＋二段ジャンプを有効化'],
-            ['Modo Smash Plataformas (8–3 Vivos) + Doble Salto activado','Smash Platforms mode (8–3 alive) + Double Jump activated','Mode Smash sur plateformes (8–3 vivants) + double saut activé','Smash-Plattformmodus (8–3 am Leben) + Doppelsprung aktiviert','平台Smash模式（存活8–3人）+二段跳已启用','プラットフォームSmashモード（生存8～3人）＋二段ジャンプを有効化'],
-            ['Modo Arena Isométrica 2.5D (9+ Vivos) activado — Al caer a 8 cambiará a Smash','2.5D Isometric Arena mode (9+ alive) activated — switches to Smash at 8','Mode arène isométrique 2.5D (9+ vivants) activé — passe à Smash à 8','Modus isometrische Arena 2.5D (9+ am Leben) aktiviert — bei 8 Wechsel zu Smash','2.5D等距竞技场模式（存活9人以上）已启用——降至8人时切换为Smash','2.5Dアイソメトリックアリーナ（生存者9人以上）を有効化—8人でSmashへ切替'],
+            [') ➔ Arena activada',') ➔ Arena activated',') ➔ Arène activée',') ➔ Arena aktiviert',') ➔ 竞技场已启用',') ➔ アリーナ起動'],
+            ['DUELO FINAL (DOBLE SALTO)','FINAL DUEL (DOUBLE JUMP)','DUEL FINAL (DOUBLE SAUT)','FINALDUELL (DOPPELSPRUNG)','最终决斗（二段跳）','ファイナルデュエル（二段ジャンプ）'],
+            ['SMASH (8-3 VIVOS • 2x SALTO)','SMASH (8–3 ALIVE • DOUBLE JUMP)','SMASH (8–3 VIVANTS • DOUBLE SAUT)','SMASH (8–3 AM LEBEN • DOPPELSPRUNG)','Smash（存活8–3人 • 二段跳）','Smash（生存8～3人・二段ジャンプ）'],
+            ['ARENA (9+ VIVOS)','ARENA (9+ ALIVE)','ARÈNE (9+ VIVANTS)','ARENA (9+ AM LEBEN)','竞技场（存活9人以上）','アリーナ（生存者9人以上）'],
+            ['Modo Duelo + Doble Salto activado','Duel mode + Double Jump activated','Mode Duel + double saut activé','Duell-Modus + Doppelsprung aktiviert','决斗模式+二段跳已启用','デュエルモード＋二段ジャンプを有効化'],
+            ['Modo Smash (8–3 Vivos) + Doble Salto activado','Smash mode (8–3 alive) + Double Jump activated','Mode Smash (8–3 vivants) + double saut activé','Smash-Plattformmodus (8–3 am Leben) + Doppelsprung aktiviert','Smash模式（存活8–3人）+二段跳已启用','Smashモード（生存8～3人）＋二段ジャンプを有効化'],
+            ['Modo Arena (9+ Vivos) activado — Al caer a 8 cambiará a Smash','Arena mode (9+ alive) activated — switches to Smash at 8','Mode Arène (9+ vivants) activé — passe à Smash à 8','Arena-Modus (9+ am Leben) aktiviert — bei 8 Wechsel zu Smash','竞技场模式（存活9人以上）已启用——降至8人时切换为Smash','アリーナ（生存者9人以上）を有効化—8人でSmashへ切替'],
             ['¡Escenario de Plataformas + Bordes de Abismo + DOBLE SALTO activados!','Platforms, abyss edges and DOUBLE JUMP enabled!','Plateformes, bords du vide et DOUBLE SAUT activés !','Plattformen, Abgrundkanten und DOPPELSPRUNG aktiviert!','平台、深渊边缘和二段跳已启用！','平台・奈落の端・二段ジャンプを有効化！'],
-            ['🥊 ¡ÚLTIMOS 2 EN PIE! DUELO FINAL 1 VS 1','🥊 LAST 2 STANDING! FINAL 1 VS 1 DUEL','🥊 DERNIERS 2 DEBOUT ! DUEL FINAL 1 CONTRE 1','🥊 LETZTE 2 IM RING! FINALES 1-GEGEN-1-DUELL','🥊 最后两人！最终1对1决斗','🥊 最後の2人！ファイナル1対1'],
+            ['🥊 ¡ÚLTIMOS 2 EN PIE! DUELO FINAL','🥊 LAST 2 STANDING! FINAL DUEL','🥊 DERNIERS 2 DEBOUT ! DUEL FINAL','🥊 LETZTE 2 IM RING! FINALDUELL','🥊 最后两人！最终决斗','🥊 最後の2人！ファイナルデュエル'],
             [' • ¡Doble Salto y Bordes Activos!',' • Double Jump and Stage Edges Active!',' • Double saut et bords actifs !',' • Doppelsprung und Arenaränder aktiv!',' • 二段跳与场地边缘机制已启用！',' • 二段ジャンプとステージ端が有効！'],
             ['¡Coliseo abierto activado para ','Open colosseum activated for ','Colisée ouvert activé pour ','Offenes Kolosseum aktiviert für ','开放竞技场已为','オープンコロシアムを有効化：'],
             [' luchadores!',' fighters!',' combattants !',' Kämpfer!','名战士！','人のファイター！'],
@@ -456,7 +456,7 @@
             'arriba': ['above','ci-dessus','oben','上方','上部'], 'durante': ['during','pendant','während','期间','中'], 'ambas': ['both','les deux','beide','两个','両方'], 'sincronizadas': ['synchronized','synchronisées','synchronisiert','同步','同期'],
             'táctico': ['tactical','tactique','taktisch','战术','戦術'], 'dentro': ['inside','dans','innerhalb','内','内'], 'juego': ['game','jeu','Spiel','游戏','ゲーム'], 'listos': ['ready','prêts','bereit','准备就绪','準備完了'],
             'lista': ['ready','prête','bereit','就绪','準備完了'], 'activo': ['active','actif','aktiv','活动','アクティブ'], 'activa': ['active','active','aktiv','活动','有効'], 'encendido': ['on','activé','ein','开','オン'], 'apagado': ['off','désactivé','aus','关','オフ'],
-            'inicio': ['start','début','Start','开始','開始'], 'lobby': ['lobby','lobby','Lobby','大厅','ロビー'], 'por': ['by','par','pro','按',''],
+            'inicio': ['start','début','Start','开始','開始'], 'lobby': ['lobby','lobby','Lobby','大厅','ロビー'], 'sala': ['lobby','lobby','Lobby','大厅','ロビー'], 'por': ['by','par','pro','按',''],
             'minuto': ['minute','minute','Minute','分钟','分'], 'minutos': ['minutes','minutes','Minuten','分钟','分'], 'segundo': ['second','seconde','Sekunde','秒','秒'], 'segundos': ['seconds','secondes','Sekunden','秒','秒'],
             'ráfaga': ['burst','rafale','Serie','连击','連打'], 'crítico': ['critical','critique','kritisch','暴击','会心'], 'energía': ['energy','énergie','Energie','能量','エネルギー'], 'daño': ['damage','dégâts','Schaden','伤害','ダメージ'],
             'escribe': ['type','écris','schreibe','输入','入力'], 'comando': ['command','commande','Befehl','指令','コマンド'], 'enviar': ['send','envoyer','senden','发送','送信'], 'revancha': ['rematch','revanche','Revanche','再战','再戦'],
@@ -466,7 +466,7 @@
             'superior': ['above','supérieur','oben','上方','上部'], 'entradas': ['entries','entrées','Eintritte','加入次数','参加回数'],
             'ilimitados': ['unlimited','illimités','unbegrenzt','无限','無制限'], 'ilimitadas': ['unlimited','illimitées','unbegrenzt','无限','無制限'],
             'plataformas': ['platforms','plateformes','Plattformen','平台','プラットフォーム'], 'doble': ['double','double','Doppel','二段','ダブル'],
-            'salto': ['jump','saut','Sprung','跳跃','ジャンプ'], 'isométrico': ['isometric','isométrique','isometrisch','等距','アイソメトリック'],
+            'salto': ['jump','saut','Sprung','跳跃','ジャンプ'],
             'reanudar.': ['resume.','reprendre.','fortsetzen.','继续。','再開する。'], 'cualquier': ['any','tout','jeder','任何','いつでも'],
             'momento': ['time','moment','Zeitpunkt','时候','時'], 'abrir': ['open','ouvrir','öffnen','打开','開く'],
             'o': ['or','ou','oder','或','または'], 'menú': ['menu','menu','Menü','菜单','メニュー'],
@@ -546,8 +546,8 @@
             ['1 vida · Sin reingreso','1 life · No re-entry','1 vie · Sans retour','1 Leben · Kein Wiedereinstieg','1条命 · 不可重返','ライフ1 · 再参加不可','1 vida · Sem retorno','1 vita · Senza rientro'],
             ['Mostrar texto de los poderes','Show power labels','Afficher les noms des pouvoirs','Fähigkeitsnamen anzeigen','显示技能文字','技名を表示','Mostrar texto dos poderes','Mostra nomi delle abilità'],
             ['Atajo rápido:','Quick shortcut:','Raccourci :','Tastenkürzel:','快捷键：','ショートカット：','Atalho rápido:','Scorciatoia:'],
-            ['Regalo / Berserk 💎','Gift / Berserk 💎','Cadeau / Berserk 💎','Geschenk / Berserk 💎','礼物 / 狂暴 💎','ギフト / バーサーク 💎','Presente / Berserk 💎','Regalo / Berserk 💎'],
-            ['LOBBY • SMASH (8-3)','LOBBY • SMASH (8-3)','LOBBY • SMASH (8-3)','LOBBY • SMASH (8-3)','大厅 • SMASH (8-3)','ロビー • SMASH (8-3)','LOBBY • SMASH (8-3)','LOBBY • SMASH (8-3)'],
+            ['Regalo / Furia 💎','Gift / Fury 💎','Cadeau / Furie 💎','Geschenk / Wut 💎','礼物 / 狂怒 💎','ギフト / フューリー 💎','Presente / Fúria 💎','Regalo / Furia 💎'],
+            ['SALA • SMASH (8-3)','LOBBY • SMASH (8-3)','LOBBY • SMASH (8-3)','LOBBY • SMASH (8-3)','大厅 • SMASH (8-3)','ロビー • SMASH (8-3)','SALA • SMASH (8-3)','SALA • SMASH (8-3)'],
             ['⚡ SMASH (8-3)','⚡ SMASH (8-3)','⚡ SMASH (8-3)','⚡ SMASH (8-3)','⚡ SMASH（8-3）','⚡ SMASH（8-3）','⚡ SMASH (8-3)','⚡ SMASH (8-3)'],
             ['HORIZONTAL · Twitch / YouTube / Kick','HORIZONTAL · Twitch / YouTube / Kick','HORIZONTAL · Twitch / YouTube / Kick','HORIZONTAL · Twitch / YouTube / Kick','横屏 · Twitch / YouTube / Kick','横画面 · Twitch / YouTube / Kick','HORIZONTAL · Twitch / YouTube / Kick','ORIZZONTALE · Twitch / YouTube / Kick'],
             ['VERTICAL · TikTok LIVE','VERTICAL · TikTok LIVE','VERTICAL · TikTok LIVE','VERTIKAL · TikTok LIVE','竖屏 · TikTok LIVE','縦画面 · TikTok LIVE','VERTICAL · TikTok LIVE','VERTICALE · TikTok LIVE']
@@ -706,7 +706,7 @@
             ["↺ Ordenar paneles","↺ Reset panels","↺ Réinitialiser panneaux","↺ Panels zurücksetzen","↺ 重置面板","↺ パネルを戻す","↺ Reorganizar painéis","↺ Riordina pannelli"],
             ["Ordenar paneles","Reset panels","Réinitialiser panneaux","Panels zurücksetzen","重置面板","パネルを戻す","Reorganizar painéis","Riordina pannelli"],
             ["🔄 ¡Revancha!","🔄 Rematch!","🔄 Revanche !","🔄 Revanche!","🔄 再战！","🔄 再戦！","🔄 Revanche!","🔄 Rivincita!"],
-            ["🚪 Al lobby","🚪 To lobby","🚪 Au lobby","🚪 Zur Lobby","🚪 回大厅","🚪 ロビーへ","🚪 Ao lobby","🚪 Alla lobby"],
+            ["🚪 A la sala","🚪 To lobby","🚪 Au lobby","🚪 Zur Lobby","🚪 回大厅","🚪 ロビーへ","🚪 À sala","🚪 Alla sala"],
             ["💬 Chat","💬 Chat","💬 Chat","💬 Chat","💬 聊天","💬 チャット","💬 Chat","💬 Chat"],
             ["Chat de prueba","Test chat","Chat de test","Testchat","测试聊天","テストチャット","Chat de teste","Chat di prova"],
             ["Aquí sale el chat.","Chat shows up here.","Le chat apparaît ici.","Hier erscheint der Chat.","聊天显示在这里。","ここにチャットが出ます。","O chat aparece aqui.","Qui compare la chat."],
@@ -732,7 +732,7 @@
             ["Cambiar clase para probar","Switch class to test","Changer de classe","Klasse wechseln","切换职业测试","クラスを変えて試す","Trocar classe","Cambia classe"],
             ["El elegido lanza el poder.","The chosen one fires the power.","L'élu lance le pouvoir.","Der Gewählte setzt die Kraft ein.","被选中者释放技能。","選ばれた人が必殺技を出す。","O escolhido lança o poder.","Il prescelto lancia il potere."],
             ["¡Listo!","Ready!","Prêt !","Bereit!","就绪！","準備OK！","Pronto!","Pronto!"],
-            ["Energía llena al instante. En el lobby, empieza la pelea.","Full energy at once. In the lobby it starts the fight.","Énergie pleine. Au lobby, lance le combat.","Volle Energie. In der Lobby startet der Kampf.","能量立即充满。在大厅会开战。","即エネルギー満タン。ロビーなら開戦。","Energia cheia. No lobby, começa a luta.","Energia piena. In lobby avvia lo scontro."],
+            ["Energía llena al instante. En la sala, empieza la pelea.","Full energy at once. In the lobby it starts the fight.","Énergie pleine. Au lobby, lance le combat.","Volle Energie. In der Lobby startet der Kampf.","能量立即充满。在大厅会开战。","即エネルギー満タン。ロビーなら開戦。","Energia cheia. Na sala, começa a luta.","Energia piena. In sala avvia lo scontro."],
             ["Comando","Command","Commande","Befehl","指令","コマンド","Comando","Comando"],
             ["Aún sin probar","Not tested yet","Pas encore testé","Noch nicht getestet","尚未测试","まだ未テスト","Ainda sem teste","Non ancora provato"],
             ["⚔️ Atacan solos","⚔️ Auto attack","⚔️ Attaque auto","⚔️ Auto-Angriff","⚔️ 自动攻击","⚔️ 自動攻撃","⚔️ Atacan solos","⚔️ Attacco automatico"],
@@ -757,8 +757,8 @@
             ["A cero gana el mejor que siga vivo.","At zero, the best survivor wins.","À zéro, le meilleur survivant gagne.","Bei null gewinnt der beste Überlebende.","归零时存活最佳者获胜。","0 で生存トップが勝利。","No zero, vence o melhor vivo.","A zero vince il miglior superstite."],
             ["❤️ Vidas","❤️ Lives","❤️ Vies","❤️ Leben","❤️ 生命","❤️ ライフ","❤️ Vidas","❤️ Vite"],
             ["Entrar ya gasta la vida 1.","Joining uses life 1.","Entrer utilise la vie 1.","Beitritt zählt als Leben 1.","加入即消耗第 1 条命。","参加でライフ 1 を使用。","Entrar já usa a vida 1.","Entrare usa la vita 1."],
-            ["Sala:","Room:","Salle :","Raum:","房间：","ルーム：","Sala:","Sala:"],
-            ["Al lobby","To lobby","Au lobby","Zur Lobby","回大厅","ロビーへ","Ao lobby","Alla lobby"],
+            ["Sala:","Lobby:","Lobby :","Lobby:","大厅：","ロビー：","Sala:","Sala:"],
+            ["A la sala","To lobby","Au lobby","Zur Lobby","回大厅","ロビーへ","À sala","Alla sala"],
             ["Reiniciar","Restart","Recommencer","Neu starten","重新开始","リスタート","Reiniciar","Ricomincia"],
             ["Velocidad de la pelea:","Fight speed:","Vitesse du combat :","Kampftempo:","战斗速度：","試合スピード：","Velocidade da luta:","Velocità scontro:"],
             ["Máx. jugadores (2–128)","Max players (2–128)","Joueurs max (2–128)","Max. Spieler (2–128)","最多玩家（2–128）","最大人数（2–128）","Máx. jogadores (2–128)","Max giocatori (2–128)"],
@@ -869,7 +869,7 @@
             ["Cargar los jugadores del escenario elegido", "Load the chosen scenario's players", "Charger les joueurs du scénario choisi", "Spieler des gewählten Szenarios laden", "加载所选场景的玩家", "選んだシナリオのプレイヤーを読み込む", "Carregar os jogadores do cenário escolhido", "Carica i giocatori dello scenario scelto"],
             ["Cupo de jugadores", "Player capacity", "Capacité de joueurs", "Spielerkapazität", "玩家容量", "プレイヤー定員", "Capacidade de jogadores", "Capienza giocatori"],
             ["Cupo", "Capacity", "Capacité", "Kapazität", "容量", "定員", "Capacidade", "Capienza"],
-            ["Incluye al Anfitrión y los jugadores caídos inscritos en esta ronda. Durante el combate, bajar el cupo bloquea nuevas entradas; el recorte se aplica al preparar el próximo lobby.", "Includes the Host and fallen players registered this round. During combat, lowering the capacity blocks new entries; the roster is trimmed when the next lobby is prepared.", "Inclut l’Hôte et les joueurs tombés inscrits à cette manche. Pendant le combat, réduire la capacité bloque les nouvelles entrées ; la réduction s’applique à la préparation du prochain lobby.", "Umfasst den Host und gefallene Spieler dieser Runde. Im Kampf blockiert eine geringere Kapazität neue Beitritte; gekürzt wird beim Vorbereiten der nächsten Lobby.", "包含主播和本轮已登记的倒下玩家。战斗中降低容量会阻止新加入；裁减会在准备下一个大厅时执行。", "配信者と今ラウンドに登録済みの脱落プレイヤーを含みます。戦闘中に定員を下げると新規参加を止め、人数の削減は次のロビー準備時に行われます。", "Inclui o Anfitrião e os jogadores caídos inscritos nesta rodada. Durante o combate, reduzir a capacidade bloqueia novas entradas; o corte é aplicado ao preparar o próximo lobby.", "Include l’Host e i giocatori caduti iscritti a questo round. Durante il combattimento, ridurre la capienza blocca nuovi ingressi; il taglio si applica alla preparazione della prossima lobby."],
+            ["Incluye al Anfitrión y los jugadores caídos inscritos en esta ronda. Durante el combate, bajar el cupo bloquea nuevas entradas; el recorte se aplica al preparar la próxima sala.", "Includes the Host and fallen players registered this round. During combat, lowering the capacity blocks new entries; the roster is trimmed when the next lobby is prepared.", "Inclut l’Hôte et les joueurs tombés inscrits à cette manche. Pendant le combat, réduire la capacité bloque les nouvelles entrées ; la réduction s’applique à la préparation du prochain lobby.", "Umfasst den Host und gefallene Spieler dieser Runde. Im Kampf blockiert eine geringere Kapazität neue Beitritte; gekürzt wird beim Vorbereiten der nächsten Lobby.", "包含主播和本轮已登记的倒下玩家。战斗中降低容量会阻止新加入；裁减会在准备下一个大厅时执行。", "配信者と今ラウンドに登録済みの脱落プレイヤーを含みます。戦闘中に定員を下げると新規参加を止め、人数の削減は次のロビー準備時に行われます。", "Inclui o Anfitrião e os jogadores caídos inscritos nesta rodada. Durante o combate, reduzir a capacidade bloqueia novas entradas; o corte é aplicado ao preparar a próxima sala.", "Include l’Host e i giocatori caduti iscritti a questo round. Durante il combattimento, ridurre la capienza blocca nuovi ingressi; il taglio si applica alla preparazione della prossima sala."],
             ["♥ Me gusta", "♥ Like", "♥ J’aime", "♥ Like", "♥ 点赞", "♥ いいね", "♥ Curtir", "♥ Mi piace"],
             ["⭐ Suscripción", "⭐ Subscription", "⭐ Abonnement", "⭐ Abo", "⭐ 订阅", "⭐ サブスク", "⭐ Inscrição", "⭐ Abbonamento"],
             ["💎 Regalo", "💎 Gift", "💎 Cadeau", "💎 Geschenk", "💎 礼物", "💎 ギフト", "💎 Presente", "💎 Regalo"],
@@ -882,7 +882,7 @@
             ["Ráfaga de 10 taps: aumenta el empuje", "Burst of 10 taps: more knockback", "Rafale de 10 taps : plus de recul", "10er-Tap-Serie: mehr Rückstoß", "10 次连点：增强击退", "10連タップ：ノックバック強化", "Rajada de 10 toques: mais empurrão", "Raffica di 10 tap: più spinta"],
             ["Aumenta daño y velocidad", "Boosts damage and speed", "Augmente dégâts et vitesse", "Erhöht Schaden und Tempo", "提升伤害与速度", "ダメージと速度アップ", "Aumenta dano e velocidade", "Aumenta danni e velocità"],
             ["Activa un escudo", "Activates a shield", "Active un bouclier", "Aktiviert einen Schild", "启动护盾", "シールドを発動", "Ativa um escudo", "Attiva uno scudo"],
-            ["Activa Berserk", "Activates Berserk", "Active Berserk", "Aktiviert Berserk", "启动狂暴", "バーサーク発動", "Ativa Berserk", "Attiva Berserk"],
+            ["Activa Furia", "Activates Fury", "Active Furie", "Aktiviert Wut", "启动狂怒", "フューリー発動", "Ativa Fúria", "Attiva Furia"],
             ["Recupera vida y concede inmunidad durante 10 segundos", "Restores health and grants immunity for 10 seconds", "Rend de la vie et donne l’immunité pendant 10 secondes", "Heilt und gewährt 10 Sekunden Immunität", "恢复生命并获得 10 秒免疫", "体力を回復し10秒間無敵になる", "Recupera vida e dá imunidade por 10 segundos", "Recupera vita e concede immunità per 10 secondi"],
             ["Recupera energía", "Restores energy", "Rend de l’énergie", "Stellt Energie wieder her", "恢复能量", "エネルギー回復", "Recupera energia", "Recupera energia"],
             ["Lanza un especial", "Fires a special", "Lance une attaque spéciale", "Löst eine Spezialattacke aus", "释放必杀技", "必殺技を放つ", "Lança um especial", "Lancia uno speciale"],
@@ -929,7 +929,7 @@
             ["¡REVANCHA!", "REMATCH!", "REVANCHE !", "REVANCHE!", "再战！", "再戦！", "REVANCHE!", "RIVINCITA!"],
             ["Vivos", "Alive", "En vie", "Aktiv", "存活", "生存", "Vivos", "Vivi"],
             ["Cómo jugar en directo", "How to play live", "Comment jouer en direct", "So spielst du live mit", "如何在直播中参与", "ライブでの遊び方", "Como jogar ao vivo", "Come giocare in diretta"],
-            ["Instrucciones del lobby", "Lobby instructions", "Instructions du lobby", "Lobby-Anleitung", "大厅说明", "ロビーの説明", "Instruções do lobby", "Istruzioni della lobby"],
+            ["Instrucciones de la sala", "Lobby instructions", "Instructions du lobby", "Lobby-Anleitung", "大厅说明", "ロビーの説明", "Instruções da sala", "Istruzioni della sala"],
             ["Resultado de la partida", "Match result", "Résultat de la partie", "Spielergebnis", "比赛结果", "試合結果", "Resultado da partida", "Risultato della partita"],
             ["Estadísticas del campeón", "Champion stats", "Statistiques du champion", "Statistiken des Champions", "冠军数据", "王者の成績", "Estatísticas do campeão", "Statistiche del campione"],
             ["Estadísticas de audiencia", "Audience stats", "Statistiques du public", "Publikumsstatistik", "观众数据", "視聴者の統計", "Estatísticas da audiência", "Statistiche del pubblico"],
@@ -963,7 +963,7 @@
             ["Vida de bots", "Bot health", "Vie des bots", "Bot-Leben", "机器人生命", "ボットの体力", "Vida de bots", "Vita dei bot"],
             ["Energía", "Energy", "Énergie", "Energie", "能量", "エネルギー", "Energia", "Energia"],
             ["Energía de bots", "Bot energy", "Énergie des bots", "Bot-Energie", "机器人能量", "ボットのエネルギー", "Energia de bots", "Energia dei bot"],
-            ["Los controles de bots solo afectan los indicadores sobre los personajes. Las barras del duelo 1v1 siempre aparecen para ambos.", "Bot toggles only affect indicators above characters. 1v1 duel bars always show for both fighters.", "Les options des bots n’affectent que les indicateurs au-dessus des personnages. Les barres du duel 1v1 s’affichent toujours pour les deux.", "Bot-Optionen betreffen nur Anzeigen über den Figuren. Die 1v1-Duellbalken erscheinen immer für beide.", "机器人开关只影响角色头顶的指示。1v1 对决血条始终为双方显示。", "ボット設定はキャラ上の表示だけに影響します。1v1のバーは常に両者に表示されます。", "Os controles de bots só afetam os indicadores sobre os personagens. As barras do duelo 1v1 sempre aparecem para ambos.", "I controlli dei bot influiscono solo sugli indicatori sopra i personaggi. Le barre del duello 1v1 compaiono sempre per entrambi."],
+            ["Los controles de bots solo afectan los indicadores sobre los personajes. Las barras del duelo siempre aparecen para ambos.", "Bot toggles only affect indicators above characters. Duel bars always show for both fighters.", "Les options des bots n’affectent que les indicateurs au-dessus des personnages. Les barres du duel s’affichent toujours pour les deux.", "Bot-Optionen betreffen nur Anzeigen über den Figuren. Die Duellbalken erscheinen immer für beide.", "机器人开关只影响角色头顶的指示。决斗血条始终为双方显示。", "ボット設定はキャラ上の表示だけに影響します。デュエルのバーは常に両者に表示されます。", "Os controles de bots só afetam os indicadores sobre os personagens. As barras do duelo sempre aparecem para ambos.", "I controlli dei bot influiscono solo sugli indicatori sopra i personaggi. Le barre del duello compaiono sempre per entrambi."],
             ["Mostrar números de daño y curación", "Show damage and healing numbers", "Afficher les dégâts et soins", "Schadens- und Heilungszahlen anzeigen", "显示伤害与治疗数值", "ダメージと回復の数値を表示", "Mostrar números de dano e cura", "Mostra i numeri di danni e cure"],
             ["Opacidad de textos y barras del juego en ambas vistas; 100 % es totalmente visible", "Opacity of in-game text and bars in both views; 100 % is fully visible", "Opacité des textes et barres du jeu dans les deux vues ; 100 % est entièrement visible", "Deckkraft von Spieltexten und Balken in beiden Ansichten; 100 % ist voll sichtbar", "两个画面中游戏文字与血条的不透明度；100 % 为完全可见", "両方の画面のゲーム文字とバーの不透明度。100 %で完全に表示", "Opacidade dos textos e barras do jogo nas duas vistas; 100 % é totalmente visível", "Opacità di testi e barre del gioco in entrambe le viste; 100 % è completamente visibile"],
             ["Opacidad de la información del juego", "Game info opacity", "Opacité des infos du jeu", "Deckkraft der Spielinfos", "游戏信息不透明度", "ゲーム情報の不透明度", "Opacidade das informações do jogo", "Opacità delle informazioni di gioco"],
@@ -1050,7 +1050,7 @@
             ["⏸ JUEGO EN PAUSA", "⏸ JOGO PAUSADO", "⏸ GIOCO IN PAUSA"],
             ["⚖️ Clases", "⚖️ Classes", "⚖️ Classi"],
             ["🖥 Vista", "🖥 Visualização", "🖥 Vista"],
-            ["🚪 Abrir lobby", "🚪 Abrir lobby", "🚪 Apri lobby"],
+            ["🚪 Abrir sala", "🚪 Abrir sala", "🚪 Apri sala"],
             ["Chat simulado: apagado", "Chat simulado: desligado", "Chat simulato: spento"],
             ["golpear", "atacar", "colpire"],
         );
@@ -1150,8 +1150,39 @@
 
         // v1.97 · The same texts come back all the time during a fight, and each one went through hundreds of patterns.
         const localizedTextMemo = new Map();
+        // v1.98 · PolKent: a name is never translated («Guerrero Azul» stays the same in every language). Each name the game shows is
+        // kept here, and only those the dictionary would touch are set apart before a text is translated.
+        const arenaKeptNames = new Set(), arenaNameGuards = new Map();
+        let arenaNameProbe = false, arenaNamesKept = 0;
+        function keepArenaName(name) {
+            if (name.length > 2 && !arenaKeptNames.has(name)) {
+                if (arenaKeptNames.size >= 600) arenaKeptNames.delete(arenaKeptNames.values().next().value);
+                arenaKeptNames.add(name);arenaNamesKept++;
+            }
+            return name;
+        }
+        function arenaNameGuard(language) {
+            let guard = arenaNameGuards.get(language);
+            if (!guard) arenaNameGuards.set(language, guard = {seen: new Set(), touched: new Set(), pattern: null, kept: 0});
+            if (guard.kept === arenaNamesKept) return guard.pattern;
+            guard.kept = arenaNamesKept;
+            let grew = false;
+            for (const name of arenaKeptNames) {
+                if (guard.seen.has(name)) continue;
+                guard.seen.add(name);
+                arenaNameProbe = true;
+                for (const form of new Set([name, name.toUpperCase()])) if (translateText(form, language) !== form) { guard.touched.add(form); grew = true; }
+                arenaNameProbe = false;
+            }
+            if (grew) localizedTextMemo.clear(); // a text remembered before may hold the new name
+            if (grew) guard.pattern = new RegExp('(?<![\\p{L}\\p{N}_])(?:' + [...guard.touched].sort((a, b) => b.length - a.length).map(escapeRegExp).join('|') + ')(?![\\p{L}\\p{N}_])', 'gu');
+            return guard.pattern;
+        }
+
         function localizeText(value, language = currentLanguage) {
             if (value == null || language === 'es') return String(value ?? '');
+            if (arenaNameProbe) return translateText(value, language);
+            arenaNameGuard(language);
             const text = String(value), key = language + '|' + text, known = localizedTextMemo.get(key);
             if (known !== undefined) return known;
             const translated = translateText(text, language);
@@ -1172,6 +1203,9 @@
             if (idx < 0 && language !== 'pt' && language !== 'it') return String(value);
             let text = String(value);
             const protectedValues = [];
+            const names = arenaNameProbe ? null : arenaNameGuard(language);
+            if (names) text = text.replace(names, name => `\uE000${protectedValues.push(name) - 1}\uE001`);
+            text = text.replace(/@[\p{L}\p{N}_.-]+/gu, token => `\uE000${protectedValues.push(token)-1}\uE001`);
             // Phrase-first localization is display-only. Commands and handles are protected above.
             const isExtraLanguage = language === 'pt' || language === 'it';
             const phraseRules = isExtraLanguage ? COMPILED_I18N_PHRASES.extra : COMPILED_I18N_PHRASES.standard;
@@ -1183,7 +1217,7 @@
                 phrase.pattern.lastIndex = 0;
             }
             text = text.replace(/K\.O\./gi, token => `\uE000${protectedValues.push(token)-1}\uE001`);
-            text = text.replace(/@[\p{L}\p{N}_.-]+|![\p{L}\p{N}_-]+/gu, token => `\uE000${protectedValues.push(token)-1}\uE001`);
+            text = text.replace(/![\p{L}\p{N}_-]+/gu, token => `\uE000${protectedValues.push(token)-1}\uE001`);
             const wordRules = isExtraLanguage ? COMPILED_I18N_WORDS.extra : COMPILED_I18N_WORDS.standard;
             for (const rule of wordRules) {
                 const translated = isExtraLanguage ? rule.translations[language === 'pt' ? 0 : 1] : rule.translations[idx];
@@ -1202,10 +1236,13 @@
             return text;
         }
 
+        // v1.98 · In Modo OBS the 16:9 view lives inside a dock that is not translated: the view itself (data-translate) still is.
+        function arenaTranslationOff(el) { return Boolean(el?.closest('[data-no-translate],[data-translate]')?.hasAttribute('data-no-translate')); }
+
         function shouldLocalizeNode(node) {
             const el = node && node.parentElement;
-            if (!el) return false;
-            if (el.closest('#languageSelect,[data-no-translate],script,style,textarea,code,kbd')) return false;
+            if (!el || arenaTranslationOff(el)) return false;
+            if (el.closest('#languageSelect,script,style,textarea,code,kbd')) return false;
             return true;
         }
 
@@ -1226,7 +1263,7 @@
 
         const I18N_ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'aria-description', 'data-empty-label'];
         function localizeAttributes(element, rebaseAttr = null) {
-            if (!element || element.nodeType !== Node.ELEMENT_NODE || element.closest('#languageSelect') || element.parentElement?.closest('[data-no-translate]')) return;
+            if (!element || element.nodeType !== Node.ELEMENT_NODE || element.closest('#languageSelect') || arenaTranslationOff(element.parentElement)) return;
             let sources = localizedAttributeSources.get(element);
             if (!sources) { sources = new Map(); localizedAttributeSources.set(element, sources); }
             let expected = translatedAttributeWrites.get(element);
@@ -1383,7 +1420,7 @@
                             // simulation tick. Their data-no-translate payloads are
                             // already escaped/localized by the sender, so skip an
                             // unnecessary deep DOM traversal per event.
-                            if (added.closest('[data-no-translate]')) return;
+                            if (arenaTranslationOff(added)) return;
                             const walker = document.createTreeWalker(added, NodeFilter.SHOW_TEXT);
                             let node;
                             while ((node = walker.nextNode())) localizeNode(node);
@@ -1440,6 +1477,8 @@
             isSettingsOpen = open;
             // Opening or closing settings must not change a manual pause.
             syncSettingsModalState();
+            // The test drawer of the phone and an open «i» would stay on top of the settings.
+            if(open){hideArenaSettingsHelp();if(typeof arenaMobileShowTestDrawer==='function')arenaMobileShowTestDrawer(false);}
             document.documentElement.classList.toggle('arena-settings-open', open);
             if (open && typeof watchArenaOldEngine === 'function') void watchArenaOldEngine();
             updateTouchControlsVisibility();
@@ -1935,14 +1974,14 @@
             applyArenaCombatRuleEffects(previous);
         }
         const ARENA_COMBAT_RULE_COPY = Object.freeze({
-            es:['Reglas','Máx. jugadores','Incluye al Anfitrión y los jugadores caídos inscritos en esta ronda. Durante el combate, bajar el cupo bloquea nuevas entradas; el recorte se aplica al preparar el próximo lobby.','Clase de la ronda','Todas las clases','Poderes','Permitidos','Sin poderes · con regalos','Solo golpes','Vida','Daño','Empuje','Movimiento','Recarga de energía','Los parámetros se aplican al instante. Cambiar la vida máxima conserva su porcentaje actual. La clase única también afecta al Anfitrión y a las pruebas, y conserva las preferencias para cuando vuelvas a Todas.','Reglas de fábrica','Cupo','Esta ronda supera el cupo; se ajustará al preparar el próximo lobby.','Poderes desactivados por las reglas de la ronda.','Esta ronda solo permite','El escenario se ajusta al cupo.','Cupo completo','Solo','Guardado en este navegador.','Al cambiar de modo','Vida llena','Conservar vida','Cuando la arena pasa a Smash o a Duelo, los que siguen en pie vuelven con toda la vida. Los eliminados no vuelven.','Golpe final','Automático','Volando','Noqueado','Automático: en Arena y Smash sale volando del mapa; en el 1v1 queda noqueado.','Volando: sale disparado del mapa en todos los modos.','Noqueado: rebota y queda en el piso en todos los modos.','Números de las clases','Iguales en los tres modos','Distintos en cada modo','Iguales: cada clase pega y carga lo mismo en Duelo, Smash y Arena. Distintos: el poder se ajusta a cada modo y las clases quedan más parejas con la arena llena.'],
-            en:['Rules','Max players','Includes the Host and eliminated players registered this round. Lowering capacity during combat blocks new entries; the roster is trimmed when preparing the next lobby.','Round class','All classes','Powers','Allowed','No powers · gifts on','Punches only','Health','Damage','Knockback','Movement','Energy recharge','Parameters apply immediately. Maximum health preserves the current percentage. A single class also applies to the Host and tests; preferences return with All classes.','Default rules','Capacity','This round exceeds capacity; it will be trimmed when preparing the next lobby.','Powers are disabled by the round rules.','This round only allows','The scenario respects capacity.','Capacity reached','Only','Saved in this browser.','On mode change','Full health','Keep health','When the arena switches to Smash or Duel, everyone still standing returns with full health. Eliminated fighters do not return.','Final blow','Automatic','Sent flying','Knocked out','Automatic: in Arena and Smash they fly off the map; in the 1v1 they are knocked out.','Sent flying: they fly off the map in every mode.','Knocked out: they bounce and stay on the floor in every mode.','Class numbers','Same in all three modes','Different in each mode','Same: every class hits and charges alike in Duel, Smash and Arena. Different: powers adapt to each mode, and classes stay more even in a full arena.'],
-            fr:['Règles','Joueurs max','Inclut l’Hôte et les joueurs éliminés inscrits. Réduire la capacité en combat bloque les nouvelles entrées; la liste sera réduite au prochain lobby.','Classe de la manche','Toutes les classes','Pouvoirs','Autorisés','Sans pouvoirs · cadeaux','Coups seulement','Vie','Dégâts','Recul','Déplacement','Recharge d’énergie','Application immédiate; la vie conserve son pourcentage. La classe unique concerne aussi l’Hôte et les tests; les préférences reviennent avec Toutes.','Règles par défaut','Capacité','Cette manche dépasse la capacité; réduction au prochain lobby.','Pouvoirs désactivés par les règles.','Cette manche autorise seulement','Le scénario respecte la capacité.','Capacité atteinte','Seulement','Enregistré dans ce navigateur.','Au changement de mode','Vie pleine','Garder la vie','Quand l’arène passe en Smash ou en Duel, ceux encore debout reviennent avec toute leur vie. Les éliminés ne reviennent pas.','Coup final','Automatique','Éjecté','K.-O.','Automatique : en Arène et Smash, éjecté de la carte ; en 1v1, K.-O. au sol.','Éjecté : il quitte la carte dans tous les modes.','K.-O. : il rebondit et reste au sol dans tous les modes.','Valeurs des classes','Identiques dans les trois modes','Différentes selon le mode','Identiques : chaque classe frappe et charge pareil en Duel, Smash et Arène. Différentes : le pouvoir s’adapte au mode et les classes sont plus équilibrées quand l’arène est pleine.'],
-            de:['Regeln','Max. Spieler','Enthält den Host und ausgeschiedene Teilnehmer. Ein kleineres Limit sperrt neue Eintritte; die Liste wird in der nächsten Lobby gekürzt.','Rundenklasse','Alle Klassen','Kräfte','Erlaubt','Ohne Kräfte · mit Geschenken','Nur Schläge','Leben','Schaden','Rückstoß','Bewegung','Energieaufladung','Gilt sofort; der Lebensanteil bleibt erhalten. Die Klassenregel gilt auch für den Host und Tests; Alle stellt die Auswahl wieder her.','Standardregeln','Limit','Diese Runde überschreitet das Limit; Kürzung in der nächsten Lobby.','Kräfte sind durch die Regeln deaktiviert.','Diese Runde erlaubt nur','Das Szenario beachtet das Limit.','Limit erreicht','Nur','In diesem Browser gespeichert.','Beim Moduswechsel','Volles Leben','Leben behalten','Wechselt die Arena zu Smash oder Duell, kehren alle Übrigen mit vollem Leben zurück. Ausgeschiedene kehren nicht zurück.','Finaler Schlag','Automatisch','Weggeschleudert','K.o.','Automatisch: In Arena und Smash fliegt er aus der Karte, im 1v1 bleibt er K.o. liegen.','Weggeschleudert: fliegt in jedem Modus aus der Karte.','K.o.: prallt ab und bleibt in jedem Modus liegen.','Klassenwerte','In allen drei Modi gleich','Je nach Modus anders','Gleich: Jede Klasse trifft und lädt in Duell, Smash und Arena gleich. Anders: Die Kraft passt sich dem Modus an, und in der vollen Arena sind die Klassen ausgeglichener.'],
-            zh:['规则','最多玩家','包括主播与本轮已淘汰玩家。战斗中降低上限会阻止新加入；下次准备大厅时才缩减名单。','本轮职业','所有职业','技能','允许','无技能 · 有礼物','仅普通攻击','生命','伤害','击退','移动','能量恢复','立即生效，最大生命值保留当前比例。单职业也适用于主播和测试；选择所有职业可恢复偏好。','恢复默认规则','人数','本轮超出上限，下次准备大厅时缩减。','本轮规则已禁用技能。','本轮仅允许','场景遵守人数上限。','人数已满','仅','已保存在此浏览器。','切换模式时','满血','保留生命','竞技场切换到乱斗或决斗时，仍在场上的人恢复满血。已淘汰者不会回来。','最后一击','自动','击飞','击倒','自动：竞技场和 Smash 中被击飞出场；1v1 中倒地 K.O.。','击飞：所有模式中都被击飞出场。','击倒：所有模式中都弹起后倒地不起。','职业数值','三种模式相同','每种模式不同','相同：每个职业在决斗、平台战和竞技场中的伤害与蓄力一致。不同：技能随模式调整，满员竞技场中职业更均衡。'],
-            ja:['ルール','最大人数','配信者と敗退者を含みます。戦闘中の引き下げは新規参加を止め、次のロビー準備時に人数を調整します。','ラウンドのクラス','すべてのクラス','必殺技','許可','必殺技なし・ギフトあり','通常攻撃のみ','体力','ダメージ','ふっとび','移動','エネルギー回復','すぐに適用し、体力の割合を保持します。クラス指定は配信者とテストにも適用し、すべてに戻すと元の選択を復元します。','初期ルールに戻す','定員','今回は定員超過です。次のロビーで調整します。','ルールにより能力は無効です。','このラウンドは限定です','シナリオは定員に従います。','定員です','限定','このブラウザに保存。','モード切替時','体力全快','体力そのまま','アリーナがスマッシュやデュエルに変わると、残っている全員が体力全快で戻ります。脱落者は戻りません。','フィニッシュ','自動','吹っ飛ばし','ダウン','自動：アリーナと Smash では場外へ吹っ飛び、1v1 ではダウンします。','吹っ飛ばし：すべてのモードで場外へ吹っ飛びます。','ダウン：すべてのモードで跳ねて床に倒れます。','クラスの数値','3つのモードで同じ','モードごとに変わる','同じ：決闘・スマッシュ・アリーナで各クラスの威力と溜めが同じ。変わる：必殺技がモードに合わせて変わり、満員のアリーナでもクラスの差が小さくなります。'],
-            pt:['Regras','Máx. jogadores','Inclui o Anfitrião e eliminados inscritos. Reduzir durante o combate bloqueia novas entradas; a lista será reduzida no próximo lobby.','Classe da rodada','Todas as classes','Poderes','Permitidos','Sem poderes · com presentes','Só golpes','Vida','Dano','Empurrão','Movimento','Recarga de energia','Aplicação imediata; a vida mantém a porcentagem. A classe única inclui o Anfitrião e testes; Todas restaura as preferências.','Regras padrão','Limite','Esta rodada supera o limite; a lista será reduzida no próximo lobby.','Poderes desativados pelas regras.','Esta rodada permite apenas','O cenário respeita o limite.','Limite completo','Só','Salvo neste navegador.','Ao mudar de modo','Vida cheia','Manter vida','Quando a arena muda para Smash ou Duelo, quem segue de pé volta com toda a vida. Os eliminados não voltam.','Golpe final','Automático','Voando','Nocauteado','Automático: na Arena e no Smash sai voando do mapa; no 1v1 fica nocauteado.','Voando: sai disparado do mapa em todos os modos.','Nocauteado: quica e fica no chão em todos os modos.','Números das classes','Iguais nos três modos','Diferentes em cada modo','Iguais: cada classe bate e carrega igual em Duelo, Smash e Arena. Diferentes: o poder se ajusta a cada modo e as classes ficam mais equilibradas com a arena cheia.'],
-            it:['Regole','Max giocatori','Include l’Host e giocatori eliminati iscritti. Ridurre in combattimento blocca nuovi ingressi; la lista sarà ridotta nella prossima lobby.','Classe del round','Tutte le classi','Poteri','Consentiti','Senza poteri · con regali','Solo colpi','Vita','Danni','Spinta','Movimento','Ricarica energia','Applicazione immediata; la vita conserva la percentuale. La classe unica include l’Host e test; Tutte ripristina le preferenze.','Regole predefinite','Limite','Questo round supera il limite; riduzione nella prossima lobby.','Poteri disabilitati dalle regole.','Questo round consente solo','Lo scenario rispetta il limite.','Limite raggiunto','Solo','Salvato in questo browser.','Al cambio di modalità','Vita piena','Mantieni vita','Quando l’arena passa a Smash o Duello, chi è ancora in piedi torna con tutta la vita. Gli eliminati non tornano.','Colpo finale','Automatico','In volo','K.O.','Automatico: in Arena e Smash vola fuori dalla mappa; nell’1v1 resta K.O.','In volo: esce dalla mappa in tutte le modalità.','K.O.: rimbalza e resta a terra in tutte le modalità.','Numeri delle classi','Uguali nelle tre modalità','Diversi in ogni modalità','Uguali: ogni classe colpisce e carica allo stesso modo in Duello, Smash e Arena. Diversi: il potere si adatta alla modalità e le classi sono più equilibrate con l’arena piena.']
+            es:['Reglas','Máx. jugadores','Incluye al Anfitrión y los jugadores caídos inscritos en esta ronda. Durante el combate, bajar el cupo bloquea nuevas entradas; el recorte se aplica al preparar la próxima sala.','Clase de la ronda','Todas las clases','Poderes','Permitidos','Sin poderes · con regalos','Solo golpes','Vida','Daño','Empuje','Movimiento','Recarga de energía','Los parámetros se aplican al instante. Cambiar la vida máxima conserva su porcentaje actual. La clase única también afecta al Anfitrión y a las pruebas, y conserva las preferencias para cuando vuelvas a Todas.','Reglas de fábrica','Cupo','Esta ronda supera el cupo; se ajustará al preparar la próxima sala.','Poderes desactivados por las reglas de la ronda.','Esta ronda solo permite','El escenario se ajusta al cupo.','Cupo completo','Solo','Guardado en este navegador.','Al cambiar de modo','Vida llena','Conservar vida','Cuando la arena pasa a Smash o a Duelo, los que siguen en pie vuelven con toda la vida. Los eliminados no vuelven.','Golpe final','Automático','Volando','Noqueado','Automático: en Arena y Smash sale volando del mapa; en Duelo queda noqueado.','Volando: sale disparado del mapa en todos los modos.','Noqueado: rebota y queda en el piso en todos los modos.','Números de las clases','Iguales en los tres modos','Distintos en cada modo','Iguales: cada clase pega y carga lo mismo en Duelo, Smash y Arena. Distintos: el poder se ajusta a cada modo y las clases quedan más parejas con la arena llena.'],
+            en:['Rules','Max players','Includes the Host and eliminated players registered this round. Lowering capacity during combat blocks new entries; the roster is trimmed when preparing the next lobby.','Round class','All classes','Powers','Allowed','No powers · gifts on','Punches only','Health','Damage','Knockback','Movement','Energy recharge','Parameters apply immediately. Maximum health preserves the current percentage. A single class also applies to the Host and tests; preferences return with All classes.','Default rules','Capacity','This round exceeds capacity; it will be trimmed when preparing the next lobby.','Powers are disabled by the round rules.','This round only allows','The scenario respects capacity.','Capacity reached','Only','Saved in this browser.','On mode change','Full health','Keep health','When the arena switches to Smash or Duel, everyone still standing returns with full health. Eliminated fighters do not return.','Final blow','Automatic','Sent flying','Knocked out','Automatic: in Arena and Smash they fly off the map; in Duel they are knocked out.','Sent flying: they fly off the map in every mode.','Knocked out: they bounce and stay on the floor in every mode.','Class numbers','Same in all three modes','Different in each mode','Same: every class hits and charges alike in Duel, Smash and Arena. Different: powers adapt to each mode, and classes stay more even in a full arena.'],
+            fr:['Règles','Joueurs max','Inclut l’Hôte et les joueurs éliminés inscrits. Réduire la capacité en combat bloque les nouvelles entrées; la liste sera réduite au prochain lobby.','Classe de la manche','Toutes les classes','Pouvoirs','Autorisés','Sans pouvoirs · cadeaux','Coups seulement','Vie','Dégâts','Recul','Déplacement','Recharge d’énergie','Application immédiate; la vie conserve son pourcentage. La classe unique concerne aussi l’Hôte et les tests; les préférences reviennent avec Toutes.','Règles par défaut','Capacité','Cette manche dépasse la capacité; réduction au prochain lobby.','Pouvoirs désactivés par les règles.','Cette manche autorise seulement','Le scénario respecte la capacité.','Capacité atteinte','Seulement','Enregistré dans ce navigateur.','Au changement de mode','Vie pleine','Garder la vie','Quand l’arène passe en Smash ou en Duel, ceux encore debout reviennent avec toute leur vie. Les éliminés ne reviennent pas.','Coup final','Automatique','Éjecté','K.-O.','Automatique : en Arène et Smash, éjecté de la carte ; en Duel, K.-O. au sol.','Éjecté : il quitte la carte dans tous les modes.','K.-O. : il rebondit et reste au sol dans tous les modes.','Valeurs des classes','Identiques dans les trois modes','Différentes selon le mode','Identiques : chaque classe frappe et charge pareil en Duel, Smash et Arène. Différentes : le pouvoir s’adapte au mode et les classes sont plus équilibrées quand l’arène est pleine.'],
+            de:['Regeln','Max. Spieler','Enthält den Host und ausgeschiedene Teilnehmer. Ein kleineres Limit sperrt neue Eintritte; die Liste wird in der nächsten Lobby gekürzt.','Rundenklasse','Alle Klassen','Kräfte','Erlaubt','Ohne Kräfte · mit Geschenken','Nur Schläge','Leben','Schaden','Rückstoß','Bewegung','Energieaufladung','Gilt sofort; der Lebensanteil bleibt erhalten. Die Klassenregel gilt auch für den Host und Tests; Alle stellt die Auswahl wieder her.','Standardregeln','Limit','Diese Runde überschreitet das Limit; Kürzung in der nächsten Lobby.','Kräfte sind durch die Regeln deaktiviert.','Diese Runde erlaubt nur','Das Szenario beachtet das Limit.','Limit erreicht','Nur','In diesem Browser gespeichert.','Beim Moduswechsel','Volles Leben','Leben behalten','Wechselt die Arena zu Smash oder Duell, kehren alle Übrigen mit vollem Leben zurück. Ausgeschiedene kehren nicht zurück.','Finaler Schlag','Automatisch','Weggeschleudert','K.o.','Automatisch: In Arena und Smash fliegt er aus der Karte, im Duell bleibt er K.o. liegen.','Weggeschleudert: fliegt in jedem Modus aus der Karte.','K.o.: prallt ab und bleibt in jedem Modus liegen.','Klassenwerte','In allen drei Modi gleich','Je nach Modus anders','Gleich: Jede Klasse trifft und lädt in Duell, Smash und Arena gleich. Anders: Die Kraft passt sich dem Modus an, und in der vollen Arena sind die Klassen ausgeglichener.'],
+            zh:['规则','最多玩家','包括主播与本轮已淘汰玩家。战斗中降低上限会阻止新加入；下次准备大厅时才缩减名单。','本轮职业','所有职业','技能','允许','无技能 · 有礼物','仅普通攻击','生命','伤害','击退','移动','能量恢复','立即生效，最大生命值保留当前比例。单职业也适用于主播和测试；选择所有职业可恢复偏好。','恢复默认规则','人数','本轮超出上限，下次准备大厅时缩减。','本轮规则已禁用技能。','本轮仅允许','场景遵守人数上限。','人数已满','仅','已保存在此浏览器。','切换模式时','满血','保留生命','竞技场切换到乱斗或决斗时，仍在场上的人恢复满血。已淘汰者不会回来。','最后一击','自动','击飞','击倒','自动：竞技场和 Smash 中被击飞出场；决斗中倒地 K.O.。','击飞：所有模式中都被击飞出场。','击倒：所有模式中都弹起后倒地不起。','职业数值','三种模式相同','每种模式不同','相同：每个职业在决斗、Smash和竞技场中的伤害与蓄力一致。不同：技能随模式调整，满员竞技场中职业更均衡。'],
+            ja:['ルール','最大人数','配信者と敗退者を含みます。戦闘中の引き下げは新規参加を止め、次のロビー準備時に人数を調整します。','ラウンドのクラス','すべてのクラス','必殺技','許可','必殺技なし・ギフトあり','通常攻撃のみ','体力','ダメージ','ふっとび','移動','エネルギー回復','すぐに適用し、体力の割合を保持します。クラス指定は配信者とテストにも適用し、すべてに戻すと元の選択を復元します。','初期ルールに戻す','定員','今回は定員超過です。次のロビーで調整します。','ルールにより能力は無効です。','このラウンドは限定です','シナリオは定員に従います。','定員です','限定','このブラウザに保存。','モード切替時','体力全快','体力そのまま','アリーナがスマッシュやデュエルに変わると、残っている全員が体力全快で戻ります。脱落者は戻りません。','フィニッシュ','自動','吹っ飛ばし','ダウン','自動：アリーナと Smash では場外へ吹っ飛び、デュエルではダウンします。','吹っ飛ばし：すべてのモードで場外へ吹っ飛びます。','ダウン：すべてのモードで跳ねて床に倒れます。','クラスの数値','3つのモードで同じ','モードごとに変わる','同じ：決闘・スマッシュ・アリーナで各クラスの威力と溜めが同じ。変わる：必殺技がモードに合わせて変わり、満員のアリーナでもクラスの差が小さくなります。'],
+            pt:['Regras','Máx. jogadores','Inclui o Anfitrião e eliminados inscritos. Reduzir durante o combate bloqueia novas entradas; a lista será reduzida na próxima sala.','Classe da rodada','Todas as classes','Poderes','Permitidos','Sem poderes · com presentes','Só golpes','Vida','Dano','Empurrão','Movimento','Recarga de energia','Aplicação imediata; a vida mantém a porcentagem. A classe única inclui o Anfitrião e testes; Todas restaura as preferências.','Regras padrão','Limite','Esta rodada supera o limite; a lista será reduzida na próxima sala.','Poderes desativados pelas regras.','Esta rodada permite apenas','O cenário respeita o limite.','Limite completo','Só','Salvo neste navegador.','Ao mudar de modo','Vida cheia','Manter vida','Quando a arena muda para Smash ou Duelo, quem segue de pé volta com toda a vida. Os eliminados não voltam.','Golpe final','Automático','Voando','Nocauteado','Automático: na Arena e no Smash sai voando do mapa; no Duelo fica nocauteado.','Voando: sai disparado do mapa em todos os modos.','Nocauteado: quica e fica no chão em todos os modos.','Números das classes','Iguais nos três modos','Diferentes em cada modo','Iguais: cada classe bate e carrega igual em Duelo, Smash e Arena. Diferentes: o poder se ajusta a cada modo e as classes ficam mais equilibradas com a arena cheia.'],
+            it:['Regole','Max giocatori','Include l’Host e giocatori eliminati iscritti. Ridurre in combattimento blocca nuovi ingressi; la lista sarà ridotta nella prossima sala.','Classe del round','Tutte le classi','Poteri','Consentiti','Senza poteri · con regali','Solo colpi','Vita','Danni','Spinta','Movimento','Ricarica energia','Applicazione immediata; la vita conserva la percentuale. La classe unica include l’Host e test; Tutte ripristina le preferenze.','Regole predefinite','Limite','Questo round supera il limite; riduzione nella prossima sala.','Poteri disabilitati dalle regole.','Questo round consente solo','Lo scenario rispetta il limite.','Limite raggiunto','Solo','Salvato in questo browser.','Al cambio di modalità','Vita piena','Mantieni vita','Quando l’arena passa a Smash o Duello, chi è ancora in piedi torna con tutta la vita. Gli eliminati non tornano.','Colpo finale','Automatico','In volo','K.O.','Automatico: in Arena e Smash vola fuori dalla mappa; nel Duello resta K.O.','In volo: esce dalla mappa in tutte le modalità.','K.O.: rimbalza e resta a terra in tutte le modalità.','Numeri delle classi','Uguali nelle tre modalità','Diversi in ogni modalità','Uguali: ogni classe colpisce e carica allo stesso modo in Duello, Smash e Arena. Diversi: il potere si adatta alla modalità e le classi sono più equilibrate con l’arena piena.']
         });
         const ARENA_COMBAT_RULE_WORDS=['title','capacity','capacityHelp','class','allClasses','powerMode','full','noSpecials','melee','maxHp','damage','knockback','movement','energyRegen','help','reset','count','overCapacity','powersOff','classOnly','scenarioHelp','fullCapacity','only','saved','modeHeal','modeHealFull','modeHealKeep','modeHealHelp','finisher','finisherAuto','finisherSmash','finisherKo','finisherHelp','finisherHelpSmash','finisherHelpKo','numbers','numbersFixed','numbersMode','numbersHelp'];
         function arenaCombatRuleText(key){return (ARENA_COMBAT_RULE_COPY[currentLanguage]||ARENA_COMBAT_RULE_COPY.es)[ARENA_COMBAT_RULE_WORDS.indexOf(key)]||key;}
@@ -4390,8 +4429,8 @@
             showDualBanner(
                 `⚡ ESCALADO AUTOMÁTICO (${targetCount} VIVOS)`,
                 activeMode === '1v1'
-                    ? 'Modo 1 vs 1 Duelo Final + Doble Salto activado'
-                    : (activeMode === 'smash' ? 'Modo Smash Plataformas (8–3 Vivos) + Doble Salto activado' : 'Modo Arena Isométrica 2.5D (9+ Vivos) activado — Al caer a 8 cambiará a Smash')
+                    ? 'Modo Duelo + Doble Salto activado'
+                    : (activeMode === 'smash' ? 'Modo Smash (8–3 Vivos) + Doble Salto activado' : 'Modo Arena (9+ Vivos) activado — Al caer a 8 cambiará a Smash')
             );
         }
 
@@ -4720,7 +4759,7 @@
 
             if (gameState === 'LOBBY') {
                 headerBadge.className = 'px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 rounded-full flex items-center gap-1';
-                headerBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span> LOBBY ABIERTO';
+                headerBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-ping"></span> SALA ABIERTA';
             } else if (gameState === 'COMBAT') {
                 headerBadge.className = 'px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest bg-rose-500/20 text-rose-400 border border-rose-500/40 rounded-full flex items-center gap-1';
                 headerBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span> EN COMBATE';
@@ -4823,7 +4862,7 @@
                     if (activeMode === 'smash') {
                         showDualBanner('⚡ ESCALADO AUTOMÁTICO: MODO SMASH', `3 a 8 Jugadores (${fighters.length}) ➔ Plataformas y Doble Salto listos`);
                     } else if (activeMode === 'iso') {
-                        showDualBanner('🏟️ ESCALADO AUTOMÁTICO: ARENA ISOMÉTRICA', `9+ Jugadores (${fighters.length}) ➔ Coliseo 2.5D activado`);
+                        showDualBanner('🏟️ ESCALADO AUTOMÁTICO: ARENA', `9+ Jugadores (${fighters.length}) ➔ Arena activada`);
                     }
                     if (gameState === 'LOBBY') arrangeFightersForCurrentState();
                 }
@@ -4910,7 +4949,7 @@
                     `⚡ ¡QUEDAN ${aliveFighters.length} VIVOS! CAMBIO A SMASH`,
                     `¡Escenario de Plataformas + Bordes de Abismo + DOBLE SALTO activados!`
                 );
-                addKillFeed(`⚡ ¡${aliveFighters.length} Vivos! Arena cambia a SMASH PLATAFORMAS`);
+                addKillFeed(`⚡ ¡${aliveFighters.length} Vivos! Arena cambia a SMASH`);
             } else if (toMode === '1v1') {
                 const p1Name = aliveFighters[0] ? aliveFighters[0].name : 'P1';
                 const p2Name = aliveFighters[1] ? aliveFighters[1].name : 'P2';
@@ -4918,10 +4957,10 @@
                     `🥊 ¡ÚLTIMOS 2 EN PIE! DUELO FINAL 1 VS 1`,
                     `${p1Name} vs ${p2Name} • ¡Doble Salto y Bordes Activos!`
                 );
-                addKillFeed(`🥊 ¡Duelo Final 1 vs 1: ${p1Name} vs ${p2Name}!`);
+                addKillFeed(`🥊 ¡Duelo final: ${p1Name} vs ${p2Name}!`);
             } else if (toMode === 'iso') {
                 showDualBanner(
-                    `🏟️ ¡${aliveFighters.length} JUGADORES! ARENA ISOMÉTRICA 2.5D`,
+                    `🏟️ ¡${aliveFighters.length} JUGADORES! ARENA`,
                     `¡Coliseo abierto activado para ${aliveFighters.length} luchadores!`
                 );
             }
@@ -7254,6 +7293,49 @@
             const max = fighter.maxJoins || MAX_OPPORTUNITIES, used = fighter.joinsUsed || 1;
             return Math.max(0, Math.min(max, fighter.eliminated ? max - used : max - used + 1));
         }
+        // v1.98 · The outfits in the eight languages (es, en, fr, de, zh, ja, pt, it). They have their own table: «Rosa» or «Noche»
+        // are the name of a drawing only here. The names of the characters (Kai, Mara…) are the same everywhere.
+        const ARENA_LOOK_NAMES = new Map([
+            ["Abedul","Birch","Bouleau","Birke","白桦","白樺","Bétula","Betulla"],["Alba","Dawn","Aube","Morgenröte","黎明","夜明け","Alvorada","Alba"],["Anciano","Elder","Ancien","Ältester","长老","長老","Ancião","Anziano"],
+            ["Armadura azul","Blue armor","Armure bleue","Blaue Rüstung","蓝甲","青い鎧","Armadura azul","Armatura blu"],["Armadura roja","Red armor","Armure rouge","Rote Rüstung","红甲","赤い鎧","Armadura vermelha","Armatura rossa"],["Aurora","Aurora","Aurore","Polarlicht","极光","オーロラ","Aurora","Aurora"],
+            ["Bailarina","Dancer","Danseuse","Tänzerin","舞者","踊り子","Dançarina","Ballerina"],["Bambú","Bamboo","Bambou","Bambus","竹林","竹","Bambu","Bambù"],["Barrio","Street","Quartier","Straßenkind","街区","下町","Bairro","Quartiere"],
+            ["Bosque","Forest","Forêt","Wald","森林","森","Floresta","Foresta"],["Bárbaro","Barbarian","Barbare","Barbar","蛮族","バーバリアン","Bárbaro","Barbaro"],["Caballero negro","Black knight","Chevalier noir","Schwarzer Ritter","黑骑士","黒騎士","Cavaleiro negro","Cavaliere nero"],
+            ["Callejero","Street style","Style de rue","Straßenlook","街头","ストリート","Estilo de rua","Stile di strada"],["Campeón","Champion","Champion","Champion","冠军","チャンピオン","Campeão","Campione"],["Cantera","Quarry","Carrière","Steinbruch","采石场","採石場","Pedreira","Cava"],
+            ["Carmesí","Crimson","Cramoisi","Karmesin","绯红","クリムゾン","Carmesim","Cremisi"],["Cazador","Hunter","Chasseur","Jäger","猎人","狩人","Caçador","Cacciatore"],["Cenizas","Ashes","Cendres","Asche","灰烬","灰","Cinzas","Ceneri"],
+            ["Cristal","Crystal","Cristal","Kristall","水晶","クリスタル","Cristal","Cristallo"],["Cruzado","Crusader","Croisé","Kreuzritter","十字军","十字軍","Cruzado","Crociato"],["Cuervo blanco","White raven","Corbeau blanc","Weißer Rabe","白鸦","白いカラス","Corvo branco","Corvo bianco"],
+            ["Cuervo de tormenta","Storm raven","Corbeau de tempête","Sturmrabe","风暴之鸦","嵐のカラス","Corvo da tempestade","Corvo della tempesta"],["Cuervo pirata","Pirate raven","Corbeau pirate","Piratenrabe","海盗之鸦","海賊カラス","Corvo pirata","Corvo pirata"],["Cuervo real","Royal raven","Corbeau royal","Königsrabe","皇家之鸦","王家のカラス","Corvo real","Corvo reale"],
+            ["Danza","Dance","Danse","Tanz","舞蹈","舞","Dança","Danza"],["Desierto","Desert","Désert","Wüste","沙漠","砂漠","Deserto","Deserto"],["Dorado","Golden","Doré","Golden","黄金","ゴールド","Dourado","Dorato"],
+            ["Dragón dorado","Golden dragon","Dragon doré","Goldener Drache","金龙","金の龍","Dragão dourado","Drago dorato"],["Druida","Druid","Druide","Druide","德鲁伊","ドルイド","Druida","Druido"],["Duelista","Duelist","Duelliste","Duellant","决斗者","決闘者","Duelista","Duellante"],
+            ["Eclipse","Eclipse","Éclipse","Finsternis","日食","日食","Eclipse","Eclissi"],["Emperador","Emperor","Empereur","Kaiser","皇帝","皇帝","Imperador","Imperatore"],["Emperatriz","Empress","Impératrice","Kaiserin","女皇","女帝","Imperatriz","Imperatrice"],
+            ["Ermitaño","Hermit","Ermite","Einsiedler","隐士","隠者","Eremita","Eremita"],["Errante","Wanderer","Errant","Wanderer","流浪者","放浪者","Errante","Errante"],["Escarcha","Frost","Givre","Raureif","寒霜","霜","Geada","Brina"],
+            ["Escolta","Escort","Escorte","Leibwache","护卫","護衛","Escolta","Scorta"],["Escudera","Squire","Écuyère","Knappin","侍从","従騎士","Escudeira","Scudiera"],["Exploradora","Explorer","Exploratrice","Entdeckerin","探险家","探検家","Exploradora","Esploratrice"],
+            ["Festival","Festival","Festival","Festival","祭典","祭り","Festival","Festival"],["Floración","Blossom","Floraison","Blüte","花开","開花","Florada","Fioritura"],["Fragua","Forge","Forge","Schmiede","熔炉","鍛冶場","Forja","Fucina"],
+            ["Fénix","Phoenix","Phénix","Phönix","凤凰","不死鳥","Fênix","Fenice"],["Glaciar","Glacier","Glacier","Gletscher","冰川","氷河","Geleira","Ghiacciaio"],["Gladiador","Gladiator","Gladiateur","Gladiator","角斗士","剣闘士","Gladiador","Gladiatore"],
+            ["Glicina","Wisteria","Glycine","Glyzinie","紫藤","藤","Glicínia","Glicine"],["Gran maestro","Grandmaster","Grand maître","Großmeister","宗师","大師範","Grão-mestre","Gran maestro"],["Grulla","Crane","Grue","Kranich","仙鹤","鶴","Grou","Gru"],
+            ["Guardia real","Royal guard","Garde royale","Königliche Garde","皇家卫队","王室衛兵","Guarda real","Guardia reale"],["Guardián","Guardian","Gardien","Wächter","守护者","守護者","Guardião","Guardiano"],["Herrera","Blacksmith","Forgeronne","Schmiedin","女铁匠","鍛冶師","Ferreira","Fabbra"],
+            ["Hierro negro","Black iron","Fer noir","Schwarzes Eisen","黑铁","黒鉄","Ferro negro","Ferro nero"],["Invierno","Winter","Hiver","Winter","寒冬","冬","Inverno","Inverno"],["Jefe del clan","Clan chief","Chef de clan","Clanführer","部落首领","族長","Chefe do clã","Capo del clan"],
+            ["Kunoichi","Kunoichi","Kunoichi","Kunoichi","女忍者","くノ一","Kunoichi","Kunoichi"],["Lava","Lava","Lave","Lava","熔岩","溶岩","Lava","Lava"],["Leñador","Lumberjack","Bûcheron","Holzfäller","伐木工","木こり","Lenhador","Boscaiolo"],
+            ["León blanco","White lion","Lion blanc","Weißer Löwe","白狮","白獅子","Leão branco","Leone bianco"],["León negro","Black lion","Lion noir","Schwarzer Löwe","黑狮","黒獅子","Leão negro","Leone nero"],["Llama azul","Blue flame","Flamme bleue","Blaue Flamme","蓝焰","青い炎","Chama azul","Fiamma blu"],
+            ["Lobo de nieve","Snow wolf","Loup des neiges","Schneewolf","雪狼","雪狼","Lobo da neve","Lupo delle nevi"],["Lobo dorado","Golden wolf","Loup doré","Goldener Wolf","金狼","金狼","Lobo dourado","Lupo dorato"],["Lobo negro","Black wolf","Loup noir","Schwarzer Wolf","黑狼","黒狼","Lobo negro","Lupo nero"],
+            ["Lobo rojo","Red wolf","Loup rouge","Roter Wolf","红狼","赤狼","Lobo vermelho","Lupo rosso"],["Luna","Moon","Lune","Mond","月亮","月","Lua","Luna"],["Maestro","Master","Maître","Meister","大师","師範","Mestre","Maestro"],
+            ["Maestro del té","Tea master","Maître du thé","Teemeister","茶道大师","茶人","Mestre do chá","Maestro del tè"],["Marea","Tide","Marée","Gezeiten","潮汐","潮","Maré","Marea"],["Mecánica","Mechanic","Mécanicienne","Mechanikerin","机械师","メカニック","Mecânica","Meccanica"],
+            ["Monje","Monk","Moine","Mönch","武僧","修行僧","Monge","Monaco"],["Motero","Biker","Motard","Biker","机车手","ライダー","Motoqueiro","Motociclista"],["Musgo","Moss","Mousse","Moos","青苔","苔","Musgo","Muschio"],
+            ["Neón","Neon","Néon","Neon","霓虹","ネオン","Neon","Neon"],["Nieve","Snow","Neige","Schnee","白雪","雪","Neve","Neve"],["Noche","Night","Nuit","Nacht","黑夜","夜","Noite","Notte"],
+            ["Nómada","Nomad","Nomade","Nomade","游牧者","遊牧民","Nômade","Nomade"],["Oni azul","Blue oni","Oni bleu","Blauer Oni","蓝鬼","青鬼","Oni azul","Oni blu"],["Oni de jade","Jade oni","Oni de jade","Jade-Oni","翡翠鬼","翡翠の鬼","Oni de jade","Oni di giada"],
+            ["Oni de sombra","Shadow oni","Oni de l’ombre","Schatten-Oni","暗影鬼","影の鬼","Oni das sombras","Oni d’ombra"],["Otoño","Autumn","Automne","Herbst","秋天","秋","Outono","Autunno"],["Paladín","Paladin","Paladin","Paladin","圣骑士","聖騎士","Paladino","Paladino"],
+            ["Piloto","Pilot","Pilote","Pilot","飞行员","パイロット","Piloto","Pilota"],["Pradera","Meadow","Prairie","Wiese","草原","草原","Pradaria","Prateria"],["Reina","Queen","Reine","Königin","女王","女王","Rainha","Regina"],
+            ["Reina de jade","Jade queen","Reine de jade","Jadekönigin","翡翠女王","翡翠の女王","Rainha de jade","Regina di giada"],["Reina guardiana","Guardian queen","Reine gardienne","Wächterkönigin","守护女王","守護の女王","Rainha guardiã","Regina guardiana"],["Reina helada","Ice queen","Reine des glaces","Eiskönigin","冰雪女王","氷の女王","Rainha do gelo","Regina dei ghiacci"],
+            ["Reina lunar","Moon queen","Reine lunaire","Mondkönigin","月之女王","月の女王","Rainha lunar","Regina lunare"],["Rey del bosque","Forest king","Roi de la forêt","Waldkönig","森林之王","森の王","Rei da floresta","Re della foresta"],["Rey león","Lion king","Roi lion","Löwenkönig","狮王","獅子王","Rei leão","Re leone"],
+            ["Rey oni","Oni king","Roi oni","Oni-König","鬼王","鬼の王","Rei oni","Re oni"],["Ronin","Ronin","Rônin","Ronin","浪人","浪人","Ronin","Ronin"],["Ronin rojo","Red ronin","Rônin rouge","Roter Ronin","红色浪人","赤い浪人","Ronin vermelho","Ronin rosso"],
+            ["Rosa","Pink","Rose","Rosa","粉色","ピンク","Rosa","Rosa"],["Rubio","Blond","Blond","Blond","金发","金髪","Loiro","Biondo"],["Samurái","Samurai","Samouraï","Samurai","武士","侍","Samurai","Samurai"],
+            ["Selva","Jungle","Jungle","Dschungel","丛林","ジャングル","Selva","Giungla"],["Señor de la guerra","Warlord","Seigneur de guerre","Kriegsherr","战争领主","将軍","Senhor da guerra","Signore della guerra"],["Shogun","Shogun","Shogun","Shogun","幕府将军","ショーグン","Xogum","Shogun"],
+            ["Sin capucha","No hood","Sans capuche","Ohne Kapuze","无兜帽","フードなし","Sem capuz","Senza cappuccio"],["Sin casco","No helmet","Sans casque","Ohne Helm","无头盔","兜なし","Sem capacete","Senza elmo"],["Sin máscara","No mask","Sans masque","Ohne Maske","无面具","仮面なし","Sem máscara","Senza maschera"],
+            ["Sombra roja","Red shadow","Ombre rouge","Roter Schatten","红影","赤い影","Sombra vermelha","Ombra rossa"],["Tormenta","Storm","Tempête","Sturm","风暴","嵐","Tempestade","Tempesta"],["Valquiria","Valkyrie","Valkyrie","Walküre","女武神","ヴァルキリー","Valquíria","Valchiria"],
+            ["Viajero","Traveler","Voyageur","Reisender","旅行者","旅人","Viajante","Viaggiatore"],["Volcán","Volcano","Volcan","Vulkan","火山","火山","Vulcão","Vulcano"],["Zorra roja","Red fox","Renarde rouge","Rote Füchsin","红狐","赤狐","Raposa vermelha","Volpe rossa"],
+        ].map(row => [row[0], row]));
+        function arenaLookName(name, language = currentLanguage) {
+            return ARENA_LOOK_NAMES.get(name)?.[I18N_EXACT_LANGUAGES.indexOf(language)] || name;
+        }
         // The character the skin picks (Kai, Mara…) and its outfit; the classic outfit reads «Clásico».
         function arenaFighterCharacterLabel(fighter) {
             const render = typeof ArenaRender !== 'undefined' ? ArenaRender : null;
@@ -7262,7 +7344,7 @@
             const look = typeof arenaFighterLook === 'function' ? arenaFighterLook(fighter) : 0;
             const looks = render.pixelFighterLooks(fighter.archetypeKey, skin) || [];
             if (!looks[0]) return '';
-            return `${looks[0]} · ${look > 0 && looks[look] ? looks[look] : localizeText('Clásico')}`;
+            return `${looks[0]} · ${look > 0 && looks[look] ? arenaLookName(looks[look]) : localizeText('Clásico')}`;
         }
         // Under the duel bar: the fighter's class (the character) and, under Por vidas, its stocks.
         function writeArenaDuelIdentity(side, sfx, fighter) {
@@ -7649,15 +7731,16 @@
         function drawFighterLabelVectors(targetCtx, f, drawX, plateY, nameFont, classFont, packedFighterCount) {
             targetCtx.textAlign = 'center';
             targetCtx.textBaseline = 'alphabetic';
-            const oppShort = rejoinRuleMode === '3_lives' ? `${f.joinsUsed}/${MAX_OPPORTUNITIES}` : `#${f.joinsUsed}`;
+            // Outside Por vidas the number says how many times somebody came back, so it waits for the first return.
+            const oppShort = rejoinRuleMode === '3_lives' ? ` ${f.joinsUsed}/${MAX_OPPORTUNITIES}` : f.joinsUsed > 1 ? ` #${f.joinsUsed}` : '';
             const displayName = getFighterDisplayName(f, true);
             const nameLimit = packedFighterCount >= 70 ? 9 : packedFighterCount >= 30 ? 11 : 16;
             const compactName = displayName.length > nameLimit ? `${displayName.slice(0, nameLimit - 1)}…` : displayName;
             const badge = arenaFighterBadge(f), tagStart = badge ? badge + ' ' : '';
             // v0.62: Jugar ahora drops the chat badge and the rejoin counter from name tags.
             const displayTag = arenaPlayGameActive() ? compactName : f.coopCount > 1
-                ? `${tagStart}${compactName} ${oppShort} x${f.coopCount}`
-                : `${tagStart}${compactName} ${oppShort}`;
+                ? `${tagStart}${compactName}${oppShort} x${f.coopCount}`
+                : `${tagStart}${compactName}${oppShort}`;
 
             targetCtx.font = `400 ${Math.round(nameFont*1.25)}px "Jersey 15", "Inter", sans-serif`;
             const key = `${arenaRenderFontRevision}|${currentLanguage}|${nameFont}|${classFont}|${displayTag}|${f.archetypeKey}|${f.classTitle}`;
@@ -7685,15 +7768,16 @@
         const ARENA_LABEL_SPRITE_SCALE = 3;
         function drawFighterLabel(targetCtx, f, drawX, plateY, nameFont, classFont, packedFighterCount) {
             if (!arenaGpuSpritesEnabled) return drawFighterLabelVectors(targetCtx, f, drawX, plateY, nameFont, classFont, packedFighterCount);
-            const oppShort = rejoinRuleMode === '3_lives' ? `${f.joinsUsed}/${MAX_OPPORTUNITIES}` : `#${f.joinsUsed}`;
+            // Outside Por vidas the number says how many times somebody came back, so it waits for the first return.
+            const oppShort = rejoinRuleMode === '3_lives' ? ` ${f.joinsUsed}/${MAX_OPPORTUNITIES}` : f.joinsUsed > 1 ? ` #${f.joinsUsed}` : '';
             const displayName = getFighterDisplayName(f, true);
             const nameLimit = packedFighterCount >= 70 ? 9 : packedFighterCount >= 30 ? 11 : 16;
             const compactName = displayName.length > nameLimit ? `${displayName.slice(0, nameLimit - 1)}…` : displayName;
             const badge = arenaFighterBadge(f), tagStart = badge ? badge + ' ' : '';
             // v0.62: Jugar ahora drops the chat badge and the rejoin counter from name tags.
             const displayTag = arenaPlayGameActive() ? compactName : f.coopCount > 1
-                ? `${tagStart}${compactName} ${oppShort} x${f.coopCount}`
-                : `${tagStart}${compactName} ${oppShort}`;
+                ? `${tagStart}${compactName}${oppShort} x${f.coopCount}`
+                : `${tagStart}${compactName}${oppShort}`;
             const key = `${arenaRenderFontRevision}|${currentLanguage}|${nameFont}|${classFont}|${displayTag}|${f.archetypeKey}|${f.classTitle}|${f.color}|${f.isStreamer}|${rejoinRuleMode}`;
             let entries = arenaFighterLabelCache.get(f);
             if (!entries) { entries = []; arenaFighterLabelCache.set(f, entries); }
@@ -8398,8 +8482,8 @@
             de: {countdown:'⏱️ Countdown für Start und nächste Lobby',explanation:'Ohne Countdown: Kampf und nächste Runde manuell starten.'},
             zh: {countdown:'⏱️ 开始和下一轮倒计时',explanation:'关闭后手动开始战斗和下一轮。'},
             ja: {countdown:'⏱️ 開始と次ロビーのカウントダウン',explanation:'オフにすると試合と次のラウンドを手動で開始します。'},
-            pt: {countdown:'⏱️ Contador para início e próximo lobby',explanation:'Sem contador, inicie a luta e a próxima rodada manualmente.'},
-            it: {countdown:'⏱️ Conto alla rovescia per inizio e nuova lobby',explanation:'Senza conto alla rovescia, avvia manualmente e passa al turno successivo.'}
+            pt: {countdown:'⏱️ Contador para início e próxima sala',explanation:'Sem contador, inicie a luta e a próxima rodada manualmente.'},
+            it: {countdown:'⏱️ Conto alla rovescia per inizio e nuova sala',explanation:'Senza conto alla rovescia, avvia manualmente e passa al turno successivo.'}
         });
         function refreshArenaExtraControls() {
             const copy = ARENA_EXTRA_UI_COPY[currentLanguage] || ARENA_EXTRA_UI_COPY.es;
@@ -8973,14 +9057,14 @@
 
         const SOCIAL_EVENT_DESCRIPTIONS = Object.freeze({
             // Readable 8-language event messages. Avoid parsing Spanish combat text.
-            es: {taps:'Más empuje normal',likes:'Más daño y velocidad',share:'Vida y daño reducido (10 s)',follow:'Recarga de energía',subscribe:'Escudo protector',bits:'Especial potenciado',donation:'Regeneración de vida',superchat:'Onda expansiva',star:'Más críticos',stars:'Lluvia de estrellas',gift:'Berserk'},
-            en: {taps:'Stronger normal knockback',likes:'More damage and speed',share:'Healing and damage reduction (10 s)',follow:'Energy regeneration',subscribe:'Protective shield',bits:'Boosted special attack',donation:'Health regeneration',superchat:'Shockwave',star:'Critical hits boosted',stars:'Star strike',gift:'Berserk'},
-            fr: {taps:'Projection normale accrue',likes:'Dégâts et vitesse accrus',share:'Soin et dégâts réduits (10 s)',follow:'Régénération d’énergie',subscribe:'Bouclier protecteur',bits:'Attaque spéciale renforcée',donation:'Régénération de vie',superchat:'Onde de choc',star:'Coups critiques renforcés',stars:'Frappe des étoiles',gift:'Berserk'},
-            de: {taps:'Stärkerer Rückstoß',likes:'Mehr Schaden und Tempo',share:'Heilung und Schadensminderung (10 s)',follow:'Energieregeneration',subscribe:'Schutzschild',bits:'Verstärkter Spezialangriff',donation:'Lebensregeneration',superchat:'Schockwelle',star:'Höhere Krit-Chance',stars:'Sternenschlag',gift:'Berserk'},
-            zh: {taps:'普通攻击击退增强',likes:'伤害与速度提升',share:'治疗与减伤（10秒）',follow:'能量恢复',subscribe:'防护盾',bits:'强化特殊攻击',donation:'生命恢复',superchat:'冲击波',star:'暴击率提升',stars:'星光打击',gift:'狂暴'},
-            ja: {taps:'通常攻撃の吹き飛ばし強化',likes:'攻撃力と速度アップ',share:'回復と被ダメージ軽減（10秒）',follow:'エネルギー回復',subscribe:'防護シールド',bits:'必殺技強化',donation:'体力回復',superchat:'衝撃波',star:'会心率アップ',stars:'星の一撃',gift:'バーサーク'},
-            pt: {taps:'Mais empurrão nos golpes normais',likes:'Mais dano e velocidade',share:'Cura e redução de dano (10 s)',follow:'Regeneração de energia',subscribe:'Escudo protetor',bits:'Especial fortalecido',donation:'Regeneração de vida',superchat:'Onda de choque',star:'Mais críticos',stars:'Ataque estelar',gift:'Berserk'},
-            it: {taps:'Più spinta negli attacchi normali',likes:'Più danni e velocità',share:'Cura e riduzione dei danni (10 s)',follow:'Rigenerazione energia',subscribe:'Scudo protettivo',bits:'Speciale potenziato',donation:'Rigenerazione salute',superchat:'Onda d’urto',star:'Più colpi critici',stars:'Colpo stellare',gift:'Berserk'}
+            es: {taps:'Más empuje normal',likes:'Más daño y velocidad',share:'Vida y daño reducido (10 s)',follow:'Recarga de energía',subscribe:'Escudo protector',bits:'Especial potenciado',donation:'Regeneración de vida',superchat:'Onda expansiva',star:'Más críticos',stars:'Lluvia de estrellas',gift:'Furia'},
+            en: {taps:'Stronger normal knockback',likes:'More damage and speed',share:'Healing and damage reduction (10 s)',follow:'Energy regeneration',subscribe:'Protective shield',bits:'Boosted special attack',donation:'Health regeneration',superchat:'Shockwave',star:'Critical hits boosted',stars:'Star strike',gift:'Fury'},
+            fr: {taps:'Projection normale accrue',likes:'Dégâts et vitesse accrus',share:'Soin et dégâts réduits (10 s)',follow:'Régénération d’énergie',subscribe:'Bouclier protecteur',bits:'Attaque spéciale renforcée',donation:'Régénération de vie',superchat:'Onde de choc',star:'Coups critiques renforcés',stars:'Frappe des étoiles',gift:'Furie'},
+            de: {taps:'Stärkerer Rückstoß',likes:'Mehr Schaden und Tempo',share:'Heilung und Schadensminderung (10 s)',follow:'Energieregeneration',subscribe:'Schutzschild',bits:'Verstärkter Spezialangriff',donation:'Lebensregeneration',superchat:'Schockwelle',star:'Höhere Krit-Chance',stars:'Sternenschlag',gift:'Wut'},
+            zh: {taps:'普通攻击击退增强',likes:'伤害与速度提升',share:'治疗与减伤（10秒）',follow:'能量恢复',subscribe:'防护盾',bits:'强化特殊攻击',donation:'生命恢复',superchat:'冲击波',star:'暴击率提升',stars:'星光打击',gift:'狂怒'},
+            ja: {taps:'通常攻撃の吹き飛ばし強化',likes:'攻撃力と速度アップ',share:'回復と被ダメージ軽減（10秒）',follow:'エネルギー回復',subscribe:'防護シールド',bits:'必殺技強化',donation:'体力回復',superchat:'衝撃波',star:'会心率アップ',stars:'星の一撃',gift:'フューリー'},
+            pt: {taps:'Mais empurrão nos golpes normais',likes:'Mais dano e velocidade',share:'Cura e redução de dano (10 s)',follow:'Regeneração de energia',subscribe:'Escudo protetor',bits:'Especial fortalecido',donation:'Regeneração de vida',superchat:'Onda de choque',star:'Mais críticos',stars:'Ataque estelar',gift:'Fúria'},
+            it: {taps:'Più spinta negli attacchi normali',likes:'Più danni e velocità',share:'Cura e riduzione dei danni (10 s)',follow:'Rigenerazione energia',subscribe:'Scudo protettivo',bits:'Speciale potenziato',donation:'Rigenerazione salute',superchat:'Onda d’urto',star:'Più colpi critici',stars:'Colpo stellare',gift:'Furia'}
         });
 
         function triggerSocialEvent(eventType, customFighter = null, tapCount = null, detail = null) {
@@ -9113,7 +9197,8 @@
             }
             playSound(eventType === 'gift' || eventType === 'superchat' || eventType === 'stars' ? 'gift' : 'powerup');
             const descriptions = SOCIAL_EVENT_DESCRIPTIONS[currentLanguage] || SOCIAL_EVENT_DESCRIPTIONS.es;
-            const message = descriptions[eventType];
+            // A gift says the same tier in the chat as on the screen: Chispa, Poder, Furia or Leyenda.
+            const message = giftTier ? (ARENA_ENGAGE_COPY[currentLanguage] || ARENA_ENGAGE_COPY.es).tiers[giftTier - 1] : descriptions[eventType];
             // The HUD never duplicates social event cards. Taps and Share show a
             // momentary icon; other social events are explained by chat + particles.
             if (eventType === 'taps' || eventType === 'share') {
@@ -9145,7 +9230,8 @@
             let username = String(value ?? '').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 24);
             if (!username) username = '@Espectador';
             if (!username.startsWith('@')) username = '@' + username;
-            return username.slice(0, 25);
+            username = username.slice(0, 25);
+            return /\s/.test(username) ? keepArenaName(username) : username;
         }
 
         function viewerIdentityKey(username, platformKey = 'tiktok') {
@@ -9331,7 +9417,7 @@
             const cfg = CLASS_COMMANDS[requiredClassKey];
             const platform = Object.prototype.hasOwnProperty.call(PLATFORMS, platformKey) ? platformKey : 'tiktok';
             appendChatMessage('@ArenaSystem', platform,
-                `⛔ ${command} es exclusivo de ${cfg?.title || requiredClassKey}. Elige esa clase en el lobby con ${cfg?.command || '!jugar'}.`, 'normal');
+                `⛔ ${command} es exclusivo de ${cfg?.title || requiredClassKey}. Elige esa clase en la sala con ${cfg?.command || '!jugar'}.`, 'normal');
         }
 
         // MODULE BLOCK L: CHAT ROUTER + COMMANDS + ANTI-SPAM (future js/chat.js).
@@ -9470,6 +9556,7 @@
                 const bubble = document.createElement('div');
                 bubble.dataset.bubbleOwner = bubbleOwner;
                 bubble.className = 'fighter-speech-bubble';
+                bubble.setAttribute('data-no-translate', ''); // what somebody wrote, in the language they wrote it
                 bubble.textContent = text;
                 if (inStands()) {
                     // Whoever waits never takes the place of what the fighters say: one voice from the stands (two in the wide view).
@@ -10196,14 +10283,14 @@
             saveArenaMatchSettings();refreshArenaFixedSettings();refreshArenaShowSettings();scheduleArenaPresets();return true;
         }
         const ARENA_FIXED_COPY=Object.freeze({
-            es:{title:'Modo de la partida',names:['Rotar','Solo Arena','Solo Smash','Solo 1 vs 1'],help:'Rotar cambia de escenario según cuántos quedan. Con un solo modo, la ronda empieza y termina ahí: pelean hasta 24 en Arena, 8 en Smash o 2 en 1 vs 1, y se entra igual que al rotar. Con Entrada libre, en Arena y Smash el público entra a media pelea si hay lugar, hasta los minutos que elijas o hasta que queden 2; en 1 vs 1 se espera al ganador. Por vidas o por tiempo, se espera a la próxima ronda. El ganador se queda y entran los primeros de la fila de la tribuna. Si lo cambias en plena pelea, vale desde la próxima sala.',bots:'Con un solo modo la rotación de bots está apagada, y tu elección queda guardada.'},
-            en:{title:'Match mode',names:['Rotate','Arena only','Smash only','1 vs 1 only'],help:'Rotate changes the stage depending on how many are left. With a single mode the round starts and ends there: up to 24 fight in Arena, 8 in Smash or 2 in 1 vs 1, and people enter as when it rotates. With free entry, in Arena and Smash viewers come in mid-fight while there is room, until the minutes you choose or until 2 are left; in 1 vs 1 they wait for a winner. By lives or by time, they wait for the next round. The winner stays and the first in line in the stands come in. If you change it mid-fight, it applies from the next lobby.',bots:'With a single mode the bot rotation is off, and your choice is kept.'},
-            fr:{title:'Mode de la partie',names:['Alterner','Arène seule','Smash seul','1 contre 1 seul'],help:'Alterner change de scène selon le nombre de combattants restants. Avec un seul mode, la manche commence et finit là : jusqu’à 24 en Arène, 8 en Smash ou 2 en 1 contre 1, et on entre comme en alternance. En entrée libre, en Arène et en Smash le public entre en plein combat s’il y a de la place, jusqu’aux minutes choisies ou jusqu’à ce qu’il en reste 2 ; en 1 contre 1, il attend un vainqueur. Par vies ou au temps, il attend la prochaine manche. Le vainqueur reste et les premiers de la file de la tribune entrent. En plein combat, le changement vaut dès le prochain lobby.',bots:'Avec un seul mode, la rotation des bots est désactivée et ton choix est conservé.'},
-            de:{title:'Spielmodus',names:['Wechseln','Nur Arena','Nur Smash','Nur 1 gegen 1'],help:'Wechseln ändert die Bühne je nachdem, wie viele übrig sind. Mit nur einem Modus beginnt und endet die Runde dort: bis zu 24 in der Arena, 8 in Smash oder 2 im 1 gegen 1, und der Eintritt gilt wie beim Wechseln. Bei freiem Eintritt kommen Zuschauer in Arena und Smash mitten im Kampf dazu, solange Platz ist, bis zu den gewählten Minuten oder bis 2 übrig sind; im 1 gegen 1 warten sie auf einen Sieger. Mit Leben oder auf Zeit warten sie auf die nächste Runde. Der Sieger bleibt, und die Ersten in der Schlange der Tribüne kommen herein. Mitten im Kampf geändert, gilt es ab der nächsten Lobby.',bots:'Mit nur einem Modus ist die Bot-Rotation aus; deine Auswahl bleibt gespeichert.'},
-            zh:{title:'对战模式',names:['轮换','仅竞技场','仅 Smash','仅 1 对 1'],help:'轮换会根据剩余人数切换场景。选择单一模式时，整轮都在该场景进行：竞技场最多 24 人，Smash 最多 8 人，1 对 1 为 2 人。加入规则与轮换时相同：自由加入时，竞技场和 Smash 只要有空位，观众就能中途加入，直到你选择的分钟数或只剩 2 人；1 对 1 需等待决出胜者。按生命或按时间时，等到下一回合。胜者留下，看台队伍中最前面的人上场挑战。战斗中更改时，从下一个大厅开始生效。',bots:'使用单一模式时机器人轮换会关闭，你的选择会保留。'},
-            ja:{title:'対戦モード',names:['切り替え','アリーナのみ','Smashのみ','1対1のみ'],help:'「切り替え」は残り人数でステージが変わります。1つのモードを選ぶと、ラウンドは最後までそのステージです。アリーナは最大24人、Smashは8人、1対1は2人です。参加ルールは切り替え時と同じです。自由参加なら、アリーナとSmashでは空きがあれば戦闘中に参加でき、選んだ分数か残り2人になると締め切ります。1対1では勝者が決まるまで待ちます。ライフ制・時間制では次のラウンドまで待ちます。勝者は残り、観客席の列の先頭から挑戦者が入ります。戦闘中に変えた場合は次のロビーから適用されます。',bots:'1つのモードのときはボットの入れ替わりがオフになり、選択は保存されます。'},
-            pt:{title:'Modo da partida',names:['Alternar','Só Arena','Só Smash','Só 1 contra 1'],help:'Alternar muda de cenário conforme quantos restam. Com um só modo, a rodada começa e termina ali: até 24 lutam na Arena, 8 no Smash ou 2 no 1 contra 1, e a entrada é igual à de quando alterna. Com entrada livre, na Arena e no Smash o público entra no meio da luta se houver lugar, até os minutos que você escolher ou até restarem 2; no 1 contra 1, espera o vencedor. Com vidas ou por tempo, espera a próxima rodada. O vencedor fica e entram os primeiros da fila da arquibancada. Se você mudar no meio da luta, vale a partir do próximo lobby.',bots:'Com um só modo a rotação de bots fica desligada, e a sua escolha continua salva.'},
-            it:{title:'Modalità della partita',names:['Alterna','Solo Arena','Solo Smash','Solo 1 contro 1'],help:'Alterna cambia scenario in base a quanti restano. Con una sola modalità il round inizia e finisce lì: fino a 24 in Arena, 8 in Smash o 2 in 1 contro 1, e si entra come quando si alterna. Con ingresso libero, in Arena e Smash il pubblico entra a scontro iniziato se c’è posto, fino ai minuti che scegli o finché ne restano 2; in 1 contro 1 aspetta il vincitore. Con le vite o a tempo, aspetta il prossimo round. Il vincitore resta ed entrano i primi della fila in tribuna. Se la cambi durante lo scontro, vale dalla prossima lobby.',bots:'Con una sola modalità la rotazione dei bot è spenta, e la tua scelta resta salvata.'}
+            es:{title:'Modo de la partida',names:['Rotar','Solo Arena','Solo Smash','Solo Duelo'],help:'Rotar cambia de escenario según cuántos quedan. Con un solo modo, la ronda empieza y termina ahí: pelean hasta 24 en Arena, 8 en Smash o 2 en Duelo, y se entra igual que al rotar. Con Entrada libre, en Arena y Smash el público entra a media pelea si hay lugar, hasta los minutos que elijas o hasta que queden 2; en Duelo se espera al ganador. Por vidas o por tiempo, se espera a la próxima ronda. El ganador se queda y entran los primeros de la fila de la tribuna. Si lo cambias en plena pelea, vale desde la próxima sala.',bots:'Con un solo modo la rotación de bots está apagada, y tu elección queda guardada.'},
+            en:{title:'Match mode',names:['Rotate','Arena only','Smash only','Duel only'],help:'Rotate changes the stage depending on how many are left. With a single mode the round starts and ends there: up to 24 fight in Arena, 8 in Smash or 2 in Duel, and people enter as when it rotates. With free entry, in Arena and Smash viewers come in mid-fight while there is room, until the minutes you choose or until 2 are left; in Duel they wait for a winner. By lives or by time, they wait for the next round. The winner stays and the first in line in the stands come in. If you change it mid-fight, it applies from the next lobby.',bots:'With a single mode the bot rotation is off, and your choice is kept.'},
+            fr:{title:'Mode de la partie',names:['Alterner','Arène seule','Smash seul','Duel seul'],help:'Alterner change de scène selon le nombre de combattants restants. Avec un seul mode, la manche commence et finit là : jusqu’à 24 en Arène, 8 en Smash ou 2 en Duel, et on entre comme en alternance. En entrée libre, en Arène et en Smash le public entre en plein combat s’il y a de la place, jusqu’aux minutes choisies ou jusqu’à ce qu’il en reste 2 ; en Duel, il attend un vainqueur. Par vies ou au temps, il attend la prochaine manche. Le vainqueur reste et les premiers de la file de la tribune entrent. En plein combat, le changement vaut dès le prochain lobby.',bots:'Avec un seul mode, la rotation des bots est désactivée et ton choix est conservé.'},
+            de:{title:'Spielmodus',names:['Wechseln','Nur Arena','Nur Smash','Nur Duell'],help:'Wechseln ändert die Bühne je nachdem, wie viele übrig sind. Mit nur einem Modus beginnt und endet die Runde dort: bis zu 24 in der Arena, 8 in Smash oder 2 im Duell, und der Eintritt gilt wie beim Wechseln. Bei freiem Eintritt kommen Zuschauer in Arena und Smash mitten im Kampf dazu, solange Platz ist, bis zu den gewählten Minuten oder bis 2 übrig sind; im Duell warten sie auf einen Sieger. Mit Leben oder auf Zeit warten sie auf die nächste Runde. Der Sieger bleibt, und die Ersten in der Schlange der Tribüne kommen herein. Mitten im Kampf geändert, gilt es ab der nächsten Lobby.',bots:'Mit nur einem Modus ist die Bot-Rotation aus; deine Auswahl bleibt gespeichert.'},
+            zh:{title:'对战模式',names:['轮换','仅竞技场','仅 Smash','仅决斗'],help:'轮换会根据剩余人数切换场景。选择单一模式时，整轮都在该场景进行：竞技场最多 24 人，Smash 最多 8 人，决斗为 2 人。加入规则与轮换时相同：自由加入时，竞技场和 Smash 只要有空位，观众就能中途加入，直到你选择的分钟数或只剩 2 人；决斗需等待决出胜者。按生命或按时间时，等到下一回合。胜者留下，看台队伍中最前面的人上场挑战。战斗中更改时，从下一个大厅开始生效。',bots:'使用单一模式时机器人轮换会关闭，你的选择会保留。'},
+            ja:{title:'対戦モード',names:['切り替え','アリーナのみ','Smashのみ','デュエルのみ'],help:'「切り替え」は残り人数でステージが変わります。1つのモードを選ぶと、ラウンドは最後までそのステージです。アリーナは最大24人、Smashは8人、デュエルは2人です。参加ルールは切り替え時と同じです。自由参加なら、アリーナとSmashでは空きがあれば戦闘中に参加でき、選んだ分数か残り2人になると締め切ります。デュエルでは勝者が決まるまで待ちます。ライフ制・時間制では次のラウンドまで待ちます。勝者は残り、観客席の列の先頭から挑戦者が入ります。戦闘中に変えた場合は次のロビーから適用されます。',bots:'1つのモードのときはボットの入れ替わりがオフになり、選択は保存されます。'},
+            pt:{title:'Modo da partida',names:['Alternar','Só Arena','Só Smash','Só Duelo'],help:'Alternar muda de cenário conforme quantos restam. Com um só modo, a rodada começa e termina ali: até 24 lutam na Arena, 8 no Smash ou 2 no Duelo, e a entrada é igual à de quando alterna. Com entrada livre, na Arena e no Smash o público entra no meio da luta se houver lugar, até os minutos que você escolher ou até restarem 2; no Duelo, espera o vencedor. Com vidas ou por tempo, espera a próxima rodada. O vencedor fica e entram os primeiros da fila da arquibancada. Se você mudar no meio da luta, vale a partir do próxima sala.',bots:'Com um só modo a rotação de bots fica desligada, e a sua escolha continua salva.'},
+            it:{title:'Modalità della partita',names:['Alterna','Solo Arena','Solo Smash','Solo Duello'],help:'Alterna cambia scenario in base a quanti restano. Con una sola modalità il round inizia e finisce lì: fino a 24 in Arena, 8 in Smash o 2 in Duello, e si entra come quando si alterna. Con ingresso libero, in Arena e Smash il pubblico entra a scontro iniziato se c’è posto, fino ai minuti che scegli o finché ne restano 2; in Duello aspetta il vincitore. Con le vite o a tempo, aspetta il prossimo round. Il vincitore resta ed entrano i primi della fila in tribuna. Se la cambi durante lo scontro, vale dalla prossima sala.',bots:'Con una sola modalità la rotazione dei bot è spenta, e la tua scelta resta salvata.'}
         });
         const arenaFixedCopy=()=>ARENA_FIXED_COPY[currentLanguage]||ARENA_FIXED_COPY.es;
         function refreshArenaFixedSettings(){
@@ -11077,14 +11164,14 @@
 
         // MODULE BLOCK: DUAL FULLSCREEN OPERATOR STATION (game canvas stays separate from dock).
         const ARENA_DUAL_OPERATOR_COPY = Object.freeze({
-            es: ['Modo OBS','Control del directo','Herramientas fuera de la imagen del juego','Salir','Pausa','Continuar','Anfitrión','Lobby','Revancha','Chat TikTok · recibido','Herramientas de Prueba','Chat general y comandos manuales','Ir al lobby y dejar la ronda actual'],
+            es: ['Modo OBS','Control del directo','Herramientas fuera de la imagen del juego','Salir','Pausa','Continuar','Anfitrión','Sala','Revancha','Chat TikTok · recibido','Herramientas de Prueba','Chat general y comandos manuales','Ir a la sala y dejar la ronda actual'],
             en: ['OBS Mode','Live controls','Tools outside the game image','Exit','Pause','Resume','Host','Lobby','Rematch','TikTok chat · incoming','Test Tools','General chat and manual commands','Go to the lobby and leave this round'],
             fr: ['Mode OBS','Contrôle du live','Outils hors de l’image du jeu','Quitter','Pause','Reprendre','Hôte','Lobby','Revanche','Chat TikTok · reçu','Outils de test','Chat général et commandes manuelles','Aller au lobby et quitter la manche'],
             de: ['OBS-Modus','Live-Steuerung','Werkzeuge außerhalb des Spielfelds','Schließen','Pause','Fortsetzen','Host','Lobby','Revanche','TikTok-Chat · empfangen','Testwerkzeuge','Allgemeiner Chat und manuelle Befehle','Zur Lobby gehen und die Runde verlassen'],
             zh: ['OBS 模式','直播控制','工具位于游戏画面之外','退出','暂停','继续','主播','大厅','再战','TikTok 聊天 · 已接收','测试工具','通用聊天和手动命令','回到大厅并结束本轮'],
             ja: ['OBS モード','配信コントロール','ゲーム画面外のツール','終了','一時停止','再開','配信者','ロビー','再戦','TikTok チャット · 受信','テストツール','一般チャットと手動コマンド','ロビーへ移動して今のラウンドを終える'],
-            pt: ['Modo OBS','Controles da live','Ferramentas fora da imagem do jogo','Sair','Pausar','Retomar','Anfitrião','Lobby','Revanche','Chat TikTok · recebido','Ferramentas de Teste','Chat geral e comandos manuais','Ir ao lobby e deixar a rodada atual'],
-            it: ['Modalità OBS','Controlli diretta','Strumenti fuori dall’immagine di gioco','Esci','Pausa','Riprendi','Host','Lobby','Rivincita','Chat TikTok · ricevuta','Strumenti di prova','Chat generale e comandi manuali','Vai alla lobby e lascia il round']
+            pt: ['Modo OBS','Controles da live','Ferramentas fora da imagem do jogo','Sair','Pausar','Retomar','Anfitrião','Sala','Revanche','Chat TikTok · recebido','Ferramentas de Teste','Chat geral e comandos manuais','Ir à sala e deixar a rodada atual'],
+            it: ['Modalità OBS','Controlli diretta','Strumenti fuori dall’immagine di gioco','Esci','Pausa','Riprendi','Host','Sala','Rivincita','Chat TikTok · ricevuta','Strumenti di prova','Chat generale e comandi manuali','Vai alla sala e lascia il round']
         });
         let arenaDualWasFullscreen = false;
         let arenaDualOldMonitorFocus = 'dual';
@@ -11092,7 +11179,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.97';
+        const ARENA_RELEASE_VERSION = '1.98';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -11919,12 +12006,14 @@
             if(arenaCabin.active&&!searching){
                 // The tabs become an index: jump to the section instead of filtering.
                 const target=[...document.querySelectorAll(`#settingsGeneralPanel>.arena-settings-section[data-settings-category="${key}"]`)].sort((a,b)=>a.offsetTop-b.offsetTop)[0];
-                if(scroll&&target&&remember){arenaSettingsSpyLock=Date.now();scroll.scrollTo({top:key==='match'?0:target.offsetTop-8,behavior:'auto'});}
+                if(scroll&&target&&remember){arenaSettingsSpyLock=Date.now();scroll.scrollTo({top:key==='match'?0:scroll.scrollTop+arenaSettingsSectionTop(target,scroll)-8,behavior:'auto'});}
                 else if(scroll&&!remember)scroll.scrollTop=0;
                 return;
             }
             if(scroll)scroll.scrollTop=0;
         }
+        // How far the section is from the top of the visible area, whatever box each one is measured from.
+        const arenaSettingsSectionTop=(section,scroll)=>(section.getBoundingClientRect().top-scroll.getBoundingClientRect().top)*(scroll.offsetHeight/(scroll.getBoundingClientRect().height||1)||1);
         let arenaSettingsSpyLock=0;
         // Scrolling the one-page settings highlights the section in view.
         function syncArenaSettingsIndex(){
@@ -11932,7 +12021,7 @@
             const scroll=document.getElementById('settingsPanelsScroll');if(!scroll)return;
             let current='match',best=-Infinity;
             for(const section of document.querySelectorAll('#settingsGeneralPanel>.arena-settings-section:not([hidden])'))
-                if(section.offsetTop-scroll.scrollTop<=40&&section.offsetTop>best){best=section.offsetTop;current=section.dataset.settingsCategory;}
+                {const top=arenaSettingsSectionTop(section,scroll);if(top<=40&&top>best){best=top;current=section.dataset.settingsCategory;}}
             if(current===arenaSettingsActiveTab)return;
             arenaSettingsActiveTab=current;
             document.querySelectorAll('[data-settings-tab]').forEach(button=>button.setAttribute('aria-selected',String(button.dataset.settingsTab===current)));
@@ -12010,7 +12099,7 @@
                 toggles.appendChild(settingRows);
                 const help=document.createElement('p');
                 help.id='arenaHudDisplayHelp';help.className='text-[11px] text-slate-400 leading-relaxed';
-                help.textContent='Los controles de bots solo afectan los indicadores sobre los personajes. Las barras del duelo 1v1 siempre aparecen para ambos.';
+                help.textContent='Los controles de bots solo afectan los indicadores sobre los personajes. Las barras del duelo siempre aparecen para ambos.';
                 toggles.appendChild(help);
                 move('showCombatNumbersToggle',toggles);
                 move('showPowerTextToggle',toggles);
@@ -12093,14 +12182,14 @@
         // existing controls and calls the same game functions, so no feature is lost.
         const ARENA_CABIN_KEY = 'arenaLiveCabinV1';
         const ARENA_CABIN_COPY = Object.freeze({
-            es:{match:'Partida',playNow:'Jugar ahora',playLeave:'¿Dejar la ronda?',chat:'Chat',tests:'Pruebas',tiktok:'TikTok',both:'Ambas',full:'Pantalla completa',round:'Ronda',fight:'¡A pelear!',rematch:'Revancha',lobby:'Al lobby',newMatch:'Partida nueva',newMatchNote:'Partida nueva borra al campeón anterior.',rules:'Reglas',editRules:'Cambiar reglas',scale:'Modo según jugadores',lives:'Vidas',timed:'Tiempo',free:'Libre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Sonido',muted:'Sin sonido',prota:'Anfitrión',protaOut:'Entrar',class:'Clase',count:'Conteo',noCount:'Sin conteo',bots:'Bots',stage:'Modo'},
+            es:{match:'Partida',playNow:'Jugar ahora',playLeave:'¿Dejar la ronda?',chat:'Chat',tests:'Pruebas',tiktok:'TikTok',both:'Ambas',full:'Pantalla completa',round:'Ronda',fight:'¡A pelear!',rematch:'Revancha',lobby:'A la sala',newMatch:'Partida nueva',newMatchNote:'Partida nueva borra al campeón anterior.',rules:'Reglas',editRules:'Cambiar reglas',scale:'Modo según jugadores',lives:'Vidas',timed:'Tiempo',free:'Libre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Sonido',muted:'Sin sonido',prota:'Anfitrión',protaOut:'Entrar',class:'Clase',count:'Conteo',noCount:'Sin conteo',bots:'Bots',stage:'Modo'},
             en:{match:'Match',playNow:'Play now',playLeave:'Leave the round?',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Both',full:'Fullscreen',round:'Round',fight:'FIGHT!',rematch:'Rematch',lobby:'To lobby',newMatch:'New match',newMatchNote:'New match clears the last champion.',rules:'Rules',editRules:'Change rules',scale:'Mode by players',lives:'Lives',timed:'Timed',free:'Free',pause:'Pause',resume:'Resume',settings:'Settings',sound:'Sound',muted:'Muted',prota:'Host',protaOut:'Join',class:'Class',count:'Countdown',noCount:'No countdown',bots:'Bots',stage:'Mode'},
             fr:{match:'Partie',playNow:'Jouer',playLeave:'Quitter la manche ?',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Les deux',full:'Plein écran',round:'Manche',fight:'COMBAT !',rematch:'Revanche',lobby:'Au lobby',newMatch:'Nouvelle partie',newMatchNote:'Nouvelle partie efface le dernier champion.',rules:'Règles',editRules:'Changer les règles',scale:'Mode selon joueurs',lives:'Vies',timed:'Temps',free:'Libre',pause:'Pause',resume:'Reprendre',settings:'Réglages',sound:'Son',muted:'Muet',prota:'Hôte',protaOut:'Entrer',class:'Classe',count:'Compte',noCount:'Sans compte',bots:'Bots',stage:'Mode'},
             de:{match:'Match',playNow:'Jetzt spielen',playLeave:'Runde verlassen?',chat:'Chat',tests:'Tests',tiktok:'TikTok',both:'Beide',full:'Vollbild',round:'Runde',fight:'KAMPF!',rematch:'Revanche',lobby:'Zur Lobby',newMatch:'Neues Match',newMatchNote:'Neues Match löscht den letzten Champion.',rules:'Regeln',editRules:'Regeln ändern',scale:'Modus nach Spielern',lives:'Leben',timed:'Zeit',free:'Frei',pause:'Pause',resume:'Weiter',settings:'Optionen',sound:'Ton',muted:'Stumm',prota:'Host',protaOut:'Beitreten',class:'Klasse',count:'Countdown',noCount:'Kein Countdown',bots:'Bots',stage:'Modus'},
             zh:{match:'比赛',playNow:'立即开玩',playLeave:'离开本回合？',chat:'聊天',tests:'测试',tiktok:'TikTok',both:'双画面',full:'全屏',round:'回合',fight:'开战！',rematch:'再战',lobby:'回大厅',newMatch:'新比赛',newMatchNote:'新比赛会清除上届冠军。',rules:'规则',editRules:'修改规则',scale:'按人数切换模式',lives:'生命',timed:'计时',free:'自由',pause:'暂停',resume:'继续',settings:'设置',sound:'声音',muted:'静音',prota:'主播',protaOut:'加入',class:'职业',count:'倒计时',noCount:'无倒计时',bots:'机器人',stage:'模式'},
             ja:{match:'試合',playNow:'プレイ',playLeave:'ラウンドを離れる？',chat:'チャット',tests:'テスト',tiktok:'TikTok',both:'両方',full:'全画面',round:'ラウンド',fight:'ファイト！',rematch:'再戦',lobby:'ロビーへ',newMatch:'新しい試合',newMatchNote:'新しい試合で前回の王者を消去。',rules:'ルール',editRules:'ルール変更',scale:'人数でモード切替',lives:'ライフ',timed:'時間',free:'自由',pause:'一時停止',resume:'再開',settings:'設定',sound:'サウンド',muted:'ミュート',prota:'配信者',protaOut:'参加',class:'クラス',count:'カウント',noCount:'カウントなし',bots:'ボット',stage:'モード'},
-            pt:{match:'Partida',playNow:'Jogar agora',playLeave:'Sair da rodada?',chat:'Chat',tests:'Testes',tiktok:'TikTok',both:'Ambas',full:'Tela cheia',round:'Rodada',fight:'LUTAR!',rematch:'Revanche',lobby:'Ao lobby',newMatch:'Nova partida',newMatchNote:'Nova partida apaga o último campeão.',rules:'Regras',editRules:'Mudar regras',scale:'Modo por jogadores',lives:'Vidas',timed:'Tempo',free:'Livre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Som',muted:'Sem som',prota:'Anfitrião',protaOut:'Entrar',class:'Classe',count:'Contagem',noCount:'Sem contagem',bots:'Bots',stage:'Modo'},
-            it:{match:'Partita',playNow:'Gioca ora',playLeave:'Lasciare il round?',chat:'Chat',tests:'Test',tiktok:'TikTok',both:'Entrambe',full:'Schermo intero',round:'Round',fight:'COMBATTI!',rematch:'Rivincita',lobby:'Alla lobby',newMatch:'Nuova partita',newMatchNote:'Nuova partita cancella l’ultimo campione.',rules:'Regole',editRules:'Cambia regole',scale:'Modalità per giocatori',lives:'Vite',timed:'Tempo',free:'Libero',pause:'Pausa',resume:'Riprendi',settings:'Opzioni',sound:'Audio',muted:'Muto',prota:'Host',protaOut:'Entra',class:'Classe',count:'Conteggio',noCount:'Senza conteggio',bots:'Bot',stage:'Modalità'}
+            pt:{match:'Partida',playNow:'Jogar agora',playLeave:'Sair da rodada?',chat:'Chat',tests:'Testes',tiktok:'TikTok',both:'Ambas',full:'Tela cheia',round:'Rodada',fight:'LUTAR!',rematch:'Revanche',lobby:'À sala',newMatch:'Nova partida',newMatchNote:'Nova partida apaga o último campeão.',rules:'Regras',editRules:'Mudar regras',scale:'Modo por jogadores',lives:'Vidas',timed:'Tempo',free:'Livre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Som',muted:'Sem som',prota:'Anfitrião',protaOut:'Entrar',class:'Classe',count:'Contagem',noCount:'Sem contagem',bots:'Bots',stage:'Modo'},
+            it:{match:'Partita',playNow:'Gioca ora',playLeave:'Lasciare il round?',chat:'Chat',tests:'Test',tiktok:'TikTok',both:'Entrambe',full:'Schermo intero',round:'Round',fight:'COMBATTI!',rematch:'Rivincita',lobby:'Alla sala',newMatch:'Nuova partita',newMatchNote:'Nuova partita cancella l’ultimo campione.',rules:'Regole',editRules:'Cambia regole',scale:'Modalità per giocatori',lives:'Vite',timed:'Tempo',free:'Libero',pause:'Pausa',resume:'Riprendi',settings:'Opzioni',sound:'Audio',muted:'Muto',prota:'Host',protaOut:'Entra',class:'Classe',count:'Conteggio',noCount:'Senza conteggio',bots:'Bot',stage:'Modalità'}
         });
         const arenaCabin = {installed:false,active:false,toolbar:false,rail:'chat',test:'arenaPanelPowers',view:'dual'};
         function arenaCabinText(key){return (ARENA_CABIN_COPY[currentLanguage]||ARENA_CABIN_COPY.es)[key]||ARENA_CABIN_COPY.es[key]||key;}
@@ -12254,6 +12343,9 @@
             pt:{liveOn:'Conectar',liveOff:'Desconectar',liveTest:'Testar',liveClaim:'Usar aqui',liveCount:'{m} mensagens · {t} taps · {g} presentes',liveIdle:'Desconectado',fight:'Luta',gifts:'Presentes e poderes',bots:'Bots e som',mode:'Modo',entry:'Entrada',forWho:'Para',boost:'Força',audience:'Público',powers:'Poderes',power:'Poder',networks:'Redes',popOut:'Painel à parte',more:'Mais opções',botChat:'Chat dos bots',botAttack:'Atacam sozinhos',pace:'Ritmo do chat',volume:'Volume',music:'Música',effects:'Efeitos',voice:'Narrador',rotation:'Rotação',every:'Campeão a cada',testArena:'Arena de teste',panel:'Painel',detach:'Painel em outra janela',attach:'Trazer o painel de volta',backToObs:'Aperte «Modo OBS» na tela principal para voltar.',blocked:'O navegador bloqueou a janela. Permita pop-ups e aperte de novo.',fighting:'Lutando',stands:'Arquibancada',rejoin:'Reentrada',ko:'K.O. em um',add:'Adicionar bots'},
             it:{liveOn:'Connetti',liveOff:'Disconnetti',liveTest:'Prova',liveClaim:'Usa qui',liveCount:'{m} messaggi · {t} tap · {g} regali',liveIdle:'Disconnesso',fight:'Lotta',gifts:'Regali e poteri',bots:'Bot e audio',mode:'Modalità',entry:'Ingresso',forWho:'Per',boost:'Forza',audience:'Pubblico',powers:'Poteri',power:'Potere',networks:'Reti',popOut:'Pannello a parte',more:'Altre opzioni',botChat:'Chat dei bot',botAttack:'Attaccano da soli',pace:'Ritmo della chat',volume:'Volume',music:'Musica',effects:'Effetti',voice:'Narratore',rotation:'Rotazione',every:'Campione ogni',testArena:'Arena di prova',panel:'Pannello',detach:'Pannello in un’altra finestra',attach:'Riporta qui il pannello',backToObs:'Premi «Modalità OBS» sullo schermo principale per tornare.',blocked:'Il browser ha bloccato la finestra. Consenti i pop-up e premi di nuovo.',fighting:'In lotta',stands:'Tribuna',rejoin:'Rientro',ko:'K.O. a uno',add:'Aggiungi bot'}
         });
+        // PolKent: each stage has one name everywhere: Arena, Smash and Duelo.
+        const ARENA_DUEL_NAMES=Object.freeze({es:'Duelo',en:'Duel',fr:'Duel',de:'Duell',zh:'决斗',ja:'デュエル',pt:'Duelo',it:'Duello'});
+        function arenaDuelName(){return ARENA_DUEL_NAMES[currentLanguage]||ARENA_DUEL_NAMES.es;}
         const arenaControl={views:[],win:null,timer:0,obs:0};
         function arenaControlText(key){return (ARENA_CONTROL_COPY[currentLanguage]||ARENA_CONTROL_COPY.es)[key]||ARENA_CONTROL_COPY.es[key]||key;}
         function arenaControlSource(selector){return document.querySelector(selector);}
@@ -12335,8 +12427,8 @@
             button(basic,'new',{icon:'plus',className:'acp-wide',text:()=>arenaCabinText('newMatch'),title:()=>arenaCabinText('newMatchNote'),act:()=>arenaControlSource('#arenaDesktopNewMatch')?.click()});
             caption(fight.box,'mode');
             }
-            const stages=row(fight.box,4),stageNames={iso:'Arena',arena:'Arena',smash:'Smash','1v1':'1v1',duel:'1v1'};
-            for(const name of ARENA_FIXED_STAGES)button(stages,'stage-'+name,{text:()=>stageNames[name]||arenaFixedCopy().names[ARENA_FIXED_STAGES.indexOf(name)],title:()=>arenaFixedCopy().names[ARENA_FIXED_STAGES.indexOf(name)],act:()=>setArenaFixedStage(name),on:()=>arenaFixed.choice===name});
+            const stages=row(fight.box,4),stageNames={iso:'Arena',arena:'Arena',smash:'Smash'};
+            for(const name of ARENA_FIXED_STAGES)button(stages,'stage-'+name,{text:()=>name==='1v1'?arenaDuelName():stageNames[name]||arenaFixedCopy().names[ARENA_FIXED_STAGES.indexOf(name)],title:()=>arenaFixedCopy().names[ARENA_FIXED_STAGES.indexOf(name)],act:()=>setArenaFixedStage(name),on:()=>arenaFixed.choice===name});
             if(!compact){caption(fight.box,'entry');const entry=row(fight.box,3);
             for(const [mode,key] of [['free','free'],['3_lives','lives'],['timed','timed']])button(entry,'rule-'+mode,{text:()=>arenaCabinText(key),act:()=>setRejoinRuleMode(mode),on:()=>rejoinRuleMode===mode});}
 
@@ -12499,14 +12591,14 @@
         // Everything here renders inside the two captures: highlight whoever interacts,
         // gift tiers by value, an alert strip with names, and a phase-aware guide.
         const ARENA_ENGAGE_COPY=Object.freeze({
-            es:{bubbles:'Globos de texto sobre los luchadores',tiers:['Chispa','Poder','Furia','Leyenda'],fx:['+golpe','especial al instante','vida, escudo y furia','¡meteoros!'],follow:'siguió el LIVE → +energía',share:'compartió el LIVE → +vida',subscribe:'se suscribió → +escudo',join:'entra a la arena',welcome:'llegó · ¡dale tap tap para pelear!',stay:'¡QUÉDATE!',newRound:'NUEVA RONDA',inSec:'EN {n} S',yourPower:'Tu poder:',title:'Público en pantalla',ticker:'Cinta de avisos (regalos, seguidores, compartidos)',spotlight:'Resaltar a quien interactúa',camera:'La cámara vertical enfoca regalos y compartidos',welcomeOpt:'Saludar a quien entra a la sala',lobbySec:'Lobby (segundos)',victorySec:'Pantalla de campeón (segundos)',help:'Todo aparece dentro de las dos capturas.',bot:'Bot'},
+            es:{bubbles:'Globos de texto sobre los luchadores',tiers:['Chispa','Poder','Furia','Leyenda'],fx:['+golpe','especial al instante','vida, escudo y furia','¡meteoros!'],follow:'siguió el LIVE → +energía',share:'compartió el LIVE → +vida',subscribe:'se suscribió → +escudo',join:'entra a la arena',welcome:'llegó · ¡dale tap tap para pelear!',stay:'¡QUÉDATE!',newRound:'NUEVA RONDA',inSec:'EN {n} S',yourPower:'Tu poder:',title:'Público en pantalla',ticker:'Cinta de avisos (regalos, seguidores, compartidos)',spotlight:'Resaltar a quien interactúa',camera:'La cámara vertical enfoca regalos y compartidos',welcomeOpt:'Saludar a quien entra a la sala',lobbySec:'Sala (segundos)',victorySec:'Pantalla de campeón (segundos)',help:'Todo aparece dentro de las dos capturas.',bot:'Bot'},
             en:{bubbles:'Speech bubbles over fighters',tiers:['Spark','Power','Fury','Legend'],fx:['+hit','instant special','health, shield and fury','meteors!'],follow:'followed the LIVE → +energy',share:'shared the LIVE → +health',subscribe:'subscribed → +shield',join:'enters the arena',welcome:'is here · tap tap to fight!',stay:'STAY!',newRound:'NEW ROUND',inSec:'IN {n} S',yourPower:'Your power:',title:'Audience on screen',ticker:'Alert strip (gifts, follows, shares)',spotlight:'Highlight whoever interacts',camera:'Vertical camera focuses on gifts and shares',welcomeOpt:'Greet people entering the room',lobbySec:'Lobby (seconds)',victorySec:'Champion screen (seconds)',help:'Everything appears inside both captures.',bot:'Bot'},
             fr:{bubbles:'Bulles de texte sur les combattants',tiers:['Étincelle','Pouvoir','Furie','Légende'],fx:['+coup','spécial immédiat','vie, bouclier et furie','météores !'],follow:'suit le LIVE → +énergie',share:'a partagé le LIVE → +vie',subscribe:"s'est abonné → +bouclier",join:"entre dans l'arène",welcome:'est arrivé · tape tape pour combattre !',stay:'RESTE !',newRound:'NOUVELLE MANCHE',inSec:'DANS {n} S',yourPower:'Ton pouvoir :',title:"Public à l'écran",ticker:"Bandeau d'alertes (cadeaux, abonnés, partages)",spotlight:'Mettre en avant qui interagit',camera:'La caméra verticale suit les cadeaux et partages',welcomeOpt:'Saluer qui entre dans le live',lobbySec:'Lobby (secondes)',victorySec:'Écran du champion (secondes)',help:'Tout apparaît dans les deux captures.',bot:'Bot'},
             de:{bubbles:'Sprechblasen über den Kämpfern',tiers:['Funke','Kraft','Wut','Legende'],fx:['+Schlag','Spezial sofort','Leben, Schild und Wut','Meteore!'],follow:'folgt dem LIVE → +Energie',share:'hat das LIVE geteilt → +Leben',subscribe:'hat abonniert → +Schild',join:'betritt die Arena',welcome:'ist da · tipp tipp zum Kämpfen!',stay:'BLEIB!',newRound:'NEUE RUNDE',inSec:'IN {n} S',yourPower:'Deine Kraft:',title:'Publikum im Bild',ticker:'Hinweisleiste (Geschenke, Follows, Shares)',spotlight:'Wer interagiert, wird hervorgehoben',camera:'Hochformat-Kamera folgt Geschenken und Shares',welcomeOpt:'Neue Zuschauer begrüßen',lobbySec:'Lobby (Sekunden)',victorySec:'Siegerbildschirm (Sekunden)',help:'Alles erscheint in beiden Aufnahmen.',bot:'Bot'},
             zh:{bubbles:'战士头上的对话气泡',tiers:['火花','力量','狂怒','传奇'],fx:['+攻击','立即释放必杀','生命、护盾与狂怒','流星雨！'],follow:'关注了直播 → +能量',share:'分享了直播 → +生命',subscribe:'订阅了 → +护盾',join:'进入竞技场',welcome:'来了 · 点点屏幕来战斗！',stay:'别走！',newRound:'新一轮',inSec:'{n} 秒后',yourPower:'你的技能：',title:'画面中的观众',ticker:'提示条（礼物、关注、分享）',spotlight:'高亮正在互动的观众',camera:'竖屏镜头跟随礼物和分享',welcomeOpt:'欢迎进入直播间的观众',lobbySec:'大厅（秒）',victorySec:'冠军画面（秒）',help:'全部显示在两个画面内。',bot:'机器人'},
             ja:{bubbles:'ファイターの吹き出し',tiers:['スパーク','パワー','フューリー','レジェンド'],fx:['+攻撃','必殺技を即発動','体力・シールド・フューリー','流星群！'],follow:'がLIVEをフォロー → +エネルギー',share:'がLIVEをシェア → +体力',subscribe:'がサブスク → +シールド',join:'がアリーナに参戦',welcome:'が来た · タップタップで参戦！',stay:'残って！',newRound:'次のラウンド',inSec:'あと{n}秒',yourPower:'あなたの技：',title:'画面上の視聴者',ticker:'お知らせ帯（ギフト・フォロー・シェア）',spotlight:'操作した人を強調',camera:'縦カメラがギフトとシェアを追う',welcomeOpt:'入室した人にあいさつ',lobbySec:'ロビー（秒）',victorySec:'優勝画面（秒）',help:'すべて2つの画面内に表示されます。',bot:'ボット'},
-            pt:{bubbles:'Balões de fala sobre os lutadores',tiers:['Faísca','Poder','Fúria','Lenda'],fx:['+golpe','especial na hora','vida, escudo e fúria','meteoros!'],follow:'seguiu a LIVE → +energia',share:'compartilhou a LIVE → +vida',subscribe:'assinou → +escudo',join:'entra na arena',welcome:'chegou · toque toque para lutar!',stay:'FIQUE!',newRound:'NOVA RODADA',inSec:'EM {n} S',yourPower:'Seu poder:',title:'Público na tela',ticker:'Faixa de avisos (presentes, seguidores, compartilhamentos)',spotlight:'Destacar quem interage',camera:'A câmera vertical segue presentes e compartilhamentos',welcomeOpt:'Saudar quem entra na sala',lobbySec:'Lobby (segundos)',victorySec:'Tela do campeão (segundos)',help:'Tudo aparece dentro das duas capturas.',bot:'Bot'},
-            it:{bubbles:'Fumetti sopra i lottatori',tiers:['Scintilla','Potere','Furia','Leggenda'],fx:['+colpo','speciale subito','vita, scudo e furia','meteore!'],follow:'segue la LIVE → +energia',share:'ha condiviso la LIVE → +vita',subscribe:'si è abbonato → +scudo',join:"entra nell'arena",welcome:'è arrivato · tap tap per combattere!',stay:'RESTA!',newRound:'NUOVO ROUND',inSec:'TRA {n} S',yourPower:'Il tuo potere:',title:'Pubblico sullo schermo',ticker:'Striscia avvisi (regali, follower, condivisioni)',spotlight:'Evidenzia chi interagisce',camera:'La telecamera verticale segue regali e condivisioni',welcomeOpt:'Saluta chi entra nella stanza',lobbySec:'Lobby (secondi)',victorySec:'Schermata campione (secondi)',help:'Tutto appare dentro le due catture.',bot:'Bot'}
+            pt:{bubbles:'Balões de fala sobre os lutadores',tiers:['Faísca','Poder','Fúria','Lenda'],fx:['+golpe','especial na hora','vida, escudo e fúria','meteoros!'],follow:'seguiu a LIVE → +energia',share:'compartilhou a LIVE → +vida',subscribe:'assinou → +escudo',join:'entra na arena',welcome:'chegou · toque toque para lutar!',stay:'FIQUE!',newRound:'NOVA RODADA',inSec:'EM {n} S',yourPower:'Seu poder:',title:'Público na tela',ticker:'Faixa de avisos (presentes, seguidores, compartilhamentos)',spotlight:'Destacar quem interage',camera:'A câmera vertical segue presentes e compartilhamentos',welcomeOpt:'Saudar quem entra na sala',lobbySec:'Sala (segundos)',victorySec:'Tela do campeão (segundos)',help:'Tudo aparece dentro das duas capturas.',bot:'Bot'},
+            it:{bubbles:'Fumetti sopra i lottatori',tiers:['Scintilla','Potere','Furia','Leggenda'],fx:['+colpo','speciale subito','vita, scudo e furia','meteore!'],follow:'segue la LIVE → +energia',share:'ha condiviso la LIVE → +vita',subscribe:'si è abbonato → +scudo',join:"entra nell'arena",welcome:'è arrivato · tap tap per combattere!',stay:'RESTA!',newRound:'NUOVO ROUND',inSec:'TRA {n} S',yourPower:'Il tuo potere:',title:'Pubblico sullo schermo',ticker:'Striscia avvisi (regali, follower, condivisioni)',spotlight:'Evidenzia chi interagisce',camera:'La telecamera verticale segue regali e condivisioni',welcomeOpt:'Saluta chi entra nella stanza',lobbySec:'Sala (secondi)',victorySec:'Schermata campione (secondi)',help:'Tutto appare dentro le due catture.',bot:'Bot'}
         });
         function arenaEngageText(key){return (ARENA_ENGAGE_COPY[currentLanguage]||ARENA_ENGAGE_COPY.es)[key];}
         function saveArenaEngage(){try{localStorage.setItem(ARENA_ENGAGE_KEY,JSON.stringify(arenaEngageStored));}catch(_e){/* Private browsing may block storage. */}}
@@ -13622,8 +13714,8 @@
             de:{title:'Bot-Rotation',when:'Gilt, sobald du sie auswählst, auch mitten im Kampf.',full:'Automatisch: X → 3 → 12 → 24 → 9 → 3 → Duell',calm:'3 bis 5 Bots, mit Sieger alle paar Minuten',off:'Keine Rotation',fullHelp:'Ohne Publikum kommen und gehen Bots, um alle Schauplätze zu durchlaufen. X ist die Zahl am Rundenstart. Macht jemand aus dem Publikum mit, wechselt sie von selbst zu 3 bis 5 Bots und kehrt nach 2 Minuten ohne Publikum in der nächsten Lobby zurück. Der simulierte Chat muss an sein.',calmHelp:'Es kämpfen 3 bis 5 Bots, zusätzlich zu Publikum und Host. Hat einer nur noch das halbe Leben, kommt ein anderer dazu; die Zahl steigt und fällt: 3, 4, 5, 3, 4… Kurz vor der gewählten Zeit schließt der Eintritt bis zur nächsten Runde; dann bleiben Duell und Sieger. Hinzugefügte Bots bleiben für die nächsten Runden.',offHelp:'Bots werden nicht ersetzt. Jede Runde beginnt mit 12 Kämpfern und endet, wenn einer übrig ist.',now:'Publikum ist da: 3 bis 5 Bots läuft.',every:'Sieger alle (ca.)',min:'{n} Min.',bots:'Bots in der nächsten Runde',add:'{n} hinzufügen',remove:'1 entfernen',automatic:'Automatisch',few:'3 bis 5 Bots',locked:'Die Rotation gibt es nur mit freiem Eintritt. Mit Leben oder auf Zeit ist sie aus; deine Auswahl bleibt gespeichert.',free:'Zu freiem Eintritt wechseln'},
             zh:{title:'机器人轮换',when:'选择后立即生效，战斗中也一样。',full:'自动：X → 3 → 12 → 24 → 9 → 3 → 决斗',calm:'3 到 5 个机器人，每隔几分钟产生冠军',off:'不轮换',fullHelp:'没有观众时，机器人会进出场，依次经过所有场景。X 是回合开始时的人数。有观众参与时会自动切换为 3 到 5 个机器人；连续 2 分钟没有观众后，在下一个大厅恢复。需要开启模拟聊天。',calmHelp:'除观众和主播外，有 3 到 5 个机器人在战斗。有一个只剩一半生命时会再加入一个，数量时多时少：3、4、5、3、4……接近你选择的时间后停止加入，直到下一轮，随后进入决斗并产生冠军。你添加的机器人会留到后面的回合。',offHelp:'机器人不会补充。每轮以 12 名战士开始，剩下一人时结束。',now:'现在有观众：正在使用 3 到 5 个机器人。',every:'冠军间隔（约）',min:'{n} 分钟',bots:'下一轮的机器人',add:'添加 {n} 个',remove:'移除 1 个',automatic:'自动',few:'3 到 5 个机器人',locked:'轮换仅适用于自由加入。使用生命或计时规则时会关闭，你的选择会保留。',free:'切换为自由加入'},
             ja:{title:'ボットの入れ替わり',when:'選んだ時点から、戦闘中でも適用されます。',full:'自動：X → 3 → 12 → 24 → 9 → 3 → デュエル',calm:'ボット3〜5体、数分ごとに王者',off:'入れ替わりなし',fullHelp:'視聴者がいない間、ボットが出入りしてすべてのステージを巡ります。Xはラウンド開始時の人数です。視聴者が参加すると自動で「ボット3〜5体」に切り替わり、2分間誰もいなければ次のロビーで戻ります。模擬チャットをオンにしてください。',calmHelp:'視聴者と配信者のほかに、3〜5体のボットが戦います。1体の体力が半分になると別のボットが入り、数は3、4、5、3、4…と増減します。選んだ時間が近づくと次のラウンドまで参加を締め切り、デュエルで王者が決まります。追加したボットは次のラウンドにも残ります。',offHelp:'ボットは補充されません。毎ラウンド12人で始まり、最後の1人になると終わります。',now:'視聴者がいるため「ボット3〜5体」で進行中です。',every:'王者の間隔（約）',min:'{n}分',bots:'次のラウンドのボット',add:'{n}体追加',remove:'1体減らす',automatic:'自動',few:'ボット3〜5体',locked:'入れ替わりは自由参加のときだけ使えます。ライフ制や時間制ではオフになり、選択は保存されます。',free:'自由参加に切り替える'},
-            pt:{title:'Rotação de bots',when:'Vale desde que você a escolhe, também no meio da luta.',full:'Automática: X → 3 → 12 → 24 → 9 → 3 → duelo',calm:'De 3 a 5 bots, com campeão a cada alguns minutos',off:'Sem rotação',fullHelp:'Enquanto não há público, os bots entram e saem para percorrer todos os cenários. X é com quantos a rodada começa. Quando alguém do público participa, passa sozinha para a de 3 a 5 bots, e volta no lobby seguinte após 2 minutos sem ninguém. Precisa do chat simulado ativo.',calmHelp:'Lutam entre 3 e 5 bots, além do seu público e do Anfitrião. Quando um fica com metade da vida entra outro, e a quantidade sobe e desce: 3, 4, 5, 3, 4… Perto do tempo escolhido as entradas fecham até a próxima rodada, e ficam o duelo e o campeão. Os bots que você adiciona ficam para as próximas rodadas.',offHelp:'Os bots não são repostos. Cada rodada começa com 12 lutadores e termina quando sobra um.',now:'Agora há público: está a de 3 a 5 bots.',every:'Campeão a cada (aprox.)',min:'{n} min',bots:'Bots na próxima rodada',add:'Adicionar {n}',remove:'Tirar 1',automatic:'Automática',few:'De 3 a 5 bots',locked:'A rotação é só para Entrada livre. Com vidas ou por tempo fica desligada, e a sua escolha continua salva.',free:'Mudar para Entrada livre'},
-            it:{title:'Rotazione dei bot',when:'Vale da quando la scegli, anche a metà combattimento.',full:'Automatica: X → 3 → 12 → 24 → 9 → 3 → duello',calm:'Da 3 a 5 bot, con un campione ogni pochi minuti',off:'Senza rotazione',fullHelp:'Finché non c’è pubblico, i bot entrano ed escono per attraversare tutti gli scenari. X è quanti iniziano il round. Quando qualcuno del pubblico partecipa passa da sola a quella da 3 a 5 bot, e torna nella lobby successiva dopo 2 minuti senza nessuno. Serve la chat simulata attiva.',calmHelp:'Lottano da 3 a 5 bot, oltre al pubblico e all’Host. Quando uno resta a metà vita ne entra un altro, e il numero sale e scende: 3, 4, 5, 3, 4… Vicino al tempo scelto gli ingressi si chiudono fino al round successivo, e restano il duello e il campione. I bot che aggiungi restano per i round successivi.',offHelp:'I bot non vengono sostituiti. Ogni round inizia con 12 lottatori e finisce quando ne resta uno.',now:'Ora c’è pubblico: è attiva quella da 3 a 5 bot.',every:'Campione ogni (circa)',min:'{n} min',bots:'Bot nel prossimo round',add:'Aggiungi {n}',remove:'Togli 1',automatic:'Automatica',few:'Da 3 a 5 bot',locked:'La rotazione è solo per Ingresso libero. Con le vite o a tempo è spenta, e la tua scelta resta salvata.',free:'Passa a Ingresso libero'}
+            pt:{title:'Rotação de bots',when:'Vale desde que você a escolhe, também no meio da luta.',full:'Automática: X → 3 → 12 → 24 → 9 → 3 → duelo',calm:'De 3 a 5 bots, com campeão a cada alguns minutos',off:'Sem rotação',fullHelp:'Enquanto não há público, os bots entram e saem para percorrer todos os cenários. X é com quantos a rodada começa. Quando alguém do público participa, passa sozinha para a de 3 a 5 bots, e volta na sala seguinte após 2 minutos sem ninguém. Precisa do chat simulado ativo.',calmHelp:'Lutam entre 3 e 5 bots, além do seu público e do Anfitrião. Quando um fica com metade da vida entra outro, e a quantidade sobe e desce: 3, 4, 5, 3, 4… Perto do tempo escolhido as entradas fecham até a próxima rodada, e ficam o duelo e o campeão. Os bots que você adiciona ficam para as próximas rodadas.',offHelp:'Os bots não são repostos. Cada rodada começa com 12 lutadores e termina quando sobra um.',now:'Agora há público: está a de 3 a 5 bots.',every:'Campeão a cada (aprox.)',min:'{n} min',bots:'Bots na próxima rodada',add:'Adicionar {n}',remove:'Tirar 1',automatic:'Automática',few:'De 3 a 5 bots',locked:'A rotação é só para Entrada livre. Com vidas ou por tempo fica desligada, e a sua escolha continua salva.',free:'Mudar para Entrada livre'},
+            it:{title:'Rotazione dei bot',when:'Vale da quando la scegli, anche a metà combattimento.',full:'Automatica: X → 3 → 12 → 24 → 9 → 3 → duello',calm:'Da 3 a 5 bot, con un campione ogni pochi minuti',off:'Senza rotazione',fullHelp:'Finché non c’è pubblico, i bot entrano ed escono per attraversare tutti gli scenari. X è quanti iniziano il round. Quando qualcuno del pubblico partecipa passa da sola a quella da 3 a 5 bot, e torna nella sala successiva dopo 2 minuti senza nessuno. Serve la chat simulata attiva.',calmHelp:'Lottano da 3 a 5 bot, oltre al pubblico e all’Host. Quando uno resta a metà vita ne entra un altro, e il numero sale e scende: 3, 4, 5, 3, 4… Vicino al tempo scelto gli ingressi si chiudono fino al round successivo, e restano il duello e il campione. I bot che aggiungi restano per i round successivi.',offHelp:'I bot non vengono sostituiti. Ogni round inizia con 12 lottatori e finisce quando ne resta uno.',now:'Ora c’è pubblico: è attiva quella da 3 a 5 bot.',every:'Campione ogni (circa)',min:'{n} min',bots:'Bot nel prossimo round',add:'Aggiungi {n}',remove:'Togli 1',automatic:'Automatica',few:'Da 3 a 5 bot',locked:'La rotazione è solo per Ingresso libero. Con le vite o a tempo è spenta, e la tua scelta resta salvata.',free:'Passa a Ingresso libero'}
         });
         function refreshArenaShowSettings(){
             window.arenaSyncQuickMatch?.();
@@ -13713,14 +13805,14 @@
         // Reasons to stay: Top of the night, dethrone the champion, a shared tap bar,
         // a lobby vote for the next round and !apoyo for fallen viewers.
         const ARENA_STAY_COPY=Object.freeze({
-            es:{top:'TOP DE LA NOCHE',pts:'pts',place:'Top de la noche: #{n} · {p} pts',dethrone:'¡destronó a {c}! +300',streak:'RACHA ×{n}',hype:'TAP TAP',hypeGoal:'→ LLUVIA DE PODERES',hypeEvent:'¡LLUVIA DE PODERES!',hypeFx:'¡energía llena!',vote:'VOTA EN EL CHAT: escribe 1 o 2',voteWon:'Ganó la votación: {m}',support:'apoya a {t} → +energía',fallen:'fuera · escribe + para ayudar',mods:{normal:'Ronda normal',powers:'Poderes a tope',push:'Empujones ×1.5',damage:'Golpes +60 %',speed:'Turbo'},title:'Razones para quedarse',hypeOpt:'Barra de taps colectiva',hypeGoalOpt:'Meta de taps',voteOpt:'Votación en el lobby',topOpt:'Top de la noche',crownOpt:'Corona y racha del campeón',resetTop:'Reiniciar Top de la noche'},
+            es:{top:'TOP DE LA NOCHE',pts:'pts',place:'Top de la noche: #{n} · {p} pts',dethrone:'¡destronó a {c}! +300',streak:'RACHA ×{n}',hype:'TAP TAP',hypeGoal:'→ LLUVIA DE PODERES',hypeEvent:'¡LLUVIA DE PODERES!',hypeFx:'¡energía llena!',vote:'VOTA EN EL CHAT: escribe 1 o 2',voteWon:'Ganó la votación: {m}',support:'apoya a {t} → +energía',fallen:'fuera · escribe + para ayudar',mods:{normal:'Ronda normal',powers:'Poderes a tope',push:'Empujones ×1.5',damage:'Golpes +60 %',speed:'Turbo'},title:'Razones para quedarse',hypeOpt:'Barra de taps colectiva',hypeGoalOpt:'Meta de taps',voteOpt:'Votación en la sala',topOpt:'Top de la noche',crownOpt:'Corona y racha del campeón',resetTop:'Reiniciar Top de la noche'},
             en:{top:'TOP OF THE NIGHT',pts:'pts',place:'Top of the night: #{n} · {p} pts',dethrone:'dethroned {c}! +300',streak:'STREAK ×{n}',hype:'TAP TAP',hypeGoal:'→ POWER RAIN',hypeEvent:'POWER RAIN!',hypeFx:'full energy!',vote:'VOTE IN CHAT: type 1 or 2',voteWon:'Vote winner: {m}',support:'supports {t} → +energy',fallen:'out · type + to help',mods:{normal:'Normal round',powers:'Full power',push:'Knockback ×1.5',damage:'Hits +60%',speed:'Turbo'},title:'Reasons to stay',hypeOpt:'Shared tap bar',hypeGoalOpt:'Tap goal',voteOpt:'Lobby vote',topOpt:'Top of the night',crownOpt:'Champion crown and streak',resetTop:'Reset Top of the night'},
             fr:{top:'TOP DE LA SOIRÉE',pts:'pts',place:'Top de la soirée : #{n} · {p} pts',dethrone:'a détrôné {c} ! +300',streak:'SÉRIE ×{n}',hype:'TAPE TAPE',hypeGoal:'→ PLUIE DE POUVOIRS',hypeEvent:'PLUIE DE POUVOIRS !',hypeFx:'énergie pleine !',vote:'VOTE DANS LE CHAT : écris 1 ou 2',voteWon:'Vote gagnant : {m}',support:'soutient {t} → +énergie',fallen:'éliminé · écris + pour aider',mods:{normal:'Manche normale',powers:'Pouvoirs à fond',push:'Poussée ×1.5',damage:'Coups +60 %',speed:'Turbo'},title:'Raisons de rester',hypeOpt:'Barre de tapes commune',hypeGoalOpt:'Objectif de tapes',voteOpt:'Vote dans le lobby',topOpt:'Top de la soirée',crownOpt:'Couronne et série du champion',resetTop:'Réinitialiser le top de la soirée'},
             de:{top:'TOP DES ABENDS',pts:'Pkt.',place:'Top des Abends: #{n} · {p} Pkt.',dethrone:'hat {c} entthront! +300',streak:'SERIE ×{n}',hype:'TIPP TIPP',hypeGoal:'→ KRAFTREGEN',hypeEvent:'KRAFTREGEN!',hypeFx:'volle Energie!',vote:'IM CHAT ABSTIMMEN: schreib 1 oder 2',voteWon:'Abstimmung gewonnen: {m}',support:'unterstützt {t} → +Energie',fallen:'raus · schreib + zum Helfen',mods:{normal:'Normale Runde',powers:'Volle Kraft',push:'Rückstoß ×1.5',damage:'Treffer +60 %',speed:'Turbo'},title:'Gründe zu bleiben',hypeOpt:'Gemeinsame Tipp-Leiste',hypeGoalOpt:'Tipp-Ziel',voteOpt:'Abstimmung in der Lobby',topOpt:'Top des Abends',crownOpt:'Krone und Serie des Siegers',resetTop:'Top des Abends zurücksetzen'},
             zh:{top:'今晚排行',pts:'分',place:'今晚排行：第{n}名 · {p}分',dethrone:'推翻了{c}！+300',streak:'连胜 ×{n}',hype:'点点屏幕',hypeGoal:'→ 能量雨',hypeEvent:'能量雨！',hypeFx:'全员能量满！',vote:'在聊天中投票：输入 1 或 2',voteWon:'投票结果：{m}',support:'支援 {t} → +能量',fallen:'出局 · 发送 + 来支援',mods:{normal:'普通回合',powers:'能量全开',push:'击退 ×1.5',damage:'伤害 +60%',speed:'加速'},title:'留下来的理由',hypeOpt:'全员点赞条',hypeGoalOpt:'点赞目标',voteOpt:'大厅投票',topOpt:'今晚排行',crownOpt:'冠军王冠与连胜',resetTop:'重置今晚排行'},
             ja:{top:'今夜のトップ',pts:'pt',place:'今夜のトップ：{n}位 · {p}pt',dethrone:'が{c}を倒した！+300',streak:'連勝 ×{n}',hype:'タップタップ',hypeGoal:'→ パワーの雨',hypeEvent:'パワーの雨！',hypeFx:'エネルギー満タン！',vote:'チャットで投票：1 か 2',voteWon:'投票結果：{m}',support:'が{t}を応援 → +エネルギー',fallen:'脱落 · + で応援',mods:{normal:'通常ラウンド',powers:'パワー全開',push:'ふっとび ×1.5',damage:'ダメージ +60%',speed:'ターボ'},title:'残る理由',hypeOpt:'みんなのタップバー',hypeGoalOpt:'タップ目標',voteOpt:'ロビー投票',topOpt:'今夜のトップ',crownOpt:'王者の冠と連勝',resetTop:'今夜のトップをリセット'},
-            pt:{top:'TOP DA NOITE',pts:'pts',place:'Top da noite: #{n} · {p} pts',dethrone:'destronou {c}! +300',streak:'SEQUÊNCIA ×{n}',hype:'TOQUE TOQUE',hypeGoal:'→ CHUVA DE PODERES',hypeEvent:'CHUVA DE PODERES!',hypeFx:'energia cheia!',vote:'VOTE NO CHAT: escreva 1 ou 2',voteWon:'Venceu a votação: {m}',support:'apoia {t} → +energia',fallen:'fora · escreva + para ajudar',mods:{normal:'Rodada normal',powers:'Poder total',push:'Empurrões ×1.5',damage:'Golpes +60%',speed:'Turbo'},title:'Motivos para ficar',hypeOpt:'Barra de toques coletiva',hypeGoalOpt:'Meta de toques',voteOpt:'Votação no lobby',topOpt:'Top da noite',crownOpt:'Coroa e sequência do campeão',resetTop:'Reiniciar Top da noite'},
-            it:{top:'TOP DELLA SERATA',pts:'pt',place:'Top della serata: #{n} · {p} pt',dethrone:'ha detronizzato {c}! +300',streak:'SERIE ×{n}',hype:'TAP TAP',hypeGoal:'→ PIOGGIA DI POTERI',hypeEvent:'PIOGGIA DI POTERI!',hypeFx:'energia piena!',vote:'VOTA IN CHAT: scrivi 1 o 2',voteWon:'Ha vinto il voto: {m}',support:'sostiene {t} → +energia',fallen:'fuori · scrivi + per aiutare',mods:{normal:'Round normale',powers:'Poteri al massimo',push:'Spinte ×1.5',damage:'Colpi +60%',speed:'Turbo'},title:'Motivi per restare',hypeOpt:'Barra tap collettiva',hypeGoalOpt:'Obiettivo tap',voteOpt:'Voto nella lobby',topOpt:'Top della serata',crownOpt:'Corona e serie del campione',resetTop:'Azzera Top della serata'}
+            pt:{top:'TOP DA NOITE',pts:'pts',place:'Top da noite: #{n} · {p} pts',dethrone:'destronou {c}! +300',streak:'SEQUÊNCIA ×{n}',hype:'TOQUE TOQUE',hypeGoal:'→ CHUVA DE PODERES',hypeEvent:'CHUVA DE PODERES!',hypeFx:'energia cheia!',vote:'VOTE NO CHAT: escreva 1 ou 2',voteWon:'Venceu a votação: {m}',support:'apoia {t} → +energia',fallen:'fora · escreva + para ajudar',mods:{normal:'Rodada normal',powers:'Poder total',push:'Empurrões ×1.5',damage:'Golpes +60%',speed:'Turbo'},title:'Motivos para ficar',hypeOpt:'Barra de toques coletiva',hypeGoalOpt:'Meta de toques',voteOpt:'Votação na sala',topOpt:'Top da noite',crownOpt:'Coroa e sequência do campeão',resetTop:'Reiniciar Top da noite'},
+            it:{top:'TOP DELLA SERATA',pts:'pt',place:'Top della serata: #{n} · {p} pt',dethrone:'ha detronizzato {c}! +300',streak:'SERIE ×{n}',hype:'TAP TAP',hypeGoal:'→ PIOGGIA DI POTERI',hypeEvent:'PIOGGIA DI POTERI!',hypeFx:'energia piena!',vote:'VOTA IN CHAT: scrivi 1 o 2',voteWon:'Ha vinto il voto: {m}',support:'sostiene {t} → +energia',fallen:'fuori · scrivi + per aiutare',mods:{normal:'Round normale',powers:'Poteri al massimo',push:'Spinte ×1.5',damage:'Colpi +60%',speed:'Turbo'},title:'Motivi per restare',hypeOpt:'Barra tap collettiva',hypeGoalOpt:'Obiettivo tap',voteOpt:'Voto nella sala',topOpt:'Top della serata',crownOpt:'Corona e serie del campione',resetTop:'Azzera Top della serata'}
         });
         function arenaStayText(key,vars=null){
             let text=(ARENA_STAY_COPY[currentLanguage]||ARENA_STAY_COPY.es)[key];
@@ -13923,7 +14015,7 @@
                 const host=document.getElementById('arenaPick'+sfx);if(!host)continue;
                 const box=document.createElement('div'),head=document.createElement('p'),name=document.createElement('b'),says=document.createElement('span');
                 const grid=document.createElement('div'),art=document.createElement('canvas'),cursor=document.createElement('i'),foot=document.createElement('strong');
-                box.className='arena-pick';name.textContent=getFighterDisplayName(f);says.textContent=ARENA_PICK_COPY[currentLanguage]||ARENA_PICK_COPY.es;
+                box.className='arena-pick';box.setAttribute('data-no-translate','');name.textContent=getFighterDisplayName(f);says.textContent=ARENA_PICK_COPY[currentLanguage]||ARENA_PICK_COPY.es;
                 head.append(name,says);grid.append(art,cursor);box.append(head,grid,foot);host.replaceChildren(box);
                 drawArenaPickFaces(art,column*ARENA_SKIN_COUNT+skin,look);boxes.push({box,cursor,foot});
             }
@@ -13932,7 +14024,7 @@
                 const at=route[step],key=classes[Math.floor(at/ARENA_SKIN_COUNT)],done=step===route.length-1;
                 for(const {box,cursor,foot} of boxes){
                     cursor.style.left=Math.floor(at/ARENA_SKIN_COUNT)*100/classes.length+'%';cursor.style.top=at%ARENA_SKIN_COUNT*100/ARENA_SKIN_COUNT+'%';
-                    foot.textContent=ArenaRender.pixelFighterSkins(key)[at%ARENA_SKIN_COUNT]+' · '+(done&&look?ArenaRender.pixelFighterLooks(key,skin)[look]:localizedClassName(key));
+                    foot.textContent=ArenaRender.pixelFighterSkins(key)[at%ARENA_SKIN_COUNT]+' · '+(done&&look?arenaLookName(ArenaRender.pixelFighterLooks(key,skin)[look]):localizedClassName(key));
                     box.classList.toggle('is-done',done);
                 }
                 playSound(done?'picked':'pickstep');
@@ -14842,7 +14934,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.97.0',
+            version: '1.98.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

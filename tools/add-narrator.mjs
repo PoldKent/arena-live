@@ -53,7 +53,7 @@ export async function addNarrator(file){
   if(narrator.samples){for(const [kind,wav] of Object.entries(narrator.samples))await writeFile(join(root,'bridge/voices',kind+'.wav'),wav);await writeFile(join(root,'bridge/voices/voz.json'),JSON.stringify({name:narrator.voice,words:narrator.words})+'\n');}
   // La descarga para el celular lleva la voz dentro.
   const {buildMobile}=await import('./build-mobile.mjs'),{version}=JSON.parse(await readFile(join(root,'package.json'),'utf8'));
-  await buildMobile(join(root,'mobile-builds',`Arena-Live-v${version}-movil.html`));
+  await buildMobile(join(root,'dist',`Arena-Live-v${version}-movil.html`));
   return narrator;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){

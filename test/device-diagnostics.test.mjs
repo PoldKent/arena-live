@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {dirname,join} from 'node:path';
 import {writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {MOBILE_ASSETS} from '../tools/build-mobile.mjs';
+import {MOBILE_ASSETS,buildMobile} from '../tools/build-mobile.mjs';
 import {parseDeviceOptions,readDeviceBridgeStatus,summarizeDeviceGpu,runDeviceNodeTask,diagnoseDevice,inspectDeviceMobile} from '../tools/diagnose-device.mjs';
 const projectRoot=new URL('../',import.meta.url);
 const pkg=JSON.parse(await readFile(new URL('package.json',projectRoot),'utf8'));
@@ -68,8 +68,8 @@ test('device reports verify the real mobile artifact across CRLF sources, preser
  try{
   await mkdir(root,{recursive:true});await writeFile(join(root,'package.json'),JSON.stringify({version}));
   for(const file of MOBILE_ASSETS){const path=join(root,file);await mkdir(dirname(path),{recursive:true});await writeFile(path,(await readFile(new URL('../'+file,import.meta.url),'utf8')).replace(/\r\n?/g,'\n').replaceAll('\n','\r\n'));}
-  const mobilePath='mobile-builds/Arena-Live-v'+pkg.version+'-movil.html',mobile=await readFile(new URL('../'+mobilePath,import.meta.url),'utf8');
-  await mkdir(join(root,'mobile-builds'));await writeFile(join(root,mobilePath),mobile);
+  const mobilePath='dist/Arena-Live-v'+pkg.version+'-movil.html',mobile=await readFile((await buildMobile(join(dir,'mobile.html'))).path,'utf8');
+  await mkdir(join(root,'dist'));await writeFile(join(root,mobilePath),mobile);
   const options={...parseDeviceOptions(['--skip-gpu']),port:server.address().port,outputRoot:join(dir,'evidence with spaces')};
   const first=await diagnoseDevice(options,{root}),second=await diagnoseDevice(options,{root});
   assert.equal(first.exitCode,0);assert.equal(first.report.mobile.status,'verified');assert.equal(first.report.load.status,'skipped');assert.equal(first.report.bridge.matchesSourceVersion,true);

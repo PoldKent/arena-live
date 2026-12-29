@@ -1,3 +1,16 @@
+## v1.98.0 — Los 19 puntos de la revisión (2026-12-29)
+
+PolKent, sobre la lista de errores e inconsistencias: «corrige todos, pero amigos que se llame multijugador».
+
+- **Pantallas del celular:** Opciones cabe en teléfonos angostos, en los ocho idiomas, y una flecha indica qué se abre; el botón es siempre **Multijugador**; la pregunta de «Borrar progreso» se ve completa; el título de cada pelea del Camino es más chico y ya no tapa las barras.
+- **Jugar ahora en la PC** empieza con 3 vidas y lo dice igual en el menú y sobre la pelea. En el celular siguen siendo 2.
+- **Stream:** en Ajustes, cada sección muestra su título y enciende su propia pestaña; el panel de pruebas y las ayudas se cierran al abrir Ajustes; las palabras del panel caben en una laptop; la barra de energía del 16:9 usa los mismos colores que la del 9:16; en Modo OBS la vista 16:9 también se traduce.
+- **Una sola palabra para cada cosa:** Arena, Smash, Duelo y Sala. El regalo dice en el chat el mismo nombre que en la pantalla: Chispa, Poder, Furia o Leyenda.
+- **Los nombres ya no se traducen** y los 108 trajes tienen nombre en los ocho idiomas. El número junto al nombre aparece desde la segunda entrada.
+- **La guía del ultra** dice los tiempos reales: 60 segundos al rotar, 20 en Solo Arena y Solo Smash.
+- **Repositorio:** `ws` 8.23.4 corrige un aviso de seguridad, el README explica cómo se publica hoy y la copia de 10 MB del móvil ya no se guarda en cada versión: se genera en `dist/`.
+- Prueba nueva: `test/names-browser.mjs`.
+
 ## v1.97.0 — Menos tirones en el celular (2026-12-29)
 
 PolKent: «quiero que el juego vaya más fluido en celular, todavía se siente demasiado lento» y «la lentitud no era de los ajustes».
@@ -1946,7 +1959,6 @@ Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos captura
 - Se conserva el generador de la versión móvil autónoma, que vuelve a incrustar el mismo motor para descomprimirlo localmente. Tanto el paquete móvil publicado como el HTML oficial mantienen la versión 0.40.5.
 - El HTML oficial depende del resto de archivos del proyecto y debe iniciarse desde el servidor local (`npm.cmd start`); no es un archivo HTML autónomo. Pendiente validación de navegador y conexión TikTok LIVE real.
 
-
 ## 2026-10-29 — Arena Live v0.40.5 · Reconstrucción móvil y archivo menor a 500 KB
 
 - Reconstrucción del CSS móvil: eliminados los parches históricos y el antiguo contenedor visual de controles. Los tres botones originales conservan sus funciones dentro de una capa independiente.
@@ -1955,7 +1967,6 @@ Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos captura
 - Opción móvil de marco automático, 9:16, 9:19.5, 9:20 y 9:21 independiente de OBS.
 - HTML offline, compacto, íntegro, descomprimible en el navegador: `mobile-builds/Arena-Live-v0.40.5-movil.html` con límite estricto de 500.000 bytes.
 - Nuevas comprobaciones estáticas y de empaquetado; pendiente validación visual/táctil de la versión en Android.
-
 
 ## 2026-10-29 — Arena Live v0.40.4 · Escenario siempre máximo / controles flotantes
 
@@ -1966,7 +1977,6 @@ Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos captura
 - Panel Streamer compacto y desplazable, con scrolling interno y cinco habilidades visibles. Aviso de Prota limitado a los bordes reales del video.
 - Ajustes móviles: marco de referencia automático/9:16/9:19.5/9:20/9:21 para pantalla completa; el marco no reduce, recorta ni cambia el motor 9:16. La calibración OBS del proyecto principal permanece independiente.
 - Publicado el HTML monolítico completo `mobile-builds/Arena-Live-v0.40.4-movil.html`. Extensión de pruebas de regresión de interfaz y tamaño invariante. Validación visual real en Android y ejecución de navegador siguen siendo necesarias antes de considerarlo cerrado.
-
 
 ## 2026-10-29 — Arena Live v0.40.3 · Interfaz móvil y navegación segura
 
@@ -1979,14 +1989,12 @@ Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos captura
 - Paquete oficial monolítico generado desde el mismo motor y estado de main: `mobile-builds/Arena-Live-v0.40.3-movil.html`. Los históricos RC1–RC4 se conservan como referencia.
 - Añadidas pruebas estáticas y de navegador para aislamiento, cierre, fullscreen, separación geométrica de botones y transparencia. La validación CI de GitHub Actions debe ejecutarse en un runner; el servidor no modifica reglas físicas, TikTok LIVE ni OBS.
 
-
 ## 2026-10-28 — Arena Live v0.39 · Sincronización y regresiones móviles
 
 - Sincronizadas las referencias de estilo y de los cinco módulos del motor con la versión 0.39 para evitar fallos al generar el HTML móvil desde los archivos fuente (quedaban referencias a v0.36).
 - El generador móvil ahora registra las huellas Git de los archivos incluidos sin requerir Git instalado, como los HTML descargables publicados.
 - Nombre visible consistente «Modo Streamer» en el panel avanzado y en su entrada de menú, manteniendo intacto el identificador interno de compatibilidad.
 - Actualizadas las pruebas de ayuda desde Menú, disposición de los botones y consistencia de las versiones. Se conservan las cinco habilidades inferiores, el panel avanzado bajo demanda y el HUD 1v1. La verificación visual en Android sigue pendiente.
-
 
 ## 2026-10-28 — Arena Live v0.38 · Modo Streamer y ergonomía móvil
 
@@ -1996,7 +2004,6 @@ Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos captura
 - Ajustes y Combate se limitan al viewport, con columnas y campos min-width:0, selectores al ancho disponible, sliders fluidos y desplazamiento vertical interno. Los duelos 1v1 siguen mostrando las dos barras superiores.
 - Cambios aplicados en fuentes `portable/mobile.css`, `portable/mobile-runtime.js` y `portable/mobile-touch.js`, HTML autónomo y tests. Prueba física en Android y TikTok LIVE aún pendiente.
 
-
 ## 2026-10-28 — Arena Live v0.37 · HUD independiente y panel Director compacto
 
 - Sustituido el checkbox largo de participación TikTok por seis controles individuales: mostrar nombres, nombres de bots, vida, vida de bots, energía y energía de bots. Siguen las opciones existentes de números de daño y texto de habilidades.
@@ -2004,13 +2011,11 @@ Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos captura
 - Rediseño del panel móvil Herramientas de dirección: selector fijo, contenido dentro de una única hoja desplazable con alto limitado, cierre, minimización y arrastre de la hoja completa. Se elimina la distribución flotante que se superponía al combate y al resultado. Se preserva el mismo panel de comandos, jugador, interacciones y simulación sin duplicarlo.
 - Actualizados tanto los archivos fuente `portable/mobile.css` y `portable/mobile-touch.js` como el HTML monolítico v0.37, además de las pruebas de regresión. La comprobación visual en dispositivo y TikTok LIVE real queda pendiente.
 
-
 ## 2026-10-28 — Arena Live v0.36 · Mantener barras superiores en 1v1
 
 - Se corrige el alcance del filtro LIVE de v0.35: **solo** oculta nombres, HP y energía dibujados sobre personajes simulados. Las barras superiores del marcador de duelos 1v1 continúan mostrando a **ambos** participantes, incluidos bots, en 16:9 y 9:16.
 - Se elimina el código que ocultaba paneles y cambiaba el ancho del marcador en 1v1. El daño, las reglas, las preferencias y la incorporación por taps o `!jugar` permanecen intactos.
 - HTML móvil autónomo v0.36 y pruebas de regresión actualizados. Siguen pendientes las comprobaciones completas de navegador, Android y TikTok LIVE real.
-
 
 ## 2026-10-28 — Arena Live v0.35 · Ocultar vida y energía de luchadores simulados
 
@@ -2019,14 +2024,12 @@ Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos captura
 - El filtro de participación es independiente del interruptor general de nombres; conserva la clave de preferencias existente para migración sin sobrescritura.
 - HTML autónomo Mobile v0.35 sincronizado. La conexión TikTok LIVE real y las pruebas gráficas en Android requieren verificación fuera de la simulación local.
 
-
 ## 2026-10-28 — Arena Live v0.34 · Etiquetas de espectadores LIVE y entradas en combate
 
 - Nuevo filtro opcional en Pantalla y HUD: mantener visibles solo nombres y clases de personas que hicieron tap o enviaron `!jugar` en TikTok, además del Protagonista. Los bots y participantes sin esas señales siguen peleando sin etiqueta. No modifica estadísticas, cupo, clasificación ni barras de vida.
 - Los taps también confirman participación de luchadores ya activos, sin contabilizarlos otra vez como nuevas entradas. Se persiste la preferencia junto a los otros controles del HUD.
 - Se comprueba la ruta de ingreso y reingreso por taps durante combate con Entrada libre, y la incorporación/reincorporación de Prota incluso cuando 128 plazas están ocupadas por bots; las victorias ya declaradas y los límites para espectadores reales permanecen protegidos.
 - Edición monolítica Mobile 0.34.0 actualizada (solo pruebas locales: no conecta a TikTok por sí misma). Pruebas de integración agregadas, pendientes de ejecución completa en navegador y en un LIVE real.
-
 
 ## 2026-10-28 — Arena Live v0.26 · Puesto de mando y TikTok LIVE
 
@@ -2037,14 +2040,12 @@ Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos captura
 - Auditoría y nueva recepción de eventos LIVE (seguir, regalos y suscripciones), con deduplicación y controles de diagnóstico: los regalos de racha solo aplican el apoyo final; los eventos apuntan al autor real; entradas y audiencia son únicamente métricas. Otros eventos y soportes no TikTok siguen disponibles en el simulador.
 - Pruebas de integración del controlador único con los tres nuevos eventos y navegación entre secciones para las pruebas del operador.
 
-
 ## 2026-10-28 — Arena Live v0.25 · Transparencia del resultado final
 
 - El regulador existente **Opacidad de la información del juego** ahora afecta a la tarjeta completa de victoria en 16:9 y 9:16: nombre del campeón, podio, estadísticas y controles, sin cambiar sus proporciones ni ocultarla.
 - Comparte la misma variable persistida `--arena-hud-opacity` con el lobby (35–100 %); cambios en vivo sin recargar.
 - Pruebas de navegador para los valores 35/70/100 en ambas capturas, restauración de la preferencia y controles de revancha/nuevo lobby.
 - No se modifica física, lógica de victorias ni calibración OBS; versión sincronizada 0.25.0.
-
 
 ## 2026-10-28 — Arena Live v0.24 · Ingreso por TAP TAP durante el combate
 
@@ -2054,7 +2055,6 @@ Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos captura
 - La victoria/KO decidido y el máximo de participantes siguen cerrando la entrada. Los taps de participantes vivos siguen siendo boosts, no curación repetida de `!jugar`.
 - Las burbujas de cabeza muestran solamente texto normal, nunca comandos de clase/poder/unión, incluso ante llamadas directas del simulador.
 - Pruebas de navegador de los tres modos y del puente, sin alterar física ni capturas 1920×1080 y 1080×1920.
-
 
 ## 2026-10-27 — Arena Live v0.23 · Lobby, reingresos y eventos TikTok
 
@@ -2068,7 +2068,6 @@ Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos captura
 - Bloqueo preventivo de las admisiones después de una victoria y excepción de anti-spam para reingresos legales muy rápidos; seis escenarios de navegador que ejercitan las correcciones.
 - Verificación HTTP del evento SHARE solo para la ventana controladora y de que sesiones LIVE antiguas no puedan repetir compartidos.
 - Panel LIVE con botón «Probar compartir» y contadores de compartidos recibidos/boosts aplicados para detectar problemas de conexión o de admisión.
-
 
 ## 2026-10-27 — Arena Live v0.22 · Selección segura GPU / software
 
@@ -2099,7 +2098,6 @@ Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos captura
 - Se eliminan los dos puntos celestes; pruebas de recuperación y KO, versión 0.19.0 sincronizada.
 - Arregla dos fallos anteriores de CI: entorno de la prueba de rendimiento y utilidad CSS `.ease-out` de la hoja publicada.
 
-
 ## 2026-10-27 — Arena Live v0.18 · Un solo panel de jugador
 
 - Retira Jugador objetivo y su acceso del navegador de herramientas. Jugador, poderes y comandos conserva el único selector, identidad, estado, clase y comandos, con la selección compartida por chat y apoyos.
@@ -2129,8 +2127,6 @@ Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos captura
 - Sincroniza paquete, shrinkwrap, API, título del navegador, pie de Ajustes y revisiones de recursos con 0.16.0 / 0.16. El título conserva la versión al cambiar cualquiera de los ocho idiomas.
 - Conserva los informes de equilibrio y rendimiento v0.15 como evidencia de las correcciones. Esta entrega corrige su identificación; mantiene los parámetros de combate de la entrega validada.
 
-
-
 ## 2026-10-26 — Arena Live v0.15 · Seis correcciones integradas
 
 - Partidas: revancha del roster completo, reinicio de vidas sin bonos ni atribución antiguos, puntuación por daño efectivo, podio inmutable sin duplicados y empate sin supervivientes. El ganador por tiempo puede estar eliminado y tiene una presentación separada.
@@ -2141,7 +2137,6 @@ Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos captura
 - Ajustes: sesión/rendimiento en ocho idiomas, volumen, opacidad persistente, exportación/importación de configuración y diagnóstico; Stream conserva el panel hasta reemplazarlo o cerrarlo con ×.
 - Compatibilidad Windows: lectura de pruebas con LF/CRLF y finales de línea canónicos, verificados con las 80 pruebas en ambos formatos.
 - Mantenimiento: módulos de reglas/dibujo/audio/ajustes, eliminación de parámetros ignorados, dependencias exactas con shrinkwrap y CI para Windows/Linux. Historial documental y claves de almacenamiento conservados.
-
 
 ## 2026-10-24 — Arena Live v0.14 · Depuración y carga con 128 peleadores
 
@@ -2299,7 +2294,6 @@ Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos captura
 - Más espacio para 16:9; geometría estable al abrir/cerrar herramientas.
 - Edición autónoma, sin puente de TikTok.
 
-
 ## 2026-10-22 — Emisión dual definitiva y preparación adaptativa
 
 - **Dual Full Screen** reservado como composición principal de OBS con dos lienzos de una sola partida.
@@ -2310,7 +2304,6 @@ Fase 1 de la auditoría de interactividad. Todo ocurre dentro de las dos captura
 - Tipografía de etiquetas del formato vertical adaptada a la cantidad de luchadores.
 - Documento de decisiones cerrado y pruebas de regresión de interfaz y geometría.
 - Sin cambios en reglas de combate, clases ni límite de 128 luchadores.
-
 
 ## 2026-10-21 — Catálogo de 128 luchadores en la rama principal
 

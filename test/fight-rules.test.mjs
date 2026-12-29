@@ -37,12 +37,12 @@ test('v1.02 the fight waits for whoever is coming back and runs the return each 
     assert.match(engine,/aliveFighters\.length \+ arenaPlayReturning\(\)/);
 });
 
-test('v1.02 Opciones › Combate offers 1v1, 4, 8 and 12 fighters and lives or time rules',()=>{
+test('v1.02 Opciones › Combate offers 2, 4, 8 and 12 fighters and lives or time rules',()=>{
     const ctx=vm.createContext({});
     vm.runInContext("const ARENA_GAME_COUNTS=[2,4,8,12],ARENA_GAME_LIVES=[1,2,3,5],ARENA_GAME_TIMES=[[60,'1:00'],[90,'1:30'],[120,'2:00'],[180,'3:00']];"+runtimeFn('arenaGameRulesHTML'),ctx);
     const html=vm.runInContext('arenaGameRulesHTML(true)',ctx);
     for(const n of [2,4,8,12])assert.ok(html.includes('data-game-count="'+n+'"'),n);
-    assert.ok(html.includes('>1v1<'));
+    assert.ok(html.includes('data-game-count="2">2<'));
     assert.ok(html.includes('data-game-rule-mode="lives">Por vidas<')&&html.includes('data-game-rule-mode="time">Por tiempo<'));
     for(const n of [1,2,3,5])assert.ok(html.includes('data-game-lives="'+n+'"'));
     for(const v of [60,90,120,180])assert.ok(html.includes('data-game-time="'+v+'"'));
