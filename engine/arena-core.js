@@ -23,7 +23,7 @@
     function compareScore(a,b){return score(b)-score(a)||(b.kills||0)-(a.kills||0)
         ||Number(!!a.eliminated)-Number(!!b.eliminated)
         ||(b.eliminated?0:b.hp/Math.max(1,b.maxHp))-(a.eliminated?0:a.hp/Math.max(1,a.maxHp));}
-    // PolKent (v1.82): by time the winner is whoever knocked out the most; the damage only breaks a tie.
+    // PolKent (v1.82): by time the winner is whoever knocked out the most; the damage only orders the podium; two winners with the same knockouts are a draw (v1.88).
     function compareTimed(a,b){return (b.kills||0)-(a.kills||0)||compareScore(a,b);}
     function snapshot(f){return Object.freeze({...f,lastAttacker:null,castingSkill:null,platform:Object.freeze({...f.platform})});}
     function result(fighters,winner,{reason='survival',eliminations=[],ranking=[]}={}) {

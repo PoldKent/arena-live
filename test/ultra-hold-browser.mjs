@@ -6,7 +6,7 @@ try{
     const page=await app.browser.newPage({viewport:{width:1720,height:900}});page.on('pageerror',e=>errors.push(e.stack));
     await page.route('https://**',r=>r.abort());
     await page.addInitScript(()=>{
-        window.arenaTestStart={phone:false,gamePace:1,autoChat:false,autoAudienceRate:1,socialBoost:1,fighters:12,language:'es'};window.setInterval=()=>0;
+        window.arenaTestStart={phone:false,gamePace:1,autoChat:true,autoAudienceRate:1,socialBoost:1,fighters:12,language:'es'};window.setInterval=()=>0;
         const raf=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=fn=>fn.name==='gameLoop'?0:raf(fn);
     });
     await page.addInitScript(fullLobbyScript);

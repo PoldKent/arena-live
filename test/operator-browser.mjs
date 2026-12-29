@@ -1183,7 +1183,7 @@ await check('In the lobby, whoever waits in the stands picks by name and every b
   arenaStands.next=0;for(let i=0;i<200&&!fighters.includes(seat.f);i++)await wait(40);out.entered=fighters.includes(seat.f)&&worn(seat.f);
   setArenaEngageOption('stands',before.stands);clearArenaStands();clearArenaPick();viewerProfiles.delete(viewerIdentityKey('@sentado','tiktok'));arenaNamedPicks.clear();openLobby(true);applyPlayerCountPreset(4);openLobby(false);return out;
  });
- assert.deepEqual(r,{seated:'esmeralda,1,0',changed:'bushido,0,4',shown:'@sentado',quiet:0,queued:0,wrote:[1,1,1],behind:0,off:true,entered:'bushido,0,4'});
+ assert.deepEqual(r,{seated:'esmeralda,1,0',changed:'bushido,0,4',shown:'@sentado',quiet:0,queued:0,wrote:[1,1,1],behind:0,off:false,entered:'bushido,0,4'});
 });
 await check('LIVE engagement: gift tiers, alert strip, spotlight, camera focus, phase guide and clean capture',async()=>{
  const r=await page.evaluate(async()=>{
@@ -1219,7 +1219,7 @@ await check('LIVE engagement: gift tiers, alert strip, spotlight, camera focus, 
   openLobby(false);
   return out;
  });
- assert.equal(r.lobbyPhase,'LOBBY');assert.equal(r.lobbySeconds,18);assert.equal(r.tools,'none');
+ assert.equal(r.lobbyPhase,'LOBBY');assert.equal(r.lobbySeconds,90);assert.equal(r.tools,'none');
  assert.equal(r.combatPhase,'COMBAT');
  assert.ok(r.t1&&r.t1Hp&&!r.t1Berserk,'Chispa heals a little without fury');
  assert.ok(r.t2&&r.t2Energy<=100&&r.t2Cast,'Poder casts the class special at once');
@@ -1229,7 +1229,7 @@ await check('LIVE engagement: gift tiers, alert strip, spotlight, camera focus, 
  assert.ok(r.ticker16>=1);
  assert.match(r.reject,/Tu poder: P/);
  assert.equal(r.victoryPhase,'VICTORY');assert.match(r.next,/QUÉDATE.*NUEVA RONDA/);assert.equal(r.victorySeconds,10);
- assert.equal(r.cleared,0);assert.equal(r.saved,18);
+ assert.equal(r.cleared,0);assert.equal(r.saved,90);
 });
 await check('Reasons to stay: lobby vote, round modifier, Top of the night, crown bonus, tap bar and !apoyo',async()=>{
  const r=await page.evaluate(()=>{

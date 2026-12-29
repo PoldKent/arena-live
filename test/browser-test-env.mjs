@@ -45,6 +45,7 @@ export async function useClassicStart(page){
 // the lobby waits for, by the same way in: the stands, first the champion and then the line.
 export const fullLobbyScript=()=>{window.fullLobby=()=>{
     const call=()=>{if(arenaFixedMode())while(callArenaFixedNext());else for(const seat of [...arenaStands.queue])callArenaStands(seat);};
-    call();for(let n=0;n<200&&arenaLobbyMissing()>0&&joinArenaBot();n++);call();
+    call();// No starting number since v1.88: the checks keep the one they were written for.
+    const size=arenaChosenFighters!==null||arenaCalmActive()?999:arenaShowActive()?12:(window.arenaTestStart?.fighters??12)+(arenaFixedMode()?4:0),most=Math.min(arenaLobbyMissing(),size-fighters.length-arenaStandsNew().length);for(let n=0;n<most&&joinArenaBot();n++);call();
     return fighters.length;
 };};

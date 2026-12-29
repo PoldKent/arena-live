@@ -1,3 +1,14 @@
+## v1.88.0 — El contador empieza la pelea y los bots son público (2026-12-29)
+
+PolKent repasó todas las reglas en una guía con imágenes y aclaró las que chocaban.
+
+- **La pelea empieza por el contador de la sala**, no por la cantidad de luchadores. Dura 1 minuto y medio (antes 18 segundos) y se puede poner hasta en 5 minutos. Si termina con menos de 2, cuenta otra vez. Ya no hay un número 12 de fábrica.
+- **Los bots que se quedan:** al que derribó a alguien le fue bien y vuelve. Al que no, lo intenta una ronda más; con dos malas seguidas se va. Vuelven de a uno, escribiendo en el chat, y cada 30 segundos llega uno nuevo.
+- **Chat simulado apagado:** los bots no escriben ni entran solos, tampoco a media pelea. El botón «+1» sigue funcionando.
+- **Por tiempo**, si dos empatan en derribos, nadie gana. El daño ya no decide.
+- **Los presets solo cambian reglas del juego:** ya no tocan la rotación de bots, su ritmo ni el contador.
+- Quien tenía el contador en 12, 18 o 25 segundos pasa a 90 una vez.
+
 ## v1.87.0 — La arena empieza vacía (2026-12-29)
 
 PolKent: «necesito que en todos los modos la arena sea vacía y los bots sí o sí se vayan uniendo por el chat, de acuerdo a las reglas para los espectadores».

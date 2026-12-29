@@ -15,7 +15,7 @@ test('the five presets only name settings that exist, with values their control 
     const engage=one(game,'ARENA_ENGAGE_DEFAULTS'),engageLimits=one(game,'ARENA_ENGAGE_LIMITS');
     assert.deepEqual(Object.keys(presets),['factory','calm','party','cup','full']);
     assert.deepEqual(Object.keys(presets.factory.set),[]);
-    const other={rule:['free','3_lives','timed'],lives:[1],pace:[.5,.75,1,1.25],rotation:['full','calm','off'],rate:null,boost:null,specialSource:['both'],specialPolicy:['audience'],targeting:['nearest']};
+    const other={rule:['free','3_lives','timed'],lives:[1],pace:[.5,.75,1,1.25],boost:null,specialSource:['both'],specialPolicy:['audience'],targeting:['nearest']};
     for(const [id,{set}] of Object.entries(presets))for(const [key,value] of Object.entries(set)){
         const where=id+'.'+key;
         if(limits[key]){const [low,high,step]=limits[key];assert.ok(value>=low&&value<=high&&Number.isInteger((value-low)/step),where);}

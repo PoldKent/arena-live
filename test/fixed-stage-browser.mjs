@@ -15,7 +15,7 @@ try{
     await page.addInitScript(fullLobbyScript);
     await page.goto(app.url,{waitUntil:'load'});await page.waitForFunction(()=>window.ArenaLive&&arenaLiveInitialized);
     await page.evaluate(()=>{
-        soundEnabled=false;setRejoinRuleMode('free');setArenaRandomSeed(81);
+        soundEnabled=false;setRejoinRuleMode('free');setArenaRandomSeed(81);arenaChosenFighters=12; // v1.88 · no starting number any more: the checks keep the 12 they were written for
         window.alive=()=>fighters.filter(f=>!f.eliminated);
         window.names=()=>fighters.map(f=>f.name);
         window.line=()=>arenaStands.queue.filter(e=>!arenaFighterIsBot(e.f)).map(e=>e.f.name);
@@ -68,7 +68,7 @@ try{
             arenaCalm.seconds=arenaCalmHoldSeconds();handleFighterKO(viewer(),null);const n=alive().length;steps(400);out.late=[alive().length===n,arenaEntriesOpen(),arenaEntriesClosed(),line().length>0];
             // Two left: whoever waits comes in, or else a bot, and the round goes on until the minutes are up.
             const two=bots=>{openLobby(true);fullLobby();startCombatFromLobby();fighters=fighters.slice(0,3);clearArenaStands();safe();if(bots)enter('@Salva');handleFighterKO(fighters[0],null);return [alive().length,arenaEntryLocked()];};
-            out.saved=two(true);out.shut=two(false);enter('@Tarde');steps(300);out.after=[alive().length,line().length];
+            out.saved=two(true);autoChatEnabled=true;out.shut=two(false);enter('@Tarde');steps(300);out.after=[alive().length,line().length];autoChatEnabled=false;out.alone=two(false);
             // Whoever falls with a place free returns with a tap.
             openLobby(true);fullLobby();startCombatFromLobby();fighters=fighters.slice(0,5);enter('@Vuelve');steps(300);safe();const back=fighters.find(x=>x.name==='@Vuelve');out.came=!!back;handleFighterKO(back,null);ArenaLive.joinOnTap({username:'@Vuelve'});steps(300);out.back=!back.eliminated;
             joinAsStreamer();out.host=fighters.some(x=>x.isStreamer&&!x.eliminated);
@@ -78,7 +78,8 @@ try{
         const why=JSON.stringify(r);
         assert.deepEqual(r.open.slice(0,2),[true,false],why);assert.match(r.open[2],/libre/i);assert.deepEqual(r.full,[room,30,true,stage],why);assert.equal(r.hostFull,true);
         assert.equal(r.down,true);assert.deepEqual(r.next,[room,true],why);assert.equal(r.again,true);assert.deepEqual(r.late,[true,false,true,true],why);
-        assert.deepEqual(r.saved,[3,false],why);assert.deepEqual(r.shut,[2,false],why);assert.ok(r.after[0]>=3&&r.after[1]===0,why); // v1.87 · a bot comes in too, so it goes on
+        assert.deepEqual(r.saved,[3,false],why);assert.deepEqual(r.shut,[2,false],why);assert.deepEqual(r.alone,[2,true],why); // v1.88 · without the simulated chat no bot comes, and two left close it
+        assert.ok(r.after[0]>=3&&r.after[1]===0,why); // v1.87 · a bot comes in too, so it goes on
         assert.ok(r.came&&r.back&&r.host,why);assert.deepEqual(r.minutes,[true,false],why);
     });
     await check('the Host has a place in the lobby, and choosing Rotar goes back to the three stages',async()=>{
