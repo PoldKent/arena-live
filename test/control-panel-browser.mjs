@@ -54,12 +54,19 @@ try{
     await check('The panel opens in its own window, leaves the chat in the column and returns when it closes',async()=>{
         const before=await rects(),[win]=await Promise.all([page.waitForEvent('popup'),page.locator('#arenaStreamWindowBtn').click()]);
         win.on('pageerror',e=>errors.push(e.stack));await win.locator('[data-control="fight"]').waitFor();
-        assert.equal(await page.evaluate(()=>arenaStreamTab()),'chat');
+        // Some browsers leave full screen when a window opens: then «Modo OBS» again must find the chat and the same captures.
+        if(process.env.ARENA_TEST_LEAVE_FULLSCREEN)await page.evaluate(()=>{returnArenaToObs=async()=>false;return document.exitFullscreen();});
+        await page.waitForTimeout(1500);
+        if(await page.evaluate(()=>document.fullscreenElement?.id!=='broadcastStageSection')){
+            console.log('full screen was left; back with the button');
+            await page.locator('#btnFullscreenDual').click();await page.waitForFunction(()=>document.fullscreenElement?.id==='broadcastStageSection'&&arenaWorkspace.mode==='stream');await page.waitForTimeout(500);
+        }
+        assert.equal(await page.evaluate(()=>arenaStreamTab()),'chat');assert.equal(await page.locator('#arenaPanelChat').isVisible(),true);
         await adds(win.locator('[data-control="join-1"]'),1);
         await win.locator('[data-control="pause"]').click();assert.equal(await page.evaluate(()=>isGamePaused),true);
         await win.locator('[data-control="pause"]').click();assert.equal(await page.evaluate(()=>isGamePaused),false);
         assert.equal(await win.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),true);
-        if(await page.evaluate(()=>!!document.fullscreenElement))assert.deepEqual(await rects(),before);
+        assert.deepEqual(await rects(),before);
         await win.close();await page.waitForFunction(()=>!document.documentElement.classList.contains('arena-control-away'));
         assert.equal(await page.evaluate(()=>arenaWorkspace.mode==='stream'?arenaStreamTab():'panel'),'panel');
     });
