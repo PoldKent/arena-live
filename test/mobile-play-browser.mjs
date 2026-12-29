@@ -136,11 +136,32 @@ try{
         assert.equal(await page.evaluate(()=>arenaNarratorActive()),false,'title');
         await page.evaluate(()=>ArenaPlay.startStage(0));await page.waitForTimeout(500);assert.ok((await said()).includes('go'));
         await finish(page,true);await page.waitForTimeout(300);assert.ok((await said()).includes('win'));
+        // In the story, only the tournament fights: 1, 29 and 30.
+        assert.deepEqual(await page.evaluate(()=>ARENA_PLAY_PATH.flatMap((s,i)=>s.host?[i+1]:[])),[1,29,30]);
+        const kept=await page.evaluate(()=>{const kept=[...arenaPlayProgress.path];arenaPlayProgress.path.fill(1);arenaGameShowResult(null);ArenaPlay.startStage(1);return kept;});await page.waitForTimeout(500);
+        assert.equal(await page.evaluate(()=>arenaNarratorActive()),false,'story');assert.deepEqual(await said(),[],'story');
+        await page.evaluate(()=>ArenaPlay.startStage(28));await page.waitForTimeout(500);assert.ok((await said()).includes('go'),'tournament');
+        await page.evaluate(kept=>{arenaPlayProgress.path.splice(0,30,...kept);},kept);
         await page.evaluate(()=>{arenaGameShowResult(null);clearArenaNarrator();ArenaPlay.startTraining();});await page.waitForTimeout(500);assert.deepEqual(await said(),[],'training');
         const own=await page.evaluate(()=>arenaNarratorSettings.on);
         await page.evaluate(()=>{document.querySelector('[data-play-narrator="off"]').click();ArenaPlay.startStage(0);});await page.waitForTimeout(500);
         assert.deepEqual(await said(),[],'switched off');assert.equal(await page.evaluate(()=>arenaNarratorSettings.on),own);
         await page.evaluate(()=>{document.querySelector('[data-play-narrator="on"]').click();arenaNarratorSay=__say;arenaGameShowPause(true);document.getElementById('arenaGameExit').click();});
+    });
+    await check('the story has its lines: over who speaks at the start and halfway, and on the result when it is won',async()=>{
+        // The game's own steps, without waiting for a slow computer to draw them.
+        const until=n=>page.evaluate(n=>{for(let i=0;i<600&&__lines.length<n;i++)updatePhysicsAndAI();return __lines.length;},n);
+        const kept=await page.evaluate(()=>{const kept=[...arenaPlayProgress.path];arenaPlayProgress.path.fill(1);ArenaPlay.startStage(0);window.__lines=[];window.__bubble=arenaPathBubble;arenaPathBubble=(f,text)=>{__lines.push([f.castId,text]);__bubble(f,text);};return kept;});
+        assert.equal(await until(1),1);
+        assert.deepEqual(await page.evaluate(()=>[__lines[0],[...document.querySelectorAll('.fighter-speech-bubble')].some(b=>b.textContent===__lines[0][1])]),[['kai','You again? Perfect.'],true]);
+        await page.evaluate(()=>{const kai=fighters.find(f=>f.castId==='kai');kai.hp=kai.maxHp*.4;arenaPathFight.talk.free=0;});assert.equal(await until(2),2);
+        assert.equal(await page.evaluate(()=>__lines[1][1]),'You hit harder today.');
+        await finish(page,true);await page.waitForFunction(()=>!document.getElementById('arenaGameResult').hidden);
+        assert.match(await page.evaluate(()=>document.querySelector('.arena-path-word').textContent),/Tomorrow, the rematch\.$/);
+        // The betrayal comes even if the ones at your side fall first.
+        const turned=await page.evaluate(()=>{arenaGameShowResult(null);ArenaPlay.startStage(17);for(const id of ['aurelio','zumbo']){const f=fighters.find(f=>f.castId===id);arenaPathFight.falling=null;handleFighterKO(f);}return [arenaPathFight.traitor,fighters.find(f=>f.castId==='rin').side];});
+        assert.deepEqual(turned,['rin','x']);
+        await page.evaluate(kept=>{arenaPathBubble=__bubble;arenaPlayProgress.path.splice(0,30,...kept);arenaGameShowPause(true);document.getElementById('arenaGameExit').click();},kept);
     });
     await check('the echo and the megaphone of the narrator are switches of Opciones too',async()=>{
         const r=await page.evaluate(()=>{const state=()=>[arenaNarratorSettings.echo,arenaNarratorSettings.mega,...['echo','mega'].map(k=>document.querySelector('[data-play-voice="'+k+'"][data-on]').getAttribute('aria-pressed'))],out=[state()];

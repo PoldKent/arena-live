@@ -89,7 +89,7 @@ test('the cast of the path wears outfits that exist once, and every fight uses k
         assert.ok(['rotate','iso','smash','1v1'].includes(s.on));assert.equal(s.bonus.length,2);assert.ok(!(s.time&&(s.last||s.lives||s.theirs)));
         for(const list of [s.foes,s.with,s.idle,s.wave])for(const token of (list||'').split(' ').filter(Boolean))known(token);
         const there=(s.foes+' '+(s.with||'')).split(' ').filter(Boolean).map(t=>t.split('*')[0]);assert.equal(new Set(there).size,there.length);
-        for(const [when,...acts] of s.events||[]){assert.match(when,/^(life \w+ \d+|ko \w+|left \d|sec \d+)$/);for(const act of acts){assert.match(act,/^(arrive|rage|betray|look|leave) /);known(act.split(' ')[1]);if(act.startsWith('betray'))act.split(' ').slice(1).forEach(id=>assert.ok((s.with||'').split(' ').includes(id)));}}
+        for(const [when,...acts] of s.events||[]){for(const one of when.split('/'))assert.match(one,/^(life \w+ \d+|ko \w+|left \d|mates \d|sec \d+)$/);for(const act of acts){assert.match(act,/^(arrive|rage|betray|look|leave) /);known(act.split(' ')[1]);if(act.startsWith('betray'))act.split(' ').slice(1).forEach(id=>assert.ok((s.with||'').split(' ').includes(id)));}}
         // Only who is there from the start can earn the star of the ally: another name would tell what is coming.
         for(const [kind,value] of s.bonus)if(kind==='ally')assert.ok((s.with||'').split(' ').some(t=>t.split('*')[0]===value));
     }
@@ -101,4 +101,19 @@ test('every chapter and every fight has its title and its line in the eight lang
     assert.equal(chapters.length,ARENA_PLAY_PATH.filter(s=>s.step).length);assert.equal(titles.length,ARENA_PLAY_PATH.length);
     for(const row of [...chapters,...titles.flat()]){assert.equal(row.length,8,row[0]);for(const text of row)assert.ok(text.trim(),row[0]);}
     assert.equal(new Set(titles.map(t=>t[0][0])).size,30);
+});
+
+test('every fight has its three lines in the eight languages, said by somebody who is in it',()=>{
+    const a=path.indexOf('const ARENA_PATH_TALK='),cast=runInNewContext(path.slice(path.indexOf('const ARENA_PATH_CAST='),path.indexOf('});',path.indexOf('const ARENA_PATH_CAST='))+3)+';ARENA_PATH_CAST',{Object}),talk=runInNewContext(path.slice(a,path.indexOf('\n]);',a))+'\n]);ARENA_PATH_TALK',{Object}),{ARENA_PLAY_PATH}=load();
+    assert.equal(talk.length,ARENA_PLAY_PATH.length);
+    talk.forEach((lines,i)=>{
+        const stage=ARENA_PLAY_PATH[i],inside=[stage.with,stage.foes,stage.idle,stage.wave,...(stage.events||[]).flat().filter(x=>x.startsWith('arrive ')).map(x=>x.split(' ')[1])].join(' ').split(/[ *]/);
+        assert.equal(lines.length,3);
+        lines.forEach(([who,when,row],n)=>{
+            assert.equal(row.length,8,row[0]);for(const text of row)assert.ok(text.trim()&&text.length<=48,text);
+            // After the fight anyone may speak; during it, only whoever is there.
+            for(const id of who.split(' '))if(id!=='*'){assert.ok(cast[id],id);if(n<2)assert.ok(inside.includes(id),(i+1)+' '+id);}
+            if(n!==1)assert.equal(when,'');else for(const w of when.split('/'))assert.match(w,/^(life \w+ \d+|ko \w+|left \d|sec \d+|here \w+|up|rose|turned)$/);
+        });
+    });
 });

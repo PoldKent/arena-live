@@ -109,7 +109,7 @@ function arenaPlayReturnRules(){
 function arenaPlayLaunch(session,count){
     // Leaving a shared fight comes first: its rematch would start another one with the same friends.
     if(arenaPlayShared())return false;
-    arenaPlaySession={startTick:0,done:false,stage:-1,...session};arenaPlayStarting=true;
+    arenaPlaySession={startTick:0,done:false,stage:-1,...session};arenaPlayStarting=true;clearArenaNarrator();
     arenaPlayShowPath(false);arenaPlayShowProgress(false);
     try{const p=arenaPortableProfile;return arenaPortableStart({count,classKey:p.classKey,mode:ARENA_MOBILE_MODES.PLAYER,touchMode:p.touchMode});}
     finally{arenaPlayStarting=false;}
@@ -183,7 +183,7 @@ function arenaPlayDecorateResult(){
     const box=document.getElementById('arenaPlayResult'),next=document.getElementById('arenaPlayNext'),again=document.getElementById('arenaGameResultRematch');if(!box||!next||!again)return;
     const s=arenaPlaySession,t=arenaMobileText,path=s.kind==='path'&&!arenaPlayShared(),passed=path&&s.earned?.[0],stage=path?ARENA_PLAY_PATH[s.stage]:null;
     const goals=path&&s.earned?[arenaPlayGoal(stage),...stage.bonus.map(arenaPlayBonusText)]:[];
-    box.innerHTML=(goals.length?'<ul class="arena-play-goals">'+goals.map((g,i)=>'<li data-ok="'+!!s.earned[i]+'"><b>'+(s.earned[i]?'★':'☆')+'</b>'+escapeHTML(g)+'</li>').join('')+'</ul>':'')
+    box.innerHTML=(passed?arenaPathLastWord(s.stage):'')+(goals.length?'<ul class="arena-play-goals">'+goals.map((g,i)=>'<li data-ok="'+!!s.earned[i]+'"><b>'+(s.earned[i]?'★':'☆')+'</b>'+escapeHTML(g)+'</li>').join('')+'</ul>':'')
         +(s.fresh||[]).map(m=>'<p class="arena-play-fresh">🏅 '+escapeHTML(t('Medalla nueva:'))+' <b>'+escapeHTML(t(m[1]))+'</b></p>').join('')
         +(!path&&arenaPlayProgress.streak>1&&s.fresh?'<p class="arena-play-fresh">🔥 '+escapeHTML(t('Racha de victorias:'))+' <b>'+arenaPlayProgress.streak+'</b></p>':'');
     box.hidden=!box.innerHTML;
@@ -394,7 +394,8 @@ document.addEventListener('keydown',event=>{
 // ----- Don Ulo in your own fights (v1.18): his switch in Opciones is not the one of the LIVE cabin. -----
 const ARENA_PLAY_NARRATOR_KEY='arenaLivePlayNarratorV1';
 let arenaPlayNarrator=(()=>{try{return localStorage.getItem(ARENA_PLAY_NARRATOR_KEY)!=='0';}catch(_){return true;}})();
-function arenaGameNarrates(){return arenaPlayNarrator&&arenaGameMatchStarted&&arenaPlaySession.kind!=='training'&&document.getElementById('arenaGameTitle')?.hidden!==false;}
+// In the story he only narrates the tournament fights (host).
+function arenaGameNarrates(){const session=arenaPlaySession;return arenaPlayNarrator&&(session.kind!=='path'||!!ARENA_PLAY_PATH[session.stage]?.host)&&arenaGameMatchStarted&&arenaPlaySession.kind!=='training'&&document.getElementById('arenaGameTitle')?.hidden!==false;}
 function arenaPlaySetNarrator(on){
     arenaPlayNarrator=!!on;try{localStorage.setItem(ARENA_PLAY_NARRATOR_KEY,on?'1':'0');}catch(_){}
     if(!on)clearArenaNarrator();arenaPlaySyncNarrator();

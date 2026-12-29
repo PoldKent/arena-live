@@ -1,3 +1,12 @@
+## v1.96.0 — La historia tiene diálogos (2026-12-29)
+
+PolKent: «el narrador se desactiva automáticamente en el modo historia, solo narra en caso que hubiera una pelea en un supuesto torneo».
+
+- **Diálogos de texto en el Camino del campeón**, en los ocho idiomas: una frase al empezar, una a mitad según cómo va la pelea (alguien cae, llega o se levanta) y una al ganar, en el resultado. Tu luchador no habla.
+- **Narrador en el camino:** Don Ulo narra solo las peleas de torneo, que son la 1, la 29 y la 30. En las demás no habla ni aparece.
+- **La pelea 18** ya no puede terminar sin su momento clave: antes, si tus aliados caían pronto, no ocurría.
+- El interruptor de Opciones sigue apagándolo en todas, y las peleas sueltas no cambian.
+
 ## v1.95.0 — ULTRA K.O. solo en el K.O. final (2026-12-29)
 
 PolKent: «el ultra K.O. sale si el ultra se usa en el K.O. final; si no, solamente sale el poder del ultra».
