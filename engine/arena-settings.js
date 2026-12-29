@@ -206,21 +206,21 @@ const ARENA_PARTICIPATION_HELP=Object.freeze({
 const ARENA_PRESET_TABS=Object.freeze(['match','combat','classes','audience']);
 const ARENA_PRESET_KEY='arenaLivePresetV1';
 const ARENA_PRESETS=Object.freeze({
- factory:Object.freeze({art:['guardian',2],set:Object.freeze({})}),
- calm:Object.freeze({art:['esmeralda',0],set:Object.freeze({maxHp:500,damage:.75,knockback:.75,victorySeconds:12})}),
- party:Object.freeze({art:['titan',0],set:Object.freeze({pace:1,maxHp:300,damage:1.5,knockback:1.5,energyRegen:2,specialSource:'both',specialPolicy:'audience',finisher:'smash',boost:2,hypeGoal:200,targeting:'nearest'})}),
- cup:Object.freeze({art:['bushido',2],set:Object.freeze({rule:'3_lives',lives:1,modeHeal:'keep',boost:.5,hypeGoal:1000,vote:false,bossVote:false,teams:false,finisher:'ko'})}),
- full:Object.freeze({art:['kame',0],set:Object.freeze({pace:1,maxHp:240,damage:1.25,movement:1,victorySeconds:8,hypeGoal:1500})})
+ factory:Object.freeze({set:Object.freeze({})}),
+ calm:Object.freeze({set:Object.freeze({maxHp:500,damage:.75,knockback:.75,victorySeconds:12})}),
+ party:Object.freeze({set:Object.freeze({pace:1,maxHp:300,damage:1.5,knockback:1.5,energyRegen:2,specialSource:'both',specialPolicy:'audience',finisher:'smash',boost:2,hypeGoal:200,targeting:'nearest'})}),
+ cup:Object.freeze({set:Object.freeze({rule:'3_lives',lives:1,modeHeal:'keep',boost:.5,hypeGoal:1000,vote:false,bossVote:false,teams:false,finisher:'ko'})}),
+ full:Object.freeze({set:Object.freeze({pace:1,maxHp:240,damage:1.25,movement:1,victorySeconds:8,hypeGoal:1500})})
 });
 const ARENA_PRESET_COPY=Object.freeze({
- es:{title:'Presets',names:['De fábrica','Tranquilo','Fiesta','Torneo','Sala llena'],about:['Como viene','Para charlar con el chat','Poderes y vuelos sin parar','Una vida y sin ayudas','Mucho público, rondas cortas'],same:'Todo de fábrica',one:'Cambia 1 ajuste de fábrica',many:'Cambia {n} ajustes de fábrica',mine:'con tus cambios',undo:'Deshacer mis cambios',back:'Volver a lo anterior'},
- en:{title:'Presets',names:['Factory','Relaxed','Party','Tournament','Full house'],about:['As it comes','To talk with the chat','Powers and launches nonstop','One life, no help','Big audience, short rounds'],same:'All factory settings',one:'Changes 1 factory setting',many:'Changes {n} factory settings',mine:'with your changes',undo:'Undo my changes',back:'Go back to before'},
- fr:{title:'Préréglages',names:['D’origine','Tranquille','Fête','Tournoi','Salle pleine'],about:['Tel quel','Pour parler avec le chat','Pouvoirs et envols sans arrêt','Une vie, sans aide','Grand public, manches courtes'],same:'Tout d’origine',one:'Change 1 réglage d’origine',many:'Change {n} réglages d’origine',mine:'avec tes changements',undo:'Annuler mes changements',back:'Revenir à avant'},
- de:{title:'Voreinstellungen',names:['Standard','Ruhig','Party','Turnier','Volles Haus'],about:['Wie geliefert','Zum Plaudern mit dem Chat','Kräfte und Flüge ohne Pause','Ein Leben, keine Hilfen','Viel Publikum, kurze Runden'],same:'Alles Standard',one:'Ändert 1 Standardwert',many:'Ändert {n} Standardwerte',mine:'mit deinen Änderungen',undo:'Meine Änderungen verwerfen',back:'Zurück zu vorher'},
- zh:{title:'预设',names:['出厂','轻松','派对','锦标赛','满场'],about:['默认设置','适合和聊天互动','技能和击飞不停','一条命，无辅助','观众多，回合短'],same:'全部为出厂设置',one:'更改了 1 项出厂设置',many:'更改了 {n} 项出厂设置',mine:'含你的更改',undo:'撤销我的更改',back:'恢复之前的设置'},
- ja:{title:'プリセット',names:['初期設定','のんびり','パーティー','大会','満員'],about:['そのまま','チャットと話すとき','必殺技とふっとび連発','ライフ1つ、助けなし','視聴者多め、短いラウンド'],same:'すべて初期設定',one:'初期設定から1項目変更',many:'初期設定から{n}項目変更',mine:'自分の変更あり',undo:'自分の変更を取り消す',back:'前の設定に戻す'},
- pt:{title:'Predefinições',names:['De fábrica','Tranquilo','Festa','Torneio','Casa cheia'],about:['Como vem','Para conversar com o chat','Poderes e voos sem parar','Uma vida e sem ajudas','Muito público, rodadas curtas'],same:'Tudo de fábrica',one:'Muda 1 ajuste de fábrica',many:'Muda {n} ajustes de fábrica',mine:'com suas mudanças',undo:'Desfazer minhas mudanças',back:'Voltar ao anterior'},
- it:{title:'Preset',names:['Di fabbrica','Tranquillo','Festa','Torneo','Sala piena'],about:['Come arriva','Per parlare con la chat','Poteri e voli senza sosta','Una vita, senza aiuti','Tanto pubblico, round brevi'],same:'Tutto di fabbrica',one:'Cambia 1 impostazione di fabbrica',many:'Cambia {n} impostazioni di fabbrica',mine:'con le tue modifiche',undo:'Annulla le mie modifiche',back:'Torna a prima'}
+ es:{title:'Presets',names:['De fábrica','Tranquilo','Fiesta','Torneo','Sala llena'],about:['Como viene','Para charlar con el chat','Poderes y vuelos sin parar','Una vida y sin ayudas','Mucho público, rondas cortas'],mine:'con tus cambios',own:'Tuyo',was:'de fábrica:',on:'Sí',off:'No',reset:'Volver a fábrica',back:'Volver a lo anterior'},
+ en:{title:'Presets',names:['Factory','Relaxed','Party','Tournament','Full house'],about:['As it comes','To talk with the chat','Powers and launches nonstop','One life, no help','Big audience, short rounds'],mine:'with your changes',own:'Yours',was:'factory:',on:'On',off:'Off',reset:'Back to factory',back:'Go back to before'},
+ fr:{title:'Préréglages',names:['D’origine','Tranquille','Fête','Tournoi','Salle pleine'],about:['Tel quel','Pour parler avec le chat','Pouvoirs et envols sans arrêt','Une vie, sans aide','Grand public, manches courtes'],mine:'avec tes changements',own:'À toi',was:'d’origine :',on:'Oui',off:'Non',reset:'Revenir à l’origine',back:'Revenir à avant'},
+ de:{title:'Voreinstellungen',names:['Standard','Ruhig','Party','Turnier','Volles Haus'],about:['Wie geliefert','Zum Plaudern mit dem Chat','Kräfte und Flüge ohne Pause','Ein Leben, keine Hilfen','Viel Publikum, kurze Runden'],mine:'mit deinen Änderungen',own:'Deins',was:'Standard:',on:'An',off:'Aus',reset:'Zurück zum Standard',back:'Zurück zu vorher'},
+ zh:{title:'预设',names:['出厂','轻松','派对','锦标赛','满场'],about:['默认设置','适合和聊天互动','技能和击飞不停','一条命，无辅助','观众多，回合短'],mine:'含你的更改',own:'你的',was:'出厂：',on:'开',off:'关',reset:'恢复出厂',back:'恢复之前的设置'},
+ ja:{title:'プリセット',names:['初期設定','のんびり','パーティー','大会','満員'],about:['そのまま','チャットと話すとき','必殺技とふっとび連発','ライフ1つ、助けなし','視聴者多め、短いラウンド'],mine:'自分の変更あり',own:'自分',was:'初期設定：',on:'オン',off:'オフ',reset:'初期設定に戻す',back:'前の設定に戻す'},
+ pt:{title:'Predefinições',names:['De fábrica','Tranquilo','Festa','Torneio','Casa cheia'],about:['Como vem','Para conversar com o chat','Poderes e voos sem parar','Uma vida e sem ajudas','Muito público, rodadas curtas'],mine:'com suas mudanças',own:'Seu',was:'de fábrica:',on:'Sim',off:'Não',reset:'Voltar ao de fábrica',back:'Voltar ao anterior'},
+ it:{title:'Preset',names:['Di fabbrica','Tranquillo','Festa','Torneo','Sala piena'],about:['Come arriva','Per parlare con la chat','Poteri e voli senza sosta','Una vita, senza aiuti','Tanto pubblico, round brevi'],mine:'con le tue modifiche',own:'Tuo',was:'di fabbrica:',on:'Sì',off:'No',reset:'Torna alla fabbrica',back:'Torna a prima'}
 });
 const arenaPresetTargets=()=>Object.values(ArenaCore.targetingKeys);
 // The whole list a preset decides, with the factory values. PolKent (v1.88): only rules of the game, never how the bots behave.
@@ -269,11 +269,11 @@ function applyArenaPreset(id){
  rememberArenaPreset({id,before:changed.length?{id:arenaPreset.id,values:before}:arenaPreset.before});
  refreshArenaPresets();return true;
 }
-function undoArenaPreset(){
- // First the changes made on top of the preset; what was set before the preset stays one more tap away.
- if(arenaPresetDifferences(arenaPresetCurrent(),arenaPresetValues(arenaPreset.id)).length){setArenaPresetValues(arenaPresetValues(arenaPreset.id));refreshArenaPresets();return true;}
- const before=arenaPreset.before;if(!before||!before.values||!Object.hasOwn(ARENA_PRESETS,before.id))return false;
- setArenaPresetValues(before.values);rememberArenaPreset({id:before.id,before:null});refreshArenaPresets();return true;
+// The one button of the list: to the factory and, from there, back to what was set before.
+function arenaPresetGoesBack(){return arenaPreset.id==='factory'&&!!arenaPreset.before?.values&&Object.hasOwn(ARENA_PRESETS,arenaPreset.before.id)&&!arenaPresetDifferences(arenaPresetCurrent(),arenaPresetFactory()).length;}
+function resetArenaPreset(){
+ if(!arenaPresetGoesBack())return applyArenaPreset('factory');
+ const before=arenaPreset.before;setArenaPresetValues(before.values);rememberArenaPreset({id:before.id,before:null});refreshArenaPresets();return true;
 }
 function arenaPresetTab(key){
  if(['stage','rule','lives','duration','pace','countdowns','maxPlayers','classRule'].includes(key))return 'match';
@@ -288,21 +288,48 @@ function arenaPresetRow(key){
 let arenaPresetTimer=0;
 function scheduleArenaPresets(){if(!arenaPresetTimer&&typeof document!=='undefined')arenaPresetTimer=setTimeout(refreshArenaPresets,60);}
 function showArenaPresets(yes){const box=document.getElementById('arenaPresets');if(box)box.hidden=!yes;}
+function arenaPresetFactoryText(key,row,value,copy){
+ const text=node=>node?.textContent.replace(/\s+/g,' ').replace(/^[^\p{L}\p{N}]+/u,'').trim();
+ if(key==='rule')return text(document.getElementById('ruleBtn-'+value)?.firstElementChild);
+ if(key==='stage')return text(row.parentElement.querySelector(`input[value="${value}"]`)?.closest('label'));
+ if(typeof value==='boolean')return value?copy.on:copy.off;
+ const option=[...(row.querySelector('select')?.options||[])].find(item=>item.value===String(value));if(option)return text(option);
+ return key==='maxHp'?value+' HP':['pace','damage','knockback','movement','energyRegen'].includes(key)?value+'×':String(value);
+}
+// v1.90 · PolKent: a preset is not something apart, it fills the settings and each one says so. Gold: the preset put it.
+// Light blue: the operator did. The arrow takes that one setting back to the factory.
+function refreshArenaPresetMarks(changes,now,preset,factory,copy,name){
+ const kept=new Set(),rows=new Set();
+ for(const key of changes){
+  const row=arenaPresetRow(key);if(!row)continue;
+  const own=now[key]!==preset[key];rows.add(row);row.classList.add('arena-preset-changed');row.classList.toggle('arena-preset-own',own);
+  let mark=document.querySelector(`[data-preset-mark="${key}"]`);
+  if(!mark){
+   mark=document.createElement('span');mark.className='arena-preset-mark';mark.dataset.presetMark=key;mark.setAttribute('data-no-translate','');
+   mark.innerHTML='<b></b><span></span><button type="button">↺</button>';
+   mark.querySelector('button').addEventListener('click',event=>{event.preventDefault();event.stopPropagation();setArenaPresetValues({[key]:arenaPresetFactory()[key]});refreshArenaPresets();});
+  }
+  // Under its control: after the row where the row is one line, and before a hidden note otherwise.
+  if(!mark.isConnected){const list=row.querySelector('select');if(key==='stage'||row.matches('.arena-engage-option,.arena-engage-number'))row.after(mark);else if(list)list.after(mark);else row.append(mark);}
+  kept.add(mark);mark.classList.toggle('arena-preset-mark-own',own);
+  const parts=[[mark.children[0],own?copy.own:name],[mark.children[1],copy.was+' '+arenaPresetFactoryText(key,row,factory[key],copy)]];
+  for(const [node,text] of parts)if(node.textContent!==text)node.textContent=text;
+  if(mark.children[2].title!==copy.reset){mark.children[2].title=copy.reset;mark.children[2].setAttribute('aria-label',copy.reset);}
+ }
+ for(const mark of document.querySelectorAll('[data-preset-mark]'))if(!kept.has(mark))mark.remove();
+ for(const node of document.querySelectorAll('.arena-preset-changed'))if(!rows.has(node))node.classList.remove('arena-preset-changed','arena-preset-own');
+}
 function refreshArenaPresets(){
  clearTimeout(arenaPresetTimer);arenaPresetTimer=0;
  const box=document.getElementById('arenaPresets');if(!box)return;
- const copy=ARENA_PRESET_COPY[currentLanguage]||ARENA_PRESET_COPY.es,now=arenaPresetCurrent(),factory=arenaPresetFactory(),changes=arenaPresetDifferences(now,factory);
- const mine=arenaPresetDifferences(now,arenaPresetValues(arenaPreset.id)).length>0,write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+ const copy=ARENA_PRESET_COPY[currentLanguage]||ARENA_PRESET_COPY.es,ids=Object.keys(ARENA_PRESETS),now=arenaPresetCurrent(),factory=arenaPresetFactory(),preset=arenaPresetValues(arenaPreset.id),changes=arenaPresetDifferences(now,factory);
+ const mine=arenaPresetDifferences(now,preset).length>0,write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
  write(document.getElementById('arenaPresetsTitle').firstElementChild,copy.title);
- Object.keys(ARENA_PRESETS).forEach((id,index)=>{
-  const button=box.querySelector(`[data-preset="${id}"]`);write(button.querySelector('b'),copy.names[index]);write(button.querySelector('small'),copy.about[index]);
-  button.setAttribute('aria-pressed',String(id===arenaPreset.id));
- });
- write(document.getElementById('arenaPresetsState'),(changes.length?(changes.length===1?copy.one:copy.many.replace('{n}',String(changes.length))):copy.same)+(mine?' · '+copy.mine:''));
- const undo=document.getElementById('arenaPresetsUndo');undo.hidden=!mine&&!arenaPreset.before?.values;write(undo,mine?copy.undo:copy.back);
- const rows=new Set(changes.map(arenaPresetRow).filter(Boolean));
- for(const node of document.querySelectorAll('.arena-preset-changed'))if(!rows.has(node))node.classList.remove('arena-preset-changed');
- for(const node of rows)node.classList.add('arena-preset-changed');
+ const pick=document.getElementById('arenaPresetsPick');
+ ids.forEach((id,index)=>write(pick.options[index],copy.names[index]+' · '+(mine&&id===arenaPreset.id?copy.mine:copy.about[index])));
+ if(pick.value!==arenaPreset.id)pick.value=arenaPreset.id;
+ const reset=document.getElementById('arenaPresetsReset'),back=arenaPresetGoesBack();reset.hidden=!back&&arenaPreset.id==='factory'&&!mine;write(reset,back?copy.back:copy.reset);
+ refreshArenaPresetMarks(changes,now,preset,factory,copy,copy.names[ids.indexOf(arenaPreset.id)]);
  for(const tab of document.querySelectorAll('[data-settings-tab]')){
   const count=changes.filter(key=>arenaPresetTab(key)===tab.dataset.settingsTab).length;
   if(count)tab.dataset.changes=String(count);else delete tab.dataset.changes;
@@ -322,16 +349,11 @@ function refreshArenaClassData(){const node=document.querySelector('#arenaClassD
 function installArenaPresets(){
  const panel=document.getElementById('settingsGeneralPanel');if(!panel||document.getElementById('arenaPresets'))return;
  const box=document.createElement('section');box.id='arenaPresets';box.setAttribute('data-no-translate','');box.setAttribute('aria-labelledby','arenaPresetsTitle');
- box.innerHTML='<h3 id="arenaPresetsTitle"><span></span></h3><div class="arena-preset-cards">'
-  +Object.keys(ARENA_PRESETS).map(id=>`<button type="button" data-preset="${id}"><canvas width="112" height="88" aria-hidden="true"></canvas><b></b><small></small></button>`).join('')
-  +'</div><div class="arena-preset-foot"><output id="arenaPresetsState" aria-live="polite"></output><button type="button" id="arenaPresetsUndo" hidden></button></div>';
+ box.innerHTML='<select id="arenaPresetsPick" aria-labelledby="arenaPresetsTitle">'+Object.keys(ARENA_PRESETS).map(id=>`<option value="${id}"></option>`).join('')
+  +'</select><h3 id="arenaPresetsTitle"><span></span></h3><button type="button" id="arenaPresetsReset" hidden></button>';
  panel.before(box);
- for(const button of box.querySelectorAll('[data-preset]')){
-  const [archetype,skin]=ARENA_PRESETS[button.dataset.preset].art,canvas=button.querySelector('canvas'),ctx=canvas.getContext('2d');
-  button.addEventListener('click',()=>applyArenaPreset(button.dataset.preset));
-  if(ctx&&typeof ArenaRender!=='undefined'){ctx.imageSmoothingEnabled=false;ArenaRender.drawPixelFighter?.(ctx,{x:56,y:82,r:18,archetype,skin,state:'idle',frame:0,facing:1});}
- }
- document.getElementById('arenaPresetsUndo').addEventListener('click',undoArenaPreset);
+ document.getElementById('arenaPresetsPick').addEventListener('change',event=>applyArenaPreset(event.target.value));
+ document.getElementById('arenaPresetsReset').addEventListener('click',resetArenaPreset);
  refreshArenaPresets();
 }
 
@@ -385,7 +407,7 @@ const ARENA_SETTINGS_HELP_LONG=Object.freeze({
 
 // v0.98: a short description for each setting, shown on mouse hover or with the small "i" icon.
 const ARENA_SETTINGS_HELP=Object.freeze({
- presets:["Un toque cambia juntos Partida, Combate, Clases y Público. Después puedes tocar cualquier ajuste: la raya dorada marca lo que no está de fábrica.","One tap changes Match, Combat, Classes and Audience together. You can still touch any setting afterwards: the gold line marks what is not factory.","Une touche change ensemble Partie, Combat, Classes et Public. Tu peux ensuite modifier chaque réglage : le trait doré marque ce qui n’est pas d’origine.","Ein Tipp ändert Spiel, Kampf, Klassen und Publikum zusammen. Danach lässt sich alles einzeln ändern: Der goldene Strich zeigt, was nicht Standard ist.","点一下即可同时更改对局、战斗、职业和观众。之后仍可调整任何设置：金线标出非出厂的项目。","ワンタップで対戦・戦闘・クラス・視聴者をまとめて変更。その後も個別に変えられます。金色の線は初期設定と違う項目です。","Um toque muda juntos Partida, Combate, Classes e Público. Depois você pode mexer em qualquer ajuste: a linha dourada marca o que não está de fábrica.","Un tocco cambia insieme Partita, Combattimento, Classi e Pubblico. Poi puoi toccare ogni impostazione: la linea dorata segna ciò che non è di fabbrica."],
+ presets:["Al elegir uno se llenan los ajustes de Partida, Combate, Clases y Público. La marca dorada es lo que puso el preset; la celeste, lo que cambiaste tú. La flecha devuelve ese ajuste a fábrica. Los bots no cambian.","Picking one fills in the Match, Combat, Classes and Audience settings. The gold mark is what the preset set; the light blue one, what you changed. The arrow takes that setting back to factory. Bots do not change.","En choisir un remplit les réglages Partie, Combat, Classes et Public. La marque dorée vient du préréglage ; la bleue, de toi. La flèche remet ce réglage à l’origine. Les bots ne changent pas.","Die Auswahl füllt Spiel, Kampf, Klassen und Publikum aus. Gold markiert, was die Voreinstellung gesetzt hat; Hellblau, was du geändert hast. Der Pfeil stellt diesen Wert auf Standard. Bots ändern sich nicht.","选择后会填好对局、战斗、职业和观众的设置。金色标记是预设更改的，浅蓝色是你更改的。箭头可将该项恢复出厂。机器人不受影响。","選ぶと対戦・戦闘・クラス・視聴者の設定が入ります。金色の印はプリセット、水色は自分が変えた項目です。矢印でその項目を初期設定に戻せます。ボットは変わりません。","Ao escolher um, os ajustes de Partida, Combate, Classes e Público são preenchidos. A marca dourada é o que a predefinição mudou; a azul-clara, o que você mudou. A seta devolve esse ajuste ao de fábrica. Os bots não mudam.","Sceglierne uno compila Partita, Combattimento, Classi e Pubblico. Il segno dorato è ciò che ha messo il preset; quello azzurro, ciò che hai cambiato tu. La freccia riporta quell’impostazione alla fabbrica. I bot non cambiano."],
  level:["Cambia lo que los bots te hacen a ti. No cuenta en Modo espectador, Entrenar ni Amigos. Los primeros 12 segundos nadie te puede sacar, y con más gente viva te pegan menos.","Changes what the bots do to you. It doesn't count in Spectator mode, Training or Friends. For the first 12 seconds nobody can knock you out, and with more fighters alive they hit you less.","Change ce que les bots te font. Ne compte pas en Mode spectateur, Entraînement ni Amis. Les 12 premières secondes, personne ne peut te sortir, et plus il y a de monde, moins ils frappent fort.","Ändert, was die Bots dir antun. Zählt nicht im Zuschauermodus, Training oder mit Freunden. In den ersten 12 Sekunden kann dich niemand rauswerfen, und bei mehr Lebenden treffen sie schwächer.","改变机器人对你的影响。观战、训练和好友模式不生效。前 12 秒没人能把你打出场；场上人越多，对你的伤害越低。","ボットがあなたに与える影響を変えます。観戦・練習・フレンドでは無効。最初の12秒は落とされず、残り人数が多いほど受けるダメージは少なめです。","Muda o que os bots fazem com você. Não conta em Modo espectador, Treino nem Amigos. Nos primeiros 12 segundos ninguém te tira, e com mais gente viva eles batem menos.","Cambia ciò che i bot fanno a te. Non vale in Modalità spettatore, Allenamento o Amici. Nei primi 12 secondi nessuno può buttarti fuori, e con più vivi colpiscono meno."],
  join:["Cómo entra y vuelve la gente con !jugar: por vidas, mientras dure el reloj o libremente.","How people join and come back with !jugar: by lives, while the clock runs, or freely.","Comment les gens entrent et reviennent avec !jugar : par vies, tant que dure le chrono, ou librement.","Wie Leute mit !jugar einsteigen und zurückkommen: nach Leben, solange die Uhr läuft, oder frei.","观众用 !jugar 加入和重返的方式：按生命、在计时内，或自由进出。","!jugar での参加と復帰の方法：ライフ制、時間内、または自由。","Como as pessoas entram e voltam com !jugar: por vidas, enquanto o relógio corre ou livremente.","Come si entra e si rientra con !jugar: a vite, finché dura il tempo o liberamente."],
  countdown:["Encendida, cada ronda empieza y sigue sola. Apagada, tú inicias el combate y la pantalla de victoria espera a que sigas.","On: each round starts and moves on by itself. Off: you start the fight and the victory screen waits for you.","Activé : chaque manche démarre et s’enchaîne seule. Désactivé : vous lancez le combat et l’écran de victoire vous attend.","An: Jede Runde startet und läuft von selbst weiter. Aus: Du startest den Kampf und der Siegerbildschirm wartet auf dich.","开启时每轮自动开始并继续；关闭时由你开始战斗，胜利画面会等你继续。","オンなら各ラウンドが自動で始まり進みます。オフなら戦闘は自分で開始し、勝利画面は待機します。","Ligada, cada rodada começa e segue sozinha. Desligada, você inicia o combate e a tela de vitória espera.","Attivo: ogni round parte e prosegue da solo. Disattivo: avvii tu il combattimento e la schermata di vittoria aspetta."],

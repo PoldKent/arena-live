@@ -1,3 +1,9 @@
+## v1.90.0 — Los presets se ven dentro de los ajustes (2026-12-29)
+
+- **Una sola lista** arriba de Ajustes reemplaza el cuadro de presets. Al elegir uno, los ajustes se llenan a la vista.
+- **Cada ajuste dice quién lo cambió:** marca dorada si fue el preset, celeste si fuiste tú, siempre con el valor de fábrica al lado.
+- **La flecha ↺** devuelve solo ese ajuste a fábrica. «Volver a fábrica» los devuelve todos, y otro toque regresa a lo anterior.
+
 ## v1.89.0 — Un solo panel de control para el stream (2026-12-29)
 
 PolKent: «voy a necesitar un panel de control completo para controlar el stream», y «una opción adicional al modo OBS para abrir un panel de control emergente para mi segunda pantalla».

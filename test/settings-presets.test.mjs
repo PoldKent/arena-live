@@ -28,8 +28,8 @@ test('the five presets only name settings that exist, with values their control 
 test('presets, short labels and class data are written in the eight languages',()=>{
     const copy=literal(settings,'ARENA_PRESET_COPY');assert.deepEqual(Object.keys(copy),LANGS);
     for(const [lang,c] of Object.entries(copy)){
-        assert.equal(c.names.length,5,lang);assert.equal(c.about.length,5,lang);assert.ok(c.many.includes('{n}'),lang);
-        for(const text of [c.title,...c.names,...c.about,c.same,c.one,c.many,c.mine,c.undo,c.back])assert.ok(text.trim(),lang);
+        assert.equal(c.names.length,5,lang);assert.equal(c.about.length,5,lang);
+        for(const text of [c.title,...c.names,...c.about,c.mine,c.own,c.was,c.on,c.off,c.reset,c.back])assert.ok(text.trim(),lang);
     }
     for(const [key,row] of Object.entries(literal(settings,'ARENA_SHORT_LABELS'))){assert.equal(row.length,8,key);assert.ok(row.every(t=>t.trim()&&t.length<=32),key+': '+row);}
 });

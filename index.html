@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.89 — TikTok LIVE</title>
+    <title>Arena Live v1.90 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.89">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.90">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEVzYlDQUjRCKCnPNDb/+92NeWAAAAD9wD7m1ryOXR6KdmCSg2TxQUDVoTcRDyD/joYVEh0PDBoaFyKKdmAnGSGBblrlqzr4uT0wISViUkOGc12ciXD05snMSy3qNzciFh03kCZAAAAAIHRSTlP5/////yAA////2SH//////v/+/v/+/////v3//////xQC618AAAE7SURBVHhehZPbdoQgDEVRqnNvkxhE6Aj//5dd4WLVsZ39kojHkwRQ9Z3xJqMq5dl40/XqpggKU6UuAKmbMoAFOD8zZ6pLCEZ5QMwaen5knhMiRh10RPDiABcRwbQ4tACov+5Bi4MhhAjIDzs2cyPMzWgfHO4hhEgikJaQx9PYcqaVXIcQ9EZgx+mTBGTJWQfNyCsHO9bxkgCZGSCXqF9xGkfKiSBtRhIguWxbe5h2gupgx4rdOpQp7JpUItYe8pg7AUC8xO0UtpkzTSmxd1ht1EsPZXPyaC9jAlBLq9kPBG8dtraLA1HZ6j8FjrbH/dvkKeVvHcphsZwF8TzPnK7DOod0H/IVBmZe7veSSw+8/AUHsFHD978ManiDGpxTLnMUB+UH44wXjqPqrt75VOYoXjvVd/m1KF5j1/8AB8hL2eLrcgwAAAAASUVORK5CYII=">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -208,29 +208,25 @@
 #arenaSettingsSearch {width:100%;height:35px;min-width:0;padding:7px 10px;border:1px solid #41576b;border-radius:7px;background:#0c1623;color:#f0f9ff;font-size:12px}
 #arenaSettingsSearch:focus-visible {outline:2px solid #49bfda}
 #arenaSettingsNote {color:#9bb4c6;font-size:10px;margin:0;line-height:1.35}
-/* v1.42 · Presets above every setting, and a gold line on what is not factory. */
-#arenaPresets {container-type:inline-size;display:grid;gap:8px;margin-bottom:12px;padding:11px;border:1px solid #6b4f1d;border-radius:9px;background:#16141e;min-width:0}
+/* v1.90 · The presets are one list; each setting says who changed it: gold the preset, light blue the operator. */
+#arenaPresets {display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;padding:10px 12px;border:1px solid #6b4f1d;border-radius:9px;background:#16141e;min-width:0}
 #arenaPresets[hidden] {display:none!important}
-#arenaPresetsTitle {margin:0;font:400 22px/1 "Jersey 15",Impact,sans-serif;letter-spacing:.05em;color:#e8b04a}
-.arena-preset-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px}
-.arena-preset-cards button {display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:6px 5px 8px;border:1px solid #3d3850;border-radius:9px;background:#1d1838;color:#f1ecff;font:500 11px/1.25 Inter,system-ui,sans-serif;text-align:center;cursor:pointer}
-.arena-preset-cards canvas {width:56px;height:44px;image-rendering:pixelated}
-.arena-preset-cards b {font:700 13px/1.2 Inter,system-ui,sans-serif}
-.arena-preset-cards small {font-size:11px;color:#b9b2d8;overflow-wrap:anywhere}
-.arena-preset-cards button:hover,.arena-preset-cards button:focus-visible {border-color:#e8b04a;outline:none}
-.arena-preset-cards button[aria-pressed="true"] {border-color:#e8b04a;background:#3a2a0c;box-shadow:inset 0 0 0 1px #e8b04a}
-.arena-preset-cards button[aria-pressed="true"] small {color:#f3dca6}
-/* A narrow panel (OBS mode, phone): one short row per preset, so the settings stay near. */
-@container (max-width:380px) {
- .arena-preset-cards {grid-template-columns:minmax(0,1fr);gap:4px}
- .arena-preset-cards button {display:grid;grid-template-columns:38px minmax(0,1fr);gap:0 8px;padding:3px 7px;text-align:left}
- .arena-preset-cards canvas {width:38px;height:30px;grid-row:1/3}
-}
-.arena-preset-foot {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;min-height:30px;color:#d9d2f5;font:600 12px Inter,system-ui,sans-serif}
-#arenaPresetsUndo {padding:6px 11px;border:1px solid #6c5bb0;border-radius:8px;background:#2a2050;color:#f1ecff;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
-#arenaPresetsUndo[hidden] {display:none}
+#arenaPresetsPick {flex:1 1 190px;min-width:0;min-height:38px;padding:7px 10px;border:1px solid #e8b04a;border-radius:8px;background:#3a2a0c;color:#f3dca6;font:700 13px Inter,system-ui,sans-serif;text-overflow:ellipsis}
+#arenaPresetsTitle {display:flex;margin:0}
+#arenaPresetsTitle>span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#arenaPresetsTitle .arena-help-i {margin:0 4px}
+#arenaPresetsReset {min-height:38px;padding:6px 11px;border:1px solid #6c5bb0;border-radius:8px;background:#2a2050;color:#f1ecff;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
+#arenaPresetsReset[hidden] {display:none}
 #settingsPauseModal .arena-preset-changed {position:relative}
 #settingsPauseModal .arena-preset-changed::before {content:"";position:absolute;left:-9px;top:1px;bottom:1px;width:3px;border-radius:2px;background:#e8b04a}
+#settingsPauseModal .arena-preset-own::before {background:#2fb8cc}
+.arena-preset-mark {display:inline-flex;flex-wrap:wrap;align-items:center;align-self:flex-start;justify-self:start;gap:0 6px;box-sizing:border-box;max-width:100%;width:max-content;margin-top:6px;padding:0 3px 0 10px;border:1px solid #e8b04a;border-radius:14px;background:#3a2a0c;color:#f3dca6;font:500 12px/1.25 Inter,system-ui,sans-serif;text-transform:none;letter-spacing:0}
+.arena-preset-mark-own {border-color:#2fb8cc;background:#0c2f3a;color:#a6ecf3}
+.arena-preset-mark b {font-weight:800}
+.arena-preset-mark>span {min-width:0;overflow-wrap:break-word}
+.arena-preset-mark button {flex:none;width:28px;height:26px;padding:0;border:0;border-radius:13px;background:none;color:inherit;font:700 16px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.arena-preset-mark button:hover,.arena-preset-mark button:focus-visible {background:#ffffff26;outline:none}
+@media (pointer:coarse){.arena-preset-mark button{width:36px;height:34px}}
 [data-settings-tab][data-changes]::after {content:attr(data-changes);display:inline-block;min-width:16px;margin-left:6px;padding:1px 4px;border-radius:8px;background:#e8b04a;color:#1a0f00;font:800 10px/14px Inter,system-ui,sans-serif;text-align:center}
 #arenaClassData {min-width:0;border-top:1px solid #303c4d;padding-top:8px}
 #arenaClassData>summary {padding:6px 0;color:#a5f3fc;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
@@ -2785,7 +2781,7 @@ html:not(.arena-cabin) #arenaHeaderActions :is(#arenaCabinWindowBtn,#arenaCabinP
                         <svg class="ai ai-em text-pink-400" aria-hidden="true"><use href="#ai-players"/></svg>
                         <h3 class="font-display font-bold text-xs uppercase tracking-wider text-pink-300" data-operator-label="audience">👥 Público y chat</h3>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))">
                         <label for="autoAudienceRateSettings" class="flex flex-col gap-1.5 text-[11px] font-semibold text-slate-300">🤝 Frecuencia de bots
                             <select id="autoAudienceRateSettings" onchange="setAutoAudienceRate(this.value)" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-bold text-cyan-200">
                                 <option value="0.5">Lento · 0.5×</option><option value="1">Normal · 1×</option><option value="2">Rápido · 2×</option><option value="4" selected>Caos · 4×</option>
@@ -2854,20 +2850,20 @@ html:not(.arena-cabin) #arenaHeaderActions :is(#arenaCabinWindowBtn,#arenaCabinP
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.89 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.90 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.89"></script>
-    <script src="engine/arena-render.js?v=1.89"></script>
-    <script src="engine/arena-audio.js?v=1.89"></script>
-    <script src="engine/arena-settings.js?v=1.89"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.89"></script>
-    <script defer src="engine/arena-voice.js?v=1.89"></script>
-    <script defer src="portable/mobile-faces.js?v=1.89"></script>
-    <script src="engine/arena-game.js?v=1.89"></script>
+    <script src="engine/arena-core.js?v=1.90"></script>
+    <script src="engine/arena-render.js?v=1.90"></script>
+    <script src="engine/arena-audio.js?v=1.90"></script>
+    <script src="engine/arena-settings.js?v=1.90"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.90"></script>
+    <script defer src="engine/arena-voice.js?v=1.90"></script>
+    <script defer src="portable/mobile-faces.js?v=1.90"></script>
+    <script src="engine/arena-game.js?v=1.90"></script>
 </body>
 </html>
 

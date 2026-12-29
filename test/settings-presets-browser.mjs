@@ -19,26 +19,38 @@ try{
  const live=async()=>{await page.goto(app.url,{waitUntil:'load'});await started(()=>window.ArenaLive&&arenaLiveInitialized&&arenaMatchReady&&document.getElementById('arenaPresets'));await page.evaluate(()=>setLanguage('es'));};
  const game=async()=>{await page.goto(app.url+'/mobile',{waitUntil:'load'});await started(()=>window.ArenaPlay&&arenaLiveInitialized&&arenaMatchReady);await page.evaluate(()=>setLanguage('es'));};
  const current=()=>page.evaluate(()=>arenaPresetCurrent()),differs=id=>page.evaluate(id=>arenaPresetDifferences(arenaPresetCurrent(),arenaPresetValues(id)),id);
+ const pick=page.locator('#arenaPresetsPick'),marks=key=>page.locator(key?`[data-preset-mark="${key}"]`:'[data-preset-mark]');
  await live();
  await check('a new installation starts from the factory preset and every preset sets exactly its values',async()=>{
   assert.deepEqual(await differs('factory'),[]);await page.evaluate(()=>toggleSettingsModal(true));
-  assert.equal(await page.locator('[data-preset][aria-pressed="true"]').getAttribute('data-preset'),'factory');
+  assert.equal(await pick.inputValue(),'factory');assert.equal(await marks().count(),0);assert.equal(await page.locator('#arenaPresetsReset').isVisible(),false);
   for(const id of ['calm','party','cup','full','factory']){
-   await page.locator(`[data-preset="${id}"]`).click();assert.deepEqual(await differs(id),[],id);
-   assert.equal(await page.locator(`[data-preset="${id}"]`).getAttribute('aria-pressed'),'true');
+   await pick.selectOption(id);assert.deepEqual(await differs(id),[],id);
+   assert.equal(await pick.inputValue(),id);assert.equal(await page.locator('.arena-preset-mark-own').count(),0,id);
   }
  });
  await check('a preset marks what it changed, tab by tab, and one tap goes back to what was set before',async()=>{
   await page.evaluate(()=>setArenaCombatRule('maxHp',420));const before=await current();
-  await page.locator('[data-preset="party"]').click();
-  assert.match(await page.locator('#arenaPresetsState').textContent(),/^Cambia \d+ ajustes de fábrica$/);
+  assert.match(await marks('maxHp').innerText(),/^Tuyo\s*de fábrica: 360 HP/);
+  await pick.selectOption('party');
+  assert.match(await marks('damage').innerText(),/^Fiesta\s*de fábrica: 1×/);assert.match(await marks('finisher').innerText(),/^Fiesta\s*de fábrica: Automático/);
   assert.ok(Number(await page.locator('[data-settings-tab="combat"]').getAttribute('data-changes'))>0);
-  assert.ok(await page.locator('.arena-preset-changed').count()>5);
+  // Every change has its own mark, with words and never an empty value.
+  assert.deepEqual(await page.evaluate(()=>arenaPresetDifferences(arenaPresetCurrent(),arenaPresetFactory()).filter(key=>!document.querySelector(`[data-preset-mark="${key}"]`))),[]);
+  assert.deepEqual((await marks().allInnerTexts()).filter(text=>/undefined|null|: *↺/.test(text)),[]);
   await page.evaluate(()=>{setArenaCombatRule('damage',2);refreshArenaPresets();});
-  assert.match(await page.locator('#arenaPresetsState').textContent(),/con tus cambios$/);
-  await page.locator('#arenaPresetsUndo').click();assert.deepEqual(await differs('party'),[]);
-  await page.locator('#arenaPresetsUndo').click();assert.deepEqual(await current(),before);
-  await page.locator('[data-preset="factory"]').click();
+  assert.match(await marks('damage').innerText(),/^Tuyo/);assert.match(await pick.locator('option:checked').textContent(),/^Fiesta · con tus cambios$/);
+  await marks('damage').locator('button').click();assert.equal(await page.evaluate(()=>arenaCombatRules.damage),1);assert.equal(await marks('damage').count(),0);
+  const party=await current(),reset=page.locator('#arenaPresetsReset');assert.equal(await reset.textContent(),'Volver a fábrica');
+  await reset.click();assert.deepEqual(await differs('factory'),[]);assert.equal(await marks().count(),0);assert.equal(await reset.textContent(),'Volver a lo anterior');
+  await reset.click();assert.deepEqual(await current(),party);assert.equal(await pick.inputValue(),'party');
+  // Whatever the operator can touch, it says the factory value too.
+  await reset.click();await page.evaluate(()=>{setArenaFixedStage('smash');setRejoinRuleMode('3_lives');setPlayerLives(5);setGamePace(1.25);setCountdownsEnabled(false);setArenaEngageOption('vote',!ARENA_ENGAGE_DEFAULTS.vote);setArenaEngageOption('lobbySeconds',60);refreshArenaPresets();});
+  const said=Object.fromEntries(await marks().evaluateAll(list=>list.map(n=>[n.dataset.presetMark,n.children[1].textContent])));console.log(JSON.stringify(said));
+  assert.equal(said.stage,'de fábrica: Rotar');assert.equal(said.rule,'de fábrica: Entrada libre');assert.equal(said.pace,'de fábrica: 0.75×');assert.equal(said.countdowns,'de fábrica: Sí');assert.equal(said.lobbySeconds,'de fábrica: 90');
+  assert.deepEqual(await marks().evaluateAll(list=>list.filter(n=>!n.getClientRects().length).map(n=>n.dataset.presetMark)),[],'every mark can be seen');
+  await marks('stage').locator('button').click();assert.equal(await page.evaluate(()=>arenaFixed.choice),'rotate');
+  await pick.selectOption('cup');await pick.selectOption('factory');
  });
  await check('lives, time, speed, countdowns, bots, chat strength and saved messages come back after a reload',async()=>{
   await page.evaluate(()=>{applyArenaPreset('cup');setPlayerLives(3);setGamePace(1.25);setCountdownsEnabled(false);setAutoAudienceRate(1);setSocialBoostMultiplier(2);setChatRetention(40);});
@@ -101,15 +113,15 @@ try{
   await page.locator('[data-settings-tab="classes"]').click();assert.equal(await page.locator('#arenaClassPreferences').isVisible(),true);assert.equal(await page.locator('#arenaBalanceDetail').isVisible(),false);
   await page.locator('#arenaClassData > summary').click();assert.equal(await page.locator('#arenaBalanceDetail').isVisible(),true);
   await page.locator('[data-settings-tab="match"]').click();await page.locator('#arenaPresets .arena-help-i').click();
-  assert.match(await page.locator('#arenaHelpTip').innerText(),/raya dorada/);
+  assert.match(await page.locator('#arenaHelpTip').innerText(),/marca dorada/);
   const missing=await page.evaluate(()=>Object.entries(ARENA_SETTINGS_HELP_NOTES).filter(([,list])=>list.some(s=>!document.querySelector(s))).map(([key])=>key));assert.deepEqual(missing,[]);
  });
  await check('the presets fit in OBS mode and on a narrow window in every language',async()=>{
   for(const width of [1600,900,390]){
    await page.setViewportSize({width,height:900});
    for(const lang of ['es','en','fr','de','zh','ja','pt','it']){
-    await page.evaluate(l=>{setLanguage(l);toggleSettingsModal(true);selectArenaSettingsTab('match',false);refreshArenaPresets();},lang);await page.waitForTimeout(60);
-    const over=await page.evaluate(()=>[...document.querySelectorAll('#arenaPresets,#arenaPresets button:not(.arena-help-i)')].filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.dataset.preset||n.id));
+    await page.evaluate(l=>{setLanguage(l);toggleSettingsModal(true);selectArenaSettingsTab('match',false);applyArenaPreset('cup');setGamePace(1.25);refreshArenaPresets();},lang);await page.waitForTimeout(60);
+    const over=await page.evaluate(()=>[...document.querySelectorAll('#arenaPresets,#arenaPresetsReset,.arena-preset-mark')].filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.dataset.presetMark||n.id));
     assert.deepEqual(over,[],width+' '+lang);
    }
   }
