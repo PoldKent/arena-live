@@ -214,20 +214,36 @@ try {
             fixture(8);setLanguage('es');autoChatEnabled=true;const said=[],original=appendChatMessage,state=()=>JSON.stringify(fighters.map(f=>[f.name,f.hp,f.maxHp,f.energy,f.shieldHP,f.tapKnockbackTimer,f.shieldTimer,f.berserkTimer,f.critBoostTimer,f.lives]));
             appendChatMessage=(name,platform,text)=>said.push([name,text]);
             const lines=stage=>ARENA_BOT_LINES[stage].es.map(l=>l.split(/\{[rw]\}/).filter(Boolean)),from=(stage,text)=>lines(stage).some(parts=>parts.every(p=>text.includes(p)));
-            const flush=()=>{for(const e of arenaBotQueue)e.at=0;const n=said.length;let now=Date.now();for(let i=0;i<20&&arenaBotQueue.length;i++){now+=1200;for(const e of arenaBotQueue)e.until=now+1;lastAutoAudienceAt=now;arenaBotTalkTick(now,2400);}return said.slice(n);};
+            const flush=()=>{for(const e of arenaBotQueue)e.at=0;const n=said.length;let now=Date.now();for(let i=0;i<20&&arenaBotQueue.length;i++){now+=1900;document.querySelectorAll('.fighter-speech-bubble').forEach(n=>n.remove());for(const e of arenaBotQueue)e.until=now+1;lastAutoAudienceAt=now;arenaBotTalkTick(now,2400);}return said.slice(n);};
             const [a,b,c]=fighters.filter(arenaFighterIsBot);arenaBotQueue.length=0;
             fighters.slice(3).forEach(f=>{f.eliminated=true;});
-            c.lives=1;b.lives=1;arenaBotMoment('ko',a,c);arenaBotMoment('outProta',b,null);const before=state(),direct=flush().map(x=>x[1]),boosts=before===state()?0:1;
+            c.lives=1;b.lives=1;c.eliminated=true;arenaBotMoment('ko',a,c);arenaBotMoment('outProta',b,null);const before=state(),direct=flush().map(x=>x[1]),boosts=before===state()?0:1;
             const stages={};c.eliminated=true;stages.duel=arenaBotSituation(Object.assign(a,{kills:0,lastAttacker:null}));arenaBotRoundTick=-1e6;stages.free=Array.from({length:60},()=>arenaBotSituation(a)[0]);
             a.hp=a.maxHp*.1;stages.low=arenaBotSituation(a)[0];a.hp=a.maxHp;stages.out=arenaBotSituation(c)[0];
-            triggerVictoryScreen(a);const win=flush();stages.win=arenaBotSituation(a)[0];stages.lose=arenaBotSituation(b)[0];
-            gameState='LOBBY';stages.lobby=arenaBotSituation(a)[0];
+            triggerVictoryScreen(a);const win=flush();arenaLobbyChampion={name:a.name,platformKey:a.platformKey};gameState='LOBBY';const seen=f=>new Set(Array.from({length:40},()=>arenaBotSituation(f)[0]));
+            stages.win=[...seen(a)].sort().join();stages.lose=[...seen(b)].sort().join();arenaLobbyChampion=null;stages.lobby=[...seen(a)].join();
             appendChatMessage=original;autoChatEnabled=false;
             return {direct,okKo:from('ko',direct[0]||''),stages:{...stages,duel:stages.duel[0],free:[...new Set(stages.free)]},win,winner:getFighterDisplayName(a),boosts};
         });
         assert.equal(r.okKo,true,JSON.stringify(r));assert.ok(r.stages.free.includes('duel'),JSON.stringify(r.stages));
-        assert.equal(r.stages.low,'low');assert.equal(r.stages.out,'watch');assert.equal(r.stages.win,'win');assert.equal(r.stages.lose,'lose');assert.equal(r.stages.lobby,'lobby');
-        assert.equal(r.win[0]?.[0],r.winner,JSON.stringify(r.win));assert.equal(r.boosts,0);
+        assert.equal(r.stages.low,'low');assert.equal(r.stages.out,'watch');assert.equal(r.stages.win,'lobby,win');assert.equal(r.stages.lose,'lobby,lose');assert.equal(r.stages.lobby,'lobby');
+        assert.deepEqual(r.win,[],'nobody writes under the winner card');assert.equal(r.boosts,0);
+    });
+    await check('v1.93: a bot writes only what is true, and only when its bubble is seen in both captures',async()=>{
+        const r=await page.evaluate(async()=>{
+            fixture(8);setLanguage('es');autoChatEnabled=true;activeMode='smash';gameState='COMBAT';arenaBotRoundTick=-1e6;
+            const out={},clear=()=>document.querySelectorAll('.fighter-speech-bubble').forEach(n=>n.remove()),bubbles=f=>['viewport16x9','viewport9x16'].map(v=>[...document.querySelectorAll('#'+v+' .fighter-speech-bubble')].filter(n=>n.dataset.bubbleOwner===String(f.id)).length);
+            const bots=fighters.filter(arenaFighterIsBot),[a,b,c]=bots,try_=(stage,f=a,rival=b)=>{clear();return arenaBotSay(f,stage,rival);};
+            for(const f of fighters){f.kills=0;f.lastHitTick=null;f.lastAttacker=null;}
+            out.false=['few','duel','ko','out','ahead','start','crowd','win','lose','lobby'].filter(stage=>try_(stage));
+            a.kills=2;out.ahead=try_('ahead');b.kills=2;out.tied=try_('ahead');
+            for(const f of fighters.filter(f=>f!==a&&f!==b&&f!==c))f.eliminated=true;out.few=try_('few');c.eliminated=true;out.ko=try_('ko',a,c);out.duel=try_('duel');
+            clear();a.x=ISOMETRIC_ARENA.centerX-260;b.x=ISOMETRIC_ARENA.centerX+260;a.y=b.y=ISOMETRIC_ARENA.centerY;out.said=arenaBotSay(a,'fight',b);out.seen=bubbles(a);out.second=arenaBotSay(b,'fight',a);await new Promise(done=>setTimeout(done,200));c.eliminated=false;out.third=arenaBotSay(c,'fight',a);
+            const facts=ARENA_BOT_LINE_FACTS,known=Object.values(facts).flatMap(l=>[...Object.values(l.es),...Object.values(l.other)]).every(k=>ARENA_BOT_FACTS[k]);
+            const places=Object.entries(facts).every(([stage,l])=>Object.entries(ARENA_BOT_LINES[stage]).every(([lang,list])=>Object.keys(lang==='es'?l.es:l.other).every(i=>list[i])));
+            clear();autoChatEnabled=false;return {...out,known,places};
+        });
+        assert.deepEqual(r,{false:[],ahead:true,tied:false,few:true,ko:true,duel:true,said:true,seen:[1,1],second:true,third:false,known:true,places:true});
     });
     await check('v1.17: Don Ulo has his own voice from the start, finishes every phrase and deals them without repeating',async()=>{
         const r=await page.evaluate(async()=>{

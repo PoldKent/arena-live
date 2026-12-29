@@ -75,7 +75,6 @@ let mainWindow = null;
 let origin = '';
 const pageErrors = [];
 let settings = { tiktok: DEFAULT_TIKTOK };
-let tiktokPanelShown = false;
 const update = { status: 'idle', version: '', file: '', bytes: 0, relaunch: false };
 
 function settingsFile() { return join(app.getPath('userData'), 'ajustes.json'); }
@@ -240,24 +239,6 @@ function wireWindow(win) {
   win.webContents.on('will-navigate', (event, url) => {
     if (isAppAction(url)) { event.preventDefault(); handleAppAction(win, url); return; }
     if (!isLocal(url) && !isStartPage(url)) { event.preventDefault(); openExternal(url); }
-  });
-  win.webContents.on('did-finish-load', () => {
-    const url = win.webContents.getURL();
-    if (!isLocal(url) || new URL(url).pathname !== '/' || tiktokPanelShown) return;
-    // La primera vez que se abre la cabina, deja a la vista el panel de TikTok LIVE.
-    tiktokPanelShown = true;
-    void win.webContents.executeJavaScript(`new Promise(done => {
-      let tries = 0;
-      const tick = () => {
-        const rail = document.querySelector('#arenaRail [data-cabin="tiktok"]');
-        const panel = document.getElementById('arenaPanelBridge');
-        if (rail && rail.offsetParent !== null) { if (rail.getAttribute('aria-pressed') !== 'true') rail.click(); done(true); return; }
-        if (panel && document.getElementById('bridge-connect') && tries > 8) { panel.hidden = false; panel.open = true; done(true); return; }
-        if (++tries > 40) { done(false); return; }
-        setTimeout(tick, 250);
-      };
-      tick();
-    })`).catch(() => {});
   });
   win.webContents.on('before-input-event', (event, input) => {
     if (input.type !== 'keyDown') return;
@@ -449,7 +430,7 @@ async function smokeTest(win) {
     return {state,status:answer.status,bytes:(await answer.arrayBuffer()).byteLength,ms:Math.round(performance.now()-t)};
   })().catch(error=>({error:String(error)}))`);
   const status = await win.webContents.executeJavaScript(
-    "fetch('/api/status').then(r=>r.json()).then(s=>({title:document.title,version:s.version,account:s.account,state:s.state||s.phase||null,bridge:document.querySelector('script[src=\"/bridge-client.js\"]')!==null,tiktokPanel:(p=>!!p&&p.open===true&&!p.hidden&&p.getClientRects().length>0)(document.getElementById('arenaPanelBridge'))&&!!document.getElementById('bridge-connect'),game:typeof window.ArenaLive}))");
+    "fetch('/api/status').then(r=>r.json()).then(s=>({title:document.title,version:s.version,account:s.account,state:s.state||s.phase||null,bridge:document.querySelector('script[src=\"/bridge-client.js\"]')!==null,tiktokPanel:(p=>!!p&&p.getClientRects().length>0)(document.querySelector('#arenaControlDeck [data-control=tiktok]'))&&!!document.getElementById('bridge-connect'),game:typeof window.ArenaLive}))");
   await win.loadURL(origin + '/mobile');
   await wait(6000);
   await shot('arena-live-jugar.png');

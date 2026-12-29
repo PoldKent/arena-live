@@ -299,6 +299,7 @@
     });
   }
   buttonClaim.addEventListener('click',async()=>{try{await post('/api/claim-control',{clientId:state.clientId});}catch(error){refresh(error.message);}});
+  window.ArenaBridge={counts:()=>({messages:state.received,taps:state.tapsReceived+state.testTapsReceived,gifts:state.giftsReceived})};
   let reconnectTimer=null,reconnectAttempt=0,stopped=false;
   window.addEventListener('pagehide',()=>{stopped=true;clearTimeout(reconnectTimer);clearTapBatches();state.socket?.close();});
   function openSocket() {

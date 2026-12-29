@@ -39,6 +39,23 @@ try{
         assert.equal(await page.locator('#targetFighterSelect').inputValue(),name);
         await deck('fight').click();await page.waitForFunction(()=>gameState!=='LOBBY');assert.equal(await deck('fight').isDisabled(),true);
     });
+    await check('TikTok LIVE is part of the panel: connect, disconnect, what arrived and a test command',async()=>{
+        const asked=[];await page.route('**/api/{connect,disconnect,test-chat}',route=>{asked.push(route.request().url().split('/').pop()+(route.request().postDataJSON()?.message||''));return route.fulfill({json:{sent:true}});});
+        const status=phase=>page.evaluate(phase=>{window.dispatchEvent(new CustomEvent('arena-bridge-status',{detail:{phase,message:'',canConnect:phase==='disconnected',canDisconnect:phase==='connected'}}));refreshArenaControl();},phase);
+        // The bridge repeats its own status after connecting: wait for it, then set the simulated one again.
+        await page.evaluate(()=>{window.arenaBridgeSeen=0;addEventListener('arena-bridge-status',()=>arenaBridgeSeen++);});
+        const press=async(id,phase)=>{
+            await status(phase);
+            const sent=asked.length,seen=await page.evaluate(id=>{for(const b of ['bridge-connect','bridge-disconnect','bridge-send-test'])document.getElementById(b).disabled=false;refreshArenaControl();const n=arenaBridgeSeen;document.querySelector(`#arenaControlDeck [data-control="${id}"]`).click();return n;},id);
+            if(phase==='disconnected')await page.waitForFunction(n=>arenaBridgeSeen>n,seen);
+            for(let i=0;i<50&&asked.length===sent;i++)await page.waitForTimeout(100);
+        };
+        await deck('tiktok-text').fill('!titan');
+        await press('tiktok','disconnected');
+        assert.match(await page.evaluate(()=>{window.dispatchEvent(new CustomEvent('arena-bridge-status',{detail:{phase:'connected',message:'',canConnect:false,canDisconnect:true}}));refreshArenaControl();return document.querySelector('#arenaControlDeck .acp-live small').textContent;}),/0 mensajes · 0 taps · 0 regalos/);
+        await press('tiktok-test','connected');await press('tiktok','connected');
+        assert.deepEqual(asked,['connect','test-chat!titan','disconnect']);await page.unroute('**/api/{connect,disconnect,test-chat}');
+    });
     // In a duel the entry is closed for everyone, so the checks of +1 below use a fresh lobby.
     await page.evaluate(()=>{setArenaRandomSeed(5);arenaChosenFighters=12;openLobby(true);lobbyTimerPaused=true;});
     await check('In Modo OBS the same panel sits in the column, the captures do not move and pausing keeps it open',async()=>{
@@ -48,7 +65,9 @@ try{
         assert.equal(await page.evaluate(()=>document.getElementById('chatForm').getBoundingClientRect().bottom<=innerHeight),true,'the box to write is on screen');
         await compact('pause').click();assert.equal(await page.evaluate(()=>isGamePaused),true);assert.equal(await compact('pause').isVisible(),true);
         await compact('pause').click();await adds(compact('join-1'),1);
-        for(const tab of ['chat','tiktok','panel']){await page.locator(`#arenaStreamTabs [data-stream-tab="${tab}"]`).click();assert.equal(await page.evaluate(()=>arenaStreamTab()),tab);}
+        assert.equal(await page.locator('#arenaStreamTabs').isHidden(),true);
+        await compact('more').click();assert.equal(await page.evaluate(()=>arenaStreamTab()),'more');
+        await page.locator('#arenaStreamBack').click();assert.equal(await page.evaluate(()=>arenaStreamTab()),'panel');
         assert.deepEqual(await rects(),before);
     });
     await check('The panel opens in its own window, leaves the chat in the column and returns when it closes',async()=>{

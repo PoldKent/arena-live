@@ -7,7 +7,7 @@ App portable: no se instala y no necesita Node.js ni Git. Al abrirla eliges **Ju
 1. Descarga **Arena-Live-v{{VERSION}}-Windows-portable.exe** (abajo, en *Assets*) y guárdalo en una carpeta tuya, por ejemplo *Documentos*. Al abrirlo pasa a llamarse **Arena Live.exe**.
 2. Ábrela con doble clic. Tarda unos segundos en abrir.
 3. Elige **Jugar ahora** o **Hacer stream**. **F2** vuelve a esa pantalla.
-4. Para el LIVE: en la cabina queda abierto el panel **TikTok LIVE**; pulsa **Conectar LIVE** cuando estés en vivo. La cuenta que se conecta se ve y se cambia en la pantalla de inicio.
+4. Para el LIVE: en la cabina, dentro de **Regalos y poderes**, está la línea **TikTok LIVE**; pulsa **Conectar** cuando estés en vivo. La cuenta que se conecta se ve y se cambia en la pantalla de inicio.
 5. En OBS agrega **Captura de ventana** y elige **[Arena Live.exe]: Arena Live**.
 
 - **F11:** pantalla completa · **F5:** recargar · **F2:** pantalla de inicio.

@@ -1275,7 +1275,7 @@
         });
         function openArenaChatComposer() {
             toggleArenaOperatorPopover('chat', document.getElementById('arenaDualChatToggleBtn'), true);
-            selectArenaChatTab('local');
+            showArenaChat();
             document.getElementById('chatMessageInput')?.focus({preventScroll:true});
         }
         function syncChatDisclosureState() {
@@ -4633,8 +4633,7 @@
             const bossRound=arenaBossOutcome(arenaRoundResult);if(bossRound==='chat')rewardArenaBossRound();
             recordArenaWinner(currentWinner);arenaHostWinner(currentWinner);
             // v1.13 · The winner celebrates and two of the others answer.
-            arenaBotQueue.length=0;if(currentWinner)arenaBotMoment('win',fighters.find(f=>f.id===currentWinner.id));
-            for(const f of fighters.filter(f=>arenaFighterIsBot(f)&&f.id!==currentWinner?.id).sort(()=>arenaVisualRandom()-.5).slice(0,2))if(currentWinner)arenaBotMoment('lose',f);
+            arenaBotQueue.length=0;arenaBotVeterans=new Set(fighters.filter(arenaFighterIsBot).map(f=>f.name)); // the winner's card covers the arena: they talk about it in the next lobby
             for(const sfx of ['16','9']) {
                 document.getElementById('victoryHeading'+sfx).textContent=bossRound?arenaBossText(bossRound==='chat'?'chatWins':'bossWins'):currentWinner?'¡CAMPEÓN DE LA ARENA!':'¡EMPATE EN LA ARENA!';
                 document.getElementById('victoryWinnerName'+sfx).textContent=currentWinner?getFighterDisplayName(currentWinner):arenaResultText('draw');
@@ -9418,11 +9417,11 @@
             return accepted;
         }
 
-        function showFighterSpeechBubble(fighter, message) {
+        function showFighterSpeechBubble(fighter, message, letter = false) {
             const inStands = () => typeof arenaStandsShows === 'function' && arenaStandsShows(fighter);
             if (!fighter || (fighter.eliminated && !inStands()) || gameState === 'VICTORY') return;
             const text = String(message || '').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 90);
-            if (!text || canonicalizeChatCommandText(text).startsWith('!')) return;
+            if (!text || !letter && canonicalizeChatCommandText(text).startsWith('!')) return;
 
             // Only normal messages can appear over fighters, never chat commands.
             // Draw the same speech bubble in both outputs. The vertical version follows its smart camera.
@@ -9654,7 +9653,6 @@
             // System messages retain their Spanish source so locale switches are reversible.
             item.setAttribute('data-no-translate', '');
             item.dataset.chatKind = styleType;
-            if(isBuiltInSpectatorBot(String(username).replace(/^@/,'')))item.dataset.bot='';
             const isSystemMessage = /^@(?:arenasystem|sistemaarena)$/i.test(username);
             const displayedMessage = isSystemMessage ? localizeText(message, currentLanguage) : message;
             item.innerHTML = `
@@ -9693,6 +9691,8 @@
         });
 
         function appendFighterCommand(fighter, command, event) {
+            // A bot that writes already said it with its own words; a second line would be a message nobody sees in the arena.
+            if (autoChatEnabled && arenaFighterIsBot(fighter) && arenaIsStreamStage()) return;
             const copy = FIGHTER_COMMAND_CHAT_COPY[currentLanguage] || FIGHTER_COMMAND_CHAT_COPY.es;
             const icon = event === 'join' ? '👤' : (event === 'rejoin' ? '🔄' : '⚡');
             const item = appendChatMessage(getFighterDisplayName(fighter), fighter.platformKey,
@@ -10543,7 +10543,65 @@
         });
         // Outside Spanish each of the 28 characters has a line of its own: [en, fr, de, zh, ja, pt, it].
         const ARENA_BOT_VOICE = Object.freeze({"kame":[["I trained all week for this!","Je me suis entraîné toute la semaine !","Dafür habe ich die ganze Woche trainiert!","我为这一战练了一整周！","この日のために特訓した！","Treinei a semana toda para isso!","Mi sono allenato tutta la settimana!"],["My golden fist never misses","Mon poing d’or ne rate jamais","Meine goldene Faust trifft immer","黄金之拳从不落空","黄金の拳は外さない","Meu punho dourado não erra","Il mio pugno d’oro non sbaglia"],["Short, but I hit hard","Petit, mais je tape fort","Klein, aber mit Wumms","个子小，拳头重","小さいけど重い一発だ","Baixinho, mas bato forte","Basso, ma picchio forte"],["Awoooo!","Aouuuuh !","Auuuuuh!","嗷呜——！","アオーン！","Auuuuu!","Auuuuuu!"]],"ninja":[["If you can see me, it’s too late","Si tu me vois, c’est trop tard","Wenn du mich siehst, ist es zu spät","看见我时已经晚了","見えた時にはもう遅い","Se me vê, já é tarde","Se mi vedi, è già tardi"],["Two daggers, zero mercy","Deux dagues, zéro pitié","Zwei Dolche, null Gnade","双刃无情","二本の短剣、情けは無用","Duas adagas, zero piedade","Due pugnali, zero pietà"],["No master, no fear","Sans maître, sans peur","Kein Meister, keine Furcht","无主，亦无惧","主なく、恐れなし","Sem mestre, sem medo","Senza maestro, senza paura"],["Caw! I own the night","Croa ! La nuit est à moi","Krah! Die Nacht gehört mir","呱！黑夜属于我","カァ！夜は俺のものだ","Cróa! A noite é minha","Cra! La notte è mia"]],"titan":[["Warn the floor, I’m walking","Prévenez le sol, je marche","Warnt den Boden, ich laufe los","告诉地板我要走路了","床に伝えろ、今から歩く","Avisem o chão, vou andar","Avvisate il pavimento, cammino"],["Mountains don’t step back","Les montagnes ne reculent pas","Berge weichen nicht","高山从不后退","山は退かない","Montanhas não recuam","Le montagne non arretrano"],["Up north this is a hug","Au nord, c’est un câlin","Im Norden ist das eine Umarmung","在北方这叫拥抱","北ではこれが挨拶だ","No norte isso é um abraço","Al nord questo è un abbraccio"],["I am stone. You hit first","Je suis de pierre. À toi","Ich bin Stein. Schlag du zuerst","我是石头，你先来","俺は岩だ。先に打て","Sou pedra. Bate primeiro","Sono pietra. Colpisci tu"]],"trueno":[["Zap! Did you see that?","Zap ! Vous avez vu ?","Zapp! Gesehen?","滋啦！看见了吗？","ビリッ！見えた？","Zap! Viram essa?","Zap! Avete visto?"],["Careful, I burn","Attention, je brûle","Vorsicht, heiß","小心，烫手","気をつけろ、熱いぞ","Cuidado, eu queimo","Attenti, scotto"],["Stay cool. I am","Restez froids. Moi oui","Bleibt cool. Ich bin es","冷静点，我一直很冷","落ち着け。私は冷たい","Fiquem frios. Eu estou","State freddi. Io lo sono"],["Raaawr! Small, but a dragon","Raaawr ! Petit, mais dragon","Raaawr! Klein, aber Drache","嗷！小归小，也是龙","ガオー！小さくても竜だ","Raaawr! Pequeno, mas dragão","Raaawr! Piccolo, ma drago"]],"esmeralda":[["The forest is watching you","La forêt vous regarde","Der Wald sieht euch zu","森林在看着你们","森が見ているぞ","A floresta está olhando","Il bosco vi guarda"],["Turn the page and you lose","Tourne la page et tu perds","Blättere um und du verlierst","翻开这一页你就输了","次のページで君の負けだ","Vire a página e você perde","Volta pagina e hai perso"],["Dance with my flame","Dansez avec ma flamme","Tanzt mit meiner Flamme","与我的火焰共舞","炎と踊れ","Dance com a minha chama","Danzate con la mia fiamma"],["My roots are older than you","Mes racines sont plus vieilles que toi","Meine Wurzeln sind älter als du","我的根比你还老","我が根はお前より古い","Minhas raízes são mais velhas que você","Le mie radici sono più vecchie di te"]],"bushido":[["One cut is enough","Une seule coupe suffit","Ein Schnitt genügt","一刀足矣","一太刀で十分だ","Um corte basta","Basta un solo taglio"],["Petals fall, so do you","Les pétales tombent, toi aussi","Blüten fallen, du auch","花落，你也落","花が散る、君も散る","As pétalas caem, você também","I petali cadono, e anche tu"],["Calm as jade, sharp as steel","Calme comme le jade, tranchant comme l’acier","Ruhig wie Jade, scharf wie Stahl","静如玉，利如钢","翡翠の静けさ、鋼の鋭さ","Calmo como jade, afiado como aço","Calmo come la giada, affilato come l’acciaio"],["The mask laughs last","Le masque rira le dernier","Die Maske lacht zuletzt","面具笑到最后","最後に笑うのは鬼の面だ","A máscara ri por último","La maschera ride per ultima"]],"guardian":[["The champion is here","Le champion est là","Der Champion ist da","冠军驾到","王者の登場だ","O campeão chegou","Il campione è arrivato"],["My sword doesn’t wait","Mon épée n’attend pas","Mein Schwert wartet nicht","我的剑从不等待","私の剣は待たない","Minha espada não espera","La mia spada non aspetta"],["Nobody gets past my shield","Personne ne passe mon bouclier","An meinem Schild kommt keiner vorbei","没人能越过我的盾","この盾は誰も通さない","Ninguém passa pelo meu escudo","Nessuno supera il mio scudo"],["Hear the lion roar","Écoute le lion rugir","Hör den Löwen brüllen","听雄狮怒吼","獅子の咆哮を聞け","Ouça o leão rugir","Senti il leone ruggire"]]});
-        const ARENA_BOT_TALK = Object.freeze({delay:450, spread:850, life:5200, gap:.32, minGap:650, queue:8, memory:28, crowd:16, crowdShare:.35, brag:.3, own:.3, startTicks:420, low:.3});
+        const ARENA_BOT_TALK = Object.freeze({delay:450, spread:650, life:900, gap:.6, minGap:1800, queue:8, memory:28, crowd:16, crowdShare:.35, brag:.3, own:.3, startTicks:420, low:.3});
+        // v1.93 · PolKent: what the bots write has to match what happens in the arena. A line that states something carries its fact,
+        // by its place in the list (Spanish has more lines than the other languages); it is only said while the fact holds.
+        const ARENA_BOT_LINE_FACTS = Object.freeze({
+            lobby:{es:{4:'room'},other:{2:'room'}}, start:{es:{3:'untouched'},other:{2:'untouched'}},
+            crowd:{es:{1:'middle',2:'edge',3:'pushed'},other:{1:'middle',2:'pushed'}},
+            watch:{es:{1:'avenge',3:'blow',4:'strong',7:'blow',8:'rivalEdge'},other:{1:'avenge'}}});
+        const arenaBotEdge = f => !!f && activeMode === 'iso' && getIsometricArenaPosition(f).radius > .72;
+        const arenaBotAlive = () => fighters.filter(f => !f.eliminated);
+        const arenaBotLeads = f => f.kills > 0 && arenaBotAlive().every(o => o === f || o.kills < f.kills);
+        const arenaBotHitAgo = f => f.lastHitTick == null ? Infinity : arenaSimulationTick - f.lastHitTick;
+        // Who is fighting right now against the one that took this bot out.
+        function arenaBotAvenger(f) {
+            const by = f.eliminated ? f.lastAttacker : null;
+            if (!by || by.eliminated || !fighters.includes(by)) return null;
+            return by.lastAttacker && !by.lastAttacker.eliminated && by.lastAttacker !== by && arenaBotHitAgo(by) < 180 ? by.lastAttacker : null;
+        }
+        const ARENA_BOT_FACTS = Object.freeze({
+            room:() => fighters.length < 6,
+            untouched:() => arenaBotAlive().every(f => f.lastHitTick == null || f.lastHitTick < arenaBotRoundTick),
+            middle:f => activeMode === 'iso' && getIsometricArenaPosition(f).radius < .45, edge:f => arenaBotEdge(f), rivalEdge:(f, r) => arenaBotEdge(r),
+            pushed:f => arenaBotHitAgo(f) < 90, blow:() => arenaBotAlive().some(f => arenaBotHitAgo(f) < 45),
+            strong:(f, r) => !!r && arenaBotLeads(r), avenge:(f, r) => !!r && arenaBotAvenger(f) === r
+        });
+        // v1.93 · PolKent: nothing a bot writes may be in the chat without being seen over its fighter, and the screen must not fill up.
+        // So it writes only from a place that both captures show, and when there is room: two bubbles at most, one of them in the stands.
+        function arenaBotCanBeSeen(f) {
+            if (!['LOBBY', 'COMBAT'].includes(gameState)) return false; // the winner's card covers the arena
+            if (document.getElementById('showSpeechBubbleToggle')?.checked === false) return true; // his choice: chat without bubbles
+            const seated = arenaStandsShows(f);
+            if (seated ? !arenaStandsScreen(f, {width:540, height:960, camX:0, camY:0, zoom:1}) || !arenaStandsScreen(f, {width:960, height:540, camX:0, camY:0, zoom:1}) : f.eliminated || !fighters.includes(f)) return false;
+            const open = [...document.querySelectorAll('#viewport9x16 .fighter-speech-bubble')].filter(node => node.dataset.bubbleOwner !== String(f.id));
+            if (open.length > 1 || seated && open.some(node => 'stands' in node.dataset)) return false;
+            // Two that stand side by side would cover each other's words.
+            return ![[540, 960, camera9x16, 'viewport9x16', 46], [960, 540, camera16x9, 'viewport16x9', 26]].some(([w, h, cam, id, wide]) => {
+                const spot = seated ? arenaStandsScreen(f, {width:w, height:h, camX:cam.x, camY:cam.y, zoom:cam.zoom}) : {x:w / 2 + (f.x - cam.x) * cam.zoom, y:h * .56 + (f.y - (f.z || 0) - cam.y) * cam.zoom - Math.max(24, (f.radius || 20) * cam.zoom + 14)};
+                return !spot || [...document.querySelectorAll(`#${id} .fighter-speech-bubble`)].some(node => node.dataset.bubbleOwner !== String(f.id) && Math.abs(parseFloat(node.style.left) - spot.x / w * 100) < wide && Math.abs(parseFloat(node.style.top) - spot.y / h * 100) < 11);
+            });
+        }
+        // Is what it is about to say still so? Asked at the moment of writing, because a reaction waits for its turn.
+        function arenaBotStill(stage, f, rival) {
+            const alive = arenaBotAlive();
+            if (stage === 'win') return gameState === 'LOBBY' && arenaIsTitle(f);
+            if (stage === 'lose') return gameState === 'LOBBY' && !!arenaLobbyChampion && !arenaIsTitle(f) && arenaBotVeterans.has(f.name);
+            if (stage === 'lobby') return gameState === 'LOBBY';
+            if (gameState !== 'COMBAT') return false;
+            if (stage.startsWith('out')) return !!f.eliminated;
+            if (stage === 'watch') return !!f.eliminated || !!arenaStandsSeat(f);
+            if (f.eliminated || arenaStandsSeat(f)) return false;
+            if (stage === 'ko' || stage === 'koProta') return !rival || !!rival.eliminated;
+            if (rival?.eliminated) return false;
+            if (stage === 'duel') return alive.length === 2;
+            if (stage === 'few') return alive.length === 3;
+            if (stage === 'crowd') return activeMode === 'iso' && alive.length >= 6;
+            if (stage === 'ahead') return arenaBotLeads(f);
+            if (stage === 'start') return arenaSimulationTick - arenaBotRoundTick < ARENA_BOT_TALK.startTicks;
+            return true;
+        }
+        let arenaBotVeterans = new Set(); // the bots of the round that just ended
         const arenaBotQueue = [], arenaBotSaid = [];
         let arenaBotTalkAt = 0;
         function arenaBotProfile(f) { return f && !f.isStreamer && !f.netCtl ? BOT_PROFILE_BY_HANDLE.get(String(f.name ?? '').toLocaleLowerCase()) || null : null; }
@@ -10557,6 +10615,8 @@
                 const voices = ARENA_BOT_VOICE[profile.classKey]?.[profile.skin], own = lang === 'es' ? profile.line : voices?.[['en','fr','de','zh','ja','pt','it'].indexOf(lang)];
                 if (own && !arenaBotSaid.includes(own)) pool = [own];
             }
+            const facts = ARENA_BOT_LINE_FACTS[stage]?.[lang === 'es' ? 'es' : 'other'];
+            if (facts && vars.f) pool = pool.filter((line, i) => !facts[i] || pool.length === 1 || ARENA_BOT_FACTS[facts[i]](vars.f, vars.rival));
             pool = pool.filter(line => (vars.r || !line.includes('{r}')) && (vars.w || !line.includes('{w}')));
             if (!pool.length) return '';
             // The chat does not repeat itself while there is something else to say.
@@ -10568,39 +10628,39 @@
         // Something just happened to this bot: it reacts a moment later, like someone typing.
         function arenaBotMoment(stage, f, rival = null) {
             if (!autoChatEnabled || !f || !arenaFighterIsBot(f) || rival === f) return false;
-            const big = stage === 'koProta' || stage === 'outProta' || stage === 'win' || stage === 'duel';
+            const big = stage === 'koProta' || stage === 'outProta' || stage === 'duel';
             if (!big && fighters.length > ARENA_BOT_TALK.crowd && arenaVisualRandom() > ARENA_BOT_TALK.crowdShare) return false;
             // Chains and blocks happen all the time: only some of them are worth a comment.
             if ((stage === 'combo' || stage === 'block') && arenaVisualRandom() > ARENA_BOT_TALK.brag) return false;
-            const now = Date.now(), at = now + (stage === 'win' ? 0 : ARENA_BOT_TALK.delay + arenaVisualRandom() * ARENA_BOT_TALK.spread);
+            const now = Date.now(), at = now + ARENA_BOT_TALK.delay + arenaVisualRandom() * ARENA_BOT_TALK.spread;
             if (arenaBotQueue.length >= ARENA_BOT_TALK.queue) { if (!big) return false; arenaBotQueue.shift(); }
-            arenaBotQueue.push({stage, f, rival, at, until:at + ARENA_BOT_TALK.life, round:arenaRoundRevision, phase:gameState});
+            arenaBotQueue.push({stage, f, rival, at, until:at + (stage === 'duel' ? 5200 : ARENA_BOT_TALK.life), round:arenaRoundRevision, phase:gameState});
             return true;
         }
         // What this bot is living right now, for the lines nobody triggers.
         function arenaBotSituation(f) {
-            if (gameState === 'LOBBY') return ['lobby', null];
-            if (gameState === 'VICTORY') return currentWinner && currentWinner.id !== f.id ? ['lose', null] : [currentWinner ? 'win' : 'lobby', null];
+            if (gameState !== 'COMBAT') return [arenaVisualRandom() < .5 ? 'lobby' : arenaIsTitle(f) ? 'win' : arenaLobbyChampion && arenaBotVeterans.has(f.name) ? 'lose' : 'lobby', null];
             const alive = fighters.filter(o => !o.eliminated), others = alive.filter(o => o !== f), pick = list => list[Math.floor(arenaVisualRandom() * list.length) % Math.max(1, list.length)] || null;
             // From the stands it backs anyone but whoever took it out.
-            if (f.eliminated || arenaStandsSeat(f)) return ['watch', pick(others.filter(o => o !== f.lastAttacker)) || pick(others)];
+            if (f.eliminated || arenaStandsSeat(f)) return ['watch', arenaVisualRandom() < .4 && arenaBotAvenger(f) || pick(others.filter(o => o !== f.lastAttacker)) || pick(others)];
             const life = f.hp / Math.max(1, f.maxHp), lastRival = f.lastAttacker && !f.lastAttacker.eliminated && f.lastAttacker !== f ? f.lastAttacker : null;
             if (life <= ARENA_BOT_TALK.low) return ['low', lastRival];
             if (arenaSimulationTick - arenaBotRoundTick < ARENA_BOT_TALK.startTicks) return ['start', null];
             if (lastRival && f.lastHitTick != null && arenaSimulationTick - f.lastHitTick < 90 && arenaVisualRandom() < .6) return ['hurt', lastRival];
-            const strong = life > .65 && f.kills > 0;
+            const strong = life > .65 && arenaBotLeads(f);
             if (strong && arenaVisualRandom() < .5) return ['ahead', null];
             if (alive.length === 2) return ['duel', others[0]];
             const near = findPreferredCombatTarget(f) || pick(others);
             if (arenaVisualRandom() < .5) return ['fight', near];
-            return [activeMode === 'iso' ? 'crowd' : 'few', near];
+            return [alive.length === 3 ? 'few' : activeMode === 'iso' && alive.length >= 6 ? 'crowd' : 'fight', near];
         }
         function arenaBotSay(f, stage, rival = null) {
-            const text = arenaBotLine(f, stage, {r:arenaBotCalls(rival), w:currentWinner ? arenaBotCalls(currentWinner) : ''});
+            if (!arenaBotStill(stage, f, rival) || !arenaBotCanBeSeen(f)) return false;
+            const text = arenaBotLine(f, stage, {f, rival, r:arenaBotCalls(rival), w:arenaLobbyChampion ? arenaBotCalls(arenaLobbyChampion) : ''});
             if (!text) return false;
             appendChatMessage(getFighterDisplayName(f), f.platformKey || 'tiktok', text, 'normal');
             if (gameState !== 'COMBAT') arenaHostChat(f.name, f.platformKey || 'tiktok', text, true);
-            if ((gameState === 'COMBAT' && !f.eliminated || arenaStandsShows(f)) && document.getElementById('showSpeechBubbleToggle')?.checked !== false) showFighterSpeechBubble(f, text);
+            if (document.getElementById('showSpeechBubbleToggle')?.checked !== false) showFighterSpeechBubble(f, text);
             return true;
         }
         let arenaBotRoundTick = 0;
@@ -10609,7 +10669,7 @@
             for (let i = arenaBotQueue.length - 1; i >= 0; i--) { const e = arenaBotQueue[i]; if (now > e.until || e.round !== arenaRoundRevision && e.phase !== 'VICTORY' || !fighters.some(o => o.id === e.f.id)) arenaBotQueue.splice(i, 1); }
             const gap = Math.max(ARENA_BOT_TALK.minGap, intervalMs * ARENA_BOT_TALK.gap);
             if (now - arenaBotTalkAt >= gap) {
-                const index = arenaBotQueue.findIndex(e => now >= e.at);
+                const index = arenaBotQueue.findIndex(e => now >= e.at && arenaBotCanBeSeen(e.f));
                 if (index >= 0) { const [e] = arenaBotQueue.splice(index, 1); if (arenaBotSay(e.f, e.stage, e.rival)) { arenaBotTalkAt = now; lastAutoAudienceAt = Math.max(lastAutoAudienceAt, now - intervalMs * .5); return true; } }
             }
             if (now - lastAutoAudienceAt < intervalMs) return false;
@@ -10618,12 +10678,18 @@
             if (!bots.length) return false;
             // Whoever is out keeps watching: about one line in four comes from the stands.
             const out = bots.filter(f => f.eliminated || arenaStandsSeat(f)), list = gameState !== 'COMBAT' ? bots : out.length && (!living.length || arenaVisualRandom() < .25) ? out : living;
-            const actor = list[Math.floor(arenaVisualRandom() * list.length) % list.length];
+            const heard = list.filter(arenaBotCanBeSeen), actor = heard[Math.floor(arenaVisualRandom() * heard.length) % heard.length];
+            if (!actor) return false;
             if (gameState === 'COMBAT' && living.includes(actor) && arenaVisualRandom() < .34) {
                 // v0.73: simulated chat types the same letter real viewers use (P = my power). Only when it can really cast it.
                 const power = CLASS_COMMANDS[actor.archetypeKey]?.powers?.[0];
                 if (power && actor.energy >= AI_SPECIAL_RULES.minEnergy && !(actor.staggerTimer > 0) && validateArenaSpecialAction(actor, power, 'simulation').allowed)
-                    return processChatCommand(actor.name, actor.platformKey || 'tiktok', 'P', actor, true);
+{
+                    arenaBotTalkAt = now;
+                    const cast = processChatCommand(actor.name, actor.platformKey || 'tiktok', 'P', actor, true);
+                    if (document.getElementById('showSpeechBubbleToggle')?.checked !== false) showFighterSpeechBubble(actor, 'P', true); // the letter is seen too
+                    return cast;
+                }
             }
             arenaBotTalkAt = now;
             return arenaBotSay(actor, ...arenaBotSituation(actor));
@@ -10633,7 +10699,7 @@
         // Simulation never grants taps, stars, gifts, subscriptions or other boosts.
         setInterval(() => {
             if (isGamePaused || !autoChatEnabled || koSequenceActive || !['LOBBY', 'COMBAT', 'VICTORY'].includes(gameState)) return;
-            arenaBotTalkTick(Date.now(), 2400 / autoAudienceRate);
+            arenaBotTalkTick(Date.now(), 6000 / Math.sqrt(autoAudienceRate));
         }, 250);
 
         // Fixed-step 60 Hz simulation: gameplay stays consistent when rendering FPS varies.
@@ -10950,7 +11016,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.92';
+        const ARENA_RELEASE_VERSION = '1.93';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -11463,7 +11529,7 @@
         const arenaWorkspace = {mode:'preparation',ready:false,restoring:false,mobile:false,layouts:{},panels:[],activeStream:null,saveTimer:0,fitFrame:0};
         function arenaIsMobileWorkspace() {return window.matchMedia('(max-width:767px)').matches;}
         function arenaDefaultWorkspace(mode) {
-            return {version:3,leftWidth:mode==='stream'?260:260,rightWidth:300,chatTab:'local',chatV189:true,panels:Object.fromEntries(['Chat','Scenarios','Social','Players','Powers','Simulation','Bridge'].map((name,index)=>['arenaPanel'+name,{dock:name==='Chat'?'left':'right',order:index,open:name==='Social'||name==='Chat',x:40,y:40,width:300,height:0,bodyHeight:0}])),settings:{}};
+            return {version:3,leftWidth:mode==='stream'?260:260,rightWidth:300,panels:Object.fromEntries(['Chat','Scenarios','Social','Players','Powers','Simulation','Bridge'].map((name,index)=>['arenaPanel'+name,{dock:name==='Chat'?'left':'right',order:index,open:name==='Social'||name==='Chat',x:40,y:40,width:300,height:0,bodyHeight:0}])),settings:{}};
         }
         function readArenaWorkspace(mode,provided=undefined) {
             const defaults=arenaDefaultWorkspace(mode);
@@ -11471,7 +11537,6 @@
                 const saved=provided===undefined?JSON.parse(localStorage.getItem(ARENA_WORKSPACE_KEYS[mode])||'null'):provided;
                 if(!saved || saved.version!==3)return defaults;
                 for(const key of ['leftWidth','rightWidth'])if(Number.isFinite(saved[key]))defaults[key]=Math.max(200,Math.min(500,saved[key]));
-                if(saved.chatV189&&['tiktok','local','bots'].includes(saved.chatTab))defaults.chatTab=saved.chatTab;
                 for(const [id,entry] of Object.entries(defaults.panels)){
                     const legacy=id==='arenaPanelPowers'?saved.panels?.arenaPanelTarget:null;
                     const current=saved.panels?.[id];
@@ -11533,7 +11598,7 @@
                 if(body)body.style.height=entry.bodyHeight?`${Math.max(52,Math.min(entry.bodyHeight,innerHeight*.68))}px`:'';
                 const select=panel.querySelector('.arena-panel-dock');if(select)select.value=dock;
             }
-            selectArenaChatTab(layout.chatTab,false);
+            showArenaChat();
             document.querySelectorAll('.arena-settings-section').forEach((section,index)=>section.open=typeof layout.settings[index]==='boolean'?layout.settings[index]:index===0);
             if(mode==='stream')filterArenaStreamPanels();
             else if(arenaCabin.installed)applyArenaCabin();
@@ -11544,19 +11609,8 @@
             applyArenaWorkspaceLayout();
             try{localStorage.removeItem(ARENA_WORKSPACE_KEYS[arenaWorkspace.mode]);}catch(_){}
         }
-        function selectArenaChatTab(name,remember=true) {
-            if(!['tiktok','local','bots'].includes(name))return;
-            if(arenaWorkspace.layouts[arenaWorkspace.mode])arenaWorkspace.layouts[arenaWorkspace.mode].chatTab=name;
-            for(const button of document.querySelectorAll('[data-chat-tab]')){
-                const active=button.dataset.chatTab===name;
-                button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;
-            }
-            for(const panel of document.querySelectorAll('[data-chat-tabpanel]'))panel.hidden=panel.dataset.chatTabpanel!==(name==='bots'?'local':name);
-            document.getElementById('chatFeed').dataset.only=name==='bots'?'bots':'';
-            const feed=document.getElementById(name==='tiktok'?'arenaTikTokChatFeed':'chatFeed');
-            if(feed)feed.scrollTop=feed.scrollHeight;
-            if(remember)scheduleArenaWorkspaceSave();
-        }
+        // v1.93 · One chat for everybody: TikTok, bots and the test viewer. What TikTok sent, with its history and its file, is in the TikTok LIVE panel.
+        function showArenaChat(){for(const id of ['chatFeed','arenaTikTokChatFeed']){const feed=document.getElementById(id);if(feed)feed.scrollTop=feed.scrollHeight;}}
         function filterArenaStreamPanels() {
             const active=arenaWorkspace.activeStream;
             document.getElementById('arenaStreamPanelHost').hidden=!active;
@@ -11569,7 +11623,7 @@
             // v1.89: the control panel and the chat share the column; one of the old test panels only when it is asked for.
             const control=document.getElementById('arenaStreamControl'),deck=active==='tools'&&!test;
             if(control){host.prepend(document.getElementById('arenaStreamTabs'),control);control.hidden=!deck;host.classList.toggle('has-control',deck);}
-            if(center&&center.parentElement===host){center.hidden=active!=='tools'||!test||test==='arenaPanelBridge';if(control)control.after(center);}
+            if(center&&center.parentElement===host){center.hidden=active!=='tools'||!test;if(control)control.after(center);}
             for(const panel of arenaWorkspace.panels){
                 panel.hidden=active==='chat'||deck?panel.id!=='arenaPanelChat':active==='tools'?panel.id!==test:true;
                 if(active==='tools'&&panel.id===(test||'arenaPanelChat'))panel.open=true;
@@ -11928,10 +11982,6 @@
                 panel.addEventListener('toggle',()=>{if(panel.dataset.dock==='float' && arenaWorkspace.mode==='preparation'&&!arenaWorkspace.mobile)panel.style.height=panel.open?`${arenaWorkspace.layouts.preparation.panels[panel.id].height||300}px`:'35px';scheduleArenaWorkspaceSave();refitArenaWorkspace();});
                 new ResizeObserver(scheduleArenaWorkspaceSave).observe(panel);
             });
-            document.querySelectorAll('[data-chat-tab]').forEach(button=>{
-                button.addEventListener('click',()=>selectArenaChatTab(button.dataset.chatTab));
-                button.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();event.stopPropagation();const names=[...document.querySelectorAll('[data-chat-tab]')].map(b=>b.dataset.chatTab),name=event.key==='Home'?names[0]:event.key==='End'?names.at(-1):names[(names.indexOf(button.dataset.chatTab)+(event.key==='ArrowLeft'?-1:1)+names.length)%names.length];selectArenaChatTab(name);document.querySelector(`[data-chat-tab="${name}"]`).focus();}});
-            });
             document.querySelectorAll('[data-workspace-reveal]').forEach(button=>button.addEventListener('click',()=>revealArenaWorkspacePanel(button.dataset.workspaceReveal)));
             document.getElementById('arenaLoadScenario').addEventListener('click',()=>applyPlayerCountPreset(Number(document.getElementById('arenaScenarioSelect').value)));
             const settings=document.getElementById('settingsGeneralPanel');
@@ -11990,7 +12040,7 @@
         }
         // The icon toolbar also serves Modo OBS; only the rail layout needs the window outside fullscreen.
         function arenaToolbarEligible(){return !document.querySelector('meta[name="arena-portable-version"]')&&window.matchMedia('(min-width:768px)').matches;}
-        function saveArenaCabin(){try{localStorage.setItem(ARENA_CABIN_KEY,JSON.stringify({rail:arenaCabin.rail,view:arenaCabin.view}));}catch(_){}}
+        function saveArenaCabin(){try{localStorage.setItem(ARENA_CABIN_KEY,JSON.stringify({view:arenaCabin.view}));}catch(_){}}
         // Icon + text for a toolbar button; the text keeps its translated wording, without its old emoji.
         function arenaProtaClassTip(){
             const select=document.getElementById('protagonistClassSelect');
@@ -12055,14 +12105,15 @@
             const center=document.getElementById('arenaTestCenter');if(center&&center.parentElement!==host)host.prepend(center);
             const rail=document.getElementById('arenaRail');if(rail.parentElement!==host)host.prepend(rail);
             for(const id of ['arenaDualRematchBtn','arenaDualLobbyBtn']){const b=document.getElementById(id);if(b&&b.parentElement!==toolbar)toolbar.appendChild(b);}
-            const testPanels=['arenaPanelPowers','arenaPanelSocial','arenaPanelPlayers','arenaPanelScenarios','arenaPanelSimulation'];
+            const testPanels=['arenaPanelPowers','arenaPanelSocial','arenaPanelPlayers','arenaPanelScenarios','arenaPanelSimulation','arenaPanelBridge'];
             if(!testPanels.includes(arenaCabin.test))arenaCabin.test='arenaPanelSocial';
             for(const panel of arenaWorkspace.panels){
                 if(panel.parentElement!==host)host.appendChild(panel);
-                const show=arenaCabin.rail==='chat'?panel.id==='arenaPanelChat':arenaCabin.rail==='tiktok'?panel.id==='arenaPanelBridge':arenaCabin.rail==='tests'?panel.id===arenaCabin.test:false;
+                const show=arenaCabin.rail==='chat'?panel.id==='arenaPanelChat':arenaCabin.rail==='tests'?panel.id===arenaCabin.test:false;
                 panel.hidden=!show;if(show)panel.open=true;
             }
             if(center)center.hidden=arenaCabin.rail!=='tests';
+            rail.hidden=arenaCabin.rail==='chat'; // only the way back to the chat
             document.querySelectorAll('#arenaRail [data-cabin]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cabin===arenaCabin.rail)));
             document.querySelectorAll('#arenaTestCenterNav [data-workspace-reveal]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.workspaceReveal===arenaCabin.test)));
             document.querySelectorAll('#arenaViewBar [data-cabin-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cabinView===monitorFocus)));
@@ -12077,7 +12128,6 @@
         function arenaCabinReveal(id){
             if(!arenaCabin.active)return false;
             if(id==='arenaPanelChat')arenaCabin.rail='chat';
-            else if(id==='arenaPanelBridge')arenaCabin.rail='tiktok';
             else {arenaCabin.rail='tests';arenaCabin.test=id;}
             saveArenaCabin();applyArenaCabin();return true;
         }
@@ -12085,7 +12135,6 @@
             if(arenaCabin.installed||document.querySelector('meta[name="arena-portable-version"]'))return;
             arenaCabin.installed=true;
             try{const saved=JSON.parse(localStorage.getItem(ARENA_CABIN_KEY)||'null');if(saved){
-                if(['chat','tiktok'].includes(saved.rail))arenaCabin.rail=saved.rail; // the panel of v1.89 took the place of «Partida» and «Pruebas»
                 if(['dual','16:9','9:16'].includes(saved.view))arenaCabin.view=saved.view;}}catch(_){}
             const toolbar=document.getElementById('arenaHeaderActions');
             toolbar.prepend(document.getElementById('arenaViewBar'));document.getElementById('btnFullscreenDual').before(document.getElementById('arenaCabinPlayLink'));
@@ -12120,14 +12169,14 @@
         // compact in the operator column of Modo OBS and in a window of its own for the second monitor. Every control calls the
         // game's own function or its original control, so the values are the same everywhere.
         const ARENA_CONTROL_COPY = Object.freeze({
-            es:{fight:'Pelea',gifts:'Regalos y poderes',bots:'Bots y sonido',mode:'Modo',entry:'Entrada',forWho:'Para',boost:'Fuerza',audience:'Público',powers:'Poderes',power:'Poder',networks:'Redes',popOut:'Panel aparte',more:'Más opciones',botChat:'Chat de bots',botAttack:'Atacan solos',pace:'Ritmo del chat',volume:'Volumen',music:'Música',effects:'Efectos',voice:'Narrador',rotation:'Rotación',every:'Campeón cada',testArena:'Arena de prueba',panel:'Panel',detach:'Panel en otra ventana',attach:'Traer el panel aquí',backToObs:'Pulsa «Modo OBS» en tu pantalla principal para volver.',blocked:'El navegador bloqueó la ventana. Permite las ventanas emergentes y pulsa otra vez.',all:'Todo',fighting:'Peleando',stands:'Tribuna',rejoin:'Reingreso',ko:'K.O. a uno',add:'Agregar bots'},
-            en:{fight:'Fight',gifts:'Gifts and powers',bots:'Bots and sound',mode:'Mode',entry:'Entry',forWho:'For',boost:'Strength',audience:'Audience',powers:'Powers',power:'Power',networks:'Networks',popOut:'Pop-out panel',more:'More options',botChat:'Bot chat',botAttack:'Attack on their own',pace:'Chat pace',volume:'Volume',music:'Music',effects:'Effects',voice:'Narrator',rotation:'Rotation',every:'Champion every',testArena:'Test arena',panel:'Panel',detach:'Panel in its own window',attach:'Bring the panel back',backToObs:'Press “OBS Mode” on your main screen to return.',blocked:'The browser blocked the window. Allow pop-ups and press again.',all:'All',fighting:'Fighting',stands:'Stands',rejoin:'Rejoin',ko:'K.O. one',add:'Add bots'},
-            fr:{fight:'Combat',gifts:'Cadeaux et pouvoirs',bots:'Bots et son',mode:'Mode',entry:'Entrée',forWho:'Pour',boost:'Force',audience:'Public',powers:'Pouvoirs',power:'Pouvoir',networks:'Réseaux',popOut:'Panneau séparé',more:'Plus d’options',botChat:'Chat des bots',botAttack:'Attaquent seuls',pace:'Rythme du chat',volume:'Volume',music:'Musique',effects:'Effets',voice:'Narrateur',rotation:'Rotation',every:'Champion toutes les',testArena:'Arène de test',panel:'Panneau',detach:'Panneau dans une fenêtre',attach:'Ramener le panneau',backToObs:'Appuie sur « Mode OBS » sur ton écran principal pour revenir.',blocked:'Le navigateur a bloqué la fenêtre. Autorise les pop-ups et réessaie.',all:'Tout',fighting:'En combat',stands:'Tribune',rejoin:'Retour',ko:'K.O. d’un rival',add:'Ajouter des bots'},
-            de:{fight:'Kampf',gifts:'Geschenke und Kräfte',bots:'Bots und Ton',mode:'Modus',entry:'Beitritt',forWho:'Für',boost:'Stärke',audience:'Publikum',powers:'Kräfte',power:'Kraft',networks:'Netzwerke',popOut:'Panel lösen',more:'Mehr Optionen',botChat:'Bot-Chat',botAttack:'Greifen selbst an',pace:'Chat-Tempo',volume:'Lautstärke',music:'Musik',effects:'Effekte',voice:'Sprecher',rotation:'Rotation',every:'Champion alle',testArena:'Testarena',panel:'Panel',detach:'Panel im eigenen Fenster',attach:'Panel zurückholen',backToObs:'Drücke „OBS-Modus“ auf dem Hauptbildschirm, um zurückzukehren.',blocked:'Der Browser hat das Fenster blockiert. Erlaube Pop-ups und drücke noch einmal.',all:'Alle',fighting:'Im Kampf',stands:'Tribüne',rejoin:'Rückkehr',ko:'Einen K.O.',add:'Bots hinzufügen'},
-            zh:{fight:'战斗',gifts:'礼物与技能',bots:'机器人与声音',mode:'模式',entry:'加入方式',forWho:'对象',boost:'强度',audience:'观众',powers:'技能',power:'技能',networks:'平台',popOut:'独立面板',more:'更多选项',botChat:'机器人聊天',botAttack:'自动攻击',pace:'聊天速度',volume:'音量',music:'音乐',effects:'音效',voice:'解说',rotation:'轮换',every:'冠军间隔',testArena:'测试场地',panel:'面板',detach:'在单独窗口打开面板',attach:'收回面板',backToObs:'在主屏幕按“OBS 模式”即可返回。',blocked:'浏览器拦截了窗口。请允许弹出窗口后再按一次。',all:'全部',fighting:'战斗中',stands:'看台',rejoin:'重新加入',ko:'击倒一名',add:'添加机器人'},
-            ja:{fight:'バトル',gifts:'ギフトと必殺技',bots:'ボットと音',mode:'モード',entry:'参加方法',forWho:'対象',boost:'強さ',audience:'視聴者',powers:'必殺技',power:'必殺技',networks:'配信サイト',popOut:'別窓パネル',more:'その他の設定',botChat:'ボットのチャット',botAttack:'自動で攻撃',pace:'チャットの速さ',volume:'音量',music:'音楽',effects:'効果音',voice:'ナレーター',rotation:'ローテーション',every:'王者の間隔',testArena:'テスト場',panel:'パネル',detach:'パネルを別ウィンドウで開く',attach:'パネルを戻す',backToObs:'メイン画面で「OBS モード」を押すと戻ります。',blocked:'ブラウザがウィンドウをブロックしました。ポップアップを許可してもう一度押してください。',all:'すべて',fighting:'対戦中',stands:'観客席',rejoin:'再参加',ko:'1人をK.O.',add:'ボットを追加'},
-            pt:{fight:'Luta',gifts:'Presentes e poderes',bots:'Bots e som',mode:'Modo',entry:'Entrada',forWho:'Para',boost:'Força',audience:'Público',powers:'Poderes',power:'Poder',networks:'Redes',popOut:'Painel à parte',more:'Mais opções',botChat:'Chat dos bots',botAttack:'Atacam sozinhos',pace:'Ritmo do chat',volume:'Volume',music:'Música',effects:'Efeitos',voice:'Narrador',rotation:'Rotação',every:'Campeão a cada',testArena:'Arena de teste',panel:'Painel',detach:'Painel em outra janela',attach:'Trazer o painel de volta',backToObs:'Aperte «Modo OBS» na tela principal para voltar.',blocked:'O navegador bloqueou a janela. Permita pop-ups e aperte de novo.',all:'Tudo',fighting:'Lutando',stands:'Arquibancada',rejoin:'Reentrada',ko:'K.O. em um',add:'Adicionar bots'},
-            it:{fight:'Lotta',gifts:'Regali e poteri',bots:'Bot e audio',mode:'Modalità',entry:'Ingresso',forWho:'Per',boost:'Forza',audience:'Pubblico',powers:'Poteri',power:'Potere',networks:'Reti',popOut:'Pannello a parte',more:'Altre opzioni',botChat:'Chat dei bot',botAttack:'Attaccano da soli',pace:'Ritmo della chat',volume:'Volume',music:'Musica',effects:'Effetti',voice:'Narratore',rotation:'Rotazione',every:'Campione ogni',testArena:'Arena di prova',panel:'Pannello',detach:'Pannello in un’altra finestra',attach:'Riporta qui il pannello',backToObs:'Premi «Modalità OBS» sullo schermo principale per tornare.',blocked:'Il browser ha bloccato la finestra. Consenti i pop-up e premi di nuovo.',all:'Tutto',fighting:'In lotta',stands:'Tribuna',rejoin:'Rientro',ko:'K.O. a uno',add:'Aggiungi bot'}
+            es:{liveOn:'Conectar',liveOff:'Desconectar',liveTest:'Probar',liveClaim:'Usar aquí',liveCount:'{m} mensajes · {t} taps · {g} regalos',liveIdle:'Desconectado',fight:'Pelea',gifts:'Regalos y poderes',bots:'Bots y sonido',mode:'Modo',entry:'Entrada',forWho:'Para',boost:'Fuerza',audience:'Público',powers:'Poderes',power:'Poder',networks:'Redes',popOut:'Panel aparte',more:'Más opciones',botChat:'Chat de bots',botAttack:'Atacan solos',pace:'Ritmo del chat',volume:'Volumen',music:'Música',effects:'Efectos',voice:'Narrador',rotation:'Rotación',every:'Campeón cada',testArena:'Arena de prueba',panel:'Panel',detach:'Panel en otra ventana',attach:'Traer el panel aquí',backToObs:'Pulsa «Modo OBS» en tu pantalla principal para volver.',blocked:'El navegador bloqueó la ventana. Permite las ventanas emergentes y pulsa otra vez.',fighting:'Peleando',stands:'Tribuna',rejoin:'Reingreso',ko:'K.O. a uno',add:'Agregar bots'},
+            en:{liveOn:'Connect',liveOff:'Disconnect',liveTest:'Test',liveClaim:'Use here',liveCount:'{m} messages · {t} taps · {g} gifts',liveIdle:'Disconnected',fight:'Fight',gifts:'Gifts and powers',bots:'Bots and sound',mode:'Mode',entry:'Entry',forWho:'For',boost:'Strength',audience:'Audience',powers:'Powers',power:'Power',networks:'Networks',popOut:'Pop-out panel',more:'More options',botChat:'Bot chat',botAttack:'Attack on their own',pace:'Chat pace',volume:'Volume',music:'Music',effects:'Effects',voice:'Narrator',rotation:'Rotation',every:'Champion every',testArena:'Test arena',panel:'Panel',detach:'Panel in its own window',attach:'Bring the panel back',backToObs:'Press “OBS Mode” on your main screen to return.',blocked:'The browser blocked the window. Allow pop-ups and press again.',fighting:'Fighting',stands:'Stands',rejoin:'Rejoin',ko:'K.O. one',add:'Add bots'},
+            fr:{liveOn:'Connecter',liveOff:'Déconnecter',liveTest:'Tester',liveClaim:'Utiliser ici',liveCount:'{m} messages · {t} taps · {g} cadeaux',liveIdle:'Déconnecté',fight:'Combat',gifts:'Cadeaux et pouvoirs',bots:'Bots et son',mode:'Mode',entry:'Entrée',forWho:'Pour',boost:'Force',audience:'Public',powers:'Pouvoirs',power:'Pouvoir',networks:'Réseaux',popOut:'Panneau séparé',more:'Plus d’options',botChat:'Chat des bots',botAttack:'Attaquent seuls',pace:'Rythme du chat',volume:'Volume',music:'Musique',effects:'Effets',voice:'Narrateur',rotation:'Rotation',every:'Champion toutes les',testArena:'Arène de test',panel:'Panneau',detach:'Panneau dans une fenêtre',attach:'Ramener le panneau',backToObs:'Appuie sur « Mode OBS » sur ton écran principal pour revenir.',blocked:'Le navigateur a bloqué la fenêtre. Autorise les pop-ups et réessaie.',fighting:'En combat',stands:'Tribune',rejoin:'Retour',ko:'K.O. d’un rival',add:'Ajouter des bots'},
+            de:{liveOn:'Verbinden',liveOff:'Trennen',liveTest:'Testen',liveClaim:'Hier nutzen',liveCount:'{m} Nachrichten · {t} Taps · {g} Geschenke',liveIdle:'Getrennt',fight:'Kampf',gifts:'Geschenke und Kräfte',bots:'Bots und Ton',mode:'Modus',entry:'Beitritt',forWho:'Für',boost:'Stärke',audience:'Publikum',powers:'Kräfte',power:'Kraft',networks:'Netzwerke',popOut:'Panel lösen',more:'Mehr Optionen',botChat:'Bot-Chat',botAttack:'Greifen selbst an',pace:'Chat-Tempo',volume:'Lautstärke',music:'Musik',effects:'Effekte',voice:'Sprecher',rotation:'Rotation',every:'Champion alle',testArena:'Testarena',panel:'Panel',detach:'Panel im eigenen Fenster',attach:'Panel zurückholen',backToObs:'Drücke „OBS-Modus“ auf dem Hauptbildschirm, um zurückzukehren.',blocked:'Der Browser hat das Fenster blockiert. Erlaube Pop-ups und drücke noch einmal.',fighting:'Im Kampf',stands:'Tribüne',rejoin:'Rückkehr',ko:'Einen K.O.',add:'Bots hinzufügen'},
+            zh:{liveOn:'连接',liveOff:'断开',liveTest:'测试',liveClaim:'在此使用',liveCount:'{m} 条消息 · {t} 次点击 · {g} 个礼物',liveIdle:'未连接',fight:'战斗',gifts:'礼物与技能',bots:'机器人与声音',mode:'模式',entry:'加入方式',forWho:'对象',boost:'强度',audience:'观众',powers:'技能',power:'技能',networks:'平台',popOut:'独立面板',more:'更多选项',botChat:'机器人聊天',botAttack:'自动攻击',pace:'聊天速度',volume:'音量',music:'音乐',effects:'音效',voice:'解说',rotation:'轮换',every:'冠军间隔',testArena:'测试场地',panel:'面板',detach:'在单独窗口打开面板',attach:'收回面板',backToObs:'在主屏幕按“OBS 模式”即可返回。',blocked:'浏览器拦截了窗口。请允许弹出窗口后再按一次。',fighting:'战斗中',stands:'看台',rejoin:'重新加入',ko:'击倒一名',add:'添加机器人'},
+            ja:{liveOn:'接続',liveOff:'切断',liveTest:'テスト',liveClaim:'ここで使う',liveCount:'コメント {m} · タップ {t} · ギフト {g}',liveIdle:'未接続',fight:'バトル',gifts:'ギフトと必殺技',bots:'ボットと音',mode:'モード',entry:'参加方法',forWho:'対象',boost:'強さ',audience:'視聴者',powers:'必殺技',power:'必殺技',networks:'配信サイト',popOut:'別窓パネル',more:'その他の設定',botChat:'ボットのチャット',botAttack:'自動で攻撃',pace:'チャットの速さ',volume:'音量',music:'音楽',effects:'効果音',voice:'ナレーター',rotation:'ローテーション',every:'王者の間隔',testArena:'テスト場',panel:'パネル',detach:'パネルを別ウィンドウで開く',attach:'パネルを戻す',backToObs:'メイン画面で「OBS モード」を押すと戻ります。',blocked:'ブラウザがウィンドウをブロックしました。ポップアップを許可してもう一度押してください。',fighting:'対戦中',stands:'観客席',rejoin:'再参加',ko:'1人をK.O.',add:'ボットを追加'},
+            pt:{liveOn:'Conectar',liveOff:'Desconectar',liveTest:'Testar',liveClaim:'Usar aqui',liveCount:'{m} mensagens · {t} taps · {g} presentes',liveIdle:'Desconectado',fight:'Luta',gifts:'Presentes e poderes',bots:'Bots e som',mode:'Modo',entry:'Entrada',forWho:'Para',boost:'Força',audience:'Público',powers:'Poderes',power:'Poder',networks:'Redes',popOut:'Painel à parte',more:'Mais opções',botChat:'Chat dos bots',botAttack:'Atacam sozinhos',pace:'Ritmo do chat',volume:'Volume',music:'Música',effects:'Efeitos',voice:'Narrador',rotation:'Rotação',every:'Campeão a cada',testArena:'Arena de teste',panel:'Painel',detach:'Painel em outra janela',attach:'Trazer o painel de volta',backToObs:'Aperte «Modo OBS» na tela principal para voltar.',blocked:'O navegador bloqueou a janela. Permita pop-ups e aperte de novo.',fighting:'Lutando',stands:'Arquibancada',rejoin:'Reentrada',ko:'K.O. em um',add:'Adicionar bots'},
+            it:{liveOn:'Connetti',liveOff:'Disconnetti',liveTest:'Prova',liveClaim:'Usa qui',liveCount:'{m} messaggi · {t} tap · {g} regali',liveIdle:'Disconnesso',fight:'Lotta',gifts:'Regali e poteri',bots:'Bot e audio',mode:'Modalità',entry:'Ingresso',forWho:'Per',boost:'Forza',audience:'Pubblico',powers:'Poteri',power:'Potere',networks:'Reti',popOut:'Pannello a parte',more:'Altre opzioni',botChat:'Chat dei bot',botAttack:'Attaccano da soli',pace:'Ritmo della chat',volume:'Volume',music:'Musica',effects:'Effetti',voice:'Narratore',rotation:'Rotazione',every:'Campione ogni',testArena:'Arena di prova',panel:'Pannello',detach:'Pannello in un’altra finestra',attach:'Riporta qui il pannello',backToObs:'Premi «Modalità OBS» sullo schermo principale per tornare.',blocked:'Il browser ha bloccato la finestra. Consenti i pop-up e premi di nuovo.',fighting:'In lotta',stands:'Tribuna',rejoin:'Rientro',ko:'K.O. a uno',add:'Aggiungi bot'}
         });
         const arenaControl={views:[],win:null,timer:0,obs:0};
         function arenaControlText(key){return (ARENA_CONTROL_COPY[currentLanguage]||ARENA_CONTROL_COPY.es)[key]||ARENA_CONTROL_COPY.es[key]||key;}
@@ -12232,6 +12281,17 @@
             // Gifts and powers
             const gifts=card('gifts','heart',()=>arenaControlText('gifts'));
             if(kind!=='window')button(gifts.head,'more',{icon:'settings',className:'acp-icon',text:()=>'',title:()=>arenaControlText('more'),act:()=>revealArenaWorkspacePanel('arenaPanelPowers')});
+            // v1.93 · TikTok LIVE together with what its viewers give. The detail and the history stay in its own panel, behind «more».
+            const tiktok=el('div','acp-live',gifts.box);el('i','',tiktok);write(el('b','',tiktok),compact?'TikTok':'TikTok LIVE');
+            const heard=el('small','',tiktok),bridgeButton=id=>arenaControlSource('#bridge-'+id),liveOn=()=>arenaOperatorBridgeState.canDisconnect,claim=()=>!!bridgeButton('claim')&&!bridgeButton('claim').hidden;
+            syncs.push(()=>{const state=arenaOperatorBridgeState,n=window.ArenaBridge?.counts()||{messages:0,taps:0,gifts:0};
+                if(tiktok.dataset.phase!==state.phase)tiktok.dataset.phase=state.phase;
+                const counts=arenaControlText('liveCount').replace('{m}',n.messages.toLocaleString()).replace('{t}',n.taps.toLocaleString()).replace('{g}',n.gifts.toLocaleString()),said=localizeText(state.message||arenaControlText('liveIdle'),currentLanguage);
+                write(heard,state.phase==='connected'?counts:state.phase==='disconnected'&&!claim()?arenaControlText('liveIdle'):said);const tip=said+' · '+counts;if(tiktok.title!==tip)tiktok.title=tip;});
+            button(tiktok,'tiktok',{text:()=>arenaControlText(claim()?'liveClaim':liveOn()?'liveOff':'liveOn'),act:()=>bridgeButton(claim()?'claim':liveOn()?'disconnect':'connect')?.click(),off:()=>!claim()&&!liveOn()&&!arenaOperatorBridgeState.canConnect});
+            if(!compact){const words=el('input','',tiktok);words.type='text';words.maxLength=160;words.value='!guerrero';words.dataset.control='tiktok-text';syncs.push(()=>words.setAttribute('aria-label',arenaControlText('liveTest')));
+                const send=()=>{const box=bridgeButton('test');if(box){box.value=words.value;bridgeButton('send-test').click();}};words.addEventListener('keydown',event=>{if(event.key==='Enter')send();});
+                button(tiktok,'tiktok-test',{text:()=>arenaControlText('liveTest'),act:send,off:()=>!bridgeButton('send-test')||bridgeButton('send-test').disabled});}
             const who=row(gifts.box,compact?1:2);
             list(who,'target',{label:()=>arenaControlText('forWho'),rows:()=>optionsOf('#targetFighterSelect').map(([v,t])=>[v,v==='random'?arenaWorkspaceText('random'):t]),value:()=>arenaControlSource('#targetFighterSelect')?.value||'random',pick:v=>setSource('#targetFighterSelect',v)});
             if(!compact)list(who,'boost',{label:()=>arenaControlText('boost'),rows:()=>optionsOf('#socialBoostLive'),value:()=>socialBoostMultiplier,pick:v=>setSocialBoostMultiplier(v)});
@@ -12276,14 +12336,13 @@
                 if(node.title!==text){node.title=text;node.setAttribute('aria-label',text);}
             }
             for(const node of document.querySelectorAll('[data-control-copy]')){const text=arenaControlText(node.dataset.controlCopy);if(node.textContent!==text)node.textContent=text;}
-            const tab=document.getElementById('arenaStreamTabs');
-            if(tab)for(const b of tab.querySelectorAll('[data-stream-tab]')){b.setAttribute('aria-pressed',String(b.dataset.streamTab===arenaStreamTab()));b.hidden=away&&b.dataset.streamTab==='panel';}
+            const tabs=document.getElementById('arenaStreamTabs'),open=arenaStreamTab(),back=document.getElementById('arenaStreamBack');
+            if(tabs){tabs.hidden=!open||open===(away?'chat':'panel');const text='← '+(away?arenaCabinText('chat'):arenaControlText('panel'));if(back.textContent!==text)back.textContent=text;}
         }
         // ---- Modo OBS: which part of the operator column is open.
-        function arenaStreamTab(){return arenaWorkspace.activeStream==='chat'?'chat':arenaWorkspace.activeStream!=='tools'?'':arenaWorkspace.streamTest==='arenaPanelBridge'?'tiktok':arenaWorkspace.streamTest?'more':'panel';}
+        function arenaStreamTab(){return arenaWorkspace.activeStream==='chat'?'chat':arenaWorkspace.activeStream!=='tools'?'':arenaWorkspace.streamTest?'more':'panel';}
         function showArenaStreamTab(name){
-            if(name==='tiktok'){revealArenaWorkspacePanel('arenaPanelBridge');}
-            else{arenaWorkspace.streamTest=null;showArenaWorkspacePanels(name==='chat'?'chat':'tools',document.getElementById('arenaDualChatToggleBtn'));}
+            arenaWorkspace.streamTest=null;showArenaWorkspacePanels(name==='chat'?'chat':'tools',document.getElementById('arenaDualChatToggleBtn'));
             refreshArenaControl();
         }
         // ---- The window for the second monitor. It is a page of this same game, so it needs no connection of its own.
@@ -12355,7 +12414,7 @@
             document.getElementById('arenaControlDeck').appendChild(buildArenaControl(document,'cabin').root);
             document.getElementById('arenaStreamControl').appendChild(buildArenaControl(document,'stream').root);
             for(const node of document.querySelectorAll('[data-control-window]'))node.addEventListener('click',()=>{void openArenaControlWindow();});
-            for(const node of document.querySelectorAll('#arenaStreamTabs [data-stream-tab]'))node.addEventListener('click',()=>showArenaStreamTab(node.dataset.streamTab));
+            document.getElementById('arenaStreamBack').addEventListener('click',()=>showArenaStreamTab(arenaControlDetached()?'chat':'panel'));
             document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement?.id==='broadcastStageSection')arenaControlWindowNote(null);});
             window.addEventListener('pagehide',()=>{if(arenaControlDetached())arenaControl.win.close();});
             setInterval(refreshArenaControl,300);refreshArenaControl();
@@ -14667,7 +14726,7 @@
             });
             document.addEventListener('click',event=>{
                 const button=event.target.closest('button');
-                if(!button || button.disabled || button.closest('[data-operator-keep-open]') || button.matches('.arena-panel-drag,[data-chat-tab]'))return;
+                if(!button || button.disabled || button.closest('[data-operator-keep-open]') || button.matches('.arena-panel-drag'))return;
                 if(arenaWorkspace.mode!=='stream'&&button.closest('#arenaOperatorPopover'))closeArenaOperatorPopover();
             });
             document.addEventListener('change',event=>{
@@ -14707,7 +14766,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.92.0',
+            version: '1.93.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
@@ -14799,7 +14858,10 @@
                 const target = skillCommand && targetId != null
                     ? fighters.find(fighter => String(fighter.id) === String(targetId) && !fighter.eliminated) || null
                     : null;
-                return processChatCommand(username, platformKey, message, target);
+                const accepted = processChatCommand(username, platformKey, message, target);
+                // The limit against spam holds back the action, never the message: this is the only chat now.
+                if (accepted === false && arenaLastChatRejection === 'rate' && String(message).trim()) appendChatMessage(normalizeChatUsername(username), platformKey, String(message).trim().slice(0, 160), canonicalizeChatCommandText(String(message).trim()).startsWith('!') ? 'command' : 'normal');
+                return accepted;
             },
             support({ eventType = 'taps', targetId = null, tapCount = null, giftName = '', diamonds = null, repeatCount = 1 } = {}) {
                 if (!ARENA_SOCIAL_EVENT_TYPES.includes(eventType) ) return false;

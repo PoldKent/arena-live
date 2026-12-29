@@ -1,3 +1,13 @@
+## v1.93.0 — TikTok LIVE en el panel, un solo chat y bots coherentes (2026-12-29)
+
+PolKent: «el panel de TikTok LIVE debe ir junto con el panel de regalos y poderes», «los 2 chats deben ir en uno solo» y «quiero que los bots escriban menos, de una forma coherente».
+
+- **TikTok LIVE está en «Regalos y poderes»:** conectar, desconectar, lo que llegó y probar un comando, también en el Modo OBS y en «Panel aparte». El detalle y el historial con su archivo TXT siguen en el botón de ajustes de ese bloque.
+- **Un solo chat, sin pestañas.** Ahí sale todo lo que escribe el público, aunque el juego frene a quien repite comandos.
+- **Los bots dicen solo lo que es cierto:** «quedamos pocos» con 3, «voy ganando» quien va primero, «¿quién me empujó?» tras un golpe. Una reacción que llega tarde ya no se escribe.
+- **Lo que un bot escribe se ve también en su globo,** en las dos capturas. Si no hay lugar, no escribe. Hay dos globos como máximo y uno en la tribuna.
+- **Escriben menos.** Ganar y perder se comenta en la sala siguiente, porque la tarjeta del campeón tapa la arena.
+
 ## v1.92.0 — El nuevo Camino del campeón (2026-12-29)
 
 - **30 peleas en 8 capítulos**, con título y una frase cada una. La historia se descubre jugando: lo que falta por alcanzar sale a oscuras.

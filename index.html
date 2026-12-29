@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.92 — TikTok LIVE</title>
+    <title>Arena Live v1.93 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.92">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.93">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEVzYlDQUjRCKCnPNDb/+92NeWAAAAD9wD7m1ryOXR6KdmCSg2TxQUDVoTcRDyD/joYVEh0PDBoaFyKKdmAnGSGBblrlqzr4uT0wISViUkOGc12ciXD05snMSy3qNzciFh03kCZAAAAAIHRSTlP5/////yAA////2SH//////v/+/v/+/////v3//////xQC618AAAE7SURBVHhehZPbdoQgDEVRqnNvkxhE6Aj//5dd4WLVsZ39kojHkwRQ9Z3xJqMq5dl40/XqpggKU6UuAKmbMoAFOD8zZ6pLCEZ5QMwaen5knhMiRh10RPDiABcRwbQ4tACov+5Bi4MhhAjIDzs2cyPMzWgfHO4hhEgikJaQx9PYcqaVXIcQ9EZgx+mTBGTJWQfNyCsHO9bxkgCZGSCXqF9xGkfKiSBtRhIguWxbe5h2gupgx4rdOpQp7JpUItYe8pg7AUC8xO0UtpkzTSmxd1ht1EsPZXPyaC9jAlBLq9kPBG8dtraLA1HZ6j8FjrbH/dvkKeVvHcphsZwF8TzPnK7DOod0H/IVBmZe7veSSw+8/AUHsFHD978ManiDGpxTLnMUB+UH44wXjqPqrt75VOYoXjvVd/m1KF5j1/8AB8hL2eLrcgwAAAAASUVORK5CYII=">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -235,7 +235,6 @@
 #settingsGeneralPanel>.arena-settings-section {border:1px solid #3a4e61;background:#101c2b}
 #settingsGeneralPanel>.arena-settings-section>summary {position:sticky;top:0;z-index:1;background:#162336}
 #settingsGeneralPanel>.arena-settings-section>.arena-settings-content {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;max-width:100%;box-sizing:border-box}
-#chatFeed[data-only="bots"]>:not([data-bot]){display:none}
 #arenaTestCenter {padding:9px;background:#121c2b;border:1px solid #344b62;border-radius:8px;display:grid;gap:7px}
 #arenaTestCenter strong{font:750 12px Inter,system-ui;color:#a9dff4}
 #arenaTestCenterNav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
@@ -1075,9 +1074,6 @@ html:not(.arena-mobile-offline) #broadcastStageSection:not(:fullscreen) #card-16
 #arenaPanelChat:not([open]) {flex:none}
 #arenaPanelChat>.arena-panel-body {position:absolute;inset:39px 0 0;height:auto;flex:1;min-height:260px;max-height:none;padding:0;resize:none;display:flex;flex-direction:column;overflow:hidden}
 #arenaPanelChat:not([open])>.arena-panel-body {display:none}
-#arenaChatTabs {display:flex;flex:none;padding:5px;gap:3px;border-bottom:1px solid var(--arena-line)}
-#arenaChatTabs button {flex:1;font-size:10px;padding:5px!important}
-#arenaChatTabs button[aria-selected="true"] {border-color:#6b8eac;background:#283c50;color:#e2effb}
 .arena-chat-tabpanel {flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 #arenaDualTikTokChat {display:flex;flex-direction:column;margin:0;min-width:0;min-height:0;flex:1;overflow:hidden;background:#0c111a;border:0;border-radius:0}
 #arenaDualTikTokChatHeader {display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:space-between;font-size:10px;padding:8px;border-bottom:1px solid var(--arena-line);background:#111a26}
@@ -1368,6 +1364,7 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0d0b12!important
 .arena-cabin-only{display:none!important}
 html.arena-cabin .arena-cabin-only:not([hidden]){display:flex!important}
 html.arena-cabin body>main#arenaWorkspace{grid-template-columns:var(--arena-cabin-width,clamp(236px,19vw,320px)) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto!important;gap:8px 10px!important}
+html.arena-cabin #arenaRail[hidden]{display:none}
 html.arena-cabin #arenaRail{order:-2;gap:6px;flex:none}
 html.arena-cabin #arenaRail button{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-height:34px;padding:0 8px;border:1px solid #3d3850;border-radius:10px;background:#1a1823;color:#cfc8ee;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
 html.arena-cabin #arenaRail button .ai{width:16px;height:16px}
@@ -1404,7 +1401,6 @@ html.arena-cabin #arenaTestCenter>strong{font:400 18px/1 "Jersey 15",Impact,sans
 html.arena-cabin #arenaTestCenterNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 html.arena-cabin #arenaTestCenterNav button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px;padding:6px 2px;border:1px solid #3d3850;border-radius:10px;background:#1d1838;color:#d9d2f5;font:700 11px Inter,system-ui,sans-serif}
 html.arena-cabin #arenaTestCenterNav button[aria-pressed="true"]{border-color:#e8b04a;background:#3a2a0c;color:#ffe9a8}
-html.arena-cabin #arenaTestCenterNav button[data-workspace-reveal="arenaPanelBridge"]{display:none}
 html.arena-cabin #arenaTestCenter>small{color:#8f87b8;font-size:11px}
 /* Ronda card */
 html.arena-cabin .arena-cabin-card{flex-direction:column;gap:8px;padding:12px;border:1px solid #3d3850;border-radius:12px;background:#1a1823}
@@ -1967,8 +1963,17 @@ html.arena-cabin.arena-control-away #arenaControlDeck{display:none}
 #arenaStreamPanelHost>#arenaStreamControl:not([hidden]){display:block;flex:none}
 #arenaStreamPanelHost>#arenaStreamTabs{display:flex;gap:4px;flex:none;position:sticky;top:-5px;z-index:2;padding:1px 0 3px;background:#0e1622}
 #arenaStreamTabs button{flex:1;min-width:0;min-height:26px;padding:0 4px;border:1px solid #4a4358;border-radius:8px;background:#1a1823;color:#cfc8ee;font:700 11px Inter,system-ui,sans-serif;cursor:pointer}
-#arenaStreamTabs button[aria-pressed="true"]{border-color:#e8b04a;background:#4a3512;color:#ffe9a8}
-#arenaStreamTabs [hidden]{display:none}
+.acp-live{display:flex;align-items:center;gap:7px;min-width:0;margin:0 0 7px;padding:4px 5px 4px 10px;border:1px solid #453d5c;border-radius:10px;background:#0f0d17;font:700 12px Inter,system-ui,sans-serif;color:#ece8f5}
+.acp-live>i{width:9px;height:9px;border-radius:9px;background:#7d748f;flex:none}
+.acp-live[data-phase="connected"]{border-color:#2f6f62;background:#10231f}.acp-live[data-phase="connected"]>i{background:#45c98f}
+.acp-live[data-phase="connecting"]>i,.acp-live[data-phase="reconnecting"]>i{background:#e8b04a}.acp-live[data-phase="error"]>i{background:#f87171}
+.acp-live>b{flex:none;font-weight:800}
+.acp-live>small{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#a89fc0;font:600 11px Inter,system-ui,sans-serif}
+.arena-control .acp-live button{flex:none;min-height:28px;padding:0 10px}
+.acp-live input{flex:0 1 104px;width:104px;min-width:56px;height:28px;padding:0 8px;border:1px solid #453d5c;border-radius:8px;background:#0f0d17;color:#fff;font:600 12px Inter,system-ui,sans-serif}
+@container (max-width:1150px){.acp-live:not([data-phase="connected"])>small,.acp-live[data-phase="connected"]>:is(input,[data-control="tiktok-test"]){display:none}.acp-live:not([data-phase="connected"])>input{flex:1 1 60px}}
+#arenaPanelBridge #arenaChatTikTokPanel{flex:none;height:260px;margin-top:10px;border:1px solid var(--arena-line);border-radius:10px}
+#arenaStreamPanelHost>#arenaStreamTabs[hidden]{display:none}
 #arenaStreamPanelHost>#arenaPanelChat[open]{flex:1 1 0;height:auto;min-height:260px;overflow:hidden}
 #arenaStreamWindowBtn{margin-left:auto;margin-right:4px;display:inline-flex;align-items:center;gap:5px;min-height:23px;padding:0 7px;border:1px solid #6b4f1d;border-radius:7px;background:#3a2a0c;color:#ffe9a8;font:700 10.5px Inter,system-ui,sans-serif;cursor:pointer}
 #arenaStreamWindowBtn .ai{width:13px;height:13px}
@@ -2056,7 +2061,6 @@ html:not(.arena-cabin) #arenaHeaderActions :is(#arenaCabinWindowBtn,#arenaCabinP
 
 <nav id="arenaRail" class="arena-cabin-only" aria-label="Paneles" data-no-translate>
 <button type="button" data-cabin="chat" aria-pressed="false"><svg class="ai"><use href="#ai-chat"/></svg><span data-cabin-label="chat">Chat</span></button>
-<button type="button" data-cabin="tiktok" aria-pressed="false"><svg class="ai"><use href="#ai-live"/></svg><span data-cabin-label="tiktok">TikTok</span></button>
 <a id="arenaCabinPlayLink" href="../mobile.html" hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a>
 </nav>
 <div id="arenaViewBar" class="arena-cabin-only" role="toolbar" aria-label="Vista previa" data-no-translate>
@@ -2410,7 +2414,7 @@ html:not(.arena-cabin) #arenaHeaderActions :is(#arenaCabinWindowBtn,#arenaCabinP
 
             </div>
 
-            <aside id="arenaStreamLeftColumn" aria-label="Herramientas de Stream"><div id="arenaStreamLeftHeader"><span id="arenaStreamLeftTitle">Operador</span><button type="button" id="arenaStreamWindowBtn" data-control-window aria-pressed="false" data-no-translate><svg class="ai" aria-hidden="true"><use href="#ai-window"/></svg><span data-control-copy="popOut">Panel aparte</span></button><button type="button" id="arenaStreamClose" title="Ocultar herramientas" aria-label="Ocultar herramientas">×</button></div><div id="arenaStreamPanelHost" hidden><div id="arenaStreamTabs" role="group" aria-label="Operador" data-no-translate><button type="button" data-stream-tab="panel" data-control-copy="panel" aria-pressed="false">Panel</button><button type="button" data-stream-tab="chat" data-cabin-label="chat" aria-pressed="false">Chat</button><button type="button" data-stream-tab="tiktok" data-cabin-label="tiktok" aria-pressed="false">TikTok</button></div><div id="arenaStreamControl" data-no-translate></div></div><div id="arenaStreamResizer" role="separator" tabindex="0" aria-label="Ancho de herramientas de Stream" aria-orientation="vertical" aria-valuemin="200" aria-valuemax="500" aria-valuenow="260"></div></aside><div id="arenaDualUltrawideVerticalStage"></div>
+            <aside id="arenaStreamLeftColumn" aria-label="Herramientas de Stream"><div id="arenaStreamLeftHeader"><span id="arenaStreamLeftTitle">Operador</span><button type="button" id="arenaStreamWindowBtn" data-control-window aria-pressed="false" data-no-translate><svg class="ai" aria-hidden="true"><use href="#ai-window"/></svg><span data-control-copy="popOut">Panel aparte</span></button><button type="button" id="arenaStreamClose" title="Ocultar herramientas" aria-label="Ocultar herramientas">×</button></div><div id="arenaStreamPanelHost" hidden><div id="arenaStreamTabs" role="group" aria-label="Operador" data-no-translate><button type="button" id="arenaStreamBack">← Panel</button></div><div id="arenaStreamControl" data-no-translate></div></div><div id="arenaStreamResizer" role="separator" tabindex="0" aria-label="Ancho de herramientas de Stream" aria-orientation="vertical" aria-valuemin="200" aria-valuemax="500" aria-valuenow="260"></div></aside><div id="arenaDualUltrawideVerticalStage"></div>
             <aside id="arenaDualOperatorDock" aria-label="Control del directo" data-no-translate>
                 <div id="arenaDualTopCluster"><div id="arenaStreamToolbarMount"></div></div>
                 <div id="arenaDualCenterStageMount"></div>
@@ -2452,11 +2456,7 @@ html:not(.arena-cabin) #arenaHeaderActions :is(#arenaCabinWindowBtn,#arenaCabinP
                                 <option value="0.5">Suave · 0.5×</option><option value="1" selected>Normal · 1×</option><option value="1.5">Fuerte · 1.5×</option><option value="2">Épico · 2×</option><option value="3">Máximo · 3×</option>
                             </select><div id="advancedTimerTestGroup" class="hidden"><button type="button" id="advancedFastForwardTimerButton" onclick="fastForwardMatchTimer(15)" title="⏩ +15 s">⏩ +15 s</button></div></div></details><details id="arenaPanelBridge" class="arena-work-panel" data-dock="right" >
  <summary><span class="arena-panel-title" data-workspace-copy="TikTok LIVE" data-emoji="📡">📡 TikTok LIVE</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
- <div class="arena-panel-body"><div id="arenaBridgeMount"><small id="arenaBridgeUnavailable">Para TikTok LIVE, abre la app en tu PC (npm.cmd start).</small></div></div></details></div>
-        <!-- LIVE CHAT: its feed and manual command input are separate from audience test controls -->
-<details id="arenaPanelChat" class="arena-work-panel" data-dock="right" open>
- <summary><span class="arena-panel-title" data-workspace-copy="chats" data-emoji="💬">💬 Chat</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
- <div class="arena-panel-body"><div id="arenaChatTabs" role="tablist" aria-label="Chats"><button type="button" id="arenaChatTabLocal" role="tab" data-chat-tab="local" aria-selected="false" aria-controls="arenaChatLocalPanel" data-operator-keep-open data-control-copy="all">Todo</button><button type="button" id="arenaChatTabTikTok" role="tab" data-chat-tab="tiktok" aria-selected="false" aria-controls="arenaChatTikTokPanel" data-operator-keep-open>🎵 TikTok</button><button type="button" id="arenaChatTabBots" role="tab" data-chat-tab="bots" aria-selected="false" aria-controls="arenaChatLocalPanel" data-operator-keep-open data-cabin-label="bots">Bots</button></div><div id="arenaChatTikTokPanel" class="arena-chat-tabpanel" role="tabpanel" aria-labelledby="arenaChatTabTikTok" data-chat-tabpanel="tiktok"><section id="arenaDualTikTokChat" aria-label="Mensajes recibidos de TikTok">
+ <div class="arena-panel-body"><div id="arenaBridgeMount"><small id="arenaBridgeUnavailable">Para TikTok LIVE, abre la app en tu PC (npm.cmd start).</small></div><div id="arenaChatTikTokPanel" class="arena-chat-tabpanel"><section id="arenaDualTikTokChat" aria-label="Mensajes recibidos de TikTok">
                                     <header id="arenaDualTikTokChatHeader"><strong id="arenaDualTikTokChatTitle">Chat TikTok · recibido</strong><span id="arenaTikTokChatStatus">Desconectado</span></header>
                                     <div id="arenaTikTokChatFeed" role="log" aria-label="Mensajes recibidos" aria-live="off"><div id="arenaTikTokChatEmpty">Aquí sale el chat.</div></div>
                                     <footer class="arena-tiktok-chat-footer"><span id="arenaTikTokChatCount">0 mensajes</span>
@@ -2464,7 +2464,11 @@ html:not(.arena-cabin) #arenaHeaderActions :is(#arenaCabinWindowBtn,#arenaCabinP
                                         <button type="button" id="arenaTikTokChatLatest" disabled>↓ Directo</button>
                                         <button type="button" id="arenaTikTokChatExport">↓ TXT</button>
                                     </footer>
-                                </section></div><div id="arenaChatLocalPanel" class="arena-chat-tabpanel" role="tabpanel" aria-labelledby="arenaChatTabLocal" data-chat-tabpanel="local" hidden>        <aside id="chatSimulatorSidebar" class="w-full shrink-0 bg-[#0b101e] rounded-2xl border border-slate-800/90 flex flex-col overflow-hidden shadow-2xl transition-all duration-200">
+                                </section></div></div></details></div>
+        <!-- LIVE CHAT: its feed and manual command input are separate from audience test controls -->
+<details id="arenaPanelChat" class="arena-work-panel" data-dock="right" open>
+ <summary><span class="arena-panel-title" data-workspace-copy="chats" data-emoji="💬">💬 Chat</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
+ <div class="arena-panel-body"><div id="arenaChatLocalPanel" class="arena-chat-tabpanel">        <aside id="chatSimulatorSidebar" class="w-full shrink-0 bg-[#0b101e] rounded-2xl border border-slate-800/90 flex flex-col overflow-hidden shadow-2xl transition-all duration-200">
             <!-- Chat separado del simulador de audiencia -->
             <div id="arenaMobileChatHeader" class="p-3 bg-slate-900/90 border-b border-slate-800 flex items-center gap-2">
                 <svg class="ai ai-em text-cyan-400" aria-hidden="true"><use href="#ai-chat"/></svg>
@@ -2850,20 +2854,20 @@ html:not(.arena-cabin) #arenaHeaderActions :is(#arenaCabinWindowBtn,#arenaCabinP
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.92 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.93 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.92"></script>
-    <script src="engine/arena-render.js?v=1.92"></script>
-    <script src="engine/arena-audio.js?v=1.92"></script>
-    <script src="engine/arena-settings.js?v=1.92"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.92"></script>
-    <script defer src="engine/arena-voice.js?v=1.92"></script>
-    <script defer src="portable/mobile-faces.js?v=1.92"></script>
-    <script src="engine/arena-game.js?v=1.92"></script>
+    <script src="engine/arena-core.js?v=1.93"></script>
+    <script src="engine/arena-render.js?v=1.93"></script>
+    <script src="engine/arena-audio.js?v=1.93"></script>
+    <script src="engine/arena-settings.js?v=1.93"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.93"></script>
+    <script defer src="engine/arena-voice.js?v=1.93"></script>
+    <script defer src="portable/mobile-faces.js?v=1.93"></script>
+    <script src="engine/arena-game.js?v=1.93"></script>
 </body>
 </html>
 

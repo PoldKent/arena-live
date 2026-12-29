@@ -60,7 +60,7 @@ await check('Both broadcast views include permanent seven-class instructions and
 });
 
 // Opens a rail panel without folding it when it is already the active one.
-async function rail(name){const b=page.locator(`#arenaRail [data-cabin="${name}"]`);if(await b.getAttribute('aria-pressed')!=='true')await b.click();}
+async function rail(name){const b=page.locator(`#arenaRail [data-cabin="${name}"]`);if(await b.isVisible())await b.click();}
 const deck=id=>`#arenaControlDeck [data-control="${id}"]`;
 async function unfold(id){await page.evaluate(id=>revealArenaWorkspacePanel(id),id);await page.waitForFunction(id=>{const n=document.getElementById(id);return n.open&&!n.hidden;},id);}
 async function settingsSection(index){const section=page.locator('.arena-settings-section').nth(index);await page.evaluate(index=>{const s=document.querySelectorAll('.arena-settings-section')[index];selectArenaSettingsTab(s.dataset.settingsCategory,false);},index);if(!await section.evaluate(n=>n.open))await section.locator('> summary').click({noWaitAfter:true});}
@@ -75,7 +75,8 @@ await check(`v${visibleVersion} opens the Cabina: rail, chat panel and both prev
  assert.equal(await page.evaluate(()=>ArenaLive.version),release);
  assert.equal(await page.title(),`Arena Live v${visibleVersion} · TikTok`);
  assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('arena-cabin')),true);
- assert.deepEqual(await page.locator('#arenaRail [data-cabin]').evaluateAll(ns=>ns.map(n=>n.dataset.cabin)),['chat','tiktok']);
+ assert.deepEqual(await page.locator('#arenaRail [data-cabin]').evaluateAll(ns=>ns.map(n=>n.dataset.cabin)),['chat']);
+ assert.equal(await page.locator('#arenaRail').isHidden(),true,'one chat needs no tabs');
  const panels=await page.locator('.arena-work-panel').evaluateAll(ns=>ns.map(n=>({id:n.id,hidden:n.hidden,parent:n.parentElement.id})));
  assert.ok(panels.every(n=>n.parent==='arenaDockLeft'),JSON.stringify(panels));
  assert.deepEqual(panels.filter(n=>!n.hidden).map(n=>n.id),['arenaPanelChat'],'one panel at a time');
@@ -130,11 +131,12 @@ await check('TikTok button delegates connect/disconnect to the bridge, with no r
  await page.evaluate(()=>window.arenaTestSocket.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'status',phase:'connected',account:'@polkent.live',isController:true})})));
  const pendingDisconnect=page.waitForResponse('**/api/disconnect');await page.locator('#arenaDualTikTokConnectBtn').click();await pendingDisconnect;assert.deepEqual(requests,['connect','disconnect']);
 });
-await check('Tabbed chats distinguish commands and always follow new messages',async()=>{
+await check('One chat holds the test viewer and everything from TikTok; the TikTok LIVE panel keeps the received history',async()=>{
  await unfold('arenaPanelChat');
- await page.locator('#arenaChatTabLocal').click();await page.locator('#chatMessageInput').fill('hola desde pruebas v0.5');await page.locator('#chatForm button[type=submit]').click();assert.equal(await page.locator('#arenaChatLocalPanel').isVisible(),true);
+ await page.locator('#chatMessageInput').fill('hola desde pruebas v0.5');await page.locator('#chatForm button[type=submit]').click();assert.equal(await page.locator('#arenaChatLocalPanel').isVisible(),true);
  await page.evaluate(()=>{for(let i=0;i<510;i++)window.arenaTestSocket.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'chat',platformKey:'tiktok',username:'qa_chat',message:i%25===0?'!jugar':'mensaje '+i})}));});
- await page.locator('#arenaChatTabTikTok').click();assert.ok(await page.locator('.arena-tiktok-chat-line.is-command').count()>0);
+ assert.ok(await page.locator('#chatFeed').getByText('mensaje 509').count()>0,'a message over the spam limit is still in the only chat');
+ await page.locator(deck('more')).click();await page.locator('#arenaTestCenterNav [data-workspace-reveal="arenaPanelBridge"]').click();assert.ok(await page.locator('.arena-tiktok-chat-line.is-command').count()>0);
  await page.locator('#arenaTikTokChatFeed').evaluate(n=>n.scrollTop=0);
  await page.evaluate(()=>window.arenaTestSocket.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'chat',platformKey:'tiktok',username:'qa_chat',message:'mensaje más reciente'})})));
  await page.waitForFunction(()=>{const n=document.getElementById('arenaTikTokChatFeed');return n.scrollHeight-n.scrollTop-n.clientHeight<3;});
@@ -142,7 +144,7 @@ await check('Tabbed chats distinguish commands and always follow new messages',a
  await page.locator('#arenaTikTokChatOlder').click();assert.equal(await page.locator('#arenaTikTokChatLatest').isDisabled(),false);
  await page.evaluate(()=>window.arenaTestSocket.dispatchEvent(new MessageEvent('message',{data:JSON.stringify({type:'chat',platformKey:'tiktok',username:'qa_chat',message:'volver al directo'})})));
  assert.equal(await page.locator('#arenaTikTokChatLatest').isDisabled(),true);
- await page.locator('#arenaChatTabLocal').click();assert.ok(await page.locator('#chatFeed>[data-chat-kind="command"]').count()>0);
+ await rail('chat');assert.ok(await page.locator('#chatFeed>[data-chat-kind="command"]').count()>0);
  await page.locator('#chatFeed').evaluate(n=>n.scrollTop=0);await page.locator('#chatMessageInput').fill('último mensaje');await page.locator('#chatForm button[type=submit]').click();
  await page.waitForFunction(()=>{const n=document.getElementById('chatFeed');return n.scrollHeight-n.scrollTop-n.clientHeight<3;});
  assert.equal(await page.locator('#chatFeed').evaluate(n=>n.scrollHeight-n.scrollTop-n.clientHeight<3),true);
@@ -158,7 +160,7 @@ await check('Closing settings preserves an earlier manual pause',async()=>{
  await page.locator(deck('pause')).click();assert.equal((await state()).paused,true);await page.locator('#arenaDualSettingsBtn').click();await page.keyboard.press('Escape');assert.equal((await state()).paused,true);await page.locator(deck('pause')).click();assert.equal((await state()).paused,false);
  const before=await page.evaluate(()=>soundEnabled);await page.locator(deck('sound')).click();assert.equal(await page.evaluate(()=>soundEnabled),!before);
 });
-await check('The rail keeps chat and TikTok, and «more options» still opens every test panel',async()=>{
+await check('«More options» still opens every test panel',async()=>{
  await page.locator(deck('more')).click();
  assert.equal(await page.locator('#arenaTestCenter').isVisible(),true);
  for(const id of ['arenaPanelPowers','arenaPanelSocial','arenaPanelPlayers','arenaPanelScenarios','arenaPanelSimulation']){
@@ -166,7 +168,7 @@ await check('The rail keeps chat and TikTok, and «more options» still opens ev
   const shown=await page.locator('.arena-work-panel').evaluateAll(ns=>ns.filter(n=>!n.hidden).map(n=>n.id));
   assert.deepEqual(shown,[id]);assert.equal(await page.locator('#'+id).evaluate(n=>n.open),true);
  }
- await rail('tiktok');
+ await page.locator('#arenaTestCenterNav [data-workspace-reveal="arenaPanelBridge"]').click();
  assert.deepEqual(await page.locator('.arena-work-panel').evaluateAll(ns=>ns.filter(n=>!n.hidden).map(n=>n.id)),['arenaPanelBridge']);
 });
 await check('Preparation opens on the chat with the panel, and restores the preview choice on reload',async()=>{
@@ -283,7 +285,7 @@ await check('Stream keeps the selected panel through actions and outside clicks,
  await page.locator('#arenaStreamControl [data-control="social-follow"]').click();assert.equal(await page.locator('#arenaStreamPanelHost').isVisible(),true);
  await page.mouse.click(before.viewport16x9[0]+100,before.viewport16x9[1]+100);assert.equal(await page.locator('#arenaStreamPanelHost').isVisible(),true);
  await streamClick('arenaDualTestsToggle');assert.equal(await page.locator('#arenaStreamPanelHost').isVisible(),true);assert.deepEqual(await rects(),before);
- await streamClick('arenaDualChatToggleBtn');assert.equal(await page.locator('#arenaStreamControl').isHidden(),true);await page.locator('#arenaChatTabLocal').click();await page.locator('#chatMessageInput').fill('mensaje en stream');await page.locator('#chatForm button[type=submit]').click();assert.equal(await page.locator('#arenaPanelChat').isVisible(),true);
+ await streamClick('arenaDualChatToggleBtn');assert.equal(await page.locator('#arenaStreamControl').isHidden(),true);await page.locator('#chatMessageInput').fill('mensaje en stream');await page.locator('#chatForm button[type=submit]').click();assert.equal(await page.locator('#arenaPanelChat').isVisible(),true);
  await page.locator('#arenaStreamClose').click();assert.equal(await page.locator('#arenaStreamPanelHost').isHidden(),true);assert.deepEqual(await rects(),before);
 });
 await check('Stream settings remain open while changing values, expose ×, and resume when deliberately closed',async()=>{

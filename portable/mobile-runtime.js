@@ -1693,7 +1693,7 @@ function arenaPortableReady() {
     gestureGuide.innerHTML='<strong class="arena-mobile-gesture-title">👆 CONTROLES TÁCTILES</strong><span class="arena-mobile-gesture-side"><strong>IZQUIERDA</strong> Desliza · mover <i>·</i> Toca · defensa</span><span class="arena-mobile-gesture-side"><strong>DERECHA</strong> Toca · saltar <i>·</i> Desliza ↑↓←→ · golpear <i>·</i> Mantén + ↑↓ · especial <i>·</i> Desliza y mantén · remate</span>';
     document.getElementById('viewport9x16')?.appendChild(gestureGuide);
     const unavailable=document.getElementById('arenaTikTokChatStatus');if(unavailable)unavailable.textContent=arenaMobileText('Sin conexión LIVE');
-    selectArenaChatTab('local',false);
+    showArenaChat();
     // Offline labels only: keep the platform identity keys and all LIVE integrations unchanged.
     for(const platform of Object.values(PLATFORMS))platform.name='Simulación';
     const versionLabel=document.getElementById('arenaVersionInfo');

@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <b>v1.92.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
+  <b>v1.93.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
 </p>
 
 ---
 
-# Arena Live · v1.92.0
+# Arena Live · v1.93.0
 
 **Arena Live es un juego de combate en pixel con dos formas de jugar: en la PC haces stream y el público de tu TikTok LIVE entra a pelear con comandos de chat, taps y regalos; en el celular juegas ahora, como cualquier juego.** Las dos usan el mismo motor y la misma física.
 
@@ -106,7 +106,7 @@ Descarga **Arena-Live-v…-Windows-portable.exe** desde [Releases](https://githu
 - **Se actualiza sola:** al abrir mira la última versión publicada en Releases, baja en segundo plano solo los trozos que cambiaron y, al cerrar la app o con **Actualizar ahora**, pone la nueva en el lugar de la anterior. En la carpeta queda siempre un solo archivo, **Arena Live.exe**. Comprueba el tamaño y la huella SHA-256 que da GitHub antes de usarla. Los borradores de Release no llegan a nadie.
 - **Todo en su carpeta:** ajustes, partidas y la voz se guardan en **Arena Live - datos**, junto al .exe, no en AppData. Si mueves la app, mueve las dos cosas juntas.
 - **Borrar todos los datos:** en la cabina, **Ajustes › Sistema**. Borra esa carpeta, lo que versiones anteriores dejaron en AppData y los modelos de voz descargados, y cierra la app. Pide un segundo clic. No borra el programa ni los datos del Creador de Narradores.
-- **TikTok LIVE:** en la cabina queda abierto el panel TikTok; pulsa **Conectar LIVE** en vivo. La cuenta se ve y se cambia en la pantalla de inicio (por defecto @polkent.live).
+- **TikTok LIVE:** en la cabina, dentro de **Regalos y poderes**, pulsa **Conectar** en vivo. La cuenta se ve y se cambia en la pantalla de inicio (por defecto @polkent.live).
 - **OBS:** agrega **Captura de ventana** y elige **[Arena Live.exe]: Arena Live**. El juego sigue corriendo aunque la ventana quede detrás.
 - **F11** pantalla completa · **F5** recargar · **F2** inicio. La app guarda sus propios ajustes y calibración de OBS.
 - La app no tiene firma digital de pago: si Windows SmartScreen avisa, pulsa **Más información** y **Ejecutar de todas formas**.
@@ -144,7 +144,7 @@ Si Git avisa de cambios locales, consérvalos y resuelve el conflicto; **no** us
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v1.92.0-movil.html`**, un solo archivo de unos 10 MB (casi todo es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
+Genera **`dist/Arena-Live-v1.93.0-movil.html`**, un solo archivo de unos 10 MB (casi todo es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
 
 ## Probar y mantener
 
