@@ -1,3 +1,14 @@
+## v1.89.0 — Un solo panel de control para el stream (2026-12-29)
+
+PolKent: «voy a necesitar un panel de control completo para controlar el stream», y «una opción adicional al modo OBS para abrir un panel de control emergente para mi segunda pantalla».
+
+- **Todo junto debajo de las dos vistas:** Pelea, Jugadores, Regalos y poderes, y Bots y sonido, siempre visibles. El chat queda fijo a la izquierda. Se van los botones «Partida» y «Pruebas»; las opciones menos usadas siguen en el engrane de «Regalos y poderes».
+- **En el Modo OBS** el mismo panel, más compacto, comparte la columna con el chat. Las capturas no se mueven.
+- **«Panel aparte»** lo abre en otra ventana para la segunda pantalla, y la columna del Modo OBS queda para el chat. Al cerrarla, el panel vuelve a su lugar.
+- **+1, +4 y +8** agregan bots aunque el chat de bots esté apagado.
+- El chat abre en «Todo» y tiene pestañas para ver solo TikTok o solo los bots.
+- Prueba nueva: `test/control-panel-browser.mjs`.
+
 ## v1.88.0 — El contador empieza la pelea y los bots son público (2026-12-29)
 
 PolKent repasó todas las reglas en una guía con imágenes y aclaró las que chocaban.

@@ -106,7 +106,7 @@ try{
         const p=await app.browser.newPage({viewport:{width:1366,height:768}});p.on('pageerror',e=>errors.push(e.stack));
         await p.addInitScript(()=>{window.arenaTestStart={phone:false,fighters:12,language:'es'};});
         await p.goto(app.url,{waitUntil:'load'});await p.waitForFunction(()=>window.ArenaLive&&arenaLiveInitialized);
-        await p.locator('#arenaQuickStage').click();await p.locator('[data-quick-stage=smash]').click();assert.equal(await p.evaluate(()=>arenaFixed.choice),'smash');
+        await p.locator('#arenaControlDeck [data-control="stage-smash"]').click();assert.equal(await p.evaluate(()=>arenaFixed.choice),'smash');
         await p.locator('#btnFullscreenDual').click();await p.waitForFunction(()=>arenaWorkspace.mode==='stream');await p.mouse.move(600,20);
         await p.locator('#arenaQuickStage').click();await p.locator('[data-quick-stage="1v1"]').click();
         await p.waitForFunction(()=>!!document.querySelector('#arenaDualTestsToggle>.al')); // the bar repaints its icons a moment after changing mode

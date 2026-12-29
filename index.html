@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.88 — TikTok LIVE</title>
+    <title>Arena Live v1.89 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.88">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.89">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEVzYlDQUjRCKCnPNDb/+92NeWAAAAD9wD7m1ryOXR6KdmCSg2TxQUDVoTcRDyD/joYVEh0PDBoaFyKKdmAnGSGBblrlqzr4uT0wISViUkOGc12ciXD05snMSy3qNzciFh03kCZAAAAAIHRSTlP5/////yAA////2SH//////v/+/v/+/////v3//////xQC618AAAE7SURBVHhehZPbdoQgDEVRqnNvkxhE6Aj//5dd4WLVsZ39kojHkwRQ9Z3xJqMq5dl40/XqpggKU6UuAKmbMoAFOD8zZ6pLCEZ5QMwaen5knhMiRh10RPDiABcRwbQ4tACov+5Bi4MhhAjIDzs2cyPMzWgfHO4hhEgikJaQx9PYcqaVXIcQ9EZgx+mTBGTJWQfNyCsHO9bxkgCZGSCXqF9xGkfKiSBtRhIguWxbe5h2gupgx4rdOpQp7JpUItYe8pg7AUC8xO0UtpkzTSmxd1ht1EsPZXPyaC9jAlBLq9kPBG8dtraLA1HZ6j8FjrbH/dvkKeVvHcphsZwF8TzPnK7DOod0H/IVBmZe7veSSw+8/AUHsFHD978ManiDGpxTLnMUB+UH44wXjqPqrt75VOYoXjvVd/m1KF5j1/8AB8hL2eLrcgwAAAAASUVORK5CYII=">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -239,6 +239,7 @@
 #settingsGeneralPanel>.arena-settings-section {border:1px solid #3a4e61;background:#101c2b}
 #settingsGeneralPanel>.arena-settings-section>summary {position:sticky;top:0;z-index:1;background:#162336}
 #settingsGeneralPanel>.arena-settings-section>.arena-settings-content {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;max-width:100%;box-sizing:border-box}
+#chatFeed[data-only="bots"]>:not([data-bot]){display:none}
 #arenaTestCenter {padding:9px;background:#121c2b;border:1px solid #344b62;border-radius:8px;display:grid;gap:7px}
 #arenaTestCenter strong{font:750 12px Inter,system-ui;color:#a9dff4}
 #arenaTestCenterNav {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
@@ -1370,30 +1371,29 @@ html.arena-mobile-offline body #touchJoystick{border:3px solid #0d0b12!important
 .ai-em{width:1.15em;height:1.15em;vertical-align:-.2em}
 .arena-cabin-only{display:none!important}
 html.arena-cabin .arena-cabin-only:not([hidden]){display:flex!important}
-html.arena-cabin body>main#arenaWorkspace{grid-template-columns:64px var(--arena-cabin-width,340px) minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important;gap:8px 10px!important}
-html.arena-cabin.arena-cabin-collapsed body>main#arenaWorkspace{grid-template-columns:64px 0 minmax(0,1fr)!important;column-gap:0!important}
-html.arena-cabin.arena-cabin-collapsed #arenaDockLeft{visibility:hidden}
-html.arena-cabin #arenaRail{grid-column:1;grid-row:1/3;flex-direction:column;gap:6px;padding:4px 0}
-html.arena-cabin #arenaRail button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:64px;min-height:58px;padding:6px 2px;border:1px solid transparent;border-radius:12px;background:transparent;color:#b9b2d8;font:700 10.5px/1.1 Inter,system-ui,sans-serif;cursor:pointer}
-html.arena-cabin #arenaRail button .ai{width:22px;height:22px}
-html.arena-cabin #arenaRail button:hover{background:#1d1838;color:#fff}
-html.arena-cabin #arenaRail button[aria-pressed="true"]{background:#2a2050;border-color:#e8b04a;color:#ffe9a8;box-shadow:inset 3px 0 0 #e8b04a}
-html.arena-cabin #arenaRail #arenaCabinPlayLink:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:64px;min-height:58px;margin-top:auto;padding:6px 2px;border:1px solid #6b4f1d;border-radius:12px;color:#ffe9a8;font:700 10.5px/1.1 Inter,system-ui,sans-serif;text-align:center;text-decoration:none}
-html.arena-cabin #arenaRail #arenaCabinPlayLink .ai{width:22px;height:22px}
+html.arena-cabin body>main#arenaWorkspace{grid-template-columns:var(--arena-cabin-width,clamp(236px,19vw,320px)) minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto!important;gap:8px 10px!important}
+html.arena-cabin #arenaRail{order:-2;gap:6px;flex:none}
+html.arena-cabin #arenaRail button{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;min-height:34px;padding:0 8px;border:1px solid #3d3850;border-radius:10px;background:#1a1823;color:#cfc8ee;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
+html.arena-cabin #arenaRail button .ai{width:16px;height:16px}
+html.arena-cabin #arenaRail button:hover{color:#fff;border-color:#6c5bb0}
+html.arena-cabin #arenaRail button[aria-pressed="true"]{background:#3a2a0c;border-color:#e8b04a;color:#ffe9a8}
+html.arena-cabin #arenaHeaderActions :is(#arenaCabinPlayLink,#arenaCabinWindowBtn):not([hidden]){order:4;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;height:35px;padding:0 12px;border:1px solid #6b4f1d;border-radius:10px;background:none;color:#ffe9a8;font:700 12.5px/1 Inter,system-ui,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}
 #arenaSettingsPlayLink:not([hidden]){display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border:1px solid #6b4f1d;border-radius:8px;color:#ffe9a8;font:700 12px Inter,system-ui,sans-serif;text-decoration:none}
-#arenaSettingsPlayLink.is-asking:not([hidden]),html.arena-cabin #arenaRail #arenaCabinPlayLink.is-asking:not([hidden]){background:#e2603a;border-color:#ffd98a;color:#fff}
+#arenaSettingsPlayLink.is-asking:not([hidden]),html.arena-cabin #arenaHeaderActions #arenaCabinPlayLink.is-asking:not([hidden]){background:#e2603a;border-color:#ffd98a;color:#fff}
 #arenaSettingsPlayLink:hover{background:#1d1838;color:#fff}
-html.arena-cabin #arenaRail #arenaCabinPlayLink:hover{background:#1d1838;color:#fff}
-html.arena-cabin #arenaDockLeft{grid-column:2!important;grid-row:1/3!important;gap:8px;padding:0 2px 8px}
+html.arena-cabin #arenaHeaderActions #arenaCabinPlayLink:hover{background:#1d1838;color:#fff}
+html.arena-cabin #arenaDockLeft{grid-column:1!important;grid-row:1/3!important;gap:8px;padding:0 2px 8px}
 html.arena-cabin #arenaDockRight,html.arena-cabin #arenaDockBottom,html.arena-cabin #arenaLeftResizer,html.arena-cabin #arenaRightResizer{display:none!important}
-html.arena-cabin #arenaViewBar{grid-column:3;grid-row:1;align-items:center;gap:8px;min-height:36px}
-html.arena-cabin #arenaWorkspace>#broadcastStageSection:not(:fullscreen){grid-column:3!important;grid-row:2!important}
+html.arena-cabin #arenaViewBar{align-items:center;gap:6px;margin-right:auto}
+html.arena-cabin #arenaWorkspace>#broadcastStageSection:not(:fullscreen){grid-column:2!important;grid-row:1!important}
 html.arena-cabin .arena-seg{display:inline-flex;padding:3px;gap:2px;border:1px solid #3d3850;border-radius:10px;background:#16141e}
 html.arena-cabin #arenaViewBar button{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 11px;border:1px solid transparent;border-radius:8px;background:transparent;color:#cfc8ee;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
 html.arena-cabin #arenaViewBar>button{border-color:#3d3850;background:#1a1823}
 html.arena-cabin #arenaViewBar button:hover{color:#fff;border-color:#6c5bb0}
 html.arena-cabin #arenaViewBar button[aria-pressed="true"]{background:#e8b04a;color:#1a0f00}
 html.arena-cabin .arena-viewbar-gap{flex:1}
+@media (max-width:1599px){html.arena-cabin .arena-viewbar-label{display:none}}
+@media (max-width:1240px){html.arena-cabin #arenaViewBar [data-cabin-full],html.arena-cabin #arenaHeaderActions :is(#arenaCabinPlayLink,#arenaCabinWindowBtn) span{display:none!important}}
 html.arena-cabin .arena-viewbar-label{font:700 11px Inter,system-ui,sans-serif;color:#8f87b8;text-transform:uppercase;letter-spacing:.08em}
 /* Panels: no docking chrome, one open panel filling the column. */
 html.arena-cabin #arenaDockLeft .arena-work-panel{margin:0;border-radius:12px}
@@ -1539,6 +1539,8 @@ html.arena-toolbar-v2 body #arenaStreamToolbarMount #arenaHeaderActions #arenaDe
 
 /* In the Cabina the rail replaces these two toggles (they stay in Modo OBS). */
 html.arena-cabin.arena-toolbar-v2 body #arenaHeaderActions :is(#arenaDualTestsToggle,#arenaDualChatToggleBtn){display:none!important}
+/* v1.89 · and the control panel holds these. */
+html.arena-cabin.arena-toolbar-v2:not(.arena-control-away) body #arenaHeaderActions :is(#arenaCabinTopFight,#arenaDualRematchBtn,#arenaDualLobbyBtn,#arenaQuickCount,#arenaQuickBots,#arenaQuickStage,#btnStreamerJoin,#arenaDesktopProtaBtn,#arenaDualPauseBtn,#btnQuickSound){display:none!important}
 
 /* v0.49 · LIVE engagement: phase guide, alert strip, clean capture, settings */
 .arena-guide-next{display:none!important}
@@ -1901,9 +1903,82 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
 #viewport16x9 .arena-narrator.is-count .arena-narrator-line{max-width:48cqw;font-size:3cqw}
 #viewport9x16 .arena-narrator[data-phase="COMBAT"] .arena-narrator-frame{width:22cqw}
 #viewport9x16 .arena-narrator.is-count .arena-narrator-line{font-size:7.4cqw}
+.arena-control{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;color:#ece8f5;font:600 12.5px/1.2 Inter,system-ui,sans-serif;text-align:left}
+.arena-control *{box-sizing:border-box}
+.arena-control [hidden]{display:none!important}
+.acp-card{min-width:0;padding:10px 11px;border:1px solid #3d3850;border-radius:12px;background:#16131f}
+.acp-card h3{display:flex;align-items:center;gap:7px;min-height:24px;margin:0 0 7px;font:400 19px/1 "Jersey 15",Impact,sans-serif;letter-spacing:.04em;color:#e8b04a}
+.acp-card h3 small{margin-left:auto;font:600 11px Inter,system-ui,sans-serif;letter-spacing:0;color:#a89fc0;white-space:nowrap}
+.acp-i{display:inline-flex}
+.arena-control .ai{width:15px;height:15px;flex:none}
+.acp-card h3 .ai{width:17px;height:17px}
+.acp-row{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:6px}
+.acp-row+.acp-row,.acp-go+.acp-row,.acp-card>.acp-list{margin-top:6px}
+.acp-cap{margin:8px 0 5px;font:700 10.5px/1 Inter,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#a89fc0}
+.arena-control button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:33px;margin:0;padding:0 5px;border:1px solid #4a4358;border-radius:9px;background:#2a2538;color:#f1ecff;font:700 12px/1.1 Inter,system-ui,sans-serif;cursor:pointer}
+.arena-control button>span:not(.acp-i){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arena-control button:hover:not(:disabled),.acp-list:hover{border-color:#e8b04a}
+.arena-control button:active:not(:disabled){transform:translateY(1px)}
+.arena-control :focus-visible{outline:2px solid #ffe9a8;outline-offset:1px}
+.arena-control :disabled{opacity:.42;cursor:not-allowed}
+.arena-control button[aria-pressed="true"]{border-color:#e8b04a;background:#4a3512;color:#ffe9a8}
+.arena-control button.acp-go{width:100%;min-height:42px;border:2px solid #0d0b12;background:#e8b04a;color:#1a0718;font:400 22px/1 "Jersey 15",Impact,sans-serif;letter-spacing:.05em}
+.arena-control button.acp-add{min-height:42px;border-color:#45c98f;background:#1d4a3a;color:#c8ffe4;font-size:17px}
+.arena-control button.acp-icon{width:28px;min-height:24px;margin-left:auto;padding:0}
+.arena-control button.acp-icon>span:last-child{display:none}
+.arena-control button.acp-icon .ai{width:15px;height:15px}
+.acp-wide{grid-column:1/-1}
+.acp-list{display:flex;align-items:center;gap:6px;min-width:0;height:33px;padding:0 4px 0 9px;border:1px solid #4a4358;border-radius:9px;background:#0f0d17}
+.acp-list>span{flex:none;color:#cfc7e2}
+.acp-list.acp-bare>span{display:none}
+.arena-control .acp-list select{flex:1;width:100%;min-width:0;height:100%;padding:0;border:0;background:transparent;color:#ffe9a8;font:700 12px Inter,system-ui,sans-serif;text-overflow:ellipsis;cursor:pointer}
+.acp-list option{background:#16131f;color:#f1ecff}
+.arena-control button.acp-switch{justify-content:space-between;width:100%;min-height:27px;padding:0;border-color:transparent;background:none;font-weight:600}
+.acp-switch i{position:relative;flex:none;width:40px;height:21px;border-radius:20px;background:#3d3850}
+.acp-switch i::after{content:"";position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#cfc7e2}
+.acp-switch[aria-checked="true"] i{background:#2f8f66}
+.acp-switch[aria-checked="true"] i::after{left:22px;background:#fff}
+.acp-slider{display:flex;align-items:center;gap:8px;height:23px}
+.acp-slider span{flex:0 0 62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arena-control .acp-slider input{flex:1;min-width:0;margin:0;accent-color:#e8b04a}
+/* 1 column in Modo OBS, 2 in a narrow cabin and 4 when there is room. */
+.arena-control[data-kind="stream"]{gap:6px}
+.arena-control[data-kind="stream"] .acp-card{padding:7px 8px;border-radius:10px}
+.arena-control[data-kind="stream"] .acp-card h3{min-height:20px;margin-bottom:5px;font-size:17px}
+.arena-control[data-kind="stream"] .acp-row{gap:5px}
+.arena-control[data-kind="stream"] button:not(.acp-icon){min-height:28px;padding:0 3px;font-size:11px;gap:4px}
+.arena-control[data-kind="stream"] button.acp-go{min-height:32px;font-size:18px}
+.arena-control[data-kind="stream"] button.acp-switch{min-height:23px;padding:0}
+.arena-control[data-kind="stream"] .acp-list{height:28px;padding-left:6px}
+.arena-control[data-kind="stream"] .acp-cap{margin:6px 0 4px;font-size:10px}
+.arena-control[data-kind="stream"] .ai{width:13px;height:13px}
+.arena-control[data-kind="stream"] .acp-slider{height:20px}
+html.arena-control-window{height:100%;background:#07080f;color-scheme:dark}
+html.arena-control-window body{box-sizing:border-box;min-height:100%;margin:0;padding:10px;background:#07080f}
+#arenaControlNote{margin:0 0 8px;padding:9px 12px;border:1px solid #e8b04a;border-radius:10px;background:#3a2a0c;color:#ffe9a8;font:700 13px Inter,system-ui,sans-serif}
+#arenaControlNote[hidden]{display:none}
+@media (min-width:560px){.arena-control[data-kind="window"]{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:980px){.arena-control[data-kind="window"]{grid-template-columns:minmax(0,1.2fr) minmax(0,.95fr) minmax(0,1.9fr) minmax(0,1.1fr)}}
+/* v1.89 · the control panel in the cabin and in Modo OBS. */
+#arenaControlDeck,#arenaStreamControl{display:none}
+#arenaControlNotice{position:fixed;left:50%;bottom:20px;z-index:300;transform:translateX(-50%);max-width:min(520px,90vw);margin:0;padding:11px 15px;border:1px solid #e8b04a;border-radius:10px;background:#3a2a0c;color:#ffe9a8;font:700 13px Inter,system-ui,sans-serif}
+#arenaStreamLeftColumn>#arenaControlNotice{position:absolute;left:6px;right:6px;bottom:8px;transform:none;max-width:none}
+#arenaControlNotice[hidden]{display:none}
+html.arena-cabin #arenaControlDeck{display:block;grid-column:2;grid-row:2;container-type:inline-size;min-width:0;max-height:48dvh;overflow:auto;scrollbar-width:thin}
+html.arena-cabin.arena-control-away #arenaControlDeck{display:none}
+@container (min-width:560px){#arenaControlDeck>.arena-control{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (min-width:900px){#arenaControlDeck>.arena-control{grid-template-columns:minmax(0,1.2fr) minmax(0,.95fr) minmax(0,1.9fr) minmax(0,1.1fr)}}
+#arenaStreamPanelHost>#arenaStreamControl:not([hidden]){display:block;flex:none}
+#arenaStreamPanelHost>#arenaStreamTabs{display:flex;gap:4px;flex:none;position:sticky;top:-5px;z-index:2;padding:1px 0 3px;background:#0e1622}
+#arenaStreamTabs button{flex:1;min-width:0;min-height:26px;padding:0 4px;border:1px solid #4a4358;border-radius:8px;background:#1a1823;color:#cfc8ee;font:700 11px Inter,system-ui,sans-serif;cursor:pointer}
+#arenaStreamTabs button[aria-pressed="true"]{border-color:#e8b04a;background:#4a3512;color:#ffe9a8}
+#arenaStreamTabs [hidden]{display:none}
+#arenaStreamPanelHost>#arenaPanelChat[open]{flex:1 1 0;height:auto;min-height:260px;overflow:hidden}
+#arenaStreamWindowBtn{margin-left:auto;margin-right:4px;display:inline-flex;align-items:center;gap:5px;min-height:23px;padding:0 7px;border:1px solid #6b4f1d;border-radius:7px;background:#3a2a0c;color:#ffe9a8;font:700 10.5px Inter,system-ui,sans-serif;cursor:pointer}
+#arenaStreamWindowBtn .ai{width:13px;height:13px}
+#arenaStreamWindowBtn[aria-pressed="true"]{background:#e8b04a;color:#1a0f00}
+html:not(.arena-cabin) #arenaHeaderActions :is(#arenaCabinWindowBtn,#arenaCabinPlayLink){display:none!important}
 </style>
-
-
 
 
 
@@ -1922,7 +1997,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
 </head>
 <body class="min-h-screen flex flex-col bg-[#06080f] text-slate-100">
 <!-- Line icons adapted from Lucide (ISC License, https://lucide.dev). -->
-<svg id="arenaIconSprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="ai-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol><symbol id="ai-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></symbol><symbol id="ai-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></symbol><symbol id="ai-obs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol><symbol id="ai-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol><symbol id="ai-tests" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.5a2 2 0 0 1-.2.9L4.7 20.6a1 1 0 0 0 .9 1.4h12.8a1 1 0 0 0 .9-1.4l-5.1-10.2a2 2 0 0 1-.2-.9V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></symbol><symbol id="ai-fight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/></symbol><symbol id="ai-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.6 3.3a.5.5 0 0 1 .8 0l3 5.6a1 1 0 0 0 1.5.3l4.3-3.7a.5.5 0 0 1 .8.5l-2.8 10.3a1 1 0 0 1-1 .7H5.8a1 1 0 0 1-1-.7L2 6a.5.5 0 0 1 .8-.5l4.3 3.7a1 1 0 0 0 1.5-.3z"/><path d="M5 21h14"/></symbol><symbol id="ai-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6a1.4 1.4 0 0 1-1 .4H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/></symbol><symbol id="ai-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6a1.4 1.4 0 0 1-1 .4H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></symbol><symbol id="ai-live" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></symbol><symbol id="ai-match" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></symbol><symbol id="ai-rematch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.8 9.8 0 0 0-6.7 2.7L3 8"/><path d="M3 3v5h5"/></symbol><symbol id="ai-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></symbol><symbol id="ai-lobby" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="ai-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.8-1.6l9.9-10.2a.5.5 0 0 1 .9.5l-1.9 6A1 1 0 0 0 13 10h7a1 1 0 0 1 .8 1.6l-9.9 10.2a.5.5 0 0 1-.9-.5l1.9-6A1 1 0 0 0 11 14z"/></symbol><symbol id="ai-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/></symbol><symbol id="ai-players" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></symbol><symbol id="ai-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol><symbol id="ai-arena" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol><symbol id="ai-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol><symbol id="ai-landscape" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/></symbol><symbol id="ai-portrait" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="12" height="20" x="6" y="2" rx="2"/></symbol><symbol id="ai-both" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="13" height="10" x="2" y="7" rx="1.5"/><rect width="6" height="12" x="16" y="6" rx="1.5"/></symbol><symbol id="ai-shuffle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h2a4 4 0 0 0 3.3-1.7l5.4-7.6A4 4 0 0 1 16 7h6"/><path d="M2 6h2a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6a4 4 0 0 1-3.3-1.8l-.4-.5"/></symbol><symbol id="ai-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></symbol><symbol id="ai-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="ai-gamepad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><rect width="20" height="12" x="2" y="6" rx="2"/></symbol></svg>
+<svg id="arenaIconSprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><symbol id="ai-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol><symbol id="ai-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></symbol><symbol id="ai-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></symbol><symbol id="ai-obs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol><symbol id="ai-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol><symbol id="ai-tests" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.5a2 2 0 0 1-.2.9L4.7 20.6a1 1 0 0 0 .9 1.4h12.8a1 1 0 0 0 .9-1.4l-5.1-10.2a2 2 0 0 1-.2-.9V2"/><path d="M8.5 2h7"/><path d="M7 16h10"/></symbol><symbol id="ai-fight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" x2="19" y1="19" y2="13"/><line x1="16" x2="20" y1="16" y2="20"/><line x1="19" x2="21" y1="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" x2="9" y1="14" y2="18"/><line x1="7" x2="4" y1="17" y2="20"/><line x1="3" x2="5" y1="19" y2="21"/></symbol><symbol id="ai-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.6 3.3a.5.5 0 0 1 .8 0l3 5.6a1 1 0 0 0 1.5.3l4.3-3.7a.5.5 0 0 1 .8.5l-2.8 10.3a1 1 0 0 1-1 .7H5.8a1 1 0 0 1-1-.7L2 6a.5.5 0 0 1 .8-.5l4.3 3.7a1 1 0 0 0 1.5-.3z"/><path d="M5 21h14"/></symbol><symbol id="ai-sound" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6a1.4 1.4 0 0 1-1 .4H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/></symbol><symbol id="ai-mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6a1.4 1.4 0 0 1-1 .4H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5z"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></symbol><symbol id="ai-live" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/></symbol><symbol id="ai-match" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/></symbol><symbol id="ai-rematch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.8 9.8 0 0 0-6.7 2.7L3 8"/><path d="M3 3v5h5"/></symbol><symbol id="ai-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></symbol><symbol id="ai-lobby" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol><symbol id="ai-power" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14a1 1 0 0 1-.8-1.6l9.9-10.2a.5.5 0 0 1 .9.5l-1.9 6A1 1 0 0 0 13 10h7a1 1 0 0 1 .8 1.6l-9.9 10.2a.5.5 0 0 1-.9-.5l1.9-6A1 1 0 0 0 11 14z"/></symbol><symbol id="ai-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/></symbol><symbol id="ai-players" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></symbol><symbol id="ai-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol><symbol id="ai-arena" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></symbol><symbol id="ai-window" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol><symbol id="ai-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol><symbol id="ai-landscape" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/></symbol><symbol id="ai-portrait" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="12" height="20" x="6" y="2" rx="2"/></symbol><symbol id="ai-both" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="13" height="10" x="2" y="7" rx="1.5"/><rect width="6" height="12" x="16" y="6" rx="1.5"/></symbol><symbol id="ai-shuffle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 14 4 4-4 4"/><path d="m18 2 4 4-4 4"/><path d="M2 18h2a4 4 0 0 0 3.3-1.7l5.4-7.6A4 4 0 0 1 16 7h6"/><path d="M2 6h2a4 4 0 0 1 3.6 2.2"/><path d="M22 18h-6a4 4 0 0 1-3.3-1.8l-.4-.5"/></symbol><symbol id="ai-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></symbol><symbol id="ai-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol><symbol id="ai-gamepad" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" x2="10" y1="12" y2="12"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="15" x2="15.01" y1="13" y2="13"/><line x1="18" x2="18.01" y1="11" y2="11"/><rect width="20" height="12" x="2" y="6" rx="2"/></symbol></svg>
 
     <!-- ==================== CLEAN MINIMALIST TOP STREAM BAR ==================== -->
     <header class="w-full bg-[#0b0f1c]/95 border-b border-slate-800/80 px-3 py-2 sticky top-0 z-[70] backdrop-blur-md">
@@ -1976,7 +2051,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
             </div>
 
             <!-- Shared actions; preparation, Stream and mobile place them in their own workspace. -->
-<nav id="arenaHeaderActions" class="arena-operator-toolbar" aria-label="Controles de Arena Live" data-no-translate><button type="button" id="arenaViewMenuBtn" data-operator-menu="view" aria-expanded="false" aria-controls="arenaOperatorPopover">🖥 Vista</button><button type="button" id="arenaFullscreenMenuBtn" data-operator-menu="screen" aria-expanded="false" aria-controls="arenaOperatorPopover">⛶ Una vista</button><button type="button" id="arenaDualTestsToggle" data-operator-menu="tools" aria-expanded="false" aria-controls="arenaOperatorPopover">🧪 Pruebas</button><button type="button" id="arenaDualSettingsBtn" aria-controls="settingsPauseModal" aria-expanded="false">⚙ Ajustes</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button type="button" id="btnFullscreenDual" aria-controls="broadcastStageSection"><span id="arenaDualFullscreenEntryLabel">🎥 Modo OBS</span></button><button type="button" id="arenaDualChatToggleBtn" data-operator-menu="chat" aria-expanded="false" aria-controls="arenaOperatorPopover">💬 Chat</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button class="arena-mobile-essential" type="button" id="btnStreamerJoin" onclick="joinAsStreamer()" aria-describedby="streamerJoinStatus"><span aria-hidden="true">👑</span> <span id="streamerJoinLabel">Anfitrión</span></button><label id="arenaProtaClassToolbar" class="arena-prota-class-control arena-mobile-essential" for="protagonistClassSelect"><span id="arenaProtaClassLabel">🎭 Anfitrión</span><select id="protagonistClassSelect" aria-label="Clase del Anfitrión" title="Elige la clase con la que entra el Anfitrión"><option value="kame">☄️ Guerrero</option><option value="ninja">🥷 Shinobi</option><option value="trueno">⚡ Rayo</option><option value="esmeralda">🌿 Espíritu</option><option value="titan">🗿 Titán</option><option value="bushido">🗡️ Bushido</option><option value="guardian">🛡️ Guardián</option></select></label><button type="button" id="btnQuickSound" onclick="toggleSound()" aria-pressed="true"><span id="quickSoundIcon" aria-hidden="true">🔊</span> <span id="arenaQuickSoundLabel">Audio</span></button><button type="button" id="arenaDualTikTokConnectBtn" aria-pressed="false" disabled>📡 TikTok</button><button class="arena-mobile-essential" type="button" id="arenaDualPauseBtn" aria-pressed="false">⏸ Pausa</button><button type="button" id="arenaDualRematchBtn">🔄 ¡Revancha!</button><button type="button" id="arenaDualLobbyBtn">🚪 Al lobby</button><span id="streamerJoinStatus" class="sr-only" aria-live="polite">El Anfitrión puede unirse en cualquier modo.</span><button type="button" id="arenaMobileJump" data-workspace-copy="jump" data-emoji="↑" onclick="triggerManualJump()" title="↑ Saltar">↑ Saltar</button><button type="button" id="arenaMobileAttack" data-workspace-copy="hit" data-emoji="⚔" onclick="arenaMobileMelee()" title="⚔ Golpe">⚔ Golpe</button><button type="button" id="arenaMobilePower" data-workspace-copy="power" data-emoji="⚡" onclick="triggerProtagonistSpecialAttack()" title="⚡ Poder">⚡ Poder</button><button type="button" id="arenaMobileGuard" data-emoji="🛡" onclick="arenaMobileDefenseTap()" title="🛡 Defensa">🛡 Defensa</button><button type="button" id="arenaMobileMoreBtn" data-operator-menu="mobile" aria-expanded="false" aria-controls="arenaOperatorPopover">☰ Menú</button></nav>
+<nav id="arenaHeaderActions" class="arena-operator-toolbar" aria-label="Controles de Arena Live" data-no-translate><button type="button" id="arenaViewMenuBtn" data-operator-menu="view" aria-expanded="false" aria-controls="arenaOperatorPopover">🖥 Vista</button><button type="button" id="arenaFullscreenMenuBtn" data-operator-menu="screen" aria-expanded="false" aria-controls="arenaOperatorPopover">⛶ Una vista</button><button type="button" id="arenaDualTestsToggle" data-operator-menu="tools" aria-expanded="false" aria-controls="arenaOperatorPopover">🧪 Pruebas</button><button type="button" id="arenaDualSettingsBtn" aria-controls="settingsPauseModal" aria-expanded="false">⚙ Ajustes</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button type="button" id="arenaCabinWindowBtn" class="arena-cabin-only" data-control-window aria-pressed="false"><svg class="ai" aria-hidden="true"><use href="#ai-window"/></svg><span data-control-copy="popOut">Panel aparte</span></button><button type="button" id="btnFullscreenDual" aria-controls="broadcastStageSection"><span id="arenaDualFullscreenEntryLabel">🎥 Modo OBS</span></button><button type="button" id="arenaDualChatToggleBtn" data-operator-menu="chat" aria-expanded="false" aria-controls="arenaOperatorPopover">💬 Chat</button><span class="arena-toolbar-separator" aria-hidden="true"></span><button class="arena-mobile-essential" type="button" id="btnStreamerJoin" onclick="joinAsStreamer()" aria-describedby="streamerJoinStatus"><span aria-hidden="true">👑</span> <span id="streamerJoinLabel">Anfitrión</span></button><label id="arenaProtaClassToolbar" class="arena-prota-class-control arena-mobile-essential" for="protagonistClassSelect"><span id="arenaProtaClassLabel">🎭 Anfitrión</span><select id="protagonistClassSelect" aria-label="Clase del Anfitrión" title="Elige la clase con la que entra el Anfitrión"><option value="kame">☄️ Guerrero</option><option value="ninja">🥷 Shinobi</option><option value="trueno">⚡ Rayo</option><option value="esmeralda">🌿 Espíritu</option><option value="titan">🗿 Titán</option><option value="bushido">🗡️ Bushido</option><option value="guardian">🛡️ Guardián</option></select></label><button type="button" id="btnQuickSound" onclick="toggleSound()" aria-pressed="true"><span id="quickSoundIcon" aria-hidden="true">🔊</span> <span id="arenaQuickSoundLabel">Audio</span></button><button type="button" id="arenaDualTikTokConnectBtn" aria-pressed="false" disabled>📡 TikTok</button><button class="arena-mobile-essential" type="button" id="arenaDualPauseBtn" aria-pressed="false">⏸ Pausa</button><button type="button" id="arenaDualRematchBtn">🔄 ¡Revancha!</button><button type="button" id="arenaDualLobbyBtn">🚪 Al lobby</button><span id="streamerJoinStatus" class="sr-only" aria-live="polite">El Anfitrión puede unirse en cualquier modo.</span><button type="button" id="arenaMobileJump" data-workspace-copy="jump" data-emoji="↑" onclick="triggerManualJump()" title="↑ Saltar">↑ Saltar</button><button type="button" id="arenaMobileAttack" data-workspace-copy="hit" data-emoji="⚔" onclick="arenaMobileMelee()" title="⚔ Golpe">⚔ Golpe</button><button type="button" id="arenaMobilePower" data-workspace-copy="power" data-emoji="⚡" onclick="triggerProtagonistSpecialAttack()" title="⚡ Poder">⚡ Poder</button><button type="button" id="arenaMobileGuard" data-emoji="🛡" onclick="arenaMobileDefenseTap()" title="🛡 Defensa">🛡 Defensa</button><button type="button" id="arenaMobileMoreBtn" data-operator-menu="mobile" aria-expanded="false" aria-controls="arenaOperatorPopover">☰ Menú</button></nav>
         </div>
     </header>
 
@@ -1984,9 +2059,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
     <main id="arenaWorkspace" class="flex-1 max-w-[1920px] w-full mx-auto p-2 sm:p-3 flex flex-col items-stretch justify-start gap-3 overflow-visible">
 
 <nav id="arenaRail" class="arena-cabin-only" aria-label="Paneles" data-no-translate>
-<button type="button" data-cabin="match" aria-pressed="false"><svg class="ai"><use href="#ai-match"/></svg><span data-cabin-label="match">Partida</span></button>
 <button type="button" data-cabin="chat" aria-pressed="false"><svg class="ai"><use href="#ai-chat"/></svg><span data-cabin-label="chat">Chat</span></button>
-<button type="button" data-cabin="tests" aria-pressed="false"><svg class="ai"><use href="#ai-tests"/></svg><span data-cabin-label="tests">Pruebas</span></button>
 <button type="button" data-cabin="tiktok" aria-pressed="false"><svg class="ai"><use href="#ai-live"/></svg><span data-cabin-label="tiktok">TikTok</span></button>
 <a id="arenaCabinPlayLink" href="../mobile.html" hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a>
 </nav>
@@ -1996,24 +2069,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
 <span class="arena-viewbar-label" data-cabin-label="full">Pantalla completa</span>
 <button type="button" data-cabin-full="16" title="16:9"><svg class="ai"><use href="#ai-expand"/></svg><span>16:9</span></button><button type="button" data-cabin-full="9" title="9:16"><svg class="ai"><use href="#ai-expand"/></svg><span>9:16</span></button>
 </div>
-<aside id="arenaDockLeft" data-empty-label="Arrastra un panel aquí" class="arena-dock" data-dock-zone="left" aria-label="Paneles izquierdos"><section id="arenaCabinMatch" class="arena-cabin-only arena-cabin-card" aria-labelledby="arenaCabinMatchTitle" data-no-translate hidden>
-<h2 id="arenaCabinMatchTitle"><svg class="ai"><use href="#ai-match"/></svg><span data-cabin-label="round">Ronda</span></h2>
-<div class="arena-cabin-actions">
-<button type="button" id="arenaCabinFight" class="arena-cabin-primary"><svg class="ai"><use href="#ai-fight"/></svg><span data-cabin-label="fight">¡A pelear!</span></button>
-<button type="button" id="arenaCabinRematch"><svg class="ai"><use href="#ai-rematch"/></svg><span data-cabin-label="rematch">Revancha</span></button>
-<button type="button" id="arenaCabinLobby"><svg class="ai"><use href="#ai-lobby"/></svg><span data-cabin-label="lobby">Al lobby</span></button>
-<button type="button" id="arenaCabinNew"><svg class="ai"><use href="#ai-plus"/></svg><span data-cabin-label="newMatch">Partida nueva</span></button>
-</div>
-<p class="arena-cabin-note" data-cabin-label="newMatchNote">Partida nueva borra al campeón anterior.</p>
-<button type="button" id="arenaCabinBoss" class="arena-cabin-link arena-cabin-boss" aria-pressed="false" aria-describedby="arenaCabinBossNote"><svg class="ai"><use href="#ai-crown"/></svg><span>Todos contra el Anfitrión</span></button>
-<p id="arenaCabinBossNote" class="arena-cabin-note">Tú eres el jefe: más grande, más vida y más golpe. El chat pelea unido.</p>
-<h3 data-cabin-label="rules">Reglas</h3>
-<div id="arenaCabinRules" class="arena-cabin-rules"></div>
-<button type="button" id="arenaCabinEditRules" class="arena-cabin-link"><svg class="ai"><use href="#ai-settings"/></svg><span data-cabin-label="editRules">Cambiar reglas</span></button>
-<h3 data-cabin-label="scale">Modo según jugadores</h3>
-<div id="arenaCabinScale" class="arena-cabin-scale"></div>
-</section>
-</aside><aside id="arenaDockRight" data-empty-label="Arrastra un panel aquí" class="arena-dock" data-dock-zone="right" aria-label="Paneles derechos"><nav id="arenaTestCenter" aria-label="Centro de pruebas">
+<aside id="arenaDockLeft" data-empty-label="Arrastra un panel aquí" class="arena-dock" data-dock-zone="left" aria-label="Paneles izquierdos"></aside><aside id="arenaDockRight" data-empty-label="Arrastra un panel aquí" class="arena-dock" data-dock-zone="right" aria-label="Paneles derechos"><nav id="arenaTestCenter" aria-label="Centro de pruebas">
   <strong>🧪 Pruebas</strong>
   <div id="arenaTestCenterNav">
     <button type="button" data-workspace-reveal="arenaPanelPowers">⚡ Poderes</button>
@@ -2025,6 +2081,8 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
   </div>
   <small>No sale en la captura de OBS.</small>
 </nav></aside><aside id="arenaDockBottom" class="arena-dock" data-dock-zone="bottom" aria-label="Paneles inferiores"></aside><div id="arenaDockFloat" aria-label="Paneles flotantes"></div><div id="arenaLeftResizer" class="arena-dock-resizer" role="separator" tabindex="0" aria-label="Ancho de columna izquierda" aria-orientation="vertical" aria-valuemin="200" aria-valuemax="500" aria-valuenow="260"></div><div id="arenaRightResizer" class="arena-dock-resizer" role="separator" tabindex="0" aria-label="Ancho de columna derecha" aria-orientation="vertical" aria-valuemin="200" aria-valuemax="500" aria-valuenow="300"></div>
+<section id="arenaControlDeck" aria-label="Panel de control" data-no-translate></section>
+<p id="arenaControlNotice" role="status" data-no-translate hidden></p>
         <!-- LEFT/CENTER: SIMULTANEOUS DUAL-BROADCAST STAGE (LEFT: 16:9 HORIZONTAL | RIGHT: 9:16 VERTICAL) -->
         <section id="broadcastStageSection" class="w-full min-w-0 shrink-0 flex flex-col justify-between bg-[#090d18] rounded-2xl border border-slate-800/90 p-2 sm:p-3 relative overflow-hidden shadow-2xl gap-1.5">
 
@@ -2356,7 +2414,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
 
             </div>
 
-            <aside id="arenaStreamLeftColumn" aria-label="Herramientas de Stream"><div id="arenaStreamLeftHeader"><span id="arenaStreamLeftTitle">Operador</span><button type="button" id="arenaStreamClose" title="Ocultar herramientas" aria-label="Ocultar herramientas">×</button></div><div id="arenaStreamPanelHost" hidden></div><div id="arenaStreamResizer" role="separator" tabindex="0" aria-label="Ancho de herramientas de Stream" aria-orientation="vertical" aria-valuemin="200" aria-valuemax="500" aria-valuenow="260"></div></aside><div id="arenaDualUltrawideVerticalStage"></div>
+            <aside id="arenaStreamLeftColumn" aria-label="Herramientas de Stream"><div id="arenaStreamLeftHeader"><span id="arenaStreamLeftTitle">Operador</span><button type="button" id="arenaStreamWindowBtn" data-control-window aria-pressed="false" data-no-translate><svg class="ai" aria-hidden="true"><use href="#ai-window"/></svg><span data-control-copy="popOut">Panel aparte</span></button><button type="button" id="arenaStreamClose" title="Ocultar herramientas" aria-label="Ocultar herramientas">×</button></div><div id="arenaStreamPanelHost" hidden><div id="arenaStreamTabs" role="group" aria-label="Operador" data-no-translate><button type="button" data-stream-tab="panel" data-control-copy="panel" aria-pressed="false">Panel</button><button type="button" data-stream-tab="chat" data-cabin-label="chat" aria-pressed="false">Chat</button><button type="button" data-stream-tab="tiktok" data-cabin-label="tiktok" aria-pressed="false">TikTok</button></div><div id="arenaStreamControl" data-no-translate></div></div><div id="arenaStreamResizer" role="separator" tabindex="0" aria-label="Ancho de herramientas de Stream" aria-orientation="vertical" aria-valuemin="200" aria-valuemax="500" aria-valuenow="260"></div></aside><div id="arenaDualUltrawideVerticalStage"></div>
             <aside id="arenaDualOperatorDock" aria-label="Control del directo" data-no-translate>
                 <div id="arenaDualTopCluster"><div id="arenaStreamToolbarMount"></div></div>
                 <div id="arenaDualCenterStageMount"></div>
@@ -2402,7 +2460,7 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
         <!-- LIVE CHAT: its feed and manual command input are separate from audience test controls -->
 <details id="arenaPanelChat" class="arena-work-panel" data-dock="right" open>
  <summary><span class="arena-panel-title" data-workspace-copy="chats" data-emoji="💬">💬 Chat</span><button type="button" class="arena-panel-drag" data-operator-keep-open aria-label="Mover panel" title="Arrastrar panel">⠿</button><select class="arena-panel-dock" aria-label="Acoplar panel" data-operator-keep-open><option value="left">Izquierda</option><option value="right" selected>Derecha</option><option value="bottom">Abajo</option><option value="float">Flotante</option></select></summary>
- <div class="arena-panel-body"><div id="arenaChatTabs" role="tablist" aria-label="Chats"><button type="button" id="arenaChatTabTikTok" role="tab" data-chat-tab="tiktok" aria-selected="true" aria-controls="arenaChatTikTokPanel" data-operator-keep-open>🎵 TikTok</button><button type="button" id="arenaChatTabLocal" role="tab" data-chat-tab="local" aria-selected="false" aria-controls="arenaChatLocalPanel" data-operator-keep-open data-workspace-copy="localChat">Chat de prueba</button></div><div id="arenaChatTikTokPanel" class="arena-chat-tabpanel" role="tabpanel" aria-labelledby="arenaChatTabTikTok" data-chat-tabpanel="tiktok"><section id="arenaDualTikTokChat" aria-label="Mensajes recibidos de TikTok">
+ <div class="arena-panel-body"><div id="arenaChatTabs" role="tablist" aria-label="Chats"><button type="button" id="arenaChatTabLocal" role="tab" data-chat-tab="local" aria-selected="false" aria-controls="arenaChatLocalPanel" data-operator-keep-open data-control-copy="all">Todo</button><button type="button" id="arenaChatTabTikTok" role="tab" data-chat-tab="tiktok" aria-selected="false" aria-controls="arenaChatTikTokPanel" data-operator-keep-open>🎵 TikTok</button><button type="button" id="arenaChatTabBots" role="tab" data-chat-tab="bots" aria-selected="false" aria-controls="arenaChatLocalPanel" data-operator-keep-open data-cabin-label="bots">Bots</button></div><div id="arenaChatTikTokPanel" class="arena-chat-tabpanel" role="tabpanel" aria-labelledby="arenaChatTabTikTok" data-chat-tabpanel="tiktok"><section id="arenaDualTikTokChat" aria-label="Mensajes recibidos de TikTok">
                                     <header id="arenaDualTikTokChatHeader"><strong id="arenaDualTikTokChatTitle">Chat TikTok · recibido</strong><span id="arenaTikTokChatStatus">Desconectado</span></header>
                                     <div id="arenaTikTokChatFeed" role="log" aria-label="Mensajes recibidos" aria-live="off"><div id="arenaTikTokChatEmpty">Aquí sale el chat.</div></div>
                                     <footer class="arena-tiktok-chat-footer"><span id="arenaTikTokChatCount">0 mensajes</span>
@@ -2796,20 +2854,20 @@ html.arena-toolbar-v2 #viewport9x16:has(.arena-audience-guide:not([hidden])[data
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.88 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.89 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.88"></script>
-    <script src="engine/arena-render.js?v=1.88"></script>
-    <script src="engine/arena-audio.js?v=1.88"></script>
-    <script src="engine/arena-settings.js?v=1.88"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.88"></script>
-    <script defer src="engine/arena-voice.js?v=1.88"></script>
-    <script defer src="portable/mobile-faces.js?v=1.88"></script>
-    <script src="engine/arena-game.js?v=1.88"></script>
+    <script src="engine/arena-core.js?v=1.89"></script>
+    <script src="engine/arena-render.js?v=1.89"></script>
+    <script src="engine/arena-audio.js?v=1.89"></script>
+    <script src="engine/arena-settings.js?v=1.89"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.89"></script>
+    <script defer src="engine/arena-voice.js?v=1.89"></script>
+    <script defer src="portable/mobile-faces.js?v=1.89"></script>
+    <script src="engine/arena-game.js?v=1.89"></script>
 </body>
 </html>
 

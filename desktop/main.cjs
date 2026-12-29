@@ -3,7 +3,7 @@
 // arranca dentro de la app el mismo servidor local que `npm.cmd start`
 // (bridge/server.mjs), así que no hace falta instalar Node.js ni Git.
 // Al abrir muestra una pantalla de inicio: Jugar ahora (/mobile) o Hacer stream (/).
-const { app, BrowserWindow, Menu, dialog, net, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, net, screen, shell } = require('electron');
 const { spawn } = require('node:child_process');
 const { createServer } = require('node:net');
 const { request } = require('node:http');
@@ -208,11 +208,34 @@ function windowOptions(extra = {}) {
   };
 }
 
+// El panel de control del stream se abre en la otra pantalla, si la hay.
+const CONTROL_PANEL = 'arenaControlPanel';
+let openingControlPanel = false;
+function besideDisplay(win, width, height) {
+  const here = screen.getDisplayMatching(win.getBounds()), other = screen.getAllDisplays().find(d => d.id !== here.id);
+  if (!other) return {};
+  const area = other.workArea, w = Math.min(width, area.width), h = Math.min(height, area.height);
+  return { width: w, height: h, x: area.x + Math.round((area.width - w) / 2), y: area.y + Math.round((area.height - h) / 2) };
+}
+
 function wireWindow(win) {
-  win.webContents.setWindowOpenHandler(({ url }) => {
+  const controlPanel = openingControlPanel; openingControlPanel = false;
+  win.webContents.setWindowOpenHandler(({ url, frameName }) => {
+    if (url === 'about:blank' && frameName === CONTROL_PANEL) {
+      openingControlPanel = true;
+      return { action: 'allow', overrideBrowserWindowOptions: windowOptions({ width: 1180, height: 420, minWidth: 300, minHeight: 300, title: 'Panel · Arena Live', show: true, ...besideDisplay(win, 1180, 420) }) };
+    }
     if (isLocal(url)) return { action: 'allow', overrideBrowserWindowOptions: windowOptions() };
     openExternal(url);
     return { action: 'deny' };
+  });
+  // Al abrir una ventana, la página sale de pantalla completa: si estaba en Modo OBS, vuelve.
+  win.webContents.on('did-create-window', (child, { frameName }) => {
+    if (frameName !== CONTROL_PANEL) return;
+    child.setMenuBarVisibility(false);
+    setTimeout(() => {
+      if (!win.isDestroyed()) void win.webContents.executeJavaScript('arenaWasObs()?returnArenaToObs():false', true).catch(() => {});
+    }, 250);
   });
   win.webContents.on('will-navigate', (event, url) => {
     if (isAppAction(url)) { event.preventDefault(); handleAppAction(win, url); return; }
@@ -250,7 +273,7 @@ function wireWindow(win) {
     callback(['fullscreen', 'clipboard-sanitized-write', 'media'].includes(permission));
   });
   win.once('ready-to-show', () => {
-    if (!SMOKE_DIR) win.maximize();
+    if (!SMOKE_DIR && !controlPanel) win.maximize();
     win.show();
   });
 }

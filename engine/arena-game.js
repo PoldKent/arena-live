@@ -9638,6 +9638,7 @@
             // System messages retain their Spanish source so locale switches are reversible.
             item.setAttribute('data-no-translate', '');
             item.dataset.chatKind = styleType;
+            if(isBuiltInSpectatorBot(String(username).replace(/^@/,'')))item.dataset.bot='';
             const isSystemMessage = /^@(?:arenasystem|sistemaarena)$/i.test(username);
             const displayedMessage = isSystemMessage ? localizeText(message, currentLanguage) : message;
             item.innerHTML = `
@@ -10933,7 +10934,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.88';
+        const ARENA_RELEASE_VERSION = '1.89';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -11136,7 +11137,7 @@
             moveArenaDualNode('arenaOperatorPopover','arenaStreamLeftColumn');
             moveArenaDualNode('settingsPauseModal','arenaStreamLeftColumn');
             // v0.73: Modo OBS opens with the chat in the operator column instead of an empty column.
-            arenaDualWasFullscreen=true;arenaWorkspace.activeStream='chat';
+            arenaDualWasFullscreen=true;arenaWorkspace.streamTest=null;arenaWorkspace.activeStream=arenaControlDetached()?'chat':'tools';
             applyArenaWorkspaceLayout('stream');syncArenaDualUltrawideStructure();refreshArenaDualOperatorLabels();
         }
 
@@ -11426,6 +11427,7 @@
         }
 
         function toggleArenaOperatorPopover(name,trigger,force=false) {
+            if(name==='tools'&&arenaWorkspace.mode==='stream')arenaWorkspace.streamTest=null;
             if((name==='tools'||name==='chat')&&(arenaWorkspace.mode==='stream'||arenaWorkspace.mobile||name==='chat')){
                 if(!force&&arenaWorkspace.activeStream===name){if(arenaWorkspace.mode!=='stream')closeArenaOperatorPopover();return;}
                 showArenaWorkspacePanels(name,trigger);return;
@@ -11445,7 +11447,7 @@
         const arenaWorkspace = {mode:'preparation',ready:false,restoring:false,mobile:false,layouts:{},panels:[],activeStream:null,saveTimer:0,fitFrame:0};
         function arenaIsMobileWorkspace() {return window.matchMedia('(max-width:767px)').matches;}
         function arenaDefaultWorkspace(mode) {
-            return {version:3,leftWidth:mode==='stream'?260:260,rightWidth:300,chatTab:'tiktok',panels:Object.fromEntries(['Chat','Scenarios','Social','Players','Powers','Simulation','Bridge'].map((name,index)=>['arenaPanel'+name,{dock:name==='Chat'?'left':'right',order:index,open:name==='Social'||name==='Chat',x:40,y:40,width:300,height:0,bodyHeight:0}])),settings:{}};
+            return {version:3,leftWidth:mode==='stream'?260:260,rightWidth:300,chatTab:'local',chatV189:true,panels:Object.fromEntries(['Chat','Scenarios','Social','Players','Powers','Simulation','Bridge'].map((name,index)=>['arenaPanel'+name,{dock:name==='Chat'?'left':'right',order:index,open:name==='Social'||name==='Chat',x:40,y:40,width:300,height:0,bodyHeight:0}])),settings:{}};
         }
         function readArenaWorkspace(mode,provided=undefined) {
             const defaults=arenaDefaultWorkspace(mode);
@@ -11453,7 +11455,7 @@
                 const saved=provided===undefined?JSON.parse(localStorage.getItem(ARENA_WORKSPACE_KEYS[mode])||'null'):provided;
                 if(!saved || saved.version!==3)return defaults;
                 for(const key of ['leftWidth','rightWidth'])if(Number.isFinite(saved[key]))defaults[key]=Math.max(200,Math.min(500,saved[key]));
-                if(['tiktok','local'].includes(saved.chatTab))defaults.chatTab=saved.chatTab;
+                if(saved.chatV189&&['tiktok','local','bots'].includes(saved.chatTab))defaults.chatTab=saved.chatTab;
                 for(const [id,entry] of Object.entries(defaults.panels)){
                     const legacy=id==='arenaPanelPowers'?saved.panels?.arenaPanelTarget:null;
                     const current=saved.panels?.[id];
@@ -11527,14 +11529,15 @@
             try{localStorage.removeItem(ARENA_WORKSPACE_KEYS[arenaWorkspace.mode]);}catch(_){}
         }
         function selectArenaChatTab(name,remember=true) {
-            if(!['tiktok','local'].includes(name))return;
+            if(!['tiktok','local','bots'].includes(name))return;
             if(arenaWorkspace.layouts[arenaWorkspace.mode])arenaWorkspace.layouts[arenaWorkspace.mode].chatTab=name;
             for(const button of document.querySelectorAll('[data-chat-tab]')){
                 const active=button.dataset.chatTab===name;
                 button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;
             }
-            for(const panel of document.querySelectorAll('[data-chat-tabpanel]'))panel.hidden=panel.dataset.chatTabpanel!==name;
-            const feed=document.getElementById(name==='local'?'chatFeed':'arenaTikTokChatFeed');
+            for(const panel of document.querySelectorAll('[data-chat-tabpanel]'))panel.hidden=panel.dataset.chatTabpanel!==(name==='bots'?'local':name);
+            document.getElementById('chatFeed').dataset.only=name==='bots'?'bots':'';
+            const feed=document.getElementById(name==='tiktok'?'arenaTikTokChatFeed':'chatFeed');
             if(feed)feed.scrollTop=feed.scrollHeight;
             if(remember)scheduleArenaWorkspaceSave();
         }
@@ -11546,13 +11549,17 @@
             const host=document.getElementById('arenaStreamPanelHost'),center=document.getElementById('arenaTestCenter');
             if(active==='tools'&&center&&!arenaWorkspace.mobile){if(center.parentElement!==host){moveArenaDualNode('arenaTestCenter','arenaStreamPanelHost');}host.prepend(center);}
             if(center&&center.parentElement===host)center.hidden=active!=='tools';
-            const test=arenaWorkspace.panels.some(panel=>panel.id===arenaWorkspace.streamTest)?arenaWorkspace.streamTest:'arenaPanelSocial';
+            const test=arenaWorkspace.panels.some(panel=>panel.id===arenaWorkspace.streamTest)?arenaWorkspace.streamTest:null;
+            // v1.89: the control panel and the chat share the column; one of the old test panels only when it is asked for.
+            const control=document.getElementById('arenaStreamControl'),deck=active==='tools'&&!test;
+            if(control){host.prepend(document.getElementById('arenaStreamTabs'),control);control.hidden=!deck;host.classList.toggle('has-control',deck);}
+            if(center&&center.parentElement===host){center.hidden=active!=='tools'||!test||test==='arenaPanelBridge';if(control)control.after(center);}
             for(const panel of arenaWorkspace.panels){
-                panel.hidden=active==='chat'?panel.id!=='arenaPanelChat':active==='tools'?panel.id!==test:true;
-                if(active==='tools'&&panel.id===test)panel.open=true;
+                panel.hidden=active==='chat'||deck?panel.id!=='arenaPanelChat':active==='tools'?panel.id!==test:true;
+                if(active==='tools'&&panel.id===(test||'arenaPanelChat'))panel.open=true;
             }
             center?.querySelectorAll('[data-workspace-reveal]').forEach(button=>button.setAttribute('aria-pressed',String(active==='tools'&&button.dataset.workspaceReveal===test)));
-            document.getElementById('arenaStreamLeftTitle').textContent=active==='chat'?'💬 Chats':active==='tools'?`🧪 ${arenaWorkspaceText('tests')}`:'Operador';
+            document.getElementById('arenaStreamLeftTitle').textContent=active==='chat'?'💬 Chats':active==='tools'?(deck?`🎛 ${arenaControlText('panel')}`:`🧪 ${arenaWorkspaceText('tests')}`):'Operador';
         }
         function showArenaWorkspacePanels(name,trigger) {
             closeArenaOperatorPopover(false);
@@ -11907,7 +11914,7 @@
             });
             document.querySelectorAll('[data-chat-tab]').forEach(button=>{
                 button.addEventListener('click',()=>selectArenaChatTab(button.dataset.chatTab));
-                button.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();event.stopPropagation();const name=event.key==='Home'?'tiktok':event.key==='End'?'local':button.dataset.chatTab==='local'?'tiktok':'local';selectArenaChatTab(name);document.querySelector(`[data-chat-tab="${name}"]`).focus();}});
+                button.addEventListener('keydown',event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();event.stopPropagation();const names=[...document.querySelectorAll('[data-chat-tab]')].map(b=>b.dataset.chatTab),name=event.key==='Home'?names[0]:event.key==='End'?names.at(-1):names[(names.indexOf(button.dataset.chatTab)+(event.key==='ArrowLeft'?-1:1)+names.length)%names.length];selectArenaChatTab(name);document.querySelector(`[data-chat-tab="${name}"]`).focus();}});
             });
             document.querySelectorAll('[data-workspace-reveal]').forEach(button=>button.addEventListener('click',()=>revealArenaWorkspacePanel(button.dataset.workspaceReveal)));
             document.getElementById('arenaLoadScenario').addEventListener('click',()=>applyPlayerCountPreset(Number(document.getElementById('arenaScenarioSelect').value)));
@@ -11953,7 +11960,7 @@
             pt:{match:'Partida',playNow:'Jogar agora',playLeave:'Sair da rodada?',chat:'Chat',tests:'Testes',tiktok:'TikTok',both:'Ambas',full:'Tela cheia',round:'Rodada',fight:'LUTAR!',rematch:'Revanche',lobby:'Ao lobby',newMatch:'Nova partida',newMatchNote:'Nova partida apaga o último campeão.',rules:'Regras',editRules:'Mudar regras',scale:'Modo por jogadores',lives:'Vidas',timed:'Tempo',free:'Livre',pause:'Pausa',resume:'Seguir',settings:'Ajustes',sound:'Som',muted:'Sem som',prota:'Anfitrião',protaOut:'Entrar',class:'Classe',count:'Contagem',noCount:'Sem contagem',bots:'Bots',stage:'Modo'},
             it:{match:'Partita',playNow:'Gioca ora',playLeave:'Lasciare il round?',chat:'Chat',tests:'Test',tiktok:'TikTok',both:'Entrambe',full:'Schermo intero',round:'Round',fight:'COMBATTI!',rematch:'Rivincita',lobby:'Alla lobby',newMatch:'Nuova partita',newMatchNote:'Nuova partita cancella l’ultimo campione.',rules:'Regole',editRules:'Cambia regole',scale:'Modalità per giocatori',lives:'Vite',timed:'Tempo',free:'Libero',pause:'Pausa',resume:'Riprendi',settings:'Opzioni',sound:'Audio',muted:'Muto',prota:'Host',protaOut:'Entra',class:'Classe',count:'Conteggio',noCount:'Senza conteggio',bots:'Bot',stage:'Modalità'}
         });
-        const arenaCabin = {installed:false,active:false,toolbar:false,rail:'chat',test:'arenaPanelSocial',collapsed:false,view:'dual'};
+        const arenaCabin = {installed:false,active:false,toolbar:false,rail:'chat',test:'arenaPanelPowers',view:'dual'};
         function arenaCabinText(key){return (ARENA_CABIN_COPY[currentLanguage]||ARENA_CABIN_COPY.es)[key]||ARENA_CABIN_COPY.es[key]||key;}
         function arenaCabinIcon(name){return `<svg class="ai" aria-hidden="true"><use href="#ai-${name}"></use></svg>`;}
         // v1.51 · Where the Modo Juego is: /mobile on the local server (also in the Windows app) or mobile.html next to /desktop/ on the web.
@@ -11967,7 +11974,7 @@
         }
         // The icon toolbar also serves Modo OBS; only the rail layout needs the window outside fullscreen.
         function arenaToolbarEligible(){return !document.querySelector('meta[name="arena-portable-version"]')&&window.matchMedia('(min-width:768px)').matches;}
-        function saveArenaCabin(){try{localStorage.setItem(ARENA_CABIN_KEY,JSON.stringify({rail:arenaCabin.rail,test:arenaCabin.test,collapsed:arenaCabin.collapsed,view:arenaCabin.view}));}catch(_){}}
+        function saveArenaCabin(){try{localStorage.setItem(ARENA_CABIN_KEY,JSON.stringify({rail:arenaCabin.rail,view:arenaCabin.view}));}catch(_){}}
         // Icon + text for a toolbar button; the text keeps its translated wording, without its old emoji.
         function arenaProtaClassTip(){
             const select=document.getElementById('protagonistClassSelect');
@@ -11986,7 +11993,7 @@
             document.querySelectorAll('[data-cabin-label]').forEach(node=>{const text=arenaCabinText(node.dataset.cabinLabel);if(node.textContent!==text)node.textContent=text;});
             if(!arenaCabin.toolbar)return;
             const inObs=document.fullscreenElement?.id==='broadcastStageSection';
-            setArenaCabinButton(document.getElementById('arenaDualTestsToggle'),'tests',arenaCabinText('tests'));
+            setArenaCabinButton(document.getElementById('arenaDualTestsToggle'),'settings',arenaControlText('panel'));
             setArenaCabinButton(document.getElementById('arenaDualChatToggleBtn'),'chat',arenaCabinText('chat'));
             setArenaCabinButton(document.getElementById('arenaCabinTopFight'),'fight',arenaCabinText('fight'));
             setArenaCabinButton(document.getElementById('arenaDualFullscreenEntryLabel'),'obs',arenaOperatorText(inObs?'exitStream':'stream'));
@@ -12012,20 +12019,6 @@
             const lobby=gameState==='LOBBY';
             const top=document.getElementById('arenaCabinTopFight');if(top)top.hidden=!lobby;
             for(const id of ['arenaDualRematchBtn','arenaDualLobbyBtn']){const b=document.getElementById(id);if(b)b.hidden=lobby;}
-            document.getElementById('arenaCabinRematch').disabled=lobby;document.getElementById('arenaCabinLobby').disabled=lobby;
-            if(!arenaCabin.active){relabelArenaCabin();return;}
-            document.getElementById('arenaCabinFight').disabled=!lobby;
-            const boss=document.getElementById('arenaCabinBoss');
-            if(boss){const label=boss.querySelector('span'),note=document.getElementById('arenaCabinBossNote');boss.setAttribute('aria-pressed',String(arenaBoss.next));
-                writeArenaHudText(label,arenaBossText('title'));writeArenaHudText(note,arenaBossText(arenaBoss.next?'noteOn':'note'));}
-            for(const [mode,key] of [['3_lives','lives'],['timed','timed'],['free','free']]){
-                const b=document.querySelector(`#arenaCabinRules [data-rule="${mode}"]`);if(b)b.setAttribute('aria-pressed',String(rejoinRuleMode===mode));
-            }
-            const scale=document.getElementById('arenaCabinScale');
-            if(scale){
-                const items=[['iso','autoBadge-iso'],['smash','autoBadge-smash'],['1v1','autoBadge-1v1']].map(([mode,id])=>`<span data-active="${activeMode===mode}">${escapeHTML((document.getElementById(id)?.textContent||'').replace(/^[^\p{L}\p{N}]+/u,'').trim())}</span>`).join('');
-                if(scale.dataset.html!==items){scale.innerHTML=items;scale.dataset.html=items;}
-            }
         }
         function applyArenaCabin(){
             const active=arenaCabinEligible();
@@ -12033,7 +12026,6 @@
             arenaCabin.toolbar=arenaToolbarEligible();
             document.documentElement.classList.toggle('arena-toolbar-v2',arenaCabin.toolbar);
             document.documentElement.classList.toggle('arena-cabin',active);
-            document.documentElement.classList.toggle('arena-cabin-collapsed',active&&arenaCabin.collapsed);
             if(!active){ // Modo OBS keeps the icon toolbar; narrow windows get the original controls back.
                 if(arenaCabin.lastActive===true){arenaCabin.lastActive=false;refreshArenaWorkspaceLabels();refreshArenaSettingsNavigation();}
                 if(arenaCabin.toolbar){refreshArenaOperatorToolbar();refreshArenaCabinRound();return;}
@@ -12045,7 +12037,7 @@
             if(arenaWorkspace.mode!=='preparation')return;
             const host=document.getElementById('arenaDockLeft'),toolbar=document.getElementById('arenaHeaderActions');
             const center=document.getElementById('arenaTestCenter');if(center&&center.parentElement!==host)host.prepend(center);
-            const match=document.getElementById('arenaCabinMatch');if(match.parentElement!==host)host.prepend(match);
+            const rail=document.getElementById('arenaRail');if(rail.parentElement!==host)host.prepend(rail);
             for(const id of ['arenaDualRematchBtn','arenaDualLobbyBtn']){const b=document.getElementById(id);if(b&&b.parentElement!==toolbar)toolbar.appendChild(b);}
             const testPanels=['arenaPanelPowers','arenaPanelSocial','arenaPanelPlayers','arenaPanelScenarios','arenaPanelSimulation'];
             if(!testPanels.includes(arenaCabin.test))arenaCabin.test='arenaPanelSocial';
@@ -12054,17 +12046,15 @@
                 const show=arenaCabin.rail==='chat'?panel.id==='arenaPanelChat':arenaCabin.rail==='tiktok'?panel.id==='arenaPanelBridge':arenaCabin.rail==='tests'?panel.id===arenaCabin.test:false;
                 panel.hidden=!show;if(show)panel.open=true;
             }
-            match.hidden=arenaCabin.rail!=='match';
             if(center)center.hidden=arenaCabin.rail!=='tests';
-            document.querySelectorAll('#arenaRail [data-cabin]').forEach(b=>b.setAttribute('aria-pressed',String(!arenaCabin.collapsed&&b.dataset.cabin===arenaCabin.rail)));
+            document.querySelectorAll('#arenaRail [data-cabin]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cabin===arenaCabin.rail)));
             document.querySelectorAll('#arenaTestCenterNav [data-workspace-reveal]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.workspaceReveal===arenaCabin.test)));
             document.querySelectorAll('#arenaViewBar [data-cabin-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cabinView===monitorFocus)));
             if(arenaCabin.lastActive!==true){arenaCabin.lastActive=true;refreshArenaWorkspaceLabels();}
             relabelArenaCabin();refreshArenaCabinRound();refreshArenaSettingsNavigation();selectArenaSettingsTab(arenaSettingsActiveTab,false);refitArenaWorkspace();
         }
         function selectArenaCabinRail(name){
-            if(arenaCabin.rail===name&&!arenaCabin.collapsed)arenaCabin.collapsed=true;
-            else {arenaCabin.rail=name;arenaCabin.collapsed=false;}
+            arenaCabin.rail=name;
             if(isSettingsOpen)toggleSettingsModal(false);
             saveArenaCabin();applyArenaCabin();
         }
@@ -12073,17 +12063,16 @@
             if(id==='arenaPanelChat')arenaCabin.rail='chat';
             else if(id==='arenaPanelBridge')arenaCabin.rail='tiktok';
             else {arenaCabin.rail='tests';arenaCabin.test=id;}
-            arenaCabin.collapsed=false;saveArenaCabin();applyArenaCabin();return true;
+            saveArenaCabin();applyArenaCabin();return true;
         }
         function installArenaCabin(){
             if(arenaCabin.installed||document.querySelector('meta[name="arena-portable-version"]'))return;
             arenaCabin.installed=true;
             try{const saved=JSON.parse(localStorage.getItem(ARENA_CABIN_KEY)||'null');if(saved){
-                if(['match','chat','tests','tiktok'].includes(saved.rail))arenaCabin.rail=saved.rail;
-                if(typeof saved.test==='string')arenaCabin.test=saved.test;
-                arenaCabin.collapsed=saved.collapsed===true;
+                if(['chat','tiktok'].includes(saved.rail))arenaCabin.rail=saved.rail; // the panel of v1.89 took the place of «Partida» and «Pruebas»
                 if(['dual','16:9','9:16'].includes(saved.view))arenaCabin.view=saved.view;}}catch(_){}
             const toolbar=document.getElementById('arenaHeaderActions');
+            toolbar.prepend(document.getElementById('arenaViewBar'));document.getElementById('btnFullscreenDual').before(document.getElementById('arenaCabinPlayLink'));
             const fight=document.createElement('button');fight.type='button';fight.id='arenaCabinTopFight';fight.className='arena-cabin-top';
             fight.addEventListener('click',()=>{if(gameState==='LOBBY')startCombatFromLobby();});toolbar.prepend(fight);
             document.querySelectorAll('#arenaRail [data-cabin]').forEach(b=>b.addEventListener('click',()=>selectArenaCabinRail(b.dataset.cabin)));
@@ -12099,15 +12088,6 @@
                 });}}
             document.querySelectorAll('#arenaViewBar [data-cabin-view]').forEach(b=>b.addEventListener('click',()=>{arenaCabin.view=b.dataset.cabinView;saveArenaCabin();setMonitorFocus(arenaCabin.view);applyArenaCabin();}));
             document.querySelectorAll('#arenaViewBar [data-cabin-full]').forEach(b=>b.addEventListener('click',()=>document.getElementById(b.dataset.cabinFull==='16'?'btnFullscreen16':'btnFullscreen9')?.click()));
-            document.getElementById('arenaCabinFight').addEventListener('click',()=>{if(gameState==='LOBBY')startCombatFromLobby();});
-            document.getElementById('arenaCabinRematch').addEventListener('click',()=>document.getElementById('arenaDualRematchBtn')?.click());
-            document.getElementById('arenaCabinLobby').addEventListener('click',()=>document.getElementById('arenaDualLobbyBtn')?.click());
-            document.getElementById('arenaCabinNew').addEventListener('click',()=>document.getElementById('arenaDesktopNewMatch')?.click());
-            document.getElementById('arenaCabinBoss').addEventListener('click',()=>setArenaBossNext(!arenaBoss.next));
-            document.getElementById('arenaCabinEditRules').addEventListener('click',()=>{toggleSettingsModal(true);document.querySelector('[data-settings-tab="match"]')?.click();});
-            const rules=document.getElementById('arenaCabinRules');
-            rules.innerHTML=[['3_lives','heart','lives'],['timed','match','timed'],['free','players','free']].map(([mode,icon,key])=>`<button type="button" data-rule="${mode}" aria-pressed="false">${arenaCabinIcon(icon)}<span data-cabin-label="${key}">${arenaCabinText(key)}</span></button>`).join('');
-            rules.querySelectorAll('[data-rule]').forEach(b=>b.addEventListener('click',()=>{setRejoinRuleMode(b.dataset.rule);refreshArenaCabinRound();}));
             // Test-center shortcuts get line icons instead of emoji.
             const testIcons={arenaPanelPowers:'power',arenaPanelSocial:'heart',arenaPanelPlayers:'players',arenaPanelScenarios:'arena',arenaPanelSimulation:'bot',arenaPanelBridge:'live'};
             document.querySelectorAll('#arenaTestCenterNav [data-workspace-reveal]').forEach(b=>{const text=b.textContent.replace(/^[^\p{L}\p{N}]+/u,'').trim();b.innerHTML=`${arenaCabinIcon(testIcons[b.dataset.workspaceReveal]||'tests')}<span>${escapeHTML(text)}</span>`;});
@@ -12115,9 +12095,254 @@
             if(centerTitle){centerTitle.dataset.cabinLabel='tests';centerTitle.textContent=arenaCabinText('tests');}
             window.matchMedia('(min-width:768px)').addEventListener('change',applyArenaCabin);
             document.addEventListener('fullscreenchange',()=>requestAnimationFrame(applyArenaCabin));
-            setInterval(refreshArenaCabinRound,500);
+            setInterval(refreshArenaCabinRound,500);installArenaControl();
             if(arenaCabinEligible()&&document.fullscreenElement==null)setMonitorFocus(arenaCabin.view);
             applyArenaCabin();
+        }
+        // MODULE BLOCK: v1.89 · control panel. PolKent: «voy a necesitar un panel de control completo para controlar el stream».
+        // One deck with everything he uses live. It is drawn three times from the same list: under the previews in the cabin,
+        // compact in the operator column of Modo OBS and in a window of its own for the second monitor. Every control calls the
+        // game's own function or its original control, so the values are the same everywhere.
+        const ARENA_CONTROL_COPY = Object.freeze({
+            es:{fight:'Pelea',gifts:'Regalos y poderes',bots:'Bots y sonido',mode:'Modo',entry:'Entrada',forWho:'Para',boost:'Fuerza',audience:'Público',powers:'Poderes',power:'Poder',networks:'Redes',popOut:'Panel aparte',more:'Más opciones',botChat:'Chat de bots',botAttack:'Atacan solos',pace:'Ritmo del chat',volume:'Volumen',music:'Música',effects:'Efectos',voice:'Narrador',rotation:'Rotación',every:'Campeón cada',testArena:'Arena de prueba',panel:'Panel',detach:'Panel en otra ventana',attach:'Traer el panel aquí',backToObs:'Pulsa «Modo OBS» en tu pantalla principal para volver.',blocked:'El navegador bloqueó la ventana. Permite las ventanas emergentes y pulsa otra vez.',all:'Todo',fighting:'Peleando',stands:'Tribuna',rejoin:'Reingreso',ko:'K.O. a uno',add:'Agregar bots'},
+            en:{fight:'Fight',gifts:'Gifts and powers',bots:'Bots and sound',mode:'Mode',entry:'Entry',forWho:'For',boost:'Strength',audience:'Audience',powers:'Powers',power:'Power',networks:'Networks',popOut:'Pop-out panel',more:'More options',botChat:'Bot chat',botAttack:'Attack on their own',pace:'Chat pace',volume:'Volume',music:'Music',effects:'Effects',voice:'Narrator',rotation:'Rotation',every:'Champion every',testArena:'Test arena',panel:'Panel',detach:'Panel in its own window',attach:'Bring the panel back',backToObs:'Press “OBS Mode” on your main screen to return.',blocked:'The browser blocked the window. Allow pop-ups and press again.',all:'All',fighting:'Fighting',stands:'Stands',rejoin:'Rejoin',ko:'K.O. one',add:'Add bots'},
+            fr:{fight:'Combat',gifts:'Cadeaux et pouvoirs',bots:'Bots et son',mode:'Mode',entry:'Entrée',forWho:'Pour',boost:'Force',audience:'Public',powers:'Pouvoirs',power:'Pouvoir',networks:'Réseaux',popOut:'Panneau séparé',more:'Plus d’options',botChat:'Chat des bots',botAttack:'Attaquent seuls',pace:'Rythme du chat',volume:'Volume',music:'Musique',effects:'Effets',voice:'Narrateur',rotation:'Rotation',every:'Champion toutes les',testArena:'Arène de test',panel:'Panneau',detach:'Panneau dans une fenêtre',attach:'Ramener le panneau',backToObs:'Appuie sur « Mode OBS » sur ton écran principal pour revenir.',blocked:'Le navigateur a bloqué la fenêtre. Autorise les pop-ups et réessaie.',all:'Tout',fighting:'En combat',stands:'Tribune',rejoin:'Retour',ko:'K.O. d’un rival',add:'Ajouter des bots'},
+            de:{fight:'Kampf',gifts:'Geschenke und Kräfte',bots:'Bots und Ton',mode:'Modus',entry:'Beitritt',forWho:'Für',boost:'Stärke',audience:'Publikum',powers:'Kräfte',power:'Kraft',networks:'Netzwerke',popOut:'Panel lösen',more:'Mehr Optionen',botChat:'Bot-Chat',botAttack:'Greifen selbst an',pace:'Chat-Tempo',volume:'Lautstärke',music:'Musik',effects:'Effekte',voice:'Sprecher',rotation:'Rotation',every:'Champion alle',testArena:'Testarena',panel:'Panel',detach:'Panel im eigenen Fenster',attach:'Panel zurückholen',backToObs:'Drücke „OBS-Modus“ auf dem Hauptbildschirm, um zurückzukehren.',blocked:'Der Browser hat das Fenster blockiert. Erlaube Pop-ups und drücke noch einmal.',all:'Alle',fighting:'Im Kampf',stands:'Tribüne',rejoin:'Rückkehr',ko:'Einen K.O.',add:'Bots hinzufügen'},
+            zh:{fight:'战斗',gifts:'礼物与技能',bots:'机器人与声音',mode:'模式',entry:'加入方式',forWho:'对象',boost:'强度',audience:'观众',powers:'技能',power:'技能',networks:'平台',popOut:'独立面板',more:'更多选项',botChat:'机器人聊天',botAttack:'自动攻击',pace:'聊天速度',volume:'音量',music:'音乐',effects:'音效',voice:'解说',rotation:'轮换',every:'冠军间隔',testArena:'测试场地',panel:'面板',detach:'在单独窗口打开面板',attach:'收回面板',backToObs:'在主屏幕按“OBS 模式”即可返回。',blocked:'浏览器拦截了窗口。请允许弹出窗口后再按一次。',all:'全部',fighting:'战斗中',stands:'看台',rejoin:'重新加入',ko:'击倒一名',add:'添加机器人'},
+            ja:{fight:'バトル',gifts:'ギフトと必殺技',bots:'ボットと音',mode:'モード',entry:'参加方法',forWho:'対象',boost:'強さ',audience:'視聴者',powers:'必殺技',power:'必殺技',networks:'配信サイト',popOut:'別窓パネル',more:'その他の設定',botChat:'ボットのチャット',botAttack:'自動で攻撃',pace:'チャットの速さ',volume:'音量',music:'音楽',effects:'効果音',voice:'ナレーター',rotation:'ローテーション',every:'王者の間隔',testArena:'テスト場',panel:'パネル',detach:'パネルを別ウィンドウで開く',attach:'パネルを戻す',backToObs:'メイン画面で「OBS モード」を押すと戻ります。',blocked:'ブラウザがウィンドウをブロックしました。ポップアップを許可してもう一度押してください。',all:'すべて',fighting:'対戦中',stands:'観客席',rejoin:'再参加',ko:'1人をK.O.',add:'ボットを追加'},
+            pt:{fight:'Luta',gifts:'Presentes e poderes',bots:'Bots e som',mode:'Modo',entry:'Entrada',forWho:'Para',boost:'Força',audience:'Público',powers:'Poderes',power:'Poder',networks:'Redes',popOut:'Painel à parte',more:'Mais opções',botChat:'Chat dos bots',botAttack:'Atacam sozinhos',pace:'Ritmo do chat',volume:'Volume',music:'Música',effects:'Efeitos',voice:'Narrador',rotation:'Rotação',every:'Campeão a cada',testArena:'Arena de teste',panel:'Painel',detach:'Painel em outra janela',attach:'Trazer o painel de volta',backToObs:'Aperte «Modo OBS» na tela principal para voltar.',blocked:'O navegador bloqueou a janela. Permita pop-ups e aperte de novo.',all:'Tudo',fighting:'Lutando',stands:'Arquibancada',rejoin:'Reentrada',ko:'K.O. em um',add:'Adicionar bots'},
+            it:{fight:'Lotta',gifts:'Regali e poteri',bots:'Bot e audio',mode:'Modalità',entry:'Ingresso',forWho:'Per',boost:'Forza',audience:'Pubblico',powers:'Poteri',power:'Potere',networks:'Reti',popOut:'Pannello a parte',more:'Altre opzioni',botChat:'Chat dei bot',botAttack:'Attaccano da soli',pace:'Ritmo della chat',volume:'Volume',music:'Musica',effects:'Effetti',voice:'Narratore',rotation:'Rotazione',every:'Campione ogni',testArena:'Arena di prova',panel:'Pannello',detach:'Pannello in un’altra finestra',attach:'Riporta qui il pannello',backToObs:'Premi «Modalità OBS» sullo schermo principale per tornare.',blocked:'Il browser ha bloccato la finestra. Consenti i pop-up e premi di nuovo.',all:'Tutto',fighting:'In lotta',stands:'Tribuna',rejoin:'Rientro',ko:'K.O. a uno',add:'Aggiungi bot'}
+        });
+        const arenaControl={views:[],win:null,timer:0,obs:0};
+        function arenaControlText(key){return (ARENA_CONTROL_COPY[currentLanguage]||ARENA_CONTROL_COPY.es)[key]||ARENA_CONTROL_COPY.es[key]||key;}
+        function arenaControlSource(selector){return document.querySelector(selector);}
+        // The name of an original control, already translated, without its emoji.
+        function arenaControlName(selector){return (arenaControlSource(selector)?.textContent||'').replace(/^[^\p{L}\p{N}]+/u,'').trim();}
+        function arenaControlDetached(){return !!arenaControl.win&&!arenaControl.win.closed;}
+        const ARENA_CONTROL_SOCIAL=[['taps','heart'],['likes','heart'],['follow','plus'],['share','shuffle'],['subscribe','crown'],['gift','power'],['streak','power']];
+        const ARENA_CONTROL_NETWORKS=['bits','donation','superchat','star','stars'];
+        const ARENA_CONTROL_POWERS=['!kame','!rasen','!coloso','!trueno','!enred','!katana','!giro'];
+        const arenaControlSocialSource=key=>key==='streak'?'#arenaTestGiftStreak':`#arenaPanelSocial button[onclick^="triggerSocialEvent('${key}'"]`;
+        const arenaControlPowerSource=key=>`#arenaPanelPowers button[onclick="triggerQuickSkill('${key}')"]`;
+        const arenaControlPowerName=key=>arenaControlName(arenaControlPowerSource(key)+' [data-command-label]')||key.slice(1);
+        // doc: the document that shows it (the game's or the window's). kind: 'cabin', 'stream' (compact) or 'window'.
+        function buildArenaControl(doc,kind){
+            const compact=kind==='stream',syncs=[];
+            const el=(tag,className='',parent=null)=>{const node=doc.createElement(tag);if(className)node.className=className;if(parent)parent.appendChild(node);return node;};
+            const write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+            const icon=name=>{const host=doc.createElement('span');host.className='acp-i';host.innerHTML=arenaCabinIcon(name);return host;};
+            const root=el('section','arena-control');root.dataset.kind=kind;root.setAttribute('data-no-translate','');
+            const card=(name,iconName,key)=>{
+                const box=el('div','acp-card',root),head=el('h3','',box);box.dataset.card=name;head.appendChild(icon(iconName));
+                const title=el('span','',head);syncs.push(()=>write(title,key()));return {box,head};
+            };
+            const row=(parent,columns)=>{const node=el('div','acp-row',parent);node.style.setProperty('--n',columns);return node;};
+            const caption=(parent,key)=>{const node=el('div','acp-cap',parent);syncs.push(()=>write(node,arenaControlText(key)));return node;};
+            const button=(parent,id,{icon:iconName,text,act,on,off,title,className=''})=>{
+                const node=el('button',className,parent);node.type='button';node.dataset.control=id;
+                if(iconName)node.appendChild(icon(iconName));
+                const label=el('span','',node);
+                node.addEventListener('click',event=>{act();if(event.detail)node.blur();refreshArenaControl();}); // the space bar still jumps after a click
+                syncs.push(()=>{
+                    write(label,text());const tip=title?title():'';if(node.title!==tip)node.title=tip;
+                    if(on)node.setAttribute('aria-pressed',String(!!on()));
+                    const blocked=!!off?.();if(node.disabled!==blocked)node.disabled=blocked;
+                });
+                return node;
+            };
+            // A list: rows() gives [value,text]; an action list goes back to its name after each choice.
+            const list=(parent,id,{label,rows,value,pick,action=false,off,shown})=>{
+                const wrap=el('label','acp-list',parent),name=el('span','',wrap),node=el('select','',wrap);node.dataset.control=id;
+                node.addEventListener('change',()=>{const chosen=node.value;if(action)node.value='';if(!action||chosen)pick(chosen);node.blur();refreshArenaControl();});
+                syncs.push(()=>{
+                    if(shown){const hide=!shown();if(wrap.hidden!==hide)wrap.hidden=hide;}
+                    const text=label();write(name,action?'':text);name.hidden=action;node.setAttribute('aria-label',text);
+                    if(doc.activeElement===node)return; // never redraw an open list
+                    const entries=rows(),all=action?[['',text],...entries]:entries,key=JSON.stringify(all);
+                    if(node.dataset.rows!==key){node.replaceChildren(...all.map(([v,t])=>{const option=doc.createElement('option');option.value=v;option.textContent=t;return option;}));node.dataset.rows=key;}
+                    const now=action?'':String(value());if(node.value!==now)node.value=now;
+                    const blocked=!!off?.();if(node.disabled!==blocked)node.disabled=blocked;
+                });
+                return node;
+            };
+            const toggle=(parent,id,key,on,act)=>{
+                const node=el('button','acp-switch',parent);node.type='button';node.dataset.control=id;node.setAttribute('role','switch');
+                const label=el('span','',node);el('i','',node);
+                node.addEventListener('click',event=>{act();if(event.detail)node.blur();refreshArenaControl();});
+                syncs.push(()=>{write(label,arenaControlText(key));node.setAttribute('aria-checked',String(!!on()));});
+            };
+            const slider=(parent,id,key,value,set)=>{
+                const wrap=el('label','acp-slider',parent),name=el('span','',wrap),node=el('input','',wrap);
+                Object.assign(node,{type:'range',min:'0',max:'100',step:'5'});node.dataset.control=id;
+                node.addEventListener('input',()=>set(Number(node.value)));node.addEventListener('change',()=>node.blur());
+                syncs.push(()=>{write(name,arenaControlText(key));node.setAttribute('aria-label',arenaControlText(key));if(doc.activeElement!==node&&Number(node.value)!==value())node.value=String(value());});
+            };
+            const optionsOf=selector=>[...(arenaControlSource(selector)?.options||[])].map(option=>[option.value,option.textContent.trim()]);
+            const setSource=(selector,value)=>{const node=arenaControlSource(selector);if(!node)return;node.value=value;node.dispatchEvent(new Event('change',{bubbles:true}));};
+
+            // Fight
+            const lobby=()=>gameState==='LOBBY',fight=card('fight','fight',()=>arenaControlText('fight'));
+            const live=el('small','',fight.head);
+            syncs.push(()=>write(live,`${arenaControlText('fighting')} ${fighters.filter(f=>!f.eliminated).length} · ${arenaControlText('stands')} ${arenaStands.queue.length}`));
+            button(fight.box,'fight',{icon:'fight',className:'acp-go',text:()=>arenaCabinText('fight'),act:()=>{if(lobby())startCombatFromLobby();},off:()=>!lobby()});
+            const basic=row(fight.box,compact?3:2);
+            button(basic,'pause',{icon:compact?'':'pause',text:()=>arenaCabinText(isGamePaused?'resume':'pause'),act:()=>{isGamePaused=!isGamePaused;syncSettingsModalState();refreshArenaDualOperatorLabels();},on:()=>isGamePaused});
+            button(basic,'rematch',{icon:compact?'':'rematch',text:()=>arenaCabinText('rematch'),act:()=>rematchSamePlayers(),off:lobby});
+            button(basic,'lobby',{icon:compact?'':'lobby',text:()=>arenaCabinText('lobby'),act:()=>openLobby(true),off:lobby});
+            if(!compact){
+            button(basic,'count',{icon:'clock',text:()=>arenaCabinText(countdownsEnabled?'count':'noCount'),act:()=>setCountdownsEnabled(!countdownsEnabled),on:()=>countdownsEnabled});
+            button(basic,'new',{icon:'plus',className:'acp-wide',text:()=>arenaCabinText('newMatch'),title:()=>arenaCabinText('newMatchNote'),act:()=>arenaControlSource('#arenaDesktopNewMatch')?.click()});
+            caption(fight.box,'mode');
+            }
+            const stages=row(fight.box,4),stageNames={iso:'Arena',arena:'Arena',smash:'Smash','1v1':'1v1',duel:'1v1'};
+            for(const name of ARENA_FIXED_STAGES)button(stages,'stage-'+name,{text:()=>stageNames[name]||arenaFixedCopy().names[ARENA_FIXED_STAGES.indexOf(name)],title:()=>arenaFixedCopy().names[ARENA_FIXED_STAGES.indexOf(name)],act:()=>setArenaFixedStage(name),on:()=>arenaFixed.choice===name});
+            if(!compact){caption(fight.box,'entry');const entry=row(fight.box,3);
+            for(const [mode,key] of [['free','free'],['3_lives','lives'],['timed','timed']])button(entry,'rule-'+mode,{text:()=>arenaCabinText(key),act:()=>setRejoinRuleMode(mode),on:()=>rejoinRuleMode===mode});}
+
+            // Players
+            const players=card('players','players',()=>arenaWorkspaceText('players')),join=row(players.box,compact?4:3);
+            for(const n of [1,4,8])button(join,'join-'+n,{className:'acp-add',text:()=>'+'+n,title:()=>`${arenaControlText('add')}: +${n}`,act:()=>n===1?triggerQuickJoin():triggerBatchJoin(n)});
+            const ko={text:()=>compact?'K.O.':arenaControlText('ko'),title:()=>arenaControlText('ko'),act:()=>eliminateOneRivalForTest()};
+            if(compact)button(join,'ko',ko);
+            else{const people=row(players.box,1);
+            button(people,'rejoin',{icon:'rematch',text:()=>arenaControlText('rejoin'),title:()=>arenaControlSource('#arenaPanelPlayers button[onclick^="simulateFallenRejoinForTest"]')?.title||'',act:()=>simulateFallenRejoinForTest()});
+            button(people,'ko',{icon:'close',...ko});
+            button(people,'boss',{icon:'crown',text:()=>arenaBossText('title'),title:()=>arenaBossText(arenaBoss.next?'noteOn':'note'),act:()=>setArenaBossNext(!arenaBoss.next),on:()=>arenaBoss.next});
+            const host=row(people,2);host.classList.add('acp-wide');
+            button(host,'host',{icon:'gamepad',text:()=>arenaControlName('#streamerJoinLabel')||arenaCabinText('prota'),title:()=>arenaControlSource('#btnStreamerJoin')?.title||'',act:()=>arenaControlSource('#btnStreamerJoin')?.click(),off:()=>!!arenaControlSource('#btnStreamerJoin')?.disabled});
+            list(host,'host-class',{label:()=>arenaCabinText('class'),rows:()=>optionsOf('#protagonistClassSelect').map(([v,t])=>[v,t.replace(/^[^\p{L}\p{N}]+/u,'')]),value:()=>arenaControlSource('#protagonistClassSelect')?.value||'',pick:v=>setSource('#protagonistClassSelect',v),off:()=>!!arenaControlSource('#protagonistClassSelect')?.disabled}).parentElement.classList.add('acp-bare');
+            list(people,'scenario',{action:true,label:()=>arenaControlText('testArena'),rows:()=>optionsOf('#arenaScenarioSelect'),pick:v=>{arenaControlSource('#arenaScenarioSelect').value=v;arenaControlSource('#arenaLoadScenario').click();}});}
+
+            // Gifts and powers
+            const gifts=card('gifts','heart',()=>arenaControlText('gifts'));
+            if(kind!=='window')button(gifts.head,'more',{icon:'settings',className:'acp-icon',text:()=>'',title:()=>arenaControlText('more'),act:()=>revealArenaWorkspacePanel('arenaPanelPowers')});
+            const who=row(gifts.box,compact?1:2);
+            list(who,'target',{label:()=>arenaControlText('forWho'),rows:()=>optionsOf('#targetFighterSelect').map(([v,t])=>[v,v==='random'?arenaWorkspaceText('random'):t]),value:()=>arenaControlSource('#targetFighterSelect')?.value||'random',pick:v=>setSource('#targetFighterSelect',v)});
+            if(!compact)list(who,'boost',{label:()=>arenaControlText('boost'),rows:()=>optionsOf('#socialBoostLive'),value:()=>socialBoostMultiplier,pick:v=>setSocialBoostMultiplier(v)});
+            if(!compact)caption(gifts.box,'audience');
+            const social=row(gifts.box,compact?3:4);
+            for(const [key,iconName] of ARENA_CONTROL_SOCIAL){const source=arenaControlSocialSource(key);
+                button(social,'social-'+key,{icon:compact?'':iconName,text:()=>arenaControlName(source),title:()=>arenaControlSource(source)?.title||'',act:()=>arenaControlSource(source)?.click()});}
+            list(social,'networks',{action:true,label:()=>arenaControlText('networks'),rows:()=>ARENA_CONTROL_NETWORKS.map(key=>[key,arenaControlName(arenaControlSocialSource(key))]),pick:key=>arenaControlSource(arenaControlSocialSource(key))?.click()});
+            const usePower=key=>arenaControlSource(arenaControlPowerSource(key))?.click();
+            if(compact)list(social,'powers',{action:true,label:()=>arenaControlText('power'),rows:()=>ARENA_CONTROL_POWERS.map(key=>[key,arenaControlPowerName(key)]),pick:usePower});
+            else{
+                caption(gifts.box,'powers');const powers=row(gifts.box,4);
+                for(const key of ARENA_CONTROL_POWERS)button(powers,'power-'+key.slice(1),{text:()=>arenaControlPowerName(key),title:()=>arenaControlSource(arenaControlPowerSource(key))?.title||'',act:()=>usePower(key),off:()=>!!arenaControlSource(arenaControlPowerSource(key))?.disabled});
+                button(powers,'skip',{icon:'clock',text:()=>'+15 s',act:()=>fastForwardMatchTimer(15)});
+            }
+
+            // Bots and sound
+            const bots=card('bots','bot',()=>arenaControlText('bots'));
+            button(bots.head,'sound',{icon:'sound',className:'acp-icon',text:()=>'',title:()=>arenaCabinText(soundEnabled?'sound':'muted'),act:()=>arenaControlSource('#btnQuickSound')?.click(),on:()=>soundEnabled});
+            toggle(bots.box,'bot-chat','botChat',()=>autoChatEnabled,()=>toggleAutoChat());
+            if(!compact)toggle(bots.box,'bot-attack','botAttack',()=>autoAttackEnabled,()=>toggleAutoAttackLive());
+            if(!compact){caption(bots.box,'pace');
+            const pace=row(bots.box,4);
+            for(const rate of [.5,1,2,4])button(pace,'pace-'+rate,{text:()=>rate+'×',title:()=>arenaControlText('pace'),act:()=>setAutoAudienceRate(rate),on:()=>autoAudienceRate===rate});
+            caption(bots.box,'volume');}
+            slider(bots.box,'music','music',()=>arenaMusicVolume(),v=>setArenaRuntimeOption('musicVolume',v));
+            slider(bots.box,'effects','effects',()=>arenaSfxVolume(),v=>setArenaRuntimeOption('sfxVolume',v));
+            slider(bots.box,'voice','voice',()=>arenaNarratorSettings.volume,v=>setArenaNarratorOption('volume',v));
+            if(!compact){const quick=key=>[...document.querySelectorAll(`#arenaDesktopBotsActions [data-quick-${key}]`)];
+            list(bots.box,'rotation',{label:()=>arenaControlText('rotation'),rows:()=>quick('rotation').map(b=>[b.dataset.quickRotation,b.textContent]),value:()=>arenaShowType(),pick:v=>setArenaShowType(v),off:()=>arenaFixed.choice!=='rotate'||rejoinRuleMode!=='free'});
+            list(bots.box,'minutes',{label:()=>arenaControlText('every'),rows:()=>quick('minutes').map(b=>[b.dataset.quickMinutes,b.textContent]),value:()=>arenaEngage.calmMinutes,pick:v=>setArenaEngageOption('calmMinutes',Number(v)),shown:()=>arenaMinutesCount()});}
+
+            const view={root,kind,doc,sync(){for(const sync of syncs)sync();}};arenaControl.views.push(view);view.sync();return view;
+        }
+        function refreshArenaControl(){
+            if(arenaControl.win&&arenaControl.win.closed)arenaControlWindowClosed();
+            for(const view of arenaControl.views)if(view.kind==='window'||view.root.isConnected&&view.root.offsetParent)view.sync();
+            const away=arenaControlDetached();
+            document.documentElement.classList.toggle('arena-control-away',away);
+            for(const node of document.querySelectorAll('[data-control-window]')){
+                node.setAttribute('aria-pressed',String(away));const text=arenaControlText(away?'attach':'detach');
+                if(node.title!==text){node.title=text;node.setAttribute('aria-label',text);}
+            }
+            for(const node of document.querySelectorAll('[data-control-copy]')){const text=arenaControlText(node.dataset.controlCopy);if(node.textContent!==text)node.textContent=text;}
+            const tab=document.getElementById('arenaStreamTabs');
+            if(tab)for(const b of tab.querySelectorAll('[data-stream-tab]')){b.setAttribute('aria-pressed',String(b.dataset.streamTab===arenaStreamTab()));b.hidden=away&&b.dataset.streamTab==='panel';}
+        }
+        // ---- Modo OBS: which part of the operator column is open.
+        function arenaStreamTab(){return arenaWorkspace.activeStream==='chat'?'chat':arenaWorkspace.activeStream!=='tools'?'':arenaWorkspace.streamTest==='arenaPanelBridge'?'tiktok':arenaWorkspace.streamTest?'more':'panel';}
+        function showArenaStreamTab(name){
+            if(name==='tiktok'){revealArenaWorkspacePanel('arenaPanelBridge');}
+            else{arenaWorkspace.streamTest=null;showArenaWorkspacePanels(name==='chat'?'chat':'tools',document.getElementById('arenaDualChatToggleBtn'));}
+            refreshArenaControl();
+        }
+        // ---- The window for the second monitor. It is a page of this same game, so it needs no connection of its own.
+        async function openArenaControlWindow(){
+            if(arenaControlDetached()){arenaControl.win.close();arenaControlWindowClosed();return null;}
+            const stage=document.getElementById('broadcastStageSection'),inObs=document.fullscreenElement===stage;
+            let place={left:screenX+60,top:screenY+60};const width=1180,height=400;
+            // With the permission for several screens the window opens on the other one and Modo OBS stays in full screen.
+            if(window.screen.isExtended&&typeof window.getScreenDetails==='function')try{
+                const details=await window.getScreenDetails(),other=details.screens.find(s=>s!==details.currentScreen);
+                if(other)place={left:other.availLeft+Math.max(0,Math.round((other.availWidth-width)/2)),top:other.availTop+Math.max(0,Math.round((other.availHeight-height)/2))};
+            }catch(_){}
+            const win=window.open('about:blank','arenaControlPanel',`popup=yes,width=${width},height=${height},left=${place.left},top=${place.top}`);
+            if(!win){showArenaControlNotice(arenaControlText('blocked'));return null;}
+            arenaControl.win=win;arenaControl.obs=inObs?Date.now():0;fillArenaControlWindow(win);
+            if(arenaWorkspace.mode==='stream')showArenaStreamTab('chat');
+            refreshArenaControl();applyArenaCabin();
+            // A browser leaves full screen when a page opens a window: go back if it lets us, or say how.
+            if(inObs)setTimeout(async()=>{
+                if(document.fullscreenElement===stage||!arenaControlDetached())return;
+                await returnArenaToObs();
+                if(document.fullscreenElement!==stage)arenaControlWindowNote('backToObs');
+            },700);
+            return win;
+        }
+        // For the Windows app, which can put Modo OBS back without another click.
+        function arenaWasObs(){return arenaControlDetached()&&Date.now()-arenaControl.obs<3000;}
+        async function returnArenaToObs(){
+            const stage=document.getElementById('broadcastStageSection');if(document.fullscreenElement===stage)return true;
+            try{arenaDualOldMonitorFocus=monitorFocus;setMonitorFocus('dual');await stage.requestFullscreen();return true;}
+            catch(_){setMonitorFocus(arenaDualOldMonitorFocus);return false;}
+        }
+        function fillArenaControlWindow(win){
+            const doc=win.document;doc.head.replaceChildren();doc.body.replaceChildren();
+            doc.documentElement.lang=currentLanguage;doc.documentElement.className='arena-control-window';doc.title=`${arenaControlText('panel')} · Arena Live`;
+            // Only the panel's own rules and its lettering travel to the window.
+            const style=doc.createElement('style');let css='';
+            for(const sheet of document.styleSheets)try{for(const rule of sheet.cssRules)if(rule instanceof CSSFontFaceRule||/\.arena-control|\.acp-|arena-control-window|#arenaControlNote/.test(rule.cssText)&&!/arena-cabin/.test(rule.cssText))css+=rule.cssText+'\n';}catch(_){}
+            style.textContent=css;doc.head.appendChild(style);
+            doc.body.appendChild(doc.importNode(document.getElementById('arenaIconSprite'),true));
+            const note=doc.createElement('p');note.id='arenaControlNote';note.hidden=true;note.setAttribute('role','status');doc.body.appendChild(note);
+            arenaControl.views=arenaControl.views.filter(view=>view.kind!=='window');
+            doc.body.appendChild(buildArenaControl(doc,'window').root);
+            // The keys that move the Host keep working while this window has the focus.
+            for(const type of ['keydown','keyup'])doc.addEventListener(type,event=>{
+                if(event.key==='Escape'||['INPUT','SELECT','TEXTAREA'].includes(event.target?.tagName)||event.target?.tagName==='BUTTON'&&['Enter',' '].includes(event.key))return;
+                if(event.ctrlKey||event.altKey||event.metaKey)return;
+                document.body.dispatchEvent(new KeyboardEvent(type,{key:event.key,code:event.code,repeat:event.repeat,shiftKey:event.shiftKey,bubbles:true,cancelable:true}));
+                if(event.code==='Space'||event.key.startsWith('Arrow'))event.preventDefault();
+            });
+        }
+        function arenaControlWindowNote(key){
+            if(!arenaControlDetached())return;const note=arenaControl.win.document.getElementById('arenaControlNote');if(!note)return;
+            note.textContent=key?arenaControlText(key):'';note.hidden=!key;
+        }
+        function showArenaControlNotice(text){
+            const notice=document.getElementById('arenaControlNotice');if(!notice)return;
+            const host=document.fullscreenElement?.id==='broadcastStageSection'?document.getElementById('arenaStreamLeftColumn'):document.body;
+            if(notice.parentElement!==host)host.appendChild(notice);
+            notice.textContent=text;notice.hidden=false;clearTimeout(arenaControl.timer);arenaControl.timer=setTimeout(()=>{notice.hidden=true;},7000);
+        }
+        function arenaControlWindowClosed(){
+            arenaControl.win=null;arenaControl.views=arenaControl.views.filter(view=>view.kind!=='window');
+            document.documentElement.classList.remove('arena-control-away');
+            if(arenaWorkspace.mode==='stream'&&['','chat'].includes(arenaStreamTab()))showArenaStreamTab('panel');
+            applyArenaCabin();
+        }
+        function installArenaControl(){
+            document.getElementById('arenaControlDeck').appendChild(buildArenaControl(document,'cabin').root);
+            document.getElementById('arenaStreamControl').appendChild(buildArenaControl(document,'stream').root);
+            for(const node of document.querySelectorAll('[data-control-window]'))node.addEventListener('click',()=>{void openArenaControlWindow();});
+            for(const node of document.querySelectorAll('#arenaStreamTabs [data-stream-tab]'))node.addEventListener('click',()=>showArenaStreamTab(node.dataset.streamTab));
+            document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement?.id==='broadcastStageSection')arenaControlWindowNote(null);});
+            window.addEventListener('pagehide',()=>{if(arenaControlDetached())arenaControl.win.close();});
+            setInterval(refreshArenaControl,300);refreshArenaControl();
         }
         // ==================== LIVE ENGAGEMENT (v0.49 · fase 1) ====================
         // Everything here renders inside the two captures: highlight whoever interacts,
@@ -14466,7 +14691,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.88.0',
+            version: '1.89.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
