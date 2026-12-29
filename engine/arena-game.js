@@ -1684,7 +1684,7 @@
         // match, because its page changes after the lobby.
         const ARENA_FIXED_STAGES=Object.freeze(['rotate','iso','smash','1v1']);
         const ARENA_FIXED_ROOM=Object.freeze({iso:24,smash:8,'1v1':2});
-        const arenaFixed={choice:'rotate',mode:'',to:'',shut:false};
+        const arenaFixed={choice:'rotate',mode:'',to:'',shut:false,play:''}; // play: the stage of this fight in Jugar
         let countdownsEnabled = true;
         // v1.42 · These seven came back to the factory value every time the page was opened again.
         const ARENA_MATCH_KEY=arenaEditionKey('arenaLiveMatchV1');
@@ -4323,7 +4323,7 @@
                 }
             });
 
-            if(resumeCombat){gameState='COMBAT';if(arenaFixedMode())activeMode=arenaFixedMode();}
+            if(resumeCombat){gameState='COMBAT';if(arenaOneStage())activeMode=arenaOneStage();}
             if (gameState === 'COMBAT') {
                 // Re-space fighters cleanly for the new automatic mode
                 const groundY = WORLD_H * 0.79;
@@ -4444,7 +4444,7 @@
         }
 
         function openLobby(clearFighters = false) {
-            syncArenaFixedMode();
+            syncArenaFixedMode();if(clearFighters)arenaFixed.play=arenaFixed.to==='play'&&arenaFixed.choice!=='rotate'?arenaFixed.choice:'';
             const champion = currentWinner || arenaRoundResult?.winner || arenaLobbyChampion;
             arenaLobbyChampion = champion ? {
                 name:champion.name,platformKey:champion.platformKey,isStreamer:!!champion.isStreamer,
@@ -4529,7 +4529,7 @@
             lastMatchRoster=fighters.map(ArenaCore.rosterEntry);
 
             gameState = 'COMBAT';
-            if (arenaFixedMode()) activeMode = arenaFixedMode(); // it starts there: there is no change of stage to show
+            if (arenaOneStage()) activeMode = arenaOneStage(); // it starts there: there is no change of stage to show
             arenaBotRoundTick=arenaSimulationTick;arenaBotQueue.length=0;
             startArenaShowRound();arenaNarrateStart();arenaHostGo();arenaFightStart();
             for(let i=0,bots=fighters.filter(arenaFighterIsBot);i<2&&bots.length;i++)arenaBotMoment('start',bots.splice(Math.floor(arenaVisualRandom()*bots.length)%bots.length,1)[0]);
@@ -4707,7 +4707,7 @@
                 : Math.max(fighters.some(f => f.isBoss) || (typeof arenaCalm !== 'undefined' && arenaCalm.reopening) || (typeof arenaCalmHolding === 'function' && getArenaPlayerLimit() > 2 && arenaCalmHolding()) ? 3 : 0, aliveFighters.length + arenaPlayReturning());
 
             // The lobby keeps the look of its number of fighters; from the start to the champion the chosen stage rules.
-            const fixedMode = arenaFixedMode();
+            const fixedMode = arenaOneStage();
             if (fixedMode && gameState !== 'LOBBY') {
                 activeMode = fixedMode;
             } else if (countForMode <= 2) {
@@ -10024,6 +10024,8 @@
         const ARENA_FIXED_SPARE=4; // bots that keep the stands company
         function arenaFixedHere(){return arenaFixed.to?arenaFixed.to==='stream':arenaIsStreamStage();}
         function arenaFixedMode(){return arenaFixed.mode&&arenaFixedHere()?arenaFixed.mode:'';}
+        // v1.85 · PolKent: also in Jugar. There only the stage is fixed: no stands, no line, and you fight in every match.
+        function arenaOneStage(){return arenaFixedMode()||arenaFixed.play;}
         function arenaFixedOpen(){return rejoinRuleMode==='free'&&['iso','smash'].includes(arenaFixedMode());}
         function arenaFixedStanding(){return fighters.reduce((n,f)=>n+(!f.eliminated||f.playReturnAt?1:0),0);}
         function arenaFixedFull(){return gameState==='COMBAT'&&!!arenaFixedMode()&&arenaFixedStanding()>=arenaFixedRoom();}
@@ -10849,7 +10851,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.84';
+        const ARENA_RELEASE_VERSION = '1.85';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -14382,7 +14384,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.84.0',
+            version: '1.85.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

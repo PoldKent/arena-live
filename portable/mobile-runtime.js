@@ -208,26 +208,35 @@ function arenaPortableSyncRotation(){
     const director=host.dataset.setupMode===ARENA_MOBILE_MODES.DIRECTOR,rules=document.getElementById('arenaPortableRules'),freeButton=rules.querySelector('[data-game-rule-mode=free]');
     freeButton.hidden=!director;arenaGameSyncRules(rules);
     const copy=ARENA_SHOW_COPY[currentLanguage]||ARENA_SHOW_COPY.es,free=rejoinRuleMode==='free',type=arenaShowType(),names={full:copy.automatic,calm:copy.few,off:copy.off};
-    box.hidden=!director;box.setAttribute('aria-label',copy.title);
     const [stages,kind,minutes]=box.querySelectorAll('.arena-game-row'),stage=arenaFixedCopy(),single=arenaFixed.choice!=='rotate';
+    box.hidden=false;box.setAttribute('aria-label',director?copy.title:stage.title);
     stages.querySelector('span').textContent=stage.title;stages.querySelectorAll('[data-stage]').forEach((b,i)=>{b.textContent=stage.names[i];b.setAttribute('aria-pressed',String(b.dataset.stage===arenaFixed.choice));});
-    kind.hidden=!free||single;kind.querySelector('span').textContent=copy.title;
+    kind.hidden=!director||!free||single;kind.querySelector('span').textContent=copy.title;
     kind.querySelectorAll('[data-rotation]').forEach(b=>{b.textContent=names[b.dataset.rotation];b.setAttribute('aria-pressed',String(b.dataset.rotation===type));});
-    minutes.hidden=!arenaMinutesCount();minutes.querySelector('span').textContent=copy.every;
+    minutes.hidden=!director||!arenaMinutesCount();minutes.querySelector('span').textContent=copy.every;
     minutes.querySelectorAll('[data-minutes]').forEach(b=>{b.textContent=copy.min.replace('{n}',b.dataset.minutes);b.setAttribute('aria-pressed',String(Number(b.dataset.minutes)===arenaEngage.calmMinutes));});
-    box.querySelector('p').textContent=single?stage.help:!free?copy.locked:type==='off'?copy.offHelp:copy[type];
+    box.querySelector('p').hidden=!director;box.querySelector('p').textContent=single?stage.help:!free?copy.locked:type==='off'?copy.offHelp:copy[type];
     // With 3 to 5 bots the round always starts with them, so there is no number to choose.
-    const count=document.getElementById('arenaPortableCount').closest('section'),fixed=director&&(single?arenaFixed.choice==='1v1':free&&type==='calm');
+    const count=document.getElementById('arenaPortableCount').closest('section'),fixed=single?arenaFixed.choice==='1v1':director&&free&&type==='calm';
     count.hidden=fixed;count.style.display=fixed?'none':'';
-    arenaPortableFitSetup();
+    arenaPortableSyncCounts();arenaPortableFitSetup();
 }
-function arenaPortableSyncPickers(){
-    const host=document.getElementById('arenaPortableSetup');if(!host)return;
-    const cls=document.getElementById('arenaPortableClass'),count=document.getElementById('arenaPortableCount');
+// v1.85: in Jugar, Solo Smash holds 8, so the larger numbers rest while it is chosen.
+function arenaPortableSyncCounts(){
+    const host=document.getElementById('arenaPortableSetup'),count=document.getElementById('arenaPortableCount');
+    const room=host.dataset.setupMode===ARENA_MOBILE_MODES.DIRECTOR?Infinity:arenaPortablePlayRoom();
     host.querySelectorAll('[data-portable-count]').forEach(chip=>{
-        const on=chip.dataset.portableCount===count.value;
+        const value=Number(chip.dataset.portableCount),on=value===Math.min(Number(count.value),room);
+        chip.disabled=value>room;chip.style.opacity=chip.disabled?.35:'';
+        // With one stage the number no longer says where the fight is.
+        chip.querySelector('small').style.display=arenaFixed.choice==='rotate'?'':'none';if(value===2)chip.querySelector('b').textContent=arenaFixed.choice==='rotate'?'1v1':'2';
         chip.setAttribute('aria-checked',String(on));chip.classList.toggle('is-selected',on);
     });
+}
+function arenaPortablePlayRoom(){return arenaFixed.choice==='smash'||arenaFixed.choice==='1v1'?ARENA_FIXED_ROOM[arenaFixed.choice]:Infinity;}
+function arenaPortableSyncPickers(){
+    const host=document.getElementById('arenaPortableSetup');if(!host)return;
+    arenaPortableSyncCounts();
     arenaGameDrawSkins();
 }
 function arenaPortableOpen() {
@@ -256,7 +265,8 @@ function arenaPortableStart({count=12,classKey='kame',mode,join,touchMode}={}) {
     if(!ARENA_PORTABLE_COUNTS.includes(Number(count))||!Object.hasOwn(CLASS_COMMANDS,classKey))return false;
     arenaPortableRuleFor(selectedMode);
     const calm=!join&&arenaFixed.choice==='rotate'&&rejoinRuleMode==='free'&&arenaShowType()==='calm';
-    const requested=Number(count),actual=calm?arenaCalmBots():Math.min(requested,getArenaPlayerLimit());
+    const task=typeof arenaPlayStarting!=='undefined'&&arenaPlayStarting; // the path and the training bring their own fight
+    const requested=Number(count),actual=calm?arenaCalmBots():Math.min(requested,getArenaPlayerLimit(),join&&!task?arenaPortablePlayRoom():Infinity);
     if(actual<2)return false;
     arenaPortableClearReport();
     arenaPortableProfile={...arenaPortableProfile,count:requested,classKey,mode:selectedMode,join,touchMode:join&&['touch','joystick'].includes(touchMode)?touchMode:arenaPortableProfile.touchMode};arenaPortableRemember();arenaGameRestoreRules();
@@ -264,7 +274,7 @@ function arenaPortableStart({count=12,classKey='kame',mode,join,touchMode}={}) {
     arenaProtaSkin=arenaPortableProfile.skin;
     if(typeof arenaProtaLook!=='undefined')arenaProtaLook=arenaPortableProfile.look;
     if(typeof arenaGameShowTitle==='function'){arenaGameMatchStarted=true;arenaGameShowTitle(false);arenaGameShowPause(false);arenaGameShowOptions(false);arenaGameShowResult(null);}
-    arenaFixed.to=join?'play':'stream'; // one stage only is for Modo espectador; Jugar always goes through the three
+    arenaFixed.to=!join?'stream':task?'task':'play'; // Jugar keeps the stage without the stands
     if(!calm)arenaChosenFighters=actual;
     openLobby(true);applyPlayerCountPreset(actual-(join?1:0));
     if(join){document.getElementById('protagonistClassSelect').value=classKey;if(!streamerManualControl)toggleStreamerManualControl();joinAsStreamer();}
@@ -1530,7 +1540,7 @@ html.arena-mobile-game #arenaPortableSetup #arenaPortableDescription{display:non
    arenaPortableFitSetup() sets .is-wide by the window's shape and scales the whole card to it. */
 #arenaPortableSetup.is-wide,#arenaPortableSetup.is-fitted{padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 #arenaPortableSetup:is(.is-wide,.is-fitted) .arena-portable-card{max-height:none!important;overflow:visible!important;flex:none;margin:auto}
-#arenaPortableSetup.is-wide .arena-portable-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.3fr) minmax(0,1.05fr);grid-template-rows:auto auto auto auto 1fr;column-gap:14px;row-gap:8px;width:var(--setup-w,760px)!important;padding:12px 14px!important;align-items:start}
+#arenaPortableSetup.is-wide .arena-portable-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.3fr) minmax(0,1.05fr);grid-template-rows:auto auto auto auto auto 1fr;column-gap:14px;row-gap:8px;width:var(--setup-w,760px)!important;padding:12px 14px!important;align-items:start}
 #arenaPortableSetup.is-wide[data-setup-mode=director] .arena-portable-card{width:min(var(--setup-w,760px),640px)!important}
 #arenaPortableSetup.is-wide #arenaPortableForm{display:contents}
 #arenaPortableSetup.is-wide .arena-portable-step{margin:0!important}
@@ -1544,12 +1554,12 @@ html.arena-mobile-game #arenaPortableSetup #arenaPortableDescription{display:non
 #arenaPortableSetup.is-wide #arenaPortableStart{font-size:20px!important;letter-spacing:.02em;white-space:nowrap;padding:0 6px!important}
 #arenaPortableSetup.is-wide #arenaPortableOptions{font-size:19px;padding:6px 10px 4px}
 #arenaPortableSetup.is-wide #arenaPortableClose{top:12px;right:14px}
-#arenaPortableSetup.is-wide .arena-portable-step[aria-labelledby=arenaPortableClassHeading]{grid-area:3/1/span 3/span 2}
+#arenaPortableSetup.is-wide .arena-portable-step[aria-labelledby=arenaPortableClassHeading]{grid-area:3/1/span 4/span 2}
 #arenaPortableSetup.is-wide .arena-portable-step[aria-labelledby=arenaPortableCountHeading]{grid-area:3/3}
 #arenaPortableSetup.is-wide .arena-portable-rules{grid-area:4/3}
-#arenaPortableSetup.is-wide .arena-portable-actions{grid-area:5/3;position:static;align-self:end}
+#arenaPortableSetup.is-wide .arena-portable-actions{grid-area:6/3;position:static;align-self:end}
 #arenaPortableSetup.is-wide[data-setup-mode=director] :is(.arena-portable-step,.arena-portable-actions){grid-column:1/-1!important}
-#arenaPortableSetup.is-wide #arenaPortableRotation{grid-row:5}
+#arenaPortableSetup.is-wide #arenaPortableRotation{grid-area:5/3}
 #arenaPortableSetup.is-wide[data-setup-mode=director] .arena-portable-actions{grid-row:6}
 #arenaPortableSetup.is-wide #arenaPortableStatus{grid-column:1/-1}
 /* Phones on their side are short: the power names give way so nothing has to shrink. */
@@ -1557,6 +1567,18 @@ html.arena-mobile-game #arenaPortableSetup #arenaPortableDescription{display:non
 #arenaPortableSetup.is-wide.is-short[data-setup-mode=player] #arenaPortableDescription{display:none!important}
 #arenaPortableSetup.is-wide.is-short #arenaPortableStart{font-size:18px!important}
 #arenaPortableSetup.is-wide.is-short #arenaPortableClose{top:8px;right:12px}
+/* The four stages take the whole row, with their title over them. A short phone leaves the title out: the names say it. */
+#arenaPortableSetup [data-stages]{display:block!important}
+#arenaPortableSetup [data-stages]>span{display:block;margin-bottom:3px}
+#arenaPortableSetup.is-wide.is-short[data-setup-mode=player] [data-stages]>span{display:none}
+#arenaPortableSetup.is-wide.is-short[data-setup-mode=player] #arenaPortableFighter{min-height:0!important;height:176px!important;grid-template-columns:150px minmax(0,1fr)!important;grid-template-rows:1fr!important;align-items:center;gap:6px!important}
+#arenaPortableSetup.is-wide.is-short[data-setup-mode=player] #arenaPortableFighter canvas{width:150px!important;height:172px!important}
+#arenaPortableSetup.is-wide.is-short[data-setup-mode=player] #arenaPortableFighter span{background:none!important;border:0!important}
+/* On its side it goes under the fighter, so the right column keeps its height. */
+#arenaPortableSetup.is-wide[data-setup-mode=player] .arena-portable-step[aria-labelledby=arenaPortableClassHeading]{grid-area:3/1/span 2/span 2}
+#arenaPortableSetup.is-wide[data-setup-mode=player] #arenaPortableRotation{grid-area:5/1/auto/span 2;align-self:end;padding:4px 6px}
+#arenaPortableSetup.is-wide[data-setup-mode=player] .arena-portable-actions{grid-area:5/3}
+#arenaPortableSetup [data-stages] button{padding-left:2px!important;padding-right:2px!important}
 #arenaPortableSetup.is-wide.is-short h2{font-size:30px!important}`;
 // Natural size first, then one scale for the whole card. Upright windows keep their layout and only
 // grow when there is plenty of room (a monitor on its side); phones held upright are left alone.

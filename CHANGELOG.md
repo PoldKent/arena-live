@@ -1,3 +1,11 @@
+## v1.85.0 — El modo fijo también en el Modo jugador (2026-12-29)
+
+PolKent: «quiero que el Modo Juego tenga habilitado el modo Arena».
+
+- **«Modo de la partida» en Nueva partida, también como jugador:** Rotar (como siempre), Solo Arena, Solo Smash o Solo 1 vs 1. La pelea empieza y termina en ese escenario.
+- En Arena vale cualquier número de luchadores; en Smash, hasta 8; en 1 vs 1, dos. Ahí no hay tribuna: peleas en todas las partidas, ganes o pierdas.
+- El Camino del campeón, Entrenar y Jugar con amigos no cambian.
+
 ## v1.84.0 — La tribuna baja y deja ver el horizonte (2026-12-29)
 
 PolKent pidió bajar la tribuna en Smash y duelo para que no tape el diseño del horizonte. Vio dos alturas en imagen y eligió la de media altura.

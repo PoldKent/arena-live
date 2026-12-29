@@ -164,7 +164,7 @@ try{
     await check('Modo espectador chooses Rotación de bots, keeps it through Opciones and starts with 3; Modo jugador does not show it',async()=>{
         await page.locator('#arenaGamePlay').tap();await page.locator('#arenaRosterMore').tap();const mode=m=>page.evaluate(m=>document.querySelector('input[name="arenaPortableMode"][value="'+m+'"]').click(),m);
         const before=await page.evaluate(()=>[rejoinRuleMode,arenaShowType(),arenaPortableProfile.mode]);
-        await mode('player');assert.equal(await visible(page,'arenaPortableRotation'),false);assert.equal(await page.locator('#arenaPortableRules [data-game-rule-mode=free]').isVisible(),false);
+        await mode('player');assert.deepEqual([await page.locator('[data-rotation=calm]').isVisible(),await page.locator('[data-stage=iso]').isVisible()],[false,true]);assert.equal(await page.locator('#arenaPortableRules [data-game-rule-mode=free]').isVisible(),false);
         await mode('director');await page.locator('#arenaPortableRules [data-game-rule-mode=lives]').tap();assert.equal(await page.locator('[data-rotation=calm]').isVisible(),false);
         await page.locator('#arenaPortableRules [data-game-rule-mode=free]').tap();await page.locator('[data-rotation=calm]').tap();await page.locator('[data-minutes="5"]').tap();
         await page.locator('#arenaPortableOptions').tap();await page.locator('#arenaGameOptionsClose').tap();
@@ -305,13 +305,28 @@ try{
         assert.ok(r.icons.length>=7&&r.icons.every(d=>d<5),JSON.stringify(r));
         await s.context.close();
     });
-    await check('v1.81: Modo espectador starts and stays in the chosen stage, and Jugar keeps the three of them',async()=>{
+    await check('v1.81: Modo espectador starts and stays in the chosen stage, and v1.85: Jugar too, without the stands',async()=>{
         const s=await open({width:390,height:844}),r=await s.page.evaluate(()=>{
             const look=()=>[activeMode,fighters.length,arenaFixedMode()],out={},start=mode=>arenaPortableStart({count:12,classKey:'kame',mode});setArenaFixedStage('smash');
             start('director');out.smash=look();setArenaFixedStage('1v1');start('director');out.duel=[...look(),arenaStands.queue.length>0];
             start('player');out.play=look();arenaPortableSetMode('director');out.midway=arenaFixedMode();start('director');out.back=look();setArenaFixedStage('rotate');return out;
         });
-        assert.deepEqual(r,{smash:['smash',8,'smash'],duel:['1v1',2,'1v1',true],play:['iso',12,''],midway:'',back:['1v1',2,'1v1']});await s.context.close();
+        assert.deepEqual(r,{smash:['smash',8,'smash'],duel:['1v1',2,'1v1',true],play:['1v1',2,''],midway:'',back:['1v1',2,'1v1']});await s.context.close();
+    });
+    await check('v1.85: Jugar stays in the chosen stage to the end; the path and the rest of the matches keep their own',async()=>{
+        const s=await open({width:390,height:844}),r=await s.page.evaluate(()=>{
+            const out={},live=()=>fighters.filter(f=>!f.eliminated),start=count=>arenaPortableStart({count,classKey:'kame',mode:'player'}),drop=n=>{for(const f of live().filter(f=>!f.isStreamer).slice(0,live().length-n)){f.permanentlyOut=true;f.joinsUsed=99;handleFighterKO(f,live()[0]);}return activeMode;};
+            const stage=(name,count)=>{setArenaFixedStage(name);start(count);const first=[activeMode,fighters.length,fighters.some(f=>f.isStreamer),arenaStandsOn()];return [...first,drop(5>fighters.length?2:5),drop(2)];};
+            out.iso=stage('iso',12);out.few=stage('iso',4);out.smash=stage('smash',12);out.duel=stage('1v1',12);out.kept=arenaPortableProfile.count;
+            setArenaFixedStage('iso');ArenaPlay.startStage(0);out.path=[activeMode,fighters.length,arenaFixed.play];
+            openLobby(true);out.other=arenaFixed.play;out.rotate=stage('rotate',12);
+            arenaPortableOpen();const box=document.getElementById('arenaPortableRotation'),row=()=>[...document.querySelectorAll('[data-portable-count]')].filter(b=>!b.disabled).length;
+            const rows=[...box.querySelectorAll('.arena-game-row')].map(x=>x.hidden);document.querySelector('[data-stage=smash]').click();out.ui=[box.hidden,...rows,row(),document.querySelector('[data-portable-count].is-selected')?.dataset.portableCount];
+            document.querySelector('[data-stage=rotate]').click();out.ui.push(row());return out;
+        });
+        assert.deepEqual(r,{iso:['iso',12,true,false,'iso','iso'],few:['iso',4,true,false,'iso','iso'],smash:['smash',8,true,false,'smash','smash'],duel:['1v1',2,true,false,'1v1','1v1'],kept:12,
+            path:[r.path[0],r.path[1],''],other:'',rotate:['iso',12,true,false,'smash','1v1'],ui:[false,false,true,true,3,'8',7]});
+        assert.equal(r.path[0],r.path[1]>8?'iso':r.path[1]>2?'smash':'1v1');await s.context.close();
     });
     // ----- Without storage -----
     await check('without storage the path still plays',async()=>{
