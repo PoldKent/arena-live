@@ -1,3 +1,9 @@
+## v1.91.0 — Pantalla más limpia y el idioma de cada quien (2026-12-29)
+
+- **Números de daño e íconos apagados de fábrica**, también en la PC. El nombre del poder sigue visible en la PC. Se encienden en Ajustes › Pantalla.
+- **El juego empieza en el idioma del sistema** de quien juega, en la PC y en el celular. Si el juego no lo habla, en inglés. Quien elige otro idioma lo conserva.
+- Quien ya jugaba recibe estos cambios una sola vez.
+
 ## v1.90.0 — Los presets se ven dentro de los ajustes (2026-12-29)
 
 - **Una sola lista** arriba de Ajustes reemplaza el cuadro de presets. Al elegir uno, los ajustes se llenan a la vista.

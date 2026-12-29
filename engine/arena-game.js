@@ -1567,8 +1567,20 @@
                 localStorage.setItem(FLAG,'1');
             }catch(_){/* Blocked storage simply starts from the defaults. */}
         })();
-        // The phone's own language when the game speaks it; English otherwise.
-        function arenaPhoneLanguage(){
+        // v1.91 · PolKent: the damage numbers and the icons start off everywhere, and the game speaks the language of the
+        // system. Once per browser, what still holds the old factory value follows; any other language stays.
+        (function migrateArenaScreenDefaults(){
+            const FLAG='arenaLiveScreenDefaultsV191';
+            try{
+                if(localStorage.getItem(FLAG))return;
+                const saved=JSON.parse(localStorage.getItem('arenaLiveCombatDisplayV1')||'null');
+                if(!ARENA_PHONE_START&&saved&&typeof saved==='object'){saved.numbers=saved.eventIcons=saved.statusIcons=false;localStorage.setItem('arenaLiveCombatDisplayV1',JSON.stringify(saved));}
+                if(!ARENA_PHONE_START&&localStorage.getItem('arenaLiveLanguage')==='en')localStorage.removeItem('arenaLiveLanguage');
+                localStorage.setItem(FLAG,'1');
+            }catch(_){/* Blocked storage simply starts from the defaults. */}
+        })();
+        // The language of the system when the game speaks it; English otherwise.
+        function arenaSystemLanguage(){
             for(const tag of navigator.languages||[navigator.language]){const code=String(tag||'').slice(0,2).toLowerCase();if(Object.hasOwn(LANGUAGE_LABELS,code))return code;}
             return 'en';
         }
@@ -1626,8 +1638,8 @@
         let MAX_OPPORTUNITIES = 1; // Smash-style lives are separate from HP; the default is three lives, two on a phone (below).
         let totalParticipants = 0; // Actual number of registered fighter bodies, capped at 128.
         // v1.27: PolKent chose these in the settings survey; they are the starting point in every mode and all can still be changed.
-        const ARENA_START_DEFAULTS = Object.freeze({gamePace:0.75, autoChat:true, autoAudienceRate:4, socialBoost:1, fighters:12, language:'en', rule:'free', lives:3, combatText:true,
-            ...(ARENA_PHONE_START ? {autoAudienceRate:ARENA_PHONE_DEFAULTS.autoAudienceRate, fighters:ARENA_PHONE_DEFAULTS.count, language:arenaPhoneLanguage(),
+        const ARENA_START_DEFAULTS = Object.freeze({gamePace:0.75, autoChat:true, autoAudienceRate:4, socialBoost:1, fighters:12, language:arenaSystemLanguage(), rule:'free', lives:3, combatText:true, combatNumbers:false, eventIcons:false,
+            ...(ARENA_PHONE_START ? {autoAudienceRate:ARENA_PHONE_DEFAULTS.autoAudienceRate, fighters:ARENA_PHONE_DEFAULTS.count,
                 rule:ARENA_PHONE_DEFAULTS.rule, lives:ARENA_PHONE_DEFAULTS.lives, combatText:ARENA_PHONE_DEFAULTS.combatText} : {}),
             // The browser checks replay the start from before v0.67, so each check keeps testing what it names.
             ...(window.arenaTestStart && typeof window.arenaTestStart === 'object' ? window.arenaTestStart : {})});
@@ -1945,10 +1957,10 @@
         let floatingTexts = [];
         // v0.56 · Drawn effects that replace the on-stage emoji (engine/arena-render.js).
         const arenaFx = [];
-        let showCombatNumbers = true;
+        let showCombatNumbers = false;
         let showPowerText = true;
         // v0.66: events and boosts show drawn effects; their old icons are optional.
-        let showEventIcons = true;
+        let showEventIcons = false;
         let showStatusIcons = false;
         let showFighterNames = true;
         let showSimulatedFighterNames = true;
@@ -2042,9 +2054,9 @@
             let saved;
             try { saved = JSON.parse(localStorage.getItem(ARENA_COMBAT_DISPLAY_KEY) || 'null'); } catch (_) {}
             const legacyShowBots=saved?.tiktokNamesOnly !== true;
-            setCombatDisplayOption('numbers', typeof saved?.numbers === 'boolean' ? saved.numbers : ARENA_START_DEFAULTS.combatText, false);
+            setCombatDisplayOption('numbers', typeof saved?.numbers === 'boolean' ? saved.numbers : ARENA_START_DEFAULTS.combatNumbers, false);
             setCombatDisplayOption('powerText', typeof saved?.powerText === 'boolean' ? saved.powerText : ARENA_START_DEFAULTS.combatText, false);
-            setCombatDisplayOption('eventIcons', typeof saved?.eventIcons === 'boolean' ? saved.eventIcons : ARENA_START_DEFAULTS.combatText, false);
+            setCombatDisplayOption('eventIcons', typeof saved?.eventIcons === 'boolean' ? saved.eventIcons : ARENA_START_DEFAULTS.eventIcons, false);
             setCombatDisplayOption('statusIcons', saved?.statusIcons === true, false);
             setCombatDisplayOption('names', saved?.names !== false, false);
             setCombatDisplayOption('simulatedNames', saved?.simulatedNames ?? legacyShowBots, false);
@@ -10707,7 +10719,7 @@
             loadCombatDisplayOptions();
             setLanguage(preferredLanguage);
             // Until the player picks a language, the game keeps following the phone's.
-            if (ARENA_PHONE_START && !languageChosen) try { localStorage.removeItem('arenaLiveLanguage'); } catch (_e) {}
+            if (!languageChosen) try { localStorage.removeItem('arenaLiveLanguage'); } catch (_e) {}
             toggleAutoChat(ARENA_START_DEFAULTS.autoChat);
             installTouchControls();
             installArenaFullscreenControls();
@@ -10934,7 +10946,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.90';
+        const ARENA_RELEASE_VERSION = '1.91';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -14691,7 +14703,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.90.0',
+            version: '1.91.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

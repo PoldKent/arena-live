@@ -31,14 +31,24 @@ try{
         await page.goto(url,{waitUntil:'load'});await ready(page);return {context,page};
     };
     // ----- v1.45 · Starting values of the phone -----
-    await check('a phone starts with its own settings and language; a PC keeps the old start',async()=>{
+    await check('a phone starts with its own settings and language; a PC keeps its own, without numbers or icons',async()=>{
         const read=page=>page.evaluate(()=>[arenaPortableProfile.count,arenaPortableProfile.resolution,arenaRuntime.quality,arenaRuntime.specialSource,autoAudienceRate,rejoinRuleMode,MAX_OPPORTUNITIES,showCombatNumbers,showPowerText,showEventIcons,showStatusIcons,currentLanguage]);
-        const phone=[4,1080,'high','both',1,'3_lives',2,false,false,false,false],pc=[12,720,'performance','commands',4,'free',3,true,true,true,false];
+        const phone=[4,1080,'high','both',1,'3_lives',2,false,false,false,false],pc=[12,720,'performance','commands',4,'free',3,false,true,false,false];
         for(const [languages,expected] of [[['es-BO'],'es'],[['ru-RU','pt-BR'],'pt'],[['ru-RU'],'en']]){
             const {context,page}=await open({width:390,height:844},`Object.defineProperty(navigator,'languages',{get:()=>${JSON.stringify(languages)}})`);
             assert.deepEqual(await read(page),[...phone,expected]);await context.close();
         }
-        const desk=await open({width:1366,height:768});assert.deepEqual(await read(desk.page),[...pc,'en']);await desk.context.close();
+        for(const [languages,expected] of [[['es-BO'],'es'],[['ru-RU'],'en']]){
+            const desk=await open({width:1366,height:768},`Object.defineProperty(navigator,'languages',{get:()=>${JSON.stringify(languages)}})`);assert.deepEqual(await read(desk.page),[...pc,expected]);await desk.context.close();
+        }
+        // v1.91 · A PC with the old factory follows once; what is chosen later, and any other language, stays.
+        for(const [saved,expected] of [['en','de'],['fr','fr']]){
+            const before=await open({width:1366,height:768},`Object.defineProperty(navigator,'languages',{get:()=>['de-DE']})`,`if(!localStorage.getItem('seeded')){for(const k of ['arenaLiveStartDefaultsV067','arenaLiveStartDefaultsV127','seeded'])localStorage.setItem(k,'1');localStorage.setItem('arenaLiveLanguage','${saved}');localStorage.setItem('arenaLiveCombatDisplayV1','{"numbers":true,"powerText":true,"eventIcons":true,"names":false}');}`);
+            const now=()=>before.page.evaluate(()=>[showCombatNumbers,showPowerText,showEventIcons,showFighterNames,currentLanguage]);
+            assert.deepEqual(await now(),[false,true,false,false,expected]);
+            await before.page.evaluate(()=>{setCombatDisplayOption('numbers',true);setLanguage('en');});await before.page.waitForTimeout(1200);
+            await before.page.reload({waitUntil:'load'});await ready(before.page);assert.deepEqual(await now(),[true,true,false,false,'en']);await before.context.close();
+        }
         // v1.83 · A PC that kept the old factory life follows the new one once; a life chosen By lives stays.
         for(const [rule,expected] of [['free',3],['3_lives',1]]){
             const kept=await open({width:1366,height:768},null,`if(!localStorage.getItem('seeded')){for(const k of ['arenaLiveStartDefaultsV067','arenaLiveStartDefaultsV127','arenaLiveEditionSplitV142','seeded'])localStorage.setItem(k,'1');localStorage.setItem('arenaLiveRejoinModeV1Juego','${rule}');localStorage.setItem('arenaLiveMatchV1Juego','{"lives":1}');}`);
