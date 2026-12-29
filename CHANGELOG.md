@@ -1,3 +1,11 @@
+## v1.95.0 — ULTRA K.O. solo en el K.O. final (2026-12-29)
+
+PolKent: «el ultra K.O. sale si el ultra se usa en el K.O. final; si no, solamente sale el poder del ultra».
+
+- **En Arena y Smash el ultra se ve completo**, y si todavía quedan rivales, quien cae lo hace con un K.O. normal y la pelea sigue.
+- **ULTRA K.O. sale solo cuando ese golpe termina la partida**, en todos los modos: su escena, su sonido y el grito del narrador. Si a quien cae le queda una vida y vuelve, todavía no es el final.
+- El ultra se gana igual que antes.
+
 ## v1.94.0 — Los bots juegan como espectadores (2026-12-29)
 
 PolKent: «las mismas reglas que tendría cualquier espectador las debe tener el bot, todo lo que hace el bot es a través del chat».

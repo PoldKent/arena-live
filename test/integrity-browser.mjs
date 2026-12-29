@@ -46,7 +46,7 @@ try {
         const r=await page.evaluate(()=>{fixture();const [a,v]=fighters;v.hp=1;applyDamage(v,60,a);const credited=a.damageDealt;const another=fighters[2];applyDamage(another,1,a);const before=a.kills;arenaSimulationTick+=481;handleFighterKO(another,a);return {credited,before,after:a.kills};});
         assert.equal(r.credited,1);assert.equal(r.after,r.before);
     });
-    await check('A K.O. from an ultra is an ULTRA K.O. with its own scene; a super, or a later punch, keeps the normal one',async()=>{
+    await check('A K.O. from an ultra that ends the match is an ULTRA K.O. with its own scene; a super, or a later punch, keeps the normal one',async()=>{
         const r=await page.evaluate(()=>{
             const end=(factor,type,after)=>{fixture(2);activeEffects.length=0;const [a,v]=fighters;a.activeSpecialFactor=factor;applyDamage(v,after?1:10000,a,false,type);a.activeSpecialFactor=1;if(after){v.invulnerableTimer=0;applyDamage(v,10000,a,false,'melee');}
                 const e=activeEffects.find(x=>x.type==='ultraKO');return {out:v.eliminated,ultra:!!e,plain:!document.getElementById('koSlowMoOverlay16').classList.contains('hidden'),e};};

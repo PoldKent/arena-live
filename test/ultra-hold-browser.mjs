@@ -73,5 +73,19 @@ try{
         });
         assert.deepEqual(r,{vote:[['2',true],['1',true],['',false]],counts:[1,1],side:['a',true],team:['blue','blue'],again:'',change:true,help:['+',true],helped:[15,true],soon:'',not:null,shines:null,ultra:[true,true],people:true},JSON.stringify(r));
     });
+    await check('v1.95 an ultra is an ULTRA K.O. only when it ends the match; before that the fight goes on after a normal K.O.',async()=>{
+        const r=await page.evaluate(()=>{
+            const chat=autoChatEnabled;autoChatEnabled=false; // with it a bot comes in for whoever falls, and the match has not ended
+            const told=[],say=arenaNarrateKO;arenaNarrateKO=(v,k,power)=>{told.push(!!power);return true;};
+            const hit=(a,v)=>{v.immunityTimer=v.invulnerableTimer=0;a.activeSpecialFactor=2;applyDamage(v,1e5,a,false,'special');a.activeSpecialFactor=1;const scene=activeEffects.some(e=>e.type==='ultraKO');return [v.eliminated,scene,koSequenceActive];};
+            const out={};
+            for(const stage of ['iso','smash','1v1']){const people=['@Ana','@Beto','@Caro'].slice(0,stage==='1v1'?2:3),[a,...rest]=begin(stage,people);activeEffects.length=0;out[stage]=rest.map(v=>hit(a,v));}
+            const [a,b]=begin('smash',['@Ana','@Beto']);activeEffects.length=0;const can=arenaPlayCanReturn;arenaPlayCanReturn=()=>true;out.back=hit(a,b);arenaPlayCanReturn=can;
+            const [x,y]=begin('smash',['@Ana','@Beto','@Caro']);activeEffects.length=0;y.isBoss=true;out.boss=hit(x,y);
+            arenaNarrateKO=say;autoChatEnabled=chat;out.told=told;return out;
+        });
+        const mid=[true,false,false],end=[true,true,true];
+        assert.deepEqual(r,{iso:[mid,end],smash:[mid,end],'1v1':[end],back:mid,boss:end,told:[false,true,false,true,true,false,true]},JSON.stringify(r));
+    });
     assert.deepEqual(errors,[]);
 }finally{await app.close();}

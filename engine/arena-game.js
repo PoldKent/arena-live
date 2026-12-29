@@ -6388,19 +6388,22 @@
             const recentHit=victim.lastHitTick==null||(victim.lastHitLife===victim.lifeSerial&&arenaSimulationTick-victim.lastHitTick<=480);
             const creditKiller=recentHit?(killer||victim.lastAttacker):null;
             // v1.25 · PolKent: when an ultra decides it, by life or by sending the rival out, it is an ULTRA K.O.
-            const ultraKO=!!(victim.lastHitUltra&&victim.lastHitTick!=null&&creditKiller&&creditKiller.id!==victim.id&&creditKiller===victim.lastAttacker);
+            // v1.95 · PolKent: only when that ends the match, in every mode. Before the end it is a K.O. like any other and the fight goes on.
+            const byUltra=!!(victim.lastHitUltra&&victim.lastHitTick!=null&&creditKiller&&creditKiller.id!==victim.id&&creditKiller===victim.lastAttacker);
             victim.lastHitUltra=false;
-            // In a crowd one ultra can take several: one scene is enough.
-            if(ultraKO&&!activeEffects.some(e=>e.type==='ultraKO')){const pose=f=>({k:f.archetypeKey,s:arenaFighterSkin(f),l:arenaFighterLook(f)}),total=ArenaRender.PowerFx.ULTRA_KO.total;
-                addActiveEffect({type:'ultraKO',x:victim.x,y:victim.y,who:pose(creditKiller),rival:pose(victim),dir:victim.x<creditKiller.x?-1:1,name:arenaTechnique(creditKiller,true),timer:total,maxTimer:total});}
-            const doubleSurvivor=arenaDoubleKO?null:arenaDoubleKOSurvivor(victim,ultraKO);
-            playSound('ko',koBody||ultraKO?{style:koBody?.style,ultra:ultraKO}:undefined);
+            const tellKO=ends=>{
+                const ultraKO=byUltra&&ends;
+                if(ultraKO&&!activeEffects.some(e=>e.type==='ultraKO')){const pose=f=>({k:f.archetypeKey,s:arenaFighterSkin(f),l:arenaFighterLook(f)}),total=ArenaRender.PowerFx.ULTRA_KO.total;
+                    addActiveEffect({type:'ultraKO',x:victim.x,y:victim.y,who:pose(creditKiller),rival:pose(victim),dir:victim.x<creditKiller.x?-1:1,name:arenaTechnique(creditKiller,true),timer:total,maxTimer:total});}
+                playSound('ko',koBody||ultraKO?{style:koBody?.style,ultra:ultraKO}:undefined);
+                if (typeof arenaNarrateKO === 'function') arenaNarrateKO(victim, creditKiller, ultraKO ? arenaTechnique(creditKiller, true) : '');
+            };
+            const doubleSurvivor=arenaDoubleKO?null:arenaDoubleKOSurvivor(victim,byUltra);
             if (creditKiller && creditKiller.id !== victim.id) {
                 creditKiller.kills += 1;
                 if(!creditKiller.eliminated&&creditKiller!==doubleSurvivor)creditKiller.hp=Math.min(creditKiller.maxHp,creditKiller.hp+30);
                 recordArenaKO(victim,creditKiller);
             }
-            if (typeof arenaNarrateKO === 'function') arenaNarrateKO(victim, creditKiller, ultraKO ? arenaTechnique(creditKiller, true) : '');
             // v1.13 · Both sides of the K.O. have something to say.
             if (typeof arenaBotMoment === 'function') {
                 const by = creditKiller && creditKiller.id !== victim.id ? creditKiller : null;
@@ -6469,10 +6472,12 @@
             }
             screenShake = koBody ? 16 : 12;
 
-            if (victim.isBoss) { finishArenaBossRound(); return; }
+            if (victim.isBoss) { tellKO(true); finishArenaBossRound(); return; }
             // Check how many fighters remain alive
             if (typeof refillArenaShow === 'function') refillArenaShow();
             const remaining = fighters.filter(f => !f.eliminated);
+            // Known only now: somebody may have come in for whoever fell, or the fallen may have a life left.
+            tellKO(remaining.length <= 1 && !arenaPlayReturning());
             updateTargetSelectDropdown();
 
 
@@ -11064,7 +11069,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.94';
+        const ARENA_RELEASE_VERSION = '1.95';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -14814,7 +14819,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.94.0',
+            version: '1.95.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
