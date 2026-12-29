@@ -32,12 +32,19 @@ try{
     // ----- v1.45 · Starting values of the phone -----
     await check('a phone starts with its own settings and language; a PC keeps the old start',async()=>{
         const read=page=>page.evaluate(()=>[arenaPortableProfile.count,arenaPortableProfile.resolution,arenaRuntime.quality,arenaRuntime.specialSource,autoAudienceRate,rejoinRuleMode,MAX_OPPORTUNITIES,showCombatNumbers,showPowerText,showEventIcons,showStatusIcons,currentLanguage]);
-        const phone=[4,1080,'high','both',1,'3_lives',2,false,false,false,false],pc=[12,720,'performance','commands',4,'free',1,true,true,true,false];
+        const phone=[4,1080,'high','both',1,'3_lives',2,false,false,false,false],pc=[12,720,'performance','commands',4,'free',3,true,true,true,false];
         for(const [languages,expected] of [[['es-BO'],'es'],[['ru-RU','pt-BR'],'pt'],[['ru-RU'],'en']]){
             const {context,page}=await open({width:390,height:844},`Object.defineProperty(navigator,'languages',{get:()=>${JSON.stringify(languages)}})`);
             assert.deepEqual(await read(page),[...phone,expected]);await context.close();
         }
         const desk=await open({width:1366,height:768});assert.deepEqual(await read(desk.page),[...pc,'en']);await desk.context.close();
+        // v1.83 · A PC that kept the old factory life follows the new one once; a life chosen By lives stays.
+        for(const [rule,expected] of [['free',3],['3_lives',1]]){
+            const kept=await open({width:1366,height:768},null,`if(!localStorage.getItem('seeded')){for(const k of ['arenaLiveStartDefaultsV067','arenaLiveStartDefaultsV127','arenaLiveEditionSplitV142','seeded'])localStorage.setItem(k,'1');localStorage.setItem('arenaLiveRejoinModeV1Juego','${rule}');localStorage.setItem('arenaLiveMatchV1Juego','{"lives":1}');}`);
+            assert.equal(await kept.page.evaluate(()=>MAX_OPPORTUNITIES),expected);
+            await kept.page.evaluate(()=>{setRejoinRuleMode('3_lives');setPlayerLives(1);setRejoinRuleMode('free');});await kept.page.waitForTimeout(1200);
+            await kept.page.reload({waitUntil:'load'});await ready(kept.page);assert.equal(await kept.page.evaluate(()=>MAX_OPPORTUNITIES),1);await kept.context.close();
+        }
         // A phone that already played: only what still held the old factory value changes, and only once.
         const old=()=>{const set=(k,v)=>localStorage.setItem(k,typeof v==='string'?v:JSON.stringify(v));
             for(const k of ['arenaLiveStartDefaultsV067','arenaLiveStartDefaultsV127','arenaLiveEditionSplitV142'])set(k,'1');

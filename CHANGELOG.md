@@ -1,3 +1,15 @@
+## v1.83.0 — Las mismas reglas en todos los modos (2026-12-29)
+
+PolKent: Solo Arena, Solo Smash y Solo 1 vs 1 deben cumplir «las mismas reglas que el modo original que rota modos». Aprobó los siete cambios en una tarjeta.
+
+- **Solo Arena y Solo Smash con Entrada libre:** quien llega entra a media pelea por turnos cortos si hay lugar (24 y 8), y quien cae vuelve con tap tap. El Anfitrión también puede sumarse.
+- **Esa entrada se cierra** a tiempo para que haya campeón cada los minutos elegidos en «Campeón cada» (3 de fábrica: cierra al 1:40), o antes si quedan 2 en pie y ningún espectador espera. Los bots de la tribuna no entran a media pelea.
+- **Solo 1 vs 1** ya es el duelo final: se espera al ganador. Por vidas y por tiempo, los tres modos siguen como en la partida que rota.
+- **El regalo de quien espera se guarda** y su poder se activa cuando entra a pelear. También seguir, compartir y suscribirse. Varios regalos se suman. Antes ese poder se perdía.
+- **Por vidas trae 3 vidas de fábrica** en la PC. Quien tenía la vida de fábrica sin usar Por vidas pasa a 3 una sola vez.
+- **El Anfitrión sin vidas espera** a la próxima ronda, como todos.
+- **Apagar «Tribuna de espera» solo la oculta:** por vidas o por tiempo se espera igual a la próxima ronda.
+
 ## v1.82.0 — La tribuna es para la próxima ronda (2026-12-28)
 
 PolKent: «si tienes vidas no sales de la pelea hasta que pierdes la ronda» y «la única forma de ingresar sin esperar es cuando la entrada es libre».

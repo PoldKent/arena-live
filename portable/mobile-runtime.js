@@ -213,7 +213,7 @@ function arenaPortableSyncRotation(){
     stages.querySelector('span').textContent=stage.title;stages.querySelectorAll('[data-stage]').forEach((b,i)=>{b.textContent=stage.names[i];b.setAttribute('aria-pressed',String(b.dataset.stage===arenaFixed.choice));});
     kind.hidden=!free||single;kind.querySelector('span').textContent=copy.title;
     kind.querySelectorAll('[data-rotation]').forEach(b=>{b.textContent=names[b.dataset.rotation];b.setAttribute('aria-pressed',String(b.dataset.rotation===type));});
-    minutes.hidden=!free||single||type==='off';minutes.querySelector('span').textContent=copy.every;
+    minutes.hidden=!arenaMinutesCount();minutes.querySelector('span').textContent=copy.every;
     minutes.querySelectorAll('[data-minutes]').forEach(b=>{b.textContent=copy.min.replace('{n}',b.dataset.minutes);b.setAttribute('aria-pressed',String(Number(b.dataset.minutes)===arenaEngage.calmMinutes));});
     box.querySelector('p').textContent=single?stage.help:!free?copy.locked:type==='off'?copy.offHelp:copy[type];
     // With 3 to 5 bots the round always starts with them, so there is no number to choose.

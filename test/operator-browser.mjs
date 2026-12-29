@@ -1378,7 +1378,7 @@ await check('v1.14.1: a speech bubble keeps its shape at any edge, three at most
 });
 await check('Sharing heals and gives 10s protection to the sharing viewer only',async()=>{
  const r=await page.evaluate(()=>{
-  gameState='LOBBY';applyPlayerCountPreset(4);startCombatFromLobby();
+  gameState='LOBBY';setRejoinRuleMode('free');applyPlayerCountPreset(4);startCombatFromLobby();
   setArenaCombatRule('powerMode','full');socialBoostMultiplier=1;
   const unaffected=fighters[0];unaffected.hp=44;
   const id=ArenaLive.joinOnShare({username:'@share_viewer',platformKey:'tiktok'});
@@ -1433,29 +1433,22 @@ await check('Taps keep the three entry rules independent throughout an active ma
   const rejoin=ArenaLive.joinOnTap({username:'@free_tap',platformKey:'tiktok'});
   rows.free={entry,rejoin,alive:!free.eliminated,unique:fighters.filter(f=>f.name==='@free_tap').length===1,
    sameId:free.id===sameId,rule:rejoinRuleMode};
-  begin('timed');
-  matchTimeSeconds=10;
-  const timedEntry=ArenaLive.joinOnTap({username:'@timed_tap',platformKey:'tiktok'});
-  const timed=fighters.find(f=>f.name==='@timed_tap');timed.eliminated=true;
-  const timedRejoin=ArenaLive.joinOnTap({username:'@timed_tap',platformKey:'tiktok'});
-  matchTimeSeconds=0;timed.eliminated=true;
-  const expired=ArenaLive.joinOnTap({username:'@timed_tap',platformKey:'tiktok'});
-  const expiredNew=ArenaLive.joinOnTap({username:'@timed_new',platformKey:'tiktok'});
-  rows.timed={entry:timedEntry,rejoin:timedRejoin,expired,expiredNew,rule:rejoinRuleMode};
-  begin('3_lives');
-  MAX_OPPORTUNITIES=2;setPlayerLives(2);
-  const lifeEntry=ArenaLive.joinOnTap({username:'@lives_tap',platformKey:'tiktok'});
-  const life=fighters.find(f=>f.name==='@lives_tap');life.eliminated=true;
-  const second=ArenaLive.joinOnTap({username:'@lives_tap',platformKey:'tiktok'});
-  life.eliminated=true;
-  const third=ArenaLive.joinOnTap({username:'@lives_tap',platformKey:'tiktok'});
-  rows.lives={entry:lifeEntry,second,third,joinsUsed:life.joinsUsed,rule:rejoinRuleMode};
+  // By time or by lives (v1.83, stands hidden too): a newcomer waits for the next round; whoever is in comes back by themselves.
+  const wait=name=>{const first=ArenaLive.joinOnTap({username:name,platformKey:'tiktok'});return [first,ArenaLive.joinOnTap({username:name,platformKey:'tiktok'}),fighters.some(f=>f.name===name),!!arenaStandsSeatOf(name,'tiktok')];};
+  const tap=f=>{f.eliminated=true;const took=ArenaLive.joinOnTap({username:f.name,platformKey:'tiktok'});arenaSimulationTick+=2;arenaPlayReturnsTick();return [took,!f.eliminated];};
+  begin('timed');matchTimeSeconds=10;
+  const own=()=>fighters.find(f=>f.platformKey==='tiktok'),timed=own();
+  rows.timed={entry:wait('@timed_tap'),rejoin:tap(timed)};
+  matchTimeSeconds=0;rows.timed.expired=tap(timed)[1];rows.timed.rule=rejoinRuleMode;clearArenaStands();
+  begin('3_lives');setPlayerLives(2);
+  const life=own();
+  rows.lives={entry:wait('@lives_tap'),second:tap(life),third:tap(life),joinsUsed:life.joinsUsed,rule:rejoinRuleMode};clearArenaStands();
   return rows;
  });
  assert.deepEqual(rows,{
   free:{entry:true,rejoin:true,alive:true,unique:true,sameId:true,rule:'free'},
-  timed:{entry:true,rejoin:true,expired:false,expiredNew:false,rule:'timed'},
-  lives:{entry:true,second:true,third:false,joinsUsed:2,rule:'3_lives'}
+  timed:{entry:[true,false,false,true],rejoin:[true,true],expired:false,rule:'timed'},
+  lives:{entry:[true,false,false,true],second:[true,true],third:[false,false],joinsUsed:2,rule:'3_lives'}
  });
 });
 await check('The LIVE bridge re-enters an eliminated fighter on tap, with boosts separate from admission',async()=>{

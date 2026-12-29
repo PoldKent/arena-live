@@ -28,13 +28,13 @@ try{
         };
     });
     const check=async(name,fn)=>{await fn();console.log('PASS',name);};
-    for(const [stage,room,start] of [['iso',24,12],['smash',8,8],['1v1',2,2]])await check(stage+': starts and ends in its stage, nobody enters, the winner stays and the first in line come in',async()=>{
+    for(const [stage,room,start] of [['iso',24,12],['smash',8,8],['1v1',2,2]])await check(stage+': starts and ends in its stage, viewers wait for the winner in 1 vs 1 or by lives, the winner stays and the first in line come in',async()=>{
         const r=await page.evaluate(async stage=>{
-            const out={};currentWinner=arenaRoundResult=arenaLobbyChampion=null;openLobby(true);out.set=setArenaFixedStage(stage);out.lobby=fighters.length;steps(60*17);
+            const out={};currentWinner=arenaRoundResult=arenaLobbyChampion=null;openLobby(true);setRejoinRuleMode(stage==='1v1'?'free':'3_lives');setPlayerLives(1);out.set=setArenaFixedStage(stage);out.lobby=fighters.length;steps(60*17);
             if(gameState==='LOBBY')startCombatFromLobby();out.start=fighters.length;out.first=activeMode;
-            out.closed=[arenaEntryLocked(),arenaEntryLocked(true),arenaEntriesOpen(),document.getElementById('hudTimerLabel16').textContent];
+            out.closed=[arenaRoundClosed()||arenaEntryLocked(),arenaEntriesOpen(),document.getElementById('hudTimerLabel16').textContent];
             const before=fighters.length,people=Array.from({length:30},(_,i)=>'@Fila'+String(i+1).padStart(2,'0'));
-            for(const n of people)admitArenaViewer(n,'tiktok',null,true);admitArenaSupporter('@Regalo','tiktok');joinAsStreamer();steps(300);
+            for(const n of people)admitArenaViewer(n,'tiktok',null,true);admitArenaSupporter('@Regalo','tiktok');steps(300);
             out.entered=fighters.length-before;out.waiting=line().length;
             const fight=await play();out.fight=fight;openLobby(false);
             out.after=names();steps(60*17);if(gameState==='LOBBY')startCombatFromLobby();out.second=names();out.rest=line();
@@ -44,7 +44,7 @@ try{
         },stage);
         console.log(JSON.stringify({start:r.start,fight:r.fight,again:r.again,rest:r.rest.length,lobby:r.lobby}));
         assert.equal(r.set,true);assert.equal(r.start,start,JSON.stringify(r));assert.equal(r.first,stage);
-        assert.deepEqual(r.closed.slice(0,3),[true,true,false]);assert.match(r.closed[3],/cerrada/i);
+        assert.deepEqual(r.closed.slice(0,2),[true,false]);assert.match(r.closed[2],stage==='1v1'?/cerrada/i:/vida/i);
         assert.equal(r.entered,0);assert.equal(r.waiting,31);
         assert.deepEqual(r.fight.modes,[stage]);assert.equal(r.fight.state,'VICTORY',JSON.stringify(r.fight));
         assert.ok(r.after.length>=2&&r.after[0]===r.fight.winner,JSON.stringify(r.after));
@@ -52,6 +52,33 @@ try{
         assert.deepEqual(r.order,Array.from({length:room-1},(_,i)=>'@Fila'+String(i+1).padStart(2,'0')));
         assert.equal(r.rest.length,31-(room-1));assert.deepEqual(r.again.modes,[stage]);
         assert.equal(r.end[0][0],r.again.winner);
+    });
+    for(const [stage,room] of [['iso',24],['smash',8]])await check(stage+' with free entry: viewers come in mid-fight while there is a place, the fallen return, and it closes by minutes or with two left',async()=>{
+        const r=await page.evaluate(async([stage,room])=>{
+            const out={},enter=n=>admitArenaViewer(n,'tiktok',null,true),safe=()=>{autoAttackEnabled=false;for(const f of fighters)f.immunityTimer=1e6;};
+            setRejoinRuleMode('free');setArenaShowType('off');setArenaFixedStage(stage);currentWinner=arenaRoundResult=arenaLobbyChampion=null;openLobby(true);while(fighters.length<4)joinArenaBot(),steps(100);
+            fighters.length=4;clearArenaStands();startCombatFromLobby();fighters=fighters.slice(0,4);clearArenaStands();safe();
+            out.open=[arenaEntriesOpen(),arenaEntryLocked(),document.getElementById('hudTimerLabel16').textContent];
+            for(let i=0;i<30;i++)enter('@V'+i);let peak=0;for(let i=0;i<4000;i++){safe();steps(1);peak=Math.max(peak,alive().length);}
+            out.full=[peak,line().length+fighters.filter(f=>f.name.startsWith('@V')).length,line().length>0,activeMode];out.hostFull=arenaEntryLocked(true);
+            const viewer=()=>alive().find(x=>x.name.startsWith('@V')),f=viewer();handleFighterKO(f,null);out.down=f.eliminated;steps(400);out.next=[alive().length,fighters.length>room];
+            enter(f.name);out.again=!!arenaStandsSeat(f);
+            // The minutes are up: nobody else, and the line stays for the next round.
+            arenaCalm.seconds=arenaCalmHoldSeconds();handleFighterKO(viewer(),null);const n=alive().length;steps(400);out.late=[alive().length===n,arenaEntriesOpen(),arenaEntriesClosed(),line().length>0];
+            // Two left and nobody waiting: closed too. With somebody waiting, they come in and the round goes on.
+            const two=bots=>{openLobby(true);startCombatFromLobby();fighters=fighters.slice(0,3);clearArenaStands();safe();if(bots)enter('@Salva');handleFighterKO(fighters[0],null);return [alive().length,arenaEntryLocked()];};
+            out.saved=two(true);out.shut=two(false);enter('@Tarde');steps(300);out.after=[alive().length,line().length];
+            // Whoever falls with a place free returns with a tap.
+            openLobby(true);startCombatFromLobby();fighters=fighters.slice(0,5);enter('@Vuelve');steps(300);safe();const back=fighters.find(x=>x.name==='@Vuelve');out.came=!!back;handleFighterKO(back,null);ArenaLive.joinOnTap({username:'@Vuelve'});steps(300);out.back=!back.eliminated;
+            joinAsStreamer();out.host=fighters.some(x=>x.isStreamer&&!x.eliminated);
+            out.minutes=[!document.querySelector('.arena-show-minutes').hidden];autoAttackEnabled=true;setArenaFixedStage('1v1');out.minutes.push(!document.querySelector('.arena-show-minutes').hidden);setArenaFixedStage(stage);
+            return out;
+        },[stage,room]);
+        const why=JSON.stringify(r);
+        assert.deepEqual(r.open.slice(0,2),[true,false],why);assert.match(r.open[2],/libre/i);assert.deepEqual(r.full,[room,30,true,stage],why);assert.equal(r.hostFull,true);
+        assert.equal(r.down,true);assert.deepEqual(r.next,[room,true],why);assert.equal(r.again,true);assert.deepEqual(r.late,[true,false,true,true],why);
+        assert.deepEqual(r.saved,[3,false],why);assert.deepEqual(r.shut,[2,true],why);assert.deepEqual(r.after,[2,1],why);
+        assert.ok(r.came&&r.back&&r.host,why);assert.deepEqual(r.minutes,[true,false],why);
     });
     await check('the Host has a place in the lobby, and choosing Rotar goes back to the three stages',async()=>{
         const r=await page.evaluate(()=>{

@@ -24,6 +24,7 @@ try {
             gameState='LOBBY';koSequenceActive=false;soundEnabled=false;autoChatEnabled=false;countdownsEnabled=false;
             arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};arenaRuntime={...ARENA_RUNTIME_DEFAULTS,...arenaClassicRuntime};setArenaRandomSeed(4521);
             setRejoinRuleMode('3_lives');setPlayerLives(1);applyPlayerCountPreset(count);startCombatFromLobby();
+            setRejoinRuleMode('free'); // by lives nobody new enters mid-round (v1.83)
             autoAttackEnabled=false;testFinals.length=0;chatRateLimits.clear();
         };
     });
@@ -404,6 +405,30 @@ try {
         assert.deepEqual(r.fallen,[true,0]);assert.equal(r.back,1);assert.ok(r.returned);
         assert.deepEqual(r.saved,['smash',true]);assert.deepEqual(r.duel,['1v1',false,2]);assert.deepEqual(r.lobby,[true,true,0]);
         assert.deepEqual(r.victory,['@campeonbushido']);assert.deepEqual(r.crowd,[60,24]);assert.ok(r.crowdTicks<4000,String(r.crowdTicks));assert.ok(r.off);
+    });
+    await check('A gift of whoever waits is kept until they enter the fight; without lives the Host waits; hidden stands keep the rule',async()=>{
+        const r=await page.evaluate(()=>{
+            const out={},run=n=>{for(let i=0;i<n;i++)updatePhysicsAndAI();},alive=name=>fighters.some(f=>f.name===name&&!f.eliminated);
+            const gift=(name,diamonds)=>{const id=ArenaLive.joinOnShare({username:name});return id!=null&&ArenaLive.support({eventType:'gift',targetId:id,giftName:'x',diamonds,repeatCount:1});};
+            const start=(rule,lives,stands)=>{openLobby(true);setRejoinRuleMode(rule);if(rule==='3_lives')setPlayerLives(lives);setArenaShowType('off');setArenaEngageOption('stands',stands);applyPlayerCountPreset(5);clearArenaStands();arenaSavedGifts.clear();startCombatFromLobby();matchTimeSeconds=60;for(const f of fighters)f.immunityTimer=1e6;};
+            for(const rule of ['3_lives','timed'])for(const stands of [true,false]){
+                start(rule,1,stands);const o=out[rule+stands]={};
+                o.kept=[gift('@regala',60),gift('@regala',60),alive('@regala'),arenaSavedGifts.size,arenaGiftTier([...arenaSavedGifts.values()][0].gift.detail)];
+                ArenaLive.sendChat({username:'@sinregalo',message:'G'});run(300);o.wait=[alive('@regala'),alive('@sinregalo'),arenaStandsPlace()!==''];
+                if(rule==='3_lives'){const f=fighters[0];handleFighterKO(f,null);o.fallen=gift(f.name,60);}
+                openLobby(false);run(200);o.lobby=arenaSavedGifts.size;startCombatFromLobby();for(const f of fighters)f.immunityTimer=1e6;run(60);
+                const f=fighters.find(x=>x.name==='@regala');o.used=[arenaSavedGifts.size,f?.berserkTimer>0,alive('@sinregalo')];
+            }
+            start('3_lives',2,true);joinAsStreamer();const host=fighters.find(f=>f.isStreamer);host.immunityTimer=0;handleFighterKO(host,null);run(100);out.hostBack=!host.eliminated;host.immunityTimer=0;handleFighterKO(host,null);
+            out.host=[host.permanentlyOut,document.getElementById('btnStreamerJoin').disabled];joinAsStreamer();run(120);out.host.push(host.eliminated);openLobby(false);out.host.push(host.eliminated);
+            clearArenaStands();arenaSavedGifts.clear();setRejoinRuleMode('3_lives');setPlayerLives(1);setArenaEngageOption('stands',false);fixture(8);return out;
+        });
+        const why=JSON.stringify(r);
+        for(const rule of ['3_lives','timed'])for(const stands of [true,false]){
+            const o=r[rule+stands];assert.deepEqual(o.kept,[true,true,false,1,3],why);assert.deepEqual(o.wait,[false,false,stands],why);
+            if(rule==='3_lives')assert.equal(o.fallen,true,why);assert.equal(o.lobby,rule==='3_lives'?2:1,why);assert.deepEqual(o.used,[0,true,true],why);
+        }
+        assert.equal(r.hostBack,true,why);assert.deepEqual(r.host,[true,true,true,false],why);
     });
     await check('Lives and time: whoever has lives comes back into the fight without the stands, and newcomers wait for the next round',async()=>{
         const r=await page.evaluate(()=>{
