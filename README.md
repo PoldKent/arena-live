@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <b>v1.93.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
+  <b>v1.94.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
 </p>
 
 ---
 
-# Arena Live · v1.93.0
+# Arena Live · v1.94.0
 
 **Arena Live es un juego de combate en pixel con dos formas de jugar: en la PC haces stream y el público de tu TikTok LIVE entra a pelear con comandos de chat, taps y regalos; en el celular juegas ahora, como cualquier juego.** Las dos usan el mismo motor y la misma física.
 
@@ -71,7 +71,7 @@ Cada minuto activo da un premio sorpresa y sube de rango (Novato, Bronce, Plata,
 - **Modo Juego completo:** Camino del campeón (30 peleas que se van descubriendo, con aliados, guerras de clases y jefes gigantes), Entrenar con los nueve movimientos, cuatro dificultades (una con tus propios valores), y Mi progreso con victorias por clase y 13 medallas. Se guarda en tu equipo y funciona sin conexión.
 - **Emisión:** dos capturas sincronizadas de la misma pelea, 1920×1080 y 1080×1920, más el Modo OBS.
 - **Narrador:** Don Ulo, un búho presentador, presenta el show en el LIVE, en el modo espectador y en tus propias peleas de Jugar ahora (se apaga en Opciones › Sonido): cuenta regresiva, cambios de modo (arena, Smash y duelo final), quién entra, quién cae, duelo, campeón y mensajes del chat. La pelea la cuenta con los nombres de los personajes (Kai, Mara…); los saludos y los mensajes del chat, con el nombre del espectador. Suena por un megáfono y con eco de arena gigante; cada efecto se apaga por separado en los ajustes de sonido. Trae su propia voz, «Anunciador», hecha por PolKent con el [Creador de Narradores](creador-de-narradores/README.md): 290 frases que el juego combina en sus pausas para contar cada caída con el nombre y el traje, sin repetirse en la misma pelea. El globo muestra palabra por palabra lo que está diciendo. En la app de Windows dice además, justo después de la frase grabada, el nombre de los espectadores que se unen, caen o ganan, y lee el chat, con la misma voz (sin ella, lo hace la voz del equipo o queda en pantalla, según «Nombres y chat»): usa los dos audios del narrador y el motor del Creador ([Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) con [audio.cpp](https://github.com/0xShug0/audio.cpp), Apache-2.0) en la tarjeta gráfica de esa PC. Hacen falta unos 6 GB de memoria de video y una descarga única de 2,7 GB, que se ahorra si ya usaste el Creador ahí; sin eso, los nombres salen en pantalla. Habla el idioma de su voz aunque los menús estén en otro. Para cambiar su voz, sube un narrador hecho con el Creador de Narradores a la carpeta [`narrador/`](narrador/README.md).
-- **Función automática:** la sala abre vacía y la pelea empieza cuando termina el contador (1 minuto y medio de fábrica). Mientras tanto, los bots se van uniendo por el chat, uno nuevo cada 30 segundos aproximadamente; con el chat simulado apagado no entra ninguno, salvo los que agregues con «+1». Sin público y con Entrada libre, cada ronda pasa por Arena, Smash, Arena, Smash, Duelo y ganador.
+- **Función automática:** la sala abre vacía y la pelea empieza cuando termina el contador (1 minuto y medio de fábrica). Mientras tanto, los bots se van uniendo por el chat, uno nuevo cada 30 segundos aproximadamente; con el chat simulado apagado no entra ninguno, salvo los que agregues con «+1». **Los bots juegan como un espectador más** y hacen todo escribiendo en el chat: eligen o cambian de luchador, votan, toman bando, piden su poder y su ultra con P y, si cayeron, apoyan a otro con +. Sin público y con Entrada libre, cada ronda pasa por Arena, Smash, Arena, Smash, Duelo y ganador.
 - **8 idiomas:** español, inglés, francés, alemán, chino, japonés, portugués e italiano.
 
 Lo nuevo de cada versión está en el [registro de cambios](CHANGELOG.md).
@@ -144,7 +144,7 @@ Si Git avisa de cambios locales, consérvalos y resuelve el conflicto; **no** us
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v1.93.0-movil.html`**, un solo archivo de unos 10 MB (casi todo es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
+Genera **`dist/Arena-Live-v1.94.0-movil.html`**, un solo archivo de unos 10 MB (casi todo es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. También hay una copia lista en [`mobile-builds/`](mobile-builds/). No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
 
 ## Probar y mantener
 

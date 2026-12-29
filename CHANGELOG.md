@@ -1,3 +1,12 @@
+## v1.94.0 — Los bots juegan como espectadores (2026-12-29)
+
+PolKent: «las mismas reglas que tendría cualquier espectador las debe tener el bot, todo lo que hace el bot es a través del chat».
+
+- **Ultra también para los bots**, con las reglas del público: lo ganan aguantando la barra llena, lo pierden si caen y lo piden con P. Uno de cada cinco guarda la barra para eso; los demás la gastan en súper.
+- **Votan, toman bando, cambian de luchador** en la sala y, si cayeron, **apoyan con +**. Su voto vale uno, como cualquiera.
+- **Solo Arena y Solo Smash:** el ultra pide 20 segundos de barra llena, para el público y para los bots. Al rotar siguen siendo 60.
+- Los regalos, los likes, la tabla de puntos y el resumen del LIVE siguen siendo solo de personas.
+
 ## v1.93.0 — TikTok LIVE en el panel, un solo chat y bots coherentes (2026-12-29)
 
 PolKent: «el panel de TikTok LIVE debe ir junto con el panel de regalos y poderes», «los 2 chats deben ir en uno solo» y «quiero que los bots escriban menos, de una forma coherente».

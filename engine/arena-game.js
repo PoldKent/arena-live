@@ -3019,7 +3019,7 @@
             perfectFrames:11,counterStun:22,counterDamage:1.3,dodgeFrames:16,dodgeInvulnerable:12,dodgeSpeed:7.2,airDodgeSpeed:5.5,dodgeCooldown:42,
             dashFrames:14,dashInvulnerable:8,dashSpeed:9.5,dashCooldown:48,dashShove:6,chainGap:10,chainWindow:42,chainFinisherDamage:2.5,
             chainFinisherLaunch:1.45,chainFinisherCooldown:16,chargeMin:27,chargeMax:72,chargeDamage:1.8,chargeLaunch:1.6,chargeCooldown:20,
-            superEnergy:100,ultraHold:3600,superFreeze:180,superFactor:2,superDamageShare:.4,bowlSpeed:5.5,bowlShare:.55,bowlDamage:3,eventEvery:18*60,eventWarn:120,eventFrames:300,
+            superEnergy:100,ultraHold:3600,ultraHoldFixed:1200,superFreeze:180,superFactor:2,superDamageShare:.4,bowlSpeed:5.5,bowlShare:.55,bowlDamage:3,eventEvery:18*60,eventWarn:120,eventFrames:300,
             windForce:.09,shrinkScale:.78,holeRadius:.15});
         // v1.24 · Pablo: the bar starts at a third and fills half as fast; a power that is cut gives back half of what it cost.
         const ARENA_ENERGY=Object.freeze({start:33,regen:.0228,hit:5,chainHit:2,justBlock:4,cutRefund:.5});
@@ -3596,7 +3596,7 @@
             }
             if(f.knockbackTimer<=0){f.bowled=null;f.bowlCount=0;}
             if(activeMode!=='iso'&&f.hp<f.maxHp*.35&&arenaVisualRandom()<.1)spawnParticle(f.x+(arenaVisualRandom()-.5)*f.radius,f.y-f.radius*1.6,'#6b6478',1.2,22,-.06);
-            if(activeMode!=='1v1'&&f.energy>=ARENA_MOVES.superEnergy&&typeof arenaUltraEarns==='function'&&arenaUltraEarns(f))f.ultraHold=Math.min(ARENA_MOVES.ultraHold,(f.ultraHold||0)+1);
+            if(activeMode!=='1v1'&&f.energy>=ARENA_MOVES.superEnergy&&typeof arenaUltraEarns==='function'&&arenaUltraEarns(f))f.ultraHold=Math.min(arenaUltraNeeds(),(f.ultraHold||0)+1);
             if(typeof arenaUltraReady==='function'&&arenaUltraReady(f)&&arenaClassPowersAllowed()){
                 if(!f.superReadyShown){f.superReadyShown=true;spawnFloatingText(f.x,f.y-58,'⚡ '+arenaMoveText('superReady'),'#f5b83d',15);}
             }else f.superReadyShown=false;
@@ -5535,8 +5535,10 @@
         function arenaAiSupersInPlay(f=null){return arenaRuntime.specialSource==='commands'&&arenaPlayGameActive()&&(activeMode==='1v1'||(!!f&&arenaUltraReady(f)));}
         // v1.86 · PolKent: the ultra also in the Arena and Smash, at any moment and for anybody, but hard to get: a minute in all
         // with the bar full, without spending it on a super. Whoever falls loses it. In 1 vs 1 the full bar is enough, as always.
-        function arenaUltraEarns(f){return !f.eliminated&&!f.isBoss&&arenaClassPowersAllowed()&&(!arenaFighterIsBot(f)||arenaPlayGameActive());}
-        function arenaUltraReady(f){return f.energy>=ARENA_MOVES.superEnergy&&(activeMode==='1v1'||(f.ultraHold||0)>=ARENA_MOVES.ultraHold);}
+        function arenaUltraEarns(f){return !f.eliminated&&!f.isBoss&&arenaClassPowersAllowed();}
+        // v1.94 · PolKent: 20 seconds in the stream with only Arena or only Smash, where a round never reached the minute.
+        function arenaUltraNeeds(){return arenaFixedMode()?ARENA_MOVES.ultraHoldFixed:ARENA_MOVES.ultraHold;}
+        function arenaUltraReady(f){return f.energy>=ARENA_MOVES.superEnergy&&(activeMode==='1v1'||(f.ultraHold||0)>=arenaUltraNeeds());}
         // v1.09 · A bot with a full bar waits for a good moment: the rival is hurt (40 % of life lost) or near
         // a stage corner, or the bar has been full for 8 s.
         function arenaAiSuperMoment(fighter,target){
@@ -8067,7 +8069,7 @@
 
             // v1.86 · How close the ultra is, in gold, and its sparks once it is ready.
             if (activeMode !== '1v1' && gameState === 'COMBAT' && f.ultraHold > 0 && !hold && arenaUltraEarns(f)) {
-                const ready = arenaUltraReady(f), part = Math.min(1, f.ultraHold / ARENA_MOVES.ultraHold);
+                const ready = arenaUltraReady(f), part = Math.min(1, f.ultraHold / arenaUltraNeeds());
                 targetCtx.fillStyle = 'rgba(15, 23, 42, 0.92)';targetCtx.fillRect(drawX - 23, plateY + 22, 46, 5);
                 targetCtx.fillStyle = ready && Math.floor(animationTime / 160) % 2 ? '#fff4d6' : '#f5b83d';targetCtx.fillRect(drawX - 22, plateY + 23, 44 * part, 3);
                 if (ready) for (let i = 0; i < 8; i++) {
@@ -9393,14 +9395,14 @@
             if(!explicitFighter?.isStreamer)noteArenaActivity(username,platformKey);
             const lower=canonicalizeChatCommandText(clean);
             appendChatMessage(explicitFighter?.isStreamer?getFighterDisplayName(explicitFighter):username,platformKey,clean.startsWith('!')?localizeVisibleCommands(lower,currentLanguage):clean,lower.startsWith('!')?'command':'normal');
-            if(typeof arenaHostChat==='function'&&!explicitFighter?.isStreamer)arenaHostChat(username,platformKey,clean);
+            if(typeof arenaHostChat==='function'&&!explicitFighter?.isStreamer)arenaHostChat(username,platformKey,clean,isBuiltInSpectatorBot(username));
             // Between the last K.O. and the next lobby, someone new already takes a seat.
             if(koSequenceActive||gameState==='VICTORY'){const named=arenaFighterFromChat(clean);if(!explicitFighter)reserveArenaStands(username,platformKey,named?.classKey||CLASS_SELECTION_COMMANDS[lower]||null,named);return false;}
             const teamResult=handleArenaTeamCommand(username,platformKey,clean);
             if(teamResult!==null)return teamResult;
             const supportResult=handleArenaSupportCommand(username,platformKey,clean);
             if(supportResult!==null)return supportResult;
-            if(gameState==='LOBBY'&&/^[12]$/.test(clean))registerArenaVote(viewerIdentityKey(username,platformKey),Number(clean)-1);
+            if(gameState==='LOBBY'&&/^[12]$/.test(clean))registerArenaVote(viewerIdentityKey(username,platformKey),Number(clean)-1,!isBuiltInSpectatorBot(username));
             if(!arenaClassPowersAllowed()&&isArenaPowerRequest(lower)){arenaLastChatRejection='unavailable';appendChatMessage('@ArenaSystem',platformKey,arenaCombatRuleText('powersOff'),'normal');return false;}
             const identity=viewerIdentityKey(username,platformKey),actionable=lower==='!jugar'||!!CLASS_SELECTION_COMMANDS[lower]||!!arenaFighterFromChat(clean)||isArenaPowerRequest(lower)||(!lower.startsWith('!')&&!fighters.some(f=>viewerIdentityKey(f.name,f.platformKey)===identity));
             if(isGamePaused&&actionable){if(arenaRuntime.pausePolicy==='show'){arenaLastChatRejection='paused';return false;}
@@ -9410,7 +9412,7 @@
             }
             const accepted = executeArenaChatAction(username,platformKey,clean,explicitFighter);
             const owner=accepted!==false?fighters.find(f=>!f.eliminated&&viewerIdentityKey(f.name,f.platformKey)===identity):null;
-            if(accepted!==false)bumpArenaReport('chats');
+            if(accepted!==false&&!isBuiltInSpectatorBot(username))bumpArenaReport('chats');
             if(owner)arenaSpotlight(owner,120);
             const speaker=owner||arenaStandsPerson(username,platformKey);
             if(speaker&&!lower.startsWith('!')&&document.getElementById('showSpeechBubbleToggle')?.checked)showFighterSpeechBubble(speaker,clean);
@@ -10613,7 +10615,7 @@
             // Some moments are for its own catchphrase.
             if (profile && ['lobby', 'start', 'ahead', 'win'].includes(stage) && arenaVisualRandom() < ARENA_BOT_TALK.own) {
                 const voices = ARENA_BOT_VOICE[profile.classKey]?.[profile.skin], own = lang === 'es' ? profile.line : voices?.[['en','fr','de','zh','ja','pt','it'].indexOf(lang)];
-                if (own && !arenaBotSaid.includes(own)) pool = [own];
+                if (own && profile.classKey === f.archetypeKey && !arenaBotSaid.includes(own)) pool = [own];
             }
             const facts = ARENA_BOT_LINE_FACTS[stage]?.[lang === 'es' ? 'es' : 'other'];
             if (facts && vars.f) pool = pool.filter((line, i) => !facts[i] || pool.length === 1 || ARENA_BOT_FACTS[facts[i]](vars.f, vars.rival));
@@ -10665,6 +10667,53 @@
         }
         let arenaBotRoundTick = 0;
         // One step of the simulated chat: first whoever has something to react to, then someone about the moment.
+        // v1.94 · PolKent: a bot has the rules of any viewer, does everything through the chat and can do what a viewer does.
+        // Everything below goes through the same door as the comments of TikTok. Never gifts, taps nor points: those are for people.
+        const ARENA_BOT_CHAT = Object.freeze({save:.2, power:.5, vote:.22, side:.1, change:.04, help:.3, glow:120, wait:480});
+        function arenaBotWrites(f, text) {
+            const done = processChatCommand(f.name, f.platformKey || 'tiktok', text, null, true);
+            if (document.getElementById('showSpeechBubbleToggle')?.checked !== false) showFighterSpeechBubble(f, text, true); // the letter is seen too
+            return done;
+        }
+        // As in a real chat, some spend the bar on supers and others keep it for the ultra.
+        function arenaBotSaves(f) { return arenaIsStreamStage() && (f.botSaves ??= arenaVisualRandom() < ARENA_BOT_CHAT.save); }
+        function arenaBotPower(f) {
+            const power = CLASS_COMMANDS[f.archetypeKey]?.powers?.[0];
+            return !!power && f.energy >= AI_SPECIAL_RULES.minEnergy && !(f.staggerTimer > 0) && validateArenaSpecialAction(f, power, 'simulation').allowed;
+        }
+        // Whoever kept the bar asks for the ultra with a rival close, after shining for a moment so that people can go for it.
+        function arenaBotUltra(bots) {
+            if (gameState !== 'COMBAT' || fighters.some(arenaIsUltraCast)) return null;
+            for (const f of bots) {
+                if (f.eliminated || arenaStandsSeat(f) || !arenaBotSaves(f) || !arenaUltraReady(f)) { f.botUltraAt = null; continue; }
+                f.botUltraAt ??= arenaSimulationTick;
+                const waited = arenaSimulationTick - f.botUltraAt, rival = arenaUltraRival(f), near = rival && Math.hypot(rival.x - f.x, rival.y - f.y) <= (AI_SPECIAL_RULES.maxRangeByClass[f.archetypeKey] || 140);
+                if (waited >= ARENA_BOT_CHAT.glow && (near || waited >= ARENA_BOT_CHAT.wait) && arenaBotPower(f) && arenaBotCanBeSeen(f)) return f;
+            }
+            return null;
+        }
+        // In the lobby: the vote, a side and, now and then, another fighter. Whoever is out backs someone who still fights.
+        function arenaBotCommand(f) {
+            if (!arenaIsStreamStage()) return '';
+            const id = viewerIdentityKey(f.name, f.platformKey || 'tiktok'), roll = arenaVisualRandom(), {vote, side, change, help} = ARENA_BOT_CHAT;
+            if (gameState === 'COMBAT') {
+                const out = f.eliminated || arenaStandsSeat(f);
+                return out && roll < help && Date.now() - (arenaSupportCooldown.get(id) || 0) >= 8000 && pickArenaQuickSupportTarget(id) ? '+' : '';
+            }
+            if (gameState !== 'LOBBY') return '';
+            if (roll < vote) return arenaEngage.vote && !arenaVote.voters.has(id) ? (arenaVisualRandom() < .5 ? '1' : '2') : '';
+            if (roll < vote + side) {
+                if (!arenaEngage.teams || arenaSession.teamOf.has(id) || !fighters.includes(f)) return '';
+                const red = fighters.filter(o => o !== f && ensureArenaTeam(o) === 'red').length;
+                return red * 2 < fighters.length - 1 || red * 2 === fighters.length - 1 && arenaVisualRandom() < .5 ? 'r' : 'a';
+            }
+            if (roll < vote + side + change && arenaCombatRules.classRule === 'any' && f.botChangedAt !== arenaRoundRevision) {
+                f.botChangedAt = arenaRoundRevision;
+                const pick = list => list[Math.floor(arenaVisualRandom() * list.length) % list.length], other = pick(BOT_ROSTER.filter(b => b.classKey !== f.archetypeKey));
+                return arenaFighterChatName({classKey:other.classKey, skin:other.skin, look:other.look || 0});
+            }
+            return '';
+        }
         function arenaBotTalkTick(now, intervalMs) {
             for (let i = arenaBotQueue.length - 1; i >= 0; i--) { const e = arenaBotQueue[i]; if (now > e.until || e.round !== arenaRoundRevision && e.phase !== 'VICTORY' || !fighters.some(o => o.id === e.f.id)) arenaBotQueue.splice(i, 1); }
             const gap = Math.max(ARENA_BOT_TALK.minGap, intervalMs * ARENA_BOT_TALK.gap);
@@ -10672,24 +10721,23 @@
                 const index = arenaBotQueue.findIndex(e => now >= e.at && arenaBotCanBeSeen(e.f));
                 if (index >= 0) { const [e] = arenaBotQueue.splice(index, 1); if (arenaBotSay(e.f, e.stage, e.rival)) { arenaBotTalkAt = now; lastAutoAudienceAt = Math.max(lastAutoAudienceAt, now - intervalMs * .5); return true; } }
             }
+            const bots = [...fighters, ...arenaStandsNew()].filter(arenaFighterIsBot), ultra = arenaBotUltra(bots);
+            if (ultra) { arenaBotTalkAt = lastAutoAudienceAt = now; return arenaBotWrites(ultra, 'P'); }
             if (now - lastAutoAudienceAt < intervalMs) return false;
             lastAutoAudienceAt = now;
-            const bots = [...fighters, ...arenaStandsNew()].filter(arenaFighterIsBot), living = bots.filter(f => !f.eliminated && !arenaStandsSeat(f));
+            const living = bots.filter(f => !f.eliminated && !arenaStandsSeat(f));
             if (!bots.length) return false;
             // Whoever is out keeps watching: about one line in four comes from the stands.
             const out = bots.filter(f => f.eliminated || arenaStandsSeat(f)), list = gameState !== 'COMBAT' ? bots : out.length && (!living.length || arenaVisualRandom() < .25) ? out : living;
             const heard = list.filter(arenaBotCanBeSeen), actor = heard[Math.floor(arenaVisualRandom() * heard.length) % heard.length];
             if (!actor) return false;
-            if (gameState === 'COMBAT' && living.includes(actor) && arenaVisualRandom() < .34) {
-                // v0.73: simulated chat types the same letter real viewers use (P = my power). Only when it can really cast it.
-                const power = CLASS_COMMANDS[actor.archetypeKey]?.powers?.[0];
-                if (power && actor.energy >= AI_SPECIAL_RULES.minEnergy && !(actor.staggerTimer > 0) && validateArenaSpecialAction(actor, power, 'simulation').allowed)
-{
-                    arenaBotTalkAt = now;
-                    const cast = processChatCommand(actor.name, actor.platformKey || 'tiktok', 'P', actor, true);
-                    if (document.getElementById('showSpeechBubbleToggle')?.checked !== false) showFighterSpeechBubble(actor, 'P', true); // the letter is seen too
-                    return cast;
-                }
+            if (gameState === 'COMBAT' && living.includes(actor)) {
+                // v0.73: the same letter real viewers use (P = my power). Whoever is not saving spends it before the bar fills up: the one with the most energy writes.
+                const spender = arenaVisualRandom() < ARENA_BOT_CHAT.power && heard.filter(f => !arenaBotSaves(f) && arenaBotPower(f)).sort((a, b) => b.energy - a.energy)[0];
+                if (spender) { arenaBotTalkAt = now; return arenaBotWrites(spender, 'P'); }
+            } else {
+                const text = arenaBotCommand(actor);
+                if (text) { arenaBotTalkAt = now; return arenaBotWrites(actor, text); }
             }
             arenaBotTalkAt = now;
             return arenaBotSay(actor, ...arenaBotSituation(actor));
@@ -11016,7 +11064,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.93';
+        const ARENA_RELEASE_VERSION = '1.94';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -13467,14 +13515,14 @@
         // moment is offered: the rules, the settings and the phase decide.
         const ARENA_INVITE_MS=4000;
         const ARENA_INVITE_COPY=Object.freeze({
-            es:{stands:'Escribe y guarda tu lugar en la tribuna',letter:'Escribe una letra y elige a tu luchador',name:'O elige por nombre: «Kenji Shogun»',power:'Con energía, escribe P y suelta tu poder',ultra:'¡Barra llena! Escribe P y suelta tu ULTRA',hold:'60 s con la barra llena sin gastarla: ULTRA',follow:'Sigue el LIVE: +energía para tu luchador',share:'Comparte el LIVE: +vida para tu luchador',gift:'Tu regalo da poder: ¡hasta meteoros!',hype:'{n} tap taps entre todos: lluvia de poderes',back:'¿Caíste? Dale tap tap y vuelve a entrar',help:'¿Estás fuera? Escribe + y ayuda a otro',sides:'Rojos contra Azules: escribe R o A',rank:'Sigue activo: subes de rango y estrenas traje',modes:'9 o más: Arena · 3 a 8: Smash · 2: Duelo',crown:'Derriba al campeón: +300 puntos',talk:'Comenta y Don Ulo te lee en voz alta',final:'Gran final: los puntos valen doble',duel:'¡DUELO FINAL!',duelNext:'ENTRA EN LA PRÓXIMA',shut:'ENTRADA CERRADA'},
-            en:{stands:'Type anything to save your seat in the stands',letter:'Type one letter to pick your fighter',name:'Or pick by name: “Kenji” or “Kenji 4”',power:'Got energy? Type P to use your power',ultra:'Full bar? Type P for your ULTRA',hold:'60 s with a full bar, unspent: ULTRA',follow:'Follow the LIVE: +energy for your fighter',share:'Share the LIVE: +health for your fighter',gift:'Your gift gives power: even meteors!',hype:'{n} taps from everyone: power rain',back:'Knocked out? Tap tap to come back',help:'Out of the fight? Type + to help someone',sides:'Reds vs Blues: type R or A',rank:'Stay active: rank up and get a new outfit',modes:'9 or more: Arena · 3 to 8: Smash · 2: Duel',crown:'Take down the champion: +300 points',talk:'Comment and Don Ulo reads it out loud',final:'Grand final: points count double',duel:'FINAL DUEL!',duelNext:'JOIN THE NEXT ROUND',shut:'ENTRY CLOSED'},
-            fr:{stands:'Écris et garde ta place dans la tribune',letter:'Écris une lettre et choisis ton combattant',name:'Ou par son nom : « Kenji » ou « Kenji 4 »',power:'De l’énergie ? Écris P pour ton pouvoir',ultra:'Barre pleine ? Écris P pour ton ULTRA',hold:'60 s barre pleine sans la dépenser : ULTRA',follow:'Suis le LIVE : +énergie pour ton combattant',share:'Partage le LIVE : +vie pour ton combattant',gift:'Ton cadeau donne du pouvoir : météores !',hype:'{n} tapes ensemble : pluie de pouvoirs',back:'Éliminé ? Tape tape pour revenir',help:'Éliminé ? Écris + pour aider quelqu’un',sides:'Rouges contre Bleus : écris R ou A',rank:'Reste actif : monte en rang, change de tenue',modes:'9 ou plus : Arène · 3 à 8 : Smash · 2 : Duel',crown:'Bats le champion : +300 points',talk:'Commente et Don Ulo te lit à voix haute',final:'Grande finale : points doublés',duel:'DUEL FINAL !',duelNext:'ENTRE À LA PROCHAINE',shut:'ENTRÉE FERMÉE'},
-            de:{stands:'Schreib etwas: dein Platz auf der Tribüne',letter:'Schreib einen Buchstaben: dein Kämpfer',name:'Oder mit Namen: „Kenji“ oder „Kenji 4“',power:'Energie da? Schreib P für deine Kraft',ultra:'Leiste voll? Schreib P für dein ULTRA',hold:'60 s volle Leiste, nicht ausgeben: ULTRA',follow:'Folge dem LIVE: +Energie im Kampf',share:'Teile das LIVE: +Leben im Kampf',gift:'Dein Geschenk gibt Kraft: sogar Meteore!',hype:'{n} Tipps von allen: Kraftregen',back:'K.o.? Tipp tipp und du bist zurück',help:'Raus? Schreib + und hilf jemandem',sides:'Rote gegen Blaue: schreib R oder A',rank:'Bleib aktiv: Rang hoch, neues Outfit',modes:'Ab 9: Arena · 3 bis 8: Smash · 2: Duell',crown:'Besiege den Champion: +300 Punkte',talk:'Kommentiere: Don Ulo liest es laut vor',final:'Großes Finale: doppelte Punkte',duel:'FINALES DUELL!',duelNext:'NÄCHSTE RUNDE DABEI',shut:'EINTRITT ZU'},
-            zh:{stands:'发条消息，在看台占个位置',letter:'输入一个字母，选择你的战士',name:'也可以输入名字：Kenji 或 Kenji 4',power:'有能量？输入 P 释放技能',ultra:'能量满了？输入 P 释放终极技',hold:'能量全满并保持 60 秒不用：ULTRA',follow:'关注直播：你的战士 +能量',share:'分享直播：你的战士 +生命',gift:'送礼物获得力量：还有流星雨！',hype:'大家一起点 {n} 下：能量雨',back:'被击倒了？点点屏幕重新加入',help:'出局了？输入 + 支援别人',sides:'红队对蓝队：输入 R 或 A',rank:'保持活跃：升段位，换新装',modes:'9人以上：竞技场 · 3–8人：Smash · 2人：决斗',crown:'击倒冠军：+300 分',talk:'发评论，Don Ulo 会大声读出来',final:'总决赛：积分翻倍',duel:'最终决斗！',duelNext:'下一轮加入',shut:'暂停加入'},
-            ja:{stands:'コメントして観客席で順番待ち',letter:'1文字入力でファイターを選ぼう',name:'名前でもOK：Kenji や Kenji 4',power:'エネルギーがあれば P で必殺技',ultra:'満タンなら P でウルトラ',hold:'満タンのまま使わず60秒でULTRA',follow:'LIVEをフォロー：エネルギー +',share:'LIVEをシェア：体力 +',gift:'ギフトでパワー：流星群も！',hype:'みんなで {n} タップ：パワーの雨',back:'倒れた？タップタップで復帰',help:'脱落した？ + で誰かを応援',sides:'赤 対 青：R か A を入力',rank:'参加し続けてランクアップ、新衣装',modes:'9人以上：アリーナ · 3〜8人：Smash · 2人：デュエル',crown:'王者を倒せば +300 ポイント',talk:'コメントを Don Ulo が読み上げる',final:'グランドファイナル：ポイント2倍',duel:'最終決闘！',duelNext:'次のラウンドで参戦',shut:'参加終了'},
-            pt:{stands:'Escreva e guarde seu lugar na arquibancada',letter:'Escreva uma letra e escolha seu lutador',name:'Ou escolha pelo nome: “Kenji” ou “Kenji 4”',power:'Com energia, escreva P e solte seu poder',ultra:'Barra cheia? Escreva P e solte seu ULTRA',hold:'60 s com a barra cheia sem gastar: ULTRA',follow:'Siga a LIVE: +energia para seu lutador',share:'Compartilhe a LIVE: +vida para seu lutador',gift:'Seu presente dá poder: até meteoros!',hype:'{n} toques de todos: chuva de poderes',back:'Caiu? Toque toque e volte a entrar',help:'Está fora? Escreva + e ajude alguém',sides:'Vermelhos contra Azuis: escreva R ou A',rank:'Fique ativo: suba de nível e mude de traje',modes:'9 ou mais: Arena · 3 a 8: Smash · 2: Duelo',crown:'Derrube o campeão: +300 pontos',talk:'Comente e o Don Ulo lê em voz alta',final:'Grande final: pontos em dobro',duel:'DUELO FINAL!',duelNext:'ENTRE NA PRÓXIMA',shut:'ENTRADA FECHADA'},
-            it:{stands:'Scrivi e prenota il tuo posto in tribuna',letter:'Scrivi una lettera e scegli il lottatore',name:'O scegli per nome: «Kenji» o «Kenji 4»',power:'Hai energia? Scrivi P e usa il tuo potere',ultra:'Barra piena? Scrivi P per il tuo ULTRA',hold:'60 s a barra piena senza usarla: ULTRA',follow:'Segui la LIVE: +energia al tuo lottatore',share:'Condividi la LIVE: +vita al tuo lottatore',gift:'Il tuo regalo dà potere: anche meteore!',hype:'{n} tap di tutti: pioggia di poteri',back:'Sei caduto? Tap tap e rientri',help:'Sei fuori? Scrivi + e aiuta qualcuno',sides:'Rossi contro Blu: scrivi R o A',rank:'Resta attivo: sali di grado, cambi costume',modes:'9 o più: Arena · 3 a 8: Smash · 2: Duello',crown:'Abbatti il campione: +300 punti',talk:'Commenta e Don Ulo ti legge ad alta voce',final:'Gran finale: punti doppi',duel:'DUELLO FINALE!',duelNext:'ENTRA NEL PROSSIMO',shut:'INGRESSO CHIUSO'}
+            es:{stands:'Escribe y guarda tu lugar en la tribuna',letter:'Escribe una letra y elige a tu luchador',name:'O elige por nombre: «Kenji Shogun»',power:'Con energía, escribe P y suelta tu poder',ultra:'¡Barra llena! Escribe P y suelta tu ULTRA',hold:'{s} s con la barra llena sin gastarla: ULTRA',follow:'Sigue el LIVE: +energía para tu luchador',share:'Comparte el LIVE: +vida para tu luchador',gift:'Tu regalo da poder: ¡hasta meteoros!',hype:'{n} tap taps entre todos: lluvia de poderes',back:'¿Caíste? Dale tap tap y vuelve a entrar',help:'¿Estás fuera? Escribe + y ayuda a otro',sides:'Rojos contra Azules: escribe R o A',rank:'Sigue activo: subes de rango y estrenas traje',modes:'9 o más: Arena · 3 a 8: Smash · 2: Duelo',crown:'Derriba al campeón: +300 puntos',talk:'Comenta y Don Ulo te lee en voz alta',final:'Gran final: los puntos valen doble',duel:'¡DUELO FINAL!',duelNext:'ENTRA EN LA PRÓXIMA',shut:'ENTRADA CERRADA'},
+            en:{stands:'Type anything to save your seat in the stands',letter:'Type one letter to pick your fighter',name:'Or pick by name: “Kenji” or “Kenji 4”',power:'Got energy? Type P to use your power',ultra:'Full bar? Type P for your ULTRA',hold:'{s} s with a full bar, unspent: ULTRA',follow:'Follow the LIVE: +energy for your fighter',share:'Share the LIVE: +health for your fighter',gift:'Your gift gives power: even meteors!',hype:'{n} taps from everyone: power rain',back:'Knocked out? Tap tap to come back',help:'Out of the fight? Type + to help someone',sides:'Reds vs Blues: type R or A',rank:'Stay active: rank up and get a new outfit',modes:'9 or more: Arena · 3 to 8: Smash · 2: Duel',crown:'Take down the champion: +300 points',talk:'Comment and Don Ulo reads it out loud',final:'Grand final: points count double',duel:'FINAL DUEL!',duelNext:'JOIN THE NEXT ROUND',shut:'ENTRY CLOSED'},
+            fr:{stands:'Écris et garde ta place dans la tribune',letter:'Écris une lettre et choisis ton combattant',name:'Ou par son nom : « Kenji » ou « Kenji 4 »',power:'De l’énergie ? Écris P pour ton pouvoir',ultra:'Barre pleine ? Écris P pour ton ULTRA',hold:'{s} s barre pleine sans la dépenser : ULTRA',follow:'Suis le LIVE : +énergie pour ton combattant',share:'Partage le LIVE : +vie pour ton combattant',gift:'Ton cadeau donne du pouvoir : météores !',hype:'{n} tapes ensemble : pluie de pouvoirs',back:'Éliminé ? Tape tape pour revenir',help:'Éliminé ? Écris + pour aider quelqu’un',sides:'Rouges contre Bleus : écris R ou A',rank:'Reste actif : monte en rang, change de tenue',modes:'9 ou plus : Arène · 3 à 8 : Smash · 2 : Duel',crown:'Bats le champion : +300 points',talk:'Commente et Don Ulo te lit à voix haute',final:'Grande finale : points doublés',duel:'DUEL FINAL !',duelNext:'ENTRE À LA PROCHAINE',shut:'ENTRÉE FERMÉE'},
+            de:{stands:'Schreib etwas: dein Platz auf der Tribüne',letter:'Schreib einen Buchstaben: dein Kämpfer',name:'Oder mit Namen: „Kenji“ oder „Kenji 4“',power:'Energie da? Schreib P für deine Kraft',ultra:'Leiste voll? Schreib P für dein ULTRA',hold:'{s} s volle Leiste, nicht ausgeben: ULTRA',follow:'Folge dem LIVE: +Energie im Kampf',share:'Teile das LIVE: +Leben im Kampf',gift:'Dein Geschenk gibt Kraft: sogar Meteore!',hype:'{n} Tipps von allen: Kraftregen',back:'K.o.? Tipp tipp und du bist zurück',help:'Raus? Schreib + und hilf jemandem',sides:'Rote gegen Blaue: schreib R oder A',rank:'Bleib aktiv: Rang hoch, neues Outfit',modes:'Ab 9: Arena · 3 bis 8: Smash · 2: Duell',crown:'Besiege den Champion: +300 Punkte',talk:'Kommentiere: Don Ulo liest es laut vor',final:'Großes Finale: doppelte Punkte',duel:'FINALES DUELL!',duelNext:'NÄCHSTE RUNDE DABEI',shut:'EINTRITT ZU'},
+            zh:{stands:'发条消息，在看台占个位置',letter:'输入一个字母，选择你的战士',name:'也可以输入名字：Kenji 或 Kenji 4',power:'有能量？输入 P 释放技能',ultra:'能量满了？输入 P 释放终极技',hold:'能量全满并保持 {s} 秒不用：ULTRA',follow:'关注直播：你的战士 +能量',share:'分享直播：你的战士 +生命',gift:'送礼物获得力量：还有流星雨！',hype:'大家一起点 {n} 下：能量雨',back:'被击倒了？点点屏幕重新加入',help:'出局了？输入 + 支援别人',sides:'红队对蓝队：输入 R 或 A',rank:'保持活跃：升段位，换新装',modes:'9人以上：竞技场 · 3–8人：Smash · 2人：决斗',crown:'击倒冠军：+300 分',talk:'发评论，Don Ulo 会大声读出来',final:'总决赛：积分翻倍',duel:'最终决斗！',duelNext:'下一轮加入',shut:'暂停加入'},
+            ja:{stands:'コメントして観客席で順番待ち',letter:'1文字入力でファイターを選ぼう',name:'名前でもOK：Kenji や Kenji 4',power:'エネルギーがあれば P で必殺技',ultra:'満タンなら P でウルトラ',hold:'満タンのまま使わず{s}秒でULTRA',follow:'LIVEをフォロー：エネルギー +',share:'LIVEをシェア：体力 +',gift:'ギフトでパワー：流星群も！',hype:'みんなで {n} タップ：パワーの雨',back:'倒れた？タップタップで復帰',help:'脱落した？ + で誰かを応援',sides:'赤 対 青：R か A を入力',rank:'参加し続けてランクアップ、新衣装',modes:'9人以上：アリーナ · 3〜8人：Smash · 2人：デュエル',crown:'王者を倒せば +300 ポイント',talk:'コメントを Don Ulo が読み上げる',final:'グランドファイナル：ポイント2倍',duel:'最終決闘！',duelNext:'次のラウンドで参戦',shut:'参加終了'},
+            pt:{stands:'Escreva e guarde seu lugar na arquibancada',letter:'Escreva uma letra e escolha seu lutador',name:'Ou escolha pelo nome: “Kenji” ou “Kenji 4”',power:'Com energia, escreva P e solte seu poder',ultra:'Barra cheia? Escreva P e solte seu ULTRA',hold:'{s} s com a barra cheia sem gastar: ULTRA',follow:'Siga a LIVE: +energia para seu lutador',share:'Compartilhe a LIVE: +vida para seu lutador',gift:'Seu presente dá poder: até meteoros!',hype:'{n} toques de todos: chuva de poderes',back:'Caiu? Toque toque e volte a entrar',help:'Está fora? Escreva + e ajude alguém',sides:'Vermelhos contra Azuis: escreva R ou A',rank:'Fique ativo: suba de nível e mude de traje',modes:'9 ou mais: Arena · 3 a 8: Smash · 2: Duelo',crown:'Derrube o campeão: +300 pontos',talk:'Comente e o Don Ulo lê em voz alta',final:'Grande final: pontos em dobro',duel:'DUELO FINAL!',duelNext:'ENTRE NA PRÓXIMA',shut:'ENTRADA FECHADA'},
+            it:{stands:'Scrivi e prenota il tuo posto in tribuna',letter:'Scrivi una lettera e scegli il lottatore',name:'O scegli per nome: «Kenji» o «Kenji 4»',power:'Hai energia? Scrivi P e usa il tuo potere',ultra:'Barra piena? Scrivi P per il tuo ULTRA',hold:'{s} s a barra piena senza usarla: ULTRA',follow:'Segui la LIVE: +energia al tuo lottatore',share:'Condividi la LIVE: +vita al tuo lottatore',gift:'Il tuo regalo dà potere: anche meteore!',hype:'{n} tap di tutti: pioggia di poteri',back:'Sei caduto? Tap tap e rientri',help:'Sei fuori? Scrivi + e aiuta qualcuno',sides:'Rossi contro Blu: scrivi R o A',rank:'Resta attivo: sali di grado, cambi costume',modes:'9 o più: Arena · 3 a 8: Smash · 2: Duello',crown:'Abbatti il campione: +300 punti',talk:'Commenta e Don Ulo ti legge ad alta voce',final:'Gran finale: punti doppi',duel:'DUELLO FINALE!',duelNext:'ENTRA NEL PROSSIMO',shut:'INGRESSO CHIUSO'}
         });
         const ARENA_INVITE_PLAN=Object.freeze({
             LOBBY:['letter','name','stands','hype','modes','talk','letter','sides','rank','share'],
@@ -13506,7 +13554,7 @@
         function arenaInvites(){return ARENA_INVITE_PLAN[arenaDuelClosed()?'DUEL':arenaEntriesClosed()?'CLOSED':gameState].filter(arenaInviteWorks);}
         function renderArenaInvites(){
             const copy=ARENA_INVITE_COPY[currentLanguage]||ARENA_INVITE_COPY.es,list=arenaInvites(),duel=arenaDuelClosed()&&!arenaFixedMode(),closed=arenaEntriesClosed();
-            const text=list.length?copy[list[arenaInvite.step%list.length]].replace('{n}',String(arenaEngage.hypeGoal)):'';
+            const text=list.length?copy[list[arenaInvite.step%list.length]].replace('{n}',String(arenaEngage.hypeGoal)).replace('{s}',String(Math.round(arenaUltraNeeds()/60))):'';
             for(const sfx of ['16','9']){
                 const guide=document.getElementById('arenaAudienceGuide'+sfx),line=guide?.querySelector('.arena-guide-explain');if(!line)continue;
                 if(line.textContent!==text)line.textContent=text;
@@ -13672,11 +13720,11 @@
             if(arenaEngage.bossVote&&arenaFixedMode()!=='1v1'&&!arenaBoss.next&&arenaVote.pairIndex%3===0&&fighters.some(f=>f.isStreamer))arenaVote.options[1]='boss';
             arenaVote.counts=[0,0];arenaVote.voters.clear();renderArenaLobbyExtras();
         }
-        function registerArenaVote(identity,choice){
+        function registerArenaVote(identity,choice,person=true){
             if(!arenaEngage.vote||gameState!=='LOBBY'||(choice!==0&&choice!==1))return false;
             const previous=arenaVote.voters.get(identity);
             if(previous===choice)return true;
-            if(previous!=null)arenaVote.counts[previous]--;else bumpArenaReport('votes');
+            if(previous!=null)arenaVote.counts[previous]--;else if(person)bumpArenaReport('votes');
             arenaVote.voters.set(identity,choice);arenaVote.counts[choice]++;
             renderArenaLobbyExtras();return true;
         }
@@ -14246,7 +14294,7 @@
             target.energy=Math.min(100,target.energy+15);target.hp=Math.min(target.maxHp,target.hp+Math.round(target.maxHp*.04));
             arenaSpotlight(target,90);spawnParticle(target.x,target.y,'#bef264',2.4,18,0.05);
             if(arenaEngage.top){const row=arenaSession.players.get(identity);if(row){row.points+=10;row.season=(row.season||0)+10;}}
-            bumpArenaReport('supports');
+            if(!isBuiltInSpectatorBot(normalizeChatUsername(username)))bumpArenaReport('supports');
             pushArenaTicker({icon:'💪',name:normalizeChatUsername(username),text:arenaStayText('support',{t:getFighterDisplayName(target)}),priority:1,tone:'follow',ms:3200});
             return true;
         }
@@ -14381,7 +14429,7 @@
         function ensureArenaTeam(f){
             if(!arenaEngage.teams||!f)return null;
             if(f.team==='red'||f.team==='blue')return f.team;
-            const chosen=arenaFighterIsBot(f)?null:arenaSession.teamOf.get(viewerIdentityKey(f.name,f.platformKey));
+            const chosen=arenaSession.teamOf.get(viewerIdentityKey(f.name,f.platformKey)); // a bot has one only if it wrote it
             if(chosen){f.team=chosen;return chosen;}
             let red=0,blue=0;for(const other of fighters)if(!other.eliminated){if(other.team==='red')red++;else if(other.team==='blue')blue++;}
             f.team=red<blue?'red':blue<red?'blue':(Number(f.id)||0)%2?'blue':'red';
@@ -14766,7 +14814,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.93.0',
+            version: '1.94.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
