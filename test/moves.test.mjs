@@ -314,7 +314,7 @@ test('v1.09 blast zones, no ceiling or duel wall for a flying fighter, round-sta
   assert.match(html, /if\(target\.attackAnimTimer>0&&r<\(duel\?\.035:\.03\)\*\(arenaHumanCtl\(target\)\?\.4:1\)\)/);
   assert.match(html, /return lost>=\.4\|\|nearEdge\|\|arenaSimulationTick-fighter\.superFullSince>=480;/);
   // The stream keeps "Solo comandos y controles": only Jugar lets bots use the 1v1 super on their own.
-  assert.match(html, /function arenaAiSupersInPlay\(\)\{return arenaRuntime\.specialSource==='commands'&&activeMode==='1v1'&&arenaPlayGameActive\(\);\}/);
+  assert.match(html, /function arenaAiSupersInPlay\(f=null\)\{return arenaRuntime\.specialSource==='commands'&&arenaPlayGameActive\(\)&&\(activeMode==='1v1'\|\|\(!!f&&arenaUltraReady\(f\)\)\);\}/);
 });
 // v1.12 · Pablo: hit zones that match the drawing, a block in the middle of a chain, and launches you can bend.
 test('v1.12 the body is hit from head to feet, and a strike only where its drawing reaches', () => {

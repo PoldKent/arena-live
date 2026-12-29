@@ -1,3 +1,14 @@
+## v1.86.0 — El ultra también en Arena y Smash (2026-12-29)
+
+PolKent quiere que cualquiera pueda hacer un ultra en cualquier momento, pero que sea difícil: «podría no darse o en el mejor de los casos después de 60 segundos». Eligió «Aguantar con la barra llena».
+
+- **En Arena y Smash** el ultra se gana sumando 60 segundos con la barra llena. Lanzar un súper o caer borra la cuenta.
+- **Una línea dorada** bajo el nombre muestra cuánto falta. Al completarse sale «ULTRA LISTO» y el luchador suelta chispas doradas hasta que lo use.
+- **Quien no cayó conserva sus segundos** en la ronda siguiente, así que un campeón puede completarlos en rondas cortas.
+- Si dos lo piden a la vez, el segundo espera a que termine la escena y no pierde su barra.
+- Los bots solo lo usan en el Modo jugador, no en el LIVE. En 1 vs 1 no cambia nada.
+- Prueba nueva: `test/ultra-hold-browser.mjs`.
+
 ## v1.85.0 — El modo fijo también en el Modo jugador (2026-12-29)
 
 PolKent: «quiero que el Modo Juego tenga habilitado el modo Arena».
