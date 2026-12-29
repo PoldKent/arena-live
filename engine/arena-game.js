@@ -7408,7 +7408,7 @@
         function paintArenaSkyGradient(targetCtx, viewW, viewH) {
             const theme = gameState === 'LOBBY' || gameState === 'VICTORY' ? gameState : (activeMode === '1v1' ? 'duel' : 'arena');
             // v0.57: hand-shaded pixel landscape per scene (moonlit ruins, ember crags, castle, golden dawn).
-            if (ArenaRender.paintPixelBackdrop(targetCtx, viewW, viewH, theme)) { if (arenaStandsPlace() === 'far') paintArenaStandsFar(targetCtx, viewW, viewH, theme); return; }
+            if (ArenaRender.paintPixelBackdrop(targetCtx, viewW, viewH, theme)) return;
             const [top, mid, bottom] = ARENA_ARCADE_SKIES[theme];
             const bgGrad = targetCtx.createLinearGradient(0, 0, 0, viewH);
             bgGrad.addColorStop(0, top); bgGrad.addColorStop(0.55, mid); bgGrad.addColorStop(0.56, bottom); bgGrad.addColorStop(1, bottom);
@@ -7439,6 +7439,7 @@
             const key=[gameState,activeMode,fighters.length>=9,arenaStandsPlace(),currentLanguage,arenaRenderFontRevision,camX,camY,camZoom,platforms].join(':');
             ArenaRender.paintCachedViewport(arenaStaticViewportCache,targetCtx,viewW,viewH,key,painter=>{
                 paintArenaSkyGradient(painter,viewW,viewH);
+                paintArenaStandsFar(painter,viewW,viewH,arenaStandsDrop(viewW,viewH,camY,camZoom));
                 painter.translate(viewW*.5,viewH*.56);
                 painter.scale(camZoom,camZoom);
                 painter.translate(-camX,-camY);
@@ -7453,7 +7454,11 @@
             const staticScenery=paintArenaStaticViewport(targetCtx,viewW,viewH,camX,camY,camZoom,shake);
             if(!staticScenery)paintArenaViewportBackground(targetCtx, viewW, viewH);
 
-            if (arenaStandsPlace() === 'far') drawArenaStands(targetCtx, viewW, viewH);
+            if (arenaStandsPlace() === 'far') {
+                const drop = arenaStandsDrop(viewW, viewH, camY, camZoom);
+                if (!staticScenery) paintArenaStandsFar(targetCtx, viewW, viewH, drop);
+                drawArenaStands(targetCtx, viewW, viewH, drop);
+            }
 
             if (skyFlashTimer > 0) {
                 targetCtx.fillStyle = skyFlashColor + '33';
@@ -9923,10 +9928,21 @@
             }
         }
         function arenaStandsFarBox(viewW,viewH){const narrow=viewH>viewW,w=narrow?440:640;return {narrow,w,x:arenaStandsPx(viewW/2-w/2),y:narrow?574:322};}
-        function paintArenaStandsFar(ctx,viewW,viewH,theme){
+        // PolKent (v1.84): in Smash and the duel the stand sits halfway between its old place and the floor, so the horizon shows.
+        // The floor moves with the camera and the stand follows it by half, without leaving the screen.
+        function arenaStandsDrop(viewW,viewH,camY,camZoom){
+            if(activeMode==='iso')return 0;
+            const {y}=arenaStandsFarBox(viewW,viewH),floor=viewH*.56+(WORLD_H*.79-camY)*camZoom;
+            return arenaStandsPx(Math.max(0,Math.min((floor-26-y)/2,viewH-26-y)));
+        }
+        function paintArenaStandsFar(ctx,viewW,viewH,drop=0){
+            if(arenaStandsPlace()!=='far')return;
+            const theme=gameState==='LOBBY'||gameState==='VICTORY'?gameState:activeMode==='1v1'?'duel':'arena';
+            ctx.save();ctx.translate(0,drop);
             const p=ARENA_STANDS_STONE[theme]||ARENA_STANDS_STONE.other,{w,x,y}=arenaStandsFarBox(viewW,viewH),box=(tone,l,t,h)=>{ctx.fillStyle=p[tone];ctx.fillRect(x+l,y+t,w-l*2,h);};
             box(3,28,-50,24);box(1,28,-52,3);box(2,14,-24,24);box(0,14,-26,5);box(3,0,0,26);box(0,0,-2,5);
             for(const [l,color] of [[30,'#e2603a'],[w-34,'#38bdf8']]){ctx.fillStyle=p[3];ctx.fillRect(x+l,y-92,4,42);ctx.fillStyle=color;ctx.fillRect(x+l+4,y-92,18,12);}
+            ctx.restore();
         }
         // Feet of every seat, from the middle outwards and the front row first; `ring` in world units, `far` in screen units.
         const arenaStandsSpots=new Map();
@@ -9959,12 +9975,12 @@
             }
             return here;
         }
-        function drawArenaStands(ctx,viewW,viewH){
+        function drawArenaStands(ctx,viewW,viewH,drop=0){
             const here=seatArenaStands();if(!here.size)return;
             const place=arenaStandsPlace(),spots=arenaStandsLayout(place,viewW,viewH),n=arenaStands.queue.length,now=arenaSimulationTick;
             const list=[...arenaStands.seats].filter(([,i])=>spots[i]).sort((a,b)=>spots[b[1]].row-spots[a[1]].row);
             const speaking=new Set([...document.querySelectorAll('.fighter-speech-bubble[data-stands]')].map(node=>node.dataset.bubbleOwner));
-            ctx.save();
+            ctx.save();ctx.translate(0,drop);
             for(const [id,i] of list){
                 const f=here.get(id),spot=spots[i],waits=!f.eliminated||!!arenaStandsSeat(f);
                 ctx.globalAlpha=waits?1:.6;
@@ -9972,7 +9988,7 @@
             }
             ctx.globalAlpha=1;
             if(n){
-                const box=place==='ring'?{x:ISOMETRIC_ARENA.centerX,y:ISOMETRIC_ARENA.centerY-ISOMETRIC_ARENA.radiusY-54}:(b=>({x:b.narrow?viewW/2:b.x+90,y:b.y+7}))(arenaStandsFarBox(viewW,viewH));
+                const box=place==='ring'?{x:ISOMETRIC_ARENA.centerX,y:ISOMETRIC_ARENA.centerY-ISOMETRIC_ARENA.radiusY-54}:(b=>({x:b.narrow||activeMode==='smash'?viewW/2:b.x+90,y:b.y+7}))(arenaStandsFarBox(viewW,viewH));
                 const text=(ARENA_STANDS_SIGN[currentLanguage]||ARENA_STANDS_SIGN.es)+' · '+n;
                 ctx.font='400 13px "Jersey 15", "Inter", sans-serif';ctx.textAlign='center';
                 const w=arenaStandsPx(ctx.measureText(text).width+14),x=arenaStandsPx(box.x-w/2),y=arenaStandsPx(box.y);
@@ -9986,14 +10002,14 @@
         function arenaStandsScreen(f,view){
             const place=arenaStandsPlace(),i=arenaStands.seats.get(f.id),spot=i==null?null:arenaStandsLayout(place,view.width,view.height)[i];if(!spot)return null;
             const top=spot.y-34;
-            return place==='ring'?{x:view.width*.5+(spot.x-view.camX)*view.zoom,y:view.height*.56+(top-view.camY)*view.zoom}:{x:spot.x,y:top};
+            return place==='ring'?{x:view.width*.5+(spot.x-view.camX)*view.zoom,y:view.height*.56+(top-view.camY)*view.zoom}:{x:spot.x,y:top+arenaStandsDrop(view.width,view.height,view.camY,view.zoom)};
         }
         // From the seat to where the fighter really is: only the drawing travels, the fight already counts with it.
         function drawArenaStandsJump(ctx,f,animationTime,viewW,viewH,camX,camY,camZoom){
             const t=(arenaSimulationTick-f.standJump.at)/ARENA_STANDS.jump,place=arenaStandsPlace();
             if(t>=1||t<0||!place){f.standJump=null;drawFighterOnCtx(ctx,f,animationTime);return;}
             const spots=arenaStandsLayout(place,viewW,viewH),spot=spots[f.standJump.seat%spots.length],far=place==='far';
-            const seatX=far?(spot.x-viewW*.5)/camZoom+camX:spot.x,seatY=far?(spot.y-viewH*.56)/camZoom+camY:spot.y;
+            const seatX=far?(spot.x-viewW*.5)/camZoom+camX:spot.x,seatY=far?(spot.y+arenaStandsDrop(viewW,viewH,camY,camZoom)-viewH*.56)/camZoom+camY:spot.y;
             const footX=f.x,footY=f.y-(f.z||0)+(f.fallDrop||0)+f.radius,from=ARENA_STANDS.scale/(far?camZoom:1),size=from+(1-from)*t;
             ctx.save();ctx.translate(seatX+(footX-seatX)*t,seatY+(footY-seatY)*t-Math.sin(t*Math.PI)*46);ctx.scale(size,size);ctx.translate(-footX,-footY);
             drawFighterOnCtx(ctx,f,animationTime);ctx.restore();
@@ -10833,7 +10849,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.83';
+        const ARENA_RELEASE_VERSION = '1.84';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -14366,7 +14382,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.83.0',
+            version: '1.84.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

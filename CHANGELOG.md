@@ -1,3 +1,11 @@
+## v1.84.0 — La tribuna baja y deja ver el horizonte (2026-12-29)
+
+PolKent pidió bajar la tribuna en Smash y duelo para que no tape el diseño del horizonte. Vio dos alturas en imagen y eligió la de media altura.
+
+- **En Smash, duelo y sus salas de espera** la tribuna queda a media altura entre su lugar de antes y el piso, en 16:9 y 9:16. Acompaña a la cámara la mitad de lo que se mueve el piso.
+- En Smash horizontal, el letrero «En espera» pasa al centro, porque la plataforma izquierda lo tapaba.
+- En modo Arena no cambia.
+
 ## v1.83.0 — Las mismas reglas en todos los modos (2026-12-29)
 
 PolKent: Solo Arena, Solo Smash y Solo 1 vs 1 deben cumplir «las mismas reglas que el modo original que rota modos». Aprobó los siete cambios en una tarjeta.

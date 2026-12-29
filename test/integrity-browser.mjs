@@ -406,6 +406,20 @@ try {
         assert.deepEqual(r.saved,['smash',true]);assert.deepEqual(r.duel,['1v1',false,2]);assert.deepEqual(r.lobby,[true,true,0]);
         assert.deepEqual(r.victory,['@campeonbushido']);assert.deepEqual(r.crowd,[60,24]);assert.ok(r.crowdTicks<4000,String(r.crowdTicks));assert.ok(r.off);
     });
+    await check('The straight stand sits halfway to the floor in Smash and the duel, on screen in both captures, and the bubble follows it',async()=>{
+        const r=await page.evaluate(()=>{
+            setRejoinRuleMode('free');setArenaEngageOption('stands',true);const out=[];
+            for(const count of [6,2]){
+                fixture(count);clearArenaStands();const f=enterArenaStands('@mira');seatArenaStands();
+                for(const [w,h] of [[960,540],[540,960]]){
+                    const base=arenaStandsFarBox(w,h).y,floor=(cam,zoom)=>h*.56+(WORLD_H*.79-cam)*zoom,zoom=1.4,cam=340,drop=arenaStandsDrop(w,h,cam,zoom),spot=arenaStandsLayout('far',w,h)[arenaStands.seats.get(f.id)];
+                    out.push([activeMode,arenaStandsPlace(),Math.abs(drop-(floor(cam,zoom)-26-base)/2)<=1,arenaStandsDrop(w,h,-900,3)+base+26<=h+1,arenaStandsDrop(w,h,900,3),arenaStandsScreen(f,{width:w,height:h,camX:480,camY:cam,zoom}).y===spot.y-34+drop]);
+                }
+            }
+            clearArenaStands();setArenaEngageOption('stands',false);fixture(8);return out;
+        });
+        assert.deepEqual(r,['smash','smash','1v1','1v1'].map(mode=>[mode,'far',true,true,0,true]),JSON.stringify(r));
+    });
     await check('A gift of whoever waits is kept until they enter the fight; without lives the Host waits; hidden stands keep the rule',async()=>{
         const r=await page.evaluate(()=>{
             const out={},run=n=>{for(let i=0;i<n;i++)updatePhysicsAndAI();},alive=name=>fighters.some(f=>f.name===name&&!f.eliminated);
