@@ -1684,7 +1684,7 @@
         // match, because its page changes after the lobby.
         const ARENA_FIXED_STAGES=Object.freeze(['rotate','iso','smash','1v1']);
         const ARENA_FIXED_ROOM=Object.freeze({iso:24,smash:8,'1v1':2});
-        const arenaFixed={choice:'rotate',mode:'',to:'',shut:false,play:''}; // play: the stage of this fight in Jugar
+        const arenaFixed={choice:'rotate',mode:'',to:'',shut:false,play:'',joining:false}; // play: the stage of this fight in Jugar
         let countdownsEnabled = true;
         // v1.42 · These seven came back to the factory value every time the page was opened again.
         const ARENA_MATCH_KEY=arenaEditionKey('arenaLiveMatchV1');
@@ -4418,10 +4418,8 @@
          * 4. GAME STATE TRANSITIONS & 100% AUTOMATIC MODE ENGINE
          *************************************************************************/
         function ensureMinimumLobbyRoster() {
-            if (typeof arenaFixedMode === 'function' && arenaFixedMode()) { fillArenaFixedLobby(); return; }
-            // v1.35 · 3 to 5 bots: always starts with its own few bots, besides whoever is already here.
-            const calm = typeof arenaCalmActive === 'function' && arenaCalmActive();
-            if (calm) fillArenaCalmLobby();
+            // PolKent (v1.87): every lobby of the stream opens empty; bots come in one by one through the chat (tickArenaLobbyBots).
+            if (typeof arenaOpensEmpty === 'function' && arenaOpensEmpty()) { if (arenaFixedMode()) fitArenaFixedLobby(); return; }
             // espectador seeds are a fallback only; real/simulated viewer profiles take precedence.
             const fallbackSeeds = [
                 { name: '@DarkNinja_TT', platformKey: 'tiktok', classKey: 'ninja' },
@@ -4433,9 +4431,7 @@
                 if (!exists) addOrBoostFighter(seed.name, seed.platformKey, false, seed.classKey, true);
             }
             // v0.67: every round starts with 12 fighters (or the number chosen on the phone); the bots fill whatever the audience has not.
-            // v1.14 · In the show without audience the lobby fills up little by little instead.
-            if (calm) return;
-            const target = typeof arenaShowActive === 'function' && arenaShowActive() ? ARENA_SHOW.open : Math.min(getArenaPlayerLimit(), arenaChosenFighters ?? ARENA_START_DEFAULTS.fighters);
+            const target = Math.min(getArenaPlayerLimit(), arenaChosenFighters ?? ARENA_START_DEFAULTS.fighters);
             const platforms = ['tiktok', 'twitch', 'youtube', 'kick', 'facebook'];
             for (const [index, bot] of BOT_ROSTER.entries()) {
                 if (fighters.length >= target) break;
@@ -4468,7 +4464,7 @@
 
             if (clearFighters) {
                 fighters = [];if (typeof clearArenaStands === 'function') clearArenaStands();
-                totalParticipants = 0;
+                totalParticipants = 0;arenaLobbyBots.wait=ARENA_BOT_PACE.first;
                 if (arenaLobbyChampion) {
                     // Keep the champion's character and class even with "new lobby".
                     const title = arenaLobbyChampion;
@@ -4478,6 +4474,7 @@
                     retained.joinedByTikTok=!!title.joinedByTikTok;
                     fighters.push(retained);
                     totalParticipants=retained.coopCount;
+                    if(typeof arenaOpensEmpty === 'function' && arenaOpensEmpty())emptyArenaLobby();
                 }
                 document.getElementById('hudCoopBadge16')?.classList.add('hidden');
                 document.getElementById('hudCoopBadge9')?.classList.add('hidden');
@@ -4517,11 +4514,10 @@
             if(typeof arenaResetEvents!=='undefined')arenaResetEvents(); // a new round never inherits wind, holes or a smaller floor
             trimArenaRosterToLimit();
             if (arenaFixedMode()) seatArenaFixedRound();
-            else if (rejoinRuleMode !== 'free') for (const seat of [...arenaStands.queue]) callArenaStands(seat); // the last ones in line do not lose the round
+            // The last ones in line do not lose the round; with free entry the bots left in it come in during the fight.
+            else for (const seat of [...arenaStands.queue]) if (rejoinRuleMode !== 'free' || !arenaFighterIsBot(seat.f) || arenaIsTitle(seat.f)) callArenaStands(seat);
             currentWinner=pendingArenaResult=arenaRoundResult=arenaVictoryActor=null;
-            if (fighters.length < 2) {
-                rushArenaStands(joinArenaBot);
-            }
+            for (let n = 0; n < 2 && fighters.length < 2; n++) rushArenaStands(joinArenaBot);
             if (fighters.length < 2) {
                 addOrBoostFighter('@ArenaBot', 'tiktok', false, 'ninja', true);
             }
@@ -4705,7 +4701,7 @@
             const countForMode = gameState === 'LOBBY'
                 ? fighters.length
                 // Against the boss there is no closed final duel: whoever falls or arrives can still join the chat's side.
-                : Math.max(fighters.some(f => f.isBoss) || (typeof arenaCalm !== 'undefined' && arenaCalm.reopening) || (typeof arenaCalmHolding === 'function' && getArenaPlayerLimit() > 2 && arenaCalmHolding()) ? 3 : 0, aliveFighters.length + arenaPlayReturning());
+                : Math.max(fighters.some(f => f.isBoss) || (typeof arenaCalm !== 'undefined' && arenaCalm.reopening) || (typeof arenaCalmHolding === 'function' && getArenaPlayerLimit() > 2 && (arenaCalmHolding() || arenaShowPending())) ? 3 : 0, aliveFighters.length + arenaPlayReturning());
 
             // The lobby keeps the look of its number of fighters; from the start to the champion the chosen stage rules.
             const fixedMode = arenaOneStage();
@@ -9836,20 +9832,22 @@
             const bot=isBuiltInSpectatorBot(normalizeChatUsername(username));
             if(bot&&arenaEntryLocked())return null;
             const f=enterArenaStands(username,platformKey,classKey);
-            if(f&&!known)askArenaBotFighter(f);
+            if(f)askArenaBotFighter(f);
             if(!f||!arenaStands.rush||arenaRoundClosed()||(arenaFixedMode()&&gameState==='LOBBY'))return f;
             return callArenaStands(arenaStandsSeat(f))||(arenaFixedMode()?f:null); // one stage only: with no place they keep their turn
         }
-        // PolKent (v1.80): in every lobby, a bot that is not in the arena yet writes in the chat the comment that picks its fighter,
-        // as a viewer would. When several arrive at once they write one after another.
+        // PolKent (v1.80): a bot that is not in the arena yet writes in the chat the comment that picks its fighter, as a viewer
+        // would. When several arrive at once they write one after another. Since v1.87 always: mid-fight, when it comes back and
+        // with the simulated chat off, because that comment is how it comes in.
         const ARENA_BOT_ASK_MS=700;let arenaBotAskAt=0;
         function askArenaBotFighter(f){
-            const cast=arenaBotProfile(f);if(!cast||!autoChatEnabled||gameState!=='LOBBY'||!arenaIsStreamStage()||arenaCombatRules.classRule!=='any')return false;
+            const cast=arenaBotProfile(f);if(!cast||!['LOBBY','COMBAT'].includes(gameState)||!arenaIsStreamStage())return false;
             const now=Date.now(),round=arenaRoundRevision;arenaBotAskAt=Math.max(now,Math.min(now+8000,arenaBotAskAt+ARENA_BOT_ASK_MS));
             setTimeout(()=>{
-                if(round!==arenaRoundRevision||gameState!=='LOBBY'||!autoChatEnabled||!fighters.includes(f)&&!arenaStandsSeat(f))return;
-                const text=arenaFighterChatName({classKey:f.archetypeKey,skin:arenaFighterSkin(f),look:arenaFighterLook(f)});
-                appendChatMessage(getFighterDisplayName(f),f.platformKey,text,'command');showArenaPick(f);
+                // The start of the fight changes the round: whoever was about to write still does.
+                if(!['LOBBY','COMBAT'].includes(gameState)||round<arenaRoundRevision-1||!fighters.includes(f)&&!arenaStandsSeat(f))return;
+                const free=arenaCombatRules.classRule==='any',text=free?arenaFighterChatName({classKey:f.archetypeKey,skin:arenaFighterSkin(f),look:arenaFighterLook(f)}):'!jugar';
+                appendChatMessage(getFighterDisplayName(f),f.platformKey,text,'command');if(free&&gameState==='LOBBY')showArenaPick(f);
                 if(document.getElementById('showSpeechBubbleToggle')?.checked)showFighterSpeechBubble(f,text);
             },arenaBotAskAt-now);
             return true;
@@ -9900,7 +9898,7 @@
             arenaStands.rush++;try{return join();}finally{arenaStands.rush--;}
         }
         // Real viewers go before bots.
-        function nextArenaStands(){return arenaFixedMode()?nextArenaFixedStands():arenaStands.queue.find(e=>!arenaFighterIsBot(e.f))||arenaStands.queue[0]||null;}
+        function nextArenaStands(){return arenaFixedMode()?nextArenaFixedStands():gameState==='LOBBY'&&arenaStands.queue[0]&&arenaIsTitle(arenaStands.queue[0].f)?arenaStands.queue[0]:arenaStands.queue.find(e=>!arenaFighterIsBot(e.f))||arenaStands.queue[0]||null;}
         function callArenaStands(seat){
             if(!seat||!arenaStands.queue.includes(seat)||!['LOBBY','COMBAT'].includes(gameState)||arenaEntryLocked()||arenaRoundClosed())return null;
             const body=seat.f,index=arenaStands.seats.get(body.id)??0;let f=null;
@@ -9909,10 +9907,11 @@
             const id=viewerIdentityKey(body.name,body.platformKey);
             if(fighters.some(o=>!o.eliminated&&viewerIdentityKey(o.name,o.platformKey)===id)){arenaStands.queue.splice(arenaStands.queue.indexOf(seat),1);return null;}
             arenaStands.body=fighters.includes(body)?null:body;
-            try{f=addOrBoostFighter(body.name,body.platformKey,false,body.preferredArchetypeKey,true);}
+            try{f=addOrBoostFighter(body.name,body.platformKey,!!body.isStreamer,body.preferredArchetypeKey,true);}
             finally{arenaStands.body=null;const at=arenaStands.queue.indexOf(seat);if(at>=0)arenaStands.queue.splice(at,1);}
             arenaStands.seats.delete(body.id);arenaStands.next=arenaSimulationTick+arenaStandsGap();
             if(!f||f.eliminated)return null;
+            if(seat.kept&&f===body){Object.assign(f,seat.kept);countArenaParticipants();}
             f.standJump={seat:index,at:arenaSimulationTick};
             if(gameState==='COMBAT'){
                 f.respawnSafe=Math.max(f.respawnSafe||0,ARENA_STANDS.jump);
@@ -9930,7 +9929,7 @@
             const line=arenaStands.queue;if(!line.length)return;
             // A new round already brought back the fallen that were in line.
             for(let i=line.length-1;i>=0;i--)if(!line[i].f.eliminated&&fighters.includes(line[i].f))line.splice(i,1);
-            if(!arenaStandsActive()){for(const seat of [...line])callArenaStands(seat);return;}
+            if(!arenaStandsActive()&&!(gameState==='LOBBY'&&arenaOpensEmpty())){for(const seat of [...line])callArenaStands(seat);return;}
             if(!line.length||koSequenceActive||arenaSimulationTick<arenaStands.next)return;
             const seat=nextArenaStands();
             if(seat&&arenaSimulationTick-seat.at>=Math.min(ARENA_STANDS.wait,arenaStandsGap()))callArenaStands(seat);
@@ -10062,7 +10061,8 @@
         // After every fall and once per second: whoever waits comes in, and with nobody waiting the last two close the round.
         function settleArenaFixed(){
             if(!arenaFixedOpen()||gameState!=='COMBAT'||koSequenceActive||arenaDoubleKO||fighters.some(f=>f.isBoss))return;
-            if(arenaFixedStanding()<=2&&!arenaStands.queue.some(e=>!arenaFighterIsBot(e.f)))arenaFixed.shut=true;
+            // PolKent (v1.87): bots follow the rules of the viewers, so whoever waits keeps the round open, bot or not.
+            if(arenaFixedStanding()<=2&&!arenaStands.queue.length&&!joinArenaShowBot())arenaFixed.shut=true;
         }
         function arenaFixedRoom(){return Math.min(getArenaPlayerLimit(),ARENA_FIXED_ROOM[arenaFixedMode()]||MAX_INDIVIDUAL_FIGHTERS);}
         // How many start when there are few viewers: bots fill up to here, never up to the whole room.
@@ -10081,17 +10081,18 @@
         }
         // A place for whoever comes in: a free one, or the one of the last bot. The Host can also take the last viewer's.
         function freeArenaFixedPlace(person){
-            if(gameState==='COMBAT')return person&&!arenaFixedFull();
+            if(gameState==='COMBAT')return (person||arenaFixedOpen())&&!arenaFixedFull();
             if(fighters.length<(person?arenaFixedRoom():arenaFixedTarget()))return true;
             if(!person||gameState!=='LOBBY')return false;
-            const others=fighters.filter(f=>!f.isStreamer&&!arenaIsTitle(f)),out=others.filter(arenaFighterIsBot).pop()||(arenaStands.body?null:others.pop());
+            const others=fighters.filter(f=>!f.isStreamer&&!arenaIsTitle(f)),out=others.filter(arenaFighterIsBot).pop()||(arenaStands.body&&!arenaStands.body.isStreamer?null:others.pop());
             if(!out)return false;
             fighters=fighters.filter(f=>f!==out);sitArenaFighter(out,true);countArenaParticipants();return true;
         }
         // Viewers first, and bots only while the round is short of fighters.
         function nextArenaFixedStands(){
             const line=arenaStands.queue,person=line.find(e=>!arenaFighterIsBot(e.f));
-            if(gameState==='COMBAT')return person&&!arenaFixedFull()?person:null;
+            if(gameState==='LOBBY'&&line[0]&&arenaIsTitle(line[0].f))return line[0];
+            if(gameState==='COMBAT')return arenaFixedFull()?null:person||(arenaFixedOpen()&&arenaFixedStanding()<arenaFixedBotRoom()?line[0]:null)||null;
             if(person&&(fighters.length<arenaFixedRoom()||fighters.some(f=>arenaFighterIsBot(f)&&!arenaIsTitle(f))))return person;
             return fighters.length<arenaFixedTarget()?line.find(e=>arenaFighterIsBot(e.f))||null:null;
         }
@@ -10099,42 +10100,38 @@
             for(let n=arenaStands.queue.length;n>0;n--){const seat=nextArenaFixedStands();if(!seat)return null;const f=callArenaStands(seat);if(f)return f;if(arenaStands.queue.includes(seat))return null;}
             return null;
         }
-        // After a champion: only they keep their place (and the Host, except in 1 vs 1). Those of the round go to the end of the line.
-        function openArenaFixedLobby(){
-            const stays=f=>arenaIsTitle(f)||(f.isStreamer&&arenaFixedMode()!=='1v1');
-            for(const f of fighters)if(!stays(f)&&!f.isStreamer)sitArenaFighter(f);
-            fighters=fighters.filter(stays);
-            let bots=0;arenaStands.queue=arenaStands.queue.filter(e=>!arenaFighterIsBot(e.f)||++bots<=arenaFixedTarget()+ARENA_FIXED_SPARE);
-            countArenaParticipants();
-        }
-        // The lobby always has two fighters, so that its countdown runs; the others jump in by turns.
-        function fillArenaFixedLobby(){
+        // Whoever does not fit in the stage waits in the stands.
+        function fitArenaFixedLobby(){
             while(fighters.length>arenaFixedRoom()){
                 const others=fighters.filter(f=>!f.isStreamer&&!arenaIsTitle(f)),out=others.filter(arenaFighterIsBot).pop()||others.pop()||fighters.find(f=>!f.isStreamer)||fighters[fighters.length-1];
                 fighters=fighters.filter(f=>f!==out);if(!out.isStreamer)sitArenaFighter(out,true);
             }
             countArenaParticipants();
-            for(let n=0;n<4&&fighters.length<2;n++)if(!callArenaFixedNext()&&!joinArenaBot())break;
             if(manualSpectatorFighter&&!fighters.includes(manualSpectatorFighter)&&!arenaStandsSeat(manualSpectatorFighter))manualSpectatorFighter=null;
         }
         // The round starts: whoever still has a place in it comes in now.
         function seatArenaFixedRound(){
-            fillArenaFixedLobby();while(callArenaFixedNext());
-            while(fighters.length<arenaFixedTarget()&&joinArenaBot()&&callArenaFixedNext());
+            fitArenaFixedLobby();while(callArenaFixedNext());
         }
-        // Once per second: one more bot sits down while the round and the stands are short of people.
+        // With free entry the bots also come in mid-fight, like the waves of the match that rotates: with 3 left they start to
+        // arrive, one every ARENA_BOT_PACE.fight seconds, until the round is full again.
+        // Two places always stay free for viewers and the Host.
+        function arenaFixedBotRoom(){return Math.min(arenaFixedTarget(),arenaFixedRoom()-2);}
+        function tickArenaFixedBots(){
+            if(!arenaFixedOpen()||arenaFixed.shut||fighters.some(f=>f.isBoss))return;
+            const count=arenaFixedStanding()+arenaStands.queue.length;
+            if(count<=ARENA_SHOW.waveAlive)arenaFixed.joining=true;else if(count>=arenaFixedBotRoom())arenaFixed.joining=false;
+            if(arenaFixed.joining&&arenaCalm.seconds%ARENA_BOT_PACE.fight===0)joinArenaShowBot();
+        }
         function tickArenaFixed(){
-            if(gameState==='COMBAT'&&!koSequenceActive){arenaCalm.seconds++;holdArenaStandsFight();settleArenaFixed();if(arenaFixedLate())arenaNarrateClosed();}
-            if(gameState!=='LOBBY')return;
-            const bots=arenaStands.queue.filter(e=>arenaFighterIsBot(e.f)).length;
-            if(fighters.length+bots<arenaFixedTarget()+ARENA_FIXED_SPARE)joinArenaBot();
+            if(gameState==='COMBAT'&&!koSequenceActive){arenaCalm.seconds++;holdArenaStandsFight();settleArenaFixed();if(arenaFixedLate())arenaNarrateClosed();else tickArenaFixedBots();}
         }
         // In the lobby it applies at once; with a fight or a champion on screen, from the next lobby.
         function setArenaFixedStage(choice){
             if(!ARENA_FIXED_STAGES.includes(choice))return false;
             if(choice!==arenaFixed.choice){
                 arenaFixed.choice=choice;
-                if(gameState==='LOBBY'&&fighters.length&&arenaIsStreamStage()){
+                if(gameState==='LOBBY'&&arenaIsStreamStage()){
                     syncArenaFixedMode();
                     if(arenaFixedMode()){ensureMinimumLobbyRoster();evaluateArenaMode(true);arrangeFightersForCurrentState();refreshArenaRosterUI();}
                     else restartArenaRotation();
@@ -10209,7 +10206,7 @@
         function aimArenaShowLobby(){arenaShow.target=Math.min(getArenaPlayerLimit(),Math.max(arenaShowBetween(ARENA_SHOW.size),arenaChosenFighters||0));}
         // Each lobby starts almost empty (you, the champion and a few more) and fills up in sight of everyone.
         function openArenaShow(){
-            if(arenaFixedMode()){openArenaFixedLobby();return;}
+            if(arenaOpensEmpty()){if(arenaShowActive())aimArenaShowLobby();emptyArenaLobby();return;}
             if(arenaCalmActive()){trimArenaCalmLobby();return;}
             if(!arenaShowActive())return;
             aimArenaShowLobby();
@@ -10217,7 +10214,7 @@
             while(keep.size<ARENA_SHOW.open&&bots.length)keep.add(bots.splice(Math.floor(arenaRandom()*bots.length)%bots.length,1)[0]);
             fighters=fighters.filter(f=>keep.has(f));totalParticipants=fighters.reduce((sum,f)=>sum+(f.coopCount||1),0);
         }
-        function startArenaShowRound(){arenaFixed.shut=false;arenaCalm.reopen=false;arenaCalm.seconds=arenaCalm.due=arenaCalm.rest=0;startArenaCalmRise();releaseArenaTakeover();arenaShow.wave=fighters.some(f=>f.isBoss)?ARENA_SHOW.waves.length:0;arenaShow.joining=false;arenaShow.waveTarget=0;}
+        function startArenaShowRound(){arenaFixed.shut=arenaFixed.joining=false;arenaCalm.reopen=false;arenaCalm.seconds=arenaCalm.due=arenaCalm.rest=0;startArenaCalmRise();releaseArenaTakeover();arenaShow.wave=fighters.some(f=>f.isBoss)?ARENA_SHOW.waves.length:0;arenaShow.joining=false;arenaShow.waveTarget=0;}
         // A wave is coming in or still to come: the round cannot close into its duel yet.
         function arenaShowPending(){return gameState==='COMBAT'&&(arenaShow.joining||arenaShow.wave<ARENA_SHOW.waves.length)&&arenaShowActive();}
         // Someone new, or a bot already out that comes back. With no free place or name left, a fallen bot returns under any rule.
@@ -10241,8 +10238,41 @@
             if(!arenaShow.joining&&alive<=ARENA_SHOW.waveAlive)startArenaShowWave();
             if(arenaShow.joining)for(let i=alive;i<ARENA_SHOW.waveAlive;i++)rushArenaStands(joinArenaShowBot);
         }
+        // ---- Empty lobby (v1.87) ----
+        // PolKent: in every mode the arena starts empty and the bots, no matter what, join through the chat under the rules of
+        // the viewers. The champion is the first of the line, then the Host and the viewers of the last round; the bots of that
+        // round leave, and whoever comes writes again. Jugar has no chat and no stands: it does not change.
+        // PolKent: before the fight a bot sits in the stands about every 30 seconds, and jumps in if it has not started. The
+        // waves and the 3 to 5 bots of the free entry keep their own pace during the fight.
+        const ARENA_BOT_PACE=Object.freeze({first:5,lobby:Object.freeze([25,35]),fight:3}); // seconds
+        const arenaLobbyBots={wait:ARENA_BOT_PACE.first};
+        function arenaOpensEmpty(){return arenaFixedHere();}
+        function emptyArenaLobby(){
+            const line=arenaStands.queue.filter(e=>!arenaFighterIsBot(e.f)&&!fighters.includes(e.f)),host=fighters.find(f=>f.isStreamer);
+            // In 1 vs 1 the Host who lost comes back with their button.
+            const back=fighters.filter(f=>!arenaFighterIsBot(f)&&f!==host&&!arenaIsTitle(f)),title=fighters.find(arenaIsTitle);
+            const first=[title,host!==title&&(arenaFixedMode()!=='1v1')?host:null].filter(Boolean),at=arenaSimulationTick;
+            for(const f of [...first,...back])ArenaCore.resetLife(f,{round:true});
+            const seat=f=>({f,at,kept:{energy:f.energy,ultraHold:f.ultraHold||0,coopCount:f.coopCount||1}}); // what they won is not lost on the way back in
+            // With one stage only, those who were waiting go before those who already fought.
+            arenaStands.queue=[...first.map(seat),...line,...back.map(seat)];
+            arenaStands.seats.clear();arenaStands.next=0;arenaLobbyBots.wait=ARENA_BOT_PACE.first;fighters=[];countArenaParticipants();
+        }
+        // How many bots and people the lobby waits for: the wave, the 3 to 5, or the number chosen by the streamer.
+        function arenaLobbyMissing(){
+            const all=fighters.length+arenaStandsNew().length;
+            if(arenaFixedMode())return arenaFixedTarget()+ARENA_FIXED_SPARE-fighters.length-arenaStands.queue.filter(e=>arenaFighterIsBot(e.f)).length;
+            if(arenaCalmActive())return arenaCalmBots()-[...fighters,...arenaStandsNew()].filter(arenaIsCalmBot).length;
+            if(arenaShowActive())return arenaShow.target-all;
+            return Math.min(getArenaPlayerLimit(),arenaChosenFighters??ARENA_START_DEFAULTS.fighters)-all;
+        }
+        function tickArenaLobbyBots(){
+            if(gameState!=='LOBBY'||!arenaOpensEmpty()||--arenaLobbyBots.wait>0)return;
+            if(arenaLobbyMissing()>0&&joinArenaBot())arenaLobbyBots.wait=arenaShowBetween(ARENA_BOT_PACE.lobby);
+        }
         // Once per second of the round.
         function tickArenaShow(){
+            tickArenaLobbyBots();
             arenaShowOn=arenaShowActive()&&!fighters.some(f=>f.isBoss);
             if(arenaFixedMode()){tickArenaFixed();return true;}
             if(arenaCalm.reopen)reopenArenaRotation();
@@ -10250,8 +10280,6 @@
             if(calm){tickArenaCalm();return true;}
             if(!arenaShowActive())return false;
             if(gameState==='LOBBY'){
-                const missing=arenaShow.target-fighters.length-arenaStandsNew().length,left=countdownsEnabled?Math.max(1,lobbyCountdown-1):8;
-                if(missing>0&&(missing>=left||arenaRandom()<missing/left+.15))for(let i=Math.max(1,Math.ceil(missing/left));i>0;i--)joinArenaShowBot();
                 return true;
             }
             if(!arenaShowPending()||koSequenceActive||arenaEntryLocked())return true;
@@ -10282,7 +10310,6 @@
         function arenaCalmHolding(){return gameState==='COMBAT'&&arenaCalmActive()&&!fighters.some(f=>f.isBoss)&&arenaCalm.seconds<arenaCalmHoldSeconds();}
         // When the time comes nobody else enters until the next lobby, or a lively audience would put the champion off for good.
         function arenaCalmClosed(){return gameState==='COMBAT'&&arenaCalm.seconds>=arenaCalmHoldSeconds()&&arenaCalmActive()&&!fighters.some(f=>f.isBoss);}
-        function fillArenaCalmLobby(){for(let n=arenaCalmBots()-fighters.filter(arenaIsCalmBot).length-arenaStandsNew().filter(arenaIsCalmBot).length;n>0&&joinArenaBot();n--);}
         // The champion and the test spectator keep their place; the rest of the bots leave until the chosen number is left.
         function trimArenaCalmLobby(){
             const title=arenaLobbyChampion,isTitle=f=>!!title&&f.name===title.name&&f.platformKey===title.platformKey?2:arenaFighterIsBot(f)?0:1;
@@ -10310,7 +10337,7 @@
             for(let n=Math.min(2,getArenaPlayerLimit())-alive;n>0&&rushArenaStands(joinArenaCalmBot);n--);
         }
         function tickArenaCalm(){
-            if(gameState==='LOBBY'){fillArenaCalmLobby();return;}
+            if(gameState==='LOBBY')return;
             if(!arenaCalmHolding()||koSequenceActive||arenaDoubleKO||arenaEntryLocked())return;
             arenaCalm.seconds++;if(arenaCalmClosed()){evaluateArenaMode(false);arenaNarrateClosed();updateCombatTimerDisplay();return;}
             const standing=arenaCalmStanding(),count=standing.length+arenaStands.queue.filter(e=>arenaIsCalmBot(e.f)).length;
@@ -10339,7 +10366,7 @@
             arenaCalm.extra--;if(gameState==='LOBBY')refitArenaCalmLobby();
             refreshArenaShowSettings();return true;
         }
-        function refitArenaCalmLobby(){trimArenaCalmLobby();fillArenaCalmLobby();evaluateArenaMode(true);arrangeFightersForCurrentState();refreshArenaRosterUI();}
+        function refitArenaCalmLobby(){trimArenaCalmLobby();evaluateArenaMode(true);arrangeFightersForCurrentState();refreshArenaRosterUI();}
         // PolKent (v1.52): a rotation rules from the moment it is chosen, no matter when the round started. The minutes
         // and the waves count from here, and nobody is taken out of a fight: whoever is over the number leaves by falling.
         function restartArenaRotation(){
@@ -10398,11 +10425,7 @@
                     document.getElementById(`lobbyCountdownText${sfx}`).textContent = countdownsEnabled ? `${lobbyCountdown}s` : '∞';
                 });
 
-                // Auto-Audience joins during Lobby
-                if (typeof tickArenaShow === 'function' && tickArenaShow()) return;
-                if (autoChatEnabled && fighters.length + arenaStandsNew().length < 8 && arenaRandom() < 0.55) {
-                    joinArenaBot();
-                }
+                if (typeof tickArenaShow === 'function') tickArenaShow();
 
             } else if (gameState === 'COMBAT') {
                 if (!koSequenceActive) {
@@ -10877,7 +10900,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.86';
+        const ARENA_RELEASE_VERSION = '1.87';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -14410,7 +14433,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.86.0',
+            version: '1.87.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

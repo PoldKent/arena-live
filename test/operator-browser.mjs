@@ -5,7 +5,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
-import { classicStartScript, useClassicStart } from './browser-test-env.mjs';
+import { classicStartScript, useClassicStart ,fullLobbyScript} from './browser-test-env.mjs';
 const release=JSON.parse(await readFile(new URL('../package.json',import.meta.url),'utf8')).version;
 const visibleVersion=release.split('.').slice(0,2).join('.');
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -43,6 +43,7 @@ const failedChecks=[];
 async function check(name,fn){try{await fn();checks.push(name);console.log('PASS',name);}catch(error){if(!process.env.ARENA_TEST_CONTINUE)throw error;failedChecks.push(name);console.log('FAIL',name,'::',String(error.message).replace(/\s+/g,' ').slice(0,400));}}
 const state=()=>page.evaluate(()=>ArenaLive.getState());
 const rects=()=>page.evaluate(()=>Object.fromEntries(['viewport16x9','viewport9x16'].map(id=>{const r=document.getElementById(id).getBoundingClientRect();return[id,[r.x,r.y,r.width,r.height]];})));
+await page.addInitScript(fullLobbyScript);
 await page.goto(`http://127.0.0.1:${port}/`,{waitUntil:'load'});
 await page.waitForFunction(()=>window.ArenaLive && arenaLiveInitialized);
 await useClassicStart(page);
@@ -84,7 +85,7 @@ await check(`v${visibleVersion} opens the Cabina: rail, chat panel and both prev
  for(const id of ['arenaDualLobbyBtn','arenaDualRematchBtn'])assert.equal(await page.locator('#arenaHeaderActions #'+id).count(),1);
  assert.equal(await page.locator('#arenaMobileMoreBtn').isVisible(),false);
  assert.ok(await page.locator('#arenaHeaderActions svg.ai').count()>=6,'toolbar uses line icons');
- const joins=await page.evaluate(()=>fighters.map(f=>({id:f.id,count:[...document.querySelectorAll('#chatFeed>[data-chat-event="join"]')].filter(n=>n.dataset.fighterId===String(f.id)&&n.dataset.command==='!jugar').length})));
+ const joins=await page.evaluate(()=>{fullLobby();return fighters.map(f=>({id:f.id,count:[...document.querySelectorAll('#chatFeed>[data-chat-event="join"]')].filter(n=>n.dataset.fighterId===String(f.id)&&n.dataset.command==='!jugar').length}));});
  assert.ok(joins.length>0&&joins.every(f=>f.count===1),'initial automatic participants have one visible !jugar each');
  await shot('preparation');
 });
@@ -404,7 +405,7 @@ await check('Health, damage, shield absorption, zero knockback, movement and pas
 await check('Lowering capacity during combat preserves players, blocks newcomers and trims only when preparing the lobby',async()=>{
  const before=await page.evaluate(()=>ArenaLive.getFighters().map(f=>f.id));assert.ok(before.length>2);await capacityUI(2);
  assert.deepEqual(await page.evaluate(()=>ArenaLive.getFighters().map(f=>f.id)),before);await page.evaluate(()=>ArenaLive.sendChat({username:'over_capacity_battle',message:'!jugar'}));assert.equal((await state()).fighterBodies,before.length);assert.match(await page.locator('#arenaPlayerCapacityStatus').innerText(),/supera el cupo/);
- const profiles=await page.evaluate(()=>viewerProfiles.size);await page.evaluate(()=>openLobby(false));assert.equal((await state()).fighterBodies,2);assert.equal(await page.evaluate(()=>viewerProfiles.size),profiles);assert.equal(await page.evaluate(()=>fighters.some(f=>f.isStreamer)),true);
+ const profiles=await page.evaluate(()=>viewerProfiles.size);await page.evaluate(()=>{openLobby(false);fullLobby();});assert.equal((await state()).fighterBodies,2);assert.equal(await page.evaluate(()=>viewerProfiles.size),profiles);assert.equal(await page.evaluate(()=>fighters.some(f=>f.isStreamer)),true);
 });
 await check('Rules persist across reload and reset independently from OBS, layouts and saved identities',async()=>{
  await capacityUI(6);await page.locator('#arenaClassRule').selectOption('kame');await page.reload({waitUntil:'load'});await page.waitForFunction(()=>arenaLiveInitialized);await page.evaluate(()=>countdownsEnabled=false);
@@ -1182,7 +1183,7 @@ await check('In the lobby, whoever waits in the stands picks by name and every b
   arenaStands.next=0;for(let i=0;i<200&&!fighters.includes(seat.f);i++)await wait(40);out.entered=fighters.includes(seat.f)&&worn(seat.f);
   setArenaEngageOption('stands',before.stands);clearArenaStands();clearArenaPick();viewerProfiles.delete(viewerIdentityKey('@sentado','tiktok'));arenaNamedPicks.clear();openLobby(true);applyPlayerCountPreset(4);openLobby(false);return out;
  });
- assert.deepEqual(r,{seated:'esmeralda,1,0',changed:'bushido,0,4',shown:'@sentado',quiet:0,queued:0,wrote:[1,1,1],behind:0,off:false,entered:'bushido,0,4'});
+ assert.deepEqual(r,{seated:'esmeralda,1,0',changed:'bushido,0,4',shown:'@sentado',quiet:0,queued:0,wrote:[1,1,1],behind:0,off:true,entered:'bushido,0,4'});
 });
 await check('LIVE engagement: gift tiers, alert strip, spotlight, camera focus, phase guide and clean capture',async()=>{
  const r=await page.evaluate(async()=>{
@@ -1405,13 +1406,13 @@ await check('The champion remains in both new lobby formats after clearing the o
   gameState='LOBBY';applyPlayerCountPreset(2);startCombatFromLobby();
   const winner=fighters[0];applyFighterArchetype(winner,'ninja');
   const name=winner.name,key=winner.archetypeKey;
-  triggerVictoryScreen(winner);openLobby(true);
+  triggerVictoryScreen(winner);openLobby(true);fullLobby();
   const banners=['16','9'].map(sfx=>{
    const node=document.getElementById('lobbyChampion'+sfx);
    return !node.classList.contains('hidden')&&node.textContent.includes(name);
   });
   const kept=fighters[0].name===name&&fighters[0].archetypeKey===key;
-  openLobby(false);
+  openLobby(false);fullLobby();
   return {kept,banners,keptAgain:fighters[0].name===name&&fighters[0].archetypeKey===key};
  });
  assert.deepEqual(r,{kept:true,banners:[true,true],keptAgain:true});

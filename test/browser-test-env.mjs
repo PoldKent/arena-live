@@ -40,3 +40,11 @@ export async function useClassicStart(page){
         setArenaEngageOption('stands',false); // v1.79 · the older checks expect whoever joins to be fighting at once
     });
 }
+
+// v1.87 · Every lobby opens empty and a bot comes about every 30 seconds. The checks about something else bring at once everyone
+// the lobby waits for, by the same way in: the stands, first the champion and then the line.
+export const fullLobbyScript=()=>{window.fullLobby=()=>{
+    const call=()=>{if(arenaFixedMode())while(callArenaFixedNext());else for(const seat of [...arenaStands.queue])callArenaStands(seat);};
+    call();for(let n=0;n<200&&arenaLobbyMissing()>0&&joinArenaBot();n++);call();
+    return fighters.length;
+};};

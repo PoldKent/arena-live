@@ -1,3 +1,13 @@
+## v1.87.0 — La arena empieza vacía (2026-12-29)
+
+PolKent: «necesito que en todos los modos la arena sea vacía y los bots sí o sí se vayan uniendo por el chat, de acuerdo a las reglas para los espectadores».
+
+- **Toda sala abre sin nadie**, en Rotar, Solo Arena, Solo Smash y Solo 1 vs 1, con las tres reglas de entrada, también en el Modo espectador del celular. La cuenta empieza con 2 luchadores.
+- **El campeón espera en la tribuna y entra primero;** después el Anfitrión y el público de la ronda anterior. Los bots de esa ronda se van.
+- **Cada bot escribe su luchador en el chat** para entrar, también a media pelea y con el chat simulado apagado. En la sala llega uno a la tribuna cada 30 segundos aproximadamente; la pelea ya no se completa con bots al empezar.
+- **Entrada libre:** las oleadas y los 3 a 5 bots de Rotar conservan su ritmo. En Solo Arena y Solo Smash los bots también entran a media pelea, hasta los minutos elegidos, y dejan dos lugares libres para el público.
+- El Modo jugador, el Camino del campeón, Entrenar y Jugar con amigos no cambian.
+
 ## v1.86.0 — El ultra también en Arena y Smash (2026-12-29)
 
 PolKent quiere que cualquiera pueda hacer un ultra en cualquier momento, pero que sea difícil: «podría no darse o en el mejor de los casos después de 60 segundos». Eligió «Aguantar con la barra llena».

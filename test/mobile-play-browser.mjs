@@ -1,4 +1,5 @@
 // Modo Juego in a real page: path, training, difficulty, fighters, progress and menus with a controller or the keyboard.
+import {fullLobbyScript} from './browser-test-env.mjs';
 import assert from 'node:assert/strict';
 import {mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
@@ -24,7 +25,7 @@ try{
     const open=async(viewport,init,saved)=>{
         const context=await browser.newContext({viewport,isMobile:viewport.width<1000,hasTouch:viewport.width<1000,offline:true}),page=await context.newPage();
         page.on('pageerror',e=>{errors.push(e.message);console.error('PAGE ERROR',e.message);});
-        if(init)await page.addInitScript(init);
+        await page.addInitScript(fullLobbyScript);if(init)await page.addInitScript(init);
         // Saved data is written from a page that is already open: from an init script Chrome sometimes loses the whole file:// storage.
         if(saved){await page.goto(blank,{waitUntil:'load'});await page.evaluate(saved);}
         await page.goto(url,{waitUntil:'load'});await ready(page);return {context,page};
@@ -170,7 +171,7 @@ try{
         await page.locator('#arenaPortableOptions').tap();await page.locator('#arenaGameOptionsClose').tap();
         assert.deepEqual(await page.evaluate(()=>[arenaShowType(),arenaEngage.calmMinutes,document.querySelector('[data-rotation=calm]').getAttribute('aria-pressed'),document.querySelector('[data-minutes="5"]').getAttribute('aria-pressed')]),['calm',5,'true','true']);
         assert.equal(await page.locator('#arenaPortableCountHeading').isVisible(),false);await page.locator('#arenaPortableStart').tap();
-        assert.deepEqual(await page.evaluate(()=>[gameState,fighters.length,arenaCalmActive()]),['COMBAT',3,true]);
+        assert.deepEqual(await page.evaluate(()=>[gameState,fighters.length,arenaCalmActive(),fullLobby()]),['LOBBY',0,true,3]); // v1.87 · it opens empty
         await page.evaluate(([rule,type,mode])=>{setArenaEngageOption('calmMinutes',3);setArenaShowType(type);setRejoinRuleMode(rule);arenaPortableProfile={...arenaPortableProfile,mode};arenaPortableRemember();},before);
         await page.reload();await page.waitForFunction(()=>window.ArenaLive&&arenaLiveInitialized&&document.getElementById('arenaPortableSetup'));
     });
@@ -308,10 +309,11 @@ try{
     await check('v1.81: Modo espectador starts and stays in the chosen stage, and v1.85: Jugar too, without the stands',async()=>{
         const s=await open({width:390,height:844}),r=await s.page.evaluate(()=>{
             const look=()=>[activeMode,fighters.length,arenaFixedMode()],out={},start=mode=>arenaPortableStart({count:12,classKey:'kame',mode});setArenaFixedStage('smash');
-            start('director');out.smash=look();setArenaFixedStage('1v1');start('director');out.duel=[...look(),arenaStands.queue.length>0];
-            start('player');out.play=look();arenaPortableSetMode('director');out.midway=arenaFixedMode();start('director');out.back=look();setArenaFixedStage('rotate');return out;
+            const watch=()=>{start('director');const open=[gameState,fighters.length];fullLobby();startCombatFromLobby();return open;};
+            out.open=watch();out.smash=look();setArenaFixedStage('1v1');watch();out.duel=[...look(),arenaStands.queue.length>0];
+            start('player');out.play=look();arenaPortableSetMode('director');out.midway=arenaFixedMode();watch();out.back=look();setArenaFixedStage('rotate');return out;
         });
-        assert.deepEqual(r,{smash:['smash',8,'smash'],duel:['1v1',2,'1v1',true],play:['1v1',2,''],midway:'',back:['1v1',2,'1v1']});await s.context.close();
+        assert.deepEqual(r,{open:['LOBBY',0],smash:['smash',8,'smash'],duel:['1v1',2,'1v1',true],play:['1v1',2,''],midway:'',back:['1v1',2,'1v1']});await s.context.close();
     });
     await check('v1.85: Jugar stays in the chosen stage to the end; the path and the rest of the matches keep their own',async()=>{
         const s=await open({width:390,height:844}),r=await s.page.evaluate(()=>{

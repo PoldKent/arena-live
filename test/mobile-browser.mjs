@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {chromium} from 'playwright';
 import {buildMobile} from '../tools/build-mobile.mjs';
-import {classicStartScript} from './browser-test-env.mjs';
+import {classicStartScript,fullLobbyScript} from './browser-test-env.mjs';
 
 const options={headless:true,args:['--disable-gpu']};
 if(process.env.ARENA_BROWSER_EXECUTABLE)options.executablePath=process.env.ARENA_BROWSER_EXECUTABLE;
@@ -21,7 +21,9 @@ const check=async(name,fn)=>{await fn();checks.push(name);console.log('PASS',nam
 try{
     const context=await browser.newContext({viewport:{width:390,height:844},screen:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,offline:true});
     const page=await context.newPage();page.on('pageerror',e=>errors.push(e.stack));page.on('request',r=>{if(/^https?:|^wss?:/.test(r.url()))network.push(r.url());});
-    await page.addInitScript(classicStartScript);
+    await page.addInitScript(classicStartScript);await page.addInitScript(fullLobbyScript);
+    // v1.87 · As a spectator the arena starts empty: the checks about something else bring the bots at once and start the fight.
+    await page.addInitScript(()=>{window.startWatching=count=>{const ok=ArenaPortable.start({count,join:false});applyPlayerCountPreset(count);startCombatFromLobby();return ok;};});
     await page.addInitScript(()=>{
         const raf=requestAnimationFrame.bind(window);
         window.requestAnimationFrame=cb=>cb.name==='gameLoop'?0:raf(cb);
@@ -226,14 +228,15 @@ try{
         await page.locator('#arenaMobileJump').tap();await page.locator('#arenaMobileAttack').tap();
     });
     await check('all three game modes start from the same engine',async()=>{
-        for(const [count,mode]of [[2,'1v1'],[4,'smash'],[12,'iso']]){
-            assert.equal(await page.evaluate(count=>ArenaPortable.start({count,join:false}),count),true);
+        // v1.87 · With two and the automatic rotation the duel waits: the first wave is still to come.
+        for(const [count,mode]of [[2,'smash'],[4,'smash'],[12,'iso']]){
+            assert.equal(await page.evaluate(count=>startWatching(count),count),true);
             const state=await page.evaluate(()=>ArenaLive.getState());assert.equal(state.activeFighters,count);assert.equal(state.mode,mode);
         }
     });
     await check('128 fighters run with all classes and visible local commands',async()=>{
         const result=await page.evaluate(()=>{
-            ArenaPortable.start({count:128,join:false});setArenaCombatRule('knockback',0);soundEnabled=false;
+            startWatching(128);setArenaCombatRule('knockback',0);soundEnabled=false;
             const snapshot=ArenaLive.getState(),classes=new Set(fighters.map(f=>f.archetypeKey));
             const started=performance.now();for(let i=0;i<180;i++)updatePhysicsAndAI();const simulation=performance.now()-started;
             const drawing=performance.now();for(let i=0;i<12;i++)renderBothScreensSimultaneously();
@@ -244,7 +247,7 @@ try{
     });
     await check('drawing quality changes do not change a seeded combat outcome',async()=>{
         const parity=await page.evaluate(()=>{
-            const run=(resolution,fps)=>{ArenaPortable.setResolution(resolution);setArenaRuntimeOption('renderFps',fps);ArenaLive.setSeed(48216);arenaFighterSerial=0;ArenaPortable.start({count:128,join:false});
+            const run=(resolution,fps)=>{ArenaPortable.setResolution(resolution);setArenaRuntimeOption('renderFps',fps);ArenaLive.setSeed(48216);arenaFighterSerial=0;startWatching(128);
                 for(let step=0;step<120;step++){updatePhysicsAndAI();if(step%2===0)renderBothScreensSimultaneously();}
                 return {rng:arenaCombatRandom.state(),fighters:fighters.map(f=>[f.name,f.archetypeKey,f.hp,f.energy,f.x,f.y,f.z,f.kills,f.eliminated])};};
             return [run(540,30),run(1080,60)];
@@ -300,7 +303,7 @@ try{
         });
         await page.evaluate(()=>{setArenaCombatRule('maxPlayers',64);toggleSettingsModal(false);});
         assert.equal(await page.evaluate(()=>ArenaLive.getState().paused),false);
-        await page.evaluate(()=>ArenaPortable.start({count:128,join:false}));assert.equal(await page.evaluate(()=>fighters.length),64);
+        await page.evaluate(()=>startWatching(128));assert.equal(await page.evaluate(()=>fighters.length),64);
         await page.evaluate(()=>setArenaCombatRule('maxPlayers',128));
     });
     await check('Táctil total hides the analog and action buttons while preserving swipe combat',async()=>{

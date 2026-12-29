@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {openTestApp,classicStartScript,useClassicStart} from './browser-test-env.mjs';
+import {openTestApp,classicStartScript,useClassicStart,fullLobbyScript} from './browser-test-env.mjs';
 const app=await openTestApp(4182),checks=[],errors=[];
 const check=async(name,fn)=>{await fn();checks.push(name);console.log('PASS',name);};
 try{
@@ -10,6 +10,7 @@ try{
  await page.route(/https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)/,route=>route.abort());
  await page.addInitScript(classicStartScript);
  await page.addInitScript(()=>{const raf=requestAnimationFrame.bind(window);window.requestAnimationFrame=cb=>cb.name==='gameLoop'?0:raf(cb);window.setInterval=()=>0;});
+ await page.addInitScript(fullLobbyScript);
  await page.goto(app.url,{waitUntil:'load'});
  await useClassicStart(page);
  await page.evaluate(()=>{
@@ -80,7 +81,7 @@ try{
   });assert.deepEqual(r,{blocked:false,accepted:true,classKey:'kame',fall:0,count:9});
  });
  await check('a power pressed in the lobby starts combat and executes instead of silently failing',async()=>{
-  const r=await page.evaluate(()=>{trainingFixture(4);openLobby(false);const accepted=triggerQuickSkill('!coloso');return {accepted,state:gameState,casting:fighters.some(f=>f.castingSkill?.cmd==='!coloso')};});assert.deepEqual(r,{accepted:true,state:'COMBAT',casting:true});
+  const r=await page.evaluate(()=>{trainingFixture(4);openLobby(false);fullLobby();const accepted=triggerQuickSkill('!coloso');return {accepted,state:gameState,casting:fighters.some(f=>f.castingSkill?.cmd==='!coloso')};});assert.deepEqual(r,{accepted:true,state:'COMBAT',casting:true});
  });
  await check('a fixed eliminated player stays selected and never redirects the action to a random survivor',async()=>{
   const r=await page.evaluate(()=>{trainingFixture();const actor=fighters[0],id=String(actor.id);document.getElementById('targetFighterSelect').value=id;actor.eliminated=true;updateTargetSelectDropdown();return {accepted:triggerQuickSkill('!kame'),id,selected:document.getElementById('targetFighterSelect').value,casts:fighters.filter(f=>f.castingSkill).length,state:document.getElementById('arenaPowerTargetState').textContent};});assert.equal(r.accepted,false);assert.equal(r.selected,r.id);assert.equal(r.casts,0);assert.match(r.state,/K.O./);

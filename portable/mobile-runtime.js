@@ -276,7 +276,8 @@ function arenaPortableStart({count=12,classKey='kame',mode,join,touchMode}={}) {
     if(typeof arenaGameShowTitle==='function'){arenaGameMatchStarted=true;arenaGameShowTitle(false);arenaGameShowPause(false);arenaGameShowOptions(false);arenaGameShowResult(null);}
     arenaFixed.to=!join?'stream':task?'task':'play'; // Jugar keeps the stage without the stands
     if(!calm)arenaChosenFighters=actual;
-    openLobby(true);applyPlayerCountPreset(actual-(join?1:0));
+    if(!join)currentWinner=arenaRoundResult=arenaLobbyChampion=null;
+    openLobby(true);if(join)applyPlayerCountPreset(actual-1); // v1.87 · as a spectator the arena starts empty and the bots join through the chat
     if(join){document.getElementById('protagonistClassSelect').value=classKey;if(!streamerManualControl)toggleStreamerManualControl();joinAsStreamer();}
     else if(streamerManualControl)toggleStreamerManualControl();
     // A requested Player start must not leave inactive Player controls when admission fails.
@@ -285,7 +286,7 @@ function arenaPortableStart({count=12,classKey='kame',mode,join,touchMode}={}) {
     if(!joined){arenaPortableProfile={...arenaPortableProfile,mode:effectiveMode,join:false};arenaPortableRemember();}
     if(typeof initAudio==='function')initAudio();
     arenaPortablePreviousPause=false;
-    arenaPortableClose();startCombatFromLobby();updateTouchControlsVisibility();
+    arenaPortableClose();if(join)startCombatFromLobby();updateTouchControlsVisibility();
     arenaPortableSetMode(effectiveMode,{remember:false});arenaFixed.to='';refreshArenaPortableFloatingUI();
     if(!joined)arenaPortableReport('No hay plaza disponible para el Anfitrión. Partida iniciada en Modo espectador.');
     return true;

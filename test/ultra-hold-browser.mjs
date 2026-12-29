@@ -1,6 +1,6 @@
 // v1.86 · The ultra in the Arena and Smash: a minute in all with the bar full, without spending it or falling.
 import assert from 'node:assert/strict';
-import {openTestApp} from './browser-test-env.mjs';
+import {openTestApp,fullLobbyScript} from './browser-test-env.mjs';
 const app=await openTestApp(4196),errors=[];
 try{
     const page=await app.browser.newPage({viewport:{width:1720,height:900}});page.on('pageerror',e=>errors.push(e.stack));
@@ -9,9 +9,11 @@ try{
         window.arenaTestStart={phone:false,gamePace:1,autoChat:false,autoAudienceRate:1,socialBoost:1,fighters:12,language:'es'};window.setInterval=()=>0;
         const raf=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=fn=>fn.name==='gameLoop'?0:raf(fn);
     });
+    await page.addInitScript(fullLobbyScript);
     await page.goto(app.url,{waitUntil:'load'});await page.waitForFunction(()=>window.ArenaLive&&arenaLiveInitialized);
     await page.evaluate(()=>{
-        soundEnabled=false;setArenaRandomSeed(86);setRejoinRuleMode('free');setArenaShowType('off');
+        tickArenaFixedBots=()=>{}; // v1.87 · only the people of each check, without the bots that come in mid-fight
+        soundEnabled=false;setArenaRandomSeed(2);setRejoinRuleMode('free');setArenaShowType('off');
         window.power=f=>queueFighterSkillWindup(f,CLASS_COMMANDS[f.archetypeKey].powers[0]);
         window.calm=n=>{for(let i=0;i<n;i++){autoAttackEnabled=false;for(const f of fighters)f.immunityTimer=1e6;updatePhysicsAndAI();}};
         window.begin=(stage,people)=>{currentWinner=arenaRoundResult=arenaLobbyChampion=null;setArenaFixedStage(stage);openLobby(true);fighters=[];clearArenaStands();for(const n of people)addOrBoostFighter(n,'tiktok');startCombatFromLobby();return fighters.filter(f=>people.includes(f.name));};
@@ -34,7 +36,7 @@ try{
         const r=await page.evaluate(()=>{
             const out={},[a,b,c]=begin('smash',['@Ana','@Beto','@Caro','@Dani']);a.energy=b.energy=c.energy=100;a.ultraHold=b.ultraHold=c.ultraHold=2000;
             a.aiSpecialCooldown=0;out.super=[power(a),arenaIsUltraCast(a),a.ultraHold];handleFighterKO(b,c);out.fall=b.ultraHold;
-            triggerVictoryScreen(c);openLobby(false);const champion=fighters.find(f=>f.name==='@Caro');out.kept=champion.ultraHold>=2000&&champion.energy<100;
+            triggerVictoryScreen(c);openLobby(false);fullLobby();const champion=fighters.find(f=>f.name==='@Caro');out.kept=champion.ultraHold>=2000&&champion.energy<100;
             const [x]=begin('1v1',['@Ana','@Beto']);x.energy=100;x.aiSpecialCooldown=0;out.duel=[power(x),arenaIsUltraCast(x)];arenaSuperFreeze=0;return out;
         });
         assert.deepEqual(r,{super:[true,false,0],fall:0,kept:true,duel:[true,true]});
