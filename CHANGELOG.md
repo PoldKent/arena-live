@@ -1,3 +1,15 @@
+## v1.97.0 — Menos tirones en el celular (2026-12-29)
+
+PolKent: «quiero que el juego vaya más fluido en celular, todavía se siente demasiado lento» y «la lentitud no era de los ajustes».
+
+- **Don Ulo ya no frena la pelea.** Cada cara nueva se dibuja casi cuatro veces más rápido, y el eco de su voz se prepara por partes antes de su primera frase.
+- **Cambiar de escenario no frena:** el duelo, las plataformas y la victoria se pintan antes, en segundo plano.
+- **Los dibujos de súper y ultra se arman de una sola vez.** Todo se ve igual, píxel por píxel.
+- **En otros idiomas,** cada texto se traduce una vez y se recuerda.
+- **Si el celular no alcanza,** el detalle baja a los 2 segundos (antes 6) y se recuerda una semana. Elegir Gráficos lo devuelve.
+- **En el celular se camina más rápido de fábrica:** Movimiento pasa de 0,75× a 1,25×. Si lo cambiaste a mano, se queda como lo dejaste. En la PC no cambia.
+- Medido en un celular simulado; en uno real falta comprobarlo.
+
 ## v1.96.0 — La historia tiene diálogos (2026-12-29)
 
 PolKent: «el narrador se desactiva automáticamente en el modo historia, solo narra en caso que hubiera una pelea en un supuesto torneo».

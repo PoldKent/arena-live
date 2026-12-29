@@ -1431,11 +1431,12 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
         if(pixelWorker!==undefined)return pixelWorker;pixelWorker=null;
         if(typeof document==='undefined'||typeof Worker!=='function'||typeof Blob!=='function'||typeof URL==='undefined'||!URL.createObjectURL)return null;
         // The latest orders go first: they belong to what is on screen right now. `later` ones fill the free time.
-        const job=art=>{const now=[],later=[],A=art(),next=()=>{const o=now.pop()||later.shift();if(!o)return;const d=A.trim(A.build(...o.args));postMessage({key:o.key,d},[d.data.buffer]);setTimeout(next,0);};
+        const job=(art,scene)=>{const now=[],later=[],A=art();let S=null;const next=()=>{const o=now.pop()||later.shift();if(!o)return;
+            if(o.scene){S=S||scene();const {w,h,d,offsetX,offsetY,scale}=S[o.scene](...o.args);postMessage({key:o.key,img:{w,h,d,offsetX,offsetY,scale}},[d.buffer]);setTimeout(next,0);return;}const d=A.trim(A.build(...o.args));postMessage({key:o.key,d},[d.data.buffer]);setTimeout(next,0);};
             onmessage=e=>{const idle=!now.length&&!later.length;if(e.data.later)later.push(...e.data.list);else now.push(...e.data.list.reverse());if(idle)setTimeout(next,0);};};
-        try{const url=URL.createObjectURL(new Blob(['('+job.toString()+')('+pixelArt.toString()+')'],{type:'text/javascript'}));
+        try{const url=URL.createObjectURL(new Blob(['('+job.toString()+')('+pixelArt.toString()+','+pixelScene.toString()+')'],{type:'text/javascript'}));
             const worker=new Worker(url);URL.revokeObjectURL(url);
-            worker.onmessage=e=>{const {key,d}=e.data;pixelAsked.delete(key);if(pixelFighterCache.has(key))return;pixelReady.set(key,d);if(pixelReady.size>MAX_PIXEL_READY)pixelReady.delete(pixelReady.keys().next().value);};
+            worker.onmessage=e=>{const {key,d,img}=e.data;if(img){if(!pxSceneCache.has(key))pxSceneReady.set(key,img);return;}pixelAsked.delete(key);if(pixelFighterCache.has(key))return;pixelReady.set(key,d);if(pixelReady.size>MAX_PIXEL_READY)pixelReady.delete(pixelReady.keys().next().value);};
             worker.onerror=()=>{pixelWorker=null;pixelAsked.clear();};pixelWorker=worker;
         }catch{pixelWorker=null;}
         return pixelWorker;
@@ -1516,12 +1517,30 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
         function joints(archetype,skin,look,frame){return pixelFighterSprite(archetype,'power',frame,1,false,skin,look)?.joints||null;}
         // A brush that paints whole pixels, and a stamp: a painted box that is kept and copied.
         const brush=(ctx,ox=0,oy=0)=>(c,x,y,w,h)=>{ctx.fillStyle=c;ctx.fillRect(Math.round(x)+ox,Math.round(y)+oy,Math.max(1,Math.round(w)),Math.max(1,Math.round(h)));};
+        // v1.97 · A stamp is filled in memory and handed over in one go, instead of hundreds of small orders to the canvas. Same pixels.
+        const INKS=new Map(),inkOf=c=>{
+            let v=INKS.get(c);if(v!==undefined)return v;
+            const text=String(c),hex=/^#(?:([\da-f])([\da-f])([\da-f])|([\da-f]{2})([\da-f]{2})([\da-f]{2}))$/i.exec(text),rgb=/^rgb\((\d+), ?(\d+), ?(\d+)\)$/.exec(text);
+            const n=rgb?[+rgb[1],+rgb[2],+rgb[3]].map(x=>Math.min(255,x)):hex&&(hex[4]?[hex[4],hex[5],hex[6]]:[hex[1]+hex[1],hex[2]+hex[2],hex[3]+hex[3]]).map(x=>parseInt(x,16));
+            v=n?(0xff000000|n[2]<<16|n[1]<<8|n[0])>>>0:0;if(INKS.size>4000)INKS.clear();INKS.set(c,v);return v;};
+        function paintStamp(g,W,H,ox,oy,paint){
+            const slow=brush(g,ox,oy),image=g.createImageData&&g.putImageData?g.createImageData(W,H):null;if(!image?.data?.buffer)return paint(slow);
+            const dots=new Uint32Array(image.data.buffer);let plain=true;
+            paint((c,x,y,w,h)=>{
+                if(plain){const ink=inkOf(c);if(ink){
+                    const l=Math.round(x)+ox,t=Math.round(y)+oy,a=Math.max(0,l),z=Math.min(W,l+Math.max(1,Math.round(w))),end=Math.min(H,t+Math.max(1,Math.round(h)));
+                    if(z>a)for(let row=Math.max(0,t);row<end;row++)dots.fill(ink,row*W+a,row*W+z);return;}
+                    // A see-through colour needs the canvas itself: what is done so far goes in and the rest follows there.
+                    plain=false;g.putImageData(image,0,0);}
+                slow(c,x,y,w,h);});
+            if(plain)g.putImageData(image,0,0);
+        }
         // dir mirrors the stamp; dirY (-1 up, 1 down) turns it so that its "forward" points that way.
         function stamp(ctx,key,[x0,y0,x1,y1],paint,x,y,s,dir=1,dirY=0){
             let sprite=STAMPS.get(key);
             if(!sprite&&typeof document!=='undefined'&&document.createElement){
                 sprite=document.createElement('canvas');sprite.width=x1-x0;sprite.height=y1-y0;
-                const g=sprite.getContext('2d');if(g)paint(brush(g,-x0,-y0));else sprite=null;
+                const g=sprite.getContext('2d');if(g)paintStamp(g,x1-x0,y1-y0,-x0,-y0,paint);else sprite=null;
                 if(sprite){STAMPS.set(key,sprite);if(STAMPS.size>MAX_STAMPS)STAMPS.delete(STAMPS.keys().next().value);}
             }
             const ax=dirY?0:dir<0?-1:1,ay=dirY,bx=dirY?1:0,by=dirY?0:1;
@@ -2658,7 +2677,7 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
     function pixelFighterHeadroom(archetype,r=17.5,skin=0,look=0){const lk=pxLookIndex(look),k=pixelFighterKind(archetype),sk=pxSkinIndex(skin);return (PX_FEET-(lk?PX_LOOK_TOP_ROW[k][sk][lk-1]:PX_TOP_ROW[k][sk]))*pixelFighterScale(r);}
     const PIXEL_FIGHTER=Object.freeze({width:PX_W,height:PX_H,centerX:PX_CX,feetY:PX_FEET,artHeight:PX_ART_HEIGHT,frames:PX_FRAMES,fine:PxArt.FINE,topRow:PX_TOP_ROW,lookTopRow:PX_LOOK_TOP_ROW,lookCount:PX_LOOK_COUNT,powerRelease:PxArt.POWER_RELEASE});
     // --- v0.57 · Pixel scenery: backdrops, floating stone stage, ledges, round floor ---
-    const PxScene=(function(){
+    function pixelScene(){
 const hex=s=>[parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)];
 const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
 const BAYER=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5].map(v=>(v+.5)/16);
@@ -2853,11 +2872,23 @@ function isoFloor(rx,ry){
     return{...img,offsetX:-cx*s,offsetY:-cy*s,scale:s};
 }
 return{backdrop,deck,ledge,isoFloor};
-    })();
-    const pxSceneCache=new Map();
+    }
+    const PxScene=pixelScene();
+    const pxSceneCache=new Map(),pxSceneReady=new Map(),pxSceneAsked=new Set();
+    // v1.97 · The other sceneries of this screen (the duel, the victory, the platforms) are painted in the background too, so the
+    // fight does not stop when the stage changes. Whatever has not arrived is painted when it is first shown, as before.
+    function pixelScenesAhead({viewW,viewH,themes=[],decks=[],ledges=[],floor=null}){
+        const worker=pixelPainter();if(!worker)return 0;
+        const w=Math.max(8,Math.ceil(viewW/3)),h=Math.max(8,Math.ceil(viewH/3)),list=[],ask=(key,scene,args)=>{if(pxSceneCache.has(key)||pxSceneAsked.has(key))return;pxSceneAsked.add(key);list.push({key,scene,args});};
+        for(const theme of themes)ask(`sky|${theme}|${w}|${h}`,'backdrop',[theme,w,h]);
+        for(const [variant,width] of decks){const n=Math.round(width/2)+2;ask(`deck|${variant}|${n}`,'deck',[variant,n,120]);}
+        for(const width of ledges){const n=Math.max(8,Math.round(width/2));ask(`ledge|${n}`,'ledge',[n]);}
+        if(floor)ask(`floor|${Math.round(floor[0])}|${Math.round(floor[1])}`,'isoFloor',floor);
+        if(list.length)worker.postMessage({list,later:true});return list.length;
+    }
     function pxSceneCanvas(doc,key,make){
         let canvas=pxSceneCache.get(key);if(canvas)return canvas;
-        const img=make();canvas=doc.createElement('canvas');canvas.width=img.w;canvas.height=img.h;
+        const img=pxSceneReady.get(key)||make();pxSceneReady.delete(key);canvas=doc.createElement('canvas');canvas.width=img.w;canvas.height=img.h;
         const g=canvas.getContext('2d');const data=g.createImageData(img.w,img.h);data.data.set(img.d);g.putImageData(data,0,0);
         if(pxSceneCache.size>=32)pxSceneCache.clear();
         pxSceneCache.set(key,canvas);canvas.arenaSceneOffset=[img.offsetX||0,img.offsetY||0,img.scale||1];return canvas;
@@ -2888,7 +2919,7 @@ return{backdrop,deck,ledge,isoFloor};
     }
     const PIXEL_SCENERY=Object.freeze({backdrop:PxScene.backdrop,deck:PxScene.deck,ledge:PxScene.ledge,isoFloor:PxScene.isoFloor});
 
-    root.ArenaRender=Object.freeze({paintPixelBackdrop,paintPixelStage,paintPixelLedge,paintPixelArenaFloor,PIXEL_SCENERY,pixelFighterSkins,pixelFighterLooks,pixelFighterCombo,pixelFighterStep,pixelFighterPace,pixelFighterTail,pixelUltraFrame,pixelUltraStep,pixelUltraHold,PIXEL_SKIN_COUNT:PX_SKIN_COUNT,PIXEL_LOOK_COUNT:PX_LOOK_COUNT,drawPixelFighter,pixelFighterAhead,pixelFighterHeadroom,pixelFighterSprite,buildPixelFighter,pixelFighterScale,PIXEL_FIGHTER,intersects,effectVisible,drawSpecialEffects,PowerFx,pixelArc,pixelDisc,pixelShadow,pixelCorners,pixelFloorMark,pixelPedestal,pixelFocusFrame,pixelShieldPlates,pixelImmunity,pixelStatusFx,FX_PAL,reserveParticleSlots,drawParticles,paintCachedViewport,createDiagnostics,budgets});
+    root.ArenaRender=Object.freeze({pixelScenesAhead,paintPixelBackdrop,paintPixelStage,paintPixelLedge,paintPixelArenaFloor,PIXEL_SCENERY,pixelFighterSkins,pixelFighterLooks,pixelFighterCombo,pixelFighterStep,pixelFighterPace,pixelFighterTail,pixelUltraFrame,pixelUltraStep,pixelUltraHold,PIXEL_SKIN_COUNT:PX_SKIN_COUNT,PIXEL_LOOK_COUNT:PX_LOOK_COUNT,drawPixelFighter,pixelFighterAhead,pixelFighterHeadroom,pixelFighterSprite,buildPixelFighter,pixelFighterScale,PIXEL_FIGHTER,intersects,effectVisible,drawSpecialEffects,PowerFx,pixelArc,pixelDisc,pixelShadow,pixelCorners,pixelFloorMark,pixelPedestal,pixelFocusFrame,pixelShieldPlates,pixelImmunity,pixelStatusFx,FX_PAL,reserveParticleSlots,drawParticles,paintCachedViewport,createDiagnostics,budgets});
 })(globalThis);
 // v0.56 · Original icons (drawn for Arena Live, not taken from any icon pack) and
 // drawn combat effects. Emoji stay in the game's text as plain markers; the
@@ -3116,13 +3147,16 @@ return{backdrop,deck,ledge,isoFloor};
         const shade=(ramp,v,x,y)=>{const f=Math.max(0,Math.min(.999,v))*(ramp.length-1),i=Math.floor(f);return ramp[f-i>(NARRATOR_BAYER[(y&3)*4+(x&3)]+.5)/16?i+1:i];};
         // A lit shape: inside(x,y) says where, light(x,y) from 0 to 1, with an ink outline around it.
         const shape=(inside,ramp,light,line=INK)=>{
-            const hit=new Uint8Array(S*S);for(let y=0;y<S;y++)for(let x=0;x<S;x++)if(inside(x,y))hit[y*S+x]=1;
+            // v1.97 · Only the box around the shape is looked at: the whole face used to stop the fight for several pictures.
+            const [l,t,r,b]=inside.box||[0,0,S-1,S-1],x0=Math.max(0,l-1),y0=Math.max(0,t-1),x1=Math.min(S-1,r+1),y1=Math.min(S-1,b+1);
+            const hit=new Uint8Array(S*S);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(inside(x,y))hit[y*S+x]=1;
             const at=(x,y)=>x>=0&&y>=0&&x<S&&y<S&&hit[y*S+x];
-            for(let y=0;y<S;y++)for(let x=0;x<S;x++){if(at(x,y))put(x,y,shade(ramp,light(x,y),x,y));else if(line&&(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)))put(x,y,line);}
+            for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(at(x,y))put(x,y,shade(ramp,light(x,y),x,y));else if(line&&(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)))put(x,y,line);}
         };
-        const oval=(cx,cy,rx,ry)=>(x,y)=>((x-cx)/rx)**2+((y-cy)/ry)**2<=1;
+        const boxed=(inside,l,t,r,b)=>{inside.box=[Math.floor(l),Math.floor(t),Math.ceil(r),Math.ceil(b)];return inside;};
+        const oval=(cx,cy,rx,ry)=>boxed((x,y)=>((x-cx)/rx)**2+((y-cy)/ry)**2<=1,cx-rx,cy-ry,cx+rx,cy+ry);
         const ball=(cx,cy,rx,ry,k=1)=>(x,y)=>.62-k*(((x-cx)/rx)*.34+((y-cy)/ry)*.42);
-        const poly=points=>(x,y)=>{let inside=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const [a,b]=points[i],[c,d]=points[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;}return inside;};
+        const poly=points=>boxed((x,y)=>{let inside=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const [a,b]=points[i],[c,d]=points[j];if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)inside=!inside;}return inside;},Math.min(...points.map(p=>p[0])),Math.min(...points.map(p=>p[1])),Math.max(...points.map(p=>p[0])),Math.max(...points.map(p=>p[1])));
         const NIGHT=['#141126','#1d1938','#2a2350','#3d3170'],FEATHER=['#3b2417','#5c3920','#82532b','#a9743c','#cf9d58'],FACE=['#b88a56','#dcb67e','#f3dcae','#fff3d6'],
             VELVET=['#3d0a18','#6e1226','#a31f35','#d6454f'],HAT=['#1c1030','#34205a','#55358a','#7d57b8'],STEEL=['#39404f','#6f7a8c','#aeb9c6','#eef4f7'],GOLD=['#7a4a12','#b97a1f','#f0b43c','#ffe08a','#fff6cf'],TEAL=['#0f3b3f','#1b6a66','#2fa08f','#63d8bd'],BEAK=['#8a4310','#cf7a1c','#ffb63d','#ffe08a'];
         // Night behind, with a warm glow and a few stars.
@@ -3138,7 +3172,7 @@ return{backdrop,deck,ledge,isoFloor};
         // Head: tufts, round skull and the pale face with its two discs.
         shape(poly([[13,29+lift],[7,8+lift],[27,17+lift]]),FEATHER,(x,y)=>.75-(x-8)/40);shape(poly([[59,29+lift],[65,8+lift],[45,17+lift]]),FEATHER,(x,y)=>.5-(x-50)/50);
         shape(oval(36,33+lift,25,21),FEATHER,(x,y)=>.7-((x-36)/25)*.3-((y-33)/21)*.35+((x*3+y*5)%11<2?-.16:0));
-        const discs=(x,y)=>oval(25,34+lift,12.5,13.5)(x,y)||oval(47,34+lift,12.5,13.5)(x,y)||oval(36,43+lift,9,8)(x,y);
+        const discL=oval(25,34+lift,12.5,13.5),discR=oval(47,34+lift,12.5,13.5),discB=oval(36,43+lift,9,8),discs=boxed((x,y)=>discL(x,y)||discR(x,y)||discB(x,y),12,20+lift,60,52+lift);
         shape(discs,FACE,(x,y)=>.92-Math.min(Math.hypot(x-25,y-34-lift),Math.hypot(x-47,y-34-lift))/19-(x-36)/150,'#7a4a2a');
         for(const cx of [25,47])for(let a=0;a<18;a++){const t=a/18*Math.PI*2,r=11.2;put(cx+Math.cos(t)*r,34+lift+Math.sin(t)*r*1.06,'#c89a63');}
         // Eyes.
@@ -3166,13 +3200,14 @@ return{backdrop,deck,ledge,isoFloor};
         for(let i=0;i<=16;i++)if(i%2===0)put(55.5+Math.sin(i/16*Math.PI)*5,39+lift+i*1.1,GOLD[3]);
         // A vintage ribbed microphone, held by a wing.
         const shake=mouth===2?-1:0,hy=55+shake;
-        shape((x,y)=>x>=55&&x<=59&&y>=hy+8,STEEL,(x,y)=>.8-(x-55)/6);
-        shape((x,y)=>oval(57,hy-4,7.2,7.5)(x,y)||(Math.abs(x-57)<=7.2&&y>=hy-4&&y<=hy+4)||oval(57,hy+4,7.2,5.5)(x,y),STEEL,(x,y)=>.98-(x-50)/15-((y-hy+20)%3<1?.42:0));
-        shape((x,y)=>Math.abs(x-57)<=7.6&&y>=hy-2&&y<=hy,GOLD,(x,y)=>.95-(x-50)/18);
+        shape(boxed((x,y)=>x>=55&&x<=59&&y>=hy+8,55,hy+8,59,S),STEEL,(x,y)=>.8-(x-55)/6);
+        const micTop=oval(57,hy-4,7.2,7.5),micLow=oval(57,hy+4,7.2,5.5);shape(boxed((x,y)=>micTop(x,y)||(Math.abs(x-57)<=7.2&&y>=hy-4&&y<=hy+4)||micLow(x,y),49,hy-12,65,hy+10),STEEL,(x,y)=>.98-(x-50)/15-((y-hy+20)%3<1?.42:0));
+        shape(boxed((x,y)=>Math.abs(x-57)<=7.6&&y>=hy-2&&y<=hy,49,hy-2,65,hy),GOLD,(x,y)=>.95-(x-50)/18);
         shape(poly([[36,74],[39,67],[47,63],[59,63],[64,67],[60,71],[60,74]]),FEATHER,(x,y)=>.82-(y-59)/18-(x-36)/60);
         for(const [x,y] of [[48,66],[53,66],[58,66],[46,70],[51,70],[56,70]]){put(x,y,'#3b2417');put(x,y+1,'#3b2417');}
         if(mouth===2)for(const [x,y,l] of [[66,hy-10,4],[67,hy,4],[66,hy+9,4]])for(let i=0;i<l;i++)put(x+i,y+(y<hy?-i*.6:y>hy?i*.6:0),'#ffe98f');
-        for(let y=0;y<S;y++)for(let x=0;x<S;x++){const c=cells[y*S+x];if(c){g.fillStyle=c;g.fillRect(x,y,1,1);}}
+        const image=g.createImageData(S,S),ink=new Map();for(let i=0;i<S*S;i++){const c=cells[i];if(!c)continue;let v=ink.get(c);if(!v)ink.set(c,v=[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]);image.data[i*4]=v[0];image.data[i*4+1]=v[1];image.data[i*4+2]=v[2];image.data[i*4+3]=255;}
+        g.putImageData(image,0,0);
         narratorDrawings.set(id,canvas);return canvas;
     }
     root.ArenaNarratorArt=Object.freeze({SIZE:NARRATOR_SIZE,draw:narratorPortrait});

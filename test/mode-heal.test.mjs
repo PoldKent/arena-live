@@ -13,6 +13,7 @@ const limits=html.match(/const ARENA_COMBAT_PARAM_LIMITS = Object\.freeze\((\{[^
 function arena(modeHeal){
  const context=vm.createContext({
   ARENA_COMBAT_RULE_DEFAULTS:Object.freeze(vm.runInNewContext('('+defaults[1]+')')),
+  ARENA_COMBAT_RULE_START:Object.freeze(vm.runInNewContext('('+defaults[1]+')')),
   ARENA_COMBAT_PARAM_LIMITS:Object.freeze(vm.runInNewContext('('+limits[1]+')')),
   CLASS_KEY_ORDER:['kame','ninja','titan','trueno','espiritu'],
   keys:{},playSound(){},screenShake:0,skyFlashTimer:0,skyFlashColor:'',koSequenceActive:true,slowMoFactor:1,setTimeout(){},

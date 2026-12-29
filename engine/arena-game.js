@@ -1148,8 +1148,18 @@
             }))
         };
 
+        // v1.97 · The same texts come back all the time during a fight, and each one went through hundreds of patterns.
+        const localizedTextMemo = new Map();
         function localizeText(value, language = currentLanguage) {
             if (value == null || language === 'es') return String(value ?? '');
+            const text = String(value), key = language + '|' + text, known = localizedTextMemo.get(key);
+            if (known !== undefined) return known;
+            const translated = translateText(text, language);
+            if (localizedTextMemo.size >= 3000) localizedTextMemo.clear();
+            localizedTextMemo.set(key, translated);
+            return translated;
+        }
+        function translateText(value, language) {
             const exact = i18nExactText(value, language);
             if (exact !== null) return exact;
             if (String(value).includes(' · ')) {
@@ -1550,7 +1560,7 @@
         const ARENA_RUNTIME_STORE=arenaEditionKey(ARENA_RUNTIME_KEY);
         // v1.45 · PolKent chose other starting values for the web on a phone. Modo Juego on a PC keeps its own.
         const ARENA_PHONE_START=ARENA_GAME_EDITION&&window.arenaTestStart?.phone!==false&&!!window.matchMedia?.('(pointer:coarse)').matches;
-        const ARENA_PHONE_DEFAULTS=Object.freeze({count:4,resolution:1080,rule:'3_lives',lives:2,autoAudienceRate:1,specialSource:'both',quality:'high',combatText:false});
+        const ARENA_PHONE_DEFAULTS=Object.freeze({count:4,resolution:1080,rule:'3_lives',lives:2,autoAudienceRate:1,specialSource:'both',quality:'high',combatText:false,movement:1.25});
         // Once per phone: whatever still holds the old factory value follows the new one; anything the player changed stays.
         (function migrateArenaPhoneDefaults(){
             const FLAG='arenaLivePhoneDefaultsV145';
@@ -1564,6 +1574,16 @@
                 change('arenaLivePortableV1',s=>{if(s.count===12)s.count=P.count;if(s.resolution===720)s.resolution=P.resolution;if(free&&s.ruleLives===1)s.ruleLives=P.lives;});
                 if(free)localStorage.setItem(ruleKey,P.rule);
                 if(localStorage.getItem('arenaLiveLanguage')==='en')localStorage.removeItem('arenaLiveLanguage');
+                localStorage.setItem(FLAG,'1');
+            }catch(_){/* Blocked storage simply starts from the defaults. */}
+        })();
+        // v1.97 · PolKent: fighters walk faster on the phone from the start. A saved 0.75× (the old start) follows once.
+        (function migrateArenaPhoneMovement(){
+            const FLAG='arenaLivePhoneMovementV197';
+            try{
+                if(!ARENA_PHONE_START||localStorage.getItem(FLAG))return;
+                const key=arenaEditionKey('arenaLiveCombatRulesV04'),saved=JSON.parse(localStorage.getItem(key)||'null');
+                if(saved&&typeof saved==='object'&&saved.movement===0.75){saved.movement=ARENA_PHONE_DEFAULTS.movement;localStorage.setItem(key,JSON.stringify(saved));}
                 localStorage.setItem(FLAG,'1');
             }catch(_){/* Blocked storage simply starts from the defaults. */}
         })();
@@ -1831,10 +1851,11 @@
         const ARENA_COMBAT_RULES_KEY = arenaEditionKey('arenaLiveCombatRulesV04');
         const ARENA_COMBAT_RULE_DEFAULTS = Object.freeze({maxPlayers:128,classRule:'any',powerMode:'full',maxHp:360,damage:1,knockback:1,movement:0.75,energyRegen:1,modeHeal:'full',finisher:'auto',classNumbers:'fixed'});
         const ARENA_COMBAT_PARAM_LIMITS = Object.freeze({maxPlayers:[2,128,1],maxHp:[50,1000,10],damage:[0.25,3,0.25],knockback:[0,2,0.25],movement:[0.5,2,0.25],energyRegen:[0,3,0.25]});
-        let arenaCombatRules = {...ARENA_COMBAT_RULE_DEFAULTS};
+        const ARENA_COMBAT_RULE_START = Object.freeze({...ARENA_COMBAT_RULE_DEFAULTS, ...(ARENA_PHONE_START ? {movement:ARENA_PHONE_DEFAULTS.movement} : {})});
+        let arenaCombatRules = {...ARENA_COMBAT_RULE_START};
         let arenaUnrestrictedProtaClass = 'kame';
         function normalizeArenaCombatRules(values) {
-            const result={...ARENA_COMBAT_RULE_DEFAULTS};
+            const result={...ARENA_COMBAT_RULE_START};
             if(!values || typeof values!=='object')return result;
             for(const [key,[min,max,step]] of Object.entries(ARENA_COMBAT_PARAM_LIMITS)){
                 const value=Number(values[key]);
@@ -1852,7 +1873,7 @@
         function arenaClassPowersAllowed(){return arenaCombatRules.powerMode==='full';}
         function arenaSocialPowersAllowed(){return arenaCombatRules.powerMode!=='melee';}
         function loadArenaCombatRules(){
-            try{arenaCombatRules=normalizeArenaCombatRules(JSON.parse(localStorage.getItem(ARENA_COMBAT_RULES_KEY)||'null'));}catch(_){arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};}
+            try{arenaCombatRules=normalizeArenaCombatRules(JSON.parse(localStorage.getItem(ARENA_COMBAT_RULES_KEY)||'null'));}catch(_){arenaCombatRules={...ARENA_COMBAT_RULE_START};}
             refreshArenaCombatRuleControls();
         }
         function trimArenaRosterToLimit(){
@@ -1907,7 +1928,7 @@
             applyArenaCombatRuleEffects(previous);scheduleArenaPresets();return true;
         }
         function resetArenaCombatRules(){
-            const previous=arenaCombatRules;arenaCombatRules={...ARENA_COMBAT_RULE_DEFAULTS};
+            const previous=arenaCombatRules;arenaCombatRules={...ARENA_COMBAT_RULE_START};
             try{localStorage.removeItem(ARENA_COMBAT_RULES_KEY);}catch(_){}
             setGamePace(ARENA_START_DEFAULTS.gamePace);
             for(const key of ['specialSource','specialPolicy'])setArenaRuntimeOption(key,ARENA_RUNTIME_DEFAULTS[key]);
@@ -7446,6 +7467,8 @@
         };
         function paintArenaSkyGradient(targetCtx, viewW, viewH) {
             const theme = gameState === 'LOBBY' || gameState === 'VICTORY' ? gameState : (activeMode === '1v1' ? 'duel' : 'arena');
+            ArenaRender.pixelScenesAhead?.({viewW, viewH, themes:['arena', 'duel', 'VICTORY'], decks:[['arena', STAGE_RIGHT - STAGE_LEFT], ['duel', STAGE_RIGHT - STAGE_LEFT], ['VICTORY', WORLD_W * .88]],
+                ledges:smashPlatforms.map(plat => plat.wPct * WORLD_W), floor:[ISOMETRIC_ARENA.radiusX, ISOMETRIC_ARENA.radiusY]});
             // v0.57: hand-shaded pixel landscape per scene (moonlit ruins, ember crags, castle, golden dawn).
             if (ArenaRender.paintPixelBackdrop(targetCtx, viewW, viewH, theme)) return;
             const [top, mid, bottom] = ARENA_ARCADE_SKIES[theme];
@@ -11069,7 +11092,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.96';
+        const ARENA_RELEASE_VERSION = '1.97';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -14819,7 +14842,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.96.0',
+            version: '1.97.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

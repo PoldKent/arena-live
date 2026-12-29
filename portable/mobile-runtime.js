@@ -124,9 +124,12 @@ function arenaMobileFitDuelBars(){
     for(const [key,value]of Object.entries(place))if(bars.style.getPropertyValue(key)!==value)bars.style.setProperty(key,value,'important');
 }
 // v1.62 · The chosen graphics are the ceiling. A screen with fewer pixels gets the ones it can show, and a phone that cannot keep
-// up for six seconds of fight in a row goes down one step (never under 720), instead of playing in jerks.
-const arenaMobileSharp={screen:0,step:0,late:0,seen:0,from:0,bad:0};
-const ARENA_MOBILE_STEPS=Object.freeze([1080,900,720]);
+// up goes down one step (never under 720), instead of playing in jerks.
+// v1.97 · Two seconds in a row are enough (they were six), and the phone remembers its step for a week: the next fight starts well.
+const arenaMobileSharp={screen:0,step:0,late:0,seen:0,from:0,bad:0,warm:0};
+const ARENA_MOBILE_STEPS=Object.freeze([1080,900,720]),ARENA_MOBILE_SHARP_KEY='arenaLiveSharpV197';
+try{const saved=JSON.parse(localStorage.getItem(ARENA_MOBILE_SHARP_KEY)||'null'),age=Date.now()-saved?.at;if([1,2].includes(saved?.step)&&age>=0&&age<6048e5)arenaMobileSharp.step=saved.step;}catch(_){/* Starts from the chosen graphics. */}
+function arenaMobileRememberSharp(){try{if(arenaMobileSharp.step)localStorage.setItem(ARENA_MOBILE_SHARP_KEY,JSON.stringify({step:arenaMobileSharp.step,at:Date.now()}));else localStorage.removeItem(ARENA_MOBILE_SHARP_KEY);}catch(_){/* Only for this visit. */}}
 function arenaMobileShortSide(){
     const chosen=arenaPortableProfile.resolution;if(chosen<=720)return chosen;
     const s=arenaMobileSharp;return Math.max(720,Math.min(chosen,s.screen||chosen,ARENA_MOBILE_STEPS[s.step]));
@@ -138,11 +141,13 @@ function arenaMobileMeasureScreen(video,wide){
 // Called on every picture. Only the graphics part counts: when the fight itself is what is slow, fewer pixels would not help.
 function arenaMobileWatchPace(elapsed,busyMs){
     const s=arenaMobileSharp;
-    if(gameState!=='COMBAT'||isGamePaused||arenaRuntime.renderFps!==60||!(elapsed<250)){s.seen=s.late=s.from=s.bad=0;return;}
+    if(gameState!=='COMBAT'||isGamePaused||arenaRuntime.renderFps!==60||!(elapsed<250)){s.seen=s.late=s.from=s.bad=s.warm=0;return;}
+    // The first moments of a fight, when everything loads, say nothing about the phone.
+    if(s.warm<1500){s.warm+=elapsed;return;}
     s.seen++;s.from+=elapsed;if(elapsed>22&&busyMs<elapsed*.6)s.late++;
-    if(s.from<2000)return;
+    if(s.from<1000)return;
     s.bad=s.late>s.seen*.35?s.bad+1:0;s.seen=s.late=s.from=0;
-    if(s.bad>=3&&s.step<ARENA_MOBILE_STEPS.length-1&&arenaMobileShortSide()>720){s.bad=0;do s.step++;while(s.step<ARENA_MOBILE_STEPS.length-1&&ARENA_MOBILE_STEPS[s.step]>=(s.screen||1080));}
+    if(s.bad>=2&&s.step<ARENA_MOBILE_STEPS.length-1&&arenaMobileShortSide()>720){s.bad=0;do s.step++;while(s.step<ARENA_MOBILE_STEPS.length-1&&ARENA_MOBILE_STEPS[s.step]>=(s.screen||1080));arenaMobileRememberSharp();}
 }
 function arenaMobileSyncCaptures(draw16,draw9) {
     if(draw16&&activeMode==='1v1'&&gameState==='COMBAT')arenaMobileFitDuelBars();
@@ -153,7 +158,7 @@ function arenaMobileSyncCaptures(draw16,draw9) {
 }
 function arenaPortableResolution(value) {
     const parsed=Number(value);if(![540,720,1080].includes(parsed))return false;
-    arenaPortableProfile.resolution=parsed;arenaMobileSharp.step=arenaMobileSharp.bad=0;arenaPortableRemember();
+    arenaPortableProfile.resolution=parsed;arenaMobileSharp.step=arenaMobileSharp.bad=0;arenaMobileRememberSharp();arenaPortableRemember();
     renderBothScreensSimultaneously();return true;
 }
 function arenaPortableClose() {

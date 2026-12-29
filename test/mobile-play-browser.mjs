@@ -68,6 +68,16 @@ try{
         await used.page.reload({waitUntil:'load'});await ready(used.page);
         assert.deepEqual(await used.page.evaluate(()=>[showCombatNumbers,autoAudienceRate]),[true,4]);await used.context.close();
     });
+    await check('v1.97 a phone walks at 1.25× from the start, a saved old start follows once, and a PC keeps 0.75×',async()=>{
+        const move=page=>page.evaluate(()=>arenaCombatRules.movement),seed=movement=>`if(!localStorage.getItem('seeded')){for(const k of ['arenaLiveStartDefaultsV067','arenaLiveStartDefaultsV127','arenaLiveEditionSplitV142','seeded'])localStorage.setItem(k,'1');localStorage.setItem('arenaLiveCombatRulesV04Juego','{"movement":${movement},"maxHp":500}');}`;
+        for(const [viewport,saved,expected] of [[{width:390,height:844},null,1.25],[{width:390,height:844},seed(.75),1.25],[{width:390,height:844},seed(1.5),1.5],[{width:1366,height:768},null,.75]]){
+            const {context,page}=await open(viewport,null,saved);assert.equal(await move(page),expected);
+            if(saved)assert.equal(await page.evaluate(()=>arenaCombatRules.maxHp),500);
+            if(expected===1.25){await page.evaluate(()=>setArenaCombatRule('movement',.75));await page.waitForTimeout(1500);await page.reload({waitUntil:'load'});await ready(page);assert.equal(await move(page),.75,'chosen by hand, it stays');
+                await page.evaluate(()=>resetArenaCombatRules());assert.equal(await move(page),1.25);}
+            await context.close();
+        }
+    });
     await check('on a phone the spectator mode keeps Entrada libre and the fights keep their lives',async()=>{
         const {context,page}=await open({width:390,height:844}),rule=()=>page.evaluate(()=>[rejoinRuleMode,MAX_OPPORTUNITIES]);
         const pick=mode=>page.evaluate(mode=>{const r=document.querySelector(`input[name=arenaPortableMode][value=${mode}]`);r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));},mode);

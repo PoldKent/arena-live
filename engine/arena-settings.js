@@ -225,7 +225,7 @@ const ARENA_PRESET_COPY=Object.freeze({
 const arenaPresetTargets=()=>Object.values(ArenaCore.targetingKeys);
 // The whole list a preset decides, with the factory values. PolKent (v1.88): only rules of the game, never how the bots behave.
 function arenaPresetFactory(){
- return {stage:'rotate',rule:'free',lives:ARENA_START_DEFAULTS.lives,duration:90,pace:ARENA_START_DEFAULTS.gamePace,countdowns:true,...ARENA_COMBAT_RULE_DEFAULTS,
+ return {stage:'rotate',rule:'free',lives:ARENA_START_DEFAULTS.lives,duration:90,pace:ARENA_START_DEFAULTS.gamePace,countdowns:true,...ARENA_COMBAT_RULE_START,
   specialSource:ARENA_RUNTIME_DEFAULTS.specialSource,specialPolicy:ARENA_RUNTIME_DEFAULTS.specialPolicy,...Object.fromEntries(arenaPresetTargets().map(key=>[key,ARENA_RUNTIME_DEFAULTS[key]])),
   boost:ARENA_START_DEFAULTS.socialBoost,
   ...Object.fromEntries(['lobbySeconds','victorySeconds','hypeGoal','vote','bossVote','teams','crown','season','seasonRounds'].map(key=>[key,ARENA_ENGAGE_DEFAULTS[key]]))};

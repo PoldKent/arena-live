@@ -61,6 +61,7 @@
                         const conv=audioCtx.createConvolver();conv.buffer=ir;conv.connect(arenaMasterGain);
                         arenaMusicVerbSend=audioCtx.createGain();arenaMusicVerbSend.gain.value=.2;arenaVoiceDuck.connect(arenaMusicVerbSend);arenaMusicVerbSend.connect(conv);}catch(e){arenaMusicVerbSend=null;}}
                     refreshArenaAudioVolume();
+                    if(audioCtx.createConvolver&&audioCtx.sampleRate>0&&typeof setTimeout==='function')arenaHallReady(audioCtx.sampleRate,arenaSpeechRackOn);
                 }
             }
             if (audioCtx && audioCtx.state === 'suspended') {
@@ -470,6 +471,21 @@ onmessage=e=>{for(const [id,sound] of e.data){const work=arenaChipWrite(sound);l
         // voice that comes as audio (the included one, an imported one, the live one); the device's own voice never passes here.
         // The rack stays connected, so the echo of a phrase rings out after the phrase itself has ended.
         const ARENA_SPEECH_FX={echo:true,mega:true};let arenaSpeechFx=null;
+        // v1.97 · The echo of the arena is a long sum: it is done in small pieces from the first touch, so the first phrase of the
+        // narrator does not stop the fight. If he speaks before it is ready, the hall joins in as soon as it is.
+        const arenaHall={rate:0,work:null,tail:null,waiting:[]};
+        function* arenaHallWork(rate){
+            const len=Math.floor(rate*2.6),tail=[new Float32Array(len),new Float32Array(len)];
+            for(let ch=0;ch<2;ch++){const d=tail[ch],pre=Math.floor(rate*(.045+ch*.007));let seed=4242+ch*97,lp=0;
+                for(let i=pre;i<len;i++){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;lp+=(seed/2147483648-lp)*.3;d[i]=lp*Math.pow(1-(i-pre)/(len-pre),3.2);if(!(i&4095))yield;}}
+            arenaHall.tail=tail;
+        }
+        function arenaHallAhead(rate){
+            if(arenaHall.rate===rate)return;
+            arenaHall.rate=rate;arenaHall.tail=null;const work=arenaHall.work=arenaHallWork(rate);
+            const step=()=>{if(arenaHall.work!==work)return;if(work.next().done){for(const use of arenaHall.waiting.splice(0))use(arenaHall.tail);return;}setTimeout(step,12);};setTimeout(step,12);
+        }
+        function arenaHallReady(rate,use){arenaHallAhead(rate);if(arenaHall.tail)use(arenaHall.tail);else arenaHall.waiting.push(use);}
         function arenaSpeechRack(ctx,destination){
             const gain=v=>{const g=ctx.createGain();g.gain.value=v;return g;},chain=(...nodes)=>{nodes.reduce((a,b)=>{a.connect(b);return b;});};
             const filter=(type,hz,q,db=0)=>{const f=ctx.createBiquadFilter();f.type=type;f.frequency.value=hz;f.Q.value=q;if(db)f.gain.value=db;return f;};
@@ -481,17 +497,20 @@ onmessage=e=>{for(const [id,sound] of e.data){const work=arenaChipWrite(sound);l
             // Arena: the far stands answer once and again, darker each time, over the long tail of a big hall.
             const wet=filter('lowpass',2600,.5),far=ctx.createDelay(1),again=gain(.34),len=Math.floor(ctx.sampleRate*2.6),ir=ctx.createBuffer(2,len,ctx.sampleRate);
             far.delayTime.value=.27;chain(bus,send,filter('highpass',180,.6),wet,far,gain(.3),out);chain(far,again,far);
-            for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch),pre=Math.floor(ctx.sampleRate*(.045+ch*.007));let seed=4242+ch*97,lp=0;
-                for(let i=pre;i<len;i++){seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;lp+=(seed/2147483648-lp)*.3;d[i]=lp*Math.pow(1-(i-pre)/(len-pre),3.2);}}
-            const hall=ctx.createConvolver();hall.buffer=ir;chain(wet,hall,gain(.42),out);
+            const hall=ctx.createConvolver();chain(wet,hall,gain(.42),out);
+            arenaHallReady(ctx.sampleRate,tail=>{for(let ch=0;ch<2;ch++)ir.getChannelData(ch).set(tail[ch]);hall.buffer=ir;});
             const ramp=(param,value,now)=>{if(now||!param.setTargetAtTime)param.value=value;else{param.cancelScheduledValues(ctx.currentTime);param.setTargetAtTime(value,ctx.currentTime,.03);}};
             return {input,level:out.gain,set(fx,now=false){ramp(clean.gain,fx.mega?0:1,now);ramp(horn.gain,fx.mega?1:0,now);ramp(send.gain,fx.echo?1:0,now);}};
         }
         const ARENA_SPEECH_HORN=.2;
         // Where a phrase goes in: the rack, or straight to the game's volume where the browser cannot build it. The narrator's
         // volume comes after the rack: a quiet narrator has the same megaphone as a loud one.
-        function arenaSpeechOut(gain,volume){
+        // The browser stops for a moment when it takes in the echo, so that happens in the menu, not at his first phrase.
+        function arenaSpeechRackOn(){
             if(!arenaSpeechFx&&audioCtx.createConvolver&&audioCtx.createWaveShaper&&audioCtx.createDelay)try{arenaSpeechFx=arenaSpeechRack(audioCtx,arenaMasterGain);arenaSpeechFx.set(ARENA_SPEECH_FX,true);}catch(_e){arenaSpeechFx=null;}
+        }
+        function arenaSpeechOut(gain,volume){
+            arenaSpeechRackOn();
             volume*=ARENA_SPEECH_LEVEL;gain.gain.value=arenaSpeechFx?1:volume;if(arenaSpeechFx)arenaSpeechFx.level.value=volume;gain.connect(arenaSpeechFx?.input||arenaMasterGain);
         }
         function setArenaSpeechFx(echo,mega){ARENA_SPEECH_FX.echo=!!echo;ARENA_SPEECH_FX.mega=!!mega;arenaSpeechFx?.set(ARENA_SPEECH_FX);}
