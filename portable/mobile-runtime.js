@@ -15,7 +15,7 @@ try{arenaPortableGuideVisible=localStorage.getItem(ARENA_PORTABLE_GUIDE_KEY)==='
 // streamerTools off (the default) makes the phone a plain game; skin is the player's chosen look.
 // v1.02: 8 fighters joins the list (Smash with 8).
 const ARENA_PORTABLE_COUNTS=[2,4,8,12,32,64,128];
-let arenaPortableProfile={resolution:ARENA_PHONE_START?ARENA_PHONE_DEFAULTS.resolution:720,count:ARENA_PHONE_START?ARENA_PHONE_DEFAULTS.count:12,classKey:'bushido',mode:ARENA_MOBILE_MODES.PLAYER,join:true,touchMode:'joystick',streamerTools:false,skin:0,look:0};
+let arenaPortableProfile={resolution:ARENA_FACTORY_START?ARENA_FACTORY.resolution:720,count:ARENA_FACTORY_START?ARENA_FACTORY.count:12,classKey:'bushido',mode:ARENA_MOBILE_MODES.PLAYER,join:true,touchMode:'joystick',streamerTools:false,skin:0,look:0};
 try {
     const saved=JSON.parse(localStorage.getItem(ARENA_PORTABLE_KEY)||'null');
     if([540,720,1080].includes(saved?.resolution))arenaPortableProfile.resolution=saved.resolution;
@@ -38,7 +38,7 @@ try {
 arenaPortableProfile={...arenaPortableProfile,mode:ARENA_MOBILE_MODES.PLAYER,join:true,streamerTools:false};
 function arenaMobileRuntimeDefaults(saved) {
     if(!saved||typeof saved!=='object'||Array.isArray(saved)){
-        arenaRuntime={...arenaRuntime,quality:ARENA_PHONE_START?ARENA_PHONE_DEFAULTS.quality:'performance',renderFps:60,specialSource:ARENA_RUNTIME_DEFAULTS.specialSource};
+        arenaRuntime={...arenaRuntime,quality:ARENA_FACTORY_START?ARENA_FACTORY.quality:'performance',renderFps:60,specialSource:ARENA_RUNTIME_DEFAULTS.specialSource};
     }
 }
 const ARENA_GAME_SHEETS=['arenaGameTitle','arenaGamePause','arenaGameOptions','arenaGameRoster','arenaGameResult','arenaGameHelp','arenaGameRoom'];

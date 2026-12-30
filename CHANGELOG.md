@@ -1,3 +1,12 @@
+## v1.100.0 — Los mismos ajustes de fábrica en todos los modos (2026-12-29)
+
+PolKent: «corrige que los ajustes de fábrica sean los mismos en modo PC y modo juego». Eligió los del celular para todos.
+
+- **Pelea:** Movimiento en 1,25× y 2 vidas, también en la PC. La entrada no cambia: libre en el LIVE y por vidas cuando juegas.
+- **Bots:** ritmo Normal (1×), y también lanzan poderes por su cuenta.
+- **Pantalla:** el nombre del poder viene apagado. En el Modo Juego de la PC, 1080p, efectos en Alta y 4 luchadores.
+- **Si ya usabas el juego en la PC:** cambia una sola vez lo que seguía con el valor de fábrica anterior; lo demás se conserva.
+
 ## v1.99.0 — Invitar a un amigo con un toque (2026-12-29)
 
 PolKent: «en el modo jugador quiero poder hacer click en invitar y me permita compartir un enlace».

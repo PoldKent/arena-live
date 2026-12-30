@@ -246,8 +246,8 @@ export async function buildMobile(output) {
     html=html.replaceAll('(max-width:767px)','(max-width:1023px)');
     html=replaceOnce(html,"if (window.matchMedia && window.matchMedia('(max-width:1023px)').matches) return '9:16';",
         "if (window.matchMedia('(orientation:portrait)').matches) return '9:16';");
-    html=replaceOnce(html,"arenaRuntime=ArenaCore.normalizeRuntime(saved);}",
-        "arenaRuntime=ArenaCore.normalizeRuntime(saved);arenaMobileRuntimeDefaults(saved);}");
+    html=replaceOnce(html,"arenaRuntime=ArenaCore.normalizeRuntime({...ARENA_RUNTIME_DEFAULTS,...saved});}",
+        "arenaRuntime=ArenaCore.normalizeRuntime({...ARENA_RUNTIME_DEFAULTS,...saved});arenaMobileRuntimeDefaults(saved);}");
     html=replaceOnce(html,'        function gameLoop(timestamp){',
         '        function gameLoop(timestamp){\n            if(document.hidden||arenaPortableSuspended){previousFrameTime=timestamp;simulationAccumulator=0;arenaLastRenderTime=null;requestAnimationFrame(gameLoop);return;}');
     html=replaceOnce(html,'arenaDrawWait(1000/arenaRuntime.renderFps)','arenaDrawWait(1000/(isGamePaused?5:arenaRuntime.renderFps))');

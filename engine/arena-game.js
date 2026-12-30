@@ -1599,14 +1599,17 @@
         const ARENA_RUNTIME_STORE=arenaEditionKey(ARENA_RUNTIME_KEY);
         // v1.45 · PolKent chose other starting values for the web on a phone. Modo Juego on a PC keeps its own.
         const ARENA_PHONE_START=ARENA_GAME_EDITION&&window.arenaTestStart?.phone!==false&&!!window.matchMedia?.('(pointer:coarse)').matches;
-        const ARENA_PHONE_DEFAULTS=Object.freeze({count:4,resolution:1080,rule:'3_lives',lives:2,autoAudienceRate:1,specialSource:'both',quality:'high',combatText:false,movement:1.25});
+        // v1.100 · PolKent: the factory settings are the same in the LIVE, in Modo Juego on a PC and on the phone. Only the way in
+        // differs: Entrada libre with an audience, Por vidas in the game.
+        const ARENA_FACTORY_START=window.arenaTestStart?.phone!==false;
+        const ARENA_FACTORY=Object.freeze({count:4,resolution:1080,rule:'3_lives',lives:2,autoAudienceRate:1,specialSource:'both',quality:'high',combatText:false,movement:1.25});
         // Once per phone: whatever still holds the old factory value follows the new one; anything the player changed stays.
         (function migrateArenaPhoneDefaults(){
             const FLAG='arenaLivePhoneDefaultsV145';
             try{
                 if(!ARENA_PHONE_START||localStorage.getItem(FLAG))return;
                 const change=(key,edit)=>{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&typeof saved==='object'){edit(saved);localStorage.setItem(key,JSON.stringify(saved));}};
-                const P=ARENA_PHONE_DEFAULTS,ruleKey=arenaEditionKey('arenaLiveRejoinModeV1'),free=localStorage.getItem(ruleKey)==='free';
+                const P=ARENA_FACTORY,ruleKey=arenaEditionKey('arenaLiveRejoinModeV1'),free=localStorage.getItem(ruleKey)==='free';
                 change(ARENA_RUNTIME_STORE,s=>{if(s.quality==='performance')s.quality=P.quality;if(s.specialSource==='commands')s.specialSource=P.specialSource;});
                 change(arenaEditionKey('arenaLiveMatchV1'),s=>{if(s.rate===4)s.rate=P.autoAudienceRate;if(free&&s.lives===1)s.lives=P.lives;});
                 change('arenaLiveCombatDisplayV1',s=>{for(const key of ['numbers','powerText','eventIcons'])s[key]=P.combatText;});
@@ -1622,8 +1625,25 @@
             try{
                 if(!ARENA_PHONE_START||localStorage.getItem(FLAG))return;
                 const key=arenaEditionKey('arenaLiveCombatRulesV04'),saved=JSON.parse(localStorage.getItem(key)||'null');
-                if(saved&&typeof saved==='object'&&saved.movement===0.75){saved.movement=ARENA_PHONE_DEFAULTS.movement;localStorage.setItem(key,JSON.stringify(saved));}
+                if(saved&&typeof saved==='object'&&saved.movement===0.75){saved.movement=ARENA_FACTORY.movement;localStorage.setItem(key,JSON.stringify(saved));}
                 localStorage.setItem(FLAG,'1');
+            }catch(_){/* Blocked storage simply starts from the defaults. */}
+        })();
+        // Once per edition on a PC: what still holds the old factory value follows the shared one; anything else stays.
+        (function migrateArenaSharedFactory(){
+            const FLAG=arenaEditionKey('arenaLiveSharedFactoryV1100'),SCREEN='arenaLiveSharedScreenV1100';
+            try{
+                if(!ARENA_FACTORY_START||localStorage.getItem(FLAG))return;
+                const P=ARENA_FACTORY,change=(key,old)=>{const saved=JSON.parse(localStorage.getItem(key)||'null');if(!saved||typeof saved!=='object')return;
+                    for(const [name,before,now] of old)if(saved[name]===before)saved[name]=now;localStorage.setItem(key,JSON.stringify(saved));};
+                if(!ARENA_PHONE_START){
+                    change(ARENA_RUNTIME_STORE,[['specialSource','commands',P.specialSource],...(ARENA_GAME_EDITION?[['quality','performance',P.quality]]:[])]);
+                    change(arenaEditionKey('arenaLiveMatchV1'),[['rate',4,P.autoAudienceRate],['lives',3,P.lives]]);
+                    change(arenaEditionKey('arenaLiveCombatRulesV04'),[['movement',0.75,P.movement]]);
+                    if(ARENA_GAME_EDITION)change('arenaLivePortableV1',[['count',12,P.count],['resolution',720,P.resolution],['ruleLives',3,P.lives]]);
+                    if(!localStorage.getItem(SCREEN))change('arenaLiveCombatDisplayV1',[['powerText',true,P.combatText]]);
+                }
+                localStorage.setItem(SCREEN,'1');localStorage.setItem(FLAG,'1');
             }catch(_){/* Blocked storage simply starts from the defaults. */}
         })();
         // v1.91 · PolKent: the damage numbers and the icons start off everywhere, and the game speaks the language of the
@@ -1643,7 +1663,7 @@
             for(const tag of navigator.languages||[navigator.language]){const code=String(tag||'').slice(0,2).toLowerCase();if(Object.hasOwn(LANGUAGE_LABELS,code))return code;}
             return 'en';
         }
-        const ARENA_RUNTIME_DEFAULTS=Object.freeze({...ArenaCore.normalizeRuntime(),...(ARENA_PHONE_START?{specialSource:ARENA_PHONE_DEFAULTS.specialSource}:{})});
+        const ARENA_RUNTIME_DEFAULTS=Object.freeze({...ArenaCore.normalizeRuntime(),...(ARENA_FACTORY_START?{specialSource:ARENA_FACTORY.specialSource}:{})});
         let arenaRuntime={...ARENA_RUNTIME_DEFAULTS};
         function setArenaRuntimeOption(key,value,remember=true){
             if(!Object.hasOwn(ARENA_RUNTIME_DEFAULTS,key))return false;
@@ -1661,7 +1681,7 @@
             if(Object.values(ArenaCore.targetingKeys).includes(key))refreshArenaBalancePanel(true);
             return true;
         }
-        function loadArenaRuntimeOptions(){let saved;try{saved=JSON.parse(localStorage.getItem(ARENA_RUNTIME_STORE)||'null');}catch(_){}arenaRuntime=ArenaCore.normalizeRuntime(saved);}
+        function loadArenaRuntimeOptions(){let saved;try{saved=JSON.parse(localStorage.getItem(ARENA_RUNTIME_STORE)||'null');}catch(_){}arenaRuntime=ArenaCore.normalizeRuntime({...ARENA_RUNTIME_DEFAULTS,...saved});}
         let gameState = 'LOBBY';   // 'LOBBY', 'COMBAT', 'VICTORY'
         let autoAttackEnabled = true;
 
@@ -1698,8 +1718,8 @@
         let totalParticipants = 0; // Actual number of registered fighter bodies, capped at 128.
         // v1.27: PolKent chose these in the settings survey; they are the starting point in every mode and all can still be changed.
         const ARENA_START_DEFAULTS = Object.freeze({gamePace:0.75, autoChat:true, autoAudienceRate:4, socialBoost:1, fighters:12, language:arenaSystemLanguage(), rule:'free', lives:3, combatText:true, combatNumbers:false, eventIcons:false,
-            ...(ARENA_PHONE_START ? {autoAudienceRate:ARENA_PHONE_DEFAULTS.autoAudienceRate, fighters:ARENA_PHONE_DEFAULTS.count,
-                rule:ARENA_PHONE_DEFAULTS.rule, lives:ARENA_PHONE_DEFAULTS.lives, combatText:ARENA_PHONE_DEFAULTS.combatText} : {}),
+            ...(ARENA_FACTORY_START ? {autoAudienceRate:ARENA_FACTORY.autoAudienceRate, fighters:ARENA_FACTORY.count,
+                rule:ARENA_GAME_EDITION?ARENA_FACTORY.rule:'free', lives:ARENA_FACTORY.lives, combatText:ARENA_FACTORY.combatText} : {}),
             // The browser checks replay the start from before v0.67, so each check keeps testing what it names.
             ...(window.arenaTestStart && typeof window.arenaTestStart === 'object' ? window.arenaTestStart : {})});
         MAX_OPPORTUNITIES = ARENA_START_DEFAULTS.lives;
@@ -1890,7 +1910,7 @@
         const ARENA_COMBAT_RULES_KEY = arenaEditionKey('arenaLiveCombatRulesV04');
         const ARENA_COMBAT_RULE_DEFAULTS = Object.freeze({maxPlayers:128,classRule:'any',powerMode:'full',maxHp:360,damage:1,knockback:1,movement:0.75,energyRegen:1,modeHeal:'full',finisher:'auto',classNumbers:'fixed'});
         const ARENA_COMBAT_PARAM_LIMITS = Object.freeze({maxPlayers:[2,128,1],maxHp:[50,1000,10],damage:[0.25,3,0.25],knockback:[0,2,0.25],movement:[0.5,2,0.25],energyRegen:[0,3,0.25]});
-        const ARENA_COMBAT_RULE_START = Object.freeze({...ARENA_COMBAT_RULE_DEFAULTS, ...(ARENA_PHONE_START ? {movement:ARENA_PHONE_DEFAULTS.movement} : {})});
+        const ARENA_COMBAT_RULE_START = Object.freeze({...ARENA_COMBAT_RULE_DEFAULTS, ...(ARENA_FACTORY_START ? {movement:ARENA_FACTORY.movement} : {})});
         let arenaCombatRules = {...ARENA_COMBAT_RULE_START};
         let arenaUnrestrictedProtaClass = 'kame';
         function normalizeArenaCombatRules(values) {
@@ -11179,7 +11199,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.99';
+        const ARENA_RELEASE_VERSION = '1.100';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -14934,7 +14954,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.99.0',
+            version: '1.100.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
