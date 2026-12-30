@@ -31,6 +31,28 @@ function arenaMobileSetVibration(on){
     document.querySelectorAll('[data-mobile-vibration]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mobileVibration==='on')===arenaMobileVibration)));
     if(on)arenaMobileBuzz('attack');
 }
+// v1.104 · PolKent: ⚔, Especial and 💨 are aimed by pressing, sliding and letting go. 'sling' goes the opposite way of the
+// slide, like a slingshot; 'direct' goes toward the finger; 'off' acts on the press and aims with the stick, as before.
+const ARENA_MOBILE_AIM_KEY='arenaLiveMobileAimV1',ARENA_MOBILE_AIM_MODES=Object.freeze(['sling','direct','off']);
+// How far the finger slides before it aims (a quick tap that slips needs more), in CSS pixels.
+const ARENA_MOBILE_AIM=Object.freeze({px:18,slipPx:30,slipMs:130,
+    color:Object.freeze({arenaMobileAttack:'#ff6a4d',arenaMobilePower:'#ffc247',arenaMobileGuard:'#e6d3bd'})});
+let arenaMobileAimMode='sling';
+try{const saved=localStorage.getItem(ARENA_MOBILE_AIM_KEY);if(ARENA_MOBILE_AIM_MODES.includes(saved))arenaMobileAimMode=saved;}catch(_){}
+function arenaMobileSetAimMode(mode){
+    if(!ARENA_MOBILE_AIM_MODES.includes(mode))return false;
+    document.dispatchEvent(new Event('arena-touch-disable'));
+    arenaMobileAimMode=mode;
+    try{localStorage.setItem(ARENA_MOBILE_AIM_KEY,mode);}catch(_){}
+    return true;
+}
+// A slide -> one of 8 ways: x and y (-1, 0, 1) on the picture and the aim the hits use. null while it is too short.
+function arenaMobileSlideWay(dx,dy,ms,mode=arenaMobileAimMode){
+    if(Math.hypot(dx,dy)<(ms<ARENA_MOBILE_AIM.slipMs?ARENA_MOBILE_AIM.slipPx:ARENA_MOBILE_AIM.px))return null;
+    if(mode==='sling'){dx=-dx;dy=-dy;}
+    const aim=arenaAimFromVector(dx,dy);
+    return {aim,x:aim==='up'||aim==='down'?0:Math.sign(dx),y:aim==='forward'?0:Math.sign(dy)};
+}
 function arenaMobileDefaultPoints(){return Object.fromEntries(Object.entries(arenaMobileLayoutDefaults).map(([k,v])=>[k,[...v]]));}
 function arenaMobileIsOldDefault(points,sets=[arenaMobileLayoutDefaults,arenaMobileV089Defaults]){
     return sets.some(places=>Object.entries(places).every(([id,d])=>{const p=points?.[id];return !p||d.every((n,i)=>Math.abs(n-p[i])<0.5);}));
@@ -255,7 +277,7 @@ function arenaMobileTouchStart(event){
             a.hold=null;
             if(a.pointerId===event.pointerId&&(!a.moved||a.aim!=='forward')&&arenaMobileCanControl()){
                 a.special=true;
-                if(triggerProtagonistSpecialAttack(a.aim))arenaMobileBuzz('special');
+                if(triggerProtagonistSpecialAttack(a.aim,a.moved?a.side:undefined))arenaMobileBuzz('special');
             }
         },ARENA_MOBILE_HOLD_MS);
     }else{
@@ -271,6 +293,7 @@ function arenaMobileTouchMove(event){
         event.preventDefault();event.stopImmediatePropagation();
         const a=arenaMobileActionState;a.x=event.clientX;a.y=event.clientY;
         const dx=a.x-a.startX,dy=a.y-a.startY;
+        a.side=Math.sign(Math.round(dx/8));
         if(Math.hypot(dx,dy)>20)a.aim=arenaSpecialAim(arenaAimFromVector(dx,dy));
         if(Math.hypot(dx,dy)>16){a.moved=true;if(a.aim==='forward'||Math.abs(dy)>120)arenaMobileClearHold();}
         // v0.72 · A sideways swipe hits as soon as it is long enough; keep the thumb down to charge a finisher.
@@ -304,7 +327,7 @@ function arenaMobileTouchEnd(event){
         if(struck){if(typeof arenaProtaAttackRelease==='function')arenaProtaAttackRelease('forward');return;}
         if(!arenaMobileCanControl()||special)return;
         if(elapsed>=ARENA_MOBILE_HOLD_MS&&(!moved||aim!=='forward')){
-            if(triggerProtagonistSpecialAttack(aim))arenaMobileBuzz('special');
+            if(triggerProtagonistSpecialAttack(aim,moved?Math.sign(Math.round(dx/8)):undefined))arenaMobileBuzz('special');
         }else if(Math.hypot(dx,dy)>=ARENA_MOBILE_SWIPE_PX&&elapsed<=500){
             const fighter=arenaMobileActor();
             if(fighter){
@@ -540,7 +563,8 @@ function arenaMobileRefreshSkillIcon(){
     const ready=arenaMobileCanControl()&&validation.allowed;
     const state=arenaMobileEditing?'editing':ready?'ready':reason;
     const seconds=state==='cooldown'?Math.ceil(Math.max(0,actor.aiSpecialCooldown)/60):null;
-    const disabled=!arenaMobileEditing&&!ready;
+    // Never while the finger is on it: a disabled button would not hear it let go.
+    const disabled=!arenaMobileEditing&&!ready&&!button.classList.contains('is-pressed');
     if(button.disabled!==disabled)button.disabled=disabled;
     if(button.dataset.skillState!==state)button.dataset.skillState=state;
     if(seconds!==null){const remaining=String(seconds)+'s';if(button.dataset.skillRemaining!==remaining)button.dataset.skillRemaining=remaining;}
@@ -563,7 +587,7 @@ function arenaMobilePadContext(){
     const arrow=a=>{const v=ARENA_MOBILE_AIM_ARROWS[a];return Array.isArray(v)?v[(f?.facing||1)>0?1:0]:v||'';};
     const dir=typeof arenaProtaDirection==='function'?arenaProtaDirection():[0,0];
     const out={arenaMobileGuard:['🛡','Defensa','',true],arenaMobileJump:['↑','Salto','',true],arenaMobileAttack:['⚔','Golpe',arrow(aim),true],
-        arenaMobilePower:[null,'Especial',typeof arenaSpecialAim==='function'?arrow(arenaSpecialAim(aim)):'',true]};
+        arenaMobilePower:[null,'Especial',arrow(aim),true]};
     if(!f)return out;
     const air=!iso&&!f.onGround,moves=typeof ARENA_MOVES!=='undefined'?ARENA_MOVES:null;
     if(iso)out.arenaMobileGuard=['💨','Dash','',!(f.dashCooldown>0)];
@@ -857,6 +881,7 @@ function arenaMobileInstallControlDragging(){
         const button=document.getElementById(id);if(!button)continue;
         button.onclick=null;
         const held=new Set();let lastTouchAt=-1000;
+        const slide=id==='arenaMobileJump'?null:arenaMobileSlideButton(id,button);
         button.addEventListener('pointerdown',event=>{
             if(!['touch','pen'].includes(event.pointerType)||arenaMobileEditing
                 ||arenaPortableProfile.touchMode!=='joystick'||!arenaMobileCanControl())return;
@@ -865,16 +890,19 @@ function arenaMobileInstallControlDragging(){
             event.preventDefault();event.stopImmediatePropagation();
             try{button.setPointerCapture(event.pointerId);}catch(_){}
             button.classList.add('is-pressed');
+            if(slide&&arenaMobileAimMode!=='off'&&(slide.active()||slide.press(event)))return;
             if(id==='arenaMobileAttack')arenaMobileBuzz('attack');else if(id==='arenaMobilePower')arenaMobileBuzz('power');else if(id==='arenaMobileGuard')arenaMobileBuzz('guard');
             action();
         });
         const release=event=>{
             if(!held.has(event.pointerId))return;
             held.delete(event.pointerId);arenaMobileReleaseTouchContact(event);
-            event.preventDefault();event.stopPropagation();
+            event.preventDefault();event.stopPropagation();lastTouchAt=performance.now();
             if(!held.size)button.classList.remove('is-pressed');
+            if(slide?.active()){slide.release(event,event.type==='pointerup');return;}
             if(!held.size)letGo?.();
         };
+        button.addEventListener('pointermove',event=>slide?.move(event));
         button.addEventListener('pointerup',release);
         button.addEventListener('pointercancel',release);
         button.addEventListener('lostpointercapture',release);
@@ -885,7 +913,7 @@ function arenaMobileInstallControlDragging(){
             if(arenaMobileEditing||!arenaMobileCanControl())return;
             (click||action)();
         },true);
-        document.addEventListener('arena-touch-disable',()=>{button.classList.remove('is-pressed');if(held.size){held.clear();letGo?.();}});
+        document.addEventListener('arena-touch-disable',()=>{button.classList.remove('is-pressed');if(held.size){held.clear();if(slide?.active())slide.stop();else letGo?.();}});
     }
     arenaMobileInstallFloatingStick();
     const done=document.createElement('button');done.id='arenaMobileEditDone';done.type='button';
@@ -897,6 +925,76 @@ function arenaMobileInstallControlDragging(){
     document.addEventListener('fullscreenchange',()=>requestAnimationFrame(arenaMobileApplyLayout));
     arenaMobileApplyLayout();
     if(typeof arenaMobileLocalizeAll==='function')arenaMobileLocalizeAll();
+}
+
+// v1.104 · One finger on ⚔, Especial or 💨/🛡: it aims while it slides and acts when it lets go.
+// Without a slide it is a tap, and goes where the stick points. Back to the middle of the button, nothing comes out.
+function arenaMobileSlideButton(id,button){
+    let touch=null;
+    const attack=id==='arenaMobileAttack',power=id==='arenaMobilePower';
+    const way=()=>{
+        const w=arenaMobileSlideWay(touch.x-touch.startX,touch.y-touch.startY,performance.now()-touch.at);
+        // On the platforms a dodge from the floor only goes to the sides.
+        if(w&&!attack&&!power&&activeMode!=='iso'&&arenaMobileActor()?.onGround){if(!w.x)return null;w.y=0;}
+        return w;
+    };
+    const show=w=>{
+        const color=ARENA_MOBILE_AIM.color[id],len=w?Math.hypot(w.x,w.y):1;
+        window.ArenaMobileAim=w?{x:w.x/len,y:w.y/len,color}:null;
+        button.classList.toggle('is-aiming',!!w);
+        const dx=touch?touch.x-touch.startX:0,dy=touch?touch.y-touch.startY:0,k=Math.min(1,button.offsetWidth*.42/(Math.hypot(dx,dy)||1));
+        button.style.setProperty('--slide-x',Math.round(dx*k)+'px');button.style.setProperty('--slide-y',Math.round(dy*k)+'px');
+    };
+    const end=()=>{touch=null;show(null);};
+    // Turns the fighter toward the hit. In the air of the platforms it keeps its side, and a hit behind is the back kick.
+    const face=(f,w)=>{
+        if(!w.x||activeMode!=='iso'&&!f.onGround)return arenaAirBackAim(f,w.aim,w.x);
+        f.facing=w.x;return w.aim;
+    };
+    const tapAim=f=>arenaAirBackAim(f,arenaMobileCurrentAim(),arenaProtaDirection()[0]);
+    return {
+        active:()=>!!touch,
+        // false: this press is not for aiming and acts at once, as always (a grab, a block just in time, the edge).
+        press(event){
+            const f=arenaMobileActor();if(!f)return false;
+            let guard=false;
+            if(attack){
+                if(f.guarding)return false;
+                arenaProtaAttackPress(arenaMobileCurrentAim(),true);
+            }else if(!power){
+                if(f.staggerTimer>0||f.ledgeHang||!f.onGround&&f.launchFly)return false;
+                if(activeMode!=='iso'&&f.onGround&&!arenaProtaDirection()[0]){guard=true;triggerProtagonistDefense(true);}
+            }
+            touch={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,at:performance.now(),moved:false,aim:'',guard};
+            arenaMobileBuzz(attack?'attack':power?'power':'guard');
+            return true;
+        },
+        move(event){
+            if(touch?.pointerId!==event.pointerId)return;
+            touch.x=event.clientX;touch.y=event.clientY;
+            const w=way(),name=w?w.aim+w.x:'';
+            if(w)touch.moved=true;
+            if(name&&name!==touch.aim)arenaMobileBuzz('stick');
+            touch.aim=name;show(w);
+        },
+        release(event,done){
+            if(touch?.pointerId!==event.pointerId)return;
+            if(!done||!arenaMobileCanControl()){this.stop();return;}
+            touch.x=event.clientX;touch.y=event.clientY;
+            const w=way(),cancel=!w&&touch.moved,guard=touch.guard,f=arenaMobileActor();end();
+            if(attack)arenaProtaAttackRelease(cancel?'forward':w?face(f,w):tapAim(f),cancel);
+            else if(power){if(!cancel){if(w)triggerProtagonistSpecialAttack(w.aim,w.x);else triggerProtagonistSpecialAttack(arenaMobileCurrentAim());}}
+            else{
+                if(guard)triggerProtagonistDefense(false);
+                if(w)arenaDefensePress(f,w.x,w.y);
+                else if(!guard&&!cancel)arenaDefensePress(f,...arenaProtaDirection());
+            }
+        },
+        stop(){
+            const guard=touch?.guard;end();
+            if(attack)arenaProtaAttackRelease('forward',true);else if(guard)triggerProtagonistDefense(false);
+        }
+    };
 }
 
 function installArenaMobileTouch(){
@@ -1007,6 +1105,7 @@ window.addEventListener('load',installArenaMobileTouch,{once:true});
 window.ArenaMobileTouch=Object.freeze({
     openTests:arenaMobileShowTestDrawer,selectTest:arenaMobileSelectTestPanel,editButtons:arenaMobileEditButtons,setButtonSize:arenaMobileSetButtonSize,resetButtons:arenaMobileResetButtons,
     setTouchMode:arenaMobileSetTouchMode,getTouchMode(){return arenaPortableProfile.touchMode;},
+    setAimMode:arenaMobileSetAimMode,getAimMode(){return arenaMobileAimMode;},
     setVibration:arenaMobileSetVibration,getVibration(){return arenaMobileVibration;},
     getGamepad(){return {used:arenaMobileGamepad.used,polling:!!arenaMobileGamepad.frame,pads:arenaMobileGamepadList().length};},
     getLayout(){return JSON.parse(JSON.stringify(arenaMobileLayout));},

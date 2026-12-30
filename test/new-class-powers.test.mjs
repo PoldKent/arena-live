@@ -16,7 +16,7 @@ function engine(fighters, targets = null, activeMode = 'smash') {
         SKILL_REQUIRED_CLASS:{'!katana':'bushido', '!giro':'guardian'}, addActiveEffect:fx => effects.push(fx), arenaClassPowersAllowed:() => true,
         getFighterSpecialRule:() => ({damage:40, targets}), canFighterAttack:(a, b) => a.id !== b.id && !b.eliminated,
         applyDamage:(target, amount, attacker, crit, type) => hits.push({id:target.id, amount, type, caster:e.arenaSpecialCaster?.id, factor:attacker.activeSpecialFactor})});
-    vm.runInContext(zones + html.slice(from, to) + ';globalThis.live=arenaLivePowers;', e);
+    vm.runInContext(part('const ARENA_MELEE_AIMS', '// Screen-space drag') + zones + html.slice(from, to) + ';globalThis.live=arenaLivePowers;', e);
     return {e, hits, effects};
 }
 const fighter = (id, x, y = 300, archetypeKey = 'kame') => ({id, x, y, archetypeKey, facing:1, lifeSerial:1, activeSpecialFactor:1});

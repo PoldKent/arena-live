@@ -79,6 +79,44 @@ try{
   assert.equal(r.finisher[1],'Remate 💥');assert.equal(r.iso[2],'Dash 💨');
   assert.ok(r.on>=1);assert.equal(r.off,0);assert.equal(r.saved,'off');
  });
+ await check('v1.104: ⚔, Especial and 💨 slide, aim the opposite way and act on letting go',async()=>{
+  const r=await page.evaluate(()=>{
+   const f=arenaMobileActor(),mode=activeMode,out={};ArenaMobileTouch.setTouchMode('joystick');
+   for(const o of fighters)if(o!==f)o.x=o.y=-9000;
+   const ready=(m='iso')=>{activeMode=m;Object.assign(f,{x:480,y:300,vx:0,vy:0,z:0,facing:1,onGround:true,attackCooldown:0,chainCount:0,hitlag:0,castingSkill:null,energy:100,aiSpecialCooldown:0,dashTimer:0,dashCooldown:0,dodgeTimer:0,dodgeCooldown:0,guarding:false,guardMeter:100,chargeFrames:0,knockbackTimer:0,staggerTimer:0,downTimer:0,attackAnimTimer:0,lastAttackAim:''});arenaMobileRefreshSkillIcon();};
+   const at=(id,type,dx=0,dy=0)=>{const b=document.getElementById(id),q=b.getBoundingClientRect();
+    b.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:970,clientX:q.x+q.width/2+dx,clientY:q.y+q.height/2+dy,button:0}));};
+   const slide=(id,...ways)=>{const b=document.getElementById(id),q=b.getBoundingClientRect(),cx=q.x+q.width/2,cy=q.y+q.height/2;
+    const send=(type,dx,dy)=>b.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:970,clientX:cx+dx,clientY:cy+dy,button:0}));
+    send('pointerdown',0,0);let last=[0,0];for(const w of ways){send('pointermove',...w);last=w;}
+    const arrow=window.ArenaMobileAim&&[Math.sign(window.ArenaMobileAim.x),Math.sign(window.ArenaMobileAim.y)],early=f.lastAttackAim;send('pointerup',...last);return {arrow,early};};
+   const hit=(...w)=>{ready();const s=slide('arenaMobileAttack',...w);return [f.lastAttackAim,f.facing,s.arrow,s.early].join();};
+   out.eight=[[-60,0],[-60,60],[0,60],[60,60],[60,0],[60,-60],[0,-60],[-60,-60]].map(w=>hit(w));
+   out.tap=hit();out.cancel=hit([-60,0],[2,1]);out.left=!!window.ArenaMobileAim;
+   ready();at('arenaMobileAttack','pointerdown');for(let i=0;i<60;i++)f.chargeFrames=Math.min(ARENA_MOVES.chargeMax,f.chargeFrames+1);
+   at('arenaMobileAttack','pointermove',60,0);at('arenaMobileAttack','pointerup',60,0);out.charged=[f.facing,f.attackCooldown>=ARENA_MOVES.chargeCooldown,f.chargeFrames].join();
+   const cast=(...w)=>{ready();slide('arenaMobilePower',...w);const c=f.castingSkill;return c?[c.aim,c.side,f.facing].join():'none';};
+   out.power=[cast([60,60]),cast([0,60]),cast(),cast([60,0],[0,0])];
+   const dash=(...w)=>{ready();slide('arenaMobileGuard',...w);return f.dashTimer>0?[Math.round(f.dashDX*10),Math.round(f.dashDY*10)].join():'none';};
+   out.dash=[dash([60,60]),dash([0,60]),dash(),dash([60,0],[0,0])];
+   ready('1v1');at('arenaMobileGuard','pointerdown');out.guard=f.guarding;at('arenaMobileGuard','pointermove',60,0);at('arenaMobileGuard','pointerup',60,0);out.dodge=[f.guarding,f.dodgeTimer>0,Math.sign(f.dodgeVX)].join();
+   ready('smash');f.onGround=false;slide('arenaMobileAttack',[60,0]);out.airBack=[f.lastAttackAim,f.facing].join();
+   ready();at('arenaMobileAttack','pointerdown');at('arenaMobileAttack','pointermove',-60,0);at('arenaMobileAttack','pointercancel',-60,0);out.lost=[f.lastAttackAim,!!window.ArenaMobileAim,f.chargeFrames].join();
+   ArenaMobileTouch.setAimMode('direct');out.direct=hit([60,60]);
+   ArenaMobileTouch.setAimMode('off');ready();at('arenaMobileAttack','pointerdown');out.off=f.lastAttackAim;at('arenaMobileAttack','pointerup');
+   out.saved=localStorage.getItem('arenaLiveMobileAimV1');ArenaMobileTouch.setAimMode('sling');
+   // Each power reaches a rival on the diagonal it is aimed at, and not one on the other side.
+   const rival=fighters.find(o=>o!==f);out.reach=['kame','ninja','titan','trueno','esmeralda','bushido'].map(key=>{ready();applyFighterArchetype(f,key);
+    const at=(x,y)=>{rival.x=f.x+x;rival.y=f.y+y;rival.z=0;rival.eliminated=false;return arenaPowerReaches(f,rival,'upForward');};return [at(60,-60),at(-60,60)].join();});
+   ready();activeMode=mode;return out;
+  });
+  assert.deepEqual(r.eight,['forward,1,1,0,','upForward,1,1,-1,','up,1,0,-1,','upForward,-1,-1,-1,','forward,-1,-1,0,','downForward,-1,-1,1,','down,1,0,1,','downForward,1,1,1,']);
+  assert.equal(r.tap,'forward,1,,');assert.equal(r.cancel,',1,,');assert.equal(r.left,false);assert.equal(r.charged,'-1,true,0');
+  assert.deepEqual(r.power,['upForward,-1,-1','up,0,1','forward,,1','none']);assert.deepEqual(r.dash,['-7,-7','0,-10','10,0','none']);
+  assert.equal(r.guard,true);assert.equal(r.dodge,'false,true,-1');assert.equal(r.airBack,'back,1');assert.equal(r.lost,',false,0');
+  assert.equal(r.direct,'downForward,1,1,1,');assert.equal(r.off,'forward');assert.equal(r.saved,'off');
+  assert.deepEqual(r.reach,Array(6).fill('true,false'));
+ });
  await check('player editing moves controls without sending movement, jumps or specials',async()=>{
   const r=await page.evaluate(()=>{
    ArenaMobileTouch.editButtons(true);const actor=arenaMobileActor(),before=JSON.stringify({x:actor.x,y:actor.y,jumps:actor.jumpsUsed,energy:actor.energy});

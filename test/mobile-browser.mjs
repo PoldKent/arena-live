@@ -402,9 +402,10 @@ try{
             send('arenaMobileAttack','pointerdown',713);
             send('arenaMobilePower','pointerdown',714);
             send('viewport9x16','pointerdown',715,.75,.45);
-            const during=ArenaMobileTouch.getState().contacts,castAim=actor.castingSkill?.aim;
+            const during=ArenaMobileTouch.getState().contacts;
             send('viewport9x16','pointerup',715,.75,.45);
-            send('arenaMobilePower','pointerup',714);
+            // v1.104: Especial comes out when the finger lets go.
+            send('arenaMobilePower','pointerup',714);const castAim=actor.castingSkill?.aim;
             send('arenaMobileAttack','pointerup',713);
             send('arenaMobileJump','pointerup',712);
             send('touchJoystick','pointerup',711);
@@ -461,7 +462,7 @@ try{
         }
         assert.equal(result.miss,0);
         assert.deepEqual(result.vectors,['upForward','upForward','downForward','downForward','forward','up','down']);
-        assert.deepEqual(result.special,['up','down','forward']);
+        assert.deepEqual(result.special,['upForward','downForward','forward']);
     });
     await check('joystick plus action button positions can be saved, modified and restored',async()=>{
         const result=await page.evaluate(()=>{

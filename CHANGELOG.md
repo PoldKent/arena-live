@@ -1,3 +1,14 @@
+## v1.104.0 — Los botones apuntan al deslizar (2026-12-30)
+
+PolKent: «los botones de acción pueden tener dirección al momento de apretarlos y soltarlos deslizando en la dirección opuesta». Probó la muestra y eligió las 7 opciones.
+
+- **Golpe, Especial y Dash** se aprietan, se deslizan y se sueltan. La acción sale al lado contrario, como una resortera, y una flecha en tu luchador muestra hacia dónde. Salto sigue saliendo al instante.
+- **Toque sin deslizar:** sale al soltar, hacia donde apunta el joystick.
+- **Mantener:** Golpe carga el remate y Defensa te cubre; si luego deslizas, eliges hacia dónde sale.
+- **Cancelar:** regresar el dedo al centro del botón.
+- **Especial en 8 direcciones,** también con joystick, teclado y mando. Un especial apuntado deslizando va justo ahí, sin la ayuda que lo gira hacia el rival. Los especiales de los bots no cambian.
+- **Opciones › Controles › Apuntar al deslizar:** Resortera (de fábrica), Directo o Apagado.
+
 ## v1.103.0 — Repaso de menús e idiomas (2026-12-30)
 
 PolKent: «revisa que esté completo el juego con todas cosas pendientes y errores solucionados».

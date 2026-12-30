@@ -2586,10 +2586,15 @@
         function arenaMobileClaimContact(e){if(e.pointerType!=='touch'&&e.pointerType!=='pen')return true;if(arenaMobileContacts.has(e.pointerId))return true;if(arenaMobileContacts.size>=5)return false;arenaMobileContacts.add(e.pointerId);return true;}
         function arenaMobileReleaseContact(e){if(e?.pointerId!=null)arenaMobileContacts.delete(e.pointerId);}
         // Basic hits aim in 8 directions: forward (left/right by facing), up, down and the
-        // 4 diagonals (up/down + forward). Specials keep 3 aims: diagonals count as vertical.
+        // 4 diagonals (up/down + forward). v1.104 · Specials too: their diagonals no longer count as vertical.
         const ARENA_MELEE_AIMS=['forward','up','down','upForward','downForward'];
         function arenaAttackAim(a){return ARENA_MELEE_AIMS.includes(a)?a:'forward';}
-        function arenaSpecialAim(a){return a==='up'||a==='upForward'?'up':a==='down'||a==='downForward'?'down':'forward';}
+        function arenaSpecialAim(a){return ARENA_MELEE_AIMS.includes(a)?a:'forward';}
+        // The way an aim points, as a unit vector on the picture (y grows down).
+        function arenaAimVector(aim,facing=1){
+            const y=aim==='up'||aim==='upForward'?-1:aim==='down'||aim==='downForward'?1:0,x=aim==='up'||aim==='down'?0:facing<0?-1:1,k=x&&y?Math.SQRT1_2:1;
+            return [x*k,y*k];
+        }
         // Screen-space drag or stick vector -> aim; 45° sectors centred on each direction.
         function arenaAimFromVector(dx,dy){
             const ax=Math.abs(dx),ay=Math.abs(dy);
@@ -2603,7 +2608,9 @@
         }
         // One deterministic special for each class, triggered by R or a sustained touch.
         // Both inputs call this same action; class selection remains in the lobby.
-        function triggerProtagonistSpecialAttack(aim='forward') {
+        // v1.104 · `side` comes only from an aim made on purpose by sliding (-1, 1, or 0 for straight up or down): the power
+        // goes exactly there, without the help that turns it to the nearest rival.
+        function triggerProtagonistSpecialAttack(aim='forward',side) {
             if (!arenaClassPowersAllowed() || isGamePaused || isSettingsOpen || gameState !== 'COMBAT' || !streamerManualControl) return false;
             const protagonist = arenaProta();
             if (!protagonist || protagonist.castingSkill) return false;
@@ -2611,7 +2618,9 @@
             const command = classConfig?.powers?.[0];
             if (!command) return false;
             spawnFloatingText(protagonist.x, protagonist.y - 48, `${classConfig.icon} ${protagonistShortLabel()}: ${localizedChatCommand(command, currentLanguage)}`, '#ffbe0b', 14);
-            queueFighterSkillWindup(protagonist, command, 'operator', aim);
+            if (queueFighterSkillWindup(protagonist, command, 'operator', aim) && side !== undefined) {
+                protagonist.castingSkill.side = Math.sign(side); if (side) protagonist.facing = Math.sign(side);
+            }
             return true;
         }
 
@@ -3583,18 +3592,23 @@
             return arenaDefensePress(f,x,y);
         }
         // Golpe: a press hits at once; held past chargeMin it charges a finisher, released on letting go.
-        function arenaProtaAttackPress(aim){
+        // v1.104 · With `wait` (the phone buttons that aim by sliding) nothing comes out yet: it charges, and letting go hits.
+        function arenaProtaAttackPress(aim,wait=false){
             const f=arenaProta();if(!f||isGamePaused||isSettingsOpen||gameState!=='COMBAT'||!streamerManualControl)return false;
+            f.aimHeld=false;
             if(f.guarding)return arenaStartGrab(f);
+            if(wait){f.aimHeld=true;arenaProtaChargeHeld=true;f.chargeFrames=.01;f.chargeAim=aim;f.armorHits=0;return true;}
             aim=arenaAirBackAim(f,aim,arenaProtaDirection()[0]);
             const hit=performMeleeAttack(f,aim);
             arenaProtaChargeHeld=true;f.chargeFrames=.01;f.chargeAim=aim;f.armorHits=0;return hit;
         }
-        function arenaProtaAttackRelease(aim){
+        function arenaProtaAttackRelease(aim,cancel=false){
             arenaProtaChargeHeld=false;const f=arenaProta();if(!f)return false;
-            const charged=f.chargeFrames>=ARENA_MOVES.chargeMin;
+            const charged=!cancel&&f.chargeFrames>=ARENA_MOVES.chargeMin,waited=!!f.aimHeld;f.aimHeld=false;
             if(charged)arenaReleaseCharge(f,aim||f.chargeAim||'forward');
-            f.chargeFrames=0;return charged;
+            f.chargeFrames=0;
+            if(waited&&!charged&&!cancel&&!isGamePaused&&!isSettingsOpen&&streamerManualControl)performMeleeAttack(f,aim||'forward');
+            return charged;
         }
         function arenaReleaseCharge(f,aim='forward'){
             const power=Math.max(0,Math.min(1,(f.chargeFrames-ARENA_MOVES.chargeMin)/(ARENA_MOVES.chargeMax-ARENA_MOVES.chargeMin)));
@@ -5744,11 +5758,16 @@
                 case 'trueno':return dist<ARENA_POWER_RANGE.trueno&&(flat||arenaSpecialTargetInDirection(f,o,aim,ARENA_POWER_RANGE.trueno,165));
                 case 'esmeralda':return flat?(iso?dist<ARENA_POWER_RANGE.esmeralda:dx*f.facing>0&&dx*f.facing<ARENA_POWER_RANGE.esmeralda&&Math.abs(dy)<135):arenaSpecialTargetInDirection(f,o,aim,ARENA_POWER_RANGE.esmeralda,135);
                 case 'titan':return iso?dist<=ARENA_POWER_RANGE.titan&&(flat||arenaSpecialTargetInDirection(f,o,aim,ARENA_POWER_RANGE.titan,105))
-                    :!flat&&arenaSpecialTargetInDirection(f,o,aim,135,105)||aim!=='up'&&arenaQuakeReaches(f,o,half);
-                case 'bushido':{const w=ARENA_LIVE_POWER.katanaWave,far=w.frames*w.speed;return flat?dx*f.facing>0&&dx*f.facing<far&&(iso?Math.abs(dy)<=w.half:level()):(aim==='up'?-dy:dy)>0&&Math.abs(dy)<far&&Math.abs(dx)<=w.half;}
+                    :!flat&&arenaSpecialTargetInDirection(f,o,aim,135,105)||aim!=='up'&&aim!=='upForward'&&arenaQuakeReaches(f,o,half);
+                case 'bushido':{const w=ARENA_LIVE_POWER.katanaWave,far=w.frames*w.speed;return flat?dx*f.facing>0&&dx*f.facing<far&&(iso?Math.abs(dy)<=w.half:level()):arenaAlongAim(f,dx,dy,aim,0,far,w.half);}
                 case 'guardian':return dist<=ARENA_LIVE_POWER.bladeSpin.reach&&(iso?Math.abs(dy)<=ARENA_LIVE_POWER.bladeSpin.half:level());
                 default:return false;
             }
+        }
+        // How far along an aim something is, and how far to its side.
+        function arenaAlongAim(f,dx,dy,aim,from,to,width){
+            const [ux,uy]=arenaAimVector(aim,f.facing),along=dx*ux+dy*uy;
+            return along>from&&along<to&&Math.abs(dx*uy-dy*ux)<=width;
         }
         // Does a power at chest height, this tall over and under its centre, cross the rival's body?
         function arenaPowerLevel(at,o,half){const box=arenaHurtBox(o),y=at.y-6;return box.bottom>=y-half&&box.top<=y+half;}
@@ -5772,13 +5791,14 @@
             if(!step||activeMode==='iso'||!f.onGround||f.castingSkill.aim!=='forward')return;
             const o=findPreferredCombatTarget(f);if(!o)return;
             const dx=o.x-f.x;if(Math.abs(dx)<f.radius*3||Math.abs(dx)>280||Math.abs(o.y-f.y)>110)return;
+            if(f.castingSkill.side&&Math.sign(dx)!==f.castingSkill.side)return;
             f.facing=dx>0?1:-1;f.x=Math.max(STAGE_LEFT+18,Math.min(STAGE_RIGHT-18,f.x+f.facing*step*dt));
         }
         function arenaSpecialTargetInDirection(fighter,target,aim,range,width=85){
             const dx=target.x-fighter.x,dy=target.y-fighter.y;
             return aim==='forward'
                 ?dx*fighter.facing>-10&&Math.abs(dy)<=width&&Math.hypot(dx,dy)<=range
-                :(aim==='up'?-dy:dy)>10&&Math.abs(dx)<=width&&Math.hypot(dx,dy)<=range;
+                :arenaAlongAim(fighter,dx,dy,aim,10,Infinity,width)&&Math.hypot(dx,dy)<=range;
         }
         // v1.20 · Powers that keep hurting after they are released: the cut that flies out of the Bushido's
         // katana and the Guardián's 760° sword spin. Each rival is hit once, when the blade reaches it.
@@ -5821,19 +5841,21 @@
             const rival = arenaUltraRival(fighter);
             return Object.assign(effect, {timer:ARENA_ULTRA_SHOW, maxTimer:ARENA_ULTRA_SHOW, tx:rival?.x ?? fighter.x + fighter.facing * 60, ty:rival?.y ?? fighter.y});
         }
+        // A diagonal power is its straight drawing turned 45° around the caster: -1 up, 1 down.
+        function arenaAimTilt(aim) {return aim === 'upForward' ? {tilt:-1} : aim === 'downForward' ? {tilt:1} : null;}
         const ARENA_LIVE_POWER = Object.freeze({
             katanaWave: Object.freeze({frames:32, speed:12.2, front:46, back:30, half:66}),
             bladeSpin: Object.freeze({frames:30, reach:120, half:88})
         });
         const arenaLivePowers = [];
         function arenaStartLivePower(kind, fighter, aim) {
-            const spec = ARENA_LIVE_POWER[kind], dirY = aim === 'up' ? -1 : aim === 'down' ? 1 : 0;
+            const spec = ARENA_LIVE_POWER[kind], dirY = aim === 'up' ? -1 : aim === 'down' ? 1 : 0, tilt = arenaAimTilt(aim), way = arenaAimVector(aim, fighter.facing);
             const effect = kind === 'katanaWave'
-                ? {type:kind, x:fighter.x, y:fighter.y - 6, dir:fighter.facing, dirY, speed:spec.speed, timer:spec.frames, maxTimer:spec.frames, ...arenaPowerLook(fighter)}
+                ? {type:kind, x:fighter.x, y:fighter.y - 6, dir:fighter.facing, dirY, ...tilt, speed:spec.speed, timer:spec.frames, maxTimer:spec.frames, ...arenaPowerLook(fighter)}
                 : {type:kind, fighterId:fighter.id, x:fighter.x, y:fighter.y, reach:spec.reach, timer:spec.frames, maxTimer:spec.frames, ...arenaPowerLook(fighter)};
             // v1.44 · The ultra stays on the stage longer than it can hit: its figure, its second turn, its sword coming back.
             addActiveEffect(arenaUltraStage(effect, fighter));
-            const power = {kind, fighter, aim, effect, x:effect.x, y:effect.y, z:fighter.z || 0, dir:fighter.facing, dirY, age:0, hit:new Set(),
+            const power = {kind, fighter, aim, effect, x:effect.x, y:effect.y, z:fighter.z || 0, dir:fighter.facing, dirY, way, age:0, hit:new Set(),
                 left:getFighterSpecialRule(fighter)?.targets ?? Infinity, factor:fighter.activeSpecialFactor ?? 1, life:fighter.lifeSerial};
             arenaLivePowers.push(power);
             arenaLivePowerHits(power, 0);
@@ -5843,8 +5865,8 @@
             const spec = ARENA_LIVE_POWER[power.kind], f = power.fighter, from = power.age * (spec.speed || 0), to = (power.age + dt) * (spec.speed || 0);
             const reached = power.kind === 'katanaWave'
                 ? other => {
-                    const dx = other.x - power.x, dy = other.y - power.y, along = power.dirY ? dy * power.dirY : dx * power.dir, across = power.dirY ? dx : dy;
-                    return along >= from - spec.back && along <= to + spec.front && (iso || power.dirY ? Math.abs(across) <= spec.half : arenaPowerLevel(power, other, tall('bushido')));
+                    const dx = other.x - power.x, dy = other.y - power.y, [ux, uy] = power.way, along = dx * ux + dy * uy, across = dx * uy - dy * ux;
+                    return along >= from - spec.back && along <= to + spec.front && (iso || uy ? Math.abs(across) <= spec.half : arenaPowerLevel(power, other, tall('bushido')));
                 }
                 : other => Math.hypot(other.x - f.x, other.y - f.y) <= spec.reach && (iso ? Math.abs(other.y - f.y) <= spec.half : arenaPowerLevel(f, other, tall('guardian')));
             const near = fighters.filter(other => !power.hit.has(other.id) && canFighterAttack(f, other) && arenaIsoReachesHeight(power.kind === 'katanaWave' ? power : f, other, ARENA_ISO_HEIGHT[f.archetypeKey] ?? ARENA_ISO_HEIGHT.hit) && reached(other))
@@ -5904,12 +5926,12 @@
             if (cmd === '!kame') {
                 playSound('laser');
                 screenShake = 12;
-                const dir=fighter.facing,dirY=aim==='up'?-1:aim==='down'?1:0;
+                const dir=fighter.facing,dirY=aim==='up'?-1:aim==='down'?1:0,way=arenaAimVector(aim,dir);
                 addActiveEffect(arenaUltraStage({
                     type: 'energyWave',
-                    x: fighter.x + (dirY?0:dir*20),
-                    y: fighter.y + dirY*20,
-                    dir:dir,dirY,
+                    x: fighter.x + way[0]*20,
+                    y: fighter.y + way[1]*20,
+                    dir:dir,dirY,...arenaAimTilt(aim),
                     color: '#00f3ff',
                     timer: 36,
                     maxTimer: 36,
@@ -5927,7 +5949,8 @@
                 screenShake = 10;
                 const dir = fighter.facing;
                 if(aim==='forward')fighter.vx=dir*13;
-                else{fighter.vx*=.35;fighter.vy=aim==='up'?-11:11;}
+                else if(aim==='up'||aim==='down'){fighter.vx*=.35;fighter.vy=aim==='up'?-11:11;}
+                else{const way=arenaAimVector(aim,dir);fighter.vx=way[0]*13;fighter.vy=way[1]*11;}
                 const target = findPreferredCombatTarget(fighter, other => arenaPowerReaches(fighter,other,aim));
                 addActiveEffect(arenaUltraStage({
                     type: 'spinOrb',
@@ -5970,8 +5993,8 @@
                 if (struck === 0) {
                     addActiveEffect(arenaUltraStage({
                         type: 'lightning',
-                        x: fighter.x + (aim==='forward'?fighter.facing*90:0),
-                        y: fighter.y + (aim==='up'?-90:aim==='down'?90:0),
+                        x: fighter.x + arenaAimVector(aim,fighter.facing)[0]*90,
+                        y: fighter.y + arenaAimVector(aim,fighter.facing)[1]*90,
                         timer: 28,
                         maxTimer: 28,
                         ...arenaPowerLook(fighter)
@@ -5991,7 +6014,7 @@
                     addActiveEffect(arenaUltraStage({type:'thornVine',x:target.x,y:target.y,victimId:target.id,color:'#4ade80',timer:28,maxTimer:28,...arenaPowerLook(fighter),cx:previous.x},fighter));
                     applyDamage(target,getFighterSpecialRule(fighter).damage,fighter,true,'special',aim);previous=target;
                 }
-                if(!targets.length){reserveParticleSlots(8);for(let step=1;step<=8;step++)spawnParticle(fighter.x+(aim==='forward'?dir*step*22:0),fighter.y-6+(aim==='up'?-step*22:aim==='down'?step*22:0),'#4ade80',2.8,18,.05);}
+                if(!targets.length){const way=arenaAimVector(aim,dir);reserveParticleSlots(8);for(let step=1;step<=8;step++)spawnParticle(fighter.x+way[0]*step*22,fighter.y-6+way[1]*step*22,'#4ade80',2.8,18,.05);}
                 spawnFloatingText(fighter.x, fighter.y - 44, `🌿 ${arenaTechniqueShout(fighter)}`, '#4ade80', 20, 'power');
 
             } else if (cmd === '!katana') {
@@ -6006,7 +6029,11 @@
                 playSound('whirl');
                 screenShake = Math.max(screenShake, 8);
                 if (aim === 'forward') fighter.vx = fighter.facing * 7;
-                else if (activeMode !== 'iso') fighter.vy = aim === 'up' ? -10 : 10;
+                else {
+                    const way = arenaAimVector(aim, fighter.facing);
+                    if (way[0]) fighter.vx = way[0] * 7;
+                    fighter.vy = way[1] * (activeMode === 'iso' ? 5.5 : 10);
+                }
                 spawnFloatingText(fighter.x, fighter.y - 44, `🛡️ ${arenaTechniqueShout(fighter)}`, '#7dd3fc', 20, 'power');
                 arenaStartLivePower('bladeSpin', fighter, aim);
 
@@ -6791,7 +6818,8 @@
                     if (f.castingSkill.timer <= 0) {
                         const skillToFire=f.castingSkill.cmd;
                         const powerFactor=f.castingSkill.powerFactor??1;
-                        const attackAim=arenaAimPower(f,f.castingSkill.aim||'forward');
+                        const side=f.castingSkill.side;if(side)f.facing=side;
+                        const attackAim=side===undefined?arenaAimPower(f,f.castingSkill.aim||'forward'):f.castingSkill.aim;
                         f.castingSkill=null;f.activeSpecialFactor=powerFactor;f.activeSpecialAim=attackAim;
                         try{arenaSpecialCaster=f;executeFighterSkill(f,skillToFire);}
                         finally{arenaSpecialCaster=null;f.activeSpecialFactor=1;f.activeSpecialAim='forward';}
@@ -7733,6 +7761,7 @@
             targetCtx.restore();
             // v1.23 · The scene of the ultra covers the whole capture while the fight stands still.
             const cut=gameState==='COMBAT'&&activeEffects.find(e=>e.big&&e.type==='katanaWave');
+            if(gameState==='COMBAT'&&window.ArenaMobileAim)drawArenaAimArrow(targetCtx,viewW,viewH,camX,camY,camZoom);
             if(cut){
                 targetCtx.save();targetCtx.setTransform(targetCtx.canvas.width/viewW,0,0,targetCtx.canvas.height/viewH,0,0);
                 ArenaRender.PowerFx.drawUltraSplit(targetCtx,viewW,viewH,1-cut.timer/cut.maxTimer,cut.dir);targetCtx.restore();
@@ -7962,6 +7991,21 @@
             return fx ? {who:fx.who, strength:Math.min(1, fx.timer / fx.maxTimer * 2.5)} : null;
         }
         // Between its scene and the blow, the ultra keeps gathering on the real stage.
+        // v1.104 · Where the button being slid will hit: an arrow on your fighter, in square blocks like the rest of the drawing.
+        const ARENA_AIM_ARROW=Object.freeze([[2.1,.9],[2.5,.9],[2.9,.9],[3.3,.9],[3.7,2.3],[4.1,1.7],[4.5,1.1],[4.9,.5]]);
+        function drawArenaAimArrow(targetCtx,viewW,viewH,camX,camY,camZoom){
+            const f=arenaMobileActor(),aim=window.ArenaMobileAim;if(!f||f.fallDrop>0)return;
+            const r=f.radius,step=r*.42;
+            targetCtx.save();
+            targetCtx.setTransform(targetCtx.canvas.width/viewW,0,0,targetCtx.canvas.height/viewH,0,0);
+            targetCtx.translate(viewW*.5,viewH*.56);targetCtx.scale(camZoom,camZoom);
+            targetCtx.translate(f.x-camX,f.y-(f.z||0)-r*.4-camY);targetCtx.rotate(Math.atan2(aim.y,aim.x));
+            for(const [color,pad] of [['#0d0b12',2.5],[aim.color,0]]){
+                targetCtx.fillStyle=color;
+                for(const [at,half] of ARENA_AIM_ARROW)targetCtx.fillRect(at*r-pad,-half*r*.42-pad,step+pad*2,half*r*.84+pad*2);
+            }
+            targetCtx.restore();
+        }
         function drawArenaUltraGather(targetCtx, layer, bounds, f, animationTime) {
             if (!f || arenaSuperFreeze > 0) return;
             const y = f.y - (f.z || 0) + (f.fallDrop || 0) + f.radius, cast = f.castingSkill;
@@ -8684,7 +8728,7 @@
             document.body.classList.toggle('touch-device', isTouchDevice());
             const canAct=streamerManualControl&&gameState==='COMBAT'&&aliveProtagonist&&!isGamePaused&&!isSettingsOpen;
             const editing=document.documentElement.classList.contains('arena-mobile-edit-controls');
-            for(const id of ['arenaMobileJump','arenaMobileAttack','arenaMobilePower','arenaMobileGuard']){const button=document.getElementById(id);if(button)button.disabled=!editing&&(!canAct||(id==='arenaMobilePower'&&!arenaClassPowersAllowed()));}
+            for(const id of ['arenaMobileJump','arenaMobileAttack','arenaMobilePower','arenaMobileGuard']){const button=document.getElementById(id);if(button)button.disabled=!editing&&!button.classList.contains('is-pressed')&&(!canAct||(id==='arenaMobilePower'&&!arenaClassPowersAllowed()));}
             if(typeof arenaMobileRefreshSkillIcon==='function')arenaMobileRefreshSkillIcon();
             if (wasActive && !active) document.dispatchEvent(new Event('arena-touch-disable'));
         }
@@ -8809,7 +8853,7 @@
                 gesture.holdTimer = setTimeout(() => {
                     if(gesture.pointerId!==event.pointerId||(gesture.moved&&gesture.aim==='forward')||!canAct())return;
                     gesture.holdTimer=null;gesture.specialFired=true;
-                    if(triggerProtagonistSpecialAttack(gesture.aim)&&navigator.vibrate)navigator.vibrate(12);
+                    if(triggerProtagonistSpecialAttack(gesture.aim,gesture.moved?Math.sign(Math.round((gesture.x-gesture.startX)/8)):undefined)&&navigator.vibrate)navigator.vibrate(12);
                 }, HOLD_MS);
             };
             const onScreenPointerMove = event => {
@@ -8833,7 +8877,7 @@
                 if(!canAct()||specialFired)return;
                 // When a hold callback is delayed by a busy frame, still recognize it.
                 if(elapsed>=HOLD_MS&&(!moved||aim!=='forward')){
-                    if(triggerProtagonistSpecialAttack(aim)&&navigator.vibrate)navigator.vibrate(12);
+                    if(triggerProtagonistSpecialAttack(aim,moved?Math.sign(Math.round(dx/8)):undefined)&&navigator.vibrate)navigator.vibrate(12);
                 }else if(Math.hypot(dx,dy)>=SWIPE_PX&&elapsed<=500){
                     const protagonist=fighters.find(f=>f.isStreamer&&!f.eliminated);
                     if(protagonist){const sideX=Math.abs(dx)>6?(dx>0?1:-1):0;let swipeAim=arenaAimFromVector(dx,dy);
@@ -11222,7 +11266,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.103';
+        const ARENA_RELEASE_VERSION = '1.104';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -14977,7 +15021,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.103.0',
+            version: '1.104.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

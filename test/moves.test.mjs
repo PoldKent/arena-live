@@ -193,7 +193,7 @@ test('the Cómo pelear guide is translated into all eight languages',async()=>{
         assert.ok(keys.has(text),'Missing translation: '+text);
         assert.ok(keys.get(text).every(value=>value.trim()),'Empty translation: '+text);
     }
-    assert.equal(help.flatMap(([,moves])=>moves).length,19);
+    assert.equal(help.flatMap(([,moves])=>moves).length,20);
 });
 
 test('v0.80 duel: a basic hit pauses the fight, staggers the rival a short step and leaves a spark', () => {

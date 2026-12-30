@@ -15,6 +15,7 @@
         case 'bladeSpin': return intersects(bounds,x,y,(effect.reach||120)+(effect.big?70:30));
         case 'katanaWave': return intersects(bounds,x,y,95);
         case 'energyWave':
+            if(effect.tilt)return true;
             if(effect.dirY)return x+75>=bounds.left && x-75<=bounds.right
                 && (effect.dirY<0 ? y>=bounds.top-75 : y<=bounds.bottom+75);
             return y+75>=bounds.top && y-75<=bounds.bottom
@@ -143,9 +144,19 @@
         const spin = ef.type === 'bladeSpin', flown = ef.type === 'katanaWave' ? (ef.maxTimer - ef.timer) * ef.speed : 0;
         const fx = host ? host.x + (spin ? 0 : host.facing * 20) : ef.x + (ef.dirY ? 0 : (ef.dir || 0) * flown);
         const fy = host ? host.y - (host.z || 0) + (host.fallDrop || 0) : ef.y + (ef.dirY || 0) * flown;
-        if (!ef.big && !effectVisible(ef, bounds, fx, fy)) return;
+        // v1.104 · A diagonal wave: the straight one, turned around the place it leaves from, until it reaches the edge that way.
+        // The Bushido's ultra is painted upright on its rival, whatever the way.
+        const turn = ef.tilt && !(ef.big && ef.type === 'katanaWave') ? ef.tilt * (ef.dir < 0 ? -1 : 1) * Math.PI / 4 : 0;
+        if (!ef.big && !effectVisible(ef, bounds, turn ? ef.x + (fx - ef.x) * Math.SQRT1_2 : fx, turn ? ef.y + ef.tilt * flown * Math.SQRT1_2 : fy)) return;
         const victim = ef.victimId != null ? actorIndex?.get(ef.victimId) || actors.find(f => f.id === ef.victimId) : null;
         targetCtx.save();
+        if (turn) {
+            targetCtx.translate(ef.x, ef.y); targetCtx.rotate(turn); targetCtx.translate(-ef.x, -ef.y);
+            const far = Math.max(80, Math.min(ef.dir < 0 ? ef.x - bounds.left : bounds.right - ef.x, ef.tilt < 0 ? ef.y - bounds.top : bounds.bottom - ef.y)) * Math.SQRT2;
+            // An ultra is wider than the picture's edge: it is painted past the corners, at the size it has when straight.
+            const reach = ef.big ? Math.hypot(bounds.right - bounds.left, bounds.bottom - bounds.top) : far, art = [bounds.right - bounds.left, bounds.bottom - bounds.top];
+            bounds = {...bounds, art, left:ef.x - reach, right:ef.x + reach, top:ef.y - reach, bottom:ef.y + reach};
+        }
         const progress = ef.timer / ef.maxTimer;
 
         if (ef.big && ef.who) PowerFx.drawUltraEffect(targetCtx, layer, ef, bounds, fx, fy, animationTime, host);
@@ -2060,7 +2071,7 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
         // o: archetype, skin, look, x, y (feet), y0 (height of the blow), tx, dir, dirY, and gather 0-1 or q 0-1.
         function drawUltraWorld(ctx,layer,bounds,o,time=0){
             if(typeof document==='undefined')return false;
-            const s=pixelFighterScale(17.5),art=Math.min((bounds.bottom-bounds.top)/s,(bounds.right-bounds.left)/s*1.15),cell=s*Math.max(1,Math.round(art/260)),left=Math.floor(bounds.left/cell)-1,top=Math.floor(bounds.top/cell)-1;
+            const s=pixelFighterScale(17.5),[artW,artH]=bounds.art||[bounds.right-bounds.left,bounds.bottom-bounds.top],art=Math.min(artH/s,artW/s*1.15),cell=s*Math.max(1,Math.round(art/260)),left=Math.floor(bounds.left/cell)-1,top=Math.floor(bounds.top/cell)-1;
             const W=Math.ceil((bounds.right-bounds.left)/cell)+3,H=Math.ceil((bounds.bottom-bounds.top)/cell)+3,key=layer+(W>H?'w':'t');
             let cv=layers.get(key);if(!cv){cv=document.createElement('canvas');layers.set(key,cv);}
             if(cv.width<W||cv.height<H||cv.width>W*2){cv.width=W+24;cv.height=H+24;}
