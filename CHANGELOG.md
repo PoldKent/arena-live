@@ -1,3 +1,11 @@
+## v1.99.0 — Invitar a un amigo con un toque (2026-12-29)
+
+PolKent: «en el modo jugador quiero poder hacer click en invitar y me permita compartir un enlace».
+
+- **«Invitar a un amigo» en el inicio de Jugar ahora:** crea la sala y el celular pregunta por dónde mandar el enlace. Si ya estás en una sala, comparte esa misma.
+- Dentro de la sala, el botón de compartir ahora también se llama **Invitar**.
+- Si el equipo no tiene ventana de Compartir, el enlace se copia, también cuando el juego se abrió como archivo.
+
 ## v1.98.0 — Los 19 puntos de la revisión (2026-12-29)
 
 PolKent, sobre la lista de errores e inconsistencias: «corrige todos, pero amigos que se llame multijugador».

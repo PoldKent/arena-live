@@ -1049,6 +1049,24 @@ try{
         await roomPage.locator('#arenaRoomClose').tap();
         assert.match(await roomPage.locator('#arenaGameFriends').innerText(),/^👥\s*Multijugador$/);
     });
+    await check('v1.99 one touch on Invitar a un amigo opens a room and shares its link; without a share sheet the link is copied',async()=>{
+        await roomPage.evaluate(()=>{window.__shared=[];window.__copied=[];window.__shareError=null;
+            Object.defineProperty(navigator,'share',{configurable:true,value:data=>{window.__shared.push({...data,touch:navigator.userActivation?.isActive});return window.__shareError?Promise.reject(new DOMException('no',window.__shareError)):Promise.resolve();}});
+            Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__copied.push(text);}}});});
+        await roomPage.locator('#arenaGameInvite').tap();await roomPage.waitForSelector('#arenaRoomInside:not([hidden])');
+        const first=await roomPage.evaluate(()=>({shared:window.__shared,copied:window.__copied,code:ArenaRoom.state().code,locked:ArenaRoom.state().locked,link:ArenaRoom.link(ArenaRoom.state().code)}));
+        assert.equal(first.shared.length,1);assert.equal(first.shared[0].url,first.link);assert.ok(first.link.endsWith('?sala='+first.code));assert.equal(first.shared[0].touch,true);assert.equal(first.locked,false);assert.deepEqual(first.copied,[]);
+        // Closing the share sheet copies nothing; the same room is shared again, from the title and from the room.
+        await roomPage.evaluate(()=>{window.__shareError='AbortError';});await roomPage.locator('#arenaRoomShare').tap();
+        await roomPage.locator('#arenaRoomClose').tap();await roomPage.locator('#arenaGameInvite').tap();
+        assert.deepEqual(await roomPage.evaluate(()=>[window.__shared.map(s=>s.url),window.__copied]),[[first.link,first.link,first.link],[]]);
+        await roomPage.evaluate(()=>{window.__shareError='NotAllowedError';});await roomPage.locator('#arenaRoomShare').tap();
+        await roomPage.waitForFunction(()=>window.__copied.length===1);
+        await roomPage.evaluate(()=>{Object.defineProperty(navigator,'share',{configurable:true,value:undefined});});
+        await roomPage.locator('#arenaRoomClose').tap();await roomPage.locator('#arenaGameInvite').tap();await roomPage.waitForFunction(()=>window.__copied.length===2);
+        assert.deepEqual(await roomPage.evaluate(()=>window.__copied),[first.link,first.link]);assert.equal(await roomPage.locator('#arenaRoomShare').isVisible(),false);assert.equal(await roomPage.locator('#arenaRoomCopy').innerText(),'¡Copiado!');
+        await roomPage.locator('#arenaRoomLeave').tap();await roomPage.locator('#arenaRoomClose').tap();
+    });
     await friends.close();assert.deepEqual(errors,[]);
     if(output)await writeFile(join(output,'mobile-validation.json'),JSON.stringify({build,checks,samples,network,errors,environment:'Chromium software rendering; touch and phone viewport emulation, not a physical phone or GPU'},null,2));
     console.log(JSON.stringify({checks:checks.length,errors:errors.length,networkRequests:network.length,samples},null,2));

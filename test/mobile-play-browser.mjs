@@ -289,8 +289,8 @@ try{
     const focus=()=>p.evaluate(()=>document.activeElement?.id||'');
     await check('the arrow keys reach every button of the title and Escape closes each screen',async()=>{
         await p.evaluate(()=>document.activeElement?.blur());const ids=new Set();
-        for(const key of ['ArrowDown','ArrowDown','ArrowDown','ArrowRight','ArrowDown','ArrowRight','ArrowLeft','ArrowLeft','ArrowLeft','ArrowUp','ArrowLeft','ArrowUp','ArrowUp']){await p.keyboard.press(key);ids.add(await focus());}
-        for(const id of ['arenaGamePlay','arenaGamePathBtn','arenaGameTrainBtn','arenaGameFriends','arenaGameFighters','arenaGameProgressBtn'])assert.ok(ids.has(id),id+' in '+[...ids]);
+        for(const key of ['ArrowDown','ArrowDown','ArrowDown','ArrowRight','ArrowDown','ArrowDown','ArrowLeft','ArrowLeft','ArrowLeft','ArrowRight','ArrowLeft','ArrowUp','ArrowUp','ArrowLeft','ArrowUp','ArrowUp']){await p.keyboard.press(key);ids.add(await focus());}
+        for(const id of ['arenaGamePlay','arenaGamePathBtn','arenaGameTrainBtn','arenaGameFriends','arenaGameInvite','arenaGameFighters','arenaGameProgressBtn'])assert.ok(ids.has(id),id+' in '+[...ids]);
         for(const [button,sheet] of [['arenaGamePathBtn','arenaGamePath'],['arenaGameProgressBtn','arenaGameProgress'],['arenaGameFighters','arenaGameRoster']]){
             await p.locator('#'+button).click();assert.equal(await visible(p,sheet),true);await p.keyboard.press('Escape');await p.waitForTimeout(80);assert.equal(await visible(p,sheet),false,sheet);
         }
@@ -406,7 +406,7 @@ try{
         const old=()=>page.evaluate(()=>{const out=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode()){const t=w.currentNode.textContent.trim();if(t&&w.currentNode.parentElement.checkVisibility()&&/\blobby\b|\b1 ?vs? ?1\b|isom[ée]tric|\bbatalla\b|berserk|amigos/i.test(t))out.push(t);}return out;});
         for(const language of ['es','en','fr','de','zh','ja','pt','it']){
             await page.evaluate(l=>{setLanguage(l);arenaGameShowTitle(true);},language);
-            assert.deepEqual(await wide(['#arenaGamePlay','#arenaGameFriends']),[],language);if(language==='es')assert.deepEqual(await old(),[]);
+            assert.deepEqual(await wide(['#arenaGamePlay','#arenaGameFriends','#arenaGameInvite']),[],language);if(language==='es')assert.deepEqual(await old(),[]);
             await page.evaluate(()=>{arenaGameShowOptions(true);document.querySelectorAll('#arenaGameOptions details').forEach(d=>d.open=true);});
             assert.deepEqual(await wide(['#arenaGameOptions']),[],language);if(language==='es')assert.deepEqual(await old(),[]);
             await page.evaluate(()=>arenaGameShowOptions(false));

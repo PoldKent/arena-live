@@ -410,7 +410,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 const ARENA_PLAY_CSS=`#arenaGamePath,#arenaGameProgress{--g-ink:#0d0b12;--g-gold:#e8b04a;--g-gold-lit:#ffd98a;--g-ember:#e2603a;--g-teal:#5fd8c4;position:fixed;inset:0;z-index:1720;display:flex;align-items:center;justify-content:center;padding:16px;background:#0b0a10c4;font-family:"Jersey 15",system-ui,sans-serif;color:#efe6d2}
 #arenaGamePath[hidden],#arenaGameProgress[hidden],.arena-game-sheet [hidden]{display:none!important}
-#arenaGameTitle .arena-game-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#arenaGameTitle .arena-game-duo .arena-game-btn{padding-inline:4px;font-size:min(20px,5.2vw)}#arenaGameTitle .arena-game-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#arenaGameTitle .arena-game-btn.is-tile{letter-spacing:0}
+#arenaGameTitle .arena-game-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#arenaGameTitle .arena-game-duo .arena-game-btn{padding-inline:4px;font-size:min(20px,5.2vw)}#arenaGameTitle #arenaGameInvite{padding-inline:4px;font-size:min(20px,5.2vw);border-color:var(--g-teal);color:#efe6d2}:is(#arenaGameInvite,#arenaRoomShare) .aic{color:var(--g-teal)}.arena-room-share #arenaRoomShare{border-color:var(--g-teal)}#arenaGameTitle .arena-game-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#arenaGameTitle .arena-game-btn.is-tile{letter-spacing:0}
 #arenaGameTitle .arena-game-btn.is-tile{font-size:17px;padding:8px 1px 6px}
 #arenaGameTitle .arena-play-main{position:relative;flex-wrap:wrap;background:#3a3350}#arenaPlayPathBadge{color:var(--g-gold-lit);font-size:20px;white-space:nowrap}
 .arena-game-sheet>:is(.is-go:last-child,.arena-play-foot),#arenaRoomClose{position:sticky;bottom:0;z-index:3;box-shadow:0 4px 0 var(--g-ink),0 18px 0 4px #1d1a27}
@@ -464,6 +464,7 @@ function arenaPlayInstall(){
     document.getElementById('arenaGamePlay').insertAdjacentHTML('afterend','<button type="button" id="arenaGamePathBtn" class="arena-game-btn arena-play-main"><span>🏆 Camino del campeón</span><span id="arenaPlayPathBadge"></span></button><div class="arena-game-duo"></div>');
     const duo=document.querySelector('#arenaGameTitle .arena-game-duo');
     duo.innerHTML='<button type="button" id="arenaGameTrainBtn" class="arena-game-btn">🎯 Entrenar</button>';duo.append(document.getElementById('arenaGameFriends'));
+    duo.insertAdjacentHTML('afterend','<button type="button" id="arenaGameInvite" class="arena-game-btn">🔗 Invitar a un amigo</button>');document.getElementById('arenaGameInvite').onclick=arenaRoomInviteFriend;
     const friends=document.getElementById('arenaGameFriends');arenaRoomRenderTitle();
     document.getElementById('arenaGameFighters').insertAdjacentHTML('afterend','<button type="button" id="arenaGameProgressBtn" class="arena-game-btn is-tile">🏅 Progreso</button>');
     on('arenaGamePathBtn',()=>arenaPlayShowPath(true));on('arenaGameTrainBtn',()=>{arenaPlayStartTraining();arenaMobileConsoleFullscreen();});on('arenaGameProgressBtn',()=>arenaPlayShowProgress(true));
