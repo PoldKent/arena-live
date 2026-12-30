@@ -46,6 +46,8 @@ try{
   for(const language of LANGUAGES){
    await page.evaluate(l=>{setLanguage(l);toggleSettingsModal(false);toggleSettingsModal(true);},language);
    const r=await page.evaluate(()=>({title:document.querySelector('#arenaAdvancedSettings h3').textContent,names:[...document.querySelectorAll('.arena-advanced-group>summary>span')].map(n=>n.textContent),wide:[...document.querySelectorAll('#arenaAdvancedSettings .arena-advanced-group>summary,[data-settings-tab]')].filter(n=>n.scrollWidth>n.clientWidth+1).length}));
+   // A PC without the game's letters uses wider ones: the name takes two lines instead of leaving its button.
+   assert.equal(await page.evaluate(()=>{const tabs=[...document.querySelectorAll('[data-settings-tab]')];for(const n of tabs){n.style.setProperty('letter-spacing','1px');n.dataset.changes='12';}const wide=tabs.filter(n=>n.scrollWidth>n.clientWidth+1).length;for(const n of tabs){n.style.removeProperty('letter-spacing');delete n.dataset.changes;}return wide;}),0,language+' with wider letters');
    seen.add(r.title+r.names);assert.equal(r.names.filter(Boolean).length,7);assert.equal(r.wide,0,language);
   }
   assert.equal(seen.size,8);
