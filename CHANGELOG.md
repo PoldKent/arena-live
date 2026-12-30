@@ -1,3 +1,13 @@
+## v1.102.0 — El modo y las reglas a la vista (2026-12-30)
+
+PolKent: «en el menú de modo multijugador me faltó opciones para elegir reglas de juego, modo y todo eso» y «en el modo de jugador me falta tener más opciones necesarias en el menú». Aprobó la imagen.
+
+- **Jugar ahora:** debajo de tu luchador están el modo (Rotar, Arena, Smash o Duelo), poderes, velocidad y golpe final, además de lo que ya había. **Más** cambia los cuadros por vida, daño, empuje, movimiento, bots y la entrada al Modo espectador.
+- **Multijugador:** tiene **Crear sala**, con el mismo panel, y **Unirse**, que solo pide la sala. Se puede pelear con o sin bots.
+- **Dentro de la sala:** el anfitrión cambia el modo y las reglas entre peleas; sus amigos las ven sin poder tocarlas.
+- **Si no caben todos** (2 en Duelo, 8 en Smash), los demás miran y los lugares rotan en cada pelea.
+- Multijugador cabe con el celular acostado, sin que «Volver» tape el botón de entrar.
+
 ## v1.101.0 — Portada al compartir el enlace (2026-12-29)
 
 PolKent: «quiero que crees una portada con un arte del juego estilo años 90 […] para que la portada aparezca siempre cuando comparto el enlace».

@@ -1153,10 +1153,15 @@ html.arena-mobile-offline.arena-settings-open :is(#arenaDockRight,#arenaRightRes
 #arenaGameRoom{--g-ink:#0d0b12;--g-gold:#e8b04a;--g-gold-lit:#ffd98a;--g-ember:#e2603a;--g-teal:#5fd8c4;position:fixed;inset:0;z-index:1720;font-family:"Jersey 15",system-ui,sans-serif;color:#efe6d2}
 #arenaGameRoom:not([hidden]){display:flex;align-items:center;justify-content:center;padding:16px;background:#0b0a10c4}#arenaGameRoom[hidden]{display:none!important}#arenaGameRoster{z-index:1730}
 .arena-room-code{display:grid;gap:2px;padding:8px;text-align:center;background:#141220;border:2px solid var(--g-ink)}.arena-room-code small{font-size:18px;color:#cfc5ad}.arena-room-code b{font-size:40px;overflow-wrap:anywhere;line-height:1;letter-spacing:.18em;color:var(--g-gold-lit);text-shadow:2px 2px 0 var(--g-ink)}#arenaRoomLinkText{font:600 13px Inter,system-ui,sans-serif;color:#a69c88;word-break:break-all}
-.arena-room-heading{margin:0;font:400 24px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-gold)}.arena-room-heading span{color:#cfc5ad}.arena-room-players{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#arenaRoomCreate{display:grid;gap:6px}.arena-room-tabs button{min-height:42px;font-size:22px}.arena-room-heading{margin:0;font:400 24px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-gold)}.arena-room-heading span{color:#cfc5ad}.arena-room-players{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .arena-room-players li{display:flex;align-items:center;gap:10px;padding:4px 8px;background:#2a2637;border:2px solid var(--g-ink);font-size:22px}.arena-room-players li.is-me{outline:2px solid var(--g-teal)}.arena-room-players canvas{width:48px;height:48px;flex:none;image-rendering:pixelated;background:#16141e}.arena-room-players li>span{display:grid;gap:2px;line-height:1;min-width:0}.arena-room-players b{font-weight:400;overflow-wrap:anywhere}.arena-room-players small{font-size:17px;color:#cfc5ad}
 .arena-room-field{display:grid;gap:4px;font-size:20px;color:#cfc5ad}.arena-room-code-row{display:grid;grid-template-columns:1fr auto;gap:8px}.arena-room-code-row .arena-game-btn{width:auto;padding:6px 14px 4px}#arenaRoomName,#arenaRoomCodeInput,#arenaRoomPassword{min-width:0;min-height:44px;padding:4px 8px;font:400 22px "Jersey 15",system-ui,sans-serif;background:#1a1823;color:#efe6d2;border:2px solid #4a4358;border-radius:0}#arenaRoomCodeInput{text-transform:uppercase;letter-spacing:.06em}
-.arena-room-sheet #arenaRoomJoin,.arena-room-sheet #arenaRoomInside{display:grid;gap:12px}.arena-room-sheet [hidden]{display:none!important}.arena-room-invite{margin:0;text-align:center;font-size:24px}.arena-room-invite b{color:var(--g-gold-lit);letter-spacing:.12em}.arena-room-sheet .arena-game-note{margin:0;font-size:18px;opacity:.85;text-align:center}.arena-room-status{min-height:1em;text-align:center;font-size:20px;color:#ffb38a}.arena-room-status:empty{display:none}`;
+.arena-room-sheet #arenaRoomJoin,.arena-room-sheet #arenaRoomInside{display:grid;gap:12px}.arena-room-sheet [hidden]{display:none!important}.arena-room-invite{margin:0;text-align:center;font-size:24px}.arena-room-invite b{color:var(--g-gold-lit);letter-spacing:.12em}.arena-room-sheet .arena-game-note{margin:0;font-size:18px;opacity:.85;text-align:center}.arena-room-status{min-height:1em;text-align:center;font-size:20px;color:#ffb38a}.arena-room-status:empty{display:none}
+:is(#arenaRoomInside>div,.arena-room-fields){display:grid;gap:12px;align-content:start;min-width:0}
+/* v1.102 · Low phones: each label beside its field, so Crear sala stays in sight. On its side, two columns. */
+@media (max-height:700px){.arena-room-sheet{gap:8px;padding:10px 14px}.arena-room-sheet h2{font-size:30px;margin:0}.arena-room-sheet #arenaRoomJoin,.arena-room-fields{gap:7px}.arena-room-tabs button{min-height:36px}.arena-room-field{grid-template-columns:92px minmax(0,1fr);align-items:center;font-size:18px;line-height:1}#arenaRoomName,#arenaRoomCodeInput,#arenaRoomPassword{min-height:38px}.arena-room-sheet .arena-game-btn{min-height:42px;font-size:24px}}
+@media (orientation:landscape) and (max-height:700px){.arena-room-sheet{width:min(94vw,780px)}.arena-room-sheet #arenaRoomJoin,.arena-room-sheet #arenaRoomInside{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;align-items:start}#arenaRoomJoin>:is(.arena-room-invite,.arena-room-tabs){grid-column:1/-1}#arenaRoomCreate .arena-room-heading{display:none}}
+@media (orientation:landscape) and (max-height:430px){.arena-room-sheet{gap:6px;padding:7px 14px;max-height:calc(100dvh - 12px)}.arena-room-sheet h2{font-size:25px}.arena-room-tabs button{min-height:32px}.arena-room-sheet .arena-rule-stages>*{min-height:32px}.arena-room-sheet .arena-rule-tiles>*{min-height:36px;font-size:17px}.arena-room-sheet .arena-game-btn{min-height:38px;padding-block:4px 2px}}`;
 // v1.50 · Where the PC mode is: the root of the local server (also in the Windows app) or /desktop/ on the web.
 // The downloaded single file has none next to it.
 function arenaGamePcUrl(href=location.href){
@@ -1302,7 +1307,7 @@ function arenaRoomMembers(state){
     for(const [key,entry] of Object.entries(state||{})){
         const meta=entry?.metas?.[entry.metas.length-1];if(!meta)continue;
         const cls=typeof meta.cls==='string'?meta.cls:'kame';
-        list.push({key,name:arenaRoomCleanName(meta.name)||'Jugador',cls,skin:Math.max(0,Math.min(3,Number(meta.skin)||0)),look:Math.max(0,Math.min(4,Number(meta.look)||0)),at:Number(meta.at)||0});
+        list.push({key,name:arenaRoomCleanName(meta.name)||'Jugador',cls,skin:Math.max(0,Math.min(3,Number(meta.skin)||0)),look:Math.max(0,Math.min(4,Number(meta.look)||0)),at:Number(meta.at)||0,rules:typeof meta.rules==='string'?meta.rules.slice(0,120):''});
     }
     list.sort((a,b)=>a.at-b.at||(a.key<b.key?-1:1));
     list.forEach((member,i)=>member.host=i===0);
@@ -1360,7 +1365,7 @@ function arenaRoomClient({code,password='',me,key=ARENA_ROOM_KEY,url=ARENA_ROOM_
     };
 }
 // </arena-room-core>
-let arenaRoom=null,arenaRoomList=[],arenaRoomStatusValue='left',arenaRoomInvite='',arenaRoomTrackTimer=null,arenaRoomPassword='';
+let arenaRoom=null,arenaRoomList=[],arenaRoomStatusValue='left',arenaRoomInvite='',arenaRoomTrackTimer=null,arenaRoomPassword='',arenaRoomTab='create',arenaRoomRulesTimer=null;
 function arenaRoomProfile(){
     const name=arenaRoomCleanName(document.getElementById('arenaRoomName')?.value)||arenaRoomSavedName();
     return {name,cls:arenaPortableProfile.classKey,skin:arenaPortableProfile.skin||0,look:arenaPortableProfile.look||0,at:Date.now(),v:ARENA_PORTABLE_BUILD.version};
@@ -1378,6 +1383,19 @@ function arenaRoomTrack(){
     if(!arenaRoom)return;
     clearTimeout(arenaRoomTrackTimer);
     arenaRoomTrackTimer=setTimeout(()=>arenaRoom?.update({cls:arenaPortableProfile.classKey,skin:arenaPortableProfile.skin||0,look:arenaPortableProfile.look||0}),300);
+}
+// The host's mode and rules travel with the list of people, so a friend sees them on arriving.
+function arenaRoomShareRules(){
+    if(!arenaRoom||!arenaNetIAmHost())return;
+    clearTimeout(arenaRoomRulesTimer);arenaRoomRulesTimer=setTimeout(()=>{if(arenaRoom&&arenaNetIAmHost())arenaRoom.update({rules:arenaRulesText()});},250);
+}
+// v1.102 · Crear sala shows the mode and the rules; Unirse only asks for the room.
+function arenaRoomSetTab(tab){
+    arenaRoomTab=tab==='join'?'join':'create';const join=arenaRoomTab==='join',code=document.getElementById('arenaRoomCodeInput'),go=document.getElementById('arenaRoomGo');
+    document.querySelectorAll('[data-room-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.roomTab===arenaRoomTab)));
+    document.getElementById('arenaRoomDice').hidden=join;document.getElementById('arenaRoomCreate').hidden=join;
+    go.textContent=arenaMobileText(join?'▶ Entrar a la sala':'▶ Crear sala');
+    if(!join){if(!code.value)code.value=arenaRoomNewCode();arenaRulesPage=0;arenaRulesMount(document.getElementById('arenaRoomRules'));}
 }
 // One button for both: entering a room nobody is in yet creates it, and you are its host.
 function arenaRoomEnter(code=document.getElementById('arenaRoomCodeInput')?.value,password=document.getElementById('arenaRoomPassword')?.value){
@@ -1401,6 +1419,7 @@ function arenaRoomLeave(){
     if(typeof arenaNetReset==='function')arenaNetReset('left');
     arenaRoom?.leave();arenaRoom=null;arenaRoomList=[];arenaRoomPassword='';
     const input=document.getElementById('arenaRoomCodeInput');if(input)input.value=arenaRoomNewCode();
+    arenaRoomTab='create';
     const pass=document.getElementById('arenaRoomPassword');if(pass)pass.value='';
     try{const url=new URL(location.href);url.searchParams.delete('sala');url.searchParams.delete('clave');history.replaceState(history.state,'',url.href);}catch(_){}
     arenaRoomRender();
@@ -1422,7 +1441,7 @@ function arenaRoomRender(){
     sheet.querySelector('#arenaRoomJoin').hidden=inside;sheet.querySelector('#arenaRoomInside').hidden=!inside;
     sheet.querySelector('#arenaRoomInviteNote').hidden=!invite;
     sheet.querySelector('#arenaRoomInviteCode').textContent=arenaRoomInvite;
-    if(!inside)return;
+    if(!inside){arenaRoomSetTab(arenaRoomTab);return;}
     sheet.querySelector('#arenaRoomCode').textContent=arenaRoom.code;
     sheet.querySelector('#arenaRoomLock').textContent=arenaMobileText(arenaRoom.locked?'🔒 Con contraseña':'🌐 Abierta');
     sheet.querySelector('#arenaRoomLinkText').textContent=arenaRoomLink(arenaRoom.code).replace(/^https?:\/\//,'');
@@ -1451,7 +1470,7 @@ function arenaRoomShow(show){
     sheet.hidden=!show;
     if(show){
         const name=document.getElementById('arenaRoomName');if(name&&!name.value)name.value=arenaRoomSavedName();
-        const code=document.getElementById('arenaRoomCodeInput');if(code&&!code.value)code.value=arenaRoomNewCode();
+        const code=document.getElementById('arenaRoomCodeInput');if(code&&!code.value&&arenaRoomTab==='create')code.value=arenaRoomNewCode();arenaRulesPage=0;
         if(arenaRoomStatusValue==='badcode'||arenaRoomStatusValue==='noname')arenaRoomStatusValue='left';
         arenaRoomRender();arenaRoomSetStatus(arenaRoomStatusValue);
         arenaMobileLocalizeAll();
@@ -1494,23 +1513,27 @@ function arenaRoomInstall(){
     const sheet=document.createElement('section');sheet.id='arenaGameRoom';sheet.hidden=true;sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-labelledby','arenaRoomTitle');sheet.setAttribute('data-no-translate','');
     sheet.innerHTML='<div class="arena-game-sheet arena-room-sheet"><h2 id="arenaRoomTitle">Multijugador</h2>'
         +'<div id="arenaRoomJoin"><p id="arenaRoomInviteNote" class="arena-room-invite" hidden>Te invitaron a la sala <b id="arenaRoomInviteCode"></b></p>'
-        +'<label class="arena-room-field"><span>Tu nombre</span><input id="arenaRoomName" maxlength="16" autocomplete="nickname" enterkeyhint="go"></label>'
+        +'<div class="arena-game-seg arena-room-tabs"><button type="button" data-room-tab="create">Crear sala</button><button type="button" data-room-tab="join">Unirse</button></div>'
+        +'<div class="arena-room-fields"><label class="arena-room-field"><span>Tu nombre</span><input id="arenaRoomName" maxlength="16" autocomplete="nickname" enterkeyhint="go"></label>'
         +'<label class="arena-room-field"><span>Nombre de la sala</span><span class="arena-room-code-row"><input id="arenaRoomCodeInput" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go"><button type="button" id="arenaRoomDice" class="arena-game-btn" aria-label="Otro nombre" title="Otro nombre">🎲</button></span></label>'
         +'<label class="arena-room-field"><span>Contraseña</span><input id="arenaRoomPassword" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Sin contraseña: sala abierta" enterkeyhint="go"></label>'
-        +'<button type="button" id="arenaRoomGo" class="arena-game-btn is-go">▶ Entrar a la sala</button></div>'
-        +'<div id="arenaRoomInside" hidden><div class="arena-room-code"><small>Nombre de la sala</small><b id="arenaRoomCode"></b><small id="arenaRoomLock"></small><span id="arenaRoomLinkText"></span></div>'
+        +'</div><div class="arena-room-fields"><div id="arenaRoomCreate"><h3 class="arena-room-heading">Modo y reglas</h3><div id="arenaRoomRules" class="arena-room-rules"></div></div>'
+        +'<button type="button" id="arenaRoomGo" class="arena-game-btn is-go">▶ Entrar a la sala</button></div></div>'
+        +'<div id="arenaRoomInside" hidden><div><div class="arena-room-code"><small>Nombre de la sala</small><b id="arenaRoomCode"></b><small id="arenaRoomLock"></small><span id="arenaRoomLinkText"></span></div>'
         +'<div class="arena-game-seg arena-room-share"><button type="button" id="arenaRoomShare">🔗 Invitar</button><button type="button" id="arenaRoomCopy">Copiar enlace</button></div>'
         +'<h3 class="arena-room-heading">En la sala <span id="arenaRoomCount"></span></h3><ul id="arenaRoomPlayers" class="arena-room-players"></ul>'
         +'<p id="arenaRoomAlone" class="arena-game-note" hidden>Comparte el enlace: cuando tus amigos lo abran, aparecen aquí.</p>'
         +'<p id="arenaRoomCheckPassword" class="arena-game-note" hidden>Si esperabas a alguien, revisa que la contraseña sea la misma.</p>'
-        +'<div id="arenaNetPanel"></div>'
+        +'</div><div><div id="arenaNetPanel"></div>'
         +'<button type="button" id="arenaRoomFighter" class="arena-game-btn">Cambiar luchador</button>'
-        +'<button type="button" id="arenaRoomLeave" class="arena-game-btn is-quiet">Salir de la sala</button></div>'
+        +'<button type="button" id="arenaRoomLeave" class="arena-game-btn is-quiet">Salir de la sala</button></div></div>'
         +'<output id="arenaRoomStatus" role="status" class="arena-room-status"></output>'
         +'<button type="button" id="arenaRoomClose" class="arena-game-btn is-quiet">Volver</button></div>';
     document.body.appendChild(sheet);
     document.getElementById('arenaGameFriends').onclick=()=>arenaRoomShow(true);
     document.getElementById('arenaRoomGo').onclick=()=>arenaRoomEnter();
+    // Each tab keeps its own name: a made-up one to create, and an empty field to write a friend's.
+    sheet.querySelectorAll('[data-room-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.roomTab===arenaRoomTab)return;const code=document.getElementById('arenaRoomCodeInput');code.value=b.dataset.roomTab==='join'?arenaRoomInvite:'';arenaRoomSetTab(b.dataset.roomTab);if(arenaRoomTab==='join'&&!code.value)code.focus();});
     document.getElementById('arenaRoomDice').onclick=()=>{document.getElementById('arenaRoomCodeInput').value=arenaRoomNewCode();};
     for(const id of ['arenaRoomName','arenaRoomCodeInput','arenaRoomPassword'])document.getElementById(id).addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();arenaRoomEnter();}});
     document.getElementById('arenaRoomShare').onclick=arenaRoomShareLink;
@@ -1527,7 +1550,7 @@ function arenaRoomInstall(){
 function arenaRoomOpenInvite(){
     let invited='',password='';try{const params=new URLSearchParams(location.search);invited=arenaRoomCleanCode(params.get('sala'));password=arenaRoomCleanPassword(params.get('clave'));}catch(_){}
     if(!invited)return false;
-    arenaRoomInvite=invited;
+    arenaRoomInvite=invited;arenaRoomTab='join';
     const code=document.getElementById('arenaRoomCodeInput');if(code)code.value=invited;
     const pass=document.getElementById('arenaRoomPassword');if(pass)pass.value=password;
     if(arenaPortableProfile.streamerTools)arenaPortableSetStreamerTools(false);

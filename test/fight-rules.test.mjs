@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const [engine,runtime,net,css]=await Promise.all(['engine/arena-game.js','portable/mobile-runtime.js','portable/mobile-net.js','portable/mobile.css'].map(read));
+const [engine,runtime,net,css,roster]=await Promise.all(['engine/arena-game.js','portable/mobile-runtime.js','portable/mobile-net.js','portable/mobile.css','portable/mobile-roster.js'].map(read));
 const engineFn=name=>{const m=engine.match(new RegExp(`        function ${name}\\([\\s\\S]*?\\n        }\\n`));assert.ok(m,name);return m[0];};
 const runtimeFn=name=>{const m=runtime.match(new RegExp(`function ${name}\\([\\s\\S]*?\\n}\\n`));assert.ok(m,name);return m[0];};
 
@@ -74,9 +74,9 @@ test('v1.02 choosing a rule uses the game rule setters and keeps lives and time 
 
 test('v1.02 Pelear juntos lets the host pick 1v1, 4 or 8 and the same rules',()=>{
     assert.match(net,/sizes:\[2,4,8,9,12,16\]/);
-    assert.match(net,/\(n===2\?'1v1':n\)/);
-    assert.match(net,/arenaGameRulesHTML\(false,t\)/);
-    assert.match(net,/arenaGameBindRules\(panel\)/);
+    // v1.102: the room has the same panel as Jugar ahora, with its stage, seats, bots and rules.
+    assert.match(net,/arenaRulesMount\(rules\)/);
+    assert.match(roster,/room:\[\['seats','kind','amount','bots','powers','pace','finisher','more'\]/);
 });
 
 test('v1.02.1 Opciones is grouped by topic and uses two columns sideways',()=>{

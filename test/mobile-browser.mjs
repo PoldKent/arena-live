@@ -59,7 +59,7 @@ try{
         await page.locator('#arenaGamePlay').tap();
         assert.equal(await page.locator('#arenaGameTitle').isVisible(),false);
         // v1.65: Jugar ahora chooses the fighter and the rules in one screen; «Más reglas» leads to Nueva partida.
-        assert.equal(await page.locator('#arenaRosterStart').isVisible(),true);await page.locator('#arenaRosterMore').tap();
+        assert.equal(await page.locator('#arenaRosterStart').isVisible(),true);await page.locator('#arenaRosterRules [data-rule-go="more"]').tap();await page.locator('#arenaRosterMore').tap();
         assert.equal(await page.locator('#arenaPortableSetup').isVisible(),true);
         assert.equal(await page.locator('#arenaPortableNotice').isVisible(),false);
         // v0.71: Nueva partida is the way into Modo espectador, so the choice shows in the game too.
@@ -938,7 +938,7 @@ try{
     await fallback.addInitScript(()=>{Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Storage denied','SecurityError');}});});
     await fallback.goto(pathToFileURL(build.path).href,{waitUntil:'load'});
     await check('still runs with blocked file storage and on a narrow phone',async()=>{
-        await fallback.locator('#arenaGamePlay').tap();await fallback.locator('#arenaRosterMore').tap();
+        await fallback.locator('#arenaGamePlay').tap();await fallback.locator('#arenaRosterRules [data-rule-go="more"]').tap();await fallback.locator('#arenaRosterMore').tap();
         await fallback.locator('#arenaPortableFighter').tap();await fallback.locator('[data-roster-pick="titan:1"]').tap();
         await fallback.locator('#arenaRosterLookBtn').tap();await fallback.locator('[data-roster-look="2"]').tap();await fallback.locator('#arenaGameRosterClose').tap();
         await fallback.locator('#arenaPortableStart').tap();await fallback.waitForTimeout(150);
@@ -1021,7 +1021,7 @@ try{
             send(text){const msg=JSON.parse(text);window.__roomSent.push(msg);
                 const reply=data=>setTimeout(()=>this.onmessage?.({data:JSON.stringify(data)}),5);
                 if(msg.event==='phx_join'){this.key=msg.payload.config.presence.key;reply({topic:msg.topic,event:'phx_reply',ref:msg.ref,payload:{status:'ok'}});}
-                if(msg.event==='presence')reply({topic:msg.topic,event:'presence_state',payload:{[this.key]:{metas:[{...msg.payload.payload,phx_ref:'me'}]},amigo:{metas:[{name:'Ana',cls:'ninja',skin:1,look:0,at:1,phx_ref:'ana'}]}}});}
+                if(msg.event==='presence')reply({topic:msg.topic,event:'presence_state',payload:{[this.key]:{metas:[{...msg.payload.payload,phx_ref:'me'}]},amigo:{metas:[{name:'Ana',cls:'ninja',skin:1,look:0,at:1,rules:'1v1|2|time|90|false|full|1|auto|500|1|1|1|true',phx_ref:'ana'}]}}});}
             close(){this.readyState=3;this.onclose?.();}
         };
     });
@@ -1042,12 +1042,37 @@ try{
         assert.match(join.topic,/^realtime:arena-sala-TIGREROJO27-[0-9a-f]{16}$/);
         assert.match(await roomPage.evaluate(()=>ArenaRoom.link('TIGREROJO27')),/\?sala=TIGREROJO27&clave=hola$/);
         assert.equal(await roomPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+        // v1.102 · A friend sees the host's mode and rules, and cannot touch them; odd text from the network shows nothing.
+        assert.equal(await roomPage.locator('#arenaNetPanel [aria-current=true]').innerText(),'Duelo');assert.equal(await roomPage.locator('#arenaNetPanel :is(.arena-rule-stages,.arena-rule-tiles) button').count(),0);
+        assert.match(await roomPage.locator('#arenaNetPanel .arena-rule-tiles').innerText(),/Luchadores\s*2[\s\S]*Tiempo\s*1:30[\s\S]*Bots\s*No[\s\S]*Vida\s*500/);
+        assert.deepEqual(await roomPage.evaluate(()=>['','1v1|2','1v1|<b>|time|90|false|full|1|auto|500|1|1|1|true','x|2|time|90|false|full|1|auto|500|1|1|1|true'].map(arenaRulesRead)),[null,null,null,null]);
         await roomPage.locator('#arenaRoomLeave').tap();
         assert.equal(await roomPage.locator('#arenaRoomJoin').isVisible(),true);
         assert.match(await roomPage.inputValue('#arenaRoomCodeInput'),/^[A-Z]+[1-9][0-9]$/);
         assert.equal(await roomPage.inputValue('#arenaRoomPassword'),'');
         await roomPage.locator('#arenaRoomClose').tap();
         assert.match(await roomPage.locator('#arenaGameFriends').innerText(),/^👥\s*Multijugador$/);
+    });
+    await check('v1.102 Crear sala shows the mode and the rules, Unirse only asks for the room, and both fit in eight languages',async()=>{
+        await roomPage.locator('#arenaGameFriends').tap();
+        const seen=()=>roomPage.evaluate(()=>[arenaRoomTab,document.getElementById('arenaRoomRules').offsetWidth>0,document.getElementById('arenaRoomCodeInput').value.length>0]);
+        assert.deepEqual(await seen(),['create',true,true]);await roomPage.locator('[data-room-tab=join]').tap();assert.deepEqual(await seen(),['join',false,false]);
+        await roomPage.locator('[data-room-tab=create]').tap();assert.deepEqual(await seen(),['create',true,true]);
+        const before=await roomPage.evaluate(()=>[arenaFixed.choice,arenaNetSize,arenaNetBots]),tile=key=>roomPage.locator('#arenaRoomRules [data-roster-rule='+key+']');
+        await roomPage.evaluate(()=>{arenaNetSetSize(4);arenaNetSetBots(true);arenaRulesChanged();});
+        await roomPage.locator('#arenaRoomRules [data-rule-stage="1v1"]').tap();assert.match(await tile('seats').innerText(),/2$/);assert.equal(await tile('seats').isDisabled(),true);
+        await roomPage.locator('#arenaRoomRules [data-rule-stage=smash]').tap();assert.match(await tile('seats').innerText(),/4$/);
+        await tile('bots').focus();await roomPage.keyboard.press('Enter');assert.equal(await roomPage.evaluate(()=>arenaNetBots),false);
+        const size=roomPage.viewportSize();
+        for(const view of [{width:360,height:640},{width:740,height:360}]){
+            await roomPage.setViewportSize(view);await roomPage.waitForTimeout(80);
+            assert.deepEqual(await roomPage.evaluate(()=>{const out=[];
+                for(const lang of ['es','en','fr','de','zh','ja','pt','it']){setLanguage(lang);arenaMobileLocalizeAll();for(const page of [0,1]){arenaRulesTurnPage(page);
+                    for(const n of document.querySelectorAll('#arenaRoomRules :is(b,small,.arena-rule-stages button),#arenaRoomGo,[data-room-tab]'))if(n.offsetWidth&&n.scrollWidth>n.clientWidth+1)out.push(lang+': '+n.textContent);}
+                    const go=document.getElementById('arenaRoomGo').getBoundingClientRect(),back=document.getElementById('arenaRoomClose').getBoundingClientRect();if(go.bottom>back.top+1)out.push(lang+': Crear sala is covered');}
+                arenaRulesTurnPage(0);setLanguage('es');arenaMobileLocalizeAll();return out;}),[],view.width+'x'+view.height);
+        }
+        await roomPage.setViewportSize(size);await roomPage.evaluate(([stage,seats,bots])=>{setArenaFixedStage(stage);arenaNetSetSize(seats);arenaNetSetBots(bots);},before);await roomPage.locator('#arenaRoomClose').tap();
     });
     await check('v1.99 one touch on Invitar a un amigo opens a room and shares its link; without a share sheet the link is copied',async()=>{
         await roomPage.evaluate(()=>{window.__shared=[];window.__copied=[];window.__shareError=null;

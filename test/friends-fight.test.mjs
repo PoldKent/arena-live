@@ -60,6 +60,14 @@ test('only plain button values travel to the host',()=>{
     assert.ok(n.ARENA_NET.ice.every(s=>/^stun:/.test(s.urls)),'only free STUN servers');
 });
 
+test('when a stage has no room for everyone, the places go round the friends',()=>{
+    const block=net.match(/function arenaNetPickFriends[\s\S]*?\n}/)[0],ctx={Array};runInNewContext('let arenaNetTurn=0;'+block+';this.pick=arenaNetPickFriends;',ctx);
+    const take=(n,places)=>[...ctx.pick(Array.from({length:n},(_,i)=>'abcdefghij'[i]),places)].join('');
+    assert.deepEqual([take(3,1),take(3,1),take(3,1),take(3,1)],['a','b','c','a']);
+    assert.equal(take(2,7),'ab','with room, everyone fights');
+    const turns=[take(10,7),take(10,7)];assert.equal(new Set(turns.join('')).size,10,'nobody waits two fights');
+});
+
 test('the host drives friends with their own controls and the phone game ships the shared fight',()=>{
     assert.match(engine,/function arenaNetAct\(f,fn\)/);
     assert.match(engine,/function arenaHumanCtl\(f\)/);

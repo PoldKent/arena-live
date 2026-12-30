@@ -92,7 +92,8 @@ function arenaNetCleanArgs(args){
 }
 // </arena-net-core>
 
-let arenaNetPeers=new Map(),arenaNetHostKey='',arenaNetMatch=null,arenaNetSize=16,arenaNetHello=null;
+let arenaNetPeers=new Map(),arenaNetHostKey='',arenaNetMatch=null,arenaNetSize=16,arenaNetBots=true,arenaNetTurn=0,arenaNetHello=null;
+try{arenaNetBots=localStorage.getItem('arenaLive.netBots')!=='0';}catch(_){}
 try{const saved=Number(localStorage.getItem('arenaLive.netSize'));if(ARENA_NET.sizes.includes(saved))arenaNetSize=saved;}catch(_){}
 const ARENA_NET_ORIGINAL={};
 function arenaNetIsFighter(x){return typeof Fighter==='function'&&x instanceof Fighter;}
@@ -233,15 +234,17 @@ function arenaNetUniqueName(name){
 }
 function arenaNetHostStart(){
     if(!arenaRoom||!arenaNetIAmHost())return false;
-    const me=arenaNetSelf(),friends=arenaRoomList.filter(m=>m.key!==me&&arenaNetLinked(arenaNetPeers.get(m.key)));
-    const size=Math.max(arenaNetSize,friends.length+1),bots=Math.max(0,size-friends.length-1);
+    const me=arenaNetSelf(),linked=arenaRoomList.filter(m=>m.key!==me&&arenaNetLinked(arenaNetPeers.get(m.key)));
+    // v1.102: the chosen stage has room for 24, 8 or 2. Whoever does not fit watches, and the places go round every fight.
+    const room=arenaPortablePlayRoom(),friends=arenaNetPickFriends(linked,room-1);
+    const size=arenaNetBots?Math.min(room,Math.max(arenaNetSize,friends.length+1)):friends.length+1,bots=Math.max(0,size-friends.length-1);
     const profile=arenaPortableProfile;
     if(isSettingsOpen)toggleSettingsModal(false);
     arenaProtaSkin=profile.skin||0;if(typeof arenaProtaLook!=='undefined')arenaProtaLook=profile.look||0;
     if(typeof arenaGameShowTitle==='function'){arenaGameMatchStarted=true;arenaGameShowTitle(false);arenaGameShowPause(false);arenaGameShowOptions(false);arenaGameShowResult(null);}
     arenaRoomShow(false);
     arenaChosenFighters=size;if(typeof arenaGameRestoreRules==='function')arenaGameRestoreRules();
-    openLobby(true);applyPlayerCountPreset(bots);
+    arenaFixed.to='play';openLobby(true);applyPlayerCountPreset(bots); // the chosen stage, without the stands, as in Jugar
     const classSelect=document.getElementById('protagonistClassSelect');if(classSelect)classSelect.value=profile.classKey;
     if(!streamerManualControl)toggleStreamerManualControl();
     joinAsStreamer();
@@ -254,9 +257,15 @@ function arenaNetHostStart(){
     arenaPortablePreviousPause=false;arenaPortableClose();
     arenaNetMatch={role:'host',id:Date.now().toString(36),events:[],names:Object.fromEntries(friends.map(m=>[m.key,m.name]))};
     startCombatFromLobby();updateTouchControlsVisibility();
-    arenaPortableSetMode(ARENA_MOBILE_MODES.PLAYER,{remember:false});refreshArenaPortableFloatingUI();
+    arenaPortableSetMode(ARENA_MOBILE_MODES.PLAYER,{remember:false});arenaFixed.to='';refreshArenaPortableFloatingUI();
     for(const peer of arenaNetPeers.values())if(arenaNetLinked(peer))arenaNetSendInit(peer);
     return true;
+}
+// Everyone when there is room; if not, the next ones in turn.
+function arenaNetPickFriends(list,places){
+    if(list.length<=places)return list;
+    const from=arenaNetTurn%list.length;arenaNetTurn=from+places;
+    return Array.from({length:places},(_,i)=>list[(from+i)%list.length]);
 }
 function arenaNetSendInit(peer){
     if(arenaNetMatch?.role!=='host')return;
@@ -404,7 +413,7 @@ function arenaNetGuestBegin(msg){
     arenaNetMatch={role:'guest',id:String(msg.id||''),you:typeof msg.you==='string'?msg.you:null,hostFighter:typeof msg.h==='string'?msg.h:null,
         hostName:arenaRoomCleanName(msg.hn),state:{fields:[],byId:new Map(),order:[]},lastKeys:'',inputTimer:null,
         chat:first?autoChatEnabled:(arenaNetMatch.chat),lastState:'',lastMode:''};
-    autoChatEnabled=false;
+    autoChatEnabled=false;arenaFixed.play='';arenaNetWatchLabel(true);
     fighters=[];particles=[];floatingTexts=[];activeEffects=[];arenaFx.length=0;arenaDuelSparks.length=0;confetti=[];
     if(isSettingsOpen)toggleSettingsModal(false);
     if(typeof arenaGameShowTitle==='function'){arenaGameMatchStarted=true;arenaGameShowTitle(false);arenaGameShowPause(false);arenaGameShowOptions(false);arenaGameShowResult(null);}
@@ -414,6 +423,10 @@ function arenaNetGuestBegin(msg){
     gameState='COMBAT';
     arenaPortableSetMode(ARENA_MOBILE_MODES.PLAYER,{remember:false});refreshArenaPortableFloatingUI();
     updatePhaseUI();updateTouchControlsVisibility();
+}
+// Whoever watches a room cannot ask for a rematch: the host starts the next fight.
+function arenaNetWatchLabel(guest){
+    const b=document.getElementById('arenaGameSpectating');if(b){const text=arenaMobileText('ESPECTANDO · ▶ REVANCHA');b.textContent=guest?text.split(' · ')[0]:text;b.disabled=guest;}
 }
 function arenaNetGuestSnapshot(msg){
     const M=arenaNetMatch,touched=arenaNetApplyRows(M.state,msg,arenaNetGuestCreate);
@@ -474,7 +487,7 @@ function arenaNetGuestStep(){
 }
 function arenaNetGuestEnd(reason){
     const M=arenaNetMatch;if(M?.role!=='guest')return;
-    clearTimeout(M.inputTimer);autoChatEnabled=M.chat;arenaNetMatch=null;arenaNetGuestWaiting(false);
+    clearTimeout(M.inputTimer);autoChatEnabled=M.chat;arenaNetMatch=null;arenaNetGuestWaiting(false);arenaNetWatchLabel(false);
     if(reason!=='left'){const peer=arenaNetPeers.get(arenaNetHostKey);if(peer)arenaNetSend(peer,{t:'bye'});}
     fighters=[];particles=[];floatingTexts=[];activeEffects=[];arenaFx.length=0;arenaDuelSparks.length=0;
     gameState='LOBBY';koSequenceActive=false;slowMoFactor=1;
@@ -485,7 +498,7 @@ function arenaNetGuestEnd(reason){
 function arenaNetGuestLeave(){
     const peer=arenaNetPeers.get(arenaNetHostKey);if(peer){arenaNetSend(peer,{t:'bye'});arenaNetFlushRelay();}
     const M=arenaNetMatch;if(M){clearTimeout(M.inputTimer);autoChatEnabled=M.chat;}
-    arenaNetMatch=null;arenaNetGuestWaiting(false);fighters=[];gameState='LOBBY';updatePhaseUI();
+    arenaNetMatch=null;arenaNetGuestWaiting(false);arenaNetWatchLabel(false);fighters=[];gameState='LOBBY';updatePhaseUI();
 }
 
 // ---------- Host in the background ----------
@@ -617,6 +630,10 @@ function arenaNetSetSize(size){
     arenaNetSize=size;try{localStorage.setItem('arenaLive.netSize',String(size));}catch(_){}
     arenaNetRender();return size;
 }
+function arenaNetSetBots(on){
+    arenaNetBots=!!on;try{localStorage.setItem('arenaLive.netBots',on?'1':'0');}catch(_){}
+    return arenaNetBots;
+}
 // Friends can't start another match or change fighter mid-fight: the host does.
 function arenaNetDecorate(){
     const guest=arenaNetMatch?.role==='guest';
@@ -642,30 +659,31 @@ function arenaNetRender(){
         if(!tag){tag=document.createElement('small');tag.className='arena-net-link';li.querySelector('span')?.append(tag);}
         tag.textContent=t(ARENA_NET_LINK_TEXT[peer?.state||'connecting']);
     });
-    const ready=arenaNetFriendsReady().length,alone=arenaRoomList.length<=1,playing=!!arenaNetMatch&&gameState!=='LOBBY';
+    const ready=arenaNetFriendsReady().length,alone=arenaRoomList.length<=1,playing=!!arenaNetMatch&&gameState!=='LOBBY',crowded=arenaRoomList.length>arenaPortablePlayRoom();
+    // The panel is made once per role and language, so the button in use keeps the focus while people come and go.
+    const made=(host?'host':'guest')+currentLanguage;
+    if(panel.dataset.made!==made){
+        panel.dataset.made=made;
+        panel.innerHTML='<h3 class="arena-room-heading">'+t('Modo y reglas')+'</h3><div class="arena-room-rules"></div><p id="arenaNetCrowd" class="arena-game-note"></p>'
+            +(host?'<button type="button" id="arenaNetStart" class="arena-game-btn is-go"></button><p id="arenaNetWait" class="arena-game-note"></p>':'<p id="arenaNetWait" class="arena-game-note"></p>');
+        if(host)panel.querySelector('#arenaNetStart').onclick=()=>arenaNetHostStart();
+    }
+    const rules=panel.querySelector('.arena-room-rules'),wait=panel.querySelector('#arenaNetWait'),crowd=panel.querySelector('#arenaNetCrowd');
     if(host){
-        const sizes=ARENA_NET.sizes.map(n=>'<button type="button" data-net-size="'+n+'" aria-pressed="'+(n===arenaNetSize)+'">'+(n===2?'1v1':n)+'</button>').join('');
-        panel.innerHTML='<h3 class="arena-room-heading">'+t('Pelear juntos')+'</h3>'
-            +'<div class="arena-net-size"><span>'+t('Luchadores en la pelea')+'</span><div class="arena-game-seg">'+sizes+'</div></div>'
-            +'<p class="arena-game-note">'+t('Los lugares libres los ocupan bots.')+'</p>'
-            // v1.02: the same fight rules as Opciones › Combate; the host's game applies them for everyone.
-            +(typeof arenaGameRulesHTML==='function'?'<div class="arena-net-rules">'+arenaGameRulesHTML(false,t)+'</div>':'')
-            +'<button type="button" id="arenaNetStart" class="arena-game-btn is-go">'+t(playing?'▶ Empezar otra pelea':'▶ Empezar pelea')+'</button>'
-            +'<p id="arenaNetWait" class="arena-game-note"></p>';
-        panel.querySelectorAll('[data-net-size]').forEach(b=>b.onclick=()=>arenaNetSetSize(b.dataset.netSize));
-        if(typeof arenaGameBindRules==='function')arenaGameBindRules(panel);
-        const go=panel.querySelector('#arenaNetStart');go.disabled=!ready;go.onclick=()=>arenaNetHostStart();
-        panel.querySelector('#arenaNetWait').textContent=alone?'':ready?'':t('Esperando que tus amigos se conecten…');
+        arenaRulesMount(rules);
+        const go=panel.querySelector('#arenaNetStart');go.textContent=t(playing?'▶ Empezar otra pelea':'▶ Empezar pelea');go.disabled=!ready;
+        wait.textContent=alone?'':ready?'':t('Esperando que tus amigos se conecten…');
+        crowd.textContent=crowded?t('Los que no caben miran esta pelea y entran en la próxima.'):'';
     }else{
-        const peer=arenaNetPeers.get(arenaNetHostKey);
-        panel.innerHTML='<h3 class="arena-room-heading">'+t('Pelear juntos')+'</h3><p class="arena-game-note">'
-            +t(arenaNetLinked(peer)?'Listo. Cuando el anfitrión empiece, la pelea se abre sola.':'Conectando con el anfitrión…')+'</p>';
+        arenaRulesShow(rules,arenaRoomList.find(m=>m.host)?.rules);
+        crowd.textContent=t('El anfitrión elige el modo y las reglas.');
+        wait.textContent=t(arenaNetLinked(arenaNetPeers.get(arenaNetHostKey))?'Listo. Cuando el anfitrión empiece, la pelea se abre sola.':'Conectando con el anfitrión…');
     }
 }
 function arenaNetStyles(){
     const style=document.createElement('style');style.id='arena-net-style';
-    style.textContent='#arenaNetPanel{display:grid;gap:8px;margin:6px 0}#arenaNetPanel .arena-net-size{display:grid;gap:6px}#arenaNetPanel .arena-net-size>span{font:600 13px/1.2 Inter,system-ui,sans-serif;color:#d8cfb8}#arenaNetPanel .arena-net-rules{display:grid;gap:6px}'
-        +'#arenaNetPanel [data-net-size][aria-pressed="true"]{background:#e8b04a;color:#0d0b12}#arenaNetStart:disabled{opacity:.5;cursor:not-allowed}'
+    style.textContent='#arenaNetPanel{display:grid;gap:8px;margin:6px 0}#arenaNetPanel p:empty{display:none}'
+        +'#arenaNetStart:disabled{opacity:.5;cursor:not-allowed}'
         +'.arena-net-link{display:block;font:11px/1.2 Inter,system-ui,sans-serif;color:#9fd8c8}'
         +'#arenaNetWaitHost{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:2147483000;max-width:86vw;padding:8px 14px;border-radius:10px;background:rgba(13,11,18,.88);color:#f3e6c4;font:600 14px/1.3 Inter,system-ui,sans-serif;text-align:center;pointer-events:none}#arenaNetWaitHost[hidden]{display:none}';
     document.head.appendChild(style);
