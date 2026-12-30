@@ -1,3 +1,10 @@
+## v1.101.0 — Portada al compartir el enlace (2026-12-29)
+
+PolKent: «quiero que crees una portada con un arte del juego estilo años 90 […] para que la portada aparezca siempre cuando comparto el enlace».
+
+- **Al compartir el enlace sale la portada:** los siete luchadores, «Arena Live» y «Camino del campeón», pintados solo para ella. Vale para el inicio, el celular, la PC y las invitaciones a una sala.
+- La imagen está en `portable/portada/arena-live.jpg` y la pone `tools/build-preview-site.mjs`.
+
 ## v1.100.0 — Los mismos ajustes de fábrica en todos los modos (2026-12-29)
 
 PolKent: «corrige que los ajustes de fábrica sean los mismos en modo PC y modo juego». Eligió los del celular para todos.

@@ -51,3 +51,15 @@ test('published package contains no Node bridge or repository internals',async()
     assert.match(await read('robots.txt'),/Disallow: \/?/);
     await access(resolve(site,'.nojekyll'));
 });
+
+test('every shared page shows the cover, near its top and with a full address',async()=>{
+    const cover=await readFile(resolve(site,'portada/arena-live.jpg'));
+    assert.deepEqual(cover,await readFile(resolve(root,'portable/portada/arena-live.jpg')));
+    assert.ok(cover.length<300000,'WhatsApp skips heavy covers');
+    for(const page of ['index.html','mobile.html','desktop/index.html']){
+        const top=(await read(page)).slice(0,4000);
+        assert.match(top,/<meta property="og:image" content="https:\/\/poldkent\.github\.io\/arena-live\/portada\/arena-live\.jpg\?v=[0-9a-f]{10}">/,page);
+        assert.match(top,/<meta property="og:title" content="Arena Live: Camino del campeón">/,page);
+        assert.doesNotMatch(top,/og:url/,'og:url would drop the room of an invitation');
+    }
+});

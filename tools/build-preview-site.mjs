@@ -13,6 +13,19 @@ const desktopAssets=[
     'index.html','styles/arena-ui.css','styles/TAILWIND-LICENSE.txt','portable/mobile-faces.js',
     ...['core','render','audio','settings','balance-evidence','voice','game'].map(name=>'engine/arena-'+name+'.js')
 ];
+// v1.101 · The cover that WhatsApp, Facebook, X or Discord show when a link is shared. They don't run scripts, so each page carries
+// it, with a full address, and at the top: mobile.html weighs 10 MB and they only read its beginning. Without og:url, which would
+// drop the ?sala= of an invitation. The hash makes them fetch a new cover instead of the one they kept.
+const SITE='https://poldkent.github.io/arena-live/',COVER='portada/arena-live.jpg';
+const coverHash=createHash('sha256').update(await readFile(resolve(root,'portable',COVER))).digest('hex').slice(0,10);
+const shareTags=(()=>{
+    const title='Arena Live: Camino del campeón',text='Elige tu luchador y pelea en el celular o en la PC, sin instalar nada.',image=`${SITE}${COVER}?v=${coverHash}`;
+    return [['property','og:type','website'],['property','og:site_name','Arena Live'],['property','og:title',title],['property','og:description',text],
+        ['property','og:image',image],['property','og:image:type','image/jpeg'],['property','og:image:width','1200'],['property','og:image:height','630'],
+        ['property','og:image:alt','Portada de Arena Live: Camino del campeón'],['name','twitter:card','summary_large_image'],['name','twitter:image',image],['name','description',text]]
+        .map(([k,n,v])=>`<meta ${k}="${n}" content="${v}">`).join('');
+})();
+const withCover=html=>{const out=html.replace(/<meta charset="utf-8">/i,m=>m+shareTags);if(out===html)throw Error('Page without charset: no place for the cover');return out;};
 const escapeHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function routerHtml(){
     return `<!doctype html><html lang="es"><head><meta charset="utf-8">
@@ -57,6 +70,9 @@ footer{display:block;margin-top:22px;font-size:13px;line-height:1.5;color:#b3a99
 await rm(out,{recursive:true,force:true});
 await mkdir(out,{recursive:true});
 const mobile=await buildMobile(join(out,'mobile.html'));
+await writeFile(join(out,'mobile.html'),withCover(await readFile(join(out,'mobile.html'),'utf8')));
+await mkdir(resolve(out,'portada'),{recursive:true});
+await copyFile(resolve(root,'portable',COVER),resolve(out,COVER));
 for(const asset of desktopAssets){
     if(asset==='index.html')continue;
     const target=resolve(out,'desktop',asset);
@@ -79,8 +95,8 @@ desktop=desktop.replace('</head>',`<meta name="robots" content="noindex,nofollow
 #arena-preview-banner a{color:#ffd98a;margin-left:10px}
 </style></head>`);
 desktop=desktop.replace('</body>',`<aside id="arena-preview-banner" role="note">PRE-RELEASE web · TikTok LIVE necesita el servidor local <a href="../?mode=mobile">Ver Jugar ahora del celular</a></aside></body>`);
-await writeFile(resolve(out,'desktop/index.html'),desktop);
-await writeFile(resolve(out,'index.html'),routerHtml());
+await writeFile(resolve(out,'desktop/index.html'),withCover(desktop));
+await writeFile(resolve(out,'index.html'),withCover(routerHtml()));
 await writeFile(resolve(out,'.nojekyll'),'');
 await writeFile(resolve(out,'robots.txt'),'User-agent: *\nDisallow: /\n');
 await writeFile(resolve(out,'PREVIEW-NOTES.txt'),`Arena Live web preview ${version}\nPublic browser demo only; no Node bridge.\nDesktop: official client UI; TikTok LIVE/OBS workflows require the locally hosted server.\nMobile: generated standalone offline build.\nNo server files, internal docs or repository history are intentionally copied. Review bundled client code for sensitive data before publishing.\n`);
