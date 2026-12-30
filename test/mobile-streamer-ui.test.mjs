@@ -176,6 +176,6 @@ test('v0.71 Modo espectador keeps one way in and out and only viewer tools',()=>
     assert.doesNotMatch(touch,/<option value="arenaPanelPlayers">|<option value="arenaPanelScenarios">/);
     // The bot-power pace has one name in both places.
     assert.match(runtime,/<span>Chat simulado<\/span>/);
-    assert.match(touch,/rateLabel\.textContent='💬 Chat simulado'/);
+    assert.match(touch,/label\.textContent=arenaMobileText\('💬 Chat simulado'\)/);
     assert.doesNotMatch(runtime,/<span>Poderes de bots<\/span>/);
 });

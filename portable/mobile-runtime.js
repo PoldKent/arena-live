@@ -1854,6 +1854,7 @@ const ARENA_MOBILE_BARE_DICTIONARY=(()=>{const strip=v=>{const m=/^[^\p{L}\p{N}�
 // The game's own translator asks here first, so a whole mobile label is never translated word by word.
 globalThis.arenaMobileExactRow=key=>ARENA_MOBILE_DICTIONARY.get(key)||ARENA_MOBILE_BARE_DICTIONARY.get(key)||null;
 const arenaMobileI18nTextSource=new WeakMap(),arenaMobileI18nAttrSource=new WeakMap();
+globalThis.arenaMobileSource=node=>{const state=arenaMobileI18nTextSource.get(node);return state&&state.output===node.nodeValue?state.source:undefined;};
 function arenaMobileText(span,lang=currentLanguage){
     const source=String(span??'');const idx=ARENA_MOBILE_LANGUAGE_CODES.indexOf(lang);
     if(idx<=0)return source;
@@ -1864,6 +1865,12 @@ function arenaMobileText(span,lang=currentLanguage){
     if(value.includes(' · '))return value.split(' · ').map(part=>arenaMobileText(part,lang)).join(' · ');
     return typeof localizeText==='function'?localizeText(source,lang):source;
 }
+// Labels the mobile screens write themselves, already in one language, are written again when it changes.
+function arenaMobileRefreshLanguage(){
+    if(!document.getElementById('arenaGameTitle'))return;
+    arenaRoomRender();arenaGameSyncFullscreenButton();arenaMobileNameSimulatedChat();
+    if(typeof arenaRosterDrawSetup==='function')arenaRosterDrawSetup();
+}
 function arenaMobileLocalizeAll(){
     if(typeof document==='undefined')return;
     const roots=document.querySelectorAll('#arenaPortableSetup,#arenaMobileFloating,#arenaMobileFullscreenBar,#arenaPortableTestDrawer,#arenaMobileControlSettings,#arenaMobileDisplaySettings,#arenaMobileGestureGuide,#arenaMobileControlShelf,#arenaOperatorPopover [data-operator-panel="mobile"],#arenaProtaClassLabel,#arenaTikTokChatStatus,#arenaMobileTestFab,#arenaMobileMoreBtn,#arenaPortableGuideMenu,#arenaMobileMatchShortcut,#arenaPortableLaunch,#arenaMobileTestsShortcut,#arenaMobileModeShortcut,#arenaGameTitle,#arenaGamePause,#arenaGameOptions,#arenaGameRoster,#arenaGameResult,#arenaGameSpectating,#arenaGameRoom,#arenaGamePath,#arenaGameProgress,#arenaPlayTraining');
@@ -1872,7 +1879,7 @@ function arenaMobileLocalizeAll(){
         while((node=walker.nextNode())){
             if(node.parentElement?.closest('script,style,textarea,code,kbd,.arena-work-panel,.arena-game-logo b'))continue;
             let state=arenaMobileI18nTextSource.get(node);
-            if(!state||state.output!==node.nodeValue){state={source:node.nodeValue,output:node.nodeValue};arenaMobileI18nTextSource.set(node,state);}
+            if(!state||state.output!==node.nodeValue){state={source:arenaTextSource(node),output:node.nodeValue};arenaMobileI18nTextSource.set(node,state);}
             const next=arenaMobileText(state.source);
             if(next!==node.nodeValue)node.nodeValue=next;state.output=next;
         }
@@ -1883,7 +1890,7 @@ function arenaMobileLocalizeAll(){
             for(const attribute of ['title','aria-label','aria-description','placeholder']){
                 if(!el.hasAttribute(attribute))continue;
                 const actual=el.getAttribute(attribute);
-                if(!state[attribute]||state[attribute].output!==actual)state[attribute]={source:actual,output:actual};
+                if(!state[attribute]||state[attribute].output!==actual)state[attribute]={source:arenaAttributeSource(el,attribute),output:actual};
                 const next=arenaMobileText(state[attribute].source);
                 if(actual!==next)el.setAttribute(attribute,next);state[attribute].output=next;
             }

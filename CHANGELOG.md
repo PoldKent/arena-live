@@ -1,3 +1,12 @@
+## v1.103.0 — Repaso de menús e idiomas (2026-12-30)
+
+PolKent: «revisa que esté completo el juego con todas cosas pendientes y errores solucionados».
+
+- **Inicio en celulares bajos:** los luchadores ya no quedan detrás de «Jugar ahora».
+- **Cambiar de idioma con el juego abierto** cambia también los textos con ícono y los paneles; antes algunos seguían en el idioma anterior hasta volver a abrir.
+- Sin mezclas de español en otros idiomas: la ayuda del joystick, la del multitáctil y «Escribe un comando».
+- Actualizada una dependencia de la conexión con TikTok (axios) que tenía un aviso de seguridad.
+
 ## v1.102.0 — El modo y las reglas a la vista (2026-12-30)
 
 PolKent: «en el menú de modo multijugador me faltó opciones para elegir reglas de juego, modo y todo eso» y «en el modo de jugador me falta tener más opciones necesarias en el menú». Aprobó la imagen.

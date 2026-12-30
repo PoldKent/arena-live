@@ -434,6 +434,28 @@ try{
         }
         await context.close();
     });
+    await check('v1.103: Multijugador fits lying down, the fighters of the title stand clear of the menu, and a new language reaches every visible label',async()=>{
+        for(const viewport of [{width:844,height:390},{width:667,height:375}]){
+            const s=await open(viewport);await s.page.evaluate(()=>document.getElementById('arenaGameFriends').click());
+            for(const lang of ['es','en','fr','de','zh','ja','pt','it']){
+                const r=await s.page.evaluate(lang=>{setLanguage(lang);const box=id=>document.getElementById(id).getBoundingClientRect(),go=box('arenaRoomGo'),back=box('arenaRoomClose'),sheet=document.querySelector('.arena-room-sheet');return [go.bottom<=back.top,back.bottom<=innerHeight,sheet.scrollHeight<=sheet.clientHeight+1];},lang);
+                assert.deepEqual(r,[true,true,true],lang+' '+viewport.width);
+            }
+            await s.context.close();
+        }
+        for(const viewport of [{width:360,height:640},{width:375,height:667}]){
+            const s=await open(viewport),room=await s.page.evaluate(()=>document.querySelector('.arena-game-menu').getBoundingClientRect().top-document.querySelector('.arena-game-logo').getBoundingClientRect().bottom);
+            assert.ok(room>100,viewport.width+': '+room);await s.context.close();
+        }
+        // The two stages behind the menu are live: their vote and counter depend on the second, not on the language.
+        const read=page=>page.evaluate(()=>{const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),out=[];while(w.nextNode()){const e=w.currentNode.parentElement,t=w.currentNode.textContent.trim();if(t&&e.checkVisibility()&&!e.closest('script,style,select,.arena-narrator,#card-9x16,#card-16x9'))out.push(t);}return out;});
+        const lang=l=>`Object.defineProperty(navigator,'languages',{get:()=>['${l}']})`;
+        for(const [from,to] of [['en','es'],['es','en'],['es','ja']]){
+            const a=await open({width:390,height:844},lang(to)),b=await open({width:390,height:844},lang(from));
+            await b.page.evaluate(l=>setLanguage(l),to);await b.page.waitForTimeout(150);assert.deepEqual(await read(b.page),await read(a.page),from+' > '+to);
+            await a.context.close();await b.context.close();
+        }
+    });
     // ----- Without storage -----
     await check('without storage the path still plays',async()=>{
         const s=await open({width:844,height:390},()=>{Object.defineProperty(window,'localStorage',{configurable:true,get(){throw new DOMException('blocked','SecurityError');}});});

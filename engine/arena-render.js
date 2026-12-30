@@ -3028,6 +3028,7 @@ return{backdrop,deck,ledge,isoFloor};
         let last=0,m;EMOJI_RE.lastIndex=0;
         while((m=EMOJI_RE.exec(s))){if(m.index>last)frag.appendChild(doc.createTextNode(s.slice(last,m.index)));const info=iconForEmoji(m[1]);frag.appendChild(info?iconMarkup(doc,m[0],info):doc.createTextNode(m[0]));last=m.index+m[0].length;}
         if(last<s.length)frag.appendChild(doc.createTextNode(s.slice(last)));
+        root.arenaKeepRunSource?.(frag,node); // the whole label, for a later change of language
         parent.replaceChild(frag,node);
     }
     function decorate(rootNode){

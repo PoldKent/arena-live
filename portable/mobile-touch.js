@@ -434,6 +434,10 @@ function arenaMobileShowTestDrawer(open=true){
     // Do not resize the game or move the existing five active power buttons.
     if(open)requestAnimationFrame(arenaMobilePositionTestDrawer);
 }
+function arenaMobileNameSimulatedChat(){
+    const label=document.querySelector('#arenaPanelSimulation label[for="autoAudienceRateLive"]'),select=document.getElementById('autoAudienceRateLive');
+    if(label)label.textContent=arenaMobileText('💬 Chat simulado');if(select)select.setAttribute('aria-label',arenaMobileText('Chat simulado'));
+}
 function arenaMobileInstallTestDrawer(){
     const drawer=document.createElement('aside');
     drawer.id='arenaPortableTestDrawer';drawer.hidden=true;
@@ -452,8 +456,7 @@ function arenaMobileInstallTestDrawer(){
     };
     // Compact tests are docked below the video, not draggable across the fight.
     // v0.71: the same setting as Chat simulado in the game's Options, under the same name.
-    const rateLabel=document.querySelector('#arenaPanelSimulation label[for="autoAudienceRateLive"]');if(rateLabel)rateLabel.textContent='💬 Chat simulado';
-    const rateSelect=document.getElementById('autoAudienceRateLive');if(rateSelect)rateSelect.setAttribute('aria-label','Chat simulado');
+    arenaMobileNameSimulatedChat();
     arenaMobileMountTestDrawer();
     const fab=document.createElement('button');fab.id='arenaMobileTestFab';fab.type='button';
     fab.textContent='🎛 Modo espectador';fab.title='Opciones del Modo espectador';fab.setAttribute('aria-label','Abrir opciones del Modo espectador');fab.setAttribute('aria-expanded','false');fab.hidden=true;

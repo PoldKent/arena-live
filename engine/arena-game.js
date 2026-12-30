@@ -150,6 +150,25 @@
         // was changed by the game while the node was detached, so it becomes the new source text.
         const localizedTextApplied = new WeakMap();
         const localizedAttributeApplied = new WeakMap();
+        // The text to translate from: the original one while the node still shows its last translation.
+        function arenaTextSource(node) { return localizedTextSources.has(node) && localizedTextApplied.get(node) === node.nodeValue ? localizedTextSources.get(node) : node.nodeValue; }
+        function arenaAttributeSource(element, attr) {
+            const current = element.getAttribute(attr), sources = localizedAttributeSources.get(element);
+            return sources?.has(attr) && localizedAttributeApplied.get(element)?.get(attr) === current ? sources.get(attr) : current;
+        }
+        // A label with icons is cut in pieces (arena-render.js). A change of language puts the whole label back,
+        // translates it in one go and lets the icons be drawn again; piece by piece it kept words of both languages.
+        const arenaRunSources = new WeakMap();
+        globalThis.arenaKeepRunSource = (run, node) => arenaRunSources.set(run, {source: globalThis.arenaMobileSource?.(node) ?? arenaTextSource(node), shown: run.textContent});
+        function restoreArenaRuns() {
+            document.querySelectorAll('.aic-run').forEach(run => {
+                const kept = arenaRunSources.get(run);
+                if (!kept || run.textContent !== kept.shown || localizeText(kept.source) === kept.shown) return;
+                const node = document.createTextNode(kept.source);
+                if ([...run.childNodes].some(piece => localizedTextSources.has(piece))) { localizedTextSources.set(node, kept.source); localizedTextApplied.set(node, kept.source); }
+                run.replaceWith(node);
+            });
+        }
 
         // Phrase-first translations give natural wording for the main interface; the lexicon covers dynamic notices.
         const I18N_EXTRA_PHRASES = [
@@ -677,7 +696,7 @@
         // UI audit 0.44: whole-phrase translations for every remaining mixed-language text (es,en,fr,de,zh,ja,pt,it).
         const UI_AUDIT_PHRASES = [
             ["Táctil total: izquierda para moverte. Derecha: toca para saltar, doble toque para doble salto; desliza en 8 direcciones (también en diagonal) para golpear, o mantén y apunta arriba/abajo para un especial vertical.","Full touch: left side moves. Right side: tap to jump, double tap for a double jump; swipe in 8 directions (diagonals too) to hit, or hold and aim up/down for a vertical special.","Tactile complet : à gauche pour bouger. À droite : touche pour sauter, double touche pour double saut ; glisse dans 8 directions (diagonales comprises) pour frapper, ou maintiens et vise haut/bas pour un spécial vertical.","Voll-Touch: links bewegen. Rechts: tippen zum Springen, doppelt tippen für Doppelsprung; in 8 Richtungen wischen (auch diagonal) zum Schlagen, oder halten und nach oben/unten zielen für einen vertikalen Spezialangriff.","全触控：左侧移动。右侧：轻点跳跃，双击二段跳；向 8 个方向滑动（含斜向）攻击，或按住并向上/下瞄准释放垂直必杀。","フルタッチ：左で移動。右：タップでジャンプ、ダブルタップで二段ジャンプ。8方向（斜めも）にスワイプで攻撃、長押しで上下に狙うと縦の必殺技。","Toque total: esquerda para mover. Direita: toque para pular, toque duplo para pulo duplo; deslize em 8 direções (diagonais também) para golpear, ou segure e mire para cima/baixo para um especial vertical.","Touch completo: a sinistra ti muovi. A destra: tocca per saltare, doppio tocco per doppio salto; scorri in 8 direzioni (anche in diagonale) per colpire, o tieni premuto e mira su/giù per una speciale verticale."],
-            ["Joystick: hasta 5 dedos simultáneos. Mueve y apunta con el analógico en 8 direcciones (también en diagonal) y pulsa ⚔ o ⚡. Tres botones ajustables sin reducir el escenario.","Joystick: up to 5 fingers at once. Move and aim with the stick in 8 directions (diagonals too) and press ⚔ or ⚡. Three adjustable buttons that never shrink the stage.","Joystick : jusqu'à 5 doigts à la fois. Déplace-toi et vise avec le stick dans 8 directions (diagonales comprises) et appuie sur ⚔ ou ⚡. Trois boutons réglables sans réduire la scène.","Joystick: bis zu 5 Finger gleichzeitig. Mit dem Stick in 8 Richtungen (auch diagonal) bewegen und zielen, dann ⚔ oder ⚡ drücken. Drei verstellbare Tasten, ohne die Bühne zu verkleinern.","摇杆：最多同时 5 指。用摇杆向 8 个方向（含斜向）移动和瞄准，再按 ⚔ 或 ⚡。三个可调按钮，不缩小画面。","ジョイスティック：最大5本指まで同時。スティックで8方向（斜めも）に移動・照準し、⚔ か ⚡ を押す。画面を縮めない調整可能な3ボタン。","Joystick: até 5 dedos ao mesmo tempo. Mova e mire com o analógico em 8 direções (diagonais também) e toque ⚔ ou ⚡. Três botões ajustáveis sem reduzir o cenário.","Joystick: fino a 5 dita insieme. Muoviti e mira con la levetta in 8 direzioni (anche in diagonale) e premi ⚔ o ⚡. Tre pulsanti regolabili senza ridurre la scena."],
+            ["Joystick: hasta 5 dedos simultáneos. Mueve y apunta con el analógico en 8 direcciones (también en diagonal) y pulsa ⚔, ⚡ o 🛡. Cuatro botones ajustables sin reducir el escenario.", "Joystick: up to 5 fingers at once. Move and aim with the stick in 8 directions (diagonals too) and press ⚔, ⚡ or 🛡. Four adjustable buttons that never shrink the stage.", "Joystick : jusqu'à 5 doigts à la fois. Déplace-toi et vise avec le stick dans 8 directions (diagonales comprises) et appuie sur ⚔, ⚡ ou 🛡. Quatre boutons réglables sans réduire la scène.", "Joystick: bis zu 5 Finger gleichzeitig. Mit dem Stick in 8 Richtungen (auch diagonal) bewegen und zielen, dann ⚔, ⚡ oder 🛡 drücken. Vier verstellbare Tasten, ohne die Bühne zu verkleinern.", "摇杆：最多同时 5 指。用摇杆向 8 个方向（含斜向）移动和瞄准，再按 ⚔、⚡ 或 🛡。四个可调按钮，不缩小画面。", "ジョイスティック：最大5本指まで同時。スティックで8方向（斜めも）に移動・照準し、⚔、⚡、🛡 を押す。画面を縮めない調整可能な4ボタン。", "Joystick: até 5 dedos ao mesmo tempo. Mova e mire com o analógico em 8 direções (diagonais também) e toque ⚔, ⚡ ou 🛡. Quatro botões ajustáveis sem reduzir o cenário.", "Joystick: fino a 5 dita insieme. Muoviti e mira con la levetta in 8 direzioni (anche in diagonale) e premi ⚔, ⚡ o 🛡. Quattro pulsanti regolabili senza ridurre la scena."],
             ["Escribe una sola letra en el chat:","Type a single letter in chat:","Écris une seule lettre dans le chat :","Schreib nur einen Buchstaben in den Chat:","在聊天中只输入一个字母：","チャットに1文字だけ書こう：","Escreva só uma letra no chat:","Scrivi una sola lettera in chat:"],
             ["Tu poder","Your power","Ton pouvoir","Deine Kraft","你的技能","自分の技","Seu poder","Il tuo potere"],
             ["¡A UN MENSAJE DE PELEAR!","ONE MESSAGE FROM THE FIGHT!","À UN MESSAGE DU COMBAT !","EINE NACHRICHT BIS ZUM KAMPF!","一条消息就能参战！","メッセージ1つでバトル！","A UMA MENSAGEM DA LUTA!","A UN MESSAGGIO DALLA LOTTA!"],
@@ -991,7 +1010,7 @@
 
 
             ["En Modo jugador elige Controles táctiles o Joystick y botones. También puedes cambiarlos en Ajustes → Controles.", "In Player mode choose Touch controls or Joystick and buttons. You can also change them in Settings → Controls.", "En mode joueur, choisis Commandes tactiles ou Joystick et boutons. Tu peux aussi les changer dans Réglages → Commandes.", "Im Spielermodus wähle Touch-Steuerung oder Joystick und Tasten. Du kannst sie auch unter Einstellungen → Steuerung ändern.", "在玩家模式中选择触控操作或摇杆加按钮，也可在“设置 → 控制”中更改。", "プレイヤーモードでタッチ操作またはジョイスティック＋ボタンを選択。設定→操作でも変更できます。", "No Modo jogador escolha Controles de toque ou Joystick e botões. Também pode mudá-los em Ajustes → Controles.", "In modalità giocatore scegli Comandi touch o Joystick e pulsanti. Puoi cambiarli anche in Impostazioni → Controlli."],
-            ["Multitáctil: hasta 5 dedos. Apunta ↑ o ↓ con el joystick y pulsa ⚔ (golpe) o ⚡ (especial). ↑ salta; 2 toques hacen doble salto.", "Multi-touch: up to 5 fingers. Aim ↑ or ↓ with the joystick and press ⚔ (attack) or ⚡ (special). ↑ jumps; 2 taps make a double jump.", "Multitouch : jusqu’à 5 doigts. Vise ↑ ou ↓ avec le joystick et appuie sur ⚔ (coup) ou ⚡ (spécial). ↑ saute ; 2 touches font un double saut.", "Multitouch: bis zu 5 Finger. Ziele mit dem Joystick ↑ oder ↓ und drücke ⚔ (Schlag) oder ⚡ (Spezial). ↑ springt; 2 Tipps ergeben einen Doppelsprung.", "多点触控：最多 5 指。用摇杆瞄准 ↑ 或 ↓ 并按 ⚔（攻击）或 ⚡（必杀）。↑ 跳跃；连点 2 次二段跳。", "マルチタッチ：最大5本指。ジョイスティックで↑か↓を狙い、⚔（攻撃）か⚡（必殺）を押します。↑でジャンプ、2回タップで二段ジャンプ。", "Multitoque: até 5 dedos. Mire ↑ ou ↓ com o joystick e toque ⚔ (golpe) ou ⚡ (especial). ↑ pula; 2 toques fazem pulo duplo.", "Multitouch: fino a 5 dita. Mira ↑ o ↓ con il joystick e premi ⚔ (colpo) o ⚡ (speciale). ↑ salta; 2 tocchi fanno il doppio salto."],
+            ["Multitáctil: hasta 5 dedos. Apunta ↑ o ↓ con el joystick y pulsa ⚔ (golpe) o ⚡ (especial). Mantén ⚔ para un remate y 🛡 para defenderte. ↑ salta; 2 toques hacen doble salto.", "Multi-touch: up to 5 fingers. Aim ↑ or ↓ with the joystick and press ⚔ (attack) or ⚡ (special). Hold ⚔ for a finisher and 🛡 to defend. ↑ jumps; 2 taps make a double jump.", "Multitouch : jusqu’à 5 doigts. Vise ↑ ou ↓ avec le joystick et appuie sur ⚔ (coup) ou ⚡ (spécial). Maintiens ⚔ pour un coup final et 🛡 pour te défendre. ↑ saute ; 2 touches font un double saut.", "Multitouch: bis zu 5 Finger. Ziele mit dem Joystick ↑ oder ↓ und drücke ⚔ (Schlag) oder ⚡ (Spezial). Halte ⚔ für einen Finisher und 🛡 zum Abwehren. ↑ springt; 2 Tipps ergeben einen Doppelsprung.", "多点触控：最多 5 指。用摇杆瞄准 ↑ 或 ↓ 并按 ⚔（攻击）或 ⚡（必杀）。按住 ⚔ 施展终结技，按住 🛡 防御。↑ 跳跃；连点 2 次二段跳。", "マルチタッチ：最大5本指。ジョイスティックで↑か↓を狙い、⚔（攻撃）か⚡（必殺）を押す。⚔ 長押しでフィニッシュ、🛡 長押しで防御。↑でジャンプ、2回タップで二段ジャンプ。", "Multitoque: até 5 dedos. Mire ↑ ou ↓ com o joystick e toque ⚔ (golpe) ou ⚡ (especial). Segure ⚔ para um golpe final e 🛡 para se defender. ↑ pula; 2 toques fazem pulo duplo.", "Multitouch: fino a 5 dita. Mira ↑ o ↓ con il joystick e premi ⚔ (colpo) o ⚡ (speciale). Tieni premuto ⚔ per un colpo finale e 🛡 per difenderti. ↑ salta; 2 tocchi fanno un doppio salto."],
             ["Gestos sobre la arena, sin botones.", "Gestures on the arena, no buttons.", "Gestes sur l’arène, sans boutons.", "Gesten in der Arena, ohne Tasten.", "在竞技场上手势操作，无按钮。", "アリーナ上のジェスチャー、ボタンなし。", "Gestos sobre a arena, sem botões.", "Gesti sull’arena, senza pulsanti."],
             ["Táctil total — sin botones sobre el juego", "Full touch — no buttons over the game", "Tactile intégral — sans boutons sur le jeu", "Voll-Touch — keine Tasten über dem Spiel", "全触控 — 游戏画面上无按钮", "フルタッチ — ゲーム上にボタンなし", "Toque total — sem botões sobre o jogo", "Touch totale — nessun pulsante sul gioco"],
             ["Joystick — analógico izquierdo y botones acomodables", "Joystick — left stick and movable buttons", "Joystick — stick gauche et boutons déplaçables", "Joystick — linker Stick und verschiebbare Tasten", "摇杆 — 左侧摇杆与可移动按钮", "ジョイスティック — 左スティックと配置可能なボタン", "Joystick — analógico esquerdo e botões ajustáveis", "Joystick — stick sinistro e pulsanti spostabili"],
@@ -1252,8 +1271,9 @@
             node.nodeValue = translated;
         }
 
+        // A panel that moved into an untranslated dock still holds labels translated before: they follow the language too.
         function localizeNode(node, rebase = false) {
-            if (!node || node.nodeType !== Node.TEXT_NODE || !shouldLocalizeNode(node)) return;
+            if (!node || node.nodeType !== Node.TEXT_NODE || !shouldLocalizeNode(node) && (rebase || localizedTextApplied.get(node) !== node.nodeValue)) return;
             const stale = localizedTextApplied.has(node) && localizedTextApplied.get(node) !== node.nodeValue;
             if (rebase || stale || !localizedTextSources.has(node)) localizedTextSources.set(node, node.nodeValue);
             const translated = localizeText(localizedTextSources.get(node), currentLanguage);
@@ -1263,7 +1283,7 @@
 
         const I18N_ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'aria-description', 'data-empty-label'];
         function localizeAttributes(element, rebaseAttr = null) {
-            if (!element || element.nodeType !== Node.ELEMENT_NODE || element.closest('#languageSelect') || arenaTranslationOff(element.parentElement)) return;
+            if (!element || element.nodeType !== Node.ELEMENT_NODE || element.closest('#languageSelect') || arenaTranslationOff(element.parentElement) && (rebaseAttr || !localizedAttributeApplied.has(element))) return;
             let sources = localizedAttributeSources.get(element);
             if (!sources) { sources = new Map(); localizedAttributeSources.set(element, sources); }
             let expected = translatedAttributeWrites.get(element);
@@ -1348,6 +1368,7 @@
             })[currentLanguage];
             try { localStorage.setItem('arenaLiveLanguage', currentLanguage); } catch (_e) { /* Private browsing may block storage. */ }
             document.title = `Arena Live v${ARENA_RELEASE_VERSION} · TikTok`;
+            restoreArenaRuns();
             const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
             let node;
             while ((node = walker.nextNode())) localizeNode(node);
@@ -1378,6 +1399,8 @@
             updateRuleSpecificSettings();
             updateCombatTimerDisplay();
             refreshLocalizedChatMessages();
+            for(const [id,icon] of [['autoChatLabel',''],['btnAutoChatSettings','🤖 ']]){const node=document.getElementById(id);if(node)node.textContent=icon+localizeText(autoChatEnabled?'Chat simulado: activo':'Chat simulado: apagado');}
+            if(typeof arenaMobileRefreshLanguage==='function')arenaMobileRefreshLanguage();
             if(typeof arenaMobileLocalizeAll==='function')arenaMobileLocalizeAll();
             const viewerPlaceholder = document.getElementById('chatUsernameInput');
             if (viewerPlaceholder) {
@@ -11199,7 +11222,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.102';
+        const ARENA_RELEASE_VERSION = '1.103';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -14954,7 +14977,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.102.0',
+            version: '1.103.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
