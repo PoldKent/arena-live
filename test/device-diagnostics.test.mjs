@@ -85,17 +85,21 @@ test('device reports verify the real mobile artifact across CRLF sources, preser
 });
 
 test('failed, malformed and stale GPU evidence cannot pass, while the exact current source can pass with manual checks pending',async()=>{
- const dir=await mkdtemp(join(tmpdir(),'arena device provenance '));
+ const dir=await mkdtemp(join(tmpdir(),'arena device provenance ')),root=join(dir,'source');
  const keys=['ARENA_BROWSER_EXECUTABLE','ARENA_PERF_BASELINE','ARENA_TEST_SCREENSHOTS'];
  const previous=Object.fromEntries(keys.map(key=>[key,process.env[key]]));
  try{
+  // Own copy of the sources and the mobile file: the one in dist/ is written by another test file running at the same time.
+  await mkdir(join(root,'dist'),{recursive:true});await writeFile(join(root,'package.json'),JSON.stringify({version:pkg.version}));
+  for(const file of MOBILE_ASSETS){const path=join(root,file);await mkdir(dirname(path),{recursive:true});await writeFile(path,await readFile(new URL('../'+file,import.meta.url)));}
+  await buildMobile(join(root,'dist/Arena-Live-v'+pkg.version+'-movil.html'));
   const executable=join(dir,'browser fixture');await writeFile(executable,'fixture');process.env.ARENA_BROWSER_EXECUTABLE=executable;
   process.env.ARENA_PERF_BASELINE='old fixture';process.env.ARENA_TEST_SCREENSHOTS='old screenshot folder';
   const hashes=Object.fromEntries(await Promise.all(MOBILE_ASSETS.map(async file=>{const data=await readFile(new URL(file,projectRoot));return[file,createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex')];})));
   const valid={passed:24,errors:0,checks:Array(24).fill('check'),sourceHashes:[{source:'current',version:pkg.version,gitBlob:hashes['index.html'],modules:Object.fromEntries(Object.entries(hashes).filter(([file])=>file.startsWith('engine/')).map(([file,sha])=>['/'+file,sha]))}],measurements:[{source:'current',count:128,alive:128,finite:true}],environment:{graphics:{renderer:'SwiftShader'}}};
   const options={...parseDeviceOptions([]),outputRoot:dir};
   for(const mode of ['failed','partial','malformed','stale','valid']){
-   const result=await diagnoseDevice(options,{readStatus:async()=>({status:'unavailable'}),runTask(args,{env,logFile}){
+   const result=await diagnoseDevice(options,{root,readStatus:async()=>({status:'unavailable'}),runTask(args,{env,logFile}){
     assert.equal(args.at(-1),'--gpu');assert.equal(env.ARENA_PERF_BASELINE,undefined);assert.equal(env.ARENA_TEST_SCREENSHOTS,undefined);
     writeFileSync(logFile,'fixture');
     const raw=structuredClone(valid);if(mode==='stale')raw.sourceHashes[0].modules['/engine/arena-game.js']='wrong';
