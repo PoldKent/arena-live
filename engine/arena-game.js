@@ -1501,7 +1501,7 @@
             // Opening or closing settings must not change a manual pause.
             syncSettingsModalState();
             // The test drawer of the phone and an open «i» would stay on top of the settings.
-            if(open){hideArenaSettingsHelp();if(typeof arenaMobileShowTestDrawer==='function')arenaMobileShowTestDrawer(false);}
+            if(open){hideArenaSettingsHelp();closeArenaAdvanced();if(typeof arenaMobileShowTestDrawer==='function')arenaMobileShowTestDrawer(false);}
             document.documentElement.classList.toggle('arena-settings-open', open);
             if (open && typeof watchArenaOldEngine === 'function') void watchArenaOldEngine();
             updateTouchControlsVisibility();
@@ -11049,6 +11049,7 @@
             installArenaOperatorToolbar();
             installArenaCabin();
             installArenaEngagement();
+            installArenaAdvanced();
             refreshStreamerControlLabels();
             updateRuleSpecificSettings();
             loadViewerProfiles();
@@ -11266,7 +11267,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.104';
+        const ARENA_RELEASE_VERSION = '1.105';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -12019,14 +12020,14 @@
         const ARENA_SETTINGS_NAV_KEY = 'arenaLiveSettingsNavV1';
         const ARENA_SETTINGS_GROUPS = Object.freeze(['match','controls','broadcast','audio','audience','system','combat','classes','system']);
         const ARENA_SETTINGS_LABELS = Object.freeze({
-            es:["🎮 Partida","⚔️ Combate","⚖️ Clases","📡 Público","🖥 Pantalla y OBS","🔊 Sonido e idioma","🎮 Controles","⚙ Sistema","Buscar: vida, nombres, daño, poderes, OBS…","Sin pausar la pelea."],
-            en:["🎮 Match","⚔️ Combat","⚖️ Classes","📡 Audience","🖥 Screen & OBS","🔊 Sound & language","🎮 Controls","⚙ System","Find: health, names, damage, powers, OBS…","No pause needed."],
-            fr:["🎮 Partie","⚔️ Combat","⚖️ Classes","📡 Public","🖥 Écran et OBS","🔊 Son et langue","🎮 Commandes","⚙ Système","Chercher : noms, dégâts, OBS…","Sans mettre en pause."],
-            de:["🎮 Spiel","⚔️ Kampf","⚖️ Klassen","📡 Publikum","🖥 Bild & OBS","🔊 Ton & Sprache","🎮 Steuerung","⚙ System","Suche: Namen, Schaden, OBS…","Ohne Pause."],
-            zh:["🎮 对局","⚔️ 战斗","⚖️ 职业","📡 观众","🖥 画面与 OBS","🔊 声音与语言","🎮 操作","⚙ 系统","搜索：姓名、伤害、OBS…","无需暂停。"],
-            ja:["🎮 対戦","⚔️ 戦闘","⚖️ クラス","📡 視聴者","🖥 画面と OBS","🔊 音と言語","🎮 操作","⚙ システム","検索：名前、ダメージ、OBS…","一時停止不要。"],
-            pt:["🎮 Partida","⚔️ Combate","⚖️ Classes","📡 Público","🖥 Tela e OBS","🔊 Som e idioma","🎮 Controles","⚙ Sistema","Buscar: nomes, dano, OBS…","Sem pausar a luta."],
-            it:["🎮 Partita","⚔️ Combattimento","⚖️ Classi","📡 Pubblico","🖥 Schermo e OBS","🔊 Audio e lingua","🎮 Controlli","⚙ Sistema","Cerca: nomi, danni, OBS…","Senza pausa."]
+            es:["🎮 Partida","⚔️ Combate","⚖️ Clases","📡 Público","🖥 Pantalla y OBS","🔊 Sonido e idioma","🎮 Controles","⚙ Sistema","➕ Avanzados","Buscar: vida, nombres, daño, poderes, OBS…","Sin pausar la pelea."],
+            en:["🎮 Match","⚔️ Combat","⚖️ Classes","📡 Audience","🖥 Screen & OBS","🔊 Sound & language","🎮 Controls","⚙ System","➕ Advanced","Find: health, names, damage, powers, OBS…","No pause needed."],
+            fr:["🎮 Partie","⚔️ Combat","⚖️ Classes","📡 Public","🖥 Écran et OBS","🔊 Son et langue","🎮 Commandes","⚙ Système","➕ Avancés","Chercher : noms, dégâts, OBS…","Sans mettre en pause."],
+            de:["🎮 Spiel","⚔️ Kampf","⚖️ Klassen","📡 Publikum","🖥 Bild & OBS","🔊 Ton & Sprache","🎮 Steuerung","⚙ System","➕ Erweitert","Suche: Namen, Schaden, OBS…","Ohne Pause."],
+            zh:["🎮 对局","⚔️ 战斗","⚖️ 职业","📡 观众","🖥 画面与 OBS","🔊 声音与语言","🎮 操作","⚙ 系统","➕ 高级","搜索：姓名、伤害、OBS…","无需暂停。"],
+            ja:["🎮 対戦","⚔️ 戦闘","⚖️ クラス","📡 視聴者","🖥 画面と OBS","🔊 音と言語","🎮 操作","⚙ システム","➕ 詳細設定","検索：名前、ダメージ、OBS…","一時停止不要。"],
+            pt:["🎮 Partida","⚔️ Combate","⚖️ Classes","📡 Público","🖥 Tela e OBS","🔊 Som e idioma","🎮 Controles","⚙ Sistema","➕ Avançados","Buscar: nomes, dano, OBS…","Sem pausar a luta."],
+            it:["🎮 Partita","⚔️ Combattimento","⚖️ Classi","📡 Pubblico","🖥 Schermo e OBS","🔊 Audio e lingua","🎮 Controlli","⚙ Sistema","➕ Avanzate","Cerca: nomi, danni, OBS…","Senza pausa."]
         });
         const ARENA_HUD_SETTINGS_COPY=Object.freeze({
             es:['👁 Info en pantalla','Solo cambia lo que se ve.','Nombres','Números de daño','Nombre del poder','Íconos de avisos','Íconos de estado'],
@@ -12052,20 +12053,20 @@
         let arenaSettingsActiveTab = 'match';
         function refreshArenaSettingsNavigation() {
             const labels=ARENA_SETTINGS_LABELS[currentLanguage]||ARENA_SETTINGS_LABELS.es;
-            const cabinIcons=['match','fight','players','heart','obs','sound','gamepad','settings'];
+            const cabinIcons=['match','fight','players','heart','obs','sound','gamepad','settings','plus'];
             document.querySelectorAll('[data-settings-tab]').forEach((button,index)=>{
                 if(typeof arenaCabin!=='undefined'&&arenaCabin.active){setArenaCabinButton(button,cabinIcons[index]||'settings',labels[index]);return;}
                 if(button.dataset.cabinHtml){delete button.dataset.cabinHtml;}
                 if(button.textContent!==labels[index])button.textContent=labels[index];
             });
             const search=document.getElementById('arenaSettingsSearch');
-            if(search)search.placeholder='🔎 '+labels[8];
+            if(search)search.placeholder='🔎 '+labels[9];
             const note=document.getElementById('arenaSettingsNote');
-            if(note&&note.textContent!==labels[9])note.textContent=labels[9];
-            refreshArenaHudSettingsLabels();refreshArenaClassData();scheduleArenaPresets();
+            if(note&&note.textContent!==labels[10])note.textContent=labels[10];
+            refreshArenaHudSettingsLabels();refreshArenaClassData();refreshArenaAdvancedLabels(labels);scheduleArenaPresets();
         }
         function selectArenaSettingsTab(key, remember=true) {
-            if(!ARENA_SETTINGS_GROUPS.includes(key))return;
+            if(!ARENA_SETTINGS_GROUPS.includes(key)&&key!=='advanced')return;
             arenaSettingsActiveTab=key;
             const search=document.getElementById('arenaSettingsSearch');
             const searching=!!search?.value.trim();
@@ -12074,15 +12075,13 @@
             document.querySelectorAll('#settingsGeneralPanel>.arena-settings-section').forEach(section=>{
                 // When searching, show only whole sections that contain matching
                 // controls; never destroy hidden control state or event handlers.
-                const visible=searching ? section.textContent.toLocaleLowerCase().includes(query)
-                    || arenaSettingsHelpMatches(section,query)
-                    || [...section.querySelectorAll('input,select,button')].some(el=>
-                        (el.title+' '+el.placeholder+' '+el.id).toLocaleLowerCase().includes(query))
+                const visible=searching ? arenaSettingsMatch(section,query)
                     : (arenaCabin.active || section.dataset.settingsCategory===key);
                 section.hidden=(visible === false);
-                if(searching&&visible)section.open=true;
+                if(visible&&(searching||key==='advanced'))section.open=true;
                 if(arenaCabin.active&&!searching)section.open=true; // Cabina: one page, everything open.
             });
+            filterArenaAdvanced(searching?query:'');
             document.querySelectorAll('[data-settings-tab]').forEach(button=>{
                 const active=button.dataset.settingsTab===key;
                 button.setAttribute('aria-selected',String(active));
@@ -12219,7 +12218,7 @@
             document.getElementById('arenaSettingsSearch')?.addEventListener('input',
                 ()=>selectArenaSettingsTab(arenaSettingsActiveTab,false));
             document.getElementById('settingsPanelsScroll')?.addEventListener('scroll',syncArenaSettingsIndex,{passive:true});
-            selectArenaSettingsTab(ARENA_SETTINGS_GROUPS.includes(stored)?stored:'match',false);
+            selectArenaSettingsTab(ARENA_SETTINGS_GROUPS.includes(stored)||stored==='advanced'?stored:'match',false);
             refreshArenaSettingsNavigation();
         }
         function installArenaWorkspace(){
@@ -13654,7 +13653,7 @@
         }
 
         function refreshArenaNarratorSettings(){
-            const host=document.getElementById('arenaNarratorSettings');if(!host)return;
+            const host=document.getElementById('settingsGeneralPanel');if(!document.getElementById('arenaNarratorSettings'))return;
             host.querySelectorAll('[data-narrator-text]').forEach(node=>{const key=node.dataset.narratorText,text=(node.closest('label')&&node.tagName==='SPAN'&&arenaShortLabel('narrator_'+key))||arenaNarratorText(key);if(node.textContent!==text)node.textContent=text;});
             host.querySelectorAll('[data-narrator-option]').forEach(input=>{
                 const value=arenaNarratorSettings[input.dataset.narratorOption];
@@ -15021,7 +15020,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.104.0',
+            version: '1.105.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

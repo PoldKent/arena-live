@@ -29,7 +29,7 @@ try{
     });
     await check('each tab of Ajustes shows its own title and lights itself; opening Ajustes closes an open help',async()=>{
         await page.evaluate(()=>{setLanguage('es');toggleSettingsModal(true);});
-        for(const [tab,title] of [['combat','Reglas'],['classes','Equilibrio por clase'],['audience','Público y chat'],['broadcast','Pantallas y OBS'],['audio','Sonido e idioma'],['match','Partida']]){
+        for(const [tab,title] of [['combat','Reglas'],['classes','Equilibrio por clase'],['audience','Público y chat'],['broadcast','Pantallas y OBS'],['audio','Sonido e idioma'],['advanced','Avanzados'],['match','Partida']]){
             await page.locator(`[data-settings-tab=${tab}]`).first().click();await page.waitForTimeout(450);
             const r=await page.evaluate(()=>{const m=document.getElementById('settingsPauseModal'),box=m.getBoundingClientRect();return [document.querySelector('#arenaSettingsTabs [aria-selected=true]')?.dataset.settingsTab,
                 [...m.querySelectorAll('summary,h2,h3')].filter(n=>n.checkVisibility()).filter(n=>{const b=n.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2;return b.width&&y>box.top&&y<box.bottom&&m.contains(document.elementFromPoint(x,y));}).map(n=>n.textContent.trim())];});

@@ -48,6 +48,7 @@ try{
   await reset.click();await page.evaluate(()=>{setArenaFixedStage('smash');setRejoinRuleMode('3_lives');setPlayerLives(5);setGamePace(1.25);setCountdownsEnabled(false);setArenaEngageOption('vote',!ARENA_ENGAGE_DEFAULTS.vote);setArenaEngageOption('lobbySeconds',60);refreshArenaPresets();});
   const said=Object.fromEntries(await marks().evaluateAll(list=>list.map(n=>[n.dataset.presetMark,n.children[1].textContent])));console.log(JSON.stringify(said));
   assert.equal(said.stage,'de fábrica: Rotar');assert.equal(said.rule,'de fábrica: Entrada libre');assert.equal(said.pace,'de fábrica: 0.75×');assert.equal(said.countdowns,'de fábrica: Sí');assert.equal(said.lobbySeconds,'de fábrica: 90');
+  await page.evaluate(()=>document.querySelectorAll('.arena-advanced-group').forEach(group=>{group.open=true;}));
   assert.deepEqual(await marks().evaluateAll(list=>list.filter(n=>!n.getClientRects().length).map(n=>n.dataset.presetMark)),[],'every mark can be seen');
   await marks('stage').locator('button').click();assert.equal(await page.evaluate(()=>arenaFixed.choice),'rotate');
   await pick.selectOption('cup');await pick.selectOption('factory');
@@ -75,11 +76,11 @@ try{
   await sliders.first().fill('1.5');await game();
   assert.deepEqual(await page.evaluate(()=>[ArenaPlay.getProgress().level,arenaPlayLevelValues().damage]),['own',1.5]);
  });
- await check('Modo PC waits at the end of Pantalla, says what it does and opens the cabin',async()=>{
+ await check('Modo PC waits in Avanzados, at the end of Pantalla, says what it does and opens the cabin',async()=>{
   await page.evaluate(()=>arenaGameShowOptions(true));const pc=page.locator('#arenaGamePcMode');
   assert.equal(await pc.isVisible(),false,'tucked in a closed group');
-  await page.locator('#arenaGameDisplay > summary').click();assert.equal(await pc.isVisible(),true);
-  await pc.scrollIntoViewIfNeeded();await page.waitForTimeout(200);// Scrolling closes the explanation, so it has to be over.
+  await page.locator('#arenaGameDisplayMore > summary').click();assert.equal(await pc.isVisible(),true);
+  await pc.evaluate(n=>n.scrollIntoView({block:'center'}));await page.waitForTimeout(200);// Scrolling closes the explanation, so it has to be over.
   await page.locator('#arenaGamePcRow .arena-help-i').click();assert.match(await page.locator('#arenaHelpTip').innerText(),/cabina de la PC/);
   assert.deepEqual(await page.evaluate(()=>['https://poldkent.github.io/arena-live/mobile.html?sala=AB12','file:///sdcard/Arena.html','http://127.0.0.1:4173/mobile'].map(u=>arenaGamePcUrl(u))),['https://poldkent.github.io/arena-live/desktop/',null,'http://127.0.0.1:4173/']);
   await pc.click();await page.waitForURL(app.url+'/');await page.waitForFunction(()=>window.ArenaLive&&!document.documentElement.classList.contains('arena-mobile-offline'));
@@ -110,7 +111,7 @@ try{
  await check('long notes are out of sight in the settings and the “i” still says them',async()=>{
   await live();await page.evaluate(()=>toggleSettingsModal(true));
   await page.locator('[data-settings-tab="combat"]').click();assert.equal(await page.locator('#arenaCombatRuleHelp').isVisible(),false);
-  await page.locator('[data-settings-tab="classes"]').click();assert.equal(await page.locator('#arenaClassPreferences').isVisible(),true);assert.equal(await page.locator('#arenaBalanceDetail').isVisible(),false);
+  await page.locator('[data-settings-tab="classes"]').click();assert.equal(await page.locator('#arenaClassPreferences').isVisible(),false,'whom each class attacks waits in Avanzados');assert.equal(await page.locator('#arenaBalanceDetail').isVisible(),false);
   await page.locator('#arenaClassData > summary').click();assert.equal(await page.locator('#arenaBalanceDetail').isVisible(),true);
   await page.locator('[data-settings-tab="match"]').click();await page.locator('#arenaPresets .arena-help-i').click();
   assert.match(await page.locator('#arenaHelpTip').innerText(),/marca dorada/);

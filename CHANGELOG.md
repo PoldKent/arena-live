@@ -1,3 +1,13 @@
+## v1.105.0 — Ajustes básicos a la vista y Avanzados aparte (2026-12-30)
+
+PolKent: «quiero que crees ajustes avanzados, todas las categorías deben mostrar sus ajustes básicos, para que la pantalla de ajustes se vea más simple» y «los ajustes avanzados también aplican al modo juego». Eligió qué queda en cada lado.
+
+- **Ajustes de la PC:** cada categoría muestra solo lo básico y el resto está en una categoría nueva, **Avanzados**, con un grupo cerrado por tema.
+- **Modo Juego:** Opciones tiene la misma separación, en el celular y en la PC. «Pelea avanzada» y «Modo PC» están ahora dentro de Avanzados.
+- **Siempre cerrados al volver a entrar.** Un número dorado avisa cuántos ajustes de un grupo no están como vienen de fábrica.
+- El buscador de Ajustes también encuentra los avanzados y abre su grupo.
+- No se quitó ningún ajuste ni cambió lo que tenías guardado.
+
 ## v1.104.0 — Los botones apuntan al deslizar (2026-12-30)
 
 PolKent: «los botones de acción pueden tener dirección al momento de apretarlos y soltarlos deslizando en la dirección opuesta». Probó la muestra y eligió las 7 opciones.

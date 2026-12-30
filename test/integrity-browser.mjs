@@ -200,7 +200,7 @@ try {
         await page.evaluate(()=>{fixture();setArenaObsCalibration('offset',13);setArenaObsCalibration('footer',92);toggleSettingsModal(true);
           const card=document.getElementById('arenaRuntimeCard'),section=card.closest('.arena-settings-section');
           selectArenaSettingsTab(section.dataset.settingsCategory,false);card.open=true;});
-        await page.locator('#arenaRuntime_quality').selectOption('performance');await page.locator('#arenaRuntime_renderFps').selectOption('30');await page.evaluate(()=>{const panel=document.getElementById('arenaBalancePanel');selectArenaSettingsTab(panel.dataset.settingsCategory,false);panel.open=true;});await page.locator('#arenaRuntime_warriorTargeting').selectOption('always');
+        await page.locator('#arenaRuntime_quality').selectOption('performance');await page.locator('#arenaRuntime_renderFps').selectOption('30');await page.evaluate(()=>{const panel=document.getElementById('arenaBalancePanel');selectArenaSettingsTab(panel.dataset.settingsCategory,false);panel.open=true;document.querySelector('[data-advanced="classes"]').open=true;});await page.locator('#arenaRuntime_warriorTargeting').selectOption('always');
         const r=await page.evaluate(()=>({open:isSettingsOpen,paused:isGamePaused,runtime:JSON.parse(localStorage.getItem(ARENA_RUNTIME_KEY)),obs:{...arenaObsCalibration}}));assert.equal(r.open,true);assert.equal(r.paused,false);assert.equal(r.runtime.quality,'performance');assert.equal(r.runtime.renderFps,30);assert.equal(r.runtime.warriorTargeting,'always');assert.equal(r.obs.offset,13);assert.equal(r.obs.footer,92);assert.ok(['16','19.5','20','21'].includes(r.obs.format));
     });
     await check('Configuration round-trip restores rules, both layouts, audio and OBS without replacing viewer profiles',async()=>{
@@ -261,7 +261,7 @@ try {
             const seen=[],before=JSON.stringify(arenaObsCalibration),v=f=>ArenaLive.joinOnTap({username:f});
             v('@ana_nueva');handleFighterKO(fighters[1],fighters[0]);await new Promise(r=>setTimeout(r,4200));
             const hidden=['16','9'].every(s=>document.getElementById('arenaNarrator'+s).hidden);arenaSpeakDevice=say;soundEnabled=false;clearArenaNarrator();setArenaNarratorOption('engine','pack');
-            return {spoken,seen,hidden,obs:before===JSON.stringify(arenaObsCalibration),settings:document.querySelectorAll('#arenaNarratorSettings [data-narrator-option]').length};
+            return {spoken,seen,hidden,obs:before===JSON.stringify(arenaObsCalibration),settings:document.querySelectorAll('#settingsGeneralPanel [data-narrator-option]').length};
         });
         // v1.32: her arrival makes nine and the K.O. leaves eight, so he also announces both changes of mode.
         assert.ok(r.spoken.some(t=>/ana nueva/i.test(t)),JSON.stringify(r));assert.ok(r.spoken.some(t=>/modo arena/i.test(t))&&r.spoken.some(t=>/modo smash/i.test(t)),JSON.stringify(r));assert.ok(r.spoken.length>=3);assert.ok(r.seen.flat().every(Boolean),JSON.stringify(r.seen));

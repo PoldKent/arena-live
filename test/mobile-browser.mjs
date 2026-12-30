@@ -297,9 +297,9 @@ try{
             };
         });
         assert.deepEqual(placement,{
-            names:'broadcast',damageNumbers:'broadcast',powerText:'broadcast',
-            transparency:'broadcast',mobileControls:'controls',volume:'audio',
-            capacity:'match',damageRule:'combat',audience:'audience'
+            names:'broadcast',damageNumbers:'broadcast',powerText:'advanced',
+            transparency:'advanced',mobileControls:'controls',volume:'audio',
+            capacity:'advanced',damageRule:'combat',audience:'advanced'
         });
         await page.evaluate(()=>{setArenaCombatRule('maxPlayers',64);toggleSettingsModal(false);});
         assert.equal(await page.evaluate(()=>ArenaLive.getState().paused),false);

@@ -331,9 +331,82 @@ function refreshArenaPresets(){
  const reset=document.getElementById('arenaPresetsReset'),back=arenaPresetGoesBack();reset.hidden=!back&&arenaPreset.id==='factory'&&!mine;write(reset,back?copy.back:copy.reset);
  refreshArenaPresetMarks(changes,now,preset,factory,copy,copy.names[ids.indexOf(arenaPreset.id)]);
  for(const tab of document.querySelectorAll('[data-settings-tab]')){
-  const count=changes.filter(key=>arenaPresetTab(key)===tab.dataset.settingsTab).length;
+  if(tab.dataset.settingsTab==='advanced')continue;
+  const count=changes.filter(key=>arenaPresetTab(key)===tab.dataset.settingsTab&&!arenaPresetRow(key)?.closest('#arenaAdvancedSettings')).length;
   if(count)tab.dataset.changes=String(count);else delete tab.dataset.changes;
  }
+ refreshArenaAdvanced();
+}
+// v1.105 · PolKent: every category shows its basic settings and the rest wait in one more category, Avanzados, with a group
+// for each of them. The controls are moved, never copied: same ids, handlers and saved values.
+const ARENA_ADVANCED_GROUPS=Object.freeze(['match','combat','classes','audience','broadcast','audio','system']);
+function installArenaAdvanced(){
+ const panel=document.getElementById('settingsGeneralPanel');if(!panel||document.getElementById('arenaAdvancedSettings'))return;
+ const section=document.createElement('details');section.id='arenaAdvancedSettings';section.className='arena-settings-section';section.dataset.settingsCategory='advanced';
+ section.innerHTML='<summary data-no-translate><h3></h3></summary><div class="arena-settings-content">'+ARENA_ADVANCED_GROUPS.map(key=>`<details class="arena-advanced-group" data-advanced="${key}"><summary data-no-translate><span></span></summary><div></div></details>`).join('')+'</div>';
+ const by=id=>document.getElementById(id),row=id=>by(id)?.closest('label'),group=key=>section.querySelector(`[data-advanced="${key}"]>div`);
+ const add=(key,...nodes)=>group(key).append(...nodes.filter(Boolean)),box=(tag,id,...nodes)=>{const node=document.createElement(tag);node.id=id;node.append(...nodes.filter(Boolean));return node;};
+ add('match',row('enableCountdownsToggle'),by('countdownToggleInfo'),row('arenaMaxPlayers'),by('arenaPlayerCapacityHelp'),by('arenaPlayerCapacityStatus'),row('arenaClassRule'));
+ add('combat',row('arenaClassNumbers'),by('arenaClassNumbersHelp'),row('arenaModeHeal'),by('arenaModeHealHelp'),row('arenaRuleKnockback'),row('arenaRuleMovement'),row('arenaRuleEnergyRegen'),row('arenaRuntime_specialSource'),row('arenaRuntime_specialPolicy'),by('arenaSpecialPolicyHelp'),by('arenaResetCombatRules'));
+ add('classes',by('arenaClassPreferences'));
+ add('audience',by('arenaEngageSettings'),by('arenaStaySettings'),by('arenaCommunitySettings'),row('autoAudienceRateSettings')?.parentElement,by('btnAutoChatSettings')?.parentElement.parentElement,row('arenaRuntime_pausePolicy'));
+ add('broadcast',box('div','arenaObsPositionSettings',by('arenaObsVerticalOffset')?.parentElement,row('arenaObsFooterHeight'),by('arenaObsResetCalibration')),
+  box('div','arenaAdvancedHud',...['showSimulatedFighterNamesToggle','showSimulatedFighterHpBarsToggle','showFighterEnergyBarsToggle','showSimulatedFighterEnergyBarsToggle','showPowerTextToggle','showEventIconsToggle','showStatusIconsToggle'].map(row)),row('hudOpacityRange'),by('arenaCameraSettings'));
+ // The narrator's own box goes whole; only its switch stays with the basic settings.
+ const narrator=by('arenaNarratorSettings'),on=row('arenaNarrator_on');
+ if(narrator&&on){const basic=box('div','arenaNarratorBasic',on);basic.className='arena-engage-settings arena-narrator-settings';basic.setAttribute('data-no-translate','');narrator.before(basic);add('audio',narrator);}
+ // Paneles only holds one button, so its card goes away.
+ const tidy=by('arenaWorkspaceReset'),card=tidy?.closest('.arena-settings-section');if(tidy)tidy.className='arena-engage-reset';
+ add('system',tidy,by('arenaResetRuntime')?.parentElement);if(card)card.dataset.settingsCategory='none';
+ panel.append(section);
+ for(const type of ['input','change'])by('settingsPauseModal')?.addEventListener(type,scheduleArenaPresets);
+ refreshArenaSettingsNavigation();selectArenaSettingsTab(arenaSettingsActiveTab,false);
+}
+function refreshArenaAdvancedLabels(labels){
+ const section=document.getElementById('arenaAdvancedSettings');if(!section)return;
+ const tabs=['match','combat','classes','audience','broadcast','audio','controls','system'],plain=text=>text.replace(/^[^\p{L}\p{N}]+/u,'');
+ const write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+ write(section.querySelector('h3'),plain(labels[8]));
+ for(const group of section.querySelectorAll('.arena-advanced-group'))write(group.querySelector('summary>span'),plain(labels[tabs.indexOf(group.dataset.advanced)]));
+}
+function closeArenaAdvanced(){for(const group of document.querySelectorAll('.arena-advanced-group'))group.open=false;}
+function arenaSettingsMatch(node,query){
+ return node.textContent.toLocaleLowerCase().includes(query)||arenaSettingsHelpMatches(node,query)
+  ||[...node.querySelectorAll('input,select,button')].some(el=>(el.title+' '+el.placeholder+' '+el.id).toLocaleLowerCase().includes(query));
+}
+// The search opens the groups that hold what it looks for; without a search they go back to closed.
+let arenaAdvancedQuery='';
+function filterArenaAdvanced(query){
+ for(const group of document.querySelectorAll('.arena-advanced-group')){
+  const match=!query||arenaSettingsMatch(group,query);group.hidden=!match;
+  if(query)group.open=match;else if(arenaAdvancedQuery)group.open=false;
+ }
+ arenaAdvancedQuery=query;
+}
+// Control → factory value, for everything in Avanzados that has one.
+function arenaAdvancedFactory(){
+ const rules=ARENA_COMBAT_RULE_START,start=ARENA_START_DEFAULTS,all=(prefix,values)=>Object.fromEntries(Object.entries(values).map(([key,value])=>[prefix+key,value]));
+ return {enableCountdownsToggle:true,arenaMaxPlayers:rules.maxPlayers,arenaClassRule:rules.classRule,arenaClassNumbers:rules.classNumbers,arenaModeHeal:rules.modeHeal,arenaRuleKnockback:rules.knockback,arenaRuleMovement:rules.movement,arenaRuleEnergyRegen:rules.energyRegen,
+  ...all('arenaRuntime_',ARENA_RUNTIME_DEFAULTS),...all('arenaEngage_',ARENA_ENGAGE_DEFAULTS),...all('arenaNarrator_',ARENA_NARRATOR_DEFAULTS),
+  autoAudienceRateSettings:start.autoAudienceRate,socialBoostSettings:start.socialBoost,chatRetentionSettings:120,arenaObsVerticalOffset:ARENA_OBS_DEFAULTS.offset,arenaObsFooterHeight:ARENA_OBS_DEFAULTS.footer,
+  showSimulatedFighterNamesToggle:true,showSimulatedFighterHpBarsToggle:true,showFighterEnergyBarsToggle:true,showSimulatedFighterEnergyBarsToggle:true,showPowerTextToggle:start.combatText,showEventIconsToggle:start.eventIcons,showStatusIconsToggle:false,
+  hudOpacityRange:ARENA_RUNTIME_DEFAULTS.hudOpacity,arenaShakeRange:ARENA_DEFAULT_SCREEN_SHAKE};
+}
+function refreshArenaAdvanced(){
+ const section=document.getElementById('arenaAdvancedSettings');if(!section)return;
+ const factory=arenaAdvancedFactory();let total=0;
+ const mark=(node,count)=>{if(count)node.dataset.changes=String(count);else delete node.dataset.changes;};
+ for(const group of section.querySelectorAll('.arena-advanced-group')){
+  let count=0;
+  for(const control of group.querySelectorAll('input[id],select[id]')){
+   if(!Object.hasOwn(factory,control.id))continue;
+   // What the operator chose, also while a fixed mode shows something else.
+   const key=control.dataset.engageOption,now=key?arenaEngageStored[key]:control.type==='checkbox'?control.checked:control.value,changed=String(now)!==String(factory[control.id]);
+   control.closest('label,#arenaObsPositionSettings>div')?.classList.toggle('arena-advanced-changed',changed);if(changed)count++;
+  }
+  mark(group.querySelector('summary'),count);total+=count;
+ }
+ mark(document.querySelector('[data-settings-tab="advanced"]'),total);
 }
 // Clases: who each class attacks comes first; the chart and the measured results open only for whoever wants them.
 const ARENA_CLASS_DATA_COPY=Object.freeze(['Ver datos','See data','Voir les données','Daten ansehen','查看数据','データを見る','Ver dados','Vedi i dati']);

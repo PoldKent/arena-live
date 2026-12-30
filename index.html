@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.104 — TikTok LIVE</title>
+    <title>Arena Live v1.105 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.104">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.105">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEVzYlDQUjRCKCnPNDb/+92NeWAAAAD9wD7m1ryOXR6KdmCSg2TxQUDVoTcRDyD/joYVEh0PDBoaFyKKdmAnGSGBblrlqzr4uT0wISViUkOGc12ciXD05snMSy3qNzciFh03kCZAAAAAIHRSTlP5/////yAA////2SH//////v/+/v/+/////v3//////xQC618AAAE7SURBVHhehZPbdoQgDEVRqnNvkxhE6Aj//5dd4WLVsZ39kojHkwRQ9Z3xJqMq5dl40/XqpggKU6UuAKmbMoAFOD8zZ6pLCEZ5QMwaen5knhMiRh10RPDiABcRwbQ4tACov+5Bi4MhhAjIDzs2cyPMzWgfHO4hhEgikJaQx9PYcqaVXIcQ9EZgx+mTBGTJWQfNyCsHO9bxkgCZGSCXqF9xGkfKiSBtRhIguWxbe5h2gupgx4rdOpQp7JpUItYe8pg7AUC8xO0UtpkzTSmxd1ht1EsPZXPyaC9jAlBLq9kPBG8dtraLA1HZ6j8FjrbH/dvkKeVvHcphsZwF8TzPnK7DOod0H/IVBmZe7veSSw+8/AUHsFHD978ManiDGpxTLnMUB+UH44wXjqPqrt75VOYoXjvVd/m1KF5j1/8AB8hL2eLrcgwAAAAASUVORK5CYII=">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -227,6 +227,20 @@
 .arena-preset-mark button {flex:none;width:28px;height:26px;padding:0;border:0;border-radius:13px;background:none;color:inherit;font:700 16px/1 Inter,system-ui,sans-serif;cursor:pointer}
 .arena-preset-mark button:hover,.arena-preset-mark button:focus-visible {background:#ffffff26;outline:none}
 @media (pointer:coarse){.arena-preset-mark button{width:36px;height:34px}}
+/* v1.105 · Avanzados: one closed group per category; the gold number says how many settings are not the factory ones. */
+#settingsGeneralPanel>[data-settings-category="none"] {display:none!important}
+#arenaAdvancedSettings>.arena-settings-content {padding-top:10px;gap:8px}
+.arena-advanced-group {min-width:0;border:1px solid #5a4a2a;border-radius:9px;background:#1a1626}
+.arena-advanced-group[hidden] {display:none}
+.arena-advanced-group>summary {display:flex;align-items:center;gap:9px;min-height:44px;padding:0 12px;list-style:none;cursor:pointer;color:#ffd98a;font:700 13px Inter,system-ui,sans-serif}
+.arena-advanced-group>summary::-webkit-details-marker {display:none}
+.arena-advanced-group>summary::before {content:"▸";width:12px;font-size:14px}
+.arena-advanced-group[open]>summary::before {content:"▾"}
+.arena-advanced-group>summary:focus-visible {outline:2px solid #ffd98a;outline-offset:-2px}
+.arena-advanced-group>summary[data-changes]::after {content:attr(data-changes);margin-left:auto;min-width:16px;padding:1px 4px;border-radius:8px;background:#e8b04a;color:#1a0f00;font:800 11px/16px Inter,system-ui,sans-serif;text-align:center}
+.arena-advanced-group>div {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:4px 12px 14px}
+.arena-advanced-changed>span {color:#ffd98a}
+#arenaObsPositionSettings,#arenaAdvancedHud {display:grid;gap:10px;min-width:0;color:#cbd5e1;font-size:12px}
 [data-settings-tab][data-changes]::after {content:attr(data-changes);display:inline-block;min-width:16px;margin-left:6px;padding:1px 4px;border-radius:8px;background:#e8b04a;color:#1a0f00;font:800 10px/14px Inter,system-ui,sans-serif;text-align:center}
 #arenaClassData {min-width:0;border-top:1px solid #303c4d;padding-top:8px}
 #arenaClassData>summary {padding:6px 0;color:#a5f3fc;font:700 12px Inter,system-ui,sans-serif;cursor:pointer}
@@ -1467,6 +1481,7 @@ html.arena-cabin #settingsGeneralPanel>[data-settings-category="broadcast"]{orde
 html.arena-cabin #settingsGeneralPanel>[data-settings-category="audio"]{order:6}
 html.arena-cabin #settingsGeneralPanel>[data-settings-category="controls"]{order:7}
 html.arena-cabin #settingsGeneralPanel>[data-settings-category="system"]{order:8}
+html.arena-cabin #settingsGeneralPanel>[data-settings-category="advanced"]{order:9}
 
 html.arena-cabin #settingsGeneralPanel>.arena-settings-section{margin:0 0 14px;contain:layout paint style}
 html.arena-cabin #settingsGeneralPanel>.arena-settings-section>summary{pointer-events:none;list-style:none;padding:10px 0 6px!important;border-bottom:1px solid #3d3850}
@@ -2569,6 +2584,7 @@ html:not(.arena-cabin) #arenaHeaderActions :is(#arenaCabinWindowBtn,#arenaCabinP
     <button type="button" data-settings-tab="audio" role="tab" aria-selected="false">🔊 Sonido e idioma</button>
     <button type="button" data-settings-tab="controls" role="tab" aria-selected="false">🎮 Controles</button>
     <button type="button" data-settings-tab="system" role="tab" aria-selected="false">⚙ Sistema</button>
+    <button type="button" data-settings-tab="advanced" role="tab" aria-selected="false">➕ Avanzados</button>
   </nav>
   <input id="arenaSettingsSearch" type="search" autocomplete="off" placeholder="🔎 Buscar ajuste: vidas, volumen, OBS, daños…" aria-label="Buscar cualquier ajuste" />
   <p id="arenaSettingsNote">Los cambios se guardan automáticamente. Las capturas permanecen visibles fuera de este panel.</p>
@@ -2856,20 +2872,20 @@ html:not(.arena-cabin) #arenaHeaderActions :is(#arenaCabinWindowBtn,#arenaCabinP
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.104 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.105 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.104"></script>
-    <script src="engine/arena-render.js?v=1.104"></script>
-    <script src="engine/arena-audio.js?v=1.104"></script>
-    <script src="engine/arena-settings.js?v=1.104"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.104"></script>
-    <script defer src="engine/arena-voice.js?v=1.104"></script>
-    <script defer src="portable/mobile-faces.js?v=1.104"></script>
-    <script src="engine/arena-game.js?v=1.104"></script>
+    <script src="engine/arena-core.js?v=1.105"></script>
+    <script src="engine/arena-render.js?v=1.105"></script>
+    <script src="engine/arena-audio.js?v=1.105"></script>
+    <script src="engine/arena-settings.js?v=1.105"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.105"></script>
+    <script defer src="engine/arena-voice.js?v=1.105"></script>
+    <script defer src="portable/mobile-faces.js?v=1.105"></script>
+    <script src="engine/arena-game.js?v=1.105"></script>
 </body>
 </html>
 

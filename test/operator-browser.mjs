@@ -64,6 +64,8 @@ async function rail(name){const b=page.locator(`#arenaRail [data-cabin="${name}"
 const deck=id=>`#arenaControlDeck [data-control="${id}"]`;
 async function unfold(id){await page.evaluate(id=>revealArenaWorkspacePanel(id),id);await page.waitForFunction(id=>{const n=document.getElementById(id);return n.open&&!n.hidden;},id);}
 async function settingsSection(index){const section=page.locator('.arena-settings-section').nth(index);await page.evaluate(index=>{const s=document.querySelectorAll('.arena-settings-section')[index];selectArenaSettingsTab(s.dataset.settingsCategory,false);},index);if(!await section.evaluate(n=>n.open))await section.locator('> summary').click({noWaitAfter:true});}
+// v1.105: what is not basic waits in a closed group of Avanzados.
+async function openAdvanced(group){await page.evaluate(group=>{selectArenaSettingsTab('advanced',false);document.querySelector(`[data-advanced="${group}"]`).open=true;},group);}
 async function streamClick(id){await page.mouse.move(600,20);await page.locator('#'+id).click({noWaitAfter:true});}
 await check('UI styles are served locally without a browser Tailwind compiler',async()=>{
  const response=await page.request.get(`http://127.0.0.1:${port}/styles/arena-ui.css?v=0.14`);
@@ -152,7 +154,7 @@ await check('One chat holds the test viewer and everything from TikTok; the TikT
 await check('Preparation settings apply multiple changes without closing and resume on explicit close',async()=>{
  await page.locator('#arenaDualSettingsBtn').click();assert.equal((await state()).paused,false);
  await page.locator('#ruleBtn-3_lives').click();await page.locator('#playerLivesSelect').selectOption('3');assert.equal((await state()).settingsOpen,true);assert.equal((await state()).paused,false);
- await settingsSection(2);await page.locator('#hudOpacityRange').evaluate(n=>{n.value='60';n.dispatchEvent(new Event('input',{bubbles:true}));n.dispatchEvent(new Event('change',{bubbles:true}));});
+ await openAdvanced('broadcast');await page.locator('#hudOpacityRange').evaluate(n=>{n.value='60';n.dispatchEvent(new Event('input',{bubbles:true}));n.dispatchEvent(new Event('change',{bubbles:true}));});
  assert.equal(await page.locator('#hudOpacityValue').innerText(),'60 %');assert.equal((await state()).settingsOpen,true);assert.match(await page.locator('#hudOpacityRange').getAttribute('title'),/textos y barras/);
  await shot('settings');await page.keyboard.press('Escape');assert.equal((await state()).paused,false);
 });
@@ -316,7 +318,7 @@ await check('Eight languages remain selectable and new workspace labels follow t
 });
 const openRuleSettings=async(id='arenaMaxPlayers')=>{
  if(!(await state()).settingsOpen)await page.locator('#arenaDualSettingsBtn').click();
- await page.evaluate(id=>{const section=document.getElementById(id).closest('.arena-settings-section');selectArenaSettingsTab(section.dataset.settingsCategory,false);section.open=true;},id);
+ await page.evaluate(id=>{const section=document.getElementById(id).closest('.arena-settings-section');selectArenaSettingsTab(section.dataset.settingsCategory,false);section.open=true;document.querySelectorAll('.arena-advanced-group').forEach(group=>{group.open=true;});},id);
 };
 const ruleRange=async(key,value)=>page.locator(`[data-combat-rule="${key}"]`).evaluate((n,value)=>{n.value=String(value);n.dispatchEvent(new Event('input',{bubbles:true}));n.dispatchEvent(new Event('change',{bubbles:true}));},value);
 const capacityUI=async value=>{await openRuleSettings();await page.locator('#arenaMaxPlayers').fill(String(value));await page.locator('#arenaMaxPlayers').press('Tab');};
@@ -344,7 +346,7 @@ await check('Single-class rounds cover current fighters, new chat participants a
  await page.locator('#arenaClassRule').selectOption('ninja');assert.equal(await page.evaluate(()=>fighters.every(f=>f.archetypeKey==='ninja')),true);assert.equal(await page.evaluate(()=>fighters.some(f=>!!f.castingSkill)),false);assert.equal(await page.evaluate(()=>primeArenaSkill(fighters[0],'!coloso')),false);assert.equal(await page.evaluate(()=>executeFighterSkill(fighters[0],'!coloso')),false);
  await page.evaluate(()=>{const f=fighters[0];ArenaLive.sendChat({username:f.name,platformKey:f.platformKey,message:'!titan'});ArenaLive.sendChat({username:'rule_preference',platformKey:'tiktok',message:'!titan'});joinAsStreamer();toggleSettingsModal(false);for(let i=0;i<16;i++)updatePhysicsAndAI();toggleSettingsModal(true);});
  const limited=await page.evaluate(()=>ArenaLive.getFighters());assert.ok(limited.some(f=>f.isStreamer));assert.equal(limited.every(f=>f.classKey==='ninja'),true);assert.equal(await page.locator('#protagonistClassSelect').isDisabled(),true);
- await page.locator('#arenaClassRule').selectOption('any');const restored=await page.evaluate(()=>ArenaLive.getFighters());
+ await openRuleSettings('arenaClassRule');await page.locator('#arenaClassRule').selectOption('any');const restored=await page.evaluate(()=>ArenaLive.getFighters());
  for(const f of preferred)assert.equal(restored.find(n=>n.id===f.id).classKey,f.key);
  assert.equal(restored.find(f=>f.name==='@rule_preference').classKey,'titan');
  assert.equal(await page.evaluate(()=>viewerProfiles.get(viewerIdentityKey('rule_preference','tiktok')).archetypeKey),'titan');
@@ -419,13 +421,13 @@ await check('Saved rule validation bounds capacity/parameters, rejects unknown c
  await page.evaluate(()=>localStorage.setItem(ARENA_COMBAT_RULES_KEY,'{broken'));await page.reload({waitUntil:'load'});await page.waitForFunction(()=>arenaLiveInitialized);assert.equal((await state()).maxFighters,128);assert.equal((await state()).combatRules.maxHp,360);await page.evaluate(()=>{resetArenaCombatRules();countdownsEnabled=false;});
 });
 await check('Resetting the current layout preserves OBS calibration and the other workspace',async()=>{
- await page.locator('#arenaDualSettingsBtn').click();await settingsSection(5);await page.locator('#arenaWorkspaceReset').click();
+ await page.locator('#arenaDualSettingsBtn').click();await openAdvanced('system');await page.locator('#arenaWorkspaceReset').click();
  assert.equal((await state()).settingsOpen,true);assert.equal((await state()).paused,false);assert.equal(await page.evaluate(()=>arenaWorkspace.layouts.preparation.leftWidth),260);assert.equal(await page.evaluate(()=>arenaWorkspace.layouts.stream.leftWidth),320);assert.equal(await page.evaluate(()=>arenaObsCalibration.offset),8);
  const openAfterReset=await page.locator('.arena-work-panel[open]').evaluateAll(ns=>ns.map(n=>n.id).sort());for(const id of ['arenaPanelChat','arenaPanelSocial'])assert.ok(openAfterReset.includes(id),id);await page.keyboard.press('Escape');
 });
 await check('Camera shake defaults to 25%, can be disabled in Settings, persists independently and leaves captures unchanged',async()=>{
  assert.equal((await state()).cameraShake,25);
- await page.locator('#arenaDualSettingsBtn').click();await settingsSection(2);await page.waitForTimeout(400);
+ await page.locator('#arenaDualSettingsBtn').click();await openAdvanced('broadcast');await page.waitForTimeout(400);
  const calibration=await page.evaluate(()=>JSON.stringify(arenaObsCalibration)),before=await rects();
  assert.equal(await page.locator('#arenaShakeLabel').innerText(),'Vibración de cámara');
  assert.match(await page.locator('#arenaShakeRange').getAttribute('title'),/cámara quieta/);
@@ -1620,13 +1622,14 @@ await check('Settings categories keep match, combat, HUD, audience, controls and
   };
   const namesDefault=names.checked;
   const mapping={
-   match:visibleIn('match',lives)&&visibleIn('match',capacity)&&visibleIn('match',classRule),
+   match:visibleIn('match',lives),
    combat:visibleIn('combat',damageRule),
-   display:visibleIn('broadcast',obs)&&visibleIn('broadcast',numbers)&&visibleIn('broadcast',powerText)&&visibleIn('broadcast',names),
-   audience:visibleIn('audience',audience)&&!visibleIn('audience',numbers),
+   display:visibleIn('broadcast',obs)&&visibleIn('broadcast',numbers)&&visibleIn('broadcast',names),
+   audience:visibleIn('audience',document.getElementById('arenaShowSettings'))&&!visibleIn('audience',numbers),
    audio:visibleIn('audio',language),
    controls:visibleIn('controls',prota),
-   system:visibleIn('system',workspace)
+   system:visibleIn('system',document.getElementById('arenaRuntime_quality')),
+   advanced:[capacity,classRule,powerText,audience,workspace].every(node=>visibleIn('advanced',node))
   };
   const sameNodes=names===document.getElementById('showFighterNamesToggle')&&numbers===document.getElementById('showCombatNumbersToggle');
   const saved=JSON.parse(localStorage.getItem(ARENA_COMBAT_DISPLAY_KEY)||'{}');
@@ -1643,8 +1646,8 @@ await check('Settings categories keep match, combat, HUD, audience, controls and
    stored:localStorage.getItem('arenaLiveSettingsNavV1')};
  });
  assert.deepEqual(r,{
-  labels:['match','combat','classes','audience','broadcast','audio','controls','system'],
-  mapping:{match:true,combat:true,display:true,audience:true,audio:true,controls:true,system:true},
+  labels:['match','combat','classes','audience','broadcast','audio','controls','system','advanced'],
+  mapping:{match:true,combat:true,display:true,audience:true,audio:true,controls:true,system:true,advanced:true},
   namesDefault:true,hidden:true,persisted:true,searchFound:true,sameNodes:true,stored:'match'
  });
 });

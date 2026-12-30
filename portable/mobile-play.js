@@ -477,8 +477,8 @@ function arenaPlayInstall(){
     document.querySelector('#arenaGameCombat>summary')?.insertAdjacentHTML('afterend',level);
     document.querySelectorAll('[data-play-level]').forEach(b=>b.onclick=()=>arenaPlaySetLevel(b.dataset.playLevel));
     document.querySelectorAll('[data-play-value] input').forEach(input=>input.oninput=()=>arenaPlaySetOwn(input.closest('label').dataset.playValue,input.value));arenaPlaySyncLevel();
-    document.getElementById('arenaGameMusic')?.closest('label').insertAdjacentHTML('afterend','<div class="arena-game-row"><span>Narrador Don Ulo</span><div class="arena-game-seg"><button type="button" data-play-narrator="on">Sí</button><button type="button" data-play-narrator="off">No</button></div></div>'
-        +[['echo','Eco del narrador'],['mega','Megáfono del narrador']].map(([key,label])=>'<div class="arena-game-row"><span>'+label+'</span><div class="arena-game-seg"><button type="button" data-play-voice="'+key+'" data-on="1">Sí</button><button type="button" data-play-voice="'+key+'">No</button></div></div>').join(''));
+    document.getElementById('arenaGameVolume')?.closest('label').insertAdjacentHTML('afterend','<div class="arena-game-row"><span>Narrador Don Ulo</span><div class="arena-game-seg"><button type="button" data-play-narrator="on">Sí</button><button type="button" data-play-narrator="off">No</button></div></div>');
+    document.getElementById('arenaGameMusic')?.closest('label').insertAdjacentHTML('afterend',[['echo','Eco del narrador'],['mega','Megáfono del narrador']].map(([key,label])=>'<div class="arena-game-row"><span>'+label+'</span><div class="arena-game-seg"><button type="button" data-play-voice="'+key+'" data-on="1">Sí</button><button type="button" data-play-voice="'+key+'">No</button></div></div>').join(''));
     // The same two switches as in the LIVE cabin.
     document.querySelectorAll('[data-play-voice]').forEach(b=>b.onclick=()=>{setArenaNarratorOption(b.dataset.playVoice,!!b.dataset.on);arenaPlaySyncNarrator();});
     document.querySelectorAll('[data-play-narrator]').forEach(b=>b.onclick=()=>arenaPlaySetNarrator(b.dataset.playNarrator==='on'));arenaPlaySyncNarrator();

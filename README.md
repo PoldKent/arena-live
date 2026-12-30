@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <b>v1.104.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
+  <b>v1.105.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
 </p>
 
 ---
 
-# Arena Live · v1.104.0
+# Arena Live · v1.105.0
 
 **Arena Live es un juego de combate en pixel con dos formas de jugar: en la PC haces stream y el público de tu TikTok LIVE entra a pelear con comandos de chat, taps y regalos; en el celular juegas ahora, como cualquier juego.** Las dos usan el mismo motor y la misma física.
 
@@ -66,6 +66,7 @@ Cada minuto activo da un premio sorpresa y sube de rango (Novato, Bronce, Plata,
 - **28 luchadores:** 4 por clase, altos y con movimiento propio al golpear, saltar, caer y lanzar su poder. Cada uno tiene su aspecto clásico y 4 trajes que cambian ropa y accesorios: 112 trajes en total.
 - **Reglas:** Duelo, reingreso libre, por vidas o por tiempo, con podio y revancha. Quien revive cae desde arriba, al centro, y en Duelo al otro lado de la pantalla de su rival, con 2,5 segundos de inmunidad.
 - **Presets:** De fábrica, Tranquilo, Fiesta, Torneo y Sala llena se eligen en una lista arriba de Ajustes y llenan Partida, Combate, Clases y Público a la vista: marca dorada en lo que puso el preset, celeste en lo que cambiaste tú, y ↺ para volver ese ajuste a fábrica. La «i» de cada ajuste explica qué hace.
+- **Básicos y Avanzados (v1.105):** cada categoría de Ajustes muestra lo básico y el resto está en la categoría **Avanzados**, en grupos cerrados; también en las Opciones del Modo Juego. Un número dorado avisa cuántos no están de fábrica.
 - **Estilo propio:** todo en pixel con paleta de piedra, oro y fuego: luchadores, golpes, especiales, escenarios con paisaje e isla de piedra, menús y letras. Sonido y música sintetizados en el juego, sin archivos de audio: efectos originales al estilo del chip de la Mega Drive, elegidos uno por uno por PolKent, y una canción original en C♯ menor a 150 BPM con piano, coro, flauta y marcha, al estilo de las consolas de 32 bits.
 - **Jugar ahora en el celular:** pantalla de inicio con botón de pantalla completa arriba a la derecha (quita las barras del navegador), elección de luchador y traje, joystick con botones o control táctil, pausa y resultado con revancha. Con el celular de lado la pelea ocupa toda la pantalla (en Android entra sola en pantalla completa) y se puede jugar con mando.
 - **Modo Juego completo:** Camino del campeón (30 peleas que se van descubriendo, con diálogos cortos, aliados, guerras de clases y jefes gigantes), Entrenar con los nueve movimientos, cuatro dificultades (una con tus propios valores), y Mi progreso con victorias por clase y 13 medallas. Se guarda en tu equipo y funciona sin conexión.
@@ -144,7 +145,7 @@ Si Git avisa de cambios locales, consérvalos y resuelve el conflicto; **no** us
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v1.104.0-movil.html`**, un solo archivo de unos 10 MB (casi todo es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. Si solo quieres jugar, abre [Jugar ahora](https://poldkent.github.io/arena-live/mobile.html): es el mismo juego, sin generar nada. No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
+Genera **`dist/Arena-Live-v1.105.0-movil.html`**, un solo archivo de unos 10 MB (casi todo es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. Si solo quieres jugar, abre [Jugar ahora](https://poldkent.github.io/arena-live/mobile.html): es el mismo juego, sin generar nada. No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
 
 ## Probar y mantener
 
