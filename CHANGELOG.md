@@ -1,3 +1,13 @@
+## v1.109.0 — Código sin parches (2026-12-31)
+
+PolKent: «asegúrate que todo el código de toda la app no tenga parches sino correcciones al código principal». Por fuera el juego se ve y se juega igual.
+
+- **34 funciones** que otro archivo reemplazaba al abrir el juego (Camino del campeón, Entrenar, Multijugador, Luchadores y menús del celular) ahora están escritas una sola vez, donde les toca.
+- **Una sola puerta entre la pelea y el Modo Juego:** `arenaLink`, en `engine/arena-game.js`. Cada modo da ahí sus respuestas y no puede dar dos veces la misma.
+- **Multijugador** ya no envuelve los botones, los sonidos ni las chispas por su nombre.
+- **Iconos y pantalla completa** ya no cambian funciones del navegador.
+- **Prueba nueva,** `test/no-patches.test.mjs`: si alguien vuelve a poner un parche de estos, la versión no se publica.
+
 ## v1.108.0 — Ningún comando en las burbujas (2026-12-31)
 
 PolKent: «todos los comandos no se muestran en las burbujas, sí pueden salir en chat».

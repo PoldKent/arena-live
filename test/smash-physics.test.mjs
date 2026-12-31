@@ -3,6 +3,7 @@ import {readEngineSource} from './read-engine-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {arenaLink} from './arena-link.mjs';
 
 const html = await readEngineSource();
 const movesBlock = (() => {
@@ -13,7 +14,7 @@ const movesBlock = (() => {
 const platforms = html.match(/        const smashPlatforms = \[[\s\S]*?\];/)[0];
 
 function engine(mode = 'smash') {
-  const e = vm.createContext({
+  const e = vm.createContext({arenaLink,
     window:{}, gameState:'COMBAT', activeMode:mode, arenaSimulationTick:100, fighters:[],
     keys:{w:false,a:false,s:false,d:false,space:false,jumpPressed:false}, streamerManualControl:true,
     STAGE_LEFT:125, STAGE_RIGHT:835, WORLD_W:960, WORLD_H:540, currentLanguage:'es',

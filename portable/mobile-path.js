@@ -313,7 +313,7 @@ function arenaPathTalk(fallen=null){
     for(const i of [0,1]){
         if(talk.due[i]==null||talk.said[i]||i&&!talk.said[0]&&now-fight.start<ARENA_PATH_TALK_AT+10||now<talk.free)continue;
         const f=arenaPathSpeaker(lines[i][0],fallen);
-        if(f){talk.said[i]=true;talk.free=now+170;arenaPathBubble(f,arenaPathSay(lines[i][2]));}
+        if(f){talk.said[i]=true;talk.free=now+170;arenaDrawSpeechBubble(f,arenaPathSay(lines[i][2]));}
         else if(now-talk.due[i]>300)talk.said[i]=true;
     }
 }
@@ -352,7 +352,6 @@ function arenaPathEnd(){
         fight.ended=true;const best=fighters.filter(f=>f.side==='x'&&arenaPathIn(f)&&!f.idle).sort((a,b)=>b.hp-a.hp)[0]||null;triggerFinalKOSequence(best,'');
     }else if(!arenaPathStanding('x')&&!fight.stage.wave&&!fight.stage.time){fight.ended=true;triggerFinalKOSequence(me,'');}
 }
-let arenaPathBubble=()=>{};
 function arenaPathRise(me){
     arenaPathFight.risen=true;
     const out=activeMode==='iso'?me.fallDrop>0||getIsometricArenaPosition(me).outside:(me.x<STAGE_LEFT||me.x>STAGE_RIGHT||me.y>WORLD_H*.79);
@@ -360,69 +359,61 @@ function arenaPathRise(me){
     me.respawnSafe=130;me.berserkTimer=600;if(!out)me.downTimer=55;
     arenaPathPuff(me);skyFlashTimer=Math.max(skyFlashTimer,12);skyFlashColor='#f5b83d';screenShake=Math.max(screenShake,18);playSound('hype');
 }
-{
-    const prepare=prepareArenaBossRound,ko=handleFighterKO,tick=arenaPlayReturnsTick,back=arenaPlayCanReturn,finish=triggerFinalKOSequence,
-        moment=arenaBotMoment,bubble=showFighterSpeechBubble,ready=arenaBotReady,care=arenaBotCare,supers=arenaAiSupersInPlay,rings=drawArenaTeamRings,lobby=openLobby,bossBar=renderArenaBossBar;
-    prepareArenaBossRound=function(){const out=prepare.apply(this,arguments),stage=arenaPathStage();arenaPathFight=null;if(stage&&arenaPlayStarting)arenaPathCast(stage);return out;};
-    openLobby=function(){arenaPathFight=null;arenaPathIntroOff();return lobby.apply(this,arguments);};
-    handleFighterKO=function(victim){
-        const fight=arenaPathFight;if(!fight||victim.eliminated||koSequenceActive||gameState!=='COMBAT')return ko.apply(this,arguments);
-        if(victim.isStreamer&&fight.stage.rise&&!fight.risen){arenaPathRise(victim);return;}
-        arenaPathEvents(victim);
-        const out=ko.apply(this,arguments);arenaPathEnd();return out;
-    };
-    arenaPlayReturnsTick=function(){
-        const out=tick.apply(this,arguments),fight=arenaPathFight;
-        if(!fight||gameState!=='COMBAT'||koSequenceActive)return out;
+// What a fight of the Camino answers to the fight itself (arenaLink, engine/arena-game.js).
+arenaLinkUp({
+    lobby(){arenaPathFight=null;arenaPathIntroOff();},
+    prepared(){const stage=arenaPathStage();arenaPathFight=null;if(stage&&arenaPlayStarting)arenaPathCast(stage);},
+    rescue(victim){
+        const fight=arenaPathFight;if(!fight)return false;
+        if(victim.isStreamer&&fight.stage.rise&&!fight.risen){arenaPathRise(victim);return true;}
+        arenaPathEvents(victim);return false;
+    },
+    fell(){if(arenaPathFight)arenaPathEnd();},
+    tick(){
+        const fight=arenaPathFight;if(!fight||gameState!=='COMBAT'||koSequenceActive)return;
         if(fight.stage.event&&activeMode==='iso'&&!arenaEvent.kind)arenaEvent.clock=Math.max(arenaEvent.clock,ARENA_MOVES.eventEvery-540);
         arenaPathEvents();if(fight.stage.wave){if(!fight.due&&arenaPathStanding('x')<2)fight.due=arenaSimulationTick+70;arenaPathWave(fight.stage);}
         if(fight.stage.shrink&&activeMode==='iso')Object.assign(arenaEvent,{kind:'shrink',last:'shrink',warn:0,timer:1e6,scale:Math.max(.42,1-Math.max(0,arenaPathSeconds()-5)*.007)});
-        arenaPathEnd();return out;
-    };
-    arenaPlayCanReturn=function(f){return arenaPathFight&&(arenaPathFight.stage.last||f?.idle)?false:back.apply(this,arguments);};
+        arenaPathEnd();
+    },
+    noReturn(f){return !!arenaPathFight&&!!(arenaPathFight.stage.last||f?.idle);},
     // At 00:00: holding out is a win; between two sides, the one with more knockouts wins and a tie is nobody's.
-    triggerFinalKOSequence=function(winner,text,title,reason){
+    timedResult(winner,reason){
         const me=arenaPathFight&&reason==='timed'?arenaPlayMe():null,stage=arenaPathFight?.stage;
-        if(!me||stage.free)return finish.apply(this,arguments);
-        if(stage.last)return finish.call(this,me.eliminated?winner:me,text,title,reason);
+        if(!me||stage.free)return null;
+        if(stage.last)return {winner:me.eliminated?winner:me};
         const mine=arenaPathScore('me'),theirs=arenaPathScore('x'),best=fighters.filter(f=>f.side==='x').sort(ArenaCore.compareTimed)[0];
-        return finish.call(this,mine>theirs?me:mine<theirs?best:null,'⏰ '+mine+' – '+theirs,title,reason);
-    };
+        return {winner:mine>theirs?me:mine<theirs?best:null,subtitleText:'⏰ '+mine+' – '+theirs};
+    },
     // Between two sides by time, the bar of the bosses shows the score: teal is yours.
-    renderArenaBossBar=function(){
+    bossBar(){
         const stage=gameState==='COMBAT'?arenaPathFight?.stage:null;
         // In the duel the giant already has its life next to yours.
-        if(stage&&activeMode==='1v1'){if(arenaBossBar.key!=='duel'){arenaBossBar.key='duel';for(const sfx of ['16','9']){const bar=document.getElementById('arenaBossBar'+sfx);if(bar)bar.hidden=true;}}return;}
+        if(stage&&activeMode==='1v1'){if(arenaBossBar.key!=='duel'){arenaBossBar.key='duel';for(const sfx of ['16','9']){const bar=document.getElementById('arenaBossBar'+sfx);if(bar)bar.hidden=true;}}return true;}
         const score=!!stage?.time&&!stage.free;
         for(const sfx of ['16','9']){const list=document.getElementById('arenaBossBar'+sfx)?.classList;if(!list)continue;if(list.contains('is-score')!==score)list.toggle('is-score',score);if(list.contains('is-path')!==!!stage)list.toggle('is-path',!!stage);}
-        if(!score)return bossBar.apply(this,arguments);
-        const mine=arenaPathScore('me'),theirs=arenaPathScore('x'),key='path|'+mine+'|'+theirs;if(arenaBossBar.key===key)return;arenaBossBar.key=key;
+        if(!score)return false;
+        const mine=arenaPathScore('me'),theirs=arenaPathScore('x'),key='path|'+mine+'|'+theirs;if(arenaBossBar.key===key)return true;arenaBossBar.key=key;
         for(const sfx of ['16','9']){
             const bar=document.getElementById('arenaBossBar'+sfx);if(!bar)continue;
             bar.hidden=false;bar.classList.remove('is-low');writeArenaHudWidth(bar.querySelector('i'),mine+theirs?mine/(mine+theirs)*100:50);
             for(const [part,text] of [['name',String(mine)],['life',String(theirs)],['rivals',''],['best','']])writeArenaHudText(bar.querySelector('[data-boss-'+part+']'),text);
         }
-    };
-    // Only the lines of the story go over their heads.
-    arenaPathBubble=(f,text)=>bubble(f,text);
-    arenaBotMoment=function(){return arenaPathFight?false:moment.apply(this,arguments);};
-    showFighterSpeechBubble=function(){if(!arenaPathFight)bubble.apply(this,arguments);};
-    arenaBotReady=function(f,target){
-        const before=f.aiSwingAt,out=ready.apply(this,arguments),skill=arenaPathFight&&f.side!=='me'?arenaPathFight.stage.skill||0:0;
-        if(skill&&f.aiSwingAt!=null&&f.aiSwingAt!==before)f.aiSwingAt=arenaSimulationTick+Math.round((f.aiSwingAt-arenaSimulationTick)*(1-skill*.7));
-        return out;
-    };
-    arenaEventWanted=function(){return arenaPathFight?.stage.event||null;};
-    arenaBotCare=function(){return care()+(arenaPathFight?.stage.skill||0)*.8;};
-    arenaAiSupersInPlay=function(f=null){return !!arenaPathFight&&arenaClassPowersAllowed()||supers(f);};
+        return true;
+    },
+    quiet:()=>!!arenaPathFight,
+    skill:()=>arenaPathFight?.stage.skill||0,
+    event:()=>arenaPathFight?.stage.event||null,
+    supers:()=>!!arenaPathFight&&arenaClassPowersAllowed(),
     // Teal corners under whoever fights at your side.
-    drawArenaTeamRings=function(ctx,bounds,zoom,seen){
-        if(!arenaPathFight||gameState!=='COMBAT')return rings.apply(this,arguments);
+    rings(ctx,bounds,zoom,seen){
+        if(!arenaPathFight)return false;
         ctx.save();ctx.globalAlpha=.9;
         for(const f of seen)if(f.side==='me'&&!f.isStreamer&&!f.eliminated&&!(f.fallDrop>0))ArenaRender.pixelFloorMark(ctx,f.x,f.y+f.radius*.9,f.radius*1.3,f.radius*.44,Math.max(2,3/zoom),'#5fd8c4');
         ctx.restore();
-    };
-}
+        return true;
+    }
+});
 // ----- The list: a number, the faces, the stage and its rule, and the stars. -----
 const ARENA_PATH_CSS=`#arenaPlayStages .arena-play-stage{grid-template-columns:34px minmax(0,1fr) auto}#arenaPlayStages .arena-path-step{grid-column:1/-1;margin:10px 2px 2px;line-height:1}.arena-path-step small{display:block;font:600 12px/1.3 Inter,system-ui,sans-serif;color:#b3a991}.arena-path-step strong{font-weight:400;font-size:28px;color:var(--g-teal)}.arena-path-step.is-dark{opacity:.45}
 .arena-play-stage[data-boss]{background:#4a2320}.arena-play-stage[data-boss][data-focus]{background:#5e2c25}

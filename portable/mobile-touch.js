@@ -139,7 +139,7 @@ function arenaMobileApplyTestOpacity(){
     if(label)label.textContent=arenaMobileTestState.transparency+'%';
 }
 function arenaMobileTestSurface(){
-    const fullscreen=document.fullscreenElement;
+    const fullscreen=arenaFullscreenElement();
     if(fullscreen?.matches?.('#card-9x16,#card-16x9'))return fullscreen.getBoundingClientRect();
     if(document.documentElement.classList.contains('arena-mobile-theater'))return document.getElementById(monitorFocus==='16:9'?'card-16x9':'card-9x16').getBoundingClientRect();
     return {left:0,top:0,width:window.innerWidth,height:window.innerHeight};
@@ -359,7 +359,7 @@ function arenaMobileKeepStreamerSkillsVisible(){
     const skills=document.getElementById('arenaStreamerSkillsDock');
     if(!skills)return;
     // Move the same original five skill buttons to their independent physical-bottom layer.
-    const fullscreen=document.fullscreenElement;
+    const fullscreen=arenaFullscreenElement();
     const host=fullscreen?.matches?.('#card-9x16,#card-16x9')?fullscreen:document.body;
     if(host&&skills.parentElement!==host)host.appendChild(skills);
     skills.hidden=arenaPortableProfile.mode!==ARENA_MOBILE_MODES.DIRECTOR;
@@ -369,7 +369,7 @@ function arenaMobilePositionTestDrawer(){
     if(!drawer)return;
     arenaMobileKeepStreamerSkillsVisible();
     const skills=document.getElementById('arenaStreamerSkillsDock');
-    const fullscreen=document.fullscreenElement;
+    const fullscreen=arenaFullscreenElement();
     const host=fullscreen?.matches?.('#card-9x16,#card-16x9')?fullscreen:(document.documentElement.classList.contains('arena-mobile-theater')?document.getElementById(monitorFocus==='16:9'?'card-16x9':'card-9x16'):null);
     const bottom=host?host.getBoundingClientRect().bottom:window.innerHeight;
     const rail=skills?.getBoundingClientRect();
@@ -386,7 +386,7 @@ function arenaMobileMountTestDrawer(){
     // The 9:16 viewport and the compact skill shelf must never clip advanced tests.
     // Native fullscreen hides normal document siblings; move the SAME drawer into
     // the fullscreen card (not into the 9:16 video) and restore it afterward.
-    const fullscreen=document.fullscreenElement;
+    const fullscreen=arenaFullscreenElement();
     const card=fullscreen?.matches?.('#card-9x16,#card-16x9')
         ?fullscreen:fullscreen?.querySelector?.('#card-9x16,#card-16x9') ||
         (document.documentElement.classList.contains('arena-mobile-theater')?document.getElementById(monitorFocus==='16:9'?'card-16x9':'card-9x16'):null);
@@ -505,8 +505,6 @@ function arenaMobileInstallTestDrawer(){
             }
         });
     });
-    const previousFocus=setMonitorFocus;
-    setMonitorFocus=function(focus){previousFocus(focus);arenaMobileMountTestDrawer();};
 }
 function arenaMobileInstallStreamerSkills(){
     // Keep the exact original five skill buttons and their onclick handlers.

@@ -33,6 +33,35 @@
          * 6) Main loop and initialization
          * All rules use stable keys (e.g. COMBAT, 'smash', !jugar), never translated labels.
          *************************************************************************/
+
+        // ==================== THE LINK WITH MODO JUEGO ====================
+        // The only door between the fight and the files of portable/ (Camino del campeón, Entrenar, Multijugador). The fight asks
+        // here and these are the answers of the LIVE; each file gives its own once, with arenaLinkUp. No file replaces a function
+        // that another one wrote, nor one of the browser: test/no-patches.test.mjs checks it.
+        const arenaLink = {
+            // A step of the fight. A friend's screen draws what the host sends instead of fighting on its own.
+            remoteStep: () => false, stepped: () => {}, victory: () => {}, noted: () => {},
+            // What the buttons do on a friend's screen: null is "here", anything else is the answer already given.
+            sendAction: () => null,
+            // The rules of a fight of the Camino.
+            lobby: () => {}, prepared: () => {}, tick: () => {}, rescue: () => false, fell: () => {}, noReturn: () => false,
+            timedResult: () => null, event: () => null, bossBar: () => false, rings: () => false, quiet: () => false,
+            supers: () => false, skill: () => 0,
+            // How hard the rivals are, by difficulty and by fight.
+            damage: scale => scale, push: scale => scale, chase: cap => cap, hostChatOff: () => false,
+            // The view on screen changed: 16:9, 9:16 or both.
+            viewChanged: () => {}
+        };
+        const arenaLinked = new Set();
+        function arenaLinkUp(answers) {
+            for (const [name, answer] of Object.entries(answers)) {
+                if (!Object.hasOwn(arenaLink, name) || arenaLinked.has(name)) throw new Error('arenaLink: ' + name);
+                arenaLinked.add(name); arenaLink[name] = answer;
+            }
+        }
+        // Whole page in fullscreen (the corner button of the title) counts as none: the layout is the one without browser bars.
+        function arenaFullscreenElement() { const el = document.fullscreenElement || null; return el === document.documentElement ? null : el; }
+
         // MODULE BLOCK A: I18N + display copy (future js/i18n.js)
         // ==================== 1. LOCALIZATION & DISPLAY-ONLY COPY ====================
         // Engine state, modes and commands are language-neutral; only UI presentation is localized.
@@ -2193,6 +2222,7 @@
         }
 
         function addActiveEffect(effect) {
+            arenaLink.noted('addActiveEffect', arguments);
             if (activeEffects.length >= MAX_ACTIVE_EFFECTS) {
                 activeEffects.splice(0, activeEffects.length - MAX_ACTIVE_EFFECTS + 1);
             }
@@ -2615,6 +2645,7 @@
         // v1.104 · `side` comes only from an aim made on purpose by sliding (-1, 1, or 0 for straight up or down): the power
         // goes exactly there, without the help that turns it to the nearest rival.
         function triggerProtagonistSpecialAttack(aim='forward',side) {
+            const sent=arenaLink.sendAction('triggerProtagonistSpecialAttack',arguments);if(sent!==null)return sent;
             if (!arenaClassPowersAllowed() || isGamePaused || isSettingsOpen || gameState !== 'COMBAT' || !streamerManualControl) return false;
             const protagonist = arenaProta();
             if (!protagonist || protagonist.castingSkill) return false;
@@ -2632,7 +2663,7 @@
             const activeTag = document.activeElement?.tagName;
             const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag) || document.activeElement?.isContentEditable;
             // Esc exits native fullscreen; it must not open the pause menu on the same key press.
-            if (e.key === 'Escape' && document.fullscreenElement) return;
+            if (e.key === 'Escape' && arenaFullscreenElement()) return;
             if (!e.repeat && (e.key === 'Escape' || (e.key.toLowerCase() === 'p' && !isTyping))) {
                 // v0.62: in Jugar ahora, Esc and P open the game's own pause menu, not the streamer settings.
                 if (arenaPlayGameActive() && typeof arenaGamePauseKey === 'function') { if (!e.defaultPrevented) arenaGamePauseKey(); e.preventDefault(); return; }
@@ -3188,6 +3219,7 @@
         const ARENA_DUEL=Object.freeze({zoom:3.52,zoomJump:3,zoom9:2.35,floor:.86,floor9:.76,stop:6,stopBig:11,push:3.4,stun:16,
             startup:2,down:30,getup:10,edge:70});
         let arenaDuelHitstop=0;const arenaDuelSparks=[];
+        function arenaAddSpark(spark){arenaLink.noted('spark',[spark]);arenaDuelSparks.push(spark);}
         function arenaDuelActive(){return gameState==='COMBAT'&&activeMode==='1v1';}
         // v1.06.1 · 1v1: a hit that only pushes along the floor stops at the stage corner, like a wall, so a fighter
         // left still is not pushed off by itself. Going off takes walking or jumping there, or a hit that launches.
@@ -3295,8 +3327,8 @@
             return true;
         }
         const arenaJumpHold={tracked:false,held:false,tick:-99};
-        function arenaJumpHoldPress(){arenaJumpHold.tracked=true;arenaJumpHold.held=true;arenaJumpHold.tick=arenaSimulationTick;}
-        function arenaJumpHoldRelease(){arenaJumpHold.held=false;}
+        function arenaJumpHoldPress(){arenaJumpHold.tracked=true;arenaJumpHold.held=true;arenaJumpHold.tick=arenaSimulationTick;arenaLink.sendAction('arenaJumpHoldPress',arguments);}
+        function arenaJumpHoldRelease(){arenaJumpHold.held=false;arenaLink.sendAction('arenaJumpHoldRelease',arguments);}
         // v1.00 · Pelea con amigos: on the host a friend's fighter (f.netCtl) moves with the friend's buttons,
         // the way the protagonist moves with the local ones, and the AI never drives it.
         const ARENA_LOCAL_CTL={keys,jump:arenaJumpHold,get guard(){return arenaProtaGuardHeld;},get charge(){return arenaProtaChargeHeld;},get aim(){return String(window.ArenaMobileJoystickAim||'');}};
@@ -3445,18 +3477,20 @@
         }
         function arenaCanUseMove(f){return !!f&&!f.eliminated&&gameState==='COMBAT'&&!koSequenceActive&&!(f.fallDrop>0)&&!f.castingSkill&&!(f.staggerTimer>0)&&!(f.dizzyTimer>0)&&!(f.downTimer>0)&&!(f.counterStunTimer>0)&&!(f.heldTimer>0)&&!(f.grabWindup>0)&&!(f.grabHold>0);}
         function arenaStartGuard(f,automatic=false){
+            const sent=arenaLink.sendAction('arenaStartGuard',arguments);if(sent!==null)return sent;
             if(activeMode==='iso'||!arenaCanUseMove(f)||f.knockbackTimer>0||f.guarding||!f.onGround||f.dodgeTimer>0||f.chargeFrames>0)return false;
             if((f.guardMeter??100)<8)return false;
             f.guardMeter??=100;f.guarding=true;f.guardStartTick=automatic?-9999:arenaSimulationTick;f.vx*=.3;
             return true;
         }
-        function arenaStopGuard(f){if(f&&f.guarding){f.guarding=false;f.guardRestTick=arenaSimulationTick;}}
+        function arenaStopGuard(f){const sent=arenaLink.sendAction('arenaStopGuard',arguments);if(sent!==null)return sent;if(f&&f.guarding){f.guarding=false;f.guardRestTick=arenaSimulationTick;}}
         function arenaGuardBreak(f){
             f.guarding=false;f.guardAITimer=0;f.guardMeter=35;f.guardRestTick=arenaSimulationTick;f.dizzyTimer=ARENA_MOVES.guardBreakFrames;f.vx=0;
             spawnFloatingText(f.x,f.y-44,'💫 '+arenaMoveText('guardBreak'),'#f5b83d',16);
             screenShake=Math.max(screenShake,7);playSound('crit');
         }
         function arenaStartDodge(f,dirX=0,dirY=0){
+            const sent=arenaLink.sendAction('arenaStartDodge',arguments);if(sent!==null)return sent;
             if(activeMode==='iso'||!arenaCanUseMove(f)||f.knockbackTimer>12||f.dodgeTimer>0||f.dodgeCooldown>0)return false;
             const air=!f.onGround;if(air&&f.airDodgeUsed)return false;
             arenaStopGuard(f);f.guardAITimer=0;
@@ -3467,6 +3501,7 @@
             if(!(f&&!f.isStreamer&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound('jump');return true;
         }
         function arenaStartDash(f,dirX=0,dirY=0){
+            const sent=arenaLink.sendAction('arenaStartDash',arguments);if(sent!==null)return sent;
             if(activeMode!=='iso'||!arenaCanUseMove(f)||f.knockbackTimer>0||f.dashTimer>0||f.dashCooldown>0||(f.z||0)>14)return false;
             let x=dirX||0,y=dirY||0;if(!x&&!y)x=f.facing||1;const len=Math.hypot(x,y);
             f.dashDX=x/len;f.dashDY=y/len;f.dashTimer=ARENA_MOVES.dashFrames;f.dashCooldown=ARENA_MOVES.dashCooldown;f.dashHits=[];
@@ -3516,6 +3551,7 @@
             return arenaHumanCtl(f)?!arenaHumanCtl(f).keys.jumpPressed:true;
         }
         function arenaDefensePress(f,dirX=0,dirY=0){
+            const sent=arenaLink.sendAction('arenaDefensePress',arguments);if(sent!==null)return sent;
             if(!f)return false;
             if(!f.onGround&&f.launchFly)f.landTick=arenaSimulationTick;
             if(f.staggerTimer>0)return arenaJustGuardPress(f);
@@ -3597,6 +3633,7 @@
         }
         // Defensa from the keyboard (J), the 🛡 button or a still left thumb in Táctil.
         function triggerProtagonistDefense(pressed=true){
+            const sent=arenaLink.sendAction('triggerProtagonistDefense',arguments);if(sent!==null)return sent;
             arenaProtaGuardHeld=!!pressed;
             const f=arenaProta();
             if(!pressed){if(f)arenaStopGuard(f);return false;}
@@ -3607,6 +3644,7 @@
         // Golpe: a press hits at once; held past chargeMin it charges a finisher, released on letting go.
         // v1.104 · With `wait` (the phone buttons that aim by sliding) nothing comes out yet: it charges, and letting go hits.
         function arenaProtaAttackPress(aim,wait=false){
+            const sent=arenaLink.sendAction('arenaProtaAttackPress',arguments);if(sent!==null)return sent;
             const f=arenaProta();if(!f||isGamePaused||isSettingsOpen||gameState!=='COMBAT'||!streamerManualControl)return false;
             f.aimHeld=false;
             if(f.guarding)return arenaStartGrab(f);
@@ -3616,6 +3654,7 @@
             arenaProtaChargeHeld=true;f.chargeFrames=.01;f.chargeAim=aim;f.armorHits=0;return hit;
         }
         function arenaProtaAttackRelease(aim,cancel=false){
+            const sent=arenaLink.sendAction('arenaProtaAttackRelease',arguments);if(sent!==null)return sent;
             arenaProtaChargeHeld=false;const f=arenaProta();if(!f)return false;
             const charged=!cancel&&f.chargeFrames>=ARENA_MOVES.chargeMin,waited=!!f.aimHeld;f.aimHeld=false;
             if(charged)arenaReleaseCharge(f,aim||f.chargeAim||'forward');
@@ -3733,12 +3772,12 @@
         }
         // v1.29 · A bot used to swing on the very tick a person came into reach, so the person always lost the first blow.
         // Against a person it now needs a moment to react (0.15 to 0.4 s) before it opens; bots among themselves do not.
-        function arenaBotCare(){return .4;} // how much of its reading of the rival a bot uses against a person
+        function arenaBotCare(){return .4+arenaLink.skill()*.8;} // how much of its reading of the rival a bot uses against a person
         function arenaBotReady(f,target){
             if(!arenaHumanCtl(target))return true;
             const now=arenaSimulationTick;
             if(f.chainCount>0&&now-(f.chainAt||-999)<=ARENA_MOVES.chainWindow)return true;
-            if(f.aiSwingAt==null||now-(f.aiSwingSeen??-999)>30)f.aiSwingAt=now+9+Math.floor(arenaRandom()*15);
+            if(f.aiSwingAt==null||now-(f.aiSwingSeen??-999)>30)f.aiSwingAt=now+Math.round((9+Math.floor(arenaRandom()*15))*(1-(f.side!=='me'?arenaLink.skill():0)*.7));
             f.aiSwingSeen=now;
             if(now<f.aiSwingAt||f.attackCooldown>0)return false;
             f.aiSwingAt=null;return true;
@@ -3782,10 +3821,9 @@
         const ARENA_EVENT_KINDS=['wind','holes','shrink'];
         function arenaResetEvents(){arenaEvent.kind=null;arenaEvent.timer=0;arenaEvent.warn=0;arenaEvent.clock=0;arenaEvent.holes=[];arenaEvent.scale=1;}
         function arenaHurryEvent(){if(activeMode==='iso'&&gameState==='COMBAT'&&!arenaEvent.kind)arenaEvent.clock=Math.max(arenaEvent.clock,ARENA_MOVES.eventEvery-90);}
-        function arenaEventWanted(){return null;} // a fight of the Camino del campeón may ask for its own
         function arenaStartEvent(){
             const choices=ARENA_EVENT_KINDS.filter(k=>k!==arenaEvent.last);
-            const kind=arenaEventWanted()||choices[Math.floor(arenaRandom()*choices.length)%choices.length];
+            const kind=arenaLink.event()||choices[Math.floor(arenaRandom()*choices.length)%choices.length];
             arenaEvent.kind=kind;arenaEvent.last=kind;arenaEvent.warn=ARENA_MOVES.eventWarn;arenaEvent.timer=ARENA_MOVES.eventFrames;arenaEvent.holes=[];arenaEvent.scale=1;
             if(kind==='wind'){const a=arenaRandom()*Math.PI*2;arenaEvent.windX=Math.cos(a);arenaEvent.windY=Math.sin(a);}
             if(kind==='holes'){
@@ -3843,7 +3881,7 @@
                 targetCtx.globalAlpha=a;
             }
             if(warn){const t=Math.ceil(arenaEvent.warn/60);targetCtx.font='400 22px "Jersey 15",system-ui,sans-serif';targetCtx.textAlign='center';
-                targetCtx.fillStyle='#0b0a14';targetCtx.fillText(String(t),cx+2,cy-ry-2);targetCtx.fillStyle='#f5b83d';targetCtx.fillText(String(t),cx,cy-ry-4);}
+                targetCtx.fillStyle='#0b0a14';ArenaIcons.fillText(targetCtx, String(t),cx+2,cy-ry-2);targetCtx.fillStyle='#f5b83d';ArenaIcons.fillText(targetCtx, String(t),cx,cy-ry-4);}
         }
         // Fighter overlays for the new moves, in square pixel blocks like the rest of the art.
         function drawArenaMoveOverlay(targetCtx,f,drawX,bodyY,headTop,r,animationTime,ink){
@@ -4078,6 +4116,7 @@
         }
 
         function performIsometricJump(fighter, returnToArena = false) {
+            const sent=arenaLink.sendAction('performIsometricJump',arguments);if(sent!==null)return sent;
             if (!fighter || fighter.eliminated || fighter.castingSkill || fighter.doubleJumpCooldown > 0
                 || fighter.z < -ISOMETRIC_ARENA.rescueDepth) return false;
             const position = getIsometricArenaPosition(fighter);
@@ -4177,6 +4216,7 @@
         }
 
         function performFighterJump(f, isDoubleJump = false, targetCenterOverride = false) {
+            const sent=arenaLink.sendAction('performFighterJump',arguments);if(sent!==null)return sent;
             // v0.91 · Salto while hanging from the ledge is the ledge jump.
             if (f.ledgeHang && typeof arenaLedgeAction === 'function') return arenaLedgeAction(f, 'jump');
             if (f.ledgeClimb > 0) return false;
@@ -4592,6 +4632,7 @@
         }
 
         function openLobby(clearFighters = false) {
+            arenaLink.lobby();
             syncArenaFixedMode();if(clearFighters)arenaFixed.play=arenaFixed.to==='play'&&arenaFixed.choice!=='rotate'?arenaFixed.choice:'';
             const champion = currentWinner || arenaRoundResult?.winner || arenaLobbyChampion;
             arenaLobbyChampion = champion ? {
@@ -4673,7 +4714,7 @@
                 addOrBoostFighter('@ArenaBot', 'tiktok', false, 'ninja', true);
             }
 
-            prepareArenaBossRound();
+            prepareArenaBossRound();arenaLink.prepared();
             lastMatchRoster=fighters.map(ArenaCore.rosterEntry);
 
             gameState = 'COMBAT';
@@ -4789,6 +4830,7 @@
             for(let i=0;i<85;i++)confetti.push({x:arenaVisualRandom()*WORLD_W,y:arenaVisualRandom()*WORLD_H-WORLD_H,vy:1.8+arenaVisualRandom()*2.5,vx:(arenaVisualRandom()-.5)*1.6,size:5+arenaVisualRandom()*5,color:colors[Math.floor(arenaVisualRandom()*colors.length)],angle:arenaVisualRandom()*Math.PI*2,spin:(arenaVisualRandom()-.5)*.15});
             updatePhaseUI();
             if(typeof arenaGameOnResult==='function')arenaGameOnResult(arenaRoundResult);
+            arenaLink.victory();
         }
 
         function updatePhaseUI() {
@@ -5042,6 +5084,7 @@
         // highest priority may interrupt play; routine mode changes update the HUD instead.
         const arenaGoSplashTimers=new Map();
         function showDualBanner(title, subtitle, priority = 'routine') {
+            arenaLink.noted('showDualBanner', arguments);
             if (!['start', 'final', 'victory', 'premium'].includes(priority)) return;
             if (priority === 'start') {
                 // Unboxed, large and exactly centered in each capture. Does not
@@ -5139,6 +5182,7 @@
             if(shown&&shown.x===target.x)shown.comboFor=target;
         }
         function performMeleeAttack(attacker,requestedAim='forward',opts=null){
+            const sent=arenaLink.sendAction('performMeleeAttack',arguments);if(sent!==null)return sent;
             // v1.29 · A press that comes a little early inside a chain waits for its turn instead of being lost.
             const chaining=attacker&&attacker.attackCooldown>0&&attacker.chainCount>0&&arenaSimulationTick-(attacker.chainAt||-999)<=ARENA_MOVES.chainWindow;
             if(attacker&&(attacker.isStreamer||attacker.netCtl)&&(attacker.hitlag>0||chaining||(attacker.hitlagAim&&attacker.attackCooldown>0))&&gameState==='COMBAT'){
@@ -5585,7 +5629,7 @@
         let arenaPlayChaseTick=-1,arenaPlayChasers=new Set();
         function arenaPlayChaseCap(){
             if(!arenaPlayGameActive())return Infinity;
-            return arenaPlayAliveCount()>=3?1:Infinity;
+            return arenaPlayAliveCount()>=3?arenaLink.chase(1):Infinity;
         }
         // Your fighter can't be pushed out for the first 12 s of a round. After that it is pushed
         // 80 % less with 6+ alive, 70 % less with 3-5 and 60 % less in the final duel.
@@ -5599,12 +5643,12 @@
             if(!!!(target&&(target.isStreamer||target.netCtl)))return activeMode==='smash'?1:0.75;// v1.29 · on the Smash stage a bot flies as far as anyone
             if(arenaSimulationTick<arenaPlayGraceUntil)return 0;
             const alive=arenaPlayAliveCount();
-            return alive>=6?0.2:alive>=3?0.3:0.4;
+            return arenaLink.push(alive>=6?0.2:alive>=3?0.3:0.4,target);
         }
         // Each bot hit on your fighter counts less: 40 % with 9+ alive, 50 % with 6-8, 60 % with 3-5, 70 % in the duel.
         function arenaPlayDamageScale(){
             const alive=arenaPlayAliveCount();
-            return alive>=9?0.4:alive>=6?0.5:alive>=3?0.6:0.7;
+            return arenaLink.damage(alive>=9?0.4:alive>=6?0.5:alive>=3?0.6:0.7);
         }
         function arenaPlayChaseAllowed(attacker){
             const cap=arenaPlayChaseCap();if(cap===Infinity)return true;
@@ -5664,7 +5708,7 @@
             maxRangeByClass: Object.freeze({ kame: 260, ninja: 155, titan: 135, trueno: 300, esmeralda: 300, bushido: 300, guardian: 110 })
         });
         // v1.09 · Jugar: the bots also use the 1v1 super on their own (the stream keeps "Solo comandos y controles").
-        function arenaAiSupersInPlay(f=null){return arenaRuntime.specialSource==='commands'&&arenaPlayGameActive()&&(activeMode==='1v1'||(!!f&&arenaUltraReady(f)));}
+        function arenaAiSupersInPlay(f=null){return arenaLink.supers()||arenaRuntime.specialSource==='commands'&&arenaPlayGameActive()&&(activeMode==='1v1'||(!!f&&arenaUltraReady(f)));}
         // v1.86 · PolKent: the ultra also in the Arena and Smash, at any moment and for anybody, but hard to get: a minute in all
         // with the bar full, without spending it on a super. Whoever falls loses it. In 1 vs 1 the full bar is enough, as always.
         function arenaUltraEarns(f){return !f.eliminated&&!f.isBoss&&arenaClassPowersAllowed();}
@@ -6315,14 +6359,14 @@
             if((typeof arenaDuelActive==='function'&&arenaDuelActive())&&attacker){
                 const big=isCrit||special||launchBoost>1;
                 arenaDuelHitstop=Math.max(arenaDuelHitstop,hitlag||(big?ARENA_DUEL.stopBig:ARENA_DUEL.stop));
-                if(arenaDuelSparks.length<8)arenaDuelSparks.push({x:target.x-dirX*target.radius*.55,y:target.y-target.radius*.7,t:0,big});
+                if(arenaDuelSparks.length<8)arenaAddSpark({x:target.x-dirX*target.radius*.55,y:target.y-target.radius*.7,t:0,big});
             }else if(hitlag>0){
                 if(!steady)target.hitlag=Math.max(target.hitlag||0,hitlag);
                 if(!special&&attacker!==target)attacker.hitlag=Math.max(attacker.hitlag||0,hitlag);
             }
             if(!(typeof arenaDuelActive==='function'&&arenaDuelActive())&&attacker&&gameState==='COMBAT'&&typeof arenaDuelSparks!=='undefined'&&arenaDuelSparks.length<24){
                 // v0.91 · Every mode marks a landed hit with the contact spark (the white swing arc is gone).
-                arenaDuelSparks.push({x:target.x-dirX*target.radius*.55,y:target.y-(target.z||0)-target.radius*.7,t:0,big:!!(isCrit||special)});
+                arenaAddSpark({x:target.x-dirX*target.radius*.55,y:target.y-(target.z||0)-target.radius*.7,t:0,big:!!(isCrit||special)});
             }
             for (let i = 0; i < (isCrit ? 20 : 7); i++) {
                 spawnParticle(target.x, target.y, isCrit ? '#ffbe0b' : target.color, isCrit ? 4.8 : 3.8, 26);
@@ -6522,7 +6566,10 @@
             arenaPlayFinishIfAlone();
         }
         function handleFighterKO(victim, killer, fellOut = false, bodyStyle = null) {
-            if(victim.eliminated||koSequenceActive||gameState!=='COMBAT')return;
+            if(victim.eliminated||koSequenceActive||gameState!=='COMBAT'||arenaLink.rescue(victim))return;
+            arenaResolveKO(victim, killer, fellOut, bodyStyle);arenaLink.fell();
+        }
+        function arenaResolveKO(victim, killer, fellOut, bodyStyle) {
             victim.hp = 0;
             victim.eliminated = true;victim.ultraHold = 0;
             victim.castingSkill = null;
@@ -6649,6 +6696,7 @@
 
         function triggerFinalKOSequence(winner, subtitleText, titleText = '💥 ¡K.O. DECISIVO! 💥', reason='survival') {
             if (koSequenceActive) return;
+            const timed = arenaLink.timedResult(winner, reason);if (timed) ({winner, subtitleText = subtitleText} = timed);
             koSequenceActive = true;arenaDoubleKO=null;
             pendingArenaResult=ArenaCore.result(fighters,winner,{reason,eliminations:eliminationOrder,ranking:arenaBossRanking()});
             updateStreamerJoinButton();
@@ -6723,6 +6771,10 @@
         }
 
         function updatePhysicsAndAI() {
+            if (arenaLink.remoteStep()) return;
+            arenaFightStep();arenaLink.stepped();
+        }
+        function arenaFightStep() {
             if(isGamePaused)return;
             // v0.72 · A super holds the whole arena still for a moment.
             if(typeof arenaSuperFreeze!=='undefined'&&arenaSuperFreeze>0){
@@ -6738,7 +6790,7 @@
             // 128 simultaneous special releases can create hundreds of chat
             // records. Attach them in one DOM batch when this tick finishes.
             arenaChatTickBatchActive=true;
-            arenaSimulationTick++;drainArenaAudienceQueue();if(typeof tickArenaStands==='function')tickArenaStands();if(typeof deliverArenaGifts==='function')deliverArenaGifts();advanceArenaRoundClock();arenaPlayReturnsTick();
+            arenaSimulationTick++;drainArenaAudienceQueue();if(typeof tickArenaStands==='function')tickArenaStands();if(typeof deliverArenaGifts==='function')deliverArenaGifts();advanceArenaRoundClock();arenaPlayReturnsTick();arenaLink.tick();
             const W = WORLD_W;
             const H = WORLD_H;
             const groundY = H * 0.79;
@@ -7462,7 +7514,7 @@
         const arenaFighterDepthOrder = (a, b) => (a.isBoss || a.giant ? 1 : 0) - (b.isBoss || b.giant ? 1 : 0) || a.y - b.y;
         const arenaRenderFighterIndex = new Map();
         function renderBothScreensSimultaneously() {
-            const fullscreenId = document.fullscreenElement?.id;
+            const fullscreenId = arenaFullscreenElement()?.id;
             const draw16 = fullscreenId === 'broadcastStageSection' || fullscreenId === 'card-16x9'
                 || (fullscreenId !== 'card-9x16' && monitorFocus !== '9:16');
             const draw9 = fullscreenId === 'broadcastStageSection' || fullscreenId === 'card-9x16'
@@ -7761,9 +7813,9 @@
                 targetCtx.globalAlpha = Math.min(1, ft.life / 18);
                 targetCtx.strokeStyle = '#000000';
                 targetCtx.lineWidth = 3;
-                targetCtx.strokeText(ftText, ft.x, ft.y);
+                ArenaIcons.strokeText(targetCtx, ftText, ft.x, ft.y);
                 targetCtx.fillStyle = ft.color;
-                targetCtx.fillText(ftText, ft.x, ft.y);
+                ArenaIcons.fillText(targetCtx, ftText, ft.x, ft.y);
                 targetCtx.restore();
             }
 
@@ -7837,11 +7889,11 @@
             targetCtx.fillStyle = 'rgba(16, 14, 22, 0.84)';
             targetCtx.fillRect(drawX - textWidth / 2, plateY - (nameFont + 2), textWidth, nameFont + 5);
             targetCtx.fillStyle = f.isStreamer ? '#ffbe0b' : (f.joinsUsed === MAX_OPPORTUNITIES && rejoinRuleMode === '3_lives' ? '#fda4af' : '#f8fafc');
-            targetCtx.fillText(displayTag, drawX, plateY - 1);
+            ArenaIcons.fillText(targetCtx, displayTag, drawX, plateY - 1);
 
             targetCtx.font = entries[slot].classFont;
             targetCtx.fillStyle = f.color;
-            targetCtx.fillText(entries[slot].classTitle, drawX, plateY + classFont + 1, 90);
+            ArenaIcons.fillText(targetCtx, entries[slot].classTitle, drawX, plateY + classFont + 1, 90);
 
         }
 
@@ -7882,10 +7934,10 @@
                 brush.fillRect(-textWidth / 2, -(nameFont + 2), textWidth, nameFont + 5);
                 brush.font = `400 ${Math.round(nameFont*1.25)}px "Jersey 15", "Inter", sans-serif`;
                 brush.fillStyle = f.isStreamer ? '#ffbe0b' : (f.joinsUsed === MAX_OPPORTUNITIES && rejoinRuleMode === '3_lives' ? '#fda4af' : '#f8fafc');
-                brush.fillText(displayTag, 0, -1);
+                ArenaIcons.fillText(brush, displayTag, 0, -1);
                 brush.font = `400 ${Math.round(classFont*1.25)}px "Jersey 15", "Inter", sans-serif`;
                 brush.fillStyle = f.color;
-                brush.fillText(classTitle, 0, classFont + 1, 90);
+                ArenaIcons.fillText(brush, classTitle, 0, classFont + 1, 90);
                 entries[slot] = {key, sprite, spriteWidth, spriteTop, spriteHeight};
             }
             const entry = entries[slot];
@@ -8240,7 +8292,7 @@
                     targetCtx.textAlign = 'center';
                     targetCtx.textBaseline = 'middle';
                     const width = statusIcons.length * 14;
-                    statusIcons.forEach((icon, i) => targetCtx.fillText(icon,
+                    statusIcons.forEach((icon, i) => ArenaIcons.fillText(targetCtx, icon,
                         drawX + (i + 0.5) * 14 - width / 2, headTop - 47));
                 }
             }
@@ -8302,6 +8354,7 @@
             ArenaRender.reserveParticleSlots(particles, MAX_PARTICLES, count);
         }
         function spawnParticle(x, y, color, speed = 4, life = 25, gravity = 0.1) {
+            arenaLink.noted('spawnParticle', arguments);
             const angle = arenaVisualRandom() * Math.PI * 2;
             const spd = arenaVisualRandom() * speed + 1;
             if (particles.length >= MAX_PARTICLES) {
@@ -8363,6 +8416,7 @@
             return y;
         }
         function spawnFloatingText(x, y, text, color = '#ffffff', size = 13, kindHint = null) {
+            arenaLink.noted('spawnFloatingText', arguments);
             // v0.80 · The close duel camera would blow numbers up 3.5 times; keep them near their usual size.
             if (typeof arenaDuelActive === 'function' && arenaDuelActive()) size = size * .64;
             // On-stage text is intentionally minimal: visual effects + optional numbers/power labels only.
@@ -8455,7 +8509,7 @@
             const vp16 = document.getElementById('viewport16x9');
             const vp9 = document.getElementById('viewport9x16');
             if (!stageGrid || !stage || !wrap16 || !wrap9 || !vp16 || !vp9) return;
-            if (document.fullscreenElement === stage) {
+            if (arenaFullscreenElement() === stage) {
                 fitArenaDualOperatorMonitors();
                 return;
             }
@@ -8562,6 +8616,7 @@
             });
             refreshStreamerControlLabels();
             requestAnimationFrame(fitDualMonitorsSideBySide);
+            arenaLink.viewChanged();
         }
 
         function toggleChatSidebar() {
@@ -8674,7 +8729,7 @@
         // v1.82 · PolKent: the same on the stream, "si tienes vidas no sales de la pelea hasta que pierdes la ronda".
         const ARENA_PLAY_RETURN_TICKS = 90;
         function arenaPlayCanReturn(f) {
-            if (!f || f.isBoss || gameState !== 'COMBAT' || !(arenaPlayGameActive() || arenaIsStreamStage())) return false;
+            if (!f || f.isBoss || gameState !== 'COMBAT' || arenaLink.noReturn(f) || !(arenaPlayGameActive() || arenaIsStreamStage())) return false;
             if (rejoinRuleMode === '3_lives') return !f.permanentlyOut && (f.joinsUsed || 1) < MAX_OPPORTUNITIES;
             if (rejoinRuleMode === 'timed') return matchTimeSeconds > 0;
             return false;
@@ -9638,8 +9693,11 @@
             const inStands = () => typeof arenaStandsShows === 'function' && arenaStandsShows(fighter);
             if (!fighter || (fighter.eliminated && !inStands()) || gameState === 'VICTORY') return;
             const text = String(message || '').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 90);
-            if (!text || arenaChatIsCommand(text)) return;
-
+            if (!text || arenaChatIsCommand(text) || arenaLink.quiet()) return; // in the Camino only its own story is heard
+            arenaDrawSpeechBubble(fighter, text);
+        }
+        function arenaDrawSpeechBubble(fighter, text) {
+            const inStands = () => typeof arenaStandsShows === 'function' && arenaStandsShows(fighter);
             // Draw the same speech bubble in both outputs. The vertical version follows its smart camera.
             const bubbleTargets = [
                 { host: document.getElementById('viewport16x9'), portrait: false },
@@ -10259,7 +10317,7 @@
                 ctx.font='400 13px "Jersey 15", "Inter", sans-serif';ctx.textAlign='center';
                 const w=arenaStandsPx(ctx.measureText(text).width+14),x=arenaStandsPx(box.x-w/2),y=arenaStandsPx(box.y);
                 ctx.fillStyle='#0b0a14';ctx.fillRect(x-2,y-2,w+4,20);ctx.fillStyle='#2a2036';ctx.fillRect(x,y,w,16);ctx.fillStyle='#d9a441';ctx.fillRect(x,y+14,w,2);
-                ctx.fillStyle='#ffd08a';ctx.fillText(text,box.x,y+11.5);
+                ctx.fillStyle='#ffd08a';ArenaIcons.fillText(ctx, text,box.x,y+11.5);
             }
             ctx.restore();
         }
@@ -10843,7 +10901,7 @@
         }
         // Something just happened to this bot: it reacts a moment later, like someone typing.
         function arenaBotMoment(stage, f, rival = null) {
-            if (!autoChatEnabled || !f || !arenaFighterIsBot(f) || rival === f) return false;
+            if (!autoChatEnabled || !f || !arenaFighterIsBot(f) || rival === f || arenaLink.quiet()) return false;
             const big = stage === 'koProta' || stage === 'outProta' || stage === 'duel';
             if (!big && fighters.length > ARENA_BOT_TALK.crowd && arenaVisualRandom() > ARENA_BOT_TALK.crowdShare) return false;
             // Chains and blocks happen all the time: only some of them are worth a comment.
@@ -11105,7 +11163,7 @@
           }
         }
         function setArenaPreparationView(nextFocus) {
-          if(document.fullscreenElement===document.getElementById('broadcastStageSection'))return;
+          if(arenaFullscreenElement()===document.getElementById('broadcastStageSection'))return;
           setMonitorFocus(nextFocus==='9:16'?'9:16':'16:9');
           updateArenaPreparationSwitchLabel();
         }
@@ -11113,7 +11171,7 @@
           document.getElementById('arenaPrepSwitchBtn')?.addEventListener('click',()=>setArenaPreparationView('16:9'));
           document.getElementById('arenaPrepPortraitBtn')?.addEventListener('click',()=>setArenaPreparationView('9:16'));
           window.matchMedia?.('(max-width:767px)').addEventListener?.('change',()=>{
-            if(document.fullscreenElement!==document.getElementById('broadcastStageSection'))setArenaPreparationView(arenaPreparationDefaultFocus());
+            if(arenaFullscreenElement()!==document.getElementById('broadcastStageSection'))setArenaPreparationView(arenaPreparationDefaultFocus());
           });
           updateArenaPreparationSwitchLabel();
         }
@@ -11153,10 +11211,10 @@
             const element = document.getElementById(view === '9:16' ? 'card-9x16' : 'card-16x9');
             if (!element || !document.fullscreenEnabled || typeof element.requestFullscreen !== 'function') return false;
             try {
-                if (document.fullscreenElement === element) {
+                if (arenaFullscreenElement() === element) {
                     await document.exitFullscreen();
                 } else {
-                    if (document.fullscreenElement) await document.exitFullscreen();
+                    if (arenaFullscreenElement()) await document.exitFullscreen();
                     await element.requestFullscreen();
                 }
                 return true;
@@ -11177,10 +11235,10 @@
         }
         function arenaSingleFsShowPanel(id){
             const state=arenaSingleFsState;
-            if(!state.drawer||!document.fullscreenElement)return;
+            if(!state.drawer||!arenaFullscreenElement())return;
             if(state.active?.id===id&&!state.drawer.hidden){
                 arenaSingleFsRestorePanel();state.drawer.hidden=true;
-                document.fullscreenElement.classList.remove('arena-single-fs-panel-open');
+                arenaFullscreenElement().classList.remove('arena-single-fs-panel-open');
                 return;
             }
             const panel=document.getElementById(id);
@@ -11194,12 +11252,12 @@
             panel.style.removeProperty('height');
             state.active=panel;state.restore=marker;
             state.drawer.hidden=false;
-            document.fullscreenElement.classList.add('arena-single-fs-panel-open');
+            arenaFullscreenElement().classList.add('arena-single-fs-panel-open');
             state.drawer.querySelector('select').value=id;
         }
         function syncArenaSingleFullscreenPanels(){
             const state=arenaSingleFsState;
-            const fullscreen=document.fullscreenElement;
+            const fullscreen=arenaFullscreenElement();
             const isSingle=fullscreen&&['card-9x16','card-16x9'].includes(fullscreen.id);
             if(!isSingle||document.documentElement.classList.contains('arena-mobile-offline')){
                 arenaSingleFsRestorePanel();
@@ -11277,7 +11335,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.108';
+        const ARENA_RELEASE_VERSION = '1.109';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -11356,7 +11414,7 @@
           const format=document.getElementById('arenaObsVerticalFormat');
           if(format)format.value=arenaObsCalibration.format;
           if(remember)try{localStorage.setItem(ARENA_OBS_CALIBRATION_KEY,JSON.stringify(arenaObsCalibration));}catch(_){}
-          if(document.fullscreenElement===stage){
+          if(arenaFullscreenElement()===stage){
             // Force grid-track resolution before measuring; explicit calibration may resize OBS captures.
             document.getElementById('arenaDualCenterStageMount')?.getBoundingClientRect();
             fitArenaDualOperatorMonitors();
@@ -11368,7 +11426,7 @@
           const el=document.getElementById('arenaObsGeometrySummary');if(!el)return;
           const copy=ARENA_OBS_COPY[currentLanguage]||ARENA_OBS_COPY.es;
           const stage=document.getElementById('broadcastStageSection');
-          if(document.fullscreenElement!==stage){el.textContent=copy[5];return;}
+          if(arenaFullscreenElement()!==stage){el.textContent=copy[5];return;}
           const dims=id=>{const r=document.getElementById(id)?.getBoundingClientRect();return r?`${Math.round(r.width)}×${Math.round(r.height)}`:'—';};
           el.textContent=`${copy[6]}: ${dims('viewport16x9')} (16:9) · Vertical 9:${arenaObsCalibration.format} ${dims('card-9x16')} → vídeo 9:16 ${dims('viewport9x16')} · ${arenaObsCalibration.offset>0?'+':''}${arenaObsCalibration.offset}px`;
         }
@@ -11463,11 +11521,11 @@
         }
         function shouldUseArenaDualUltrawide() {
             const stage = document.getElementById('broadcastStageSection');
-            return document.fullscreenElement === stage && window.innerWidth >= 1600 && window.innerHeight >= 680 && (window.innerWidth / Math.max(1, window.innerHeight)) >= 2.18;
+            return arenaFullscreenElement() === stage && window.innerWidth >= 1600 && window.innerHeight >= 680 && (window.innerWidth / Math.max(1, window.innerHeight)) >= 2.18;
         }
         function syncArenaDualUltrawideStructure() {
             const stage=document.getElementById('broadcastStageSection');
-            if(document.fullscreenElement!==stage)return false;
+            if(arenaFullscreenElement()!==stage)return false;
             stage.classList.toggle('arena-dual-ultrawide',shouldUseArenaDualUltrawide());
             moveArenaDualMonitorNode('card-16x9', 'arenaDualCenterStageMount');
             moveArenaDualMonitorNode('card-9x16', 'arenaDualUltrawideVerticalStage');
@@ -11569,8 +11627,8 @@
             const stage=document.getElementById('broadcastStageSection');
             if(!stage||!document.fullscreenEnabled||typeof stage.requestFullscreen!=='function')return false;
             try{
-                if(document.fullscreenElement===stage){await document.exitFullscreen();return true;}
-                if(document.fullscreenElement)await document.exitFullscreen();
+                if(arenaFullscreenElement()===stage){await document.exitFullscreen();return true;}
+                if(arenaFullscreenElement())await document.exitFullscreen();
                 arenaDualOldMonitorFocus=monitorFocus;
                 setMonitorFocus('dual');
                 await stage.requestFullscreen();
@@ -11600,7 +11658,7 @@
             document.getElementById('arenaDualLobbyBtn')?.addEventListener('click',()=>openLobby(true));
             document.addEventListener('fullscreenchange',()=>{
                 const stage=document.getElementById('broadcastStageSection');
-                const now=document.fullscreenElement===stage;
+                const now=arenaFullscreenElement()===stage;
                 if(now&&!arenaDualWasFullscreen)mountArenaDualTools();
                 if(!now&&arenaDualWasFullscreen)unmountArenaDualTools();
                 requestAnimationFrame(()=>{
@@ -11635,7 +11693,7 @@
         }
         function syncArenaSingleFullscreenSettings() {
             const modal=document.getElementById('settingsPauseModal');
-            const fullscreen=document.fullscreenElement;
+            const fullscreen=arenaFullscreenElement();
             if(!modal)return;
             if(fullscreen && ['card-16x9','card-9x16'].includes(fullscreen.id)) {
                 if(!arenaSingleSettingsMarker) {
@@ -11650,7 +11708,7 @@
             }
         }
         function refreshArenaOperatorToolbar() {
-            const dual = document.fullscreenElement === document.getElementById('broadcastStageSection');
+            const dual = arenaFullscreenElement() === document.getElementById('broadcastStageSection');
             const c = ARENA_DUAL_OPERATOR_COPY[currentLanguage] || ARENA_DUAL_OPERATOR_COPY.es;
             const labels = {
                 arenaDualFullscreenEntryLabel:`🎥 ${arenaOperatorText(dual ? 'exitStream' : 'stream')}`,
@@ -11703,7 +11761,7 @@
                 if(button)button.disabled=dual;
             }
             const exitScreen=document.getElementById('arenaExitFullscreenBtn');
-            if(exitScreen)exitScreen.disabled=!document.fullscreenElement;
+            if(exitScreen)exitScreen.disabled=!arenaFullscreenElement();
             for (const button of document.querySelectorAll('#arenaHeaderActions button')) {
                 if (button.id !== 'btnStreamerJoin' && !['arenaQuickBots','arenaQuickStage'].includes(button.id) && button.id !== 'arenaDualTikTokConnectBtn' && !button.classList.contains('arena-desktop-quick')) button.title = localizeText(button.textContent.trim(), currentLanguage);
             }
@@ -12297,7 +12355,7 @@
             return /\/desktop\/(index\.html)?$/.test(url.pathname)?url.origin+url.pathname.replace(/desktop\/(index\.html)?$/,'mobile.html'):null;
         }
         function arenaCabinEligible(){
-            return !document.querySelector('meta[name="arena-portable-version"]')&&window.matchMedia('(min-width:768px)').matches&&document.fullscreenElement!==document.getElementById('broadcastStageSection');
+            return !document.querySelector('meta[name="arena-portable-version"]')&&window.matchMedia('(min-width:768px)').matches&&arenaFullscreenElement()!==document.getElementById('broadcastStageSection');
         }
         // The icon toolbar also serves Modo OBS; only the rail layout needs the window outside fullscreen.
         function arenaToolbarEligible(){return !document.querySelector('meta[name="arena-portable-version"]')&&window.matchMedia('(min-width:768px)').matches;}
@@ -12319,7 +12377,7 @@
         function relabelArenaCabin(){
             document.querySelectorAll('[data-cabin-label]').forEach(node=>{const text=arenaCabinText(node.dataset.cabinLabel);if(node.textContent!==text)node.textContent=text;});
             if(!arenaCabin.toolbar)return;
-            const inObs=document.fullscreenElement?.id==='broadcastStageSection';
+            const inObs=arenaFullscreenElement()?.id==='broadcastStageSection';
             setArenaCabinButton(document.getElementById('arenaDualTestsToggle'),'settings',arenaControlText('panel'));
             setArenaCabinButton(document.getElementById('arenaDualChatToggleBtn'),'chat',arenaCabinText('chat'));
             setArenaCabinButton(document.getElementById('arenaCabinTopFight'),'fight',arenaCabinText('fight'));
@@ -12422,7 +12480,7 @@
             window.matchMedia('(min-width:768px)').addEventListener('change',applyArenaCabin);
             document.addEventListener('fullscreenchange',()=>requestAnimationFrame(applyArenaCabin));
             setInterval(refreshArenaCabinRound,500);installArenaControl();
-            if(arenaCabinEligible()&&document.fullscreenElement==null)setMonitorFocus(arenaCabin.view);
+            if(arenaCabinEligible()&&arenaFullscreenElement()==null)setMonitorFocus(arenaCabin.view);
             applyArenaCabin();
         }
         // MODULE BLOCK: v1.89 · control panel. PolKent: «voy a necesitar un panel de control completo para controlar el stream».
@@ -12612,7 +12670,7 @@
         // ---- The window for the second monitor. It is a page of this same game, so it needs no connection of its own.
         async function openArenaControlWindow(){
             if(arenaControlDetached()){arenaControl.win.close();arenaControlWindowClosed();return null;}
-            const stage=document.getElementById('broadcastStageSection'),inObs=document.fullscreenElement===stage;
+            const stage=document.getElementById('broadcastStageSection'),inObs=arenaFullscreenElement()===stage;
             let place={left:screenX+60,top:screenY+60};const width=1180,height=400;
             // With the permission for several screens the window opens on the other one and Modo OBS stays in full screen.
             if(window.screen.isExtended&&typeof window.getScreenDetails==='function')try{
@@ -12626,16 +12684,16 @@
             refreshArenaControl();applyArenaCabin();
             // A browser leaves full screen when a page opens a window: go back if it lets us, or say how.
             if(inObs)setTimeout(async()=>{
-                if(document.fullscreenElement===stage||!arenaControlDetached())return;
+                if(arenaFullscreenElement()===stage||!arenaControlDetached())return;
                 await returnArenaToObs();
-                if(document.fullscreenElement!==stage)arenaControlWindowNote('backToObs');
+                if(arenaFullscreenElement()!==stage)arenaControlWindowNote('backToObs');
             },700);
             return win;
         }
         // For the Windows app, which can put Modo OBS back without another click.
         function arenaWasObs(){return arenaControlDetached()&&Date.now()-arenaControl.obs<3000;}
         async function returnArenaToObs(){
-            const stage=document.getElementById('broadcastStageSection');if(document.fullscreenElement===stage)return true;
+            const stage=document.getElementById('broadcastStageSection');if(arenaFullscreenElement()===stage)return true;
             try{arenaDualOldMonitorFocus=monitorFocus;setMonitorFocus('dual');await stage.requestFullscreen();return true;}
             catch(_){setMonitorFocus(arenaDualOldMonitorFocus);return false;}
         }
@@ -12664,7 +12722,7 @@
         }
         function showArenaControlNotice(text){
             const notice=document.getElementById('arenaControlNotice');if(!notice)return;
-            const host=document.fullscreenElement?.id==='broadcastStageSection'?document.getElementById('arenaStreamLeftColumn'):document.body;
+            const host=arenaFullscreenElement()?.id==='broadcastStageSection'?document.getElementById('arenaStreamLeftColumn'):document.body;
             if(notice.parentElement!==host)host.appendChild(notice);
             notice.textContent=text;notice.hidden=false;clearTimeout(arenaControl.timer);arenaControl.timer=setTimeout(()=>{notice.hidden=true;},7000);
         }
@@ -12679,7 +12737,7 @@
             document.getElementById('arenaStreamControl').appendChild(buildArenaControl(document,'stream').root);
             for(const node of document.querySelectorAll('[data-control-window]'))node.addEventListener('click',()=>{void openArenaControlWindow();});
             document.getElementById('arenaStreamBack').addEventListener('click',()=>showArenaStreamTab(arenaControlDetached()?'chat':'panel'));
-            document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement?.id==='broadcastStageSection')arenaControlWindowNote(null);});
+            document.addEventListener('fullscreenchange',()=>{if(arenaFullscreenElement()?.id==='broadcastStageSection')arenaControlWindowNote(null);});
             window.addEventListener('pagehide',()=>{if(arenaControlDetached())arenaControl.win.close();});
             setInterval(refreshArenaControl,300);refreshArenaControl();
         }
@@ -12779,7 +12837,7 @@
                 const w=targetCtx.measureText(name).width+fontPx*.9,h=fontPx*1.35,top=y-f.radius-fontPx*3;
                 const b=2/camZoom;targetCtx.fillStyle='#0b0a14';targetCtx.fillRect(x-w/2-b,top-b,w+b*2,h+b*3);
                 targetCtx.fillStyle='#f5b83d';targetCtx.fillRect(x-w/2,top,w,h);targetCtx.fillStyle='#1d1a27';targetCtx.fillRect(x-w/2+b,top+b,w-b*2,h-b*2);
-                targetCtx.fillStyle='#ffd98a';targetCtx.fillText(name,x,top+h*.76);
+                targetCtx.fillStyle='#ffd98a';ArenaIcons.fillText(targetCtx, name,x,top+h*.76);
                 targetCtx.restore();
             }
         }
@@ -13650,7 +13708,7 @@
         }
         // Between fights he reads the chat, also what was written during the fight; bots only when nobody real is around.
         function arenaHostChat(username,platformKey,message,bot=false){
-            if(!arenaHostActive()||!arenaNarratorSettings.chat||(bot&&(!['LOBBY','VICTORY'].includes(gameState)||!arenaNarratorSettings.bots||arenaHasAudience())))return false;
+            if(arenaLink.hostChatOff()||!arenaHostActive()||!arenaNarratorSettings.chat||(bot&&(!['LOBBY','VICTORY'].includes(gameState)||!arenaNarratorSettings.bots||arenaHasAudience())))return false;
             const lower=canonicalizeChatCommandText(message);if(lower.startsWith('!')||CLASS_SELECTION_COMMANDS[lower]||arenaFighterFromChat(message)||isArenaPowerRequest(lower))return false;
             const text=arenaHostReadable(message),name=arenaNarratorName(username),id=viewerIdentityKey(username,platformKey),now=Date.now();
             if(!text||!name||now-(arenaHost.readAt.get(id)||0)<ARENA_HOST.chatEvery)return false;
@@ -14047,6 +14105,7 @@
         }
         const arenaBossBar={key:'',tick:-1,best:''};
         function renderArenaBossBar(){
+            if(arenaLink.bossBar())return;
             const boss=gameState==='COMBAT'?fighters.find(f=>f.isBoss)||fighters.find(f=>f.giant&&f.side!=='me'&&!f.eliminated):null;
             if(!boss){if(arenaBossBar.key!=='off'){arenaBossBar.key='off';for(const sfx of ['16','9']){const bar=document.getElementById('arenaBossBar'+sfx);if(bar)bar.hidden=true;}}return;}
             // The bar follows every hit; the best attacker is looked up twice a second.
@@ -14483,11 +14542,11 @@
             const top=Math.min(y-f.radius-size*(f.spotlightUntil>arenaSimulationTick?3.9:2.6),plateTop-3/camZoom-(streakShown?size*.6:0));
             targetCtx.save();targetCtx.textAlign='center';targetCtx.textBaseline='alphabetic';
             targetCtx.font=`${size}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;
-            targetCtx.fillText('👑',x,top);
+            ArenaIcons.fillText(targetCtx, '👑',x,top);
             if(arenaSession.champion.streak>1){
                 const label=arenaStayText('streak',{n:arenaSession.champion.streak});
                 targetCtx.font=`900 ${size*.5}px Inter, sans-serif`;targetCtx.lineWidth=3/camZoom;targetCtx.strokeStyle='#1a0b2e';
-                targetCtx.strokeText(label,x,top+size*.55);targetCtx.fillStyle='#ffd23f';targetCtx.fillText(label,x,top+size*.55);
+                ArenaIcons.strokeText(targetCtx, label,x,top+size*.55);targetCtx.fillStyle='#ffd23f';ArenaIcons.fillText(targetCtx, label,x,top+size*.55);
             }
             targetCtx.restore();
         }
@@ -14681,7 +14740,7 @@
             arenaSession.teams[team]+=gained;return gained;
         }
         function drawArenaTeamRings(targetCtx,bounds,camZoom,visibleFighters){
-            if(!arenaEngage.teams||gameState!=='COMBAT')return;
+            if(gameState!=='COMBAT'||arenaLink.rings(targetCtx,bounds,camZoom,visibleFighters)||!arenaEngage.teams)return;
             // v0.66: the team colour marks the floor with four square corners, no dashed oval.
             targetCtx.save();targetCtx.globalAlpha=.9;const unit=Math.max(2,3/camZoom);
             for(const f of visibleFighters){
@@ -14915,7 +14974,7 @@
                     close();if(repeated)return;
                     if(isSettingsOpen)toggleSettingsModal(false);
                     if(arenaWorkspace.mode!=='stream')closeArenaOperatorPopover(false); // in Modo OBS this row covers no panel: the chat stays open
-                    const host=document.fullscreenElement||document.body;
+                    const host=arenaFullscreenElement()||document.body;
                     if(panel.parentElement!==host)host.appendChild(panel);
                     panel.dataset.active=name;
                     matchActions.hidden=name!=='match';protaActions.hidden=name!=='prota';botsActions.hidden=name!=='bots';stageActions.hidden=name!=='stage';
@@ -14976,7 +15035,7 @@
             }
             /* ARENA_DESKTOP_QUICK_END */
             document.querySelectorAll('[data-operator-menu]').forEach(button=>button.addEventListener('click',()=>toggleArenaOperatorPopover(button.dataset.operatorMenu,button)));
-            document.getElementById('arenaExitFullscreenBtn')?.addEventListener('click',()=>{if(document.fullscreenElement)void document.exitFullscreen();});
+            document.getElementById('arenaExitFullscreenBtn')?.addEventListener('click',()=>{if(arenaFullscreenElement())void document.exitFullscreen();});
             document.getElementById('arenaDualTikTokConnectBtn')?.addEventListener('click',()=>{
                 const disconnect=['connected','connecting'].includes(arenaOperatorBridgeState.phase);
                 document.getElementById(disconnect?'bridge-disconnect':'bridge-connect')?.click();
@@ -15013,7 +15072,7 @@
             window.addEventListener('scroll',positionArenaOperatorPopover,true);
             document.addEventListener('fullscreenchange',()=>{
                 // v0.73: entering Modo OBS already closed any popover and opened the chat; keep it.
-                if(!(arenaWorkspace.mode==='stream'&&document.fullscreenElement===document.getElementById('broadcastStageSection')))closeArenaOperatorPopover(false);
+                if(!(arenaWorkspace.mode==='stream'&&arenaFullscreenElement()===document.getElementById('broadcastStageSection')))closeArenaOperatorPopover(false);
                 refreshArenaOperatorToolbar();
             });
             refreshArenaOperatorToolbar();
@@ -15030,7 +15089,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.108.0',
+            version: '1.109.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

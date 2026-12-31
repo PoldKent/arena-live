@@ -344,6 +344,7 @@ onmessage=e=>{for(const [id,sound] of e.data){const work=arenaChipWrite(sound);l
         }
 
         function playSound(type,options) {
+            arenaLink.noted('playSound', arguments);
             if (!soundEnabled||!ARENA_AUDIO_TYPES.has(type)||arenaRuntime.masterVolume===0||arenaSfxVolume()===0) return;
             try {
                 initAudio();

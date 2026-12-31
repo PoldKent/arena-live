@@ -767,7 +767,7 @@ try{
             return;
         }
         await page.locator('#arenaPortableFullscreen').tap();
-        await page.waitForFunction(()=>arenaPageFullscreenNative()===document.documentElement&&document.documentElement.classList.contains('arena-mobile-theater')&&monitorFocus==='9:16');
+        await page.waitForFunction(()=>document.fullscreenElement===document.documentElement&&document.documentElement.classList.contains('arena-mobile-theater')&&monitorFocus==='9:16');
         // Floating controls are remounted into the fullscreen card on the next animation frame.
         await page.locator('#arenaMobileFloating').waitFor({state:'visible',timeout:5000});
         assert.equal(await page.locator('#btnExitFullscreen9').isVisible(),false,'no second exit icon over mobile combat');
@@ -841,7 +841,7 @@ try{
         const upright=page.viewportSize(),cdp=await page.context().newCDPSession(page);
         const turn=(width,height)=>cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true,screenWidth:width,screenHeight:height,
             screenOrientation:width>height?{type:'landscapePrimary',angle:90}:{type:'portraitPrimary',angle:0}});
-        const view=()=>page.evaluate(()=>({full:arenaPageFullscreenNative()===document.documentElement,focus:monitorFocus,
+        const view=()=>page.evaluate(()=>({full:document.fullscreenElement===document.documentElement,focus:monitorFocus,
             wide:document.getElementById('viewport16x9').getBoundingClientRect().width,tall:document.getElementById('viewport9x16').getBoundingClientRect().width}));
         await turn(upright.height,upright.width);await page.waitForFunction(()=>monitorFocus==='16:9');
         const turned=await view();assert.ok(turned.full&&turned.wide>0&&turned.tall===0,JSON.stringify(turned));
@@ -849,11 +849,11 @@ try{
         const back=await view();assert.ok(back.full&&back.tall>0&&back.wide===0,JSON.stringify(back));
         // The phone's own way out also closes the match view.
         await page.evaluate(()=>document.exitFullscreen());
-        await page.waitForFunction(()=>!arenaPageFullscreenNative()&&!document.documentElement.classList.contains('arena-mobile-theater'));
+        await page.waitForFunction(()=>!document.fullscreenElement&&!document.documentElement.classList.contains('arena-mobile-theater'));
         await page.locator('#arenaPortableFullscreen').tap();
-        await page.waitForFunction(()=>!!arenaPageFullscreenNative()&&document.documentElement.classList.contains('arena-mobile-theater'));
+        await page.waitForFunction(()=>!!document.fullscreenElement&&document.documentElement.classList.contains('arena-mobile-theater'));
         await page.locator('#arenaPortableFullscreen').tap();
-        await page.waitForFunction(()=>!arenaPageFullscreenNative()&&!document.documentElement.classList.contains('arena-mobile-theater'));
+        await page.waitForFunction(()=>!document.fullscreenElement&&!document.documentElement.classList.contains('arena-mobile-theater'));
         await cdp.detach();await page.setViewportSize(upright);
         // The drawer is remounted on the next animation frame after fullscreenchange.
         await page.waitForFunction(()=>document.getElementById('arenaPortableTestDrawer')?.parentElement===document.body,null,{timeout:5000});

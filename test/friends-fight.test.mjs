@@ -75,8 +75,8 @@ test('the host drives friends with their own controls and the phone game ships t
     assert.match(builder,/'portable\/mobile-net\.js',[^\n]*\]\);/);
     assert.match(runtime,/id="arenaNetPanel"/);
     assert.match(runtime,/arenaNetOnMembers\(list\)/);
-    assert.match(net,/arenaPortableStart=function/);
-    assert.match(net,/updatePhysicsAndAI=function/);
+    assert.match(runtime,/arenaNetStart\(\)\?\?arenaPortableBegin\(options\)/);
+    assert.match(net,/remoteStep\(\)\{if\(arenaNetMatch\?\.role!=='guest'\)return false;arenaNetGuestStep\(\);return true;\}/);
     assert.doesNotMatch(net,/turn:|credential/i);
 });
 

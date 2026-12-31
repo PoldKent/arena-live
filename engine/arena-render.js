@@ -2543,7 +2543,7 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
                 const word=(text,y,size,fill,max)=>{
                     const font=z=>`400 ${Math.round(z)}px "Jersey 15", "Inter", sans-serif`;
                     ctx.font=font(size);const w=ctx.measureText(text).width,z=w>max?size*max/w:size;ctx.font=font(z);
-                    ctx.strokeStyle='#0b0714';ctx.lineWidth=z*.16;ctx.strokeText(text,cx+dx,y);ctx.fillStyle=fill;ctx.fillText(text,cx+dx,y);
+                    ctx.strokeStyle='#0b0714';ctx.lineWidth=z*.16;root.ArenaIcons.strokeText(ctx,text,cx+dx,y);ctx.fillStyle=fill;root.ArenaIcons.fillText(ctx,text,cx+dx,y);
                 };
                 const max=tall?viewW*.86:viewW*.46;word(title,cy-10*u,84*u,'#fff',max);word(name,cy+76*u,96*u,col(m,3),max);ctx.restore();
             }
@@ -2590,7 +2590,7 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
         const KO_MAT=Object.freeze({kame:['white','cyan','blue'],ninja:['white','orange','violet'],titan:['stone','stone','stoneD'],trueno:['white','yel','yel'],esmeralda:['jade','green','forest'],bushido:['white','steel','steelD'],guardian:['crown','gold','gold']}),koWords=new Map();
         function koWord(text,z,font,cls,m){
             const key=`${text}|${Math.round(z)}|${cls}|${m}|${document.fonts?.check?.(font)}`;let cv=koWords.get(key);if(cv)return cv;
-            cv=document.createElement('canvas');const x=cv.getContext('2d');x.font=font;const w=Math.ceil(x.measureText(text).width),W=w+Math.ceil(z*.2),H=Math.ceil(z*1.1);cv.width=W;cv.height=H;x.font=font;x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.fillText(text,W/2,H/2);x.globalCompositeOperation='source-atop';
+            cv=document.createElement('canvas');const x=cv.getContext('2d');x.font=font;const w=Math.ceil(x.measureText(text).width),W=w+Math.ceil(z*.2),H=Math.ceil(z*1.1);cv.width=W;cv.height=H;x.font=font;x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';root.ArenaIcons.fillText(x,text,W/2,H/2);x.globalCompositeOperation='source-atop';
             const M=KO_MAT[cls],own=cls==='kame'||cls==='trueno'||cls==='esmeralda',A=M[0],B=own?m:M[1],C=cls==='ninja'?'violet':own?m:M[2],u=Math.max(1,z/46),g=(c,a,b,ww,h)=>{x.fillStyle=c;x.fillRect(a,b,Math.max(1,ww),Math.max(1,h));},top=H*.2,hh=H*.6;
             for(const[k,c]of[[0,col(A,4)],[.18,col(B,4)],[.42,col(B,3)],[.68,col(C,2)],[.9,col(C,1)]])g(c,0,top+hh*k,W,H);
             if(cls==='titan'){for(let i=0;i<w/z*16;i++){const r=(4+rnd(i)*5)*u;g(col('stone',i%2?1:3),rnd(i+3)*W,top+rnd(i+7)*hh,r*1.7,r);}for(let i=0;i<w/z*4;i++){let px=rnd(i+20)*W,py=top;for(let j=0;j<7;j++){const nx=px+(rnd(i*9+j)-.5)*13*u,ny=py+hh/6;for(const[c,q]of[['ember',2.4],['gold',1]]){x.strokeStyle=col(c,c==='gold'?4:3);x.lineWidth=q*u;x.beginPath();x.moveTo(px,py);x.lineTo(nx,ny);x.stroke();}px=nx;py=ny;}}}
@@ -2658,9 +2658,9 @@ function tone(m,k){const key=m+k;let v=TONE_CSS.get(key);if(!v){v=`rgb(${rgb(m,k
                 const word=(text,x,y,size,max,scale=1,hot=true)=>{
                     ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineJoin='miter';ctx.miterLimit=2;const font=z=>`400 ${Math.round(z)}px "Jersey 15", "Inter", sans-serif`;
                     ctx.font=font(size);const w=ctx.measureText(text).width,z=w>max?size*max/w:size;ctx.font=font(z);ctx.translate(x,y);ctx.scale(scale,scale);
-                    if(hot){ctx.strokeStyle='#0b0714';ctx.lineWidth=z*.17;ctx.strokeText(text,z*.045,z*.055);ctx.fillStyle=col(m,2);for(let i=4;i>0;i--)ctx.fillText(text,z*.012*i,z*.015*i);}
-                    ctx.strokeStyle='#0b0714';ctx.lineWidth=z*(hot?.07:.16);ctx.strokeText(text,0,0);
-                    if(hot){const cv=koWord(text,Math.round(z),font(z),cls,m);ctx.drawImage(cv,-cv.width/2,-cv.height/2);}else{ctx.fillStyle=col(m,4);ctx.fillText(text,0,0);}ctx.restore();};
+                    if(hot){ctx.strokeStyle='#0b0714';ctx.lineWidth=z*.17;root.ArenaIcons.strokeText(ctx,text,z*.045,z*.055);ctx.fillStyle=col(m,2);for(let i=4;i>0;i--)root.ArenaIcons.fillText(ctx,text,z*.012*i,z*.015*i);}
+                    ctx.strokeStyle='#0b0714';ctx.lineWidth=z*(hot?.07:.16);root.ArenaIcons.strokeText(ctx,text,0,0);
+                    if(hot){const cv=koWord(text,Math.round(z),font(z),cls,m);ctx.drawImage(cv,-cv.width/2,-cv.height/2);}else{ctx.fillStyle=col(m,4);root.ArenaIcons.fillText(ctx,text,0,0);}ctx.restore();};
                 ctx.save();ctx.translate(viewW/2,mid);ctx.rotate(-Math.atan2(sl*2,viewW)*.9);if(leave>0){ctx.globalAlpha=Math.ceil((1-leave)*4)/4;ctx.scale(1+leave*1.2,1-leave*.7);}
                 const a=clamp(t/hitA),b=clamp((t-hitB+7)/7),yA=(tall?-112:-88)*u,yB=(tall?52:42)*u;
                 if(t>=hitB){ // the shock of the K.O.
@@ -2977,12 +2977,11 @@ return{backdrop,deck,ledge,isoFloor};
     const fontSizes=new Map();
     function fontPx(font){let v=fontSizes.get(font);if(v===undefined){const m=/(\d+(?:\.\d+)?)px/.exec(font||'');v=m?Number(m[1]):10;fontSizes.set(font,v);}return v;}
     const TOP={alphabetic:.82,ideographic:.92,middle:.5,top:-.05,hanging:0,bottom:1};
-    let nativeFill=null,nativeStroke=null,nativeMeasure=null;
     // Text widths beside icons are cached per font so an unchanged frame measures nothing.
     const widthCache=new Map();
     function textWidth(ctx,text){
         const key=ctx.font+'\u0000'+text;let w=widthCache.get(key);
-        if(w===undefined){w=nativeMeasure.call(ctx,text).width;if(widthCache.size>1200)widthCache.clear();widthCache.set(key,w);}
+        if(w===undefined){w=ctx.measureText(text).width;if(widthCache.size>1200)widthCache.clear();widthCache.set(key,w);}
         return w;
     }
     if(root.document?.fonts?.addEventListener)root.document.fonts.addEventListener('loadingdone',()=>widthCache.clear());
@@ -2997,7 +2996,7 @@ return{backdrop,deck,ledge,isoFloor};
         let cx=left;
         for(let i=0;i<parts.length;i++){
             const p=parts[i];
-            if(typeof p==='string'){if(stroke)nativeStroke.call(ctx,p,cx,y);else nativeFill.call(ctx,p,cx,y);}
+            if(typeof p==='string'){if(stroke)ctx.strokeText(p,cx,y);else ctx.fillText(p,cx,y);}
             else if(stroke)drawIcon(ctx,p.name,cx+size*.06,top,size,null,ctx.strokeStyle,ctx.lineWidth);
             else drawIcon(ctx,p.name,cx+size*.06,top,size,p.color||ctx.fillStyle);
             cx+=widths[i];
@@ -3005,22 +3004,14 @@ return{backdrop,deck,ledge,isoFloor};
         if(squeeze!==1)ctx.restore();
         ctx.textAlign=align;
     }
-    function installCanvasIcons(){
-        const proto=root.CanvasRenderingContext2D?.prototype;
-        if(!proto||proto.__arenaIcons||typeof root.Path2D!=='function')return false;
-        nativeFill=proto.fillText;nativeStroke=proto.strokeText;nativeMeasure=proto.measureText;
-        proto.fillText=function(text,x,y,maxWidth){const parts=splitIconText(text);if(!parts)return nativeFill.apply(this,arguments);drawRun(this,parts,x,y,maxWidth,false);};
-        proto.strokeText=function(text,x,y,maxWidth){const parts=splitIconText(text);if(!parts)return nativeStroke.apply(this,arguments);drawRun(this,parts,x,y,maxWidth,true);};
-        Object.defineProperty(proto,'__arenaIcons',{value:true});
-        if(root.OffscreenCanvasRenderingContext2D?.prototype&&!root.OffscreenCanvasRenderingContext2D.prototype.__arenaIcons){
-            const op=root.OffscreenCanvasRenderingContext2D.prototype,f=op.fillText,s=op.strokeText,m=op.measureText;
-            const run=(ctx,text,x,y,mw,stroke)=>{const a=nativeFill,b=nativeStroke,c=nativeMeasure;nativeFill=f;nativeStroke=s;nativeMeasure=m;try{drawRun(ctx,splitIconText(text),x,y,mw,stroke);}finally{nativeFill=a;nativeStroke=b;nativeMeasure=c;}};
-            op.fillText=function(text,x,y,mw){if(!splitIconText(text))return f.apply(this,arguments);run(this,text,x,y,mw,false);};
-            op.strokeText=function(text,x,y,mw){if(!splitIconText(text))return s.apply(this,arguments);run(this,text,x,y,mw,true);};
-            Object.defineProperty(op,'__arenaIcons',{value:true});
-        }
-        return true;
+    // The words of a canvas: each emoji is drawn as its icon. Every text of the game goes through these two.
+    function writeText(ctx,text,x,y,maxWidth,stroke){
+        const parts=typeof root.Path2D==='function'?splitIconText(text):null;
+        if(parts)drawRun(ctx,parts,x,y,maxWidth,stroke);
+        else if(maxWidth===undefined){if(stroke)ctx.strokeText(text,x,y);else ctx.fillText(text,x,y);}
+        else if(stroke)ctx.strokeText(text,x,y,maxWidth);else ctx.fillText(text,x,y,maxWidth);
     }
+    const fillText=(ctx,text,x,y,maxWidth)=>writeText(ctx,text,x,y,maxWidth,false),strokeText=(ctx,text,x,y,maxWidth)=>writeText(ctx,text,x,y,maxWidth,true);
     // Menus: each emoji becomes an icon; the emoji stays in a visually hidden
     // span so textContent and copied text read exactly as before.
     const SKIP=new Set(['SCRIPT','STYLE','TEXTAREA','OPTION','OPTGROUP','SELECT','TITLE','NOSCRIPT','CANVAS','INPUT']);
@@ -3072,11 +3063,10 @@ return{backdrop,deck,ledge,isoFloor};
         return true;
     }
     if(root.document){
-        installCanvasIcons();
         const start=()=>installMenuIcons(root.document);
         if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',start,{once:true});else start();
     }
-    root.ArenaIcons=Object.freeze({ICON_PATHS,EMOJI_ICONS,iconForEmoji,splitIconText,drawIcon,installCanvasIcons,installMenuIcons,decorate});
+    root.ArenaIcons=Object.freeze({ICON_PATHS,EMOJI_ICONS,iconForEmoji,splitIconText,drawIcon,fillText,strokeText,installMenuIcons,decorate});
 
     // Drawn combat effects: pixel particles in world space, stepped once per
     // simulation frame and drawn on every capture.

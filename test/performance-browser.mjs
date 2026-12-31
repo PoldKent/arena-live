@@ -434,7 +434,7 @@ try {
           setMonitorFocus('dual');
           renderBothScreensSimultaneously();
           const original = CanvasRenderingContext2D.prototype.fillText;
-          const originalDraw=CanvasRenderingContext2D.prototype.drawImage,originalCreate=document.createElement;
+          const originalStroke=CanvasRenderingContext2D.prototype.stroke,originalDraw=CanvasRenderingContext2D.prototype.drawImage,originalCreate=document.createElement;
           // v0.54: bodies are cached pixel-art frames. Warm every frame first so the
           // measured render only copies images and never builds a new canvas.
           for(const kind of ['kame','ninja','titan','trueno','esmeralda','bushido','guardian'])for(const [state,count] of [['idle',6],['run',8],['attack',8],['hurt',1]])
@@ -451,7 +451,7 @@ try {
           CanvasRenderingContext2D.prototype.fillText = function(...args) {
             calls++;
             if(this!==ctx16&&this!==ctx9)offscreenTextCalls++;
-            else{if(liveTexts.has(args[0]))dynamicTextCalls++;if(ARENA_STATUS_ICONS.includes(args[0]))statusCalls++;}
+            else if(liveTexts.has(args[0]))dynamicTextCalls++;
             return original.apply(this,args);
           };
           CanvasRenderingContext2D.prototype.drawImage=function(...args){
@@ -460,9 +460,15 @@ try {
               if(args[0].joints!==undefined||args[0].ox!==undefined)pixelDraws[slot]++;}
             return originalDraw.apply(this,args);
           };
+          // Status symbols are drawn as icons (Path2D), so they are counted against the same frame without them.
+          let iconStrokes=0;
+          CanvasRenderingContext2D.prototype.stroke=function(...args){if(args[0] instanceof Path2D&&(this===ctx16||this===ctx9))iconStrokes++;return originalStroke.apply(this,args);};
           document.createElement=function(...args){if(String(args[0]).toLowerCase()==='canvas')createdCanvases++;return originalCreate.apply(this,args);};
           try {
             renderBothScreensSimultaneously();
+            const measured=[calls,offscreenTextCalls,dynamicTextCalls,createdCanvases,...labelDraws,...pixelDraws],withIcons=iconStrokes;
+            iconStrokes=0;showStatusIcons=false;renderBothScreensSimultaneously();statusCalls=withIcons-iconStrokes;
+            [calls,offscreenTextCalls,dynamicTextCalls,createdCanvases,labelDraws[0],labelDraws[1],pixelDraws[0],pixelDraws[1]]=measured;
             return{calls,offscreenTextCalls,dynamicTextCalls,statusCalls,createdCanvases,labelDraws,pixelDraws,
               labelsReused:cachedLabels.every(([f,...entries])=>entries.every((entry,i)=>arenaFighterLabelCache.get(f)?.[i]===entry)),
               players:fighters.length,usingSprites:arenaGpuSpritesEnabled,
@@ -470,7 +476,7 @@ try {
               cached9:fighters.filter(f=>Boolean(arenaFighterLabelCache.get(f)?.[1]?.sprite)).length,
               dimensions:[[canvas16.width,canvas16.height],[canvas9.width,canvas9.height]] };
           } finally {
-            CanvasRenderingContext2D.prototype.fillText = original;
+            CanvasRenderingContext2D.prototype.fillText = original;CanvasRenderingContext2D.prototype.stroke=originalStroke;
             CanvasRenderingContext2D.prototype.drawImage=originalDraw;document.createElement=originalCreate;
             showPowerText=previousPowerText;showStatusIcons=previousStatusIcons;
           }

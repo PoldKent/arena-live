@@ -2,6 +2,7 @@ import {readEngineSource} from './read-engine-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {arenaLink} from './arena-link.mjs';
 const html=await readEngineSource();
 const source=name=>{
  const match=html.match(new RegExp(`        function ${name}\\([\\s\\S]*?\\n        }\\n`));
@@ -14,7 +15,7 @@ const constant=name=>{
 };
 function display(){
  const saved=new Map(),inputs={showCombatNumbersToggle:{checked:false},showPowerTextToggle:{checked:false}};
- const e=vm.createContext({floatingTexts:[],showCombatNumbers:false,showPowerText:false,showEventIcons:false,showStatusIcons:false,showAimArrow:true,
+ const e=vm.createContext({arenaLink,floatingTexts:[],showCombatNumbers:false,showPowerText:false,showEventIcons:false,showStatusIcons:false,showAimArrow:true,
   // The production toggle updates all eight display flags; the isolated VM
   // must supply the same defaults even when exercising just numbers/powers.
   showFighterNames:true,showSimulatedFighterNames:true,
@@ -58,7 +59,7 @@ test('explicit power kind supports translated labels and display preferences per
 function balance(){
  const keys=['kame','ninja','titan','trueno','esmeralda','bushido','guardian'];
  const commands=['!kame','!rasen','!coloso','!trueno','!enred','!katana','!giro'];
- const e=vm.createContext({CLASS_KEY_ORDER:keys,CLASS_COMMANDS:Object.fromEntries(keys.map((k,i)=>[k,{powers:[commands[i]]}])),
+ const e=vm.createContext({arenaLink,CLASS_KEY_ORDER:keys,CLASS_COMMANDS:Object.fromEntries(keys.map((k,i)=>[k,{powers:[commands[i]]}])),
   ARENA_BASE_MELEE_DAMAGE:12,activeMode:'iso',arenaCombatRules:{damage:1,classRule:'any',powerMode:'full'}});
  vm.runInContext([constant('ARENA_CLASS_SHEET'),constant('ARENA_CLASS_BALANCE'),constant('ARENA_CLASS_BALANCE_BY_MODE'),line('const ARENA_TRUENO_STYLE_BY_MODE'),line('function arenaClassNumbersByMode('),line('function arenaClassBalance('),line('function arenaClassStyleOf('),constant('ARENA_CLASS_STYLE'),constant('ARENA_CLASS_RIVALRIES'),constant('ARENA_LIVE_POWER'),constant('ARENA_POWER_RANGE'),source('arenaPowerRange'),source('getArenaClassDamageMultiplier'),source('arenaClassPowersAllowed'),source('getArenaBalanceSnapshot')].join('\n'),e);return e;
 }
@@ -97,13 +98,13 @@ test('the inspector includes each counter and prey while neutral inspection pres
 test('Settings has one footer version and no header version; the balance vocabulary covers all eight locales',()=>{
  assert.doesNotMatch(html,/id="arenaSettingsVersion"/);assert.match(html,/id="arenaVersionInfo" data-no-translate[^>]*>Arena Live v\d+\.\d+/);
  assert.doesNotMatch(html,/id="arenaObsCalibrationTitle"[^>]*>[^<]*v0\./);
- const e=vm.createContext({});vm.runInContext(constant('ARENA_BALANCE_COPY')+'\nglobalThis.copy=ARENA_BALANCE_COPY;',e);
+ const e=vm.createContext({arenaLink});vm.runInContext(constant('ARENA_BALANCE_COPY')+'\nglobalThis.copy=ARENA_BALANCE_COPY;',e);
  assert.equal(Object.keys(e.copy).length,8);for(const words of Object.values(e.copy)){assert.equal(words.length,33);assert.ok(words.every(w=>typeof w==='string'&&w.length>0));}
 });
 test('v1.27 saved settings that still hold the old factory value follow the new one, once, and changed ones stay',()=>{
  const code=html.match(/\(function migrateArenaFactorySettings\(\)\{[\s\S]*?\n        \}\)\(\);/)[0];
  const run=(entries)=>{const m=new Map(entries.map(([k,v])=>[k,JSON.stringify(v)]));
-  const e=vm.createContext({ARENA_RUNTIME_KEY:'arenaLiveRuntimeV1',localStorage:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}});vm.runInContext(code,e);
+  const e=vm.createContext({arenaLink,ARENA_RUNTIME_KEY:'arenaLiveRuntimeV1',localStorage:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}});vm.runInContext(code,e);
   return {get:k=>JSON.parse(m.get(k)),again:()=>vm.runInContext(code,e),m};};
  const a=run([['arenaLiveCombatRulesV04',{movement:.5,maxHp:500}],['arenaLiveObsCalibrationV01',{offset:9,footer:80,format:'21'}],['arenaLiveNarratorV1',{rest:'text',volume:40}],['arenaLiveRuntimeV1',{quality:'performance'}]]);
  assert.deepEqual([a.get('arenaLiveCombatRulesV04'),a.get('arenaLiveObsCalibrationV01'),a.get('arenaLiveNarratorV1'),a.get('arenaLiveRuntimeV1')],[{movement:.75,maxHp:500},{offset:9,footer:80,format:'16'},{rest:'device',volume:40},{quality:'high'}]);

@@ -263,7 +263,14 @@ function arenaPortableOpen() {
     document.dispatchEvent(new Event('arena-touch-disable'));updateTouchControlsVisibility();
     document.getElementById('arenaPortableCount').focus({preventScroll:true});
 }
-function arenaPortableStart({count=12,classKey='kame',mode,join,touchMode}={}) {
+function arenaPortableStart(options){
+    // Any start that does not come from the path or the training is a normal fight.
+    if(!arenaPlayStarting){arenaPlayReturnRules();arenaPlaySession={kind:'quick',stage:-1,startTick:0,done:false};}
+    // With friends in the room, the host starts the shared one; a friend waits for it.
+    const ok=arenaNetStart()??arenaPortableBegin(options);
+    arenaPlaySession.startTick=arenaSimulationTick;arenaPlaySession.done=false;arenaPlaySyncTraining();return ok;
+}
+function arenaPortableBegin({count=12,classKey='kame',mode,join,touchMode}={}) {
     // v0.71: the game's Nueva partida can start Modo espectador directly; anything else stays the game.
     if(!arenaPortableProfile.streamerTools&&mode!==ARENA_MOBILE_MODES.DIRECTOR){mode=ARENA_MOBILE_MODES.PLAYER;join=true;}
     const selectedMode=mode??(typeof join==='boolean'?(join?ARENA_MOBILE_MODES.PLAYER:ARENA_MOBILE_MODES.DIRECTOR):arenaPortableProfile.mode);
@@ -272,7 +279,7 @@ function arenaPortableStart({count=12,classKey='kame',mode,join,touchMode}={}) {
     if(!ARENA_PORTABLE_COUNTS.includes(Number(count))||!Object.hasOwn(CLASS_COMMANDS,classKey))return false;
     arenaPortableRuleFor(selectedMode);
     const calm=!join&&arenaFixed.choice==='rotate'&&rejoinRuleMode==='free'&&arenaShowType()==='calm';
-    const task=typeof arenaPlayStarting!=='undefined'&&arenaPlayStarting; // the path and the training bring their own fight
+    const task=arenaPlayStarting; // the path and the training bring their own fight
     const requested=Number(count),actual=calm?arenaCalmBots():Math.min(requested,getArenaPlayerLimit(),join&&!task?arenaPortablePlayRoom():Infinity);
     if(actual<2)return false;
     arenaPortableClearReport();
@@ -300,7 +307,7 @@ function arenaPortableStart({count=12,classKey='kame',mode,join,touchMode}={}) {
 }
 
 function arenaPortableActiveRatio(){
-    return document.fullscreenElement?.id==='card-16x9'||(!document.fullscreenElement&&monitorFocus==='16:9')?'16:9':'9:16';
+    return arenaFullscreenElement()?.id==='card-16x9'||(!arenaFullscreenElement()&&monitorFocus==='16:9')?'16:9':'9:16';
 }
 function setArenaPortableGuideVisible(enabled,remember=true){
     arenaPortableGuideVisible=!!enabled;
@@ -309,7 +316,7 @@ function setArenaPortableGuideVisible(enabled,remember=true){
     refreshArenaPortableFloatingUI();
 }
 function refreshArenaPortableFloatingUI(){
-    const fullscreen=!!document.fullscreenElement||arenaPortableTheater;
+    const fullscreen=!!arenaFullscreenElement()||arenaPortableTheater;
     const fs=document.getElementById('arenaPortableFullscreen');
     const pause=document.getElementById('arenaMobilePause');
     const modeShortcut=document.getElementById('arenaMobileModeShortcut');
@@ -358,16 +365,16 @@ function arenaMobileSyncConsole(){
 let arenaPortableTheaterNative=false,arenaPortableTheaterOwnsPage=false;
 async function arenaPortableEnterPageFullscreen(){
     if(!document.fullscreenEnabled)return false;
-    const already=arenaPageFullscreenNative()===document.documentElement;
+    const already=document.fullscreenElement===document.documentElement;
     try{if(!already)await document.documentElement.requestFullscreen({navigationUI:'hide'});}catch(_){return false;}
-    if(!arenaPageFullscreenNative())return false;
+    if(!document.fullscreenElement)return false;
     arenaPortableTheaterNative=true;arenaPortableTheaterOwnsPage=!already;
     arenaPortableSetTheater(true);
     return true;
 }
 // Leaves the view; the page stays in fullscreen when it was already there from the title button.
 async function arenaPortableLeaveTheater(){
-    const leavePage=arenaPortableTheaterOwnsPage&&!!arenaPageFullscreenNative();
+    const leavePage=arenaPortableTheaterOwnsPage&&!!document.fullscreenElement;
     arenaPortableTheaterNative=arenaPortableTheaterOwnsPage=false;
     arenaPortableSetTheater(false);
     if(leavePage)try{await document.exitFullscreen();}catch(_){return false;}
@@ -375,7 +382,7 @@ async function arenaPortableLeaveTheater(){
 }
 // On Android, starting a match sideways goes to fullscreen; turning the phone still changes the view.
 function arenaMobileConsoleFullscreen(){
-    if(!arenaMobileSyncConsole()||document.fullscreenElement||arenaPortableTheater||!document.fullscreenEnabled)return;
+    if(!arenaMobileSyncConsole()||arenaFullscreenElement()||arenaPortableTheater||!document.fullscreenEnabled)return;
     void arenaPortableEnterPageFullscreen();
 }
 function arenaPortableFitMobileStage(){
@@ -383,7 +390,7 @@ function arenaPortableFitMobileStage(){
     const ratio=arenaPortableActiveRatio();
     const video=document.getElementById(ratio==='16:9'?'viewport16x9':'viewport9x16');
     const stage=document.getElementById('broadcastStageSection');
-    const fullscreen=!!document.fullscreenElement||arenaPortableTheater;
+    const fullscreen=!!arenaFullscreenElement()||arenaPortableTheater;
     const root=document.documentElement;
     const viewportHeight=Math.max(1,Math.min(window.innerHeight,window.visualViewport?.height||window.innerHeight));
     // v0.63: the scene starts under the fixed header. Measuring the stage instead let a scrolled
@@ -447,7 +454,7 @@ async function arenaPortableToggleFullscreen(){
     closeArenaOperatorPopover(false);
     arenaMobileSyncOverlayNavigation();
     if(arenaPortableTheater)return arenaPortableLeaveTheater();
-    if(document.fullscreenElement){
+    if(arenaFullscreenElement()){
         try{await document.exitFullscreen();return true;}catch(_){return false;}
     }
     if(await arenaPortableEnterPageFullscreen())return true;
@@ -464,11 +471,14 @@ async function arenaPortableToggleFullscreen(){
    The history marker also lets Android's Back button close the current panel
    without navigating away from the standalone file. */
 function arenaMobileCurrentOverlay(){
+    if(document.getElementById('arenaGameHelp')?.hidden===false)return 'game-help';
     // v0.58 game menus sit above everything else, so Android Back closes them first.
     if(document.getElementById('arenaGameOptions')?.hidden===false)return 'game-options';
     if(document.getElementById('arenaGameRoster')?.hidden===false)return 'game-roster';
     if(document.getElementById('arenaGameRoom')?.hidden===false)return 'game-room';
     if(document.getElementById('arenaGamePause')?.hidden===false)return 'game-pause';
+    if(document.getElementById('arenaGamePath')?.hidden===false)return 'game-path';
+    if(document.getElementById('arenaGameProgress')?.hidden===false)return 'game-progress';
     const dialog=document.getElementById('arenaPortableSetup');
     if(dialog&&!dialog.hidden)return 'setup';
     if(isSettingsOpen)return 'settings';
@@ -497,6 +507,16 @@ function arenaMobileSyncOverlayNavigation(){
     }
 }
 function arenaMobileCloseTopPanel(){
+    const open=id=>document.getElementById(id)?.hidden===false;
+    if(open('arenaGameHelp')){arenaGameShowHelp(false);return 'game-help';}
+    // Back, Escape and B leave the outfits first and then the screen.
+    if(open('arenaGameRoster')){
+        if(!document.getElementById('arenaRosterSkins').hidden){arenaRosterShowSkins(false);return 'game-roster-skins';}
+        if(arenaRosterMatch&&!open('arenaGameOptions')){arenaRosterLeave();return 'game-roster';}
+    }else if(!open('arenaGameOptions')){
+        if(open('arenaGamePath')){arenaPlayShowPath(false);return 'game-path';}
+        if(open('arenaGameProgress')){arenaPlayShowProgress(false);return 'game-progress';}
+    }
     const menu=document.getElementById('arenaOperatorPopover');
     const details=menu&&!menu.hidden?menu.querySelector('.arena-mobile-match-menu[open]'):null;
     if(details){details.open=false;return 'submenu';}
@@ -682,20 +702,17 @@ function arenaGameSetPaused(paused){
 // v1.01: the title's corner button puts the whole page in fullscreen, so the browser bars go away
 // for the menus and the match. The game's own fullscreen (one view) still opens on top of it, and for the
 // game the page level counts as no fullscreen, so its layout stays as it is without browser bars.
-const ARENA_PAGE_FS_GET=(()=>{try{return Object.getOwnPropertyDescriptor(Document.prototype,'fullscreenElement')?.get||null;}catch(_){return null;}})();
-function arenaPageFullscreenNative(){try{return ARENA_PAGE_FS_GET?ARENA_PAGE_FS_GET.call(document):(document.fullscreenElement||null);}catch(_){return null;}}
-if(ARENA_PAGE_FS_GET)try{Object.defineProperty(document,'fullscreenElement',{configurable:true,get(){const el=arenaPageFullscreenNative();return el===document.documentElement?null:el;}});}catch(_){}
 const ARENA_GAME_FS_ICONS={enter:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',exit:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>'};
 function arenaGameSyncFullscreenButton(){
     const button=document.getElementById('arenaGameFullscreen');if(!button)return;
     button.hidden=!(document.fullscreenEnabled&&typeof document.documentElement.requestFullscreen==='function');
-    const on=!!arenaPageFullscreenNative(),label=arenaMobileText(on?'Salir de pantalla completa':'Pantalla completa');
+    const on=!!document.fullscreenElement,label=arenaMobileText(on?'Salir de pantalla completa':'Pantalla completa');
     if(button.dataset.fs!==String(on)){button.dataset.fs=String(on);button.innerHTML=on?ARENA_GAME_FS_ICONS.exit:ARENA_GAME_FS_ICONS.enter;}
     button.setAttribute('aria-pressed',String(on));button.setAttribute('aria-label',label);button.title=label;
 }
 async function arenaGameTogglePageFullscreen(){
     try{
-        if(arenaPageFullscreenNative())await document.exitFullscreen();
+        if(document.fullscreenElement)await document.exitFullscreen();
         else await document.documentElement.requestFullscreen({navigationUI:'hide'});
     }catch(_){/* The browser said no (for example a file opened from some Android apps); the page stays as it was. */}
     arenaGameSyncFullscreenButton();
@@ -706,8 +723,8 @@ async function arenaGameTogglePageFullscreen(){
 function arenaGameTitleLeaveViewFullscreen(){
     // The page keeps its fullscreen for the menus; only the match view closes.
     if(arenaPortableTheater){arenaPortableTheaterNative=arenaPortableTheaterOwnsPage=false;arenaPortableSetTheater(false);}
-    const el=arenaPageFullscreenNative();if(!el||el===document.documentElement)return;
-    document.exitFullscreen().then(()=>{if(!arenaPageFullscreenNative())return document.documentElement.requestFullscreen?.({navigationUI:'hide'});}).catch(()=>{}).finally(arenaGameSyncFullscreenButton);
+    const el=document.fullscreenElement;if(!el||el===document.documentElement)return;
+    document.exitFullscreen().then(()=>{if(!document.fullscreenElement)return document.documentElement.requestFullscreen?.({navigationUI:'hide'});}).catch(()=>{}).finally(arenaGameSyncFullscreenButton);
 }
 function arenaGameShowTitle(show){
     const title=document.getElementById('arenaGameTitle');if(!title)return;
@@ -715,12 +732,15 @@ function arenaGameShowTitle(show){
     clearInterval(arenaGameTitleTimer);arenaGameTitleTimer=null;
     if(show){arenaGameTitleLeaveViewFullscreen();arenaGameSyncFullscreenButton();arenaGameDrawTitle();arenaGameTitleTimer=setInterval(arenaGameDrawTitle,34);document.getElementById('arenaGamePlay')?.focus({preventScroll:true});}
     arenaGameApplyShell();
+    if(show){clearArenaNarrator();arenaPlayReturnRules();if(arenaPlaySession.kind!=='quick')arenaPlaySession={kind:'quick',stage:-1,startTick:0,done:false};arenaPlaySyncTitle();}
+    arenaPlaySyncTraining();
 }
 function arenaGameShowPause(show){
     const sheet=document.getElementById('arenaGamePause');if(!sheet)return;
     if(show&&sheet.hidden){arenaGamePausedByMenu=!isGamePaused;arenaGameSetPaused(true);}
     sheet.hidden=!show;arenaGameApplyShell();requestAnimationFrame(arenaMobileSyncOverlayNavigation);
     if(show)document.getElementById('arenaGameResume')?.focus({preventScroll:true});
+    arenaNetDecorate();
 }
 function arenaGameShowOptions(show){
     const sheet=document.getElementById('arenaGameOptions');if(!sheet)return;
@@ -794,14 +814,6 @@ function arenaGameLeavePause(){
 }
 // v0.61: the fighters screen. Picking a card sets the class used by Jugar and Revancha.
 const ARENA_GAME_POWER_TEXT={kame:['Onda de energía','Una onda recta que golpea a todos los que tiene delante.'],ninja:['Esfera giratoria','Una esfera que gira y golpea al rival más cercano.'],titan:['Terremoto','Golpea el suelo y sacude a los que están cerca.'],trueno:['Relámpago','Hace caer rayos sobre los rivales cercanos.'],esmeralda:['Enredaderas','Una enredadera que salta de un rival a otro.'],bushido:['Corte de katana','Un tajo de luz que sale de la katana y corta todo a su paso.'],guardian:['Giro de espada','Gira 760° con la espada y golpea a todos los que toca.']};
-function arenaGameShowRoster(show){
-    const sheet=document.getElementById('arenaGameRoster');if(!sheet)return;
-    sheet.hidden=!show;
-    if(show){arenaGameSyncRoster();sheet.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});}
-    arenaGameApplyShell();requestAnimationFrame(arenaMobileSyncOverlayNavigation);
-    if(!show&&!document.getElementById('arenaGameTitle')?.hidden)document.getElementById('arenaGameFighters')?.focus({preventScroll:true});
-}
-function arenaGameSyncRoster(){/* portable/mobile-roster.js fills the screen. */}
 function arenaGameSetClass(key){
     if(!Object.hasOwn(CLASS_COMMANDS,key))return false;
     arenaPortableProfile={...arenaPortableProfile,classKey:key};arenaPortableRemember();
@@ -825,9 +837,8 @@ function arenaGameShowResult(result){
         document.getElementById('arenaGameResultDamage').textContent=me?String(Math.round(me.damageDealt||0)):'0';
         document.getElementById('arenaGameResultRematch')?.focus({preventScroll:true});
     }
-    arenaGameApplyShell();
+    arenaGameApplyShell();arenaNetDecorate();if(result)arenaPlayDecorateResult();
 }
-function arenaGameOnResult(result){arenaGameLastResult=result||null;if(arenaGameMode()&&!arenaPortableSetupOpen)arenaGameShowResult(result);}
 // Title fighters in art pixels: distance between them, the tallest one and the half width of the group.
 const ARENA_TITLE_CAST=Object.freeze({step:72,tall:102,side:112});
 function arenaGameDrawTitle(){
@@ -965,7 +976,7 @@ function arenaGameSetRule(kind,value){
 }
 // The game keeps only the rule itself between visits; the phone also keeps its lives and time.
 function arenaGameRestoreRules(){
-    if(typeof rejoinRuleMode==='undefined')return;
+    if(typeof rejoinRuleMode==='undefined'||arenaPlayRestore)return; // the path and the training have borrowed them
     const p=arenaPortableProfile;
     if(rejoinRuleMode==='3_lives'&&p.ruleLives&&p.ruleLives!==MAX_OPPORTUNITIES)setPlayerLives(p.ruleLives);
     if(rejoinRuleMode==='timed'&&p.ruleTime&&p.ruleTime!==matchDurationSeconds)setMatchDuration(p.ruleTime);
@@ -1471,7 +1482,8 @@ function arenaRoomRenderTitle(){
     const button=document.getElementById('arenaGameFriends');if(!button)return;
     button.textContent=arenaRoom?'👥 '+arenaMobileText('Sala')+' '+arenaRoom.code+' · '+Math.max(1,arenaRoomList.length):'👥 '+arenaMobileText('Multijugador');
 }
-function arenaRoomRender(){
+function arenaRoomRender(){arenaRoomDraw();arenaNetRender();}
+function arenaRoomDraw(){
     arenaRoomRenderTitle();
     const sheet=document.getElementById('arenaGameRoom');if(!sheet)return;
     const inside=!!arenaRoom,invite=!inside&&!!arenaRoomInvite;
@@ -1796,7 +1808,7 @@ function arenaPortableReady() {
     const shortcutLabel=document.querySelector('#settingsPauseModal>div>div:last-child>span:last-child');
     if(shortcutLabel&&shortcutLabel.textContent.trim()==='Esc / P')shortcutLabel.textContent='Offline';
     function dockForView(){
-        const fullscreen=document.fullscreenElement?.id || (arenaPortableTheater ? (monitorFocus==='16:9'?'card-16x9':'card-9x16') : null);
+        const fullscreen=arenaFullscreenElement()?.id || (arenaPortableTheater ? (monitorFocus==='16:9'?'card-16x9':'card-9x16') : null);
         const horizontal=fullscreen==='card-16x9'||(fullscreen!=='card-9x16'&&monitorFocus==='16:9');
         const view=document.getElementById(horizontal?'viewport16x9':'viewport9x16');
         if(!view)return;
@@ -1837,20 +1849,19 @@ function arenaPortableReady() {
         requestAnimationFrame(arenaPortableFitMobileStage);
     }
     // Direct touch and floating UI follow the active portrait/landscape view.
-    const oldFocus=setMonitorFocus;setMonitorFocus=function(focus){oldFocus(focus);dockForView();};
-    arenaPortableDockForView=dockForView;
+    arenaPortableDockForView=dockForView;arenaLinkUp({viewChanged:dockForView});
     dockForView();
     document.addEventListener('fullscreenchange',()=>{
         document.dispatchEvent(new Event('arena-touch-disable'));
         // Leaving with the phone's own gesture or Back button also closes the match view.
-        if(arenaPortableTheaterNative&&!arenaPageFullscreenNative())void arenaPortableLeaveTheater();
+        if(arenaPortableTheaterNative&&!document.fullscreenElement)void arenaPortableLeaveTheater();
         dockForView();
         requestAnimationFrame(arenaPortableFitMobileStage);
-        if(document.fullscreenElement)document.getElementById('arenaMobileFloating')?.querySelector('#arenaPortableFullscreen')?.focus({preventScroll:true});
+        if(arenaFullscreenElement())document.getElementById('arenaMobileFloating')?.querySelector('#arenaPortableFullscreen')?.focus({preventScroll:true});
     });
     window.matchMedia('(orientation:portrait)').addEventListener('change',()=>{
         document.dispatchEvent(new Event('arena-touch-disable'));
-        if(!document.fullscreenElement){setMonitorFocus(arenaPreparationDefaultFocus());requestAnimationFrame(fitDualMonitorsSideBySide);}else requestAnimationFrame(arenaPortableFitMobileStage);
+        if(!arenaFullscreenElement()){setMonitorFocus(arenaPreparationDefaultFocus());requestAnimationFrame(fitDualMonitorsSideBySide);}else requestAnimationFrame(arenaPortableFitMobileStage);
     });
     document.addEventListener('visibilitychange',()=>{
         arenaPortableSuspended=document.hidden;previousFrameTime=null;simulationAccumulator=0;arenaLastRenderTime=null;

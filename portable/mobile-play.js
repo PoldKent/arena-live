@@ -59,13 +59,14 @@ function arenaPlayFactor(){
     if(arenaPlayShared()||arenaPlaySession.kind==='training')return ARENA_PLAY_LEVELS.normal;
     return arenaPlayLevelValues();
 }
-{
-    const damage=arenaPlayDamageScale,push=arenaPlayKnockbackScale,chase=arenaPlayChaseCap;
+arenaLinkUp({
     // A path fight says by itself how much its rivals hurt, however many are left.
-    arenaPlayDamageScale=function(){return (arenaPathStage()?.damage??damage())*arenaPlayFactor().damage;};
-    arenaPlayKnockbackScale=function(target){const scale=push(target);return target?.isStreamer&&arenaPlayGameActive()?scale*(arenaPathStage()?.push||1)*arenaPlayFactor().push:scale;};
-    arenaPlayChaseCap=function(){const cap=chase();return cap===Infinity?cap:cap*(arenaPathStage()?.chase||1)*arenaPlayFactor().chase;};
-}
+    damage:scale=>(arenaPathStage()?.damage??scale)*arenaPlayFactor().damage,
+    push:(scale,target)=>target.isStreamer?scale*(arenaPathStage()?.push||1)*arenaPlayFactor().push:scale,
+    chase:cap=>cap*(arenaPathStage()?.chase||1)*arenaPlayFactor().chase,
+    // The chat is not on screen while you fight, so Don Ulo does not read it either.
+    hostChatOff:()=>arenaGameMode()&&document.documentElement.dataset.mobileMode!=='director'
+});
 // The rules of a path fight or the training are borrowed: the player's own come back afterwards, also when the
 // game was closed in the middle of one.
 function arenaPlayBorrowRules({lives=1,time=0,powers='full',bots=true,path=false}){
@@ -94,17 +95,6 @@ function arenaPlayReturnRules(){
     if(ARENA_PORTABLE_COUNTS.includes(r.count)){arenaPortableProfile={...arenaPortableProfile,count:r.count};arenaPortableRemember();}
     // Nueva partida may already be open behind the title with the borrowed count and rules.
     if(arenaPortableSetupOpen){arenaPortableSyncSetupFields();arenaGameSyncRules(document.getElementById('arenaPortableRules'));}
-}
-{
-    const restore=arenaGameRestoreRules;
-    arenaGameRestoreRules=function(){if(!arenaPlayRestore)restore();};
-    const start=arenaPortableStart;
-    arenaPortableStart=function(){
-        // Any start that does not come from the path or the training is a normal fight.
-        if(!arenaPlayStarting){arenaPlayReturnRules();arenaPlaySession={kind:'quick',stage:-1,startTick:0,done:false};}
-        const ok=start.apply(this,arguments);
-        arenaPlaySession.startTick=arenaSimulationTick;arenaPlaySession.done=false;arenaPlaySyncTraining();return ok;
-    };
 }
 function arenaPlayLaunch(session,count){
     // Leaving a shared fight comes first: its rematch would start another one with the same friends.
@@ -155,28 +145,23 @@ function arenaPlayNewMedals(progress){
     const fresh=ARENA_PLAY_MEDALS.filter(([id,,,goal])=>{const [have,need]=goal(progress);return have>=need&&!progress.medals.includes(id);});
     progress.medals.push(...fresh.map(m=>m[0]));return fresh;
 }
-{
-    const onResult=arenaGameOnResult;
-    arenaGameOnResult=function(result){
-        if(!arenaGameMode())return onResult(result);
-        const session=arenaPlaySession;
-        // The training never ends on a result: it goes on with both fighters fresh.
-        if(session.kind==='training'){setTimeout(()=>{if(arenaPlaySession===session&&gameState==='VICTORY'&&arenaGameMode())arenaPlayStartTraining(true);},0);return;}
-        const facts=arenaPlayFacts(result),first=!session.done;let earned=null,fresh=[];
-        if(facts&&first){
-            session.done=true;
-            if(session.kind==='path'){
-                earned=arenaPlayJudge(ARENA_PLAY_PATH[session.stage],facts);
-                arenaPlayProgress.path[session.stage]=Math.max(arenaPlayProgress.path[session.stage],earned.filter(Boolean).length);
-            }
-            fresh=arenaPlayRecord(arenaPlayProgress,facts,{level:arenaPlayProgress.level,shared:arenaPlayShared()});
-            session.earned=earned;session.fresh=fresh;arenaPlaySave();
+function arenaGameOnResult(result){
+    if(!arenaGameMode()){arenaGameLastResult=result||null;return;}
+    const session=arenaPlaySession;
+    // The training never ends on a result: it goes on with both fighters fresh.
+    if(session.kind==='training'){setTimeout(()=>{if(arenaPlaySession===session&&gameState==='VICTORY'&&arenaGameMode())arenaPlayStartTraining(true);},0);return;}
+    const facts=arenaPlayFacts(result),first=!session.done;let earned=null,fresh=[];
+    if(facts&&first){
+        session.done=true;
+        if(session.kind==='path'){
+            earned=arenaPlayJudge(ARENA_PLAY_PATH[session.stage],facts);
+            arenaPlayProgress.path[session.stage]=Math.max(arenaPlayProgress.path[session.stage],earned.filter(Boolean).length);
         }
-        onResult(result);
-        if(session.kind==='path')arenaPlayReturnRules();
-    };
-    const showResult=arenaGameShowResult;
-    arenaGameShowResult=function(result){const out=showResult.apply(this,arguments);if(result)arenaPlayDecorateResult();return out;};
+        fresh=arenaPlayRecord(arenaPlayProgress,facts,{level:arenaPlayProgress.level,shared:arenaPlayShared()});
+        session.earned=earned;session.fresh=fresh;arenaPlaySave();
+    }
+    arenaGameLastResult=result||null;if(!arenaPortableSetupOpen)arenaGameShowResult(result);
+    if(session.kind==='path')arenaPlayReturnRules();
 }
 const arenaPlayStarText=count=>'★'.repeat(count)+'☆'.repeat(3-count);
 function arenaPlayDecorateResult(){
@@ -386,24 +371,6 @@ document.addEventListener('keydown',event=>{
     if(step[0]&&(n?.type==='range'||n?.nodeName==='SELECT'))return;
     event.preventDefault();event.stopPropagation();arenaPlayMenuMove(...step);
 },true);
-{
-    const overlay=arenaMobileCurrentOverlay,close=arenaMobileCloseTopPanel,open=id=>document.getElementById(id)?.hidden===false;
-    arenaMobileCurrentOverlay=function(){return open('arenaGameHelp')?'game-help':overlay()==='setup'||!overlay()?open('arenaGamePath')?'game-path':open('arenaGameProgress')?'game-progress':overlay():overlay();};
-    arenaMobileCloseTopPanel=function(){
-        if(open('arenaGameHelp')){arenaGameShowHelp(false);return 'game-help';}
-        if(!open('arenaGameOptions')&&!open('arenaGameRoster')){
-            if(open('arenaGamePath')){arenaPlayShowPath(false);return 'game-path';}
-            if(open('arenaGameProgress')){arenaPlayShowProgress(false);return 'game-progress';}
-        }
-        return close();
-    };
-    const title=arenaGameShowTitle;
-    arenaGameShowTitle=function(show){
-        const out=title.apply(this,arguments);
-        if(show){clearArenaNarrator();arenaPlayReturnRules();if(arenaPlaySession.kind!=='quick')arenaPlaySession={kind:'quick',stage:-1,startTick:0,done:false};arenaPlaySyncTitle();}
-        arenaPlaySyncTraining();return out;
-    };
-}
 // ----- Don Ulo in your own fights (v1.18): his switch in Opciones is not the one of the LIVE cabin. -----
 const ARENA_PLAY_NARRATOR_KEY='arenaLivePlayNarratorV1';
 let arenaPlayNarrator=(()=>{try{return localStorage.getItem(ARENA_PLAY_NARRATOR_KEY)!=='0';}catch(_){return true;}})();
@@ -414,8 +381,6 @@ function arenaPlaySetNarrator(on){
     if(!on)clearArenaNarrator();arenaPlaySyncNarrator();
 }
 function arenaPlaySyncNarrator(){document.querySelectorAll('[data-play-narrator]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.playNarrator==='on')===arenaPlayNarrator)));document.querySelectorAll('[data-play-voice]').forEach(b=>b.setAttribute('aria-pressed',String(!!b.dataset.on===arenaNarratorSettings[b.dataset.playVoice])));}
-// The chat is not on screen while you fight, so he does not read it either.
-{const chat=arenaHostChat;arenaHostChat=function(){return arenaGameMode()&&document.documentElement.dataset.mobileMode!=='director'?false:chat.apply(this,arguments);};}
 // A call or another app leaves the fight on the pause menu instead of throwing the player back into it.
 document.addEventListener('visibilitychange',()=>{
     if(document.hidden&&arenaGameMode()&&gameState==='COMBAT'&&arenaGameMatchStarted&&!isGamePaused&&!arenaPortableSetupOpen&&!arenaPlayShared()&&!arenaGameSheetsOpen())arenaGameShowPause(true);

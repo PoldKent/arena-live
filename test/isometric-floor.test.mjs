@@ -2,6 +2,7 @@ import {readEngineSource} from './read-engine-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {arenaLink} from './arena-link.mjs';
 
 const html = await readEngineSource();
 const source = name => {
@@ -11,7 +12,7 @@ const source = name => {
 };
 const geometrySource = html.match(/        const ISOMETRIC_ARENA = Object\.freeze\([\s\S]*?\n        \}\);/)[0];
 function engine() {
-  const context = vm.createContext({
+  const context = vm.createContext({arenaLink,
     WORLD_W:960, WORLD_H:540, playSound(){}, addActiveEffect(){},
     SPECTATOR_RECOVERY:{recoveryKnockbackFrames:3,reactMin:12,reactSpread:19},arenaSimulationTick:100,arenaRandom:()=>.5
   });
@@ -126,7 +127,7 @@ test('a sinking cast is cancelled and no charge provides floor support',()=>{
 
 function camera() {
   const saved=new Map();
-  const e=vm.createContext({screenShake:14,isGamePaused:false,arenaScreenShake:25,
+  const e=vm.createContext({arenaLink,screenShake:14,isGamePaused:false,arenaScreenShake:25,
     ARENA_DEFAULT_SCREEN_SHAKE:25,ARENA_CAMERA_SETTINGS_KEY:'camera-test',
     performance:{now:()=>123},refreshArenaCameraSettings(){},
     localStorage:{setItem:(k,v)=>saved.set(k,v),getItem:k=>saved.get(k)??null}});

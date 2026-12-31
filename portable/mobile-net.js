@@ -12,7 +12,6 @@ const ARENA_NET_SKIP=new Set(['platform','isStreamer','color','headband','netCtl
 const ARENA_NET_ACTIONS=Object.freeze({arenaProtaAttackPress:'p',arenaProtaAttackRelease:'p',triggerProtagonistDefense:'p',
     triggerProtagonistSpecialAttack:'p',arenaJumpHoldPress:'p',arenaJumpHoldRelease:'p',performMeleeAttack:'f',performFighterJump:'f',
     performIsometricJump:'f',arenaStartDodge:'f',arenaStartDash:'f',arenaDefensePress:'f',arenaStartGuard:'f',arenaStopGuard:'f'});
-const ARENA_NET_EVENTS=['spawnParticle','spawnFloatingText','addActiveEffect','playSound','showDualBanner'];
 function arenaNetRound(v,places=100){return Number.isFinite(v)?Math.round(v*places)/places:0;}
 // Plain JSON for an object field; fighters inside become {$f:id} and come back as the friend's copy.
 function arenaNetJson(value,isFighter){
@@ -95,7 +94,6 @@ function arenaNetCleanArgs(args){
 let arenaNetPeers=new Map(),arenaNetHostKey='',arenaNetMatch=null,arenaNetSize=16,arenaNetBots=true,arenaNetTurn=0,arenaNetHello=null;
 try{arenaNetBots=localStorage.getItem('arenaLive.netBots')!=='0';}catch(_){}
 try{const saved=Number(localStorage.getItem('arenaLive.netSize'));if(ARENA_NET.sizes.includes(saved))arenaNetSize=saved;}catch(_){}
-const ARENA_NET_ORIGINAL={};
 function arenaNetIsFighter(x){return typeof Fighter==='function'&&x instanceof Fighter;}
 function arenaNetSelf(){return arenaRoom?.self||'';}
 // The game calls your fighter «Anfitrión», which in a friends' room is whoever opened it: a guest reads their own name.
@@ -356,7 +354,7 @@ function arenaNetHostReceive(peer,msg){
     if(msg.t==='a'){
         arenaNetApplyKeys(f.netCtl,msg);
         const kind=ARENA_NET_ACTIONS[msg.a];if(!kind||gameState!=='COMBAT'||f.eliminated)return;
-        const fn=ARENA_NET_ORIGINAL[msg.a]||window[msg.a];if(typeof fn!=='function')return;
+        const fn=window[msg.a];if(typeof fn!=='function')return;
         let args=arenaNetCleanArgs(msg.args).map(a=>a===null?undefined:a);
         // A jump is worked out again from where the fighter really is on the host.
         if(msg.a==='performFighterJump'){if(f.onGround)args=[false,false];else if(f.jumpsLeft>0)args=[true,f.x<STAGE_LEFT+6||f.x>STAGE_RIGHT-6];else return;}
@@ -552,74 +550,49 @@ function arenaNetGuestWaiting(show){
 }
 
 // ---------- Wiring ----------
+// A friend's button goes to the host instead of moving a local copy. null: here it moves as always.
+function arenaNetSendAction(name,given){
+    if(arenaNetMatch?.role!=='guest')return null;
+    const own=arenaNetOwn();let args=[...given];
+    if(ARENA_NET_ACTIONS[name]==='f'){if(!own||args[0]!==own)return false;args=args.slice(1);}
+    if(name==='arenaProtaAttackPress')arenaProtaChargeHeld=true;
+    if(name==='arenaProtaAttackRelease')arenaProtaChargeHeld=false;
+    if(name==='triggerProtagonistDefense')arenaProtaGuardHeld=!!(args[0]??true);
+    if(!own||own.eliminated)return false;
+    arenaNetGuestSendInput({t:'a',a:name,args:arenaNetCleanArgs(args),fc:own.facing});
+    return true;
+}
+// The host notes what happens so friends see the same sparks, texts and sounds.
+function arenaNetNoted(name,args){
+    if(arenaNetMatch?.role!=='host')return;
+    if(name==='spark'){const sp=args[0];arenaNetRecord(['k',arenaNetRound(sp.x,10),arenaNetRound(sp.y,10),0,sp.big?1:0]);return;}
+    if(arenaNetPeers.size){const e=arenaNetEncodeEvent(name,[...args]);if(e)arenaNetRecord(e);}
+}
+function arenaNetVictory(){
+    if(arenaNetMatch?.role!=='host')return;
+    const r=arenaRoundResult,frame=arenaNetHostFrame();
+    for(const peer of arenaNetPeers.values())if(arenaNetLinked(peer)){arenaNetSendSnapshot(peer,frame);arenaNetSend(peer,{t:'v',w:r?.winner?.id||null,o:(r?.standings||[]).map(f=>f.id),reason:r?.reason||'survival'});}
+    arenaNetFlushRelay();arenaNetDecorate();
+}
+// Otra vez after a shared fight starts another shared fight with whoever is still connected. null: a fight of your own.
+function arenaNetStart(){
+    if(arenaNetMatch?.role==='guest')return false;
+    if(arenaNetMatch?.role==='host'&&arenaRoom&&arenaNetIAmHost()&&arenaNetFriendsReady().length)return arenaNetHostStart();
+    if(arenaNetMatch?.role==='host')arenaNetHostEnd();
+    return null;
+}
 function arenaNetInstall(){
-    // A friend's buttons go to the host instead of moving a local copy.
-    for(const [name,kind] of Object.entries(ARENA_NET_ACTIONS)){
-        const original=window[name];if(typeof original!=='function')continue;
-        ARENA_NET_ORIGINAL[name]=original;
-        window[name]=function(...args){
-            if(arenaNetMatch?.role!=='guest')return original.apply(this,args);
-            const own=arenaNetOwn();
-            if(kind==='f'){if(!own||args[0]!==own)return false;args=args.slice(1);}
-            if(name==='arenaJumpHoldPress'||name==='arenaJumpHoldRelease')original.apply(this,args);
-            if(name==='arenaProtaAttackPress')arenaProtaChargeHeld=true;
-            if(name==='arenaProtaAttackRelease')arenaProtaChargeHeld=false;
-            if(name==='triggerProtagonistDefense')arenaProtaGuardHeld=!!(args[0]??true);
-            if(!own||own.eliminated)return false;
-            arenaNetGuestSendInput({t:'a',a:name,args:arenaNetCleanArgs(args),fc:own.facing});
-            return true;
-        };
-    }
-    // The host notes what happens so friends see the same sparks, texts and sounds.
-    for(const name of ARENA_NET_EVENTS){
-        const original=window[name];if(typeof original!=='function')continue;
-        ARENA_NET_ORIGINAL[name]=original;
-        window[name]=function(...args){
-            if(arenaNetMatch?.role==='host'&&arenaNetPeers.size){const e=arenaNetEncodeEvent(name,args);if(e)arenaNetRecord(e);}
-            return original.apply(this,args);
-        };
-    }
-    const sparkPush=arenaDuelSparks.push;
-    arenaDuelSparks.push=function(...items){
-        if(arenaNetMatch?.role==='host')for(const sp of items)arenaNetRecord(['k',arenaNetRound(sp.x,10),arenaNetRound(sp.y,10),0,sp.big?1:0]);
-        return sparkPush.apply(this,items);
-    };
-    const simulate=updatePhysicsAndAI;
-    updatePhysicsAndAI=function(){
-        if(arenaNetMatch?.role==='guest'){arenaNetGuestStep();return;}
-        simulate();
-        if(arenaNetMatch?.role==='host')arenaNetHostTick();
-    };
-    const victory=triggerVictoryScreen;
-    triggerVictoryScreen=function(winner,result){
-        const out=victory.apply(this,arguments);
-        if(arenaNetMatch?.role==='host'){
-            const r=arenaRoundResult,frame=arenaNetHostFrame();
-            for(const peer of arenaNetPeers.values())if(arenaNetLinked(peer)){arenaNetSendSnapshot(peer,frame);arenaNetSend(peer,{t:'v',w:r?.winner?.id||null,o:(r?.standings||[]).map(f=>f.id),reason:r?.reason||'survival'});}
-            arenaNetFlushRelay();arenaNetDecorate();
-        }
-        return out;
-    };
-    // Otra vez after a shared fight starts another shared fight with whoever is still connected.
-    const start=arenaPortableStart;
-    arenaPortableStart=function(options){
-        if(arenaNetMatch?.role==='guest')return false;
-        if(arenaNetMatch?.role==='host'&&arenaRoom&&arenaNetIAmHost()&&arenaNetFriendsReady().length)return arenaNetHostStart();
-        if(arenaNetMatch?.role==='host')arenaNetHostEnd();
-        return start.apply(this,arguments);
-    };
-    const showResult=arenaGameShowResult;
-    arenaGameShowResult=function(result){const out=showResult.apply(this,arguments);arenaNetDecorate();return out;};
-    const showPause=arenaGameShowPause;
-    arenaGameShowPause=function(show){const out=showPause.apply(this,arguments);arenaNetDecorate();return out;};
+    arenaLinkUp({
+        remoteStep(){if(arenaNetMatch?.role!=='guest')return false;arenaNetGuestStep();return true;},
+        stepped(){if(arenaNetMatch?.role==='host')arenaNetHostTick();},
+        victory:arenaNetVictory,noted:arenaNetNoted,sendAction:arenaNetSendAction
+    });
     // Leaving the fight from the menus (the game builds them when the page has loaded).
     const hookMenus=()=>{for(const id of ['arenaGameResultExit','arenaGameExit','arenaGameResultChange','arenaGameChange'])document.getElementById(id)?.addEventListener('click',()=>{
         if(arenaNetMatch?.role==='guest')arenaNetGuestLeave();
         else if(arenaNetMatch?.role==='host'&&/Exit$/.test(id))arenaNetHostEnd();
     },true);};
     if(document.readyState==='complete')hookMenus();else window.addEventListener('load',hookMenus,{once:true});
-    const render=arenaRoomRender;
-    arenaRoomRender=function(){const out=render.apply(this,arguments);arenaNetRender();return out;};
     document.addEventListener('visibilitychange',arenaNetOnVisibility);
     window.addEventListener('pagehide',()=>{if(arenaNetMatch?.role==='host')arenaNetHostEnd();else if(arenaNetMatch?.role==='guest')arenaNetGuestLeave();});
     window.ArenaNet=Object.freeze({state:()=>({role:arenaNetMatch?.role||'',host:arenaNetIAmHost(),size:arenaNetSize,

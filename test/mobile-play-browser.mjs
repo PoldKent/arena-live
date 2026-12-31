@@ -179,7 +179,7 @@ try{
     await check('the story has its lines: over who speaks at the start and halfway, and on the result when it is won',async()=>{
         // The game's own steps, without waiting for a slow computer to draw them.
         const until=n=>page.evaluate(n=>{for(let i=0;i<600&&__lines.length<n;i++)updatePhysicsAndAI();return __lines.length;},n);
-        const kept=await page.evaluate(()=>{const kept=[...arenaPlayProgress.path];arenaPlayProgress.path.fill(1);ArenaPlay.startStage(0);window.__lines=[];window.__bubble=arenaPathBubble;arenaPathBubble=(f,text)=>{__lines.push([f.castId,text]);__bubble(f,text);};return kept;});
+        const kept=await page.evaluate(()=>{const kept=[...arenaPlayProgress.path];arenaPlayProgress.path.fill(1);ArenaPlay.startStage(0);window.__lines=[];window.__bubble=arenaDrawSpeechBubble;arenaDrawSpeechBubble=(f,text)=>{__lines.push([f.castId,text]);__bubble(f,text);};return kept;});
         assert.equal(await until(1),1);
         assert.deepEqual(await page.evaluate(()=>[__lines[0],[...document.querySelectorAll('.fighter-speech-bubble')].some(b=>b.textContent===__lines[0][1])]),[['kai','You again? Perfect.'],true]);
         await page.evaluate(()=>{const kai=fighters.find(f=>f.castId==='kai');kai.hp=kai.maxHp*.4;arenaPathFight.talk.free=0;});assert.equal(await until(2),2);
@@ -189,7 +189,7 @@ try{
         // The betrayal comes even if the ones at your side fall first.
         const turned=await page.evaluate(()=>{arenaGameShowResult(null);ArenaPlay.startStage(17);for(const id of ['aurelio','zumbo']){const f=fighters.find(f=>f.castId===id);arenaPathFight.falling=null;handleFighterKO(f);}return [arenaPathFight.traitor,fighters.find(f=>f.castId==='rin').side];});
         assert.deepEqual(turned,['rin','x']);
-        await page.evaluate(kept=>{arenaPathBubble=__bubble;arenaPlayProgress.path.splice(0,30,...kept);arenaGameShowPause(true);document.getElementById('arenaGameExit').click();},kept);
+        await page.evaluate(kept=>{arenaDrawSpeechBubble=__bubble;arenaPlayProgress.path.splice(0,30,...kept);arenaGameShowPause(true);document.getElementById('arenaGameExit').click();},kept);
     });
     await check('the echo and the megaphone of the narrator are switches of Opciones too',async()=>{
         const r=await page.evaluate(()=>{const state=()=>[arenaNarratorSettings.echo,arenaNarratorSettings.mega,...['echo','mega'].map(k=>document.querySelector('[data-play-voice="'+k+'"][data-on]').getAttribute('aria-pressed'))],out=[state()];

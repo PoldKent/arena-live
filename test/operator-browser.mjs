@@ -1176,11 +1176,12 @@ await check('In the lobby, whoever waits in the stands picks by name and every b
   const turn=arenaStands.queue.indexOf(seat);say('@sentado','kenji 4');out.changed=worn(seat.f)+arenaStands.queue.indexOf(seat)===worn(seat.f)+turn&&worn(seat.f);
   for(let i=0;i<100&&!document.querySelector('.arena-pick');i++)await wait(40);out.shown=document.querySelector('.arena-pick b')?.textContent;
   document.getElementById('chatFeed').replaceChildren();
+  lastAutoAudienceAt=Date.now()+60000; // nobody chats meanwhile: 1 in 25 lines of a bot in the lobby is another fighter, and then it no longer wears its own
   const bots=[joinArenaBot(),joinArenaBot(),joinArenaBot()];out.quiet=feed().length;out.queued=arenaPickShow.queue.filter(e=>arenaFighterIsBot(e.f)).length;await wait(2600);
   const lines=feed();out.wrote=bots.map(f=>{const text=arenaFighterChatName({classKey:f.archetypeKey,skin:arenaFighterSkin(f),look:arenaFighterLook(f)}),cast=arenaBotProfile(f);
    return cast.skin===arenaFighterSkin(f)&&cast.look===arenaFighterLook(f)&&lines.filter(line=>line.includes(getFighterDisplayName(f))&&line.trim().endsWith(text)).length;});
   out.behind=arenaPickShow.queue.filter(e=>arenaFighterIsBot(e.f)).length;
-  autoChatEnabled=false;out.off=askArenaBotFighter(bots[0]);autoChatEnabled=before.chat;
+  lastAutoAudienceAt=Date.now();autoChatEnabled=false;out.off=askArenaBotFighter(bots[0]);autoChatEnabled=before.chat;
   arenaStands.next=0;for(let i=0;i<200&&!fighters.includes(seat.f);i++)await wait(40);out.entered=fighters.includes(seat.f)&&worn(seat.f);
   setArenaEngageOption('stands',before.stands);clearArenaStands();clearArenaPick();viewerProfiles.delete(viewerIdentityKey('@sentado','tiktok'));arenaNamedPicks.clear();openLobby(true);applyPlayerCountPreset(4);openLobby(false);return out;
  });

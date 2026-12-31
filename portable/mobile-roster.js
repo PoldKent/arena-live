@@ -48,7 +48,7 @@ function arenaRosterDrawMoving(){
 }
 // A rule that asks for one class leaves only its box open while a match is being prepared.
 const arenaRosterLocked=key=>arenaPortableSetupOpen&&arenaCombatRules.classRule!=='any'&&arenaCombatRules.classRule!==key;
-arenaGameSyncRoster=function(){
+function arenaGameSyncRoster(){
     const sheet=document.getElementById('arenaGameRoster');if(!sheet||!document.getElementById('arenaRosterStage'))return;
     const p=arenaPortableProfile,t=arenaMobileText,name=arenaRosterName(p.classKey,p.skin),power=ARENA_GAME_POWER_TEXT[p.classKey],row=arenaPlayProgress.classes[p.classKey]||{fights:0,wins:0},looks=ArenaRender.pixelFighterLooks(p.classKey,p.skin);
     const lookName=i=>i?arenaLookName(looks[i]):t('Clásico');
@@ -203,23 +203,17 @@ function arenaRosterDrawSetup(){
     card.querySelector('i').textContent=t('Cambiar luchador');
     arenaRosterDrawFace(card.querySelector('canvas'),classKey,p.skin,p.look,true);
 }
-{
-    const show=arenaGameShowRoster;
-    arenaGameShowRoster=function(open){
-        const sheet=document.getElementById('arenaGameRoster');if(!open)arenaRosterMatch=false;
-        if(open&&sheet){sheet.dataset.match=String(arenaRosterMatch);document.getElementById('arenaGameRosterClose').textContent=arenaMobileText(arenaRosterMatch?'Volver':'Listo');document.getElementById('arenaRosterSkins').hidden=true;document.getElementById('arenaRosterStage').classList.remove('is-skins','is-new');}
-        const out=show.apply(this,arguments);if(open&&arenaRosterMatch)arenaRosterSyncRules();clearInterval(arenaRosterTimer);arenaRosterTimer=open?setInterval(arenaRosterDrawMoving,34):null;
-        if(!open&&document.getElementById('arenaGameTitle')?.hidden===false)arenaGameDrawTitle();
-        if(!open&&arenaPortableSetupOpen){arenaRosterDrawSetup();document.getElementById('arenaPortableFighter')?.focus({preventScroll:true});}
-        return out;
-    };
-    // Back, Escape and B leave the outfits first and then the screen.
-    const close=arenaMobileCloseTopPanel;
-    arenaMobileCloseTopPanel=function(){
-        if(document.getElementById('arenaGameRoster')?.hidden===false&&document.getElementById('arenaGameHelp')?.hidden!==false&&!document.getElementById('arenaRosterSkins').hidden){arenaRosterShowSkins(false);return 'game-roster-skins';}
-        if(arenaRosterMatch&&document.getElementById('arenaGameRoster')?.hidden===false&&document.getElementById('arenaGameOptions')?.hidden!==false&&document.getElementById('arenaGameHelp')?.hidden!==false){arenaRosterLeave();return 'game-roster';}
-        return close();
-    };
+function arenaGameShowRoster(show){
+    const sheet=document.getElementById('arenaGameRoster');if(!show)arenaRosterMatch=false;if(!sheet)return;
+    if(show){sheet.dataset.match=String(arenaRosterMatch);document.getElementById('arenaGameRosterClose').textContent=arenaMobileText(arenaRosterMatch?'Volver':'Listo');document.getElementById('arenaRosterSkins').hidden=true;document.getElementById('arenaRosterStage').classList.remove('is-skins','is-new');}
+    sheet.hidden=!show;
+    if(show){arenaGameSyncRoster();sheet.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});}
+    arenaGameApplyShell();requestAnimationFrame(arenaMobileSyncOverlayNavigation);
+    if(!show&&!document.getElementById('arenaGameTitle')?.hidden)document.getElementById('arenaGameFighters')?.focus({preventScroll:true});
+    if(show&&arenaRosterMatch)arenaRosterSyncRules();
+    clearInterval(arenaRosterTimer);arenaRosterTimer=show?setInterval(arenaRosterDrawMoving,34):null;
+    if(!show&&document.getElementById('arenaGameTitle')?.hidden===false)arenaGameDrawTitle();
+    if(!show&&arenaPortableSetupOpen){arenaRosterDrawSetup();document.getElementById('arenaPortableFighter')?.focus({preventScroll:true});}
 }
 const ARENA_ROSTER_CSS=`#arenaGameRoster:not([hidden]){padding:0;background:#0d0b12;align-items:stretch}
 #arenaGameRoster .arena-game-sheet{--gap:5px;box-sizing:border-box;width:100%;max-width:none;height:100dvh;max-height:none;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(140px,1fr);gap:7px;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));border:0;outline:0;box-shadow:none;overflow-x:hidden;background:repeating-linear-gradient(115deg,#ffffff07 0 14px,transparent 14px 28px),linear-gradient(160deg,var(--deep,#251640),#0d0b12 62%)}

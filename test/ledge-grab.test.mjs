@@ -3,6 +3,7 @@ import {readEngineSource} from './read-engine-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {arenaLink} from './arena-link.mjs';
 
 const html = await readEngineSource();
 const source = name => {
@@ -20,7 +21,7 @@ const movesBlock = (() => {
 })();
 
 function engine(mode = 'smash', random = 0.5) {
-  const e = vm.createContext({
+  const e = vm.createContext({arenaLink,
     window:{}, gameState:'COMBAT', activeMode:mode, koSequenceActive:false, arenaSimulationTick:100, arenaSpecialCaster:null,
     specialCastHits:new Map(), pendingMeleeAttacks:[], fighters:[], keys:{w:false,a:false,s:false,d:false,space:false,jumpPressed:false},
     arenaRoundMod:{damage:1,knockback:1,energyRegen:1,movement:1}, arenaCombatRules:{damage:1,knockback:1,powerMode:'full'},

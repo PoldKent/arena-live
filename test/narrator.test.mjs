@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
+import {arenaLink} from './arena-link.mjs';
 
 const source=await readFile(new URL('../engine/arena-game.js',import.meta.url),'utf8');
 const settings=await readFile(new URL('../engine/arena-settings.js',import.meta.url),'utf8');
@@ -11,7 +12,7 @@ assert.ok(start>0&&end>start,'narrator block is missing');
 const LANGUAGES=['es','en','fr','de','zh','ja','pt','it'];
 function narrator({stored={}}={}){
     const store=new Map(Object.entries(stored)),profiles=new Map();
-    const ctx=vm.createContext({console,Promise,AbortController,URL,setInterval,clearInterval,clearTimeout,setTimeout:()=>1,
+    const ctx=vm.createContext({arenaLink,console,Promise,AbortController,URL,setInterval,clearInterval,clearTimeout,setTimeout:()=>1,
         localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},navigator:{},
         document:{hidden:false,documentElement:{dataset:{}},getElementById:()=>null,querySelectorAll:()=>[]},
         currentLanguage:'es',gameState:'COMBAT',activeMode:'iso',soundEnabled:true,isGamePaused:false,arenaRuntime:{masterVolume:70},arenaSpeechStop:null,setArenaSpeechFx(...fx){ctx.fx=fx;},refreshArenaNarratorSettings(){},arenaPlayGameActive:()=>false,
@@ -334,6 +335,6 @@ test('PolKent: a narrator made before keeps its whole phrases and never recites 
 });
 test('PolKent: the narrator starts 10 points below the music, and only the old start follows',async()=>{
     const core=await readFile(new URL('../engine/arena-core.js',import.meta.url),'utf8'),music=Number(core.match(/musicVolume:.*?\*5:(\d+)/)[1]);assert.equal(narrator().arenaNarratorSettings.volume,music-10);
-    const code=source.match(/\(function migrateArenaNarratorVolume\(\)\{[\s\S]*?\n        \}\)\(\);/)[0],run=volume=>{const m=new Map([['arenaLiveNarratorV1',JSON.stringify({volume,on:false})]]),ctx=vm.createContext({localStorage:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}}),go=()=>vm.runInContext(code,ctx);go();return {m,go,get:()=>JSON.parse(m.get('arenaLiveNarratorV1'))};};
+    const code=source.match(/\(function migrateArenaNarratorVolume\(\)\{[\s\S]*?\n        \}\)\(\);/)[0],run=volume=>{const m=new Map([['arenaLiveNarratorV1',JSON.stringify({volume,on:false})]]),ctx=vm.createContext({arenaLink,localStorage:{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)}}),go=()=>vm.runInContext(code,ctx);go();return {m,go,get:()=>JSON.parse(m.get('arenaLiveNarratorV1'))};};
     const a=run(90);assert.deepEqual(a.get(),{volume:50,on:false});a.m.set('arenaLiveNarratorV1','{"volume":90}');a.go();assert.equal(a.get().volume,90,'a later choice of 90 is kept');assert.equal(run(70).get().volume,70);
 });

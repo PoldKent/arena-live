@@ -2,6 +2,7 @@ import {readEngineSource} from './read-engine-source.mjs';
 import test from 'node:test';
  import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {arenaLink} from './arena-link.mjs';
 
 const html=await readEngineSource();
 function source(name) {
@@ -13,7 +14,7 @@ function engine() {
  const setup=html.match(/        const SPECTATOR_RECOVERY = Object\.freeze\([\s\S]*?\n        \}\);/)?.[0];
  const range=html.match(/        const SPECTATOR_RECOVERY_DISTANCE = [\s\S]*?;\n/)?.[0];
  assert.ok(setup&&range);
- const effects=[],e=vm.createContext({
+ const effects=[],e=vm.createContext({arenaLink,
   arenaSimulationTick:100,arenaRandom:()=>0.5,WORLD_W:960,STAGE_LEFT:125,STAGE_RIGHT:835,
   playSound(){},addActiveEffect(effect){effects.push(effect);},
   arenaVisualRandom:()=>0.5,spawnParticle(){},spawnFloatingText(){}

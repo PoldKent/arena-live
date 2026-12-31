@@ -78,8 +78,8 @@ test('vertical beams cast from offscreen reach the opposite portrait edge withou
 test('reusable high-DPI label sprites preserve full-HD dual-capture architecture',()=>{
   assert.match(html,/const ARENA_LABEL_SPRITE_SCALE = 3;/);
   assert.match(html,/const arenaFighterLabelCache = new WeakMap\(\)/);
-  assert.match(html,/brush\.fillText\(displayTag, 0, -1\)/);
-  assert.match(html,/brush\.fillText\(classTitle, 0, classFont \+ 1, 90\)/);
+  assert.match(html,/ArenaIcons\.fillText\(brush, displayTag, 0, -1\)/);
+  assert.match(html,/ArenaIcons\.fillText\(brush, classTitle, 0, classFont \+ 1, 90\)/);
   assert.match(html,/targetCtx\.drawImage\(entry\.sprite, drawX - entry\.spriteWidth \/ 2/);
   assert.match(html,/targetCtx\.fillRect\(drawX - barW \/ 2, plateY \+ 13, barW \* hpPct, 5\)/);
   assert.match(html,/if \(f\.shieldTimer > 0\)/);

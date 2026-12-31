@@ -2,6 +2,7 @@ import {readEngineSource} from './read-engine-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {arenaLink} from './arena-link.mjs';
 
 const html = await readEngineSource();
 const source = name => {
@@ -14,7 +15,7 @@ test('all 512 combat status combinations retain their symbols, order, shield con
   const symbols = ['👊','❤️','💜','🌟','🔋','💚','🔹','🛡️','💎'];
   const timers = ['tapKnockbackTimer','likeBoostTimer','specialAmplifyTimer','critBoostTimer',
     'energyRegenerationTimer','healthRegenerationTimer','immunityTimer','shieldTimer','berserkTimer'];
-  const e = vm.createContext({ARENA_STATUS_ICONS:symbols, arenaStatusIconCache:new Map(), MAX_STATUS_ICON_SETS:64});
+  const e = vm.createContext({arenaLink,ARENA_STATUS_ICONS:symbols, arenaStatusIconCache:new Map(), MAX_STATUS_ICON_SETS:64});
   vm.runInContext(source('getArenaFighterStatusMask') + source('getArenaFighterStatusIcons'), e);
   for (let mask = 0; mask < 512; mask++) for (const shieldHP of [0, 45]) {
     const fighter = Object.fromEntries(timers.map((name, i) => [name, mask & (1 << i) ? 100 : 0]));
@@ -29,10 +30,10 @@ test('all 512 combat status combinations retain their symbols, order, shield con
 });
 
 function effectsEngine() {
-  const e = vm.createContext({WORLD_W:960, WORLD_H:540, isGamePaused:false, gamePace:1, slowMoFactor:1,
+  const e = vm.createContext({arenaLink,WORLD_W:960, WORLD_H:540, isGamePaused:false, gamePace:1, slowMoFactor:1,
     screenShake:0, arenaDecisive:{timer:0}, arenaDecisivePace:()=>1, skyFlashTimer:0, gameState:'COMBAT',arenaSimulationTick:0,koSequenceActive:false,arenaDoubleKOTick(){},drainArenaAudienceQueue(){},advanceArenaRoundClock(){},arenaPlayReturnsTick(){},flushArenaTickChatBatch(){},resolveMeleeAttacks(){},arenaUpdateEvents(){},arenaLivePowers:[], fighters:[], confetti:[],
     particles:[], floatingTexts:[], activeEffects:[], updateSmartCamera9x16(){}});
-  vm.runInContext(source('updatePhysicsAndAI'), e);
+  vm.runInContext(source('updatePhysicsAndAI') + source('arenaFightStep'), e);
   return e;
 }
 
@@ -76,7 +77,7 @@ test('paused simulation does not age or move pending visual effects', () => {
 
 test('limited powers match a stable full-sort oracle through 128 targets without changing range eligibility', () => {
   let limit = null;
-  const e = vm.createContext({fighters:[], getFighterSpecialRule:() => ({targets:limit})});
+  const e = vm.createContext({arenaLink,fighters:[], getFighterSpecialRule:() => ({targets:limit})});
   vm.runInContext(source('canFighterAttack') + source('getFighterSpecialTargets'), e);
   for (const count of [2, 8, 32, 64, 128]) for (limit of [null, 1, 2, 3]) {
     const actor = {id:0, x:100, y:200};

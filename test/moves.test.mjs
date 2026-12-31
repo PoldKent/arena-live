@@ -4,6 +4,7 @@ import {readEngineSource} from './read-engine-source.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {arenaLink} from './arena-link.mjs';
 
 const html = await readEngineSource();
 const source = name => {
@@ -22,7 +23,7 @@ const movesBlock = (() => {
 
 function engine(mode = 'smash') {
   const texts = [];
-  const e = vm.createContext({
+  const e = vm.createContext({arenaLink,
     gameState:'COMBAT', activeMode:mode, koSequenceActive:false, arenaSimulationTick:100, arenaRoundRevision:1, arenaSpecialCaster:null,
     specialCastHits:new Map(), pendingMeleeAttacks:[], fighters:[], keys:{w:false,a:false,s:false,d:false,space:false,jumpPressed:false},
     arenaRoundMod:{damage:1,knockback:1,energyRegen:1,movement:1}, arenaCombatRules:{damage:1,knockback:1,powerMode:'full'},
@@ -314,7 +315,7 @@ test('v1.09 blast zones, no ceiling or duel wall for a flying fighter, round-sta
   assert.match(html, /if\(target\.attackAnimTimer>0&&r<\(duel\?\.035:\.03\)\*\(arenaHumanCtl\(target\)\?arenaBotCare\(\):1\)\)/);
   assert.match(html, /return lost>=\.4\|\|nearEdge\|\|arenaSimulationTick-fighter\.superFullSince>=480;/);
   // The stream keeps "Solo comandos y controles": only Jugar lets bots use the 1v1 super on their own.
-  assert.match(html, /function arenaAiSupersInPlay\(f=null\)\{return arenaRuntime\.specialSource==='commands'&&arenaPlayGameActive\(\)&&\(activeMode==='1v1'\|\|\(!!f&&arenaUltraReady\(f\)\)\);\}/);
+  assert.match(html, /function arenaAiSupersInPlay\(f=null\)\{return arenaLink\.supers\(\)\|\|arenaRuntime\.specialSource==='commands'&&arenaPlayGameActive\(\)&&\(activeMode==='1v1'\|\|\(!!f&&arenaUltraReady\(f\)\)\);\}/);
 });
 // v1.12 · Pablo: hit zones that match the drawing, a block in the middle of a chain, and launches you can bend.
 test('v1.12 the body is hit from head to feet, and a strike only where its drawing reaches', () => {

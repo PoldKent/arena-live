@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
+import {arenaLink} from './arena-link.mjs';
 const script=await readFile(new URL('../engine/arena-audio.js',import.meta.url),'utf8');
 // A small fake AudioContext: it records every source so the tests can count
 // voices, end sounds on demand and check that every node is disconnected.
@@ -18,7 +19,7 @@ function fixture(runtime={masterVolume:70,musicVolume:60}){
     createDynamicsCompressor(){return node({threshold:param(),ratio:param()});}
     createBuffer(channels,length){const data=new Float32Array(length);return{getChannelData:()=>data};}
     resume(){this.state='running';return Promise.resolve();}}
-  const e=vm.createContext({window:{AudioContext:Audio},document:{getElementById(){return null;}},arenaRuntime:{...runtime},arenaText:x=>x,refreshArenaOperatorToolbar(){},
+  const e=vm.createContext({arenaLink,window:{AudioContext:Audio},document:{getElementById(){return null;}},arenaRuntime:{...runtime},arenaText:x=>x,refreshArenaOperatorToolbar(){},
     setInterval(fn){intervals.push(fn);return intervals.length;},clearInterval(id){intervals[id-1]=null;},Promise});
   vm.runInContext(script,e);
   const run=s=>vm.runInContext(s,e);

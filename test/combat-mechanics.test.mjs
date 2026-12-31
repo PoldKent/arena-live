@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFile} from 'node:fs/promises';
 import '../engine/arena-core.js';
+import {arenaLink} from './arena-link.mjs';
 
 const source=await readFile(new URL('../engine/arena-game.js',import.meta.url),'utf8');
 function sourceFunction(name){
@@ -11,7 +12,7 @@ function sourceFunction(name){
     return match[0];
 }
 test('free round joins remain open outside duel; timed expiration and 1v1 lock',()=>{
-    const ctx=vm.createContext({gameState:'COMBAT',activeMode:'smash',rejoinRuleMode:'free',matchTimeSeconds:0,koSequenceActive:false,arenaDoubleKO:null});
+    const ctx=vm.createContext({arenaLink,gameState:'COMBAT',activeMode:'smash',rejoinRuleMode:'free',matchTimeSeconds:0,koSequenceActive:false,arenaDoubleKO:null});
     vm.runInContext(sourceFunction('arenaEntryLocked'),ctx);
     assert.equal(ctx.arenaEntryLocked(false),false);
     ctx.activeMode='1v1';assert.equal(ctx.arenaEntryLocked(false),true);
@@ -22,7 +23,7 @@ test('free round joins remain open outside duel; timed expiration and 1v1 lock',
     ctx.gameState='VICTORY';assert.equal(ctx.arenaEntryLocked(false),true);
 });
 test('AI melee chooses up, down, the facing diagonals and falls back to forward',()=>{
-    const ctx=vm.createContext({activeMode:'smash'});
+    const ctx=vm.createContext({arenaLink,activeMode:'smash'});
     vm.runInContext(sourceFunction('arenaChooseMeleeAim'),ctx);
     const f={x:0,y:100,radius:17.5,facing:1};
     assert.equal(ctx.arenaChooseMeleeAim(f,{x:10,y:35},55),'up');
@@ -42,7 +43,7 @@ test('downward floor bounce hits one grounded opponent per side',()=>{
         {id:'RR',x:560,y:408,radius:17.5,onGround:true},
         {id:'air',x:490,y:250,radius:17.5,onGround:false}
     ];
-    const ctx=vm.createContext({WORLD_H:540,STAGE_LEFT:100,STAGE_RIGHT:860,activeMode:'smash',
+    const ctx=vm.createContext({arenaLink,WORLD_H:540,STAGE_LEFT:100,STAGE_RIGHT:860,activeMode:'smash',
         fighters:[fighter,...targets],canFighterAttack:(a,b)=>a!==b&&!b.eliminated});
     vm.runInContext(sourceFunction('arenaGroundBounceTargets'),ctx);
     assert.deepEqual(Array.from(ctx.arenaGroundBounceTargets(fighter,null,50),x=>x.id),['L','R']);
@@ -56,7 +57,7 @@ test('downward floor bounce hits one grounded opponent per side',()=>{
 test('simultaneous mutual basics clash with no mutual damage and both recoil',()=>{
     const a={id:'a',x:400,y:400,vx:0,vy:0,onGround:true},b={id:'b',x:440,y:400,vx:0,vy:0,onGround:true};
     const c={id:'c',x:550,y:400,vx:0,vy:0,onGround:true},damage=[];
-    const ctx=vm.createContext({pendingMeleeAttacks:[
+    const ctx=vm.createContext({arenaLink,pendingMeleeAttacks:[
       {attacker:a,hits:[{target:b,aim:'forward'}],damage:12,isCrit:false},
       {attacker:b,hits:[{target:a,aim:'forward'}],damage:12,isCrit:false},
       {attacker:c,hits:[{target:a,aim:'forward'}],damage:12,isCrit:false}
@@ -75,7 +76,7 @@ test('a special beats a basic thrown at its caster in the same tick',()=>{
     const caster={id:'k',x:400,y:400},victim={id:'v',x:440,y:400},bystander={id:'z',x:480,y:400};
     const other={id:'o',x:300,y:400},damage=[],texts=[];
     const specialCastHits=new Map([['v',new Set(['k'])]]);
-    const ctx=vm.createContext({pendingMeleeAttacks:[
+    const ctx=vm.createContext({arenaLink,pendingMeleeAttacks:[
       // The victim swings back at the caster and also bounces onto a bystander: cancelled whole.
       {attacker:victim,hits:[{target:caster,aim:'forward'},{target:bystander,aim:'groundBounce'}],damage:12,isCrit:false},
       // A basic from someone the special did not reach still lands on the caster.
@@ -106,7 +107,7 @@ test('life reset cooldown and canonical tick integration stay synchronized',()=>
 
 test('v0.74 Jugar ahora: no push on your fighter at the start, much less push on you, bots push each other a bit less',()=>{
     const fn=sourceFunction('arenaPlayKnockbackScale');
-    const run=(state,target)=>{const ctx=vm.createContext(state);vm.runInContext(fn,ctx);return ctx.arenaPlayKnockbackScale(target);};
+    const run=(state,target)=>{const ctx=vm.createContext({arenaLink,...state});vm.runInContext(fn,ctx);return ctx.arenaPlayKnockbackScale(target);};
     const you={isStreamer:true},bot={isStreamer:false};
     const base={activeMode:'1v1',arenaPlayGameActive:()=>true,arenaSimulationTick:100,arenaPlayGraceUntil:340,arenaPlayAliveCount:()=>12};
     assert.equal(run(base,you),0);
@@ -125,7 +126,7 @@ test('v0.74 Jugar ahora: no push on your fighter at the start, much less push on
 
 test('v0.74 Jugar ahora: bot hits on your fighter count less the more fighters are alive',()=>{
     const fn=sourceFunction('arenaPlayDamageScale');
-    const run=alive=>{const ctx=vm.createContext({arenaPlayAliveCount:()=>alive});vm.runInContext(fn,ctx);return ctx.arenaPlayDamageScale();};
+    const run=alive=>{const ctx=vm.createContext({arenaLink,arenaPlayAliveCount:()=>alive});vm.runInContext(fn,ctx);return ctx.arenaPlayDamageScale();};
     assert.deepEqual([12,9,8,6,5,3,2].map(run),[0.4,0.4,0.5,0.5,0.6,0.6,0.7]);
     assert.match(source,/amount = Math\.max\(1, Math\.round\(amount \* arenaPlayDamageScale\(\)\)\);/);
 });

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import vm from 'node:vm';
+import {arenaLink} from './arena-link.mjs';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
 const [engine,runtime,net,css,roster]=await Promise.all(['engine/arena-game.js','portable/mobile-runtime.js','portable/mobile-net.js','portable/mobile.css','portable/mobile-roster.js'].map(read));
@@ -9,7 +10,7 @@ const engineFn=name=>{const m=engine.match(new RegExp(`        function ${name}\
 const runtimeFn=name=>{const m=runtime.match(new RegExp(`function ${name}\\([\\s\\S]*?\\n}\\n`));assert.ok(m,name);return m[0];};
 
 test('v1.02 in Jugar a fallen fighter comes back only while the rule allows it',()=>{
-    const ctx=vm.createContext({gameState:'COMBAT',rejoinRuleMode:'3_lives',MAX_OPPORTUNITIES:3,matchTimeSeconds:40,fighters:[],
+    const ctx=vm.createContext({arenaLink,gameState:'COMBAT',rejoinRuleMode:'3_lives',MAX_OPPORTUNITIES:3,matchTimeSeconds:40,fighters:[],
         document:{documentElement:{classList:{contains:c=>c==='arena-mobile-game'||c==='arena-mobile-offline'}}}});
     vm.runInContext(engineFn('arenaPlayGameActive')+engineFn('arenaPlayCanReturn')+engineFn('arenaPlayReturning'),ctx);
     const can=f=>vm.runInContext('arenaPlayCanReturn(f)',Object.assign(ctx,{f}));
@@ -38,7 +39,7 @@ test('v1.02 the fight waits for whoever is coming back and runs the return each 
 });
 
 test('v1.02 Opciones › Combate offers 2, 4, 8 and 12 fighters and lives or time rules',()=>{
-    const ctx=vm.createContext({});
+    const ctx=vm.createContext({arenaLink});
     vm.runInContext("const ARENA_GAME_COUNTS=[2,4,8,12],ARENA_GAME_LIVES=[1,2,3,5],ARENA_GAME_TIMES=[[60,'1:00'],[90,'1:30'],[120,'2:00'],[180,'3:00']];"+runtimeFn('arenaGameRulesHTML'),ctx);
     const html=vm.runInContext('arenaGameRulesHTML(true)',ctx);
     for(const n of [2,4,8,12])assert.ok(html.includes('data-game-count="'+n+'"'),n);
@@ -57,7 +58,7 @@ test('v1.02 Opciones › Combate offers 2, 4, 8 and 12 fighters and lives or tim
 
 test('v1.02 choosing a rule uses the game rule setters and keeps lives and time on the phone',()=>{
     const calls=[];
-    const ctx=vm.createContext({rejoinRuleMode:'free',MAX_OPPORTUNITIES:1,matchDurationSeconds:90,arenaPortableProfile:{count:12},
+    const ctx=vm.createContext({arenaLink,rejoinRuleMode:'free',MAX_OPPORTUNITIES:1,matchDurationSeconds:90,arenaPortableProfile:{count:12},
         setRejoinRuleMode:m=>{calls.push(['mode',m]);ctx.rejoinRuleMode=m;},
         setPlayerLives:v=>{calls.push(['lives',v]);if(ctx.rejoinRuleMode==='3_lives')ctx.MAX_OPPORTUNITIES=v;},
         setMatchDuration:v=>{calls.push(['time',v]);if(ctx.rejoinRuleMode==='timed')ctx.matchDurationSeconds=v;},

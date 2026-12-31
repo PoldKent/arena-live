@@ -12,7 +12,7 @@ const source = name => {
 
 test('Jugar shows no stream sign-up tag or "Dale tap tap" when a fighter joins or falls', () => {
   assert.match(html, /if \(!arenaPlayGameActive\(\)\) spawnFloatingText\(f\.x, f\.y - 38, firstJoinLabel/);
-  const ko = source('handleFighterKO');
+  const ko = source('arenaResolveKO');
   assert.match(ko, /const playGame = playBack \|\| arenaPlayGameActive\(\);/);
   assert.match(ko, /addKillFeed\(playGame\s*\? `❤️ \$\{getFighterDisplayName\(victim, true\)\} \$\{runtimeCopy\('fell'\)\} \(\$\{victim\.joinsUsed\}\/\$\{MAX_OPPORTUNITIES\}\)`/);
   // Every "tap tap" line in the KO is behind the play check.
