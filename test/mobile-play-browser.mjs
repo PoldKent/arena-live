@@ -133,15 +133,22 @@ try{
     await check('the training ticks each move and gives its medal only when none was skipped',async()=>{
         await page.evaluate(()=>ArenaPlay.startTraining());await page.locator('#arenaPlayTraining').waitFor({state:'visible'});
         assert.equal(await page.evaluate(()=>autoAttackEnabled),false);
-        const steps=await page.evaluate(()=>ARENA_PLAY_LESSONS.length),seen=[];
+        const steps=await page.evaluate(()=>arenaPlayLessons().length),seen=[];assert.equal(steps,12);
         for(let i=0;i<steps;i++){
             await page.evaluate(()=>{isGamePaused=false;arenaPlayLesson.wait=0;
                 const me=arenaPlayMe();Object.assign(me,{eliminated:false,knockbackTimer:0,onGround:true,attackAnimTimer:0,guarding:false,dodgeTimer:0,castingSkill:null,chargeFrames:0,chainCount:0});
-                const act=[()=>{arenaPlayLesson.x=me.x-200;},()=>{me.onGround=false;me.vy=-5;},()=>{me.attackAnimTimer=9;},()=>{me.attackAnimTimer=9;me.lastAttackAim='up';},()=>{me.guarding=true;},()=>{me.dodgeTimer=9;me.dodgeAir=false;},()=>{me.castingSkill={};},()=>{me.chargeFrames=ARENA_MOVES.chargeMin;arenaPlayTrainingTick();me.chargeFrames=0;},()=>{me.chainCount=5;}][arenaPlayLesson.index];
+                const act=[()=>{arenaPlayLesson.x=me.x-200;},()=>{me.onGround=false;me.vy=-5;},()=>{me.attackAnimTimer=9;},()=>{me.attackAnimTimer=9;me.lastAttackAim='up';},()=>{me.guarding=true;},()=>{me.dodgeTimer=9;me.dodgeAir=false;},()=>{me.castingSkill={};},()=>{me.chargeFrames=ARENA_MOVES.chargeMin;arenaPlayTrainingTick();me.chargeFrames=0;},()=>{me.chainCount=5;},
+                    // v1.106: the last three want a real slide of their button; a tap does not count.
+                    ...['arenaMobileAttack','arenaMobilePower','arenaMobileGuard'].map(id=>()=>{
+                        const b=document.getElementById(id),q=b.getBoundingClientRect(),send=(type,dx)=>b.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:970,clientX:q.x+q.width/2+dx,clientY:q.y+q.height/2,button:0}));
+                        const ready=()=>Object.assign(me,{z:0,vx:0,vy:0,energy:100,attackCooldown:0,hitlag:0,hitlagAim:null,castingSkill:null,aiSpecialCooldown:0,dashTimer:0,dashCooldown:0,dodgeTimer:0,dodgeCooldown:0,staggerTimer:0,downTimer:0,attackAnimTimer:0});
+                        const was=arenaPlayLesson.index;ready();arenaMobileRefreshSkillIcon();send('pointerdown',0);send('pointerup',0);arenaPlayTrainingTick();if(arenaPlayLesson.index!==was)throw Error('a tap ticked '+id);
+                        ready();arenaMobileRefreshSkillIcon();send('pointerdown',0);send('pointermove',60);send('pointerup',60);})][arenaPlayLesson.index];
                 act();arenaPlayTrainingTick();me.castingSkill=null;});
             seen.push(await page.evaluate(()=>arenaPlayLesson.index));
         }
         assert.deepEqual(seen,Array.from({length:steps},(_,i)=>i+1));
+        assert.deepEqual(await page.evaluate(()=>{const n=[];ArenaMobileTouch.setAimMode('off');n.push(arenaPlayLessons().length);ArenaMobileTouch.setAimMode('direct');n.push(arenaPlayLessons().length);return n;}),[9,12]);
         assert.ok((await page.evaluate(()=>ArenaPlay.getProgress().medals)).includes(await page.evaluate(()=>ARENA_PLAY_MEDALS.find(m=>m[1]==='Bien entrenado')[0])));
     });
     await check('leaving the app pauses the fight',async()=>{

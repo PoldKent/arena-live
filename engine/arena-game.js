@@ -2065,6 +2065,8 @@
         // v0.66: events and boosts show drawn effects; their old icons are optional.
         let showEventIcons = false;
         let showStatusIcons = false;
+        // v1.106 · PolKent: the small arrow beside your fighter while a button is slid; the one on the button always shows.
+        let showAimArrow = true;
         let showFighterNames = true;
         let showSimulatedFighterNames = true;
         let showFighterHpBars = true;
@@ -2097,13 +2099,14 @@
         const ARENA_COMBAT_DISPLAY_KEY = 'arenaLiveCombatDisplayV1';
 
         function setCombatDisplayOption(option, enabled, remember = true) {
-            const valid=['numbers','powerText','eventIcons','statusIcons','names','simulatedNames','hpBars','simulatedHpBars','energyBars','simulatedEnergyBars','tiktokNamesOnly'];
+            const valid=['numbers','powerText','eventIcons','statusIcons','aimArrow','names','simulatedNames','hpBars','simulatedHpBars','energyBars','simulatedEnergyBars','tiktokNamesOnly'];
             if (!valid.includes(option)) return;
             const value=!!enabled;
             if (option === 'numbers') showCombatNumbers = value;
             if (option === 'powerText') showPowerText = value;
             if (option === 'eventIcons') showEventIcons = value;
             if (option === 'statusIcons') showStatusIcons = value;
+            if (option === 'aimArrow') showAimArrow = value;
             if (option === 'names') showFighterNames = value;
             if (option === 'simulatedNames') showSimulatedFighterNames = value;
             if (option === 'hpBars') showFighterHpBars = value;
@@ -2146,7 +2149,7 @@
                 if(toggle)toggle.disabled=!enabledParent;
             }
             if (remember) try { localStorage.setItem(ARENA_COMBAT_DISPLAY_KEY, JSON.stringify({
-                numbers:showCombatNumbers,powerText:showPowerText,eventIcons:showEventIcons,statusIcons:showStatusIcons,names:showFighterNames,
+                numbers:showCombatNumbers,powerText:showPowerText,eventIcons:showEventIcons,statusIcons:showStatusIcons,aimArrow:showAimArrow,names:showFighterNames,
                 simulatedNames:showSimulatedFighterNames,hpBars:showFighterHpBars,
                 simulatedHpBars:showSimulatedFighterHpBars,energyBars:showFighterEnergyBars,
                 simulatedEnergyBars:showSimulatedFighterEnergyBars,
@@ -2161,6 +2164,7 @@
             setCombatDisplayOption('powerText', typeof saved?.powerText === 'boolean' ? saved.powerText : ARENA_START_DEFAULTS.combatText, false);
             setCombatDisplayOption('eventIcons', typeof saved?.eventIcons === 'boolean' ? saved.eventIcons : ARENA_START_DEFAULTS.eventIcons, false);
             setCombatDisplayOption('statusIcons', saved?.statusIcons === true, false);
+            setCombatDisplayOption('aimArrow', saved?.aimArrow !== false, false);
             setCombatDisplayOption('names', saved?.names !== false, false);
             setCombatDisplayOption('simulatedNames', saved?.simulatedNames ?? legacyShowBots, false);
             setCombatDisplayOption('hpBars', saved?.hpBars !== false, false);
@@ -7761,7 +7765,7 @@
             targetCtx.restore();
             // v1.23 · The scene of the ultra covers the whole capture while the fight stands still.
             const cut=gameState==='COMBAT'&&activeEffects.find(e=>e.big&&e.type==='katanaWave');
-            if(gameState==='COMBAT'&&window.ArenaMobileAim)drawArenaAimArrow(targetCtx,viewW,viewH,camX,camY,camZoom);
+            if(showAimArrow&&gameState==='COMBAT'&&window.ArenaMobileAim)drawArenaAimArrow(targetCtx,viewW,viewH,camX,camY,camZoom);
             if(cut){
                 targetCtx.save();targetCtx.setTransform(targetCtx.canvas.width/viewW,0,0,targetCtx.canvas.height/viewH,0,0);
                 ArenaRender.PowerFx.drawUltraSplit(targetCtx,viewW,viewH,1-cut.timer/cut.maxTimer,cut.dir);targetCtx.restore();
@@ -7991,19 +7995,16 @@
             return fx ? {who:fx.who, strength:Math.min(1, fx.timer / fx.maxTimer * 2.5)} : null;
         }
         // Between its scene and the blow, the ultra keeps gathering on the real stage.
-        // v1.104 · Where the button being slid will hit: an arrow on your fighter, in square blocks like the rest of the drawing.
-        const ARENA_AIM_ARROW=Object.freeze([[2.1,.9],[2.5,.9],[2.9,.9],[3.3,.9],[3.7,2.3],[4.1,1.7],[4.5,1.1],[4.9,.5]]);
+        // v1.106 · Where the button being slid will hit: one small tip beside your fighter, the same arrow the button shows.
         function drawArenaAimArrow(targetCtx,viewW,viewH,camX,camY,camZoom){
             const f=arenaMobileActor(),aim=window.ArenaMobileAim;if(!f||f.fallDrop>0)return;
-            const r=f.radius,step=r*.42;
+            const r=f.radius,at=r*(aim.y<-.9?3.7:2.2); // straight up it clears the name and the bars
             targetCtx.save();
             targetCtx.setTransform(targetCtx.canvas.width/viewW,0,0,targetCtx.canvas.height/viewH,0,0);
             targetCtx.translate(viewW*.5,viewH*.56);targetCtx.scale(camZoom,camZoom);
-            targetCtx.translate(f.x-camX,f.y-(f.z||0)-r*.4-camY);targetCtx.rotate(Math.atan2(aim.y,aim.x));
-            for(const [color,pad] of [['#0d0b12',2.5],[aim.color,0]]){
-                targetCtx.fillStyle=color;
-                for(const [at,half] of ARENA_AIM_ARROW)targetCtx.fillRect(at*r-pad,-half*r*.42-pad,step+pad*2,half*r*.84+pad*2);
-            }
+            targetCtx.translate(f.x-camX,f.y-(f.z||0)-r*.4-camY);targetCtx.rotate(Math.atan2(aim.y,aim.x));targetCtx.translate(at,0);
+            targetCtx.beginPath();targetCtx.moveTo(0,-r*.4);targetCtx.lineTo(r*.7,0);targetCtx.lineTo(0,r*.4);targetCtx.lineTo(r*.18,0);targetCtx.closePath();
+            targetCtx.lineJoin='round';targetCtx.lineWidth=r*.16;targetCtx.strokeStyle='#0d0b12';targetCtx.stroke();targetCtx.fillStyle='#fff4d6';targetCtx.fill();
             targetCtx.restore();
         }
         function drawArenaUltraGather(targetCtx, layer, bounds, f, animationTime) {
@@ -11267,7 +11268,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.105';
+        const ARENA_RELEASE_VERSION = '1.106';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -15020,7 +15021,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.105.0',
+            version: '1.106.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

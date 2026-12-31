@@ -31,14 +31,14 @@ function arenaMobileSetVibration(on){
     document.querySelectorAll('[data-mobile-vibration]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mobileVibration==='on')===arenaMobileVibration)));
     if(on)arenaMobileBuzz('attack');
 }
-// v1.104 · PolKent: ⚔, Especial and 💨 are aimed by pressing, sliding and letting go. 'sling' goes the opposite way of the
-// slide, like a slingshot; 'direct' goes toward the finger; 'off' acts on the press and aims with the stick, as before.
-const ARENA_MOBILE_AIM_KEY='arenaLiveMobileAimV1',ARENA_MOBILE_AIM_MODES=Object.freeze(['sling','direct','off']);
+// v1.104 · PolKent: ⚔, Especial and 💨 are aimed by pressing, sliding and letting go. 'direct' goes toward the finger (from
+// the factory since v1.106); 'sling' the opposite way, like a slingshot; 'off' acts on the press and aims with the stick.
+const ARENA_MOBILE_AIM_KEY='arenaLiveMobileAimV2',ARENA_MOBILE_AIM_MODES=Object.freeze(['direct','sling','off']);
 // How far the finger slides before it aims (a quick tap that slips needs more), in CSS pixels.
-const ARENA_MOBILE_AIM=Object.freeze({px:18,slipPx:30,slipMs:130,
-    color:Object.freeze({arenaMobileAttack:'#ff6a4d',arenaMobilePower:'#ffc247',arenaMobileGuard:'#e6d3bd'})});
-let arenaMobileAimMode='sling';
-try{const saved=localStorage.getItem(ARENA_MOBILE_AIM_KEY);if(ARENA_MOBILE_AIM_MODES.includes(saved))arenaMobileAimMode=saved;}catch(_){}
+const ARENA_MOBILE_AIM=Object.freeze({px:18,slipPx:30,slipMs:130});
+let arenaMobileAimMode='direct';
+// A slingshot saved by v1.104 or v1.105 was the factory value then, so it does not carry over; the other two were chosen.
+try{const old=localStorage.getItem('arenaLiveMobileAimV1'),saved=localStorage.getItem(ARENA_MOBILE_AIM_KEY)||(old==='sling'?null:old);if(ARENA_MOBILE_AIM_MODES.includes(saved))arenaMobileAimMode=saved;}catch(_){}
 function arenaMobileSetAimMode(mode){
     if(!ARENA_MOBILE_AIM_MODES.includes(mode))return false;
     document.dispatchEvent(new Event('arena-touch-disable'));
@@ -939,11 +939,11 @@ function arenaMobileSlideButton(id,button){
         return w;
     };
     const show=w=>{
-        const color=ARENA_MOBILE_AIM.color[id],len=w?Math.hypot(w.x,w.y):1;
-        window.ArenaMobileAim=w?{x:w.x/len,y:w.y/len,color}:null;
+        const len=w?Math.hypot(w.x,w.y):1;
+        window.ArenaMobileAim=w?{x:w.x/len,y:w.y/len}:null;
         button.classList.toggle('is-aiming',!!w);
-        const dx=touch?touch.x-touch.startX:0,dy=touch?touch.y-touch.startY:0,k=Math.min(1,button.offsetWidth*.42/(Math.hypot(dx,dy)||1));
-        button.style.setProperty('--slide-x',Math.round(dx*k)+'px');button.style.setProperty('--slide-y',Math.round(dy*k)+'px');
+        if(w)button.style.setProperty('--aim-edge',Math.round(button.offsetWidth/2-5)+'px');
+        if(w)button.style.setProperty('--aim-turn',Math.round(Math.atan2(w.y,w.x)*180/Math.PI)+'deg');
     };
     const end=()=>{touch=null;show(null);};
     // Turns the fighter toward the hit. In the air of the platforms it keeps its side, and a hit behind is the back kick.
@@ -982,6 +982,7 @@ function arenaMobileSlideButton(id,button){
             if(!done||!arenaMobileCanControl()){this.stop();return;}
             touch.x=event.clientX;touch.y=event.clientY;
             const w=way(),cancel=!w&&touch.moved,guard=touch.guard,f=arenaMobileActor();end();
+            if(w)window.ArenaMobileAimed={id,at:Date.now()}; // the training ticks its steps with it
             if(attack)arenaProtaAttackRelease(cancel?'forward':w?face(f,w):tapAim(f),cancel);
             else if(power){if(!cancel){if(w)triggerProtagonistSpecialAttack(w.aim,w.x);else triggerProtagonistSpecialAttack(arenaMobileCurrentAim());}}
             else{

@@ -57,13 +57,24 @@ try{
   const game=await open(options,'/mobile',()=>window.ArenaPlay&&arenaLiveInitialized&&arenaMatchReady),p=game.page;
   const look=()=>p.evaluate(()=>[...document.querySelectorAll('.arena-game-more')].map(n=>[n.id,n.open,n.firstElementChild.dataset.changes||'']));
   await p.evaluate(()=>arenaGameShowOptions(true));
-  assert.deepEqual(await look(),[['arenaGameSoundMore',false,''],['arenaGameDisplayMore',false,''],['arenaGameTuning',false,'']]);
-  const visible=await p.evaluate(()=>['#arenaGameVolume','[data-play-narrator]','[data-game-touch]','[data-game-resolution]','#arenaGameLanguage','[data-play-level]','[data-game-pace]','#arenaGameMusic','#arenaGameSfx','#arenaGameShake','[data-game-fps]','[data-game-powers]','#arenaGameRulesReset'].map(s=>document.querySelector('#arenaGameOptions '+s).checkVisibility({contentVisibilityAuto:true})));
-  assert.deepEqual(visible,[...Array(7).fill(true),...Array(6).fill(false)]);
+  assert.deepEqual(await look(),[['arenaGameSoundMore',false,''],['arenaGameControlsMore',false,''],['arenaGameDisplayMore',false,''],['arenaGameTuning',false,'']]);
+  const visible=await p.evaluate(()=>['#arenaGameVolume','[data-play-narrator]','[data-game-touch]','[data-game-resolution]','#arenaGameLanguage','[data-play-level]','[data-game-pace]','#arenaGameMusic','#arenaGameSfx','#arenaGameShake','[data-game-fps]','[data-game-powers]','#arenaGameRulesReset','[data-mobile-aim]'].map(s=>document.querySelector('#arenaGameOptions '+s).checkVisibility({contentVisibilityAuto:true})));
+  assert.deepEqual(visible,[...Array(7).fill(true),...Array(7).fill(false)]);
   await p.locator('#arenaGameTuning>summary').click();await p.locator('[data-game-powers="melee"]').click();
-  assert.deepEqual((await look())[2],['arenaGameTuning',true,'1']);
-  await p.evaluate(()=>{arenaGameShowOptions(false);arenaGameShowOptions(true);});assert.deepEqual((await look())[2],['arenaGameTuning',false,'1']);
-  await p.locator('#arenaGameTuning>summary').click();await p.locator('#arenaGameRulesReset').click();assert.equal((await look())[2][2],'');
+  assert.deepEqual((await look())[3],['arenaGameTuning',true,'1']);
+  await p.evaluate(()=>{arenaGameShowOptions(false);arenaGameShowOptions(true);});assert.deepEqual((await look())[3],['arenaGameTuning',false,'1']);
+  await p.locator('#arenaGameTuning>summary').click();await p.locator('#arenaGameRulesReset').click();assert.equal((await look())[3][2],'');
+  // v1.106 · PolKent: the slide aims Directo from the factory; Resortera waits in Avanzados.
+  await p.evaluate(()=>{const m=arenaPortableProfile.touchMode;arenaPortableProfile.touchMode='joystick';arenaGameSyncOptions();window.__m=m;});
+  // The arrow beside the fighter can be hidden, like the numbers: drawn while a button is slid, and not once it is off.
+  const arrow=()=>p.evaluate(()=>{const c=document.createElement('canvas');c.width=640;c.height=360;const real=drawArenaAimArrow;let n=0;drawArenaAimArrow=()=>{n++;};const was=gameState;gameState='COMBAT';window.ArenaMobileAim={x:1,y:0};
+   try{renderWorldToViewport(c.getContext('2d'),640,360,480,300,1);}finally{drawArenaAimArrow=real;gameState=was;window.ArenaMobileAim=null;}return n>0;});
+  assert.equal(await p.evaluate(()=>document.querySelector('[data-mobile-aim][aria-pressed="true"]').dataset.mobileAim),'direct');
+  await p.locator('#arenaGameControlsMore>summary').click();await p.locator('[data-mobile-aim="sling"]').click();assert.equal((await look())[1][2],'1');
+  await p.locator('[data-mobile-aim="direct"]').click();assert.equal((await look())[1][2],'');await p.evaluate(()=>{arenaPortableProfile.touchMode=window.__m;});
+  assert.equal(await arrow(),true);await p.locator('#arenaGameDisplayMore>summary').click();await p.locator('[data-game-display="aimArrow"][data-game-show="off"]').click();
+  assert.equal(await arrow(),false);assert.equal((await look())[2][2],'1');assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('arenaLiveCombatDisplayV1')).aimArrow),false);
+  await p.locator('[data-game-display="aimArrow"][data-game-show="on"]').click();assert.equal(await arrow(),true);assert.equal((await look())[2][2],'');
   await game.context.close();
  });
  assert.deepEqual(errors,[]);console.log(`Advanced settings: ${checks.length} checks passed`);

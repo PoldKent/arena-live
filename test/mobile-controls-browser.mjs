@@ -79,9 +79,9 @@ try{
   assert.equal(r.finisher[1],'Remate 💥');assert.equal(r.iso[2],'Dash 💨');
   assert.ok(r.on>=1);assert.equal(r.off,0);assert.equal(r.saved,'off');
  });
- await check('v1.104: ⚔, Especial and 💨 slide, aim the opposite way and act on letting go',async()=>{
+ await check('v1.104: ⚔, Especial and 💨 slide, aim and act on letting go; Directo is the factory way and a slingshot saved before v1.106 does not stay',async()=>{
   const r=await page.evaluate(()=>{
-   const f=arenaMobileActor(),mode=activeMode,out={};ArenaMobileTouch.setTouchMode('joystick');
+   const f=arenaMobileActor(),mode=activeMode,out={factory:ArenaMobileTouch.getAimMode()};ArenaMobileTouch.setTouchMode('joystick');ArenaMobileTouch.setAimMode('sling');
    for(const o of fighters)if(o!==f)o.x=o.y=-9000;
    const ready=(m='iso')=>{activeMode=m;Object.assign(f,{x:480,y:300,vx:0,vy:0,z:0,facing:1,onGround:true,attackCooldown:0,chainCount:0,hitlag:0,castingSkill:null,energy:100,aiSpecialCooldown:0,dashTimer:0,dashCooldown:0,dodgeTimer:0,dodgeCooldown:0,guarding:false,guardMeter:100,chargeFrames:0,knockbackTimer:0,staggerTimer:0,downTimer:0,attackAnimTimer:0,lastAttackAim:''});arenaMobileRefreshSkillIcon();};
    const at=(id,type,dx=0,dy=0)=>{const b=document.getElementById(id),q=b.getBoundingClientRect();
@@ -104,13 +104,20 @@ try{
    ready();at('arenaMobileAttack','pointerdown');at('arenaMobileAttack','pointermove',-60,0);at('arenaMobileAttack','pointercancel',-60,0);out.lost=[f.lastAttackAim,!!window.ArenaMobileAim,f.chargeFrames].join();
    ArenaMobileTouch.setAimMode('direct');out.direct=hit([60,60]);
    ArenaMobileTouch.setAimMode('off');ready();at('arenaMobileAttack','pointerdown');out.off=f.lastAttackAim;at('arenaMobileAttack','pointerup');
-   out.saved=localStorage.getItem('arenaLiveMobileAimV1');ArenaMobileTouch.setAimMode('sling');
+   out.saved=localStorage.getItem('arenaLiveMobileAimV2');ArenaMobileTouch.setAimMode('direct');
+   const b=document.getElementById('arenaMobileAttack');ready();at('arenaMobileAttack','pointerdown');at('arenaMobileAttack','pointermove',0,-60);out.turn=[b.style.getPropertyValue('--aim-turn'),getComputedStyle(b,'::after').width].join();at('arenaMobileAttack','pointercancel',0,-60);out.gone=getComputedStyle(b,'::after').content;
    // Each power reaches a rival on the diagonal it is aimed at, and not one on the other side.
    const rival=fighters.find(o=>o!==f);out.reach=['kame','ninja','titan','trueno','esmeralda','bushido'].map(key=>{ready();applyFighterArchetype(f,key);
     const at=(x,y)=>{rival.x=f.x+x;rival.y=f.y+y;rival.z=0;rival.eliminated=false;return arenaPowerReaches(f,rival,'upForward');};return [at(60,-60),at(-60,60)].join();});
    ready();activeMode=mode;return out;
   });
   assert.deepEqual(r.eight,['forward,1,1,0,','upForward,1,1,-1,','up,1,0,-1,','upForward,-1,-1,-1,','forward,-1,-1,0,','downForward,-1,-1,1,','down,1,0,1,','downForward,1,1,1,']);
+  assert.equal(r.factory,'direct');assert.equal(r.turn,'-90deg,26px');assert.equal(r.gone,'none');
+  for(const [old,expected] of [['sling','direct'],['off','off']]){
+   const other=await context.newPage();await other.addInitScript(v=>{localStorage.clear();localStorage.setItem('arenaLiveMobileAimV1',v);},old);
+   await other.goto(pathToFileURL(build.path).href,{waitUntil:'load'});await other.waitForFunction(()=>window.ArenaMobileTouch);
+   assert.equal(await other.evaluate(()=>ArenaMobileTouch.getAimMode()),expected);await other.close();
+  }
   assert.equal(r.tap,'forward,1,,');assert.equal(r.cancel,',1,,');assert.equal(r.left,false);assert.equal(r.charged,'-1,true,0');
   assert.deepEqual(r.power,['upForward,-1,-1','up,0,1','forward,,1','none']);assert.deepEqual(r.dash,['-7,-7','0,-10','10,0','none']);
   assert.equal(r.guard,true);assert.equal(r.dodge,'false,true,-1');assert.equal(r.airBack,'back,1');assert.equal(r.lost,',false,0');

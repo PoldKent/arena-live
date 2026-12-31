@@ -210,6 +210,17 @@ const ARENA_PLAY_LESSONS=Object.freeze([
     ['Remate cargado',(m,l)=>{if(m.chargeFrames>=ARENA_MOVES.chargeMin)l.charged=true;return !!l.charged&&!(m.chargeFrames>0);}],
     ['Cadena',m=>(m.chainCount||0)>=5]
 ]);
+// v1.106 · PolKent: the training also teaches to aim by sliding a button, where there are buttons to slide.
+const arenaPlayAimed=(id,l)=>window.ArenaMobileAimed?.id===id&&window.ArenaMobileAimed.at>=l.wait;
+const ARENA_PLAY_AIM_LESSONS=Object.freeze([
+    ['Golpe apuntado',(m,l)=>arenaPlayAimed('arenaMobileAttack',l)&&m.attackAnimTimer>0],
+    ['Especial apuntado',(m,l)=>arenaPlayAimed('arenaMobilePower',l)&&!!m.castingSkill],
+    ['Dash apuntado',(m,l)=>arenaPlayAimed('arenaMobileGuard',l)&&(m.dodgeTimer>0||m.dashTimer>0)]
+]);
+function arenaPlayLessons(){
+    const slides=document.body.classList.contains('touch-device')&&!document.documentElement.classList.contains('arena-mobile-gamepad')&&arenaPortableProfile.touchMode==='joystick'&&arenaMobileAimMode!=='off';
+    return slides?[...ARENA_PLAY_LESSONS,...ARENA_PLAY_AIM_LESSONS]:ARENA_PLAY_LESSONS;
+}
 let arenaPlayLesson={index:0,x:0,wait:0},arenaPlayTrainingTimer=null;
 function arenaPlayStartTraining(keep=false){
     if(arenaPlayShared())return false;
@@ -222,7 +233,7 @@ function arenaPlayStartTraining(keep=false){
 function arenaPlayTrainingTick(){
     if(arenaPlaySession.kind!=='training'||!arenaGameMode())return arenaPlaySyncTraining();
     if(gameState!=='COMBAT'||isGamePaused)return;
-    const me=arenaPlayMe(),lesson=ARENA_PLAY_LESSONS[arenaPlayLesson.index];
+    const me=arenaPlayMe(),lessons=arenaPlayLessons(),lesson=lessons[arenaPlayLesson.index];
     for(const f of fighters){
         f.joinsUsed=1;f.permanentlyOut=false;
         if(f.eliminated)continue;
@@ -233,7 +244,7 @@ function arenaPlayTrainingTick(){
     if(lesson[1](me,arenaPlayLesson)){
         arenaPlayLesson={index:arenaPlayLesson.index+1,x:me.x,wait:Date.now()+700,skipped:arenaPlayLesson.skipped};
         playSound('hype');
-        if(arenaPlayLesson.index>=ARENA_PLAY_LESSONS.length&&!arenaPlayLesson.skipped&&!arenaPlayProgress.trained){
+        if(arenaPlayLesson.index>=lessons.length&&!arenaPlayLesson.skipped&&!arenaPlayProgress.trained){
             arenaPlayProgress.trained=1;const fresh=arenaPlayNewMedals(arenaPlayProgress);arenaPlaySave();
             if(fresh.length)arenaPortableReport?.('🏅 '+arenaMobileText('Medalla nueva:')+' '+arenaMobileText(fresh[0][1]));
         }
@@ -244,6 +255,7 @@ function arenaPlayLessonHint(name){
     const t=arenaMobileText,pad=document.documentElement.classList.contains('arena-mobile-gamepad'),keys=!document.body.classList.contains('touch-device'),touch=arenaPortableProfile.touchMode==='touch';
     const dir=typeof window.arenaKeySchemeValue==='function'&&window.arenaKeySchemeValue()==='dir';
     if(name==='Moverte')return t(pad?'Stick izquierdo o cruceta':keys?'A y D':touch?'Desliza a la izquierda de la pantalla':'Mueve el joystick');
+    if(ARENA_PLAY_AIM_LESSONS.some(l=>l[0]===name))return t(ARENA_GAME_AIM_NOTES[arenaMobileAimMode]);
     const row=ARENA_GAME_HELP[0][1].find(m=>m[0]===name);if(!row)return '';
     if(pad){const button=ARENA_GAME_HELP_PAD.find(m=>m[0]===({'Golpe con dirección':'Golpe',Cadena:'Golpe','Remate cargado':'Golpe',Dash:'Defensa'}[name]||name));return button?t(button[1]):'';}
     return t(keys?(dir&&(row[5]||ARENA_GAME_HELP_DIR[name])||row[3]):touch?row[2]:row[1]);
@@ -254,8 +266,8 @@ function arenaPlaySyncTraining(){
     hud.hidden=!on;
     if(on&&!arenaPlayTrainingTimer)arenaPlayTrainingTimer=setInterval(arenaPlayTrainingTick,60);
     if(!on){clearInterval(arenaPlayTrainingTimer);arenaPlayTrainingTimer=null;return;}
-    const t=arenaMobileText,index=arenaPlayLesson.index,lesson=ARENA_PLAY_LESSONS[index];
-    document.getElementById('arenaPlayLesson').innerHTML=lesson?'<b>'+(index+1)+'/'+ARENA_PLAY_LESSONS.length+' '+escapeHTML(t(lesson[0]))+'</b><span>'+escapeHTML(arenaPlayLessonHint(lesson[0]))+'</span>'
+    const t=arenaMobileText,index=arenaPlayLesson.index,lessons=arenaPlayLessons(),lesson=lessons[index];
+    document.getElementById('arenaPlayLesson').innerHTML=lesson?'<b>'+(index+1)+'/'+lessons.length+' '+escapeHTML(t(lesson[0]))+'</b><span>'+escapeHTML(arenaPlayLessonHint(lesson[0]))+'</span>'
         :'<b>'+escapeHTML(t('¡Todo aprendido!'))+'</b><span>'+escapeHTML(t('Sigue practicando o sal cuando quieras.'))+'</span>';
     document.getElementById('arenaPlayRival').textContent=t(autoAttackEnabled?'Rival: pelea':'Rival: quieto');
     const skip=document.getElementById('arenaPlaySkip');skip.hidden=!lesson;skip.textContent=t('Saltar paso');
@@ -567,6 +579,9 @@ const ARENA_PLAY_TRANSLATIONS=Object.freeze([
     ["Maestro de todo","Master of all","Maître de tout","Meister aller Klassen","全能大师","全てを極めし者","Mestre de tudo","Maestro di tutto"],
     ["Gana con todas las clases.","Win with every class.","Gagne avec toutes les classes.","Gewinne mit jeder Klasse.","用所有职业各赢一场。","全クラスで勝つ。","Vença com todas as classes.","Vinci con tutte le classi."],
     ["Bien entrenado","Well trained","Bien entraîné","Gut trainiert","训练有素","鍛錬の成果","Bem treinado","Ben allenato"],
+    ["Golpe apuntado","Aimed hit","Coup visé","Gezielter Schlag","瞄准攻击","狙って攻撃","Golpe mirado","Colpo mirato"],
+    ["Especial apuntado","Aimed special","Spécial visé","Gezielter Spezial","瞄准必杀","狙って必殺技","Especial mirado","Speciale mirato"],
+    ["Dash apuntado","Aimed dash","Dash visé","Gezielter Dash","瞄准冲刺","狙ってダッシュ","Dash mirado","Dash mirato"],
     ["Completa el entrenamiento.","Complete the training.","Termine l'entraînement.","Schließe das Training ab.","完成训练。","トレーニングを終える。","Complete o treino.","Completa l'allenamento."],
     ["Campeón de la arena","Arena champion","Champion de l'arène","Champion der Arena","竞技场冠军","アリーナ王者","Campeão da arena","Campione dell'arena"],
     ["Termina el Camino del campeón.","Finish the Champion's path.","Termine la Voie du champion.","Beende den Weg des Champions.","完成冠军之路。","「王者への道」を終える。","Termine o Caminho do campeão.","Completa la Via del campione."],

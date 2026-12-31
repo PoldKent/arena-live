@@ -1,3 +1,13 @@
+## v1.106.0 — Apuntar directo y con una flecha pequeña (2026-12-30)
+
+PolKent: «no me gusta la flecha gigante que muestra dónde apuntamos, prefiero algo mucho más pequeño y sutil». Vio la imagen y eligió la opción A.
+
+- **Directo viene de fábrica:** Golpe, Especial y Dash salen hacia donde deslizas. Una Resortera guardada en la v1.104 o la v1.105 pasa a Directo una vez; Apagado se respeta.
+- **Resortera** sigue disponible en Opciones › Avanzados › Controles, junto con Directo y Apagado.
+- **Flecha pequeña** en el borde del botón que deslizas y una punta igual junto a tu luchador, en lugar de la flecha grande y del círculo del dedo.
+- **Flecha al apuntar,** en Opciones › Avanzados › Pantalla, oculta la punta junto al luchador. La del botón se queda.
+- **Entrenar** suma tres pasos en el celular: golpe, especial y dash apuntados. Un toque sin deslizar no los completa. No salen con teclado, con mando, en Táctil ni con Apagado.
+
 ## v1.105.0 — Ajustes básicos a la vista y Avanzados aparte (2026-12-30)
 
 PolKent: «quiero que crees ajustes avanzados, todas las categorías deben mostrar sus ajustes básicos, para que la pantalla de ajustes se vea más simple» y «los ajustes avanzados también aplican al modo juego». Eligió qué queda en cada lado.
