@@ -24,7 +24,7 @@ try{
             let t=0;out.joins=[];for(;t<60*600&&gameState==='COMBAT'&&!koSequenceActive;t++){updatePhysicsAndAI();for(const f of fighters)if(!seen.has(f.name)){seen.add(f.name);out.joins.push(Math.round(t/60));}if(t%600===0)await new Promise(r=>setTimeout(r,0));}
             out.seconds=Math.round(t/60);out.silent=[...seen].filter(n=>n!=='@Publico'&&!wrote.includes(n));
             const pending=pendingArenaResult,winner=pendingArenaResult?.winner||fighters.find(f=>!f.eliminated);triggerVictoryScreen(pending&&!pending.winner?null:winner);openLobby(false);
-            out.draw=!!pending&&!pending.winner;out.again=fighters.length;out.line=arenaStands.queue.map(e=>e.f.name).slice(0,2);out.winner=winner.name;
+            out.draw=!!pending&&!pending.winner;out.again=fighters.length;out.line=arenaStands.queue.map(e=>e.f.name).slice(0,2);out.winner=winner?.name||null; // v1.107 · the last two may fall together: a draw with nobody standing
             const b=lobby();out.first=b.first[0];out.next=fighters.length;askArenaBotFighter=ask;return out;
         },[mode,rule]);
         console.log(mode,rule,JSON.stringify(r));
