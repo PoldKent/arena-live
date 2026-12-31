@@ -404,7 +404,7 @@ function arenaPathRise(me){
         }
     };
     // Only the lines of the story go over their heads.
-    arenaPathBubble=(f,text)=>bubble(f,text,true);
+    arenaPathBubble=(f,text)=>bubble(f,text);
     arenaBotMoment=function(){return arenaPathFight?false:moment.apply(this,arguments);};
     showFighterSpeechBubble=function(){if(!arenaPathFight)bubble.apply(this,arguments);};
     arenaBotReady=function(f,target){

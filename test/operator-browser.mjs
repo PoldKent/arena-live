@@ -1483,6 +1483,10 @@ await check('Bubbles appear for normal TikTok speech, never for any command or p
     processChatCommand(actor.name,actor.platformKey,command,null,true);
   }
   showFighterSpeechBubble(actor,'!trueno');
+  // v1.108 · PolKent: no command at all, whoever writes it: power, class, name of a fighter, side, support and vote.
+  const was=[arenaEngage.teams,arenaEngage.vote];arenaEngage.teams=arenaEngage.vote=true;
+  for(const command of ['P','pp','G','Zumbo Noche','r','+','!apoyo Ana']){showFighterSpeechBubble(actor,command);arenaBotWrites(actor,command);processChatCommand(actor.name,actor.platformKey,command,null,true);}
+  gameState='LOBBY';showFighterSpeechBubble(actor,'1');gameState='COMBAT';[arenaEngage.teams,arenaEngage.vote]=was;
   const commands=document.querySelectorAll('.fighter-speech-bubble').length;
   processChatCommand(actor.name,actor.platformKey,'Un saludo desde el directo',null,true);
   const spoken=[...document.querySelectorAll('.fighter-speech-bubble')];

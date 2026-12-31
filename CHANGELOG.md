@@ -1,3 +1,11 @@
+## v1.108.0 — Ningún comando en las burbujas (2026-12-31)
+
+PolKent: «todos los comandos no se muestran en las burbujas, sí pueden salir en chat».
+
+- **Los bots ya no muestran la «P»** ni ninguna otra orden sobre su luchador: clase, poder, nombre de un luchador, bando, voto o apoyo. Se leen solo en el chat.
+- Es la misma regla para el público, los bots y el panel de pruebas, y está en un solo lugar del código. Antes los bots tenían una excepción.
+- Los comentarios normales y los diálogos del Camino del campeón siguen saliendo en burbujas.
+
 ## v1.107.0 — Nadie rebota solo en el aire (2026-12-31)
 
 PolKent: «veo que los peleadores rebotan automáticamente para salvarse de caer, eso no debería ser automáticamente, tampoco chocar en el aire con un borde de pantalla». Vio la imagen y eligió «Sí, para todos».

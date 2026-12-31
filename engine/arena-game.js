@@ -9001,7 +9001,7 @@
                 if(target){
                     if((CLASS_SELECTION_COMMANDS[command]||arenaFighterFromChat(text))&&!isGamePaused){target.castingSkill=null;target.classChangeCooldown=0;}
                     accepted=processChatCommand(target.name,target.platformKey,text,target,true);
-                    if(accepted){if(!command.startsWith('!'))showFighterSpeechBubble(target,text);rememberArenaTestAction(target,text);updateTargetSelectDropdown();}
+                    if(accepted){showFighterSpeechBubble(target,text);rememberArenaTestAction(target,text);updateTargetSelectDropdown();}
                 }
             }
             if(accepted)input.value='';return accepted;
@@ -9622,17 +9622,24 @@
             if(accepted!==false&&!isBuiltInSpectatorBot(username))bumpArenaReport('chats');
             if(owner)arenaSpotlight(owner,120);
             const speaker=owner||arenaStandsPerson(username,platformKey);
-            if(speaker&&!lower.startsWith('!')&&document.getElementById('showSpeechBubbleToggle')?.checked)showFighterSpeechBubble(speaker,clean);
+            if(speaker&&document.getElementById('showSpeechBubbleToggle')?.checked)showFighterSpeechBubble(speaker,clean);
             return accepted;
         }
 
-        function showFighterSpeechBubble(fighter, message, letter = false) {
+        // PolKent: no command is ever shown over a fighter, whoever writes it; the chat is where they are read.
+        // One rule for viewers, bots and the test panel: class, power, name of a fighter, join, side, vote and support.
+        function arenaChatIsCommand(value) {
+            const text = String(value ?? '').trim();
+            if (canonicalizeChatCommandText(text).startsWith('!') || arenaFighterFromChat(text) || text === '+' || ARENA_SUPPORT_PATTERN.test(text)) return true;
+            const side = text.match(ARENA_TEAM_PATTERN);
+            return !!side && (!side[2] || arenaEngage.teams) || /^[12]$/.test(text) && gameState === 'LOBBY' && arenaEngage.vote;
+        }
+        function showFighterSpeechBubble(fighter, message) {
             const inStands = () => typeof arenaStandsShows === 'function' && arenaStandsShows(fighter);
             if (!fighter || (fighter.eliminated && !inStands()) || gameState === 'VICTORY') return;
             const text = String(message || '').replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, 90);
-            if (!text || !letter && canonicalizeChatCommandText(text).startsWith('!')) return;
+            if (!text || arenaChatIsCommand(text)) return;
 
-            // Only normal messages can appear over fighters, never chat commands.
             // Draw the same speech bubble in both outputs. The vertical version follows its smart camera.
             const bubbleTargets = [
                 { host: document.getElementById('viewport16x9'), portrait: false },
@@ -10083,7 +10090,6 @@
                 if(!['LOBBY','COMBAT'].includes(gameState)||round<arenaRoundRevision-1||!fighters.includes(f)&&!arenaStandsSeat(f))return;
                 const free=arenaCombatRules.classRule==='any',text=free?arenaFighterChatName({classKey:f.archetypeKey,skin:arenaFighterSkin(f),look:arenaFighterLook(f)}):'!jugar';
                 appendChatMessage(getFighterDisplayName(f),f.platformKey,text,'command');if(free&&gameState==='LOBBY')showArenaPick(f);
-                if(document.getElementById('showSpeechBubbleToggle')?.checked)showFighterSpeechBubble(f,text);
             },arenaBotAskAt-now);
             return true;
         }
@@ -10879,9 +10885,7 @@
         // Everything below goes through the same door as the comments of TikTok. Never gifts, taps nor points: those are for people.
         const ARENA_BOT_CHAT = Object.freeze({save:.2, power:.5, vote:.22, side:.1, change:.04, help:.3, glow:120, wait:480});
         function arenaBotWrites(f, text) {
-            const done = processChatCommand(f.name, f.platformKey || 'tiktok', text, null, true);
-            if (document.getElementById('showSpeechBubbleToggle')?.checked !== false) showFighterSpeechBubble(f, text, true); // the letter is seen too
-            return done;
+            return processChatCommand(f.name, f.platformKey || 'tiktok', text, null, true);
         }
         // As in a real chat, some spend the bar on supers and others keep it for the ultra.
         function arenaBotSaves(f) { return arenaIsStreamStage() && (f.botSaves ??= arenaVisualRandom() < ARENA_BOT_CHAT.save); }
@@ -11273,7 +11277,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.107';
+        const ARENA_RELEASE_VERSION = '1.108';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -15026,7 +15030,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.107.0',
+            version: '1.108.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

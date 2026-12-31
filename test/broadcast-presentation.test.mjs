@@ -76,7 +76,7 @@ test('lobby opacity and champion persistence are integrated on both broadcasts',
 });
 test('LIVE chat speech and late duel re-entry are not hidden behind simulator-only routing',()=>{
   assert.match(html,/const accepted = executeArenaChatAction\(username,platformKey,clean,explicitFighter\)/);
-  assert.match(html,/if\(speaker&&!lower\.startsWith\(.!.\)&&document\.getElementById\(.showSpeechBubbleToggle.\)\?\.checked\)showFighterSpeechBubble\(speaker,clean\)/);
+  assert.match(html,/if\(speaker&&document\.getElementById\(.showSpeechBubbleToggle.\)\?\.checked\)showFighterSpeechBubble\(speaker,clean\)/);
   assert.doesNotMatch(html,/Duelo final: la inscripción y el reingreso están cerrados/);
   assert.match(html,/joinOnShare\(\{username='',platformKey='tiktok'\}=\{\}\)/);
 });
@@ -84,7 +84,7 @@ test('LIVE chat speech and late duel re-entry are not hidden behind simulator-on
 test('audience call-to-action is tap-based, command bubbles remain excluded',()=>{
  assert.equal((html.match(/¡DALE <strong>TAP TAP<\/strong> <span>PARA UNIRTE!<\/span>/g)||[]).length,2);
  assert.match(html,/Dale <strong>tap tap<\/strong> en el LIVE y entra a la arena/);
- assert.match(html,/canonicalizeChatCommandText\(text\)\.startsWith\('!'\)/);
+ assert.match(html,/if \(!text \|\| arenaChatIsCommand\(text\)\) return;/);
  assert.match(html,/joinOnTap\(\{ username = '', platformKey = 'tiktok' \}/);
  assert.match(html,/rejoinRuleMode === 'timed' && matchTimeSeconds <= 0/);
 });
