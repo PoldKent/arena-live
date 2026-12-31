@@ -79,10 +79,12 @@ test('the vertical capture uses the same duel framing with the floor above the p
 test('v0.80 the duel keeps both fighters on screen: the one walking away is held at the frame edge',()=>{
   const ctx=vm.createContext({WORLD_W:960,STAGE_LEFT:125,STAGE_RIGHT:835,gameState:'COMBAT',activeMode:'1v1',fighters:[]});
   vm.runInContext(duelConst+'let arenaDuelHitstop=0;const arenaDuelSparks=[];'+['arenaDuelActive','arenaDuelTether'].map(source).join('\n'),ctx);
-  const max=960/Z-48,a={x:300,y:400,vx:-4,radius:20},b={x:300+max+3,y:400,vx:0,radius:20};ctx.fighters.push(a,b);
+  const max=960/Z-48,a={x:300,y:400,vx:-4,radius:20,onGround:true},b={x:300+max+3,y:400,vx:0,radius:20};ctx.fighters.push(a,b);
   ctx.arenaDuelTether();
   assert.ok(b.x-a.x<=max+.01,'separation capped to what the close camera shows');
   assert.equal(b.x,300+max+3,'the fighter standing still is not moved');
+  // v1.107 · A jump away is never stopped in the air by the edge of the screen.
+  Object.assign(a,{x:298,vx:-4,onGround:false});ctx.arenaDuelTether();assert.deepEqual([a.x,a.vx],[298,-4]);a.onGround=true;
   // v1.12 · It never drags anyone back: not the one flying from a hit, nor one far away that stands still.
   Object.assign(a,{x:200,vx:-12,launchFly:true});ctx.arenaDuelTether();
   assert.deepEqual([a.x,a.vx],[200,-12],'a launched fighter flies on, off the screen');

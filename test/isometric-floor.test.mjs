@@ -13,9 +13,9 @@ const geometrySource = html.match(/        const ISOMETRIC_ARENA = Object\.freez
 function engine() {
   const context = vm.createContext({
     WORLD_W:960, WORLD_H:540, playSound(){}, addActiveEffect(){},
-    SPECTATOR_RECOVERY:{recoveryKnockbackFrames:3}
+    SPECTATOR_RECOVERY:{recoveryKnockbackFrames:3,reactMin:12,reactSpread:19},arenaSimulationTick:100,arenaRandom:()=>.5
   });
-  vm.runInContext([geometrySource, ...['getIsometricArenaPosition','performIsometricJump','updateIsometricFloor','isSpectatorLaunchRecoverable','tryIsometricSpectatorRecovery'].map(source),
+  vm.runInContext([geometrySource, ...['getIsometricArenaPosition','performIsometricJump','updateIsometricFloor','isSpectatorLaunchRecoverable','arenaRecoveryReady','tryIsometricSpectatorRecovery'].map(source),
     'globalThis.geometry = ISOMETRIC_ARENA;'].join('\n'), context);
   return context;
 }
@@ -91,15 +91,18 @@ test('a spent or too-late rescue is refused, and a successful jump can still fai
 test('a falling AI can attempt one rescue even just beyond any side of the ellipse without outward momentum',()=>{
   const e=engine(),g=e.geometry;
   for(let i=0;i<36;i++) {
-    const f=fighter(g,i*Math.PI/18,1.001);f.z=-2;f.fallDrop=2;f.vz=-.38;f.jumpsLeft=1;f.onGround=false;
+    const f=fighter(g,i*Math.PI/18,1.001);f.z=-2;f.fallDrop=2;f.vz=-.38;f.jumpsLeft=1;f.onGround=false;f.recoveryAt=100;
     assert.equal(e.tryIsometricSpectatorRecovery(f),true,`direction ${i}`);
     assert.equal(f.recoveryJumpUsed,true);assert.equal(f.jumpsLeft,0);assert.ok(f.vz>0);
     assert.equal(e.tryIsometricSpectatorRecovery(f),false);
   }
 });
-test('AI can spend its aerial charge while a launched body is rising far beyond the ellipse',()=>{
+test('v1.107 no AI rescue in the middle of the flight of a hit nor before it reacts, and none for a person',()=>{
   const e=engine(),g=e.geometry,f=fighter(g,0,1.12);
   f.z=28;f.vz=5;f.knockbackTimer=18;
+  assert.equal(e.tryIsometricSpectatorRecovery(f),false,'reacting');e.arenaSimulationTick=140;
+  assert.equal(e.tryIsometricSpectatorRecovery(f),false,'still flying from the hit');f.knockbackTimer=0;
+  for(const person of [{isStreamer:true},{netCtl:{keys:{}}}])assert.equal(e.tryIsometricSpectatorRecovery({...f,...person}),false);
   assert.equal(e.tryIsometricSpectatorRecovery(f),true);
   assert.equal(f.recoveryJumpUsed,true);
   assert.equal(f.jumpsLeft,0);

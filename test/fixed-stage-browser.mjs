@@ -19,7 +19,7 @@ try{
         window.alive=()=>fighters.filter(f=>!f.eliminated);
         window.names=()=>fighters.map(f=>f.name);
         window.line=()=>arenaStands.queue.filter(e=>!arenaFighterIsBot(e.f)).map(e=>e.f.name);
-        window.steps=n=>{for(let i=0;i<n;i++)updatePhysicsAndAI();};
+        window.steps=n=>{for(let i=0;i<n;i++){arenaEvent.clock=0;updatePhysicsAndAI();}}; // no random event (smaller ring, holes): these checks count places, not falls
         // Plays until there is a champion; returns the stages seen and the most fighters standing at once.
         window.play=async(max=60*400)=>{
             const modes=new Set();let peak=0,t=0;

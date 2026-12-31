@@ -278,7 +278,8 @@ try {
             return {active,lobby,start,modes,winner,size,again,joined,stopped,held,waves,peaks,low};
         });
         assert.equal(r.active,true);assert.ok(r.lobby===0&&r.start>=3,JSON.stringify(r));assert.deepEqual(r.modes.filter((m,i)=>i===0||m!==r.modes[i-1]).slice(-1),['1v1'],JSON.stringify(r));assert.ok(r.modes.filter(m=>m==='iso').length>=3,JSON.stringify(r));
-        assert.equal(r.waves.length,3);assert.equal(r.waves[0],12);assert.ok(r.waves[1]>=12&&r.waves[1]<=24);assert.equal(r.waves[2],9);assert.ok(r.peaks.slice(1).every((n,i)=>n>=r.waves[i]),JSON.stringify(r));assert.ok(r.low>=2,JSON.stringify(r));
+        assert.equal(r.waves.length,3);assert.equal(r.waves[0],12);assert.ok(r.waves[1]>=12&&r.waves[1]<=24);assert.equal(r.waves[2],9);assert.ok(r.peaks.slice(1).every((n,i)=>n>=r.waves[i]-1),JSON.stringify(r)); // v1.107 · one may fall while the last one comes in
+        assert.ok(r.low>=2,JSON.stringify(r));
         assert.equal(r.winner,true);assert.ok(r.again<=5&&r.size<=80,JSON.stringify(r));assert.equal(r.joined,true);assert.equal(r.stopped,true);assert.equal(r.held,true);
     });
     await check('v1.33: a full arena still gets its wave, and packed hits weigh less only there',async()=>{

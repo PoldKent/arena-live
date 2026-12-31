@@ -307,7 +307,7 @@ test('v1.09 a super launches with its full power but adds only 40 % of it to the
 test('v1.09 blast zones, no ceiling or duel wall for a flying fighter, round-start guard and smarter bots', () => {
   assert.match(html, /const blastSide = f\.x < STAGE_LEFT - outerReach \|\| f\.x > STAGE_RIGHT \+ outerReach;/);
   assert.match(html, /f\.launchFly && f\.y \+ f\.radius < ARENA_SMASH_LAUNCH\.topLimit/);
-  assert.match(html, /if \(f\.y < f\.radius \+ 2 && !\(f\.knockbackTimer > 0\)\) \{/);
+  assert.doesNotMatch(html, /f\.y < f\.radius \+ 2/); // v1.107 · no ceiling for a jump either
   assert.match(html, /const flying=f=>f\.launchFly\|\|/);
   assert.match(html, /if \(f\.knockbackTimer > 0 && !f\.floorBounced && f\.vy > SL\.bounceMin\) \{/);
   assert.match(html, /for \(const f of fighters\) f\.immunityTimer = Math\.max\(f\.immunityTimer \|\| 0, ARENA_ROUND_START_GUARD_TICKS\);/);

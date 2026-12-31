@@ -3112,16 +3112,24 @@
             rescueDistanceMultiplier: 0.72,
             minimumOutwardSpeed: 0.5,
             recoveryKnockbackFrames: 3,
-            maximumLateHeight: 125
+            maximumLateHeight: 125,
+            reactMin: 12, reactSpread: 19 // frames
         });
         const SPECTATOR_RECOVERY_DISTANCE = SPECTATOR_RECOVERY.normalJumpHorizontalRange
             * SPECTATOR_RECOVERY.rescueDistanceMultiplier;
 
         function isSpectatorLaunchRecoverable(fighter) {
             // Only an unspent aerial charge can rescue an AI fighter.
-            // v0.62: in Jugar ahora the player's fighter gets the same edge rescue as the bots.
-            return !!(fighter && (!fighter.isStreamer || (typeof arenaPlayGameActive==='function'&&arenaPlayGameActive())) && !fighter.eliminated
+            // v1.107 · PolKent: nobody bounces back by itself. A person (Host, player or friend) comes back only with Salto.
+            return !!(fighter && !fighter.isStreamer && !fighter.netCtl && !fighter.eliminated
                 && !fighter.recoveryJumpUsed && fighter.jumpsLeft > 0);
+        }
+
+        // v1.107 · Bots and viewers' fighters come back like a person would: they need 0.2 to 0.5 s to react to being off the
+        // stage, and never jump in the middle of the flight of a hit. Sometimes that is too late.
+        function arenaRecoveryReady(f) {
+            if (!f.recoveryAt) f.recoveryAt = arenaSimulationTick + SPECTATOR_RECOVERY.reactMin + Math.floor(arenaRandom() * SPECTATOR_RECOVERY.reactSpread);
+            return !(f.knockbackTimer > 0 || f.staggerTimer > 0 || f.downTimer > 0) && arenaSimulationTick >= f.recoveryAt;
         }
 
         // MODULE BLOCK v0.72: MOVES.
@@ -3203,8 +3211,9 @@
             // screen if the hit was strong, with the arrow marking it), Smash style.
             const flying=f=>f.launchFly||(f.knockbackTimer>10&&!(f.staggerTimer>0))||f.x<STAGE_LEFT||f.x>STAGE_RIGHT;
             // v1.12 · It only stops walking farther away; it never drags or teleports anyone back.
-            if(a.vx<0&&!flying(a)){a.x+=Math.min(over,-a.vx+.5);a.vx=0;}
-            if(b.vx>0&&!flying(b)){b.x-=Math.min(over,b.vx+.5);b.vx=0;}
+            // v1.107 · And only on the floor: in the air nobody bumps into the edge of the screen.
+            if(a.onGround&&a.vx<0&&!flying(a)){a.x+=Math.min(over,-a.vx+.5);a.vx=0;}
+            if(b.onGround&&b.vx>0&&!flying(b)){b.x-=Math.min(over,b.vx+.5);b.vx=0;}
         }
         const arenaEvent={kind:null,timer:0,warn:0,clock:0,windX:0,windY:0,holes:[],scale:1};
         function arenaProta(){return arenaNetActor||fighters.find(f=>f.isStreamer&&!f.eliminated)||null;}
@@ -4099,10 +4108,10 @@
         function tryIsometricSpectatorRecovery(fighter) {
             if (!isSpectatorLaunchRecoverable(fighter)) return false;
             const position = getIsometricArenaPosition(fighter);
-            if (!position.outside) return false;
+            if (!position.outside) { fighter.recoveryAt = 0; return false; }
+            if (!arenaRecoveryReady(fighter)) return false;
             // If an upward launch is already far outside, rescue before the fall.
             if (fighter.vz > 0 && position.outsideDistance < 32) return false;
-            if (fighter.z >= 0 && position.outsideDistance < 8 && fighter.knockbackTimer > 6) return false;
             return performIsometricJump(fighter, true);
         }
 
@@ -4141,6 +4150,8 @@
             if (!isSpectatorLaunchRecoverable(fighter) || fighter.doubleJumpCooldown > 0) return false;
             const distanceBeyondLeft = STAGE_LEFT - fighter.x;
             const distanceBeyondRight = fighter.x - STAGE_RIGHT;
+            if (Math.max(distanceBeyondLeft, distanceBeyondRight) <= 0) { fighter.recoveryAt = 0; return false; }
+            if (!arenaRecoveryReady(fighter)) return false;
             const exceededDistance = Math.max(distanceBeyondLeft, distanceBeyondRight) > SPECTATOR_RECOVERY_DISTANCE;
             if (!exceededDistance) return false;
             if (fighter.y > floorY + SPECTATOR_RECOVERY.maximumLateHeight) return false;
@@ -6925,7 +6936,7 @@
                         handleFighterKO(f, f.lastAttacker, true);
                         continue;
                     }
-                    if ((!f.isStreamer || arenaPlayGameActive()) && !passiveSpectator) tryIsometricSpectatorRecovery(f);
+                    if (!passiveSpectator) tryIsometricSpectatorRecovery(f);
                     // Sinking bodies cannot stand on, collide with or attack fighters on the floor.
                     if (f.fallDrop > 0) continue;
                 }
@@ -6936,9 +6947,8 @@
                     arenaCrouchTick(f, groundY);
                     if (arenaLedgeTick(f, dt, passiveSpectator)) continue;
                     const isOffStage = (f.x < STAGE_LEFT + 6 || f.x > STAGE_RIGHT - 6);
-                    // Even while stunned by knockback, an expelled spectator attempts
-                    // a single aerial recovery ONLY after exceeding the launch distance.
-                    if ((!f.isStreamer || arenaPlayGameActive()) && !passiveSpectator) trySpectatorEdgeRecovery(f, groundY);
+                    // Once the flight of a hit is over, an expelled AI fighter attempts a single aerial recovery.
+                    if (!passiveSpectator) trySpectatorEdgeRecovery(f, groundY);
 
                     if (arenaStepIn(f, dt)) {
                         // Stepping in with a chain hit.
@@ -7014,13 +7024,8 @@
                     f.x += f.vx * dt;
                     f.y += f.vy * dt;
                     if (wasOnGround) arenaDuelFloorWall(f);
-                    // Never allow a damage launch or jump to carry the fighter beyond the visible top edge.
-                    // v1.09 · The top of the screen is no ceiling for a fighter flying from a hit: it keeps going
-                    // (KO past the top limit, Smash style) instead of bumping against it.
-                    if (f.y < f.radius + 2 && !(f.knockbackTimer > 0)) {
-                        f.y = f.radius + 2;
-                        if (f.vy < 0) f.vy = 0;
-                    }
+                    // v1.107 · PolKent: the top of the screen is no ceiling for anyone. Whoever goes past it comes down by its own
+                    // weight; only a launch that passes the top limit is a KO.
                     // Airborne knockback drifts farther out; the double jump steers inward.
                     // v1.12 · A launched fighter keeps its speed until it lands, grabs the ledge or jumps: it crosses the
                     // screen sideways and leaves it, instead of braking in the air and dropping straight down.
@@ -11268,7 +11273,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.106';
+        const ARENA_RELEASE_VERSION = '1.107';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -15021,7 +15026,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.106.0',
+            version: '1.107.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

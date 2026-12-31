@@ -649,7 +649,7 @@ await check('Prota can jump back from a real fall and AI gets one automatic resc
   await prepareIso();
   results.push(await page.evaluate(({prota,angle})=>{
    const f=fighters[0];f.isStreamer=prota;f.x=ISOMETRIC_ARENA.centerX+Math.cos(angle)*ISOMETRIC_ARENA.radiusX*1.02;f.y=ISOMETRIC_ARENA.centerY+Math.sin(angle)*ISOMETRIC_ARENA.radiusY*1.02-f.radius*.85;
-   isGamePaused=false;autoAttackEnabled=false;
+   isGamePaused=false;autoAttackEnabled=false;f.recoveryAt=arenaSimulationTick+9; // v1.107 · the AI reacts here, not at once
    for(let i=0;i<8;i++)updatePhysicsAndAI();
    const sinking=f.fallDrop>0&&f.z<0&&!f.onGround;
    if(prota)triggerManualJump();else{autoAttackEnabled=true;updatePhysicsAndAI();}

@@ -1,3 +1,14 @@
+## v1.107.0 — Nadie rebota solo en el aire (2026-12-31)
+
+PolKent: «veo que los peleadores rebotan automáticamente para salvarse de caer, eso no debería ser automáticamente, tampoco chocar en el aire con un borde de pantalla». Vio la imagen y eligió «Sí, para todos».
+
+- **Tú te salvas con Salto:** el juego ya no salta por el Anfitrión, por quien juega ni por los amigos de Multijugador.
+- **Bots y espectadores** ya no cortan el vuelo de un golpe. Saltan cuando termina, con 0,2 a 0,5 s de reacción, y a veces no llegan.
+- **Sin techo invisible:** quien pasa por arriba de la pantalla baja por su peso. Solo un golpe que lo saca del límite de arriba es K.O.
+- **Duelo:** el borde de la pantalla ya no frena un salto hacia atrás.
+- Agarrarse de los bordes del escenario sigue igual.
+- Medido solo con bots: el Duelo dura unos 22 s de media, antes 34.
+
 ## v1.106.0 — Apuntar directo y con una flecha pequeña (2026-12-30)
 
 PolKent: «no me gusta la flecha gigante que muestra dónde apuntamos, prefiero algo mucho más pequeño y sutil». Vio la imagen y eligió la opción A.
