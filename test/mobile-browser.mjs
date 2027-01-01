@@ -59,7 +59,7 @@ try{
         await page.locator('#arenaGamePlay').tap();
         assert.equal(await page.locator('#arenaGameTitle').isVisible(),false);
         // v1.65: Jugar ahora chooses the fighter and the rules in one screen; «Más reglas» leads to Nueva partida.
-        assert.equal(await page.locator('#arenaRosterStart').isVisible(),true);await page.locator('#arenaRosterRules [data-rule-go="more"]').tap();await page.locator('#arenaRosterMore').tap();
+        assert.equal(await page.locator('#arenaRosterStart').isVisible(),true);await page.locator('#arenaRosterRules [data-rule-more]').tap();await page.locator('#arenaRosterMore').tap();
         assert.equal(await page.locator('#arenaPortableSetup').isVisible(),true);
         assert.equal(await page.locator('#arenaPortableNotice').isVisible(),false);
         // v0.71: Nueva partida is the way into Modo espectador, so the choice shows in the game too.
@@ -939,7 +939,7 @@ try{
     await fallback.addInitScript(()=>{Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Storage denied','SecurityError');}});});
     await fallback.goto(pathToFileURL(build.path).href,{waitUntil:'load'});
     await check('still runs with blocked file storage and on a narrow phone',async()=>{
-        await fallback.locator('#arenaGamePlay').tap();await fallback.locator('#arenaRosterRules [data-rule-go="more"]').tap();await fallback.locator('#arenaRosterMore').tap();
+        await fallback.locator('#arenaGamePlay').tap();await fallback.locator('#arenaRosterRules [data-rule-more]').tap();await fallback.locator('#arenaRosterMore').tap();
         await fallback.locator('#arenaPortableFighter').tap();await fallback.locator('[data-roster-pick="titan:1"]').tap();
         await fallback.locator('#arenaRosterLookBtn').tap();await fallback.locator('[data-roster-look="2"]').tap();await fallback.locator('#arenaGameRosterClose').tap();
         await fallback.locator('#arenaPortableStart').tap();await fallback.waitForTimeout(150);
@@ -1064,14 +1064,18 @@ try{
         await roomPage.locator('#arenaRoomRules [data-rule-stage="1v1"]').tap();assert.match(await tile('seats').innerText(),/2$/);assert.equal(await tile('seats').isDisabled(),true);
         await roomPage.locator('#arenaRoomRules [data-rule-stage=smash]').tap();assert.match(await tile('seats').innerText(),/4$/);
         await tile('bots').focus();await roomPage.keyboard.press('Enter');assert.equal(await roomPage.evaluate(()=>arenaNetBots),false);
+        // v1.110 · The same Opciones avanzadas, without Modo espectador, and back to the room.
+        await roomPage.locator('#arenaRoomRules [data-rule-more]').tap();assert.equal(await roomPage.locator('#arenaRosterMore').isVisible(),false);const hp=await roomPage.evaluate(()=>arenaCombatRules.maxHp);
+        await roomPage.locator('[data-advanced=maxHp] [data-step="1"]').tap();assert.equal(await roomPage.evaluate(()=>arenaCombatRules.maxHp),hp+20);await roomPage.evaluate(hp=>{setArenaCombatRule('maxHp',hp);arenaRulesChanged();},hp);
+        await roomPage.locator('#arenaAdvancedClose').tap();assert.equal(await roomPage.locator('#arenaRoomRules').isVisible(),true);
         const size=roomPage.viewportSize();
         for(const view of [{width:360,height:640},{width:740,height:360}]){
             await roomPage.setViewportSize(view);await roomPage.waitForTimeout(80);
             assert.deepEqual(await roomPage.evaluate(()=>{const out=[];
-                for(const lang of ['es','en','fr','de','zh','ja','pt','it']){setLanguage(lang);arenaMobileLocalizeAll();for(const page of [0,1]){arenaRulesTurnPage(page);
-                    for(const n of document.querySelectorAll('#arenaRoomRules :is(b,small,.arena-rule-stages button),#arenaRoomGo,[data-room-tab]'))if(n.offsetWidth&&n.scrollWidth>n.clientWidth+1)out.push(lang+': '+n.textContent);}
+                for(const lang of ['es','en','fr','de','zh','ja','pt','it']){setLanguage(lang);arenaMobileLocalizeAll();
+                    for(const n of document.querySelectorAll('#arenaRoomRules :is(b,small,.arena-rule-stages button),#arenaRoomGo,[data-room-tab]'))if(n.offsetWidth&&n.scrollWidth>n.clientWidth+1)out.push(lang+': '+n.textContent);
                     const go=document.getElementById('arenaRoomGo').getBoundingClientRect(),back=document.getElementById('arenaRoomClose').getBoundingClientRect();if(go.bottom>back.top+1)out.push(lang+': Crear sala is covered');}
-                arenaRulesTurnPage(0);setLanguage('es');arenaMobileLocalizeAll();return out;}),[],view.width+'x'+view.height);
+                setLanguage('es');arenaMobileLocalizeAll();return out;}),[],view.width+'x'+view.height);
         }
         await roomPage.setViewportSize(size);await roomPage.evaluate(([stage,seats,bots])=>{setArenaFixedStage(stage);arenaNetSetSize(seats);arenaNetSetBots(bots);},before);await roomPage.locator('#arenaRoomClose').tap();
     });

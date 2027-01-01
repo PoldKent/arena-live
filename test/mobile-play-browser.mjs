@@ -209,7 +209,7 @@ try{
         const chosen=()=>page.evaluate(()=>[document.querySelector('input[name="arenaPortableMode"]:checked').value,document.getElementById('arenaPortableSetup').dataset.setupMode,document.getElementById('arenaPortableCount').value,document.getElementById('arenaPortableClass').value]);
         const choose=(mode,cls)=>page.evaluate(([mode,cls])=>{arenaRosterPick(cls,(arenaPortableProfile.skin+1)%4);document.querySelector('input[name="arenaPortableMode"][value="'+mode+'"]').click();},[mode,cls]);
         const most=await page.evaluate(()=>String(Math.max(...ARENA_PORTABLE_COUNTS))),count=await page.evaluate(()=>arenaPortableProfile.count),cls=await page.evaluate(()=>arenaPortableProfile.classKey==='titan'?'ninja':'titan');
-        await page.locator('#arenaGamePlay').tap();await page.locator('#arenaRosterRules [data-rule-go="more"]').tap();await page.locator('#arenaRosterMore').tap();await choose('director',cls);
+        await page.locator('#arenaGamePlay').tap();await page.locator('#arenaRosterRules [data-rule-more]').tap();await page.locator('#arenaRosterMore').tap();await choose('director',cls);
         await page.evaluate(most=>document.querySelector('[data-portable-count="'+most+'"]').click(),most);
         const watching=['director','director',most,cls];assert.deepEqual(await chosen(),watching);
         for(const leave of [()=>page.locator('#arenaGameOptionsClose').tap(),()=>page.keyboard.press('Escape'),()=>page.evaluate(()=>history.back())]){
@@ -222,7 +222,7 @@ try{
         await page.evaluate(count=>arenaGameSetCount(count),count);await page.locator('#arenaPortableClose').tap();assert.equal(await visible(page,'arenaGameTitle'),true);
     });
     await check('Modo espectador chooses Rotación de bots, keeps it through Opciones and starts with 3; Modo jugador does not show it',async()=>{
-        await page.locator('#arenaGamePlay').tap();await page.locator('#arenaRosterRules [data-rule-go="more"]').tap();await page.locator('#arenaRosterMore').tap();const mode=m=>page.evaluate(m=>document.querySelector('input[name="arenaPortableMode"][value="'+m+'"]').click(),m);
+        await page.locator('#arenaGamePlay').tap();await page.locator('#arenaRosterRules [data-rule-more]').tap();await page.locator('#arenaRosterMore').tap();const mode=m=>page.evaluate(m=>document.querySelector('input[name="arenaPortableMode"][value="'+m+'"]').click(),m);
         const before=await page.evaluate(()=>[rejoinRuleMode,arenaShowType(),arenaPortableProfile.mode]);
         await mode('player');assert.deepEqual([await page.locator('[data-rotation=calm]').isVisible(),await page.locator('[data-stage=iso]').isVisible()],[false,true]);assert.equal(await page.locator('#arenaPortableRules [data-game-rule-mode=free]').isVisible(),false);
         await mode('director');await page.locator('#arenaPortableRules [data-game-rule-mode=lives]').tap();assert.equal(await page.locator('[data-rotation=calm]').isVisible(),false);
@@ -256,17 +256,26 @@ try{
         await turn('count');assert.equal(await value('count'),'8');await turn('count',true);await turn('count',true);assert.equal(await value('count'),'2');
         await turn('amount');assert.equal(await value('amount'),'3');await turn('level');assert.equal(await page.evaluate(()=>arenaPlayProgress.level),'hard');
         await turn('kind');assert.match(await value('amount'),/^\d:\d\d$/);await turn('kind',true);assert.equal(await value('amount'),'3');
-        // v1.102 · The stage and the other rules are here too, and «Más» turns the tiles to the second page.
+        // v1.102 · The stage and the other rules are here too, and v1.110 the last tile opens Opciones avanzadas on a screen of its own.
         const stage=key=>page.locator('#arenaRosterStages [data-rule-stage="'+key+'"]');
         await stage('1v1').tap();assert.equal(await value('count'),'2');await stage('smash').tap();assert.equal(await stage('smash').getAttribute('aria-pressed'),'true');
         await turn('powers');await turn('pace');await turn('finisher',true);assert.deepEqual(await page.evaluate(()=>[arenaCombatRules.powerMode,gamePace,arenaCombatRules.finisher]),['melee',1,'ko']);
-        await page.locator('#arenaRosterRules [data-rule-go=more]').tap();await turn('maxHp');await turn('damage',true);assert.deepEqual(await page.evaluate(()=>[arenaCombatRules.maxHp,arenaCombatRules.damage]),[500,.75]);
-        await page.evaluate(()=>{setArenaCombatRule('maxHp',450);arenaRosterSyncRules();});await turn('maxHp',true);assert.equal(await value('maxHp'),'360','a value from the slider goes to the next one');
-        await page.locator('#arenaRosterRules [data-rule-go=reset]').tap();assert.deepEqual(await page.evaluate(()=>[arenaCombatRules.maxHp,arenaCombatRules.damage,arenaCombatRules.powerMode,gamePace]),[360,1,'full',.75]);
-        await page.locator('#arenaRosterRules [data-rule-go=back]').tap();await page.locator('#arenaRosterStart').tap();assert.deepEqual(await page.evaluate(()=>[gameState,activeMode,fighters.length]),['COMBAT','smash',2]);
+        const more=page.locator('#arenaRosterRules [data-rule-more]'),row=key=>page.locator('[data-advanced="'+key+'"]'),rules=()=>page.evaluate(()=>['maxHp','damage','knockback','movement','modeHeal'].map(k=>arenaCombatRules[k]));
+        await more.tap();assert.equal(await visible(page,'arenaGameAdvancedSheet'),true);
+        await row('maxHp').locator('[data-step="1"]').tap();await row('damage').locator('[data-step="-1"]').tap();await row('knockback').locator('input').fill('2');await row('knockback').locator('[data-step="1"]').tap({force:true});await row('modeHeal').locator('[data-pick="1"]').tap();
+        assert.deepEqual(await rules(),[380,.75,2,1.25,'keep']);assert.equal(await row('maxHp').locator('b').innerText(),'380');assert.equal(await row('modeHeal').locator('[data-pick="1"]').getAttribute('aria-pressed'),'true');
+        await row('attack').locator('[data-pick="1"]').tap();assert.equal(await page.evaluate(()=>autoAttackEnabled),false);
+        // Listo, Escape and Android Back return to Jugar ahora with what was chosen.
+        for(const leave of [()=>page.locator('#arenaAdvancedClose').tap(),()=>page.keyboard.press('Escape'),()=>page.evaluate(()=>history.back())]){
+            if(!await visible(page,'arenaGameAdvancedSheet'))await more.tap();await page.waitForTimeout(150);await leave();
+            await page.waitForFunction(()=>document.getElementById('arenaGameAdvancedSheet').hidden&&!arenaMobileHistoryBackPending);assert.equal(await visible(page,'arenaGameRoster'),true);
+        }
+        assert.deepEqual(await rules(),[380,.75,2,1.25,'keep']);await more.tap();
+        await page.locator('#arenaAdvancedReset').tap();assert.deepEqual([...await rules(),...await page.evaluate(()=>[arenaCombatRules.powerMode,gamePace,autoAttackEnabled])],[360,1,1,1.25,'full','full',.75,true]);
+        await page.locator('#arenaAdvancedClose').tap();await page.locator('#arenaRosterStart').tap();assert.deepEqual(await page.evaluate(()=>[gameState,activeMode,fighters.length]),['COMBAT','smash',2]);
         await page.evaluate(()=>{setArenaFixedStage('rotate');arenaGameShowPause(true);document.getElementById('arenaGameExit').click();});await page.locator('#arenaGamePlay').tap();
         // The same rules show in Nueva partida, and Volver goes to the title.
-        await page.locator('#arenaRosterRules [data-rule-go="more"]').tap();await page.locator('#arenaRosterMore').tap();assert.equal(await page.locator('#arenaPortableRules [data-game-lives="3"]').getAttribute('aria-pressed'),'true');await page.locator('#arenaPortableClose').tap();
+        await page.locator('#arenaRosterRules [data-rule-more]').tap();await page.locator('#arenaRosterMore').tap();assert.equal(await page.locator('#arenaPortableRules [data-game-lives="3"]').getAttribute('aria-pressed'),'true');await page.locator('#arenaPortableClose').tap();
         await page.locator('#arenaGamePlay').tap();await page.locator('#arenaGameRosterClose').tap();assert.equal(await visible(page,'arenaGameTitle'),true);
         await page.locator('#arenaGamePlay').tap();await page.locator('[data-roster-pick="guardian:0"]').tap();await page.locator('#arenaRosterStart').tap();
         assert.deepEqual(await page.evaluate(()=>[gameState,fighters.length,rejoinRuleMode,MAX_OPPORTUNITIES,arenaPlayProgress.level,fighters.find(f=>f.isStreamer).archetypeKey,document.getElementById('arenaGameRoster').hidden]),['COMBAT',2,'3_lives',3,'hard','guardian',true]);
@@ -286,7 +295,11 @@ try{
                     arenaGameShowRoster(true);fit(document.getElementById('arenaGameRoster'),lang+' roster');
                     const inside=()=>{const stage=document.getElementById('arenaRosterStage').getBoundingClientRect(),done=document.getElementById('arenaGameRosterClose').getBoundingClientRect(),over=stage.top<done.bottom&&stage.bottom>done.top;if(over||stage.bottom>innerHeight||done.bottom>innerHeight)out.push(lang+' roster: the screen does not fit');};
                     inside();arenaRosterShowSkins(true);fit(document.getElementById('arenaGameRoster'),lang+' outfits');inside();arenaGameShowRoster(false);
-                    arenaGameShowTitle(false);if(!arenaPortableSetupOpen)arenaPortableOpen();arenaPlaySetLevel('own');arenaRosterOpenMatch();arenaRulesTurnPage(1);fit(document.getElementById('arenaGameRoster'),lang+' more');arenaRulesTurnPage(0);fit(document.getElementById('arenaGameRoster'),lang+' match');
+                    arenaGameShowTitle(false);if(!arenaPortableSetupOpen)arenaPortableOpen();arenaPlaySetLevel('own');arenaRosterOpenMatch();
+                    const more=document.querySelector('#arenaRosterRules [data-rule-more]');more.click();const sheet=document.getElementById('arenaGameAdvancedSheet'),body=sheet.querySelector('.arena-advanced-body');fit(sheet,lang+' advanced');
+                    for(const n of sheet.querySelectorAll('i'))if(n.scrollWidth>n.clientWidth+1)out.push(lang+' advanced: '+n.textContent);
+                    if(body.scrollHeight>body.clientHeight+1||document.getElementById('arenaAdvancedClose').getBoundingClientRect().bottom>innerHeight)out.push(lang+' advanced: the screen does not fit '+body.scrollHeight+'/'+body.clientHeight);
+                    arenaAdvancedShow(false);fit(document.getElementById('arenaGameRoster'),lang+' match');
                     const bar=['arenaRosterStage','arenaRosterRules','arenaRosterStart','arenaRosterStages'].map(id=>document.getElementById(id).getBoundingClientRect());
                     if(bar[0].bottom>bar[1].top+1||bar[2].bottom>innerHeight+1||bar[0].height<90||bar[3].width<200)out.push(lang+' match: the screen does not fit');
                     for(const n of document.querySelectorAll('#arenaGameRoster .arena-rule-tiles>:not([hidden]) small'))if(!n.offsetWidth)out.push(lang+' match: no label '+n.textContent);

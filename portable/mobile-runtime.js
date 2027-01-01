@@ -41,7 +41,7 @@ function arenaMobileRuntimeDefaults(saved) {
         arenaRuntime={...arenaRuntime,quality:ARENA_FACTORY_START?ARENA_FACTORY.quality:'performance',renderFps:60,specialSource:ARENA_RUNTIME_DEFAULTS.specialSource};
     }
 }
-const ARENA_GAME_SHEETS=['arenaGameTitle','arenaGamePause','arenaGameOptions','arenaGameRoster','arenaGameResult','arenaGameHelp','arenaGameRoom'];
+const ARENA_GAME_SHEETS=['arenaGameTitle','arenaGamePause','arenaGameOptions','arenaGameRoster','arenaGameResult','arenaGameHelp','arenaGameAdvancedSheet','arenaGameRoom'];
 function arenaPortableRemember(){try{localStorage.setItem(ARENA_PORTABLE_KEY,JSON.stringify(arenaPortableProfile));}catch(_){}if(typeof arenaRoomTrack==='function')arenaRoomTrack();}
 function arenaPortableSyncModeControls(setupMode=arenaPortableProfile.mode){
     const mode=arenaPortableProfile.mode;
@@ -474,6 +474,7 @@ function arenaMobileCurrentOverlay(){
     if(document.getElementById('arenaGameHelp')?.hidden===false)return 'game-help';
     // v0.58 game menus sit above everything else, so Android Back closes them first.
     if(document.getElementById('arenaGameOptions')?.hidden===false)return 'game-options';
+    if(document.getElementById('arenaGameAdvancedSheet')?.hidden===false)return 'game-advanced';
     if(document.getElementById('arenaGameRoster')?.hidden===false)return 'game-roster';
     if(document.getElementById('arenaGameRoom')?.hidden===false)return 'game-room';
     if(document.getElementById('arenaGamePause')?.hidden===false)return 'game-pause';
@@ -509,6 +510,7 @@ function arenaMobileSyncOverlayNavigation(){
 function arenaMobileCloseTopPanel(){
     const open=id=>document.getElementById(id)?.hidden===false;
     if(open('arenaGameHelp')){arenaGameShowHelp(false);return 'game-help';}
+    if(open('arenaGameAdvancedSheet')){arenaAdvancedShow(false);return 'game-advanced';}
     // Back, Escape and B leave the outfits first and then the screen.
     if(open('arenaGameRoster')){
         if(!document.getElementById('arenaRosterSkins').hidden){arenaRosterShowSkins(false);return 'game-roster-skins';}
@@ -804,6 +806,7 @@ function arenaGameShowHelp(show){
 function arenaGamePauseKey(){
     const open=id=>!document.getElementById(id)?.hidden;
     if(open('arenaGameHelp')){arenaGameShowHelp(false);return;}
+    if(document.getElementById('arenaGameAdvancedSheet')?.hidden===false){arenaAdvancedShow(false);return;}
     if(arenaPortableSetupOpen||open('arenaGameTitle')||open('arenaGameResult'))return;
     if(open('arenaGameHelp'))arenaGameShowHelp(false);else if(open('arenaGameOptions'))arenaGameShowOptions(false);else if(open('arenaGameRoster'))arenaGameShowRoster(false);else if(open('arenaGamePause'))arenaGameLeavePause();else arenaGameShowPause(true);
 }
@@ -1443,7 +1446,7 @@ function arenaRoomSetTab(tab){
     document.querySelectorAll('[data-room-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.roomTab===arenaRoomTab)));
     document.getElementById('arenaRoomDice').hidden=join;document.getElementById('arenaRoomCreate').hidden=join;
     go.textContent=arenaMobileText(join?'▶ Entrar a la sala':'▶ Crear sala');
-    if(!join){if(!code.value)code.value=arenaRoomNewCode();arenaRulesPage=0;arenaRulesMount(document.getElementById('arenaRoomRules'));}
+    if(!join){if(!code.value)code.value=arenaRoomNewCode();arenaRulesMount(document.getElementById('arenaRoomRules'));}
 }
 // One button for both: entering a room nobody is in yet creates it, and you are its host.
 function arenaRoomEnter(code=document.getElementById('arenaRoomCodeInput')?.value,password=document.getElementById('arenaRoomPassword')?.value){
@@ -1519,7 +1522,7 @@ function arenaRoomShow(show){
     sheet.hidden=!show;
     if(show){
         const name=document.getElementById('arenaRoomName');if(name&&!name.value)name.value=arenaRoomSavedName();
-        const code=document.getElementById('arenaRoomCodeInput');if(code&&!code.value&&arenaRoomTab==='create')code.value=arenaRoomNewCode();arenaRulesPage=0;
+        const code=document.getElementById('arenaRoomCodeInput');if(code&&!code.value&&arenaRoomTab==='create')code.value=arenaRoomNewCode();
         if(arenaRoomStatusValue==='badcode'||arenaRoomStatusValue==='noname')arenaRoomStatusValue='left';
         arenaRoomRender();arenaRoomSetStatus(arenaRoomStatusValue);
         arenaMobileLocalizeAll();

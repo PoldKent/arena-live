@@ -320,7 +320,7 @@ function arenaPlaySyncTitle(){
     const badge=document.getElementById('arenaPlayPathBadge');if(badge)badge.textContent='★ '+arenaPlayStars(arenaPlayProgress)+'/'+ARENA_PLAY_PATH.length*3;
 }
 // ----- Menus with a controller or the arrow keys -----
-const ARENA_PLAY_MENU_ORDER=['arenaGameHelp','arenaGameOptions','arenaGameRoster','arenaGameRoom','arenaGamePath','arenaGameProgress','arenaGameResult','arenaGamePause','arenaGameTitle','arenaPortableSetup'];
+const ARENA_PLAY_MENU_ORDER=['arenaGameHelp','arenaGameOptions','arenaGameAdvancedSheet','arenaGameRoster','arenaGameRoom','arenaGamePath','arenaGameProgress','arenaGameResult','arenaGamePause','arenaGameTitle','arenaPortableSetup'];
 function arenaPlayMenu(){return ARENA_PLAY_MENU_ORDER.map(id=>document.getElementById(id)).find(n=>n&&!n.hidden)||null;}
 function arenaPlayMenuItems(menu){
     return [...menu.querySelectorAll('button,input,select,summary,a[href]')].filter(n=>{if(n.disabled||n.type==='hidden')return false;const r=(n.type==='radio'?n.closest('label')||n:n).getBoundingClientRect();return r.width>1&&r.height>1&&getComputedStyle(n).visibility!=='hidden';});

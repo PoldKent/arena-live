@@ -77,7 +77,7 @@ test('v1.02 Pelear juntos lets the host pick 1v1, 4 or 8 and the same rules',()=
     assert.match(net,/sizes:\[2,4,8,9,12,16\]/);
     // v1.102: the room has the same panel as Jugar ahora, with its stage, seats, bots and rules.
     assert.match(net,/arenaRulesMount\(rules\)/);
-    assert.match(roster,/room:\[\['seats','kind','amount','bots','powers','pace','finisher','more'\]/);
+    assert.match(roster,/room:\['seats','kind','amount','bots','powers','pace','finisher','more'\]/);
 });
 
 test('v1.02.1 Opciones is grouped by topic and uses two columns sideways',()=>{

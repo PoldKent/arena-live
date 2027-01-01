@@ -1,3 +1,14 @@
+## v1.110.0 — Opciones avanzadas en su propia pantalla (2027-01-01)
+
+PolKent: «en el menú de jugar ahora del modo juego necesitamos opciones avanzadas que abran una pantalla de ajustes más cómoda». Vio la imagen y eligió «Sí, y en Multijugador».
+
+- **Jugar ahora y Multijugador:** el cuadro «Más» pasa a ser **Avanzadas** y abre una pantalla completa.
+- **Vida, Daño, Empuje y Movimiento** se cambian con una barra o con los botones − y +.
+- **Bots** (pelean o quietos) y **Al cambiar de modo** (vida llena o conservar vida) se eligen con botones grandes.
+- **Espectador** se abre desde ahí; en Multijugador no sale.
+- **De fábrica** devuelve las reglas y **Listo** regresa al menú con lo elegido.
+- Con el celular acostado y en la PC las opciones van en dos columnas.
+
 ## v1.109.0 — Código sin parches (2026-12-31)
 
 PolKent: «asegúrate que todo el código de toda la app no tenga parches sino correcciones al código principal». Por fuera el juego se ve y se juega igual.
