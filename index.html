@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.118 — TikTok LIVE</title>
+    <title>Arena Live v1.119 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.118">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.119">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEVzYlDQUjRCKCnPNDb/+92NeWAAAAD9wD7m1ryOXR6KdmCSg2TxQUDVoTcRDyD/joYVEh0PDBoaFyKKdmAnGSGBblrlqzr4uT0wISViUkOGc12ciXD05snMSy3qNzciFh03kCZAAAAAIHRSTlP5/////yAA////2SH//////v/+/v/+/////v3//////xQC618AAAE7SURBVHhehZPbdoQgDEVRqnNvkxhE6Aj//5dd4WLVsZ39kojHkwRQ9Z3xJqMq5dl40/XqpggKU6UuAKmbMoAFOD8zZ6pLCEZ5QMwaen5knhMiRh10RPDiABcRwbQ4tACov+5Bi4MhhAjIDzs2cyPMzWgfHO4hhEgikJaQx9PYcqaVXIcQ9EZgx+mTBGTJWQfNyCsHO9bxkgCZGSCXqF9xGkfKiSBtRhIguWxbe5h2gupgx4rdOpQp7JpUItYe8pg7AUC8xO0UtpkzTSmxd1ht1EsPZXPyaC9jAlBLq9kPBG8dtraLA1HZ6j8FjrbH/dvkKeVvHcphsZwF8TzPnK7DOod0H/IVBmZe7veSSw+8/AUHsFHD978ManiDGpxTLnMUB+UH44wXjqPqrt75VOYoXjvVd/m1KF5j1/8AB8hL2eLrcgwAAAAASUVORK5CYII=">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -2296,12 +2296,14 @@ html:not(.arena-cabin) #arenaHeaderActions :is(#arenaCabinWindowBtn,#arenaCabinP
                     <!-- Keyboard guide belongs to the OUTSIDE of the 16:9 monitor, only in its dedicated view. -->
                     <div id="keyboardHintOverlay" class="keyboard-desktop-only hidden w-full max-w-full mt-2 px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-[10px] font-bold pointer-events-none text-center leading-relaxed" aria-label="Controles de teclado">
                         <span id="keyboardProtagonistLabel">🎮 Anfitrión</span>:<span id="keyboardHintClassic">
-                        <kbd class="px-1 bg-slate-900 rounded">WASD</kbd> <span id="keyboardMoveLabel">mover</span> ·
-                        <kbd class="px-1 bg-slate-900 rounded">I</kbd> <span id="keyboardJumpLabel">saltar · toque corto: salto bajo</span> ·
-                        <kbd class="px-1 bg-slate-900 rounded">K</kbd> <span id="keyboardHitLabel">golpe</span> ·
-                        <kbd class="px-1 bg-slate-900 rounded">L</kbd> <span id="specialAttackHintLabel">ataque especial</span> ·
-                        <kbd class="px-1 bg-slate-900 rounded">J</kbd> <span id="keyboardGuardLabel">defensa · mantén K: remate</span>
-                        </span><span id="keyboardHintDir" hidden> <kbd class="px-1 bg-slate-900 rounded">WASD</kbd> <span id="keyboardDirMove">mover</span> · <kbd class="px-1 bg-slate-900 rounded">W</kbd> <span id="keyboardDirAim">apuntar arriba</span> · <kbd class="px-1 bg-slate-900 rounded"><span id="keyboardDirSpace">Espacio</span></kbd> <span id="keyboardDirJump">saltar · toque corto: salto bajo</span> · <kbd class="px-1 bg-slate-900 rounded">IJKL</kbd> <span id="keyboardDirHit">hacia el rival golpe, al lado contrario defensa</span> · <kbd class="px-1 bg-slate-900 rounded">O</kbd> <span id="keyboardDirSpecial">especial</span> · <kbd class="px-1 bg-slate-900 rounded">A A</kbd> <span id="keyboardDirDodge">dash</span></span>
+                        <kbd data-key="up left down right" class="px-1 bg-slate-900 rounded">WASD</kbd> <span id="keyboardMoveLabel">mover</span> ·
+                        <kbd data-key="jump" class="px-1 bg-slate-900 rounded">I</kbd> <span id="keyboardJumpLabel">saltar · toque corto: salto bajo</span> ·
+                        <kbd data-key="attack" class="px-1 bg-slate-900 rounded">K</kbd> <span id="keyboardHitLabel">golpe</span> ·
+                        <kbd data-key="special" class="px-1 bg-slate-900 rounded">L</kbd> <span id="specialAttackHintLabel">ataque especial</span> ·
+                        <kbd data-key="guard" class="px-1 bg-slate-900 rounded">J</kbd> <span id="keyboardGuardLabel">defensa · mantén K: remate</span> ·
+                        <kbd data-key="grab" class="px-1 bg-slate-900 rounded">U</kbd> <span id="keyboardGrabLabel">agarre</span> ·
+                        <kbd data-key="dash" class="px-1 bg-slate-900 rounded">O</kbd> <span id="keyboardDashLabel">dash</span>
+                        </span><span id="keyboardHintDir" hidden> <kbd data-key="up left down right" class="px-1 bg-slate-900 rounded">WASD</kbd> <span id="keyboardDirMove">mover</span> · <kbd data-key="up" class="px-1 bg-slate-900 rounded">W</kbd> <span id="keyboardDirAim">apuntar arriba</span> · <kbd data-key="jump" class="px-1 bg-slate-900 rounded">Espacio</kbd> <span id="keyboardDirJump">saltar · toque corto: salto bajo</span> · <kbd data-key="hitUp hitLeft hitDown hitRight" class="px-1 bg-slate-900 rounded">IJKL</kbd> <span id="keyboardDirHit">hacia el rival golpe, al lado contrario defensa</span> · <kbd data-key="special" class="px-1 bg-slate-900 rounded">O</kbd> <span id="keyboardDirSpecial">especial</span> · <kbd data-key="grab" class="px-1 bg-slate-900 rounded">U</kbd> <span id="keyboardDirGrab">agarre</span> · <kbd class="px-1 bg-slate-900 rounded">A A</kbd> <span id="keyboardDirDodge">dash</span></span>
                     </div>
                 </div>
 
@@ -2897,20 +2899,20 @@ html:not(.arena-cabin) #arenaHeaderActions :is(#arenaCabinWindowBtn,#arenaCabinP
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.118 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.119 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.118"></script>
-    <script src="engine/arena-render.js?v=1.118"></script>
-    <script src="engine/arena-audio.js?v=1.118"></script>
-    <script src="engine/arena-settings.js?v=1.118"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.118"></script>
-    <script defer src="engine/arena-voice.js?v=1.118"></script>
-    <script defer src="portable/mobile-faces.js?v=1.118"></script>
-    <script src="engine/arena-game.js?v=1.118"></script>
+    <script src="engine/arena-core.js?v=1.119"></script>
+    <script src="engine/arena-render.js?v=1.119"></script>
+    <script src="engine/arena-audio.js?v=1.119"></script>
+    <script src="engine/arena-settings.js?v=1.119"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.119"></script>
+    <script defer src="engine/arena-voice.js?v=1.119"></script>
+    <script defer src="portable/mobile-faces.js?v=1.119"></script>
+    <script src="engine/arena-game.js?v=1.119"></script>
 </body>
 </html>
 

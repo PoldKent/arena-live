@@ -31,8 +31,10 @@ function arenaOptionsRows(){
             with_(arenaOptionPick('touch','Control','touch',null,{joystick:'Joystick',touch:'Táctil'},()=>arenaPortableProfile.touchMode,v=>{
                 arenaMobileSetTouchMode(v);const radio=document.querySelector('input[name="arenaPortableTouch"][value="'+v+'"]');if(radio)radio.checked=true;}),{shown:()=>document.body.classList.contains('touch-device')}),
             // v0.89: a short vibration on the joystick and the buttons (Android; iPhone Safari does not allow it, so there it is not offered).
-            with_(arenaOptionSwitch('vibration','Vibrar','vibration',null,()=>arenaMobileVibration,v=>arenaMobileSetVibration(v)),{shown:()=>arenaMobileCanVibrate()}),
-            with_(arenaOptionPick('keys','Teclado','keyScheme',null,{classic:'Clásico',dir:'Direccional'},()=>window.arenaKeySchemeValue(),v=>{setArenaKeyScheme(v);arenaGameBuildHelp();}),{shown:()=>!document.body.classList.contains('touch-device')})
+            with_(arenaOptionSwitch('vibration','Vibrar','vibration',null,()=>arenaMobileVibration,v=>arenaMobileSetVibration(v)),{shown:()=>arenaMobileCanVibrate()||arenaMobileGamepadList().some(pad=>pad.vibrationActuator)}),
+            with_(arenaOptionPick('keys','Teclado','keyScheme',null,{classic:'Clásico',dir:'Direccional'},()=>window.arenaKeySchemeValue(),v=>{setArenaKeyScheme(v);arenaGameBuildHelp();}),{shown:()=>!document.body.classList.contains('touch-device')}),
+            with_(arenaOptionButton('keyBinds','Teclas','keyBinds','Cambiar',()=>arenaBindsShow('keys')),{shown:()=>!document.body.classList.contains('touch-device')}),
+            with_(arenaOptionButton('padBinds','Mando','padBinds','Cambiar',()=>arenaBindsShow('pad')),{shown:()=>!document.body.classList.contains('touch-device')||arenaMobileGamepadList().length>0})
         ],more:[
             with_(arenaOptionButton('arrange','Botones','arrangeButtons','Acomodar',arenaGameArrangeButtons),{shown:arenaOptionsStick}),
             with_(arenaOptionSlide('clear','Transparencia','clearButtons',0,arenaGameClearButtons,arenaGameSetClearButtons,0,70),{shown:arenaOptionsStick}),
@@ -76,7 +78,7 @@ function arenaOptionsInstall(){
         +tabs.map(([id,tab])=>'<button type="button" role="tab" data-option-tab="'+id+'" aria-controls="arenaOptions-'+id+'"><i aria-hidden="true">'+tab.icon+'</i><span></span></button>').join('')+'</div><div class="arena-option-body">'
         +tabs.map(([id,tab])=>'<div id="arenaOptions-'+id+'" class="arena-option-panel" role="tabpanel"><div class="arena-option-rows">'+tab.basic.map(arenaOptionsRowHTML).join('')+'</div>'
             +'<button type="button" class="arena-option-more" aria-expanded="false"><span></span></button><div class="arena-option-rows" data-more>'+tab.more.map(arenaOptionsRowHTML).join('')+'</div></div>').join('')
-        +'</div><button type="button" id="arenaGameOptionsClose" class="arena-game-btn is-go"></button></div><input type="file" id="arenaGameVoiceFiles" multiple hidden>';
+        +'</div><div id="arenaBinds" class="arena-option-body" hidden></div><button type="button" id="arenaGameOptionsClose" class="arena-game-btn is-go"></button></div><input type="file" id="arenaGameVoiceFiles" multiple hidden>';
     document.body.append(sheet);
     sheet.querySelectorAll('[data-option-tab]').forEach(b=>b.onclick=()=>arenaOptionsShowTab(b.dataset.optionTab));
     sheet.querySelectorAll('.arena-option-more').forEach(b=>b.onclick=()=>{arenaOptionsOpen=!arenaOptionsOpen;arenaGameSyncOptions();});
@@ -91,13 +93,15 @@ function arenaOptionsInstall(){
     }
     const files=document.getElementById('arenaGameVoiceFiles');
     files.onchange=()=>{void importArenaPack(files.files).then(()=>{files.value='';arenaGameSyncOptions();});};
-    document.getElementById('arenaGameOptionsClose').onclick=()=>arenaGameShowOptions(false);
+    document.getElementById('arenaGameOptionsClose').onclick=()=>arenaBindsOpen?arenaBindsShow(''):arenaGameShowOptions(false);
+    window.addEventListener('keydown',arenaBindsKey,true);
     sheet.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();arenaGameShowOptions(false);}});
 }
 function arenaOptionsShowTab(id){arenaOptionsTab=id;arenaOptionsOpen=false;arenaGameSyncOptions();document.querySelector('#arenaGameOptions .arena-option-body').scrollTop=0;}
 function arenaGameShowOptions(show){
     const sheet=document.getElementById('arenaGameOptions');if(!sheet)return;
     // v1.105 · PolKent: Avanzados is always closed when coming in.
+    if(arenaBindsOpen)arenaBindsShow('');
     sheet.hidden=!show;if(show){arenaOptionsShowTab(arenaOptionsTab);void loadArenaPack().then(arenaGameSyncOptions);}
     arenaGameApplyShell();requestAnimationFrame(arenaMobileSyncOverlayNavigation);
     if(show)document.getElementById('arenaGameOptionsClose').focus({preventScroll:true});
@@ -107,7 +111,7 @@ function arenaGameSyncOptions(){
     document.documentElement.style.setProperty('--arena-button-opacity',String(1-arenaGameClearButtons()/100));
     const sheet=document.getElementById('arenaGameOptions');if(!sheet||sheet.hidden)return;
     const write=(node,text)=>{if(node.textContent!==text)node.textContent=text;},t=arenaMobileText,name=row=>typeof row.label==='function'?row.label():t(row.label);
-    write(document.getElementById('arenaGameOptionsTitle'),t('Opciones'));write(document.getElementById('arenaGameOptionsClose'),t('Listo'));
+    write(document.getElementById('arenaGameOptionsTitle'),t(arenaBindsOpen?ARENA_BINDS[arenaBindsOpen].title:'Opciones'));write(document.getElementById('arenaGameOptionsClose'),t('Listo'));
     for(const [id,tab] of Object.entries(arenaOptionsRows())){
         const button=sheet.querySelector('[data-option-tab='+id+']'),panel=document.getElementById('arenaOptions-'+id),on=id===arenaOptionsTab;
         write(button.lastElementChild,t(tab.label));button.setAttribute('aria-selected',String(on));panel.hidden=!on;panel.setAttribute('aria-label',t(tab.label));
@@ -130,6 +134,56 @@ function arenaGameSyncOptions(){
         if(on)arenaRulesFitText(panel.querySelectorAll('.arena-option>span,.arena-option-pick b,.arena-option-run'));
     }
     arenaRulesFitText(sheet.querySelectorAll('.arena-option-tabs span'));
+}
+// v1.119 · PolKent: every key and every button of the controller can be changed. One row for each move, with two places; the
+// place touched waits for the new key or button. The tables are ARENA_KEY_DEFAULTS (engine) and ARENA_MOBILE_PAD_DEFAULTS.
+const ARENA_BINDS_NAMES=Object.freeze({up:'Arriba',left:'Izquierda',down:'Abajo',right:'Derecha',jump:'Salto',attack:'Golpe',hitUp:'Golpe ↑',hitLeft:'Golpe ←',hitDown:'Golpe ↓',hitRight:'Golpe →',special:'Especial',guard:'Defensa',grab:'Agarre',dash:'Dash'});
+const ARENA_BINDS=Object.freeze({
+    keys:{title:'Teclas',hint:'Toca un cuadro y pulsa la tecla nueva.',list:()=>arenaKeyBinds[arenaKeyScheme],label:name=>name?arenaKeyLabel(name):'',set:setArenaKeyBind,reset:resetArenaKeyBinds},
+    pad:{title:'Mando',hint:'Toca un cuadro y pulsa el botón nuevo del mando.',list:()=>arenaMobilePadBinds,label:arenaMobilePadLabel,set:arenaMobileSetPadBind,reset:arenaMobileResetPadBinds}
+});
+let arenaBindsOpen='',arenaBindsWait=null;
+function arenaBindsShow(kind){
+    const box=document.getElementById('arenaBinds'),sheet=document.getElementById('arenaGameOptions'),from=arenaBindsOpen;
+    arenaBindsStop();arenaBindsOpen=kind;sheet.classList.toggle('is-binding',!!kind);box.hidden=!kind;
+    if(!kind){box.replaceChildren();arenaGameSyncOptions();arenaGameBuildHelp();sheet.querySelector('[data-option='+(from==='pad'?'padBinds':'keyBinds')+']>button')?.focus({preventScroll:true});return;}
+    const set=ARENA_BINDS[kind],t=text=>escapeHTML(arenaMobileText(text));
+    box.innerHTML='<p role="status"></p><div class="arena-option-rows">'+Object.keys(set.list()).map(action=>'<div class="arena-option"><span>'+t(ARENA_BINDS_NAMES[action])+'</span><div class="arena-bind">'
+        +[0,1].map(slot=>'<button type="button" data-bind="'+action+'" data-slot="'+slot+'"></button>').join('')+'</div></div>').join('')+'</div><button type="button" class="arena-option-more" data-bind-reset><span>'+t('Como venían')+'</span></button>';
+    box.scrollTop=0;
+    box.querySelectorAll('[data-bind]').forEach(button=>button.onclick=()=>arenaBindsAsk(button));
+    box.querySelector('[data-bind-reset]').onclick=()=>{arenaBindsStop();set.reset();arenaBindsSync();};
+    arenaGameSyncOptions();arenaBindsSync();box.querySelector('[data-bind]').focus({preventScroll:true});
+}
+function arenaBindsSync(text=''){
+    if(!arenaBindsOpen)return;
+    const box=document.getElementById('arenaBinds'),set=ARENA_BINDS[arenaBindsOpen],list=set.list();
+    box.querySelector('p').textContent=arenaMobileText(text||(arenaBindsOpen==='pad'&&!arenaMobileGamepadList().length?'Conecta un mando y pulsa un botón.':set.hint));
+    for(const button of box.querySelectorAll('[data-bind]')){
+        const on=arenaBindsWait?.button===button,value=set.label(list[button.dataset.bind][button.dataset.slot]);
+        button.textContent=on?'…':value||'—';button.classList.toggle('is-waiting',on);
+        button.setAttribute('aria-label',arenaMobileText(ARENA_BINDS_NAMES[button.dataset.bind])+': '+(value||'—'));
+    }
+    arenaRulesFitText(box.querySelectorAll('.arena-option>span,.arena-bind button'));
+}
+function arenaBindsStop(){arenaBindsWait=null;arenaMobilePadAsk(null);}
+function arenaBindsAsk(button){
+    const again=arenaBindsWait?.button===button;arenaBindsStop();
+    if(!again){arenaBindsWait={button};if(arenaBindsOpen==='pad')arenaMobilePadAsk(arenaBindsTake);}
+    arenaBindsSync();
+}
+// A key or a button that cannot be used says so and goes on waiting for another.
+function arenaBindsTake(value){
+    const button=arenaBindsWait?.button;if(!button)return;
+    const done=ARENA_BINDS[arenaBindsOpen].set(button.dataset.bind,Number(button.dataset.slot),value);
+    if(done)arenaBindsStop();else if(arenaBindsOpen==='pad')arenaMobilePadAsk(arenaBindsTake);
+    arenaBindsSync(done?'':'Esa no se puede usar. Prueba otra.');
+}
+function arenaBindsKey(event){
+    if(!arenaBindsWait||event.repeat)return;
+    if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();arenaBindsStop();arenaBindsSync();return;}
+    if(arenaBindsOpen!=='keys')return;
+    event.preventDefault();event.stopImmediatePropagation();arenaBindsTake(arenaKeyName(event));
 }
 const ARENA_OPTIONS_CSS=`#arenaGameOptions [hidden]{display:none!important}
 #arenaGameOptions .arena-game-sheet{box-sizing:border-box;width:min(94vw,420px);height:min(calc(100dvh - 32px),830px);grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden}
@@ -156,11 +210,14 @@ const ARENA_OPTIONS_CSS=`#arenaGameOptions [hidden]{display:none!important}
 .arena-option-more{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:2px solid #4a4358;background:#262233;color:var(--g-gold-lit);font:400 22px/1 "Jersey 15",system-ui,sans-serif;text-align:left;cursor:pointer}
 .arena-option-more span{flex:1}.arena-option-more:after{content:"▾";font:20px/1 system-ui,sans-serif}.arena-option-more[aria-expanded=true]{border-color:var(--g-gold)}.arena-option-more[aria-expanded=true]:after{content:"▴"}
 .arena-option-more[data-changes]:before{content:attr(data-changes);order:1;min-width:20px;padding:1px 4px;background:var(--g-gold);color:#1a1206;font:800 13px/18px system-ui,sans-serif;text-align:center}.arena-option-more:after{order:2}
+#arenaGameOptions.is-binding :is(.arena-option-tabs,.arena-option-body:not(#arenaBinds)){display:none}#arenaGameOptions.is-binding .arena-game-sheet{grid-template-rows:auto minmax(0,1fr) auto}
+#arenaBinds p{margin:0 0 6px;font:15px/1.35 system-ui,sans-serif;color:#d8cba8}#arenaBinds .arena-option-more{width:100%;margin-top:12px}#arenaBinds .arena-option-more:after{content:"↺"}
+.arena-bind{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.arena-bind button{box-sizing:border-box;min-width:0;min-height:44px;padding:0 4px;border:2px solid var(--g-ink);background:#2f2b3d;color:var(--g-gold-lit);font:400 20px/1 "Jersey 15",system-ui,sans-serif;white-space:nowrap;overflow:hidden;cursor:pointer}.arena-bind .is-waiting{background:var(--g-gold);color:#1a1206}
 .arena-option-rows h3{margin:0;padding:12px 0 2px;font:400 20px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-gold)}.arena-option-rows p{margin:6px 0;font:13px/1.35 system-ui,sans-serif;color:#b3a991}
 #arenaGameOptions :is(button,input):focus-visible{outline:3px solid #fff4d6;outline-offset:-2px}
 #arenaGameOptions #arenaGameOptionsClose{position:static;box-shadow:none}
 /* Lying down: the tabs at the left and the settings in two columns, so nearly everything is seen at once. */
 @media (orientation:landscape) and (min-aspect-ratio:5/4){#arenaGameOptions .arena-game-sheet{width:min(94vw,820px);height:min(calc(100dvh - 16px),560px);padding:12px;gap:8px 18px;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}#arenaGameOptions h2{font-size:32px;text-align:left}
 .arena-option-tabs{grid-template-columns:minmax(0,1fr);align-content:start}.arena-option-tabs button{min-height:46px;grid-template-columns:28px minmax(0,1fr);justify-items:start;padding:4px 10px}.arena-option-body{grid-column:2;grid-row:1/span 2}#arenaGameOptions #arenaGameOptionsClose{grid-column:1/-1}
-.arena-option-rows{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}.arena-option-rows :is(h3,p){grid-column:1/-1}.arena-option{min-height:42px;grid-template-columns:minmax(0,1fr) 132px}.arena-option-more{min-height:38px}#arenaGameOptions #arenaGameOptionsClose{min-height:46px;font-size:26px}}`;
+.arena-option-rows{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px}.arena-option-rows :is(h3,p){grid-column:1/-1}.arena-option{min-height:42px;grid-template-columns:minmax(0,1fr) 132px}.arena-option-more{min-height:38px}#arenaGameOptions #arenaGameOptionsClose{min-height:46px;font-size:26px}#arenaGameOptions.is-binding .arena-game-sheet{grid-template-columns:minmax(0,1fr)}#arenaGameOptions.is-binding #arenaBinds{grid-column:1;grid-row:auto}}`;
 arenaLinkUp({near:arenaGameCameraNear});

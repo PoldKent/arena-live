@@ -332,23 +332,16 @@ try{
         });
         assert.equal(result.moving,true);assert.equal(result.released,true);assert.equal(result.attack,true);assert.equal(result.concurrent,true);
     });
-    await check('Táctil total jumps immediately with a right tap and requests aerial jump on second tap',async()=>{
+    await check('Táctil: a right tap hits without jumping, and a left tap jumps',async()=>{
         const result=await page.evaluate(()=>{
             ArenaPortable.start({count:4,join:true});
             const actor=fighters.find(f=>f.isStreamer),view=document.getElementById('viewport9x16'),rect=view.getBoundingClientRect();
-            const x=rect.left+rect.width*.75,y=rect.top+rect.height*.46;
-            const tapArena=()=>{
-                view.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerType:'touch',pointerId:58,clientX:x,clientY:y}));
-                view.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch',pointerId:58,clientX:x,clientY:y}));
-            };
-            const initial=actor.jumpsLeft;
-            tapArena();
-            const afterOne=actor.jumpsLeft;
-            tapArena();
-            const doubleRequested=actor.jumpsLeft<afterOne||arenaMobileTouchState.jumpRetry!==null;
-            return {initial,afterOne,doubleRequested};
+            const tap=at=>{for(const type of ['pointerdown','pointerup'])view.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'touch',pointerId:58,clientX:rect.left+rect.width*at,clientY:rect.top+rect.height*.46}));};
+            actor.attackCooldown=0;const initial=actor.jumpsLeft;
+            tap(.75);const hit=actor.attackAnimTimer>0,stayed=actor.jumpsLeft===initial;
+            tap(.2);return {hit,stayed,jumped:actor.jumpsLeft===initial-1};
         });
-        assert.ok(result.afterOne<result.initial);assert.equal(result.doubleRequested,true);
+        assert.deepEqual(result,{hit:true,stayed:true,jumped:true});
     });
     await check('Gameboy overlay: analog and action trio are independent of maximal video',async()=>{
         await page.evaluate(()=>{ArenaPortable.setMode('player');ArenaMobileTouch.setTouchMode('joystick');ArenaMobileTouch.resetButtons();});
@@ -496,7 +489,7 @@ try{
         });
         assert.ok(bounds.every(item=>item.inside),JSON.stringify(bounds));
     });
-    await check('Táctil total long press invokes the active special',async()=>{
+    await check('Táctil: the right thumb still has the special ready and letting go invokes it',async()=>{
         await page.evaluate(()=>{
             ArenaMobileTouch.setTouchMode('touch');ArenaPortable.start({count:4,join:true});
             const actor=fighters.find(f=>f.isStreamer);actor.energy=100;actor.aiSpecialCooldown=0;
@@ -505,9 +498,9 @@ try{
         });
         await page.waitForTimeout(530);
         const queued=await page.evaluate(()=>{
-            const actor=fighters.find(f=>f.isStreamer),view=document.getElementById('viewport9x16'),rect=view.getBoundingClientRect(),active=!!actor.castingSkill;
+            const actor=fighters.find(f=>f.isStreamer),view=document.getElementById('viewport9x16'),rect=view.getBoundingClientRect(),early=!!actor.castingSkill;
             view.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch',pointerId:99,clientX:rect.left+rect.width*.65,clientY:rect.top+rect.height*.55}));
-            return active;
+            return !early&&!!actor.castingSkill;
         });
         assert.equal(queued,true);
     });

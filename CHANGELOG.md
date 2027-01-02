@@ -1,3 +1,15 @@
+## v1.119.0 — Táctil con todos los movimientos, teclado y mando (2027-01-02)
+
+PolKent: «que el modo táctil de celular tenga todo los movimientos sin agregar botones, y mejorar los controles de teclado y mando», con «tocar golpee es obligatorio» y «mantener el pulgar derecho deslizar arriba el pulgar izquierdo» para saltar. Comparó tres saltos en imágenes y una muestra, y eligió «Con los dos a la vez».
+
+- **Táctil, pulgar derecho:** tocar golpea (ocho toques, la cadena); deslizar golpea en 8 direcciones; dejar el dedo carga el remate hacia cualquiera; quieto y soltar es el especial, que se apunta deslizando y se cancela en el centro.
+- **Táctil, pulgar izquierdo:** tocar salta y otro toque es el doble salto; hacia arriba ya no salta; abajo agacha, cae más rápido y baja de las plataformas; deslizar rápido es el dash o la esquiva en 8 direcciones; quieto defiende mientras lo dejas.
+- **Los dos pulgares:** derecho quieto y subir el izquierdo también salta, corriendo; izquierdo quieto y golpear es el agarre, que lanza hacia donde deslizas.
+- **Teclado:** U agarre y O dash; con las flechas, Z golpe, X especial, C defensa y V agarre. Dos toques de un lado también hacen el dash en Clásico.
+- **Mando:** B dash, LT y RT defensa, LB y RB agarre (dash en Arena), y el stick derecho golpea en 8 direcciones y carga el remate. Vibra al golpear, al recibir y al bloquear.
+- **Opciones, Controles:** «Teclas» y «Mando» cambian cualquier tecla o botón; si ya se usaba, se intercambian.
+- El modo Joystick no cambia. La guía, «Cómo pelear» y el entrenamiento muestran los controles nuevos en los 8 idiomas.
+
 ## v1.118.0 — Opciones con tres pestañas (2027-01-02)
 
 PolKent: «El menú de ajustes quedó demasiado desorganizado, hay demasiadas opciones […] reconstruir todo el menú y sea más fácil menos letras y más organizado». Vio la imagen y eligió «Sí, 3 pestañas».

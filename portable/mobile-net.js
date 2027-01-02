@@ -11,7 +11,7 @@ const ARENA_NET_SKIP=new Set(['platform','isStreamer','color','headband','netCtl
 // Buttons a friend may press on the host: 'f' takes the friend's fighter as its first argument.
 const ARENA_NET_ACTIONS=Object.freeze({arenaProtaAttackPress:'p',arenaProtaAttackRelease:'p',triggerProtagonistDefense:'p',
     triggerProtagonistSpecialAttack:'p',arenaJumpHoldPress:'p',arenaJumpHoldRelease:'p',performMeleeAttack:'f',performFighterJump:'f',
-    performIsometricJump:'f',arenaStartDodge:'f',arenaStartDash:'f',arenaDefensePress:'f',arenaStartGuard:'f',arenaStopGuard:'f'});
+    performIsometricJump:'f',arenaStartDodge:'f',arenaStartDash:'f',arenaDefensePress:'f',arenaStartGuard:'f',arenaStopGuard:'f',arenaStartGrab:'f'});
 function arenaNetRound(v,places=100){return Number.isFinite(v)?Math.round(v*places)/places:0;}
 // Plain JSON for an object field; fighters inside become {$f:id} and come back as the friend's copy.
 function arenaNetJson(value,isFighter){

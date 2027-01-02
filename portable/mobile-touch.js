@@ -106,10 +106,11 @@ try{
     arenaMobileLayout.custom=!arenaMobileIsOldDefault(arenaMobileLayout.points,[arenaMobileLayoutDefaults]);
     if(!arenaMobileLayout.custom)arenaMobileLayout.points=arenaMobileDefaultPoints();
 }catch(_){}
-const ARENA_MOBILE_HOLD_MS=460;
-const ARENA_MOBILE_SWIPE_PX=34;
-const arenaMobileTouchState={pointerId:null,startX:0,startY:0,x:0,y:0,startedAt:0,moved:false,tapCount:0,lastTapAt:0,lastTapX:0,lastTapY:0,jumpRetry:null};
-const arenaMobileActionState={pointerId:null,startX:0,startY:0,x:0,y:0,startedAt:0,moved:false,special:false,hold:null,aim:'forward',struck:false};
+// v1.119 · Táctil, in CSS pixels and milliseconds. A swipe hits from `swipe` on; the right thumb still for `hold` has the special
+// ready; the left thumb still for `guard` defends, and the same time of the right one lets the left jump by sliding up.
+const ARENA_MOBILE_TOUCH=Object.freeze({dead:13,swipe:34,aim:24,hold:320,guard:110,tap:200,flick:190,down:26,lift:28,drop:12});
+const arenaMobileTouchState={pointerId:null,startX:0,startY:0,x:0,y:0,startedAt:0,moved:false,guard:false,still:null,low:0,lowX:0,top:0,armed:true,jumpedAt:0,tapCount:0,lastTapAt:0,lastTapX:0,lastTapY:0,jumpRetry:null};
+const arenaMobileActionState={pointerId:null,startX:0,startY:0,x:0,y:0,startedAt:0,hold:null,ready:false,slid:false,struck:false,grab:false,jumped:false,aim:'forward'};
 function arenaMobileClaimTouchContact(e){const ids=window.ArenaMobileContacts||(window.ArenaMobileContacts=new Set());if(ids.has(e.pointerId))return true;if(ids.size>=5)return false;ids.add(e.pointerId);return true;}
 function arenaMobileReleaseTouchContact(e){window.ArenaMobileContacts?.delete(e.pointerId);}
 function arenaMobileCurrentAim(){return arenaAttackAim(window.ArenaMobileJoystickAim);}
@@ -223,12 +224,21 @@ function arenaMobileClearDirections(){
 }
 function arenaMobileClearHold(){const a=arenaMobileActionState;if(a.hold!==null){clearTimeout(a.hold);a.hold=null;}}
 function arenaMobileClearRetry(){if(arenaMobileTouchState.jumpRetry!==null){clearTimeout(arenaMobileTouchState.jumpRetry);arenaMobileTouchState.jumpRetry=null;}}
-function arenaMobileResetAction(){arenaMobileClearHold();const a=arenaMobileActionState;if(a.pointerId!==null)arenaMobileReleaseTouchContact({pointerId:a.pointerId});if(a.struck&&typeof arenaProtaAttackRelease==='function')arenaProtaAttackRelease('forward');a.pointerId=null;a.moved=false;a.special=false;a.struck=false;a.aim='forward';}
-function arenaMobileResetTouch(){
-    if(arenaMobileTouchState.pointerId!==null)arenaMobileReleaseTouchContact({pointerId:arenaMobileTouchState.pointerId});
-    arenaMobileTouchState.pointerId=null;arenaMobileResetAction();arenaMobileClearDirections();
+// Lets go of a thumb without doing anything with it: a pause, a lost finger or the end of its gesture.
+function arenaMobileResetAction(){
+    arenaMobileClearHold();const a=arenaMobileActionState;if(a.pointerId===null)return;
+    arenaMobileReleaseTouchContact({pointerId:a.pointerId});
+    if(a.struck)arenaProtaAttackRelease('forward',true);
+    Object.assign(a,{pointerId:null,ready:false,slid:false,struck:false,grab:false,jumped:false,aim:'forward'});arenaMobileShowAim(null);
+}
+function arenaMobileResetSteer(){
+    const st=arenaMobileTouchState;if(st.pointerId===null)return;
+    arenaMobileReleaseTouchContact({pointerId:st.pointerId});st.pointerId=null;arenaMobileStopStill();
+    if(st.jumpedAt)arenaJumpHoldRelease();
+    st.jumpedAt=0;arenaMobileClearDirections();
     document.querySelectorAll('.arena-mobile-contact').forEach(n=>n.hidden=true);
 }
+function arenaMobileResetTouch(){arenaMobileResetSteer();arenaMobileResetAction();arenaMobileClearDirections();}
 function arenaMobileSecondJump(){
     arenaMobileClearRetry();
     const deadline=performance.now()+430;
@@ -259,100 +269,144 @@ function arenaMobileTouchPoint(view,x,y){
     const rect=view.getBoundingClientRect();
     dot.hidden=false;dot.style.left=(x-rect.left)+'px';dot.style.top=(y-rect.top)+'px';
 }
-// Táctil total: both thumbs work at the same time, with separate pointer IDs.
-// Left half steers; right half provides instant jump, swipe attack and hold power.
+// v1.119 · Táctil: every move without a single button, agreed with PolKent. Both thumbs work at the same time.
+// Left: slide to move (up never jumps), down to crouch, tap to jump, a quick slide to dash, still to defend.
+// Right: tap or swipe to hit, leave the finger for the finisher, still for the special.
+// Together: the right one still and the left one up is a jump too; the left one still and a hit is the grab.
+function arenaMobileShowAim(way){
+    const len=way?Math.hypot(way.x,way.y):1;window.ArenaMobileAim=way?{x:way.x/len,y:way.y/len}:null;
+}
+const arenaMobileTouchWay=(p,min)=>{const dx=p.x-p.startX,dy=p.y-p.startY;return Math.hypot(dx,dy)<min?null:arenaMobileSlideWay(dx,dy,Infinity,'direct');};
+// Turns toward the hit on the floor. In the air of the platforms the fighter keeps its side, and a hit behind is the back kick.
+function arenaMobileFaceAim(f,way){
+    if(way.x&&(activeMode==='iso'||f.onGround))f.facing=way.x;
+    return arenaAirBackAim(f,way.aim,way.x);
+}
+function arenaMobileStopStill(){
+    const st=arenaMobileTouchState;clearTimeout(st.still);st.still=null;
+    if(st.guard){st.guard=false;triggerProtagonistDefense(false);}
+}
+// The left thumb still: defends on the floor of Smash and 1v1. Anywhere, it cuts a chain and softens a fall.
+function arenaMobileStillTick(){
+    const st=arenaMobileTouchState,f=arenaMobileActor();st.still=null;
+    if(st.pointerId===null||st.moved||st.guard)return;
+    if(f&&arenaMobileCanControl()&&(f.staggerTimer>0||!f.onGround&&f.launchFly||activeMode!=='iso'&&f.onGround)){
+        st.guard=true;triggerProtagonistDefense(true);arenaMobileBuzz('guard');
+    }else st.still=setTimeout(arenaMobileStillTick,30);
+}
+// The second jump: the right thumb still and the left one slides up from wherever it is. Lowering it and raising it again is the double jump.
+function arenaMobileLift(){
+    const st=arenaMobileTouchState,a=arenaMobileActionState,T=ARENA_MOBILE_TOUCH;
+    if(st.pointerId===null||a.pointerId===null||a.struck||a.slid||performance.now()-a.startedAt<T.guard||!arenaMobileCanControl())return;
+    if(!st.armed){st.top=Math.min(st.top,st.y);if(st.y-st.top<=T.drop)return;st.armed=true;st.low=st.y;st.lowX=st.x;return;}
+    if(st.y>=st.low){st.low=st.y;st.lowX=st.x;return;}
+    const up=st.low-st.y;if(up<=T.lift||up<=.7*Math.abs(st.x-st.lowX))return;
+    st.armed=false;st.top=st.y;st.jumpedAt=performance.now();
+    a.jumped=true;a.ready=false;arenaMobileClearHold();arenaMobileStopStill();
+    arenaJumpHoldPress(7); // steps of the fight to lower the thumb and jump low: about 110 ms
+    arenaMobileTouchJump();
+}
+function arenaMobileTouchJump(){
+    const f=arenaMobileActor(),air=activeMode==='iso'?f.z>0:!f.onGround&&!f.ledgeHang;
+    if(air)arenaMobileSecondJump();else triggerManualJump();
+    arenaMobileBuzz(air?'double':'jump');
+}
 function arenaMobileTouchStart(event){
     if(event.pointerType==='mouse'||!arenaMobileCanControl())return;
     if(event.target instanceof Element&&event.target.closest('button,input,select,textarea,summary,a,dialog,#touchControlDock,#arenaPortableSetup,#arenaMobileFloating,#arenaHeaderActions,#arenaOperatorPopover,#arenaPortableTestDrawer,.arena-onboarding'))return;
     if(arenaPortableProfile.touchMode!=='touch')return;
     event.preventDefault();event.stopImmediatePropagation();
     if(!arenaMobileClaimTouchContact(event))return;
-    const view=event.currentTarget,rect=view.getBoundingClientRect();
-    if(event.clientX-rect.left>=rect.width*.53){
-        const a=arenaMobileActionState;if(a.pointerId!==null){arenaMobileReleaseTouchContact(event);return;}
-        a.pointerId=event.pointerId;a.startX=a.x=event.clientX;a.startY=a.y=event.clientY;
-        a.startedAt=performance.now();a.moved=false;a.special=false;a.struck=false;a.aim='forward';
+    const view=event.currentTarget,rect=view.getBoundingClientRect(),st=arenaMobileTouchState,a=arenaMobileActionState;
+    const right=event.clientX-rect.left>=rect.width*.53,p=right?a:st,x=event.clientX,y=event.clientY;
+    if(p.pointerId!==null){arenaMobileReleaseTouchContact(event);return;}
+    Object.assign(p,{pointerId:event.pointerId,startX:x,startY:y,x,y,startedAt:performance.now()});
+    Object.assign(st,{armed:true,low:st.y,lowX:st.x});
+    if(right){
+        Object.assign(a,{ready:false,slid:false,struck:false,grab:false,jumped:false,aim:'forward'});
         a.hold=setTimeout(()=>{
-            a.hold=null;
-            if(a.pointerId===event.pointerId&&(!a.moved||a.aim!=='forward')&&arenaMobileCanControl()){
-                a.special=true;
-                if(triggerProtagonistSpecialAttack(a.aim,a.moved?a.side:undefined))arenaMobileBuzz('special');
-            }
-        },ARENA_MOBILE_HOLD_MS);
+            arenaMobileLift();
+            a.hold=a.jumped?null:setTimeout(()=>{a.hold=null;if(!arenaMobileCanControl())return;a.ready=true;arenaMobileBuzz('special');arenaMobileAimSpecial();},ARENA_MOBILE_TOUCH.hold-ARENA_MOBILE_TOUCH.guard);
+        },ARENA_MOBILE_TOUCH.guard);
     }else{
-        const st=arenaMobileTouchState;if(st.pointerId!==null){arenaMobileReleaseTouchContact(event);return;}
-        st.pointerId=event.pointerId;st.startX=st.x=event.clientX;st.startY=st.y=event.clientY;
-        st.startedAt=performance.now();st.moved=false;
-        arenaMobileTouchPoint(view,st.x,st.y);
+        st.moved=false;st.guard=false;st.jumpedAt=0;
+        st.still=setTimeout(arenaMobileStillTick,ARENA_MOBILE_TOUCH.guard);
+        arenaMobileTouchPoint(view,x,y);
     }
     try{view.setPointerCapture(event.pointerId);}catch(_){}
 }
+function arenaMobileAimSpecial(){
+    const a=arenaMobileActionState,way=arenaMobileTouchWay(a,ARENA_MOBILE_TOUCH.aim);
+    if(way)a.slid=true;
+    arenaMobileShowAim(way);return way;
+}
+function arenaMobileSwipe(){
+    const a=arenaMobileActionState,f=arenaMobileActor(),way=arenaMobileTouchWay(a,ARENA_MOBILE_TOUCH.swipe);
+    if(!way||!f||!arenaMobileCanControl())return;
+    a.struck=true;a.grab=!!f.guarding;arenaMobileClearHold();
+    a.aim=a.grab?(way.y<0?'up':way.x===-f.facing?'back':'forward'):arenaMobileFaceAim(f,way);
+    arenaProtaAttackPress(a.aim,false,true);arenaMobileBuzz('swipe');arenaMobileTouchState.tapCount=0;
+}
 function arenaMobileTouchMove(event){
-    if(arenaMobileActionState.pointerId===event.pointerId){
+    const a=arenaMobileActionState,st=arenaMobileTouchState,T=ARENA_MOBILE_TOUCH;
+    if(a.pointerId===event.pointerId){
         event.preventDefault();event.stopImmediatePropagation();
-        const a=arenaMobileActionState;a.x=event.clientX;a.y=event.clientY;
-        const dx=a.x-a.startX,dy=a.y-a.startY;
-        a.side=Math.sign(Math.round(dx/8));
-        if(Math.hypot(dx,dy)>20)a.aim=arenaSpecialAim(arenaAimFromVector(dx,dy));
-        if(Math.hypot(dx,dy)>16){a.moved=true;if(a.aim==='forward'||Math.abs(dy)>120)arenaMobileClearHold();}
-        // v0.72 · A sideways swipe hits as soon as it is long enough; keep the thumb down to charge a finisher.
-        if(!a.struck&&!a.special&&Math.hypot(dx,dy)>=ARENA_MOBILE_SWIPE_PX&&arenaAimFromVector(dx,dy)==='forward'
-            &&performance.now()-a.startedAt<=500&&arenaMobileCanControl()&&typeof arenaProtaAttackPress==='function'){
-            const fighter=arenaMobileActor();
-            if(fighter&&Math.abs(dx)>6)fighter.facing=dx>0?1:-1;
-            a.struck=true;arenaMobileClearHold();arenaProtaAttackPress('forward');arenaMobileBuzz('swipe');arenaMobileTouchState.tapCount=0;
-        }
+        a.x=event.clientX;a.y=event.clientY;
+        if(a.jumped)return;
+        if(a.ready)arenaMobileAimSpecial();
+        else if(!a.struck)arenaMobileSwipe();
+        else if(!a.grab)arenaMobileShowAim(arenaMobileTouchWay(a,T.aim));
         return;
     }
-    const st=arenaMobileTouchState;
+    if(st.pointerId!==event.pointerId)return;
+    event.preventDefault();event.stopImmediatePropagation();
+    st.x=event.clientX;st.y=event.clientY;arenaMobileTouchPoint(event.currentTarget,st.x,st.y);
+    const dx=st.x-st.startX,dy=st.y-st.startY,iso=activeMode==='iso',f=arenaMobileActor();
+    if(!st.moved&&Math.hypot(dx,dy)>T.dead){st.moved=true;arenaMobileStopStill();}
+    if(!st.moved)return;
+    // On the platforms up only aims and down crouches, falls fast or lets go of a platform; a steep slide does not walk.
+    const steep=!iso&&Math.abs(dy)>2.4*Math.abs(dx),upright=Math.abs(dy)>Math.abs(dx);
+    keys.a=dx< -T.dead&&!steep;keys.d=dx>T.dead&&!steep;
+    keys.w=iso?dy< -T.dead:dy< -T.down&&upright;keys.s=iso?dy>T.dead:dy>T.down&&upright;
+    if(f&&keys.a!==keys.d&&(iso||f.onGround))f.facing=keys.d?1:-1;
+    arenaMobileLift();
+}
+function arenaMobileTouchEnd(event){
+    const a=arenaMobileActionState,st=arenaMobileTouchState,T=ARENA_MOBILE_TOUCH;
+    if(a.pointerId===event.pointerId){
+        event.preventDefault();event.stopImmediatePropagation();
+        a.x=event.clientX;a.y=event.clientY;
+        const f=arenaMobileActor(),can=f&&arenaMobileCanControl();
+        if(can&&!a.jumped){
+            if(a.ready){
+                const way=arenaMobileAimSpecial();
+                // Sliding and coming back to the middle cancels it.
+                if(way)triggerProtagonistSpecialAttack(way.aim,way.x);else if(!a.slid)triggerProtagonistSpecialAttack('forward');
+            }else if(a.struck){
+                const way=arenaMobileTouchWay(a,T.aim);a.struck=false;
+                arenaProtaAttackRelease(way&&!a.grab?arenaMobileFaceAim(f,way):a.aim,a.grab);
+            }else{
+                // A tap hits where the left thumb points.
+                const aim=arenaKeyboardAttackAim();
+                arenaProtaAttackPress(aim);arenaProtaAttackRelease(aim);arenaMobileBuzz('attack');st.tapCount=0;
+            }
+        }
+        arenaMobileResetAction();return;
+    }
     if(st.pointerId!==event.pointerId)return;
     event.preventDefault();event.stopImmediatePropagation();
     st.x=event.clientX;st.y=event.clientY;
-    const dx=st.x-st.startX,dy=st.y-st.startY,dead=13;
-    if(Math.hypot(dx,dy)>dead)st.moved=true;
-    keys.a=dx< -dead;keys.d=dx>dead;
-    keys.w=activeMode==='iso'&&dy< -dead;keys.s=activeMode==='iso'&&dy>dead;
-    const fighter=arenaMobileActor();
-    if(fighter&&Math.abs(dx)>dead)fighter.facing=dx>0?1:-1;
-    arenaMobileTouchPoint(event.currentTarget,st.x,st.y);
-}
-function arenaMobileTouchEnd(event){
-    if(arenaMobileActionState.pointerId===event.pointerId){
-        event.preventDefault();event.stopImmediatePropagation();
-        const a=arenaMobileActionState;a.x=event.clientX;a.y=event.clientY;
-        const dx=a.x-a.startX,dy=a.y-a.startY,elapsed=performance.now()-a.startedAt;
-        const special=a.special,moved=a.moved,aim=a.aim,struck=a.struck;
-        a.struck=false;arenaMobileResetAction();
-        if(struck){if(typeof arenaProtaAttackRelease==='function')arenaProtaAttackRelease('forward');return;}
-        if(!arenaMobileCanControl()||special)return;
-        if(elapsed>=ARENA_MOBILE_HOLD_MS&&(!moved||aim!=='forward')){
-            if(triggerProtagonistSpecialAttack(aim,moved?Math.sign(Math.round(dx/8)):undefined))arenaMobileBuzz('special');
-        }else if(Math.hypot(dx,dy)>=ARENA_MOBILE_SWIPE_PX&&elapsed<=500){
-            const fighter=arenaMobileActor();
-            if(fighter){
-                const attackAim=arenaAimFromVector(dx,dy);
-                if(attackAim!=='up'&&attackAim!=='down'&&Math.abs(dx)>6)fighter.facing=dx>0?1:-1;
-                performMeleeAttack(fighter,attackAim);
-            }
-            arenaMobileTouchState.tapCount=0;
-        }else if(!moved&&elapsed<ARENA_MOBILE_HOLD_MS){
-            arenaMobileJumpTap(a.x,a.y);
-        }
-        return;
-    }
-    if(arenaMobileTouchState.pointerId!==event.pointerId)return;
-    event.preventDefault();event.stopImmediatePropagation();
-    const st=arenaMobileTouchState,tap=!st.moved&&performance.now()-st.startedAt<240;
-    arenaMobileReleaseTouchContact(event);st.pointerId=null;arenaMobileClearDirections();
-    document.querySelectorAll('.arena-mobile-contact').forEach(n=>n.hidden=true);
-    // v0.72 · A quick tap with the left thumb is Defensa: shield, then slide again at once to dodge.
-    if(tap&&arenaMobileCanControl()&&typeof arenaMobileDefenseTap==='function'){arenaMobileDefenseTap(480);arenaMobileBuzz('guard');}
+    const ms=performance.now()-st.startedAt,hop=st.jumpedAt>0,way=st.moved&&!hop&&ms<T.flick?arenaMobileTouchWay(st,T.swipe):null,tap=!st.moved&&ms<T.tap;
+    arenaMobileResetSteer();
+    const f=arenaMobileActor();if(!f||!arenaMobileCanControl())return;
+    if(tap)arenaMobileTouchJump();
+    else if(way&&(activeMode==='iso'||!f.onGround||way.x)){if(arenaProtaDash(way.x,way.y))arenaMobileBuzz('guard');}
 }
 function arenaMobileTouchCancel(event){
-    if(arenaMobileActionState.pointerId===event.pointerId){event.stopImmediatePropagation();arenaMobileResetAction();return;}
-    if(arenaMobileTouchState.pointerId!==event.pointerId)return;
-    event.stopImmediatePropagation();arenaMobileReleaseTouchContact(event);arenaMobileTouchState.pointerId=null;arenaMobileClearDirections();
-    document.querySelectorAll('.arena-mobile-contact').forEach(n=>n.hidden=true);
+    const right=arenaMobileActionState.pointerId===event.pointerId;
+    if(!right&&arenaMobileTouchState.pointerId!==event.pointerId)return;
+    event.stopImmediatePropagation();
+    if(right)arenaMobileResetAction();else arenaMobileResetSteer();
 }
 function arenaMobileKeepStreamerSkillsVisible(){
     const skills=document.getElementById('arenaStreamerSkillsDock');
@@ -829,7 +883,7 @@ function arenaMobileSyncTouchMode(){
     document.documentElement.dataset.mobileTouchMode=mode;
     document.querySelectorAll('input[name="arenaMobileTouchMode"]').forEach(input=>input.checked=input.value===mode);
     const advanced=document.getElementById('arenaMobileArrangeSettings');if(advanced)advanced.hidden=mode!=='joystick'&&arenaMobileModeKey()==='player';
-    const help=document.getElementById('arenaMobileTouchHelp');if(help)help.textContent=mode==='touch'?'Táctil total: izquierda para moverte; toca rápido a la izquierda para defenderte. Derecha: toca para saltar, doble toque para doble salto; desliza en 8 direcciones (también en diagonal) para golpear, desliza a un lado y mantén para un remate, o mantén y apunta arriba/abajo para un especial vertical.':'Joystick: hasta 5 dedos simultáneos. Mueve y apunta con el analógico en 8 direcciones (también en diagonal) y pulsa ⚔, ⚡ o 🛡. Cuatro botones ajustables sin reducir el escenario.';
+    const help=document.getElementById('arenaMobileTouchHelp');if(help)help.textContent=mode==='touch'?'Táctil: la izquierda mueve y la derecha golpea. Izquierda: toca para saltar, desliza rápido para el dash, déjala quieta para defenderte. Derecha: toca o desliza en 8 direcciones para golpear, desliza y deja el dedo para el remate, déjala quieta y suelta para el especial. Con la derecha quieta, sube la izquierda y saltas corriendo; con la izquierda quieta, golpea y agarras.':'Joystick: hasta 5 dedos simultáneos. Mueve y apunta con el analógico en 8 direcciones (también en diagonal) y pulsa ⚔, ⚡ o 🛡. Cuatro botones ajustables sin reducir el escenario.';
     if(typeof arenaMobileApplyLayout==='function')arenaMobileApplyLayout();
 }
 function arenaMobileInstallControlDragging(){
@@ -1054,55 +1108,120 @@ function installArenaMobileTouch(){
     document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();});
     window.addEventListener('blur',stop);
 }
-// v0.92 · Mando: an Xbox, PlayStation or other controller (Bluetooth or cable) plays like the touch pad.
-// Stick or cross moves and aims, A/✕ jumps, X/□ hits (hold to charge), B/○ or L defends, Y/△ or R is the special,
-// Start pauses. While the controller is in use the touch buttons hide; touching the screen brings them back.
-const ARENA_MOBILE_PAD_BUTTONS=Object.freeze({jump:[0],attack:[2],guard:[1,4,6],power:[3,5,7],start:[9],back:[1],up:[12],down:[13],left:[14],right:[15]});
-const arenaMobileGamepad={frame:0,held:{},moving:false,used:false,announced:false};
+// v0.92 · Mando: an Xbox, PlayStation or other controller (Bluetooth or cable).
+// v1.119 · Stick or cross moves and aims; the right stick hits by itself in 8 directions, and held it charges the finisher.
+// While the controller is in use the touch buttons hide; touching the screen brings them back.
+// The fight buttons can be changed in Opciones › Controles. Start, and A and B in the menus, are always the same.
+const ARENA_MOBILE_PAD_KEY='arenaLivePadBindsV1';
+const ARENA_MOBILE_PAD_BUTTONS=Object.freeze({start:[9],accept:[0],back:[1],up:[12],down:[13],left:[14],right:[15]});
+const ARENA_MOBILE_PAD_DEFAULTS=Object.freeze({jump:[0,-1],attack:[2,-1],special:[3,-1],guard:[6,7],grab:[4,5],dash:[1,-1]});
+const ARENA_MOBILE_PAD_NAMES=Object.freeze({0:'A / ✕',1:'B / ○',2:'X / □',3:'Y / △',4:'LB',5:'RB',6:'LT',7:'RT',8:'Select',10:'L3',11:'R3',16:'⌂'});
+const arenaMobilePadFactory=()=>JSON.parse(JSON.stringify(ARENA_MOBILE_PAD_DEFAULTS));
+const arenaMobilePadAllowed=button=>Number.isInteger(button)&&button>=0&&button<32&&![9,12,13,14,15].includes(button);
+let arenaMobilePadBinds=arenaMobilePadFactory();
+try{
+    const saved=JSON.parse(localStorage.getItem(ARENA_MOBILE_PAD_KEY)||'null');
+    for(const action of Object.keys(arenaMobilePadBinds)){const list=saved?.[action];if(Array.isArray(list)&&list.length===2&&list.every(b=>b===-1||arenaMobilePadAllowed(b)))arenaMobilePadBinds[action]=[...list];}
+}catch(_){}
+const arenaMobilePadLabel=button=>button<0?'':ARENA_MOBILE_PAD_NAMES[button]||String(button+1);
+const arenaMobilePadLabels=action=>(arenaMobilePadBinds[action]||[]).filter(b=>b>=0).map(arenaMobilePadLabel).join(', ');
+function arenaMobileSavePad(){try{localStorage.setItem(ARENA_MOBILE_PAD_KEY,JSON.stringify(arenaMobilePadBinds));}catch(_){}}
+function arenaMobileSetPadBind(action,slot,button){
+    const binds=arenaMobilePadBinds;
+    if(!binds[action]||!(slot===0||slot===1)||!arenaMobilePadAllowed(button))return false;
+    const before=binds[action][slot];
+    for(const list of Object.values(binds)){const at=list.indexOf(button);if(at>=0)list[at]=before;}
+    binds[action][slot]=button;arenaMobileSavePad();return true;
+}
+function arenaMobileResetPadBinds(){arenaMobileGamepadRelease();arenaMobilePadBinds=arenaMobilePadFactory();arenaMobileSavePad();}
+const arenaMobileGamepad={frame:0,held:{},moving:false,used:false,announced:false,stick:null,ask:null,felt:null};
 function arenaMobileGamepadList(){try{return [...(navigator.getGamepads?.()||[])].filter(Boolean);}catch(_){return [];}}
 function arenaMobileGamepadUse(on){
     arenaMobileGamepad.used=on;document.documentElement.classList.toggle('arena-mobile-gamepad',on);
     if(on&&!arenaMobileGamepad.announced){arenaMobileGamepad.announced=true;
-        arenaPortableReport?.(arenaMobileText('🎮 Mando listo: A/✕ salta · X/□ golpe · B/○ defensa · Y/△ especial · Start pausa'));}
+        arenaPortableReport?.(arenaMobileText('🎮 Mando listo. El stick derecho golpea hacia donde lo muevas.'));}
 }
 function arenaMobileGamepadRelease(){
     const held=arenaMobileGamepad.held;
     if(held.attack&&typeof arenaProtaAttackRelease==='function')arenaProtaAttackRelease(arenaMobileCurrentAim());
     if(held.guard)triggerProtagonistDefense(false);
-    arenaMobileGamepad.held={};
+    if(arenaMobileGamepad.stick){arenaMobileGamepad.stick=null;arenaProtaAttackRelease('forward',true);}
+    arenaMobileGamepad.held={};arenaMobileGamepad.felt=null;
     if(arenaMobileGamepad.moving){arenaMobileGamepad.moving=false;arenaMobileClearDirections();window.ArenaMobileJoystickAim='forward';}
+}
+// The next button pressed goes to `take` instead of the fight or the menu (the screen that changes the buttons).
+function arenaMobilePadAsk(take){arenaMobileGamepad.ask=take?{take,armed:false}:null;}
+// The controller shakes when a hit lands, when one is received and when one is blocked. It follows «Vibrar».
+const ARENA_MOBILE_RUMBLE=Object.freeze({hit:[70,.25,.5],hurt:[170,.85,.5],block:[60,.1,.7]});
+function arenaMobileRumble(kind){
+    if(!arenaMobileVibration)return;
+    const [duration,strongMagnitude,weakMagnitude]=ARENA_MOBILE_RUMBLE[kind];
+    for(const pad of arenaMobileGamepadList())try{void pad.vibrationActuator?.playEffect?.('dual-rumble',{duration,strongMagnitude,weakMagnitude})?.catch?.(()=>{});}catch(_){}
+}
+function arenaMobileFeelFight(f){
+    const was=arenaMobileGamepad.felt,now={id:f.id,hp:f.hp,dealt:f.damageDealt||0,guard:f.guardFlash||0,stock:f.guardMeter??100};
+    arenaMobileGamepad.felt=now;if(!was||was.id!==now.id||!arenaMobileGamepad.used)return;
+    if(now.hp<was.hp-.5)arenaMobileRumble('hurt');
+    else if(now.guard>was.guard)arenaMobileRumble('block');
+    else if(now.dealt>was.dealt)arenaMobileRumble('hit');
+}
+// The right stick: past the edge it hits that way at once; letting it come back releases the finisher it charged.
+function arenaMobilePadStick(pads,f){
+    let x=0,y=0;for(const pad of pads)if(pad.mapping==='standard'&&Math.hypot(pad.axes[2]||0,pad.axes[3]||0)>Math.hypot(x,y)){x=pad.axes[2];y=pad.axes[3];}
+    const len=Math.hypot(x,y),stick=arenaMobileGamepad.stick,way=len>.6?arenaMobileSlideWay(x*99,y*99,Infinity,'direct'):null;
+    if(!stick){
+        if(!way||arenaMobileGamepad.held.attack)return;
+        const grab=!!f.guarding,aim=grab?(way.y<0?'up':way.x===-f.facing?'back':'forward'):arenaMobileFaceAim(f,way);
+        arenaMobileGamepad.stick={aim,grab};arenaProtaAttackPress(aim,false,true);
+    }else if(way&&!stick.grab)stick.way=way;
+    else if(len<.35){
+        arenaMobileGamepad.stick=null;
+        const charged=!stick.grab&&f.chargeFrames>=ARENA_MOVES.chargeMin;
+        arenaProtaAttackRelease(charged&&stick.way?arenaMobileFaceAim(f,stick.way):stick.aim,stick.grab);
+    }
 }
 function arenaMobileGamepadPoll(){
     arenaMobileGamepad.frame=0;
     const pads=arenaMobileGamepadList();
     if(!pads.length){arenaMobileGamepadRelease();arenaMobileGamepadUse(false);return;}
-    const down=name=>pads.some(pad=>ARENA_MOBILE_PAD_BUTTONS[name].some(i=>{const b=pad.buttons[i];return !!b&&(b.pressed||b.value>.5);}));
-    const now=Object.fromEntries(Object.keys(ARENA_MOBILE_PAD_BUTTONS).map(name=>[name,down(name)]));
+    const again=()=>{arenaMobileGamepad.frame=requestAnimationFrame(arenaMobileGamepadPoll);};
+    const press=i=>pads.some(pad=>{const b=pad.buttons[i];return !!b&&(b.pressed||b.value>.5);});
+    const now=Object.fromEntries(Object.entries({...ARENA_MOBILE_PAD_BUTTONS,...arenaMobilePadBinds}).map(([name,list])=>[name,list.some(i=>i>=0&&press(i))]));
+    const ask=arenaMobileGamepad.ask;
+    if(ask){
+        // It waits for every button to be up, so the one that opened the question is not the answer.
+        const down=Array.from({length:32},(_,i)=>i).find(press);
+        if(down===undefined)ask.armed=true;else if(ask.armed){arenaMobileGamepad.ask=null;ask.take(down);}
+        arenaMobileGamepad.held=now;again();return;
+    }
     let nx=(now.right?1:0)-(now.left?1:0),ny=(now.down?1:0)-(now.up?1:0);
     for(const pad of pads){const x=pad.axes[0]||0,y=pad.axes[1]||0;if(Math.hypot(x,y)>Math.hypot(nx,ny)*.99&&Math.hypot(x,y)>.25){nx=x;ny=y;}}
     const held=arenaMobileGamepad.held,pressed=name=>now[name]&&!held[name];
-    if(Object.values(now).some(Boolean)||Math.hypot(nx,ny)>.5){if(!arenaMobileGamepad.used)arenaMobileGamepadUse(true);}
+    if(Object.values(now).some(Boolean)||Math.hypot(nx,ny)>.5||pads.some(pad=>pad.mapping==='standard'&&Math.hypot(pad.axes[2]||0,pad.axes[3]||0)>.6)){if(!arenaMobileGamepad.used)arenaMobileGamepadUse(true);}
     if(pressed('start')){
         const sheet=document.getElementById('arenaGamePause');
         if(sheet&&!sheet.hidden)arenaGameLeavePause();else if(arenaMobileCanControl())document.getElementById('arenaMobilePause')?.click();
     }
-    if(!arenaMobileCanControl()){if(typeof arenaPlayPadMenu==='function')arenaPlayPadMenu(nx,ny,pressed);arenaMobileGamepadRelease();arenaMobileGamepad.held={...now,attack:false,guard:false};
-        arenaMobileGamepad.frame=requestAnimationFrame(arenaMobileGamepadPoll);return;}
-    const len=Math.hypot(nx,ny);
+    if(!arenaMobileCanControl()){
+        if(typeof arenaPlayPadMenu==='function')arenaPlayPadMenu(nx,ny,pressed);
+        // A button still held from the menu does nothing in the fight until it is pressed again.
+        arenaMobileGamepadRelease();arenaMobileGamepad.held={...now,attack:false,guard:false};again();return;
+    }
+    const len=Math.hypot(nx,ny),f=arenaMobileActor();
     if(len>.32){
         const dead=.32;arenaMobileGamepad.moving=true;
         window.ArenaMobileJoystickAim=len<.44?'forward':arenaAimFromVector(nx,ny);
         keys.a=nx<-dead;keys.d=nx>dead;keys.s=ny>dead;keys.w=activeMode==='iso'&&ny<-dead;
     }else if(arenaMobileGamepad.moving){arenaMobileGamepad.moving=false;arenaMobileClearDirections();window.ArenaMobileJoystickAim='forward';}
-    const charge=typeof arenaProtaAttackPress==='function';
-    if(pressed('jump')){if(typeof arenaJumpHoldPress==='function')arenaJumpHoldPress();arenaMobileJumpTap();}
-    else if(held.jump&&!now.jump&&typeof arenaJumpHoldRelease==='function')arenaJumpHoldRelease();
-    if(pressed('attack'))charge?arenaProtaAttackPress(arenaMobileCurrentAim()):arenaMobileMelee(arenaMobileCurrentAim());
-    else if(held.attack&&!now.attack&&charge)arenaProtaAttackRelease(arenaMobileCurrentAim());
+    if(pressed('jump')){arenaJumpHoldPress();arenaMobileJumpTap();}else if(held.jump&&!now.jump)arenaJumpHoldRelease();
+    if(pressed('attack'))arenaProtaAttackPress(arenaMobileCurrentAim());
+    else if(held.attack&&!now.attack)arenaProtaAttackRelease(arenaMobileCurrentAim());
     if(pressed('guard'))triggerProtagonistDefense(true);else if(held.guard&&!now.guard)triggerProtagonistDefense(false);
-    if(pressed('power'))triggerProtagonistSpecialAttack(arenaMobileCurrentAim());
-    arenaMobileGamepad.held=now;
-    arenaMobileGamepad.frame=requestAnimationFrame(arenaMobileGamepadPoll);
+    if(pressed('special'))triggerProtagonistSpecialAttack(arenaMobileCurrentAim());
+    if(pressed('grab'))arenaProtaGrab();
+    if(pressed('dash'))arenaProtaDash();
+    arenaMobilePadStick(pads,f);arenaMobileFeelFight(f);
+    arenaMobileGamepad.held=now;again();
 }
 function arenaMobileInstallGamepad(){
     if(typeof navigator.getGamepads!=='function')return;

@@ -245,11 +245,11 @@ function arenaPlayTrainingTick(){
 function arenaPlayLessonHint(name){
     const t=arenaMobileText,pad=document.documentElement.classList.contains('arena-mobile-gamepad'),keys=!document.body.classList.contains('touch-device'),touch=arenaPortableProfile.touchMode==='touch';
     const dir=typeof window.arenaKeySchemeValue==='function'&&window.arenaKeySchemeValue()==='dir';
-    if(name==='Moverte')return t(pad?'Stick izquierdo o cruceta':keys?'A y D':touch?'Desliza a la izquierda de la pantalla':'Mueve el joystick');
+    if(name==='Moverte')return keys&&!pad?arenaGameKeys(name,'A y D'):t(pad?'Stick izquierdo o cruceta':touch?'Desliza a la izquierda de la pantalla':'Mueve el joystick');
     if(ARENA_PLAY_AIM_LESSONS.some(l=>l[0]===name))return t(ARENA_GAME_AIM_NOTES[arenaMobileAimMode]);
     const row=ARENA_GAME_HELP[0][1].find(m=>m[0]===name);if(!row)return '';
-    if(pad){const button=ARENA_GAME_HELP_PAD.find(m=>m[0]===({'Golpe con dirección':'Golpe',Cadena:'Golpe','Remate cargado':'Golpe',Dash:'Defensa'}[name]||name));return button?t(button[1]):'';}
-    return t(keys?(dir&&(row[5]||ARENA_GAME_HELP_DIR[name])||row[3]):touch?row[2]:row[1]);
+    if(pad){const button=ARENA_GAME_HELP_PAD.find(m=>m[0]===({Cadena:'Golpe','Remate cargado':'Golpe'}[name]||name));return button?arenaGamePadKeys(button):'';}
+    return keys?arenaGameKeys(name,dir&&(row[5]||ARENA_GAME_HELP_DIR[name])||row[3]):t(touch?row[2]:row[1]);
 }
 function arenaPlaySyncTraining(){
     const hud=document.getElementById('arenaPlayTraining');if(!hud)return;
@@ -364,7 +364,7 @@ function arenaPlayPadMenu(nx,ny,pressed){
     const dx=Math.abs(nx)>.5&&Math.abs(nx)>=Math.abs(ny)?Math.sign(nx):0,dy=!dx&&Math.abs(ny)>.5?Math.sign(ny):0,key=dx||dy?dx+','+dy:'',now=performance.now();
     if(!key)arenaPlayPadRepeat.key='';
     else if(key!==arenaPlayPadRepeat.key||now>=arenaPlayPadRepeat.at){arenaPlayPadRepeat={key,at:now+(key===arenaPlayPadRepeat.key?120:380)};arenaPlayMenuMove(dx,dy);}
-    if(pressed('jump')){const n=document.activeElement;if(n&&arenaPlayMenu().contains(n))n.click();else arenaPlayMenuMove(0,1);}
+    if(pressed('accept')){const n=document.activeElement;if(n&&arenaPlayMenu().contains(n))n.click();else arenaPlayMenuMove(0,1);}
     else if(pressed('back'))arenaPlayMenuBack();
     return true;
 }

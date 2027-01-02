@@ -734,7 +734,7 @@
 
         // UI audit 0.44: whole-phrase translations for every remaining mixed-language text (es,en,fr,de,zh,ja,pt,it).
         const UI_AUDIT_PHRASES = [
-            ["Táctil total: izquierda para moverte. Derecha: toca para saltar, doble toque para doble salto; desliza en 8 direcciones (también en diagonal) para golpear, o mantén y apunta arriba/abajo para un especial vertical.","Full touch: left side moves. Right side: tap to jump, double tap for a double jump; swipe in 8 directions (diagonals too) to hit, or hold and aim up/down for a vertical special.","Tactile complet : à gauche pour bouger. À droite : touche pour sauter, double touche pour double saut ; glisse dans 8 directions (diagonales comprises) pour frapper, ou maintiens et vise haut/bas pour un spécial vertical.","Voll-Touch: links bewegen. Rechts: tippen zum Springen, doppelt tippen für Doppelsprung; in 8 Richtungen wischen (auch diagonal) zum Schlagen, oder halten und nach oben/unten zielen für einen vertikalen Spezialangriff.","全触控：左侧移动。右侧：轻点跳跃，双击二段跳；向 8 个方向滑动（含斜向）攻击，或按住并向上/下瞄准释放垂直必杀。","フルタッチ：左で移動。右：タップでジャンプ、ダブルタップで二段ジャンプ。8方向（斜めも）にスワイプで攻撃、長押しで上下に狙うと縦の必殺技。","Toque total: esquerda para mover. Direita: toque para pular, toque duplo para pulo duplo; deslize em 8 direções (diagonais também) para golpear, ou segure e mire para cima/baixo para um especial vertical.","Touch completo: a sinistra ti muovi. A destra: tocca per saltare, doppio tocco per doppio salto; scorri in 8 direzioni (anche in diagonale) per colpire, o tieni premuto e mira su/giù per una speciale verticale."],
+            ["Táctil: la izquierda mueve y la derecha golpea. Izquierda: toca para saltar, desliza rápido para el dash, déjala quieta para defenderte. Derecha: toca o desliza en 8 direcciones para golpear, desliza y deja el dedo para el remate, déjala quieta y suelta para el especial. Con la derecha quieta, sube la izquierda y saltas corriendo; con la izquierda quieta, golpea y agarras.", "Touch: the left moves and the right hits. Left: tap to jump, flick to dash, keep it still to defend. Right: tap or swipe in 8 directions to hit, swipe and stay for the finisher, keep it still and let go for the special. With the right still, slide the left up to jump while running; with the left still, hit to grab.", "Tactile : la gauche déplace et la droite frappe. Gauche : touche pour sauter, glisse vite pour le dash, reste immobile pour te défendre. Droite : touche ou glisse dans 8 directions pour frapper, glisse et reste pour le coup chargé, reste immobile et relâche pour le spécial. Droite immobile, monte la gauche pour sauter en courant ; gauche immobile, frappe pour saisir.", "Touch: Links bewegt, rechts schlägt. Links: tippen springt, schnell wischen macht den Dash, stillhalten wehrt ab. Rechts: tippen oder in 8 Richtungen wischen schlägt, wischen und liegen lassen lädt den Finisher, stillhalten und loslassen ist der Spezialangriff. Rechts still und links hoch: Sprung im Laufen; links still und schlagen: Griff.", "触控：左手移动，右手攻击。左手：点击跳跃，快速滑动冲刺，按住不动防御。右手：点击或向 8 个方向滑动攻击，滑动后停住蓄力终结，按住不动再松开为必杀。右手不动、左手上滑可在奔跑中跳跃；左手不动时攻击为抓投。", "タッチ：左で移動、右で攻撃。左：タップでジャンプ、はじいてダッシュ、止めて防御。右：タップか8方向スワイプで攻撃、スワイプして止めるとため決め技、止めて離すと必殺技。右を止めて左を上へ動かすと走りながらジャンプ、左を止めて攻撃するとつかみ。", "Toque: a esquerda move e a direita golpeia. Esquerda: toque para pular, deslize rápido para o dash, deixe parada para se defender. Direita: toque ou deslize em 8 direções para golpear, deslize e deixe o dedo para o golpe final, deixe parada e solte para o especial. Com a direita parada, suba a esquerda e pule correndo; com a esquerda parada, golpeie e agarre.", "Tocco: la sinistra muove e la destra colpisce. Sinistra: tocca per saltare, scorri veloce per il dash, tienila ferma per difenderti. Destra: tocca o scorri in 8 direzioni per colpire, scorri e resta per il colpo finale, tienila ferma e rilascia per lo speciale. Con la destra ferma, alza la sinistra e salti correndo; con la sinistra ferma, colpisci e afferri."],
             ["Joystick: hasta 5 dedos simultáneos. Mueve y apunta con el analógico en 8 direcciones (también en diagonal) y pulsa ⚔, ⚡ o 🛡. Cuatro botones ajustables sin reducir el escenario.", "Joystick: up to 5 fingers at once. Move and aim with the stick in 8 directions (diagonals too) and press ⚔, ⚡ or 🛡. Four adjustable buttons that never shrink the stage.", "Joystick : jusqu'à 5 doigts à la fois. Déplace-toi et vise avec le stick dans 8 directions (diagonales comprises) et appuie sur ⚔, ⚡ ou 🛡. Quatre boutons réglables sans réduire la scène.", "Joystick: bis zu 5 Finger gleichzeitig. Mit dem Stick in 8 Richtungen (auch diagonal) bewegen und zielen, dann ⚔, ⚡ oder 🛡 drücken. Vier verstellbare Tasten, ohne die Bühne zu verkleinern.", "摇杆：最多同时 5 指。用摇杆向 8 个方向（含斜向）移动和瞄准，再按 ⚔、⚡ 或 🛡。四个可调按钮，不缩小画面。", "ジョイスティック：最大5本指まで同時。スティックで8方向（斜めも）に移動・照準し、⚔、⚡、🛡 を押す。画面を縮めない調整可能な4ボタン。", "Joystick: até 5 dedos ao mesmo tempo. Mova e mire com o analógico em 8 direções (diagonais também) e toque ⚔, ⚡ ou 🛡. Quatro botões ajustáveis sem reduzir o cenário.", "Joystick: fino a 5 dita insieme. Muoviti e mira con la levetta in 8 direzioni (anche in diagonale) e premi ⚔, ⚡ o 🛡. Quattro pulsanti regolabili senza ridurre la scena."],
             ["Escribe una sola letra en el chat:","Type a single letter in chat:","Écris une seule lettre dans le chat :","Schreib nur einen Buchstaben in den Chat:","在聊天中只输入一个字母：","チャットに1文字だけ書こう：","Escreva só uma letra no chat:","Scrivi una sola lettera in chat:"],
             ["Tu poder","Your power","Ton pouvoir","Deine Kraft","你的技能","自分の技","Seu poder","Il tuo potere"],
@@ -2689,57 +2689,97 @@
                 return;
             }
             if (isTyping || isGamePaused || isSettingsOpen) return;
-            const k = e.key.toLowerCase();
-            if (arenaKeySchemeDirectional()) { arenaDirKeyDown(e, k); return; }
-            if (k === 'w' || k === 'arrowup') {
-                // v0.82 · W and ↑ only aim up (and move in isometric); I and Space jump.
-                keys.w = true;
-            }
-            if (k === 'a' || k === 'arrowleft') keys.a = true;
-            if (k === 's' || k === 'arrowdown') keys.s = true;
-            if (k === 'd' || k === 'arrowright') keys.d = true;
-            if (e.code === 'Space' || k === 'i') {
-                if (!keys.space) keys.jumpPressed = true;
-                if (!keys.space) arenaJumpHoldPress();
-                keys.space = true;
-                if (e.code === 'Space') e.preventDefault();
-            }
-            if (!e.repeat && streamerManualControl && gameState === 'COMBAT') {
-                const streamer = fighters.find(f => f.isStreamer && !f.eliminated);
-                if (streamer) {
-                    // v0.82 · Fight buttons on IJKL: I jumps (as does Space), K hits (hold K for a finisher that
-                    // lands when you let go), J is Defensa and L is the special (was W/Space, E, Q and R).
-                    if (k === 'k') {if (keys.a !== keys.d && (activeMode === 'iso' || streamer.onGround)) streamer.facing = keys.d ? 1 : -1; arenaProtaAttackPress(arenaKeyboardAttackAim());}
-                    if (k === 'j') triggerProtagonistDefense(true);
-                    if (k === 'l') triggerProtagonistSpecialAttack(arenaKeyboardAttackAim());
-                }
-            }
+            arenaKeyPress(e);
         });
+        window.addEventListener('keyup', e => arenaKeyRelease(e));
 
-        window.addEventListener('keyup', (e) => {
-            const k = e.key.toLowerCase();
-            if (arenaKeySchemeDirectional()) { arenaDirKeyUp(e, k); return; }
-            if (k === 'w' || k === 'arrowup') keys.w = false;
-            if (k === 'a' || k === 'arrowleft') keys.a = false;
-            if (k === 's' || k === 'arrowdown') keys.s = false;
-            if (k === 'd' || k === 'arrowright') keys.d = false;
-            if (e.code === 'Space' || k === 'i') { keys.space = false; arenaJumpHoldRelease(); }
-            if (k === 'k' && arenaProtaChargeHeld) arenaProtaAttackRelease(arenaKeyboardAttackAim());
-            if (k === 'j' && arenaProtaGuardHeld) triggerProtagonistDefense(false);
+        // v1.119 · Every key of the fight is a row of this table and can be changed in Opciones › Controles. Each action has
+        // two places: the hand of always (WASD with IJKL) and, in Clásico, Z X C V beside the arrows.
+        // W and ↑ only aim up (and walk in the arena); they never jump.
+        const ARENA_KEY_SCHEME_KEY='arenaLiveKeySchemeV1',ARENA_KEY_BINDS_KEY='arenaLiveKeyBindsV1';
+        const ARENA_KEY_MOVES=Object.freeze({up:'w',left:'a',down:'s',right:'d'});
+        const ARENA_KEY_DEFAULTS=Object.freeze({
+            classic:{up:['w','arrowup'],left:['a','arrowleft'],down:['s','arrowdown'],right:['d','arrowright'],
+                jump:['i','space'],attack:['k','z'],special:['l','x'],guard:['j','c'],grab:['u','v'],dash:['o','']},
+            dir:{up:['w','arrowup'],left:['a','arrowleft'],down:['s','arrowdown'],right:['d','arrowright'],
+                jump:['space',''],hitUp:['i',''],hitLeft:['j',''],hitDown:['k',''],hitRight:['l',''],special:['o',''],grab:['u',''],dash:['','']}
         });
+        const arenaKeyFactory=()=>JSON.parse(JSON.stringify(ARENA_KEY_DEFAULTS));
+        // P pauses, and the keys with a job of their own in the browser stay out.
+        function arenaKeyAllowed(name){return typeof name==='string'&&name!=='p'&&([...name].length===1||['space','shift','arrowup','arrowleft','arrowdown','arrowright'].includes(name));}
+        const arenaKeyBinds=(()=>{
+            const binds=arenaKeyFactory();
+            try{
+                const saved=JSON.parse(localStorage.getItem(ARENA_KEY_BINDS_KEY)||'null');
+                for(const [scheme,actions] of Object.entries(binds))for(const action of Object.keys(actions)){
+                    const keys=saved?.[scheme]?.[action];
+                    if(Array.isArray(keys)&&keys.length===2&&keys.every(k=>k===''||arenaKeyAllowed(k)))actions[action]=[...keys];
+                }
+            }catch(_){}
+            return binds;
+        })();
+        function arenaKeyName(e){return e.code==='Space'||e.key===' '?'space':String(e.key||'').toLowerCase();}
+        function arenaKeyAction(name){return Object.keys(arenaKeyBinds[arenaKeyScheme]).find(action=>name&&arenaKeyBinds[arenaKeyScheme][action].includes(name))||null;}
+        function arenaKeyLabel(name){return ({space:(KEYBOARD_DIR_COPY[currentLanguage]||KEYBOARD_DIR_COPY.es).space,shift:'⇧',arrowup:'↑',arrowleft:'←',arrowdown:'↓',arrowright:'→'})[name]||String(name||'').toUpperCase();}
+        function arenaKeyLabels(action){return (arenaKeyBinds[arenaKeyScheme][action]||[]).filter(Boolean).map(arenaKeyLabel).join(' / ');}
+        function arenaKeysChanged(){
+            try{localStorage.setItem(ARENA_KEY_BINDS_KEY,JSON.stringify(arenaKeyBinds));}catch(_){}
+            refreshStreamerControlLabels();
+        }
+        // The action that had this key gets the one it replaces, so no key ever does two things.
+        function setArenaKeyBind(action,slot,name){
+            const binds=arenaKeyBinds[arenaKeyScheme];
+            if(!binds[action]||!(slot===0||slot===1)||!arenaKeyAllowed(name))return false;
+            const before=binds[action][slot];
+            for(const keys of Object.values(binds)){const at=keys.indexOf(name);if(at>=0)keys[at]=before;}
+            binds[action][slot]=name;arenaKeysChanged();return true;
+        }
+        function resetArenaKeyBinds(){arenaKeyBinds[arenaKeyScheme]=arenaKeyFactory()[arenaKeyScheme];arenaKeysChanged();}
+
+        // K hits (held, a finisher that comes out on letting go), J is Defensa, L the special, U the grab and O the dash.
+        function arenaKeyPress(e){
+            if(e.ctrlKey||e.metaKey||e.altKey)return;
+            const action=arenaKeyAction(arenaKeyName(e));if(!action)return;
+            const move=ARENA_KEY_MOVES[action];
+            if(move){if(!e.repeat&&!keys[move])arenaDirTap(move);keys[move]=true;return;}
+            if(action==='jump'){
+                if(!keys.space){keys.jumpPressed=true;arenaJumpHoldPress();}
+                keys.space=true;if(e.code==='Space')e.preventDefault();return;
+            }
+            const f=arenaProta();
+            if(e.repeat||!f||!streamerManualControl||gameState!=='COMBAT')return;
+            const side=ARENA_DIR_HITS[action];
+            if(side){if(!arenaDir.held.has(side))arenaDirPress(side);return;}
+            if(action==='attack'){
+                if(keys.a!==keys.d&&(activeMode==='iso'||f.onGround))f.facing=keys.d?1:-1;
+                arenaProtaAttackPress(arenaKeyboardAttackAim());
+            }else if(action==='guard')triggerProtagonistDefense(true);
+            else if(action==='special')arenaKeySchemeDirectional()?arenaDirSpecial():triggerProtagonistSpecialAttack(arenaKeyboardAttackAim());
+            else if(action==='grab')arenaProtaGrab();
+            else if(action==='dash')arenaProtaDash();
+        }
+        function arenaKeyRelease(e){
+            const action=arenaKeyAction(arenaKeyName(e)),side=ARENA_DIR_HITS[action];
+            if(ARENA_KEY_MOVES[action])keys[ARENA_KEY_MOVES[action]]=false;
+            else if(action==='jump'){keys.space=false;arenaJumpHoldRelease();}
+            else if(action==='attack'&&arenaProtaChargeHeld)arenaProtaAttackRelease(arenaKeyboardAttackAim());
+            else if(action==='guard'&&arenaProtaGuardHeld)triggerProtagonistDefense(false);
+            else if(side&&arenaDir.held.has(side))arenaDirRelease(side);
+        }
 
         // v0.83 · Two keyboard schemes on the PC. «Clásico» is v0.82 (I jump, K hit, J Defensa, L special,
         // W/S aim). «Direccional»: I, J, K and L are up, left, down and right, and what each does depends
         // on where the nearest rival is. Toward a rival: hit (press again to chain, hold for a finisher).
         // Away from the nearest rival: Defensa (in isometric, a dash away). I hits up, K hits down.
-        // O is the special, aimed by the IJKL key held. W and Space jump. Two quick taps of A or D dash.
-        const ARENA_KEY_SCHEME_KEY='arenaLiveKeySchemeV1';
+        // O is the special, aimed by the IJKL key held, and U the grab. Space jumps.
+        // In both, two quick taps of A or D dash.
         let arenaKeyScheme=(()=>{try{return localStorage.getItem(ARENA_KEY_SCHEME_KEY)==='dir'?'dir':'classic';}catch(_){return 'classic';}})();
         const ARENA_DIR=Object.freeze({zone:220,rowY:90,tapMs:260});
         const arenaDir={held:new Map(),taps:{}};
         function arenaKeySchemeDirectional(){return arenaKeyScheme==='dir';}
         function setArenaKeyScheme(value,remember=true){
             arenaDirReleaseAll();
+            if(arenaProtaGuardHeld)triggerProtagonistDefense(false);
             arenaKeyScheme=value==='dir'?'dir':'classic';
             if(remember)try{localStorage.setItem(ARENA_KEY_SCHEME_KEY,arenaKeyScheme);}catch(_){}
             document.querySelectorAll('[data-key-scheme]').forEach(b=>{const on=b.dataset.keyScheme===arenaKeyScheme;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));});
@@ -2768,7 +2808,7 @@
             }
             return null;
         }
-        const ARENA_DIR_KEYS=Object.freeze({i:[0,-1],j:[-1,0],k:[0,1],l:[1,0]});
+        const ARENA_DIR_KEYS=Object.freeze({i:[0,-1],j:[-1,0],k:[0,1],l:[1,0]}),ARENA_DIR_HITS=Object.freeze({hitUp:'i',hitLeft:'j',hitDown:'k',hitRight:'l'});
         function arenaDirAim(vx,vy){if(vy)return vy<0?'up':'down';if(activeMode!=='iso'){if(keys.w&&!keys.s)return 'up';if(keys.s&&!keys.w)return 'down';}return 'forward';}
         function arenaDirPress(k){
             const f=arenaProta(),[vx,vy]=ARENA_DIR_KEYS[k];
@@ -2814,25 +2854,6 @@
             const v={a:[-1,0],d:[1,0],w:[0,-1],s:[0,1]}[k];
             if(activeMode==='iso')arenaStartDash(f,v[0],v[1]);
             else if(v[0])arenaStartDodge(f,v[0],0);
-        }
-        function arenaDirKeyDown(e,k){
-            const move={w:'w',arrowup:'w',a:'a',arrowleft:'a',s:'s',arrowdown:'s',d:'d',arrowright:'d'}[k];
-            if(move){
-                if(!e.repeat&&!keys[move])arenaDirTap(move);
-                keys[move]=true;
-                // Outside isometric W and S only aim (up or down), as in Clásico; Space jumps.
-                return;
-            }
-            if(e.code==='Space'){if(!keys.space)keys.jumpPressed=true;if(!keys.space)arenaJumpHoldPress();keys.space=true;e.preventDefault();return;}
-            if(e.repeat)return;
-            if(ARENA_DIR_KEYS[k]&&!arenaDir.held.has(k))arenaDirPress(k);
-            else if(k==='o'&&streamerManualControl&&gameState==='COMBAT')arenaDirSpecial();
-        }
-        function arenaDirKeyUp(e,k){
-            const move={w:'w',arrowup:'w',a:'a',arrowleft:'a',s:'s',arrowdown:'s',d:'d',arrowright:'d'}[k];
-            if(move){keys[move]=false;return;}
-            if(e.code==='Space'){keys.space=false;arenaJumpHoldRelease();return;}
-            if(arenaDir.held.has(k))arenaDirRelease(k);
         }
         window.addEventListener('blur',()=>{if(arenaKeySchemeDirectional())arenaDirReleaseAll();});
 
@@ -3410,13 +3431,14 @@
             addActiveEffect({type:'gangBurst',x:target.x,y,reach:G.reach,timer:16,maxTimer:16});
             playSound('clash');
         }
-        const arenaJumpHold={tracked:false,held:false,tick:-99};
-        function arenaJumpHoldPress(){arenaJumpHold.tracked=true;arenaJumpHold.held=true;arenaJumpHold.tick=arenaSimulationTick;arenaLink.sendAction('arenaJumpHoldPress',arguments);}
+        const arenaJumpHold={tracked:false,held:false,tick:-99,window:0};
+        // `window`: how many steps there are to let go and jump low; a thumb that slides needs more than a button.
+        function arenaJumpHoldPress(window=0){arenaJumpHold.window=Number(window)||0;arenaJumpHold.tracked=true;arenaJumpHold.held=true;arenaJumpHold.tick=arenaSimulationTick;arenaLink.sendAction('arenaJumpHoldPress',arguments);}
         function arenaJumpHoldRelease(){arenaJumpHold.held=false;arenaLink.sendAction('arenaJumpHoldRelease',arguments);}
         // v1.00 · Pelea con amigos: on the host a friend's fighter (f.netCtl) moves with the friend's buttons,
         // the way the protagonist moves with the local ones, and the AI never drives it.
         const ARENA_LOCAL_CTL={keys,jump:arenaJumpHold,get guard(){return arenaProtaGuardHeld;},get charge(){return arenaProtaChargeHeld;},get aim(){return String(window.ArenaMobileJoystickAim||'');}};
-        function arenaNewNetCtl(){return {keys:{w:false,a:false,s:false,d:false,space:false,jumpPressed:false},jump:{tracked:false,held:false,tick:-99},guard:false,charge:false,aim:''};}
+        function arenaNewNetCtl(){return {keys:{w:false,a:false,s:false,d:false,space:false,jumpPressed:false},jump:{tracked:false,held:false,tick:-99,window:0},guard:false,charge:false,aim:''};}
         function arenaHumanCtl(f){return f?(f.netCtl||(f.isStreamer&&streamerManualControl?ARENA_LOCAL_CTL:null)):null;}
         function arenaCtlDirection(c){const k=c.keys,aim=String(c.aim||'');return [(k.d?1:0)-(k.a?1:0),k.s?1:(k.w||aim.startsWith('up'))?-1:0];}
         // Runs one protagonist action for a friend's fighter: during the call that fighter is the
@@ -3657,10 +3679,12 @@
                 &&!(o.knockbackTimer>0)&&!o.ledgeHang&&!arenaMoveInvulnerable(o)&&canFighterAttack(f,o);
         }
         function arenaGrabReaches(f,o){const dx=(o.x-f.x)*f.facing;return dx>-f.radius*.3&&dx<=f.radius*ARENA_GRAB.reach&&Math.abs(o.y-f.y)<=f.radius*ARENA_GRAB.height;}
-        function arenaStartGrab(f){
+        // `aim` ('forward', 'back' or 'up') is where it throws when no direction is held: a swipe says it at once.
+        function arenaStartGrab(f,aim='forward'){
+            const sent=arenaLink.sendAction('arenaStartGrab',arguments);if(sent!==null)return sent;
             if(activeMode==='iso'||!arenaCanUseMove(f)||!f.onGround||f.knockbackTimer>0||f.dodgeTimer>0||f.grabCooldown>0)return false;
             arenaStopGuard(f);
-            Object.assign(f,{guardAITimer:0,chargeFrames:0,aiCharge:0,grabWindup:ARENA_GRAB.startup,grabCooldown:ARENA_GRAB.cooldown,grabAim:'forward',attackWay:'',attackMove:'attack',attackAnimTimer:8});
+            Object.assign(f,{guardAITimer:0,chargeFrames:0,aiCharge:0,grabWindup:ARENA_GRAB.startup,grabCooldown:ARENA_GRAB.cooldown,grabAim:aim==='up'||aim==='back'?aim:'forward',attackWay:'',attackMove:'attack',attackAnimTimer:8});
             f.vx*=.3;return true;
         }
         function arenaGrabConnect(f){
@@ -3725,15 +3749,32 @@
             const [x,y]=arenaProtaDirection();
             return arenaDefensePress(f,x,y);
         }
+        // v1.119 · The dash on its own: toward the direction given or held, or forward. In the air it is the dodge, and from the
+        // edge it rolls in. In the arena the grab button does it too, because there are no grabs there.
+        function arenaProtaDash(dirX,dirY){
+            const f=arenaProta();if(!f||f.ledgeClimb>0||isGamePaused||isSettingsOpen||gameState!=='COMBAT'||!streamerManualControl)return false;
+            let [x,y]=dirX===undefined?arenaProtaDirection():[dirX,dirY||0];
+            if(f.ledgeHang&&x&&Math.sign(x)===f.ledgeHang)return false;
+            const floor=activeMode!=='iso'&&f.onGround;
+            if(floor)y=0;
+            if(!x&&!y&&(floor||activeMode==='iso'))x=f.facing||1;
+            return arenaDefensePress(f,x,y);
+        }
+        function arenaProtaGrab(){
+            if(activeMode==='iso')return arenaProtaDash();
+            const f=arenaProta();if(!f||isGamePaused||isSettingsOpen||gameState!=='COMBAT'||!streamerManualControl)return false;
+            return arenaStartGrab(f);
+        }
         // Golpe: a press hits at once; held past chargeMin it charges a finisher, released on letting go.
         // v1.104 · With `wait` (the phone buttons that aim by sliding) nothing comes out yet: it charges, and letting go hits.
-        function arenaProtaAttackPress(aim,wait=false){
+        // v1.119 · `exact` is a hit aimed by itself (a swipe in Táctil, the right stick): where the fighter walks does not change it.
+        function arenaProtaAttackPress(aim,wait=false,exact=false){
             const sent=arenaLink.sendAction('arenaProtaAttackPress',arguments);if(sent!==null)return sent;
             const f=arenaProta();if(!f||isGamePaused||isSettingsOpen||gameState!=='COMBAT'||!streamerManualControl)return false;
             f.aimHeld=false;
-            if(f.guarding)return arenaStartGrab(f);
+            if(f.guarding)return arenaStartGrab(f,exact?aim.startsWith('up')?'up':aim==='back'||aim==='downBack'?'back':'forward':'forward');
             if(wait){f.aimHeld=true;arenaProtaChargeHeld=true;f.chargeFrames=.01;f.chargeAim=aim;f.armorHits=0;return true;}
-            aim=arenaAirBackAim(f,aim,arenaProtaDirection()[0]);
+            if(!exact)aim=arenaAirBackAim(f,aim,arenaProtaDirection()[0]);
             const hit=performMeleeAttack(f,aim);
             arenaProtaChargeHeld=true;f.chargeFrames=.01;f.chargeAim=aim;f.armorHits=0;return hit;
         }
@@ -4345,7 +4386,7 @@
             } else {
                 f.vy = -phys.jumpV;
                 // A tap is a short hop: letting go of Salto in the first frames cuts the rise.
-                f.jumpCut = (jumpCtl || (f.isStreamer && streamerManualControl)) && holdTracked ? phys.shortWindow : 0;
+                f.jumpCut = (jumpCtl || (f.isStreamer && streamerManualControl)) && holdTracked ? hold.window || phys.shortWindow : 0;
                 f.rescueRise = false;
                 f.doubleJumpCooldown = 16;
                 for (let i = 0; i < 5; i++) {
@@ -8860,14 +8901,14 @@
         }
 
         const KEYBOARD_HINT_COPY = Object.freeze({
-            es: {move:'mover', jump:'saltar · toque corto: salto bajo', hit:'golpe en 8 direcciones', special:'ataque especial', guard:'defensa · mantén K: remate'},
-            en: {move:'move', jump:'jump · quick tap: short hop', hit:'attack in 8 directions', special:'special attack', guard:'defend · hold K: finisher'},
-            fr: {move:'déplacer', jump:'sauter · appui bref : petit saut', hit:'frapper dans 8 directions', special:'attaque spéciale', guard:'défense · maintiens K : coup chargé'},
-            de: {move:'bewegen', jump:'springen · kurz tippen: kleiner Sprung', hit:'in 8 Richtungen schlagen', special:'Spezialangriff', guard:'Abwehr · K halten: Finisher'},
-            zh: {move:'移动', jump:'跳跃 · 轻点：小跳', hit:'八方向攻击', special:'特殊攻击', guard:'防御 · 按住 K：蓄力终结'},
-            ja: {move:'移動', jump:'ジャンプ · 短く押す：小ジャンプ', hit:'8方向攻撃', special:'必殺技', guard:'防御 · K長押し：ため攻撃'},
-            pt: {move:'mover', jump:'pular · toque rápido: pulo baixo', hit:'golpear em 8 direções', special:'ataque especial', guard:'defesa · segure K: golpe final'},
-            it: {move:'muoversi', jump:'saltare · tocco breve: salto basso', hit:'colpire in 8 direzioni', special:'attacco speciale', guard:'difesa · tieni K: colpo finale'}
+            es: {move:'mover', jump:'saltar · toque corto: salto bajo', hit:'golpe en 8 direcciones', special:'ataque especial', guard:'defensa · mantén K: remate', grab:'agarre', dash:'dash'},
+            en: {move:'move', jump:'jump · quick tap: short hop', hit:'attack in 8 directions', special:'special attack', guard:'defend · hold K: finisher', grab:'grab', dash:'dash'},
+            fr: {move:'déplacer', jump:'sauter · appui bref : petit saut', hit:'frapper dans 8 directions', special:'attaque spéciale', guard:'défense · maintiens K : coup chargé', grab:'saisie', dash:'dash'},
+            de: {move:'bewegen', jump:'springen · kurz tippen: kleiner Sprung', hit:'in 8 Richtungen schlagen', special:'Spezialangriff', guard:'Abwehr · K halten: Finisher', grab:'Griff', dash:'Dash'},
+            zh: {move:'移动', jump:'跳跃 · 轻点：小跳', hit:'八方向攻击', special:'特殊攻击', guard:'防御 · 按住 K：蓄力终结', grab:'抓投', dash:'冲刺'},
+            ja: {move:'移動', jump:'ジャンプ · 短く押す：小ジャンプ', hit:'8方向攻撃', special:'必殺技', guard:'防御 · K長押し：ため攻撃', grab:'つかみ', dash:'ダッシュ'},
+            pt: {move:'mover', jump:'pular · toque rápido: pulo baixo', hit:'golpear em 8 direções', special:'ataque especial', guard:'defesa · segure K: golpe final', grab:'agarrão', dash:'dash'},
+            it: {move:'muoversi', jump:'saltare · tocco breve: salto basso', hit:'colpire in 8 direzioni', special:'attacco speciale', guard:'difesa · tieni K: colpo finale', grab:'presa', dash:'dash'}
         });
         const KEYBOARD_DIR_COPY = Object.freeze({
             es: {"move": "mover", "aim": "apuntar arriba", "space": "Espacio", "jump": "saltar · toque corto: salto bajo", "hit": "hacia el rival golpe, al lado contrario defensa", "special": "especial", "dodge": "dash", "label": "Teclado", "classic": "Clásico", "dir": "Direccional", "help": "Clásico: I salto, K golpe, J defensa, L especial. Direccional: IJKL son direcciones; hacia el rival golpeas y al lado contrario te defiendes."},
@@ -8893,11 +8934,13 @@
                 ['keyboardJumpLabel', copy.jump],
                 ['keyboardHitLabel', copy.hit],
                 ['specialAttackHintLabel', copy.special],
-                ['keyboardGuardLabel', copy.guard]
+                ['keyboardGuardLabel', copy.guard.replace(/(^|[^A-Z])K(?![A-Z])/, (_, before) => before + arenaKeyLabels('attack').split(' / ')[0])],
+                ['keyboardGrabLabel', copy.grab], ['keyboardDashLabel', copy.dash], ['keyboardDirGrab', copy.grab]
             ]) {
                 const item = document.getElementById(id);
                 if (item) item.textContent = value;
             }
+            document.querySelectorAll('#keyboardHintOverlay [data-key]').forEach(n => { const actions = n.dataset.key.split(' '); n.textContent = actions.length > 1 ? actions.map(a => arenaKeyLabels(a).split(' / ')[0]).join('') : arenaKeyLabels(actions[0]); });
             const dirHint = document.getElementById('keyboardHintDir'), classicHint = document.getElementById('keyboardHintClassic');
             if (dirHint && classicHint) { dirHint.hidden = arenaKeyScheme !== 'dir'; classicHint.hidden = arenaKeyScheme === 'dir'; }
             const schemeSelect = document.getElementById('arenaKeyScheme'); if (schemeSelect) schemeSelect.value = arenaKeyScheme;
@@ -11546,7 +11589,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.118';
+        const ARENA_RELEASE_VERSION = '1.119';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -15452,7 +15495,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.118.0',
+            version: '1.119.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

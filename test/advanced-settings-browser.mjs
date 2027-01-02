@@ -62,7 +62,7 @@ try{
   assert.deepEqual(await seen(),['masterVolume','musicVolume','narrator']);await more('sound');assert.deepEqual(await seen(),['masterVolume','musicVolume','narrator','sfxVolume','volume','echo','mega','voice']);
   await press('echo');assert.equal(await changes('sound'),'1');
   await p.evaluate(()=>{arenaGameShowOptions(false);arenaGameShowOptions(true);});assert.equal((await seen()).length,3);assert.equal(await changes('sound'),'1');await more('sound');await press('echo');assert.equal(await changes('sound'),'');
-  await tab('controls');assert.deepEqual(await seen(),phone?['touch','vibration']:['vibration','keys']);
+  await tab('controls');assert.deepEqual(await seen(),phone?['touch','vibration']:['vibration','keys','keyBinds','padBinds']);
   // v1.106 · PolKent: the slide aims Directo from the factory; the arrows of a value go both ways.
   await more('controls');const aim=p.locator('[data-option=aim]>button'),box=await aim.boundingBox(),now=()=>p.evaluate(()=>arenaMobileAimMode);
   assert.equal(await now(),'direct');await aim.click({position:{x:box.width-8,y:10}});assert.equal(await now(),'sling');assert.equal(await changes('controls'),'1');

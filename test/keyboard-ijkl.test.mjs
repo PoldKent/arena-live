@@ -7,16 +7,32 @@ const source = await readEngineSource();
 const options = await readFile(new URL('../portable/mobile-options.js', import.meta.url), 'utf8');
 const runtime = await readFile(new URL('../portable/mobile-runtime.js', import.meta.url), 'utf8');
 
-test('v0.82 the four fight buttons sit on IJKL: I jump, K hit, J defense, L special', () => {
-  assert.match(source, /if \(k === 'k'\) \{if \(keys\.a !== keys\.d[^\n]*arenaProtaAttackPress\(/);
-  assert.match(source, /if \(k === 'j'\) triggerProtagonistDefense\(true\);/);
-  assert.match(source, /if \(k === 'l'\) triggerProtagonistSpecialAttack\(/);
-  assert.match(source, /if \(e\.code === 'Space' \|\| k === 'i'\) \{\s*if \(!keys\.space\) keys\.jumpPressed = true;/);
-  assert.match(source, /if \(k === 'k' && arenaProtaChargeHeld\) arenaProtaAttackRelease\(/);
-  assert.match(source, /if \(k === 'j' && arenaProtaGuardHeld\) triggerProtagonistDefense\(false\);/);
-  // W and ↑ only aim up now; the old fight keys no longer act.
-  assert.doesNotMatch(source, /!keys\.w\) keys\.jumpPressed = true/);
-  assert.doesNotMatch(source, /if \(k === '[eqrf]'\) (\{if \(keys|trigger)/);
+const block = (from, to) => source.slice(source.indexOf(from), source.indexOf(to));
+// The table of keys on its own, with what the browser keeps.
+const table = (saved = null) => new Function('localStorage', 'refreshStreamerControlLabels', 'KEYBOARD_DIR_COPY', 'currentLanguage',
+  "let arenaKeyScheme='classic';" + block('const ARENA_KEY_SCHEME_KEY=', '// K hits (held') + 'return {binds:arenaKeyBinds,action:arenaKeyAction,set:setArenaKeyBind,reset:resetArenaKeyBinds,labels:arenaKeyLabels,name:arenaKeyName,scheme:v=>arenaKeyScheme=v};')
+  ({getItem: () => saved, setItem() {}}, () => {}, {es: {space: 'Espacio'}}, 'es');
+
+test('v1.119 the keys of always stay on WASD and IJKL, and the arrows have Z X C V beside them', () => {
+  const keys = table();
+  for (const [name, action] of Object.entries({w: 'up', a: 'left', s: 'down', d: 'right', arrowup: 'up', i: 'jump', space: 'jump', k: 'attack', z: 'attack', j: 'guard', c: 'guard', l: 'special', x: 'special', u: 'grab', v: 'grab', o: 'dash'}))
+    assert.equal(keys.action(name), action, name);
+  for (const old of ['e', 'q', 'r', 'f', '', 'p']) assert.equal(keys.action(old), null, old);
+  keys.scheme('dir');
+  for (const [name, action] of Object.entries({i: 'hitUp', j: 'hitLeft', k: 'hitDown', l: 'hitRight', o: 'special', u: 'grab', space: 'jump'})) assert.equal(keys.action(name), action, name);
+});
+
+test('v1.119 a key can change; the one it takes is swapped, and no key does two things', () => {
+  const keys = table();
+  assert.equal(keys.set('attack', 0, 'l'), true);
+  assert.deepEqual([keys.binds.classic.attack, keys.binds.classic.special], [['l', 'z'], ['k', 'x']]);
+  for (const bad of ['p', 'escape', 'tab', 'enter', 'f5', 'control', '']) assert.equal(keys.set('attack', 0, bad), false, bad);
+  assert.equal(keys.set('dash', 1, 'shift'), true); assert.equal(keys.labels('dash'), 'O / ⇧');
+  const all = Object.values(keys.binds.classic).flat().filter(Boolean); assert.equal(new Set(all).size, all.length);
+  keys.reset(); assert.equal(keys.labels('attack'), 'K / Z'); assert.equal(keys.labels('jump'), 'I / Espacio');
+  // What the browser kept comes back, and something broken does not.
+  const saved = table(JSON.stringify({classic: {attack: ['m', ''], guard: ['p', 'c'], jump: 'x'}}));
+  assert.deepEqual([saved.binds.classic.attack, saved.binds.classic.guard, saved.binds.classic.jump], [['m', ''], ['j', 'c'], ['i', 'space']]);
 });
 
 test('v0.82 the keyboard hint and the Cómo pelear guide show IJKL', () => {
@@ -25,20 +41,17 @@ test('v0.82 the keyboard hint and the Cómo pelear guide show IJKL', () => {
   assert.match(source, /<kbd[^>]*>L<\/kbd> <span id="specialAttackHintLabel">/);
   assert.match(source, /<kbd[^>]*>J<\/kbd> <span id="keyboardGuardLabel">defensa · mantén K: remate/);
   const help = runtime.slice(runtime.indexOf('const ARENA_GAME_HELP=['), runtime.indexOf('function arenaGameBuildHelp'));
-  for (const keys of ["'I o Espacio'", "'K'", "'W/S + K'", "'Mantén K y suelta'", "'Mantén J'", "'J + A/D'", "'J justo antes del golpe'", "'L'", "'K ×8'", "'L con energía llena'", "'J + dirección'"])
+  for (const keys of ["'I o Espacio'", "'K'", "'W/S + K'", "'Mantén K y suelta'", "'Mantén J'", "'O, o dos toques de A/D'", "'U'", "'J justo antes del golpe'", "'L'", "'K ×8'", "'L con energía llena'", "'O + dirección'"])
     assert.ok(help.includes(keys), keys);
   assert.doesNotMatch(help, /'(E|R|Q)'|[' ](E|Q|R) [+y]|Mantén [EQ]|E E E/);
 });
 
 test('v0.83 Direccional: IJKL are directions, W aims up, Space jumps, the away key guards', () => {
   assert.match(source, /const ARENA_KEY_SCHEME_KEY='arenaLiveKeySchemeV1'/);
-  assert.match(source, /if \(arenaKeySchemeDirectional\(\)\) \{ arenaDirKeyDown\(e, k\); return; \}/);
-  assert.match(source, /if \(arenaKeySchemeDirectional\(\)\) \{ arenaDirKeyUp\(e, k\); return; \}/);
   assert.match(source, /const ARENA_DIR_KEYS=Object\.freeze\(\{i:\[0,-1\],j:\[-1,0\],k:\[0,1\],l:\[1,0\]\}/);
-  const down = source.slice(source.indexOf('function arenaDirKeyDown'), source.indexOf('function arenaDirKeyUp'));
+  const down = block('function arenaKeyPress', 'function arenaKeyRelease');
   // W only aims (or walks north in isometric); Space is the one jump key.
-  assert.doesNotMatch(down, /move==='w'[^\n]*jumpPressed/);
-  assert.match(down, /e\.code==='Space'\)\{if\(!keys\.space\)keys\.jumpPressed=true/);
+  assert.match(down, /if\(move\)\{[^\n]*keys\[move\]=true;return;\}\n\s*if\(action==='jump'\)\{/);
   assert.match(source, /function arenaDirAim\(vx,vy\)\{[^\n]*keys\.w&&!keys\.s\)return 'up'/);
   // The away key guards against the nearest rival; there are no alternative variants left.
   assert.match(source, /triggerProtagonistDefense\(true\)/);

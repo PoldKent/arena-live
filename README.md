@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <b>v1.118.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
+  <b>v1.119.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
 </p>
 
 ---
 
-# Arena Live · v1.118.0
+# Arena Live · v1.119.0
 
 **Arena Live es un juego de combate en pixel con dos formas de jugar: en la PC haces stream y el público de tu TikTok LIVE entra a pelear con comandos de chat, taps y regalos; en el celular juegas ahora, como cualquier juego.** Las dos usan el mismo motor y la misma física.
 
@@ -81,18 +81,20 @@ Lo nuevo de cada versión está en el [registro de cambios](CHANGELOG.md).
 
 Sirven en Jugar ahora y para el Anfitrión de la cabina. El teclado tiene dos esquemas, Clásico y Direccional; el mando funciona en Jugar ahora (celular o navegador de la PC).
 
-| Acción | Teclado Clásico | Teclado Direccional | Mando | Celular (joystick) |
-| --- | --- | --- | --- | --- |
-| Mover y apuntar | WASD | WASD (W apunta arriba) | Stick izquierdo o cruceta | Joystick |
-| Saltar | I o Espacio | Espacio | A / ✕ | ↑ Salto |
-| Golpe | K (con W/S apunta) | J o L hacia el rival (I arriba, K abajo) | X / □ | ⚔ |
-| Remate cargado | Mantén K | Mantén hacia el rival | Mantén X / □ | Mantén ⚔ |
-| Defensa | Mantén J | Mantén la tecla contraria al rival | B / ○, LB o LT | Mantén 🛡 |
-| Agarre (Smash y Duelo) | Mantén J y pulsa K | Mantén la contraria y pulsa hacia el rival | Mantén B / ○ y pulsa X / □ | Mantén 🛡 y toca ⚔ |
-| Dash / esquiva en el aire | J + A/D | Contraria + A/D, o dos toques de A/D | B / ○ con una dirección | 🛡 con el joystick a un lado |
-| Especial | L | O | Y / △, RB o RT | Especial |
-| Pausa | Esc o P | Esc o P | Start | ⏸ |
+| Acción | Teclado Clásico | Teclado Direccional | Mando | Celular, Joystick | Celular, Táctil |
+| --- | --- | --- | --- | --- | --- |
+| Mover y apuntar | WASD o flechas | WASD (W apunta arriba) | Stick izquierdo o cruceta | Joystick | Desliza el pulgar izquierdo |
+| Saltar | I o Espacio | Espacio | A / ✕ | ↑ Salto | Toca con el izquierdo, o deja quieto el derecho y sube el izquierdo |
+| Golpe | K o Z (con W/S apunta) | J o L hacia el rival (I arriba, K abajo) | X / □, o el stick derecho en 8 direcciones | ⚔ | Toca o desliza el pulgar derecho |
+| Remate cargado | Mantén el golpe | Mantén hacia el rival | Mantén el golpe o el stick derecho | Mantén ⚔ | Desliza el derecho y deja el dedo |
+| Defensa | Mantén J o C | Mantén la tecla contraria al rival | LT o RT | Mantén 🛡 | Deja quieto el izquierdo |
+| Agarre (Smash y Duelo) | U o V | U | LB o RB | Mantén 🛡 y toca ⚔ | Izquierdo quieto y golpea con el derecho |
+| Dash / esquiva en el aire | O, o dos toques de un lado | Dos toques de A/D | B / ○ | 🛡 con el joystick a un lado | Desliza rápido el izquierdo |
+| Agacharse | S | S | Stick abajo | Joystick abajo | Baja el izquierdo |
+| Especial | L o X | O | Y / △ | Especial | Deja quieto el derecho y suelta |
+| Pausa | Esc o P | Esc o P | Start | ⏸ | ⏸ |
 
+- **Teclas y botones** se cambian en Opciones › Controles, «Teclas» y «Mando».
 - **Salto:** dos veces es doble salto; un toque rápido es un salto corto, a media altura.
 - **Borde:** al caer junto a una esquina te cuelgas solo. Desde ahí, Salto da un salto alto, hacia el escenario o arriba subes, Golpe sube golpeando, Defensa sube rodando y abajo o hacia afuera te sueltas.
 - **Con mando** los botones de la pantalla se esconden; al tocar la pantalla vuelven.
@@ -145,7 +147,7 @@ Si Git avisa de cambios locales, consérvalos y resuelve el conflicto; **no** us
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v1.118.0-movil.html`**, un solo archivo de unos 10 MB (casi todo es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. Si solo quieres jugar, abre [Jugar ahora](https://poldkent.github.io/arena-live/mobile.html): es el mismo juego, sin generar nada. No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
+Genera **`dist/Arena-Live-v1.119.0-movil.html`**, un solo archivo de unos 10 MB (casi todo es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. Si solo quieres jugar, abre [Jugar ahora](https://poldkent.github.io/arena-live/mobile.html): es el mismo juego, sin generar nada. No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
 
 ## Probar y mantener
 
