@@ -1191,7 +1191,8 @@ html.arena-mobile-console.arena-mobile-offline #dualMonitorsGrid #card-16x9 #vie
 html.arena-mobile-console.arena-mobile-offline #arenaWorkspace #broadcastStageSection #dualMonitorsGrid #viewport16x9{border-width:0!important;box-shadow:none!important}
 html.arena-mobile-console.arena-mobile-offline #viewport16x9 #canvas16x9{object-fit:contain!important}
 html.arena-mobile-console.arena-mobile-game.arena-mobile-offline #arenaMobileFullscreenBar{background:transparent!important;border:0!important}
-html.arena-mobile-console.arena-mobile-offline  #touchJoystick:not(.is-active){opacity:calc(.78*var(--arena-button-opacity,1))}
+html.arena-mobile-offline #touchJoystick:not(.is-active){opacity:var(--arena-button-opacity,1)}
+html.arena-mobile-console.arena-mobile-offline #touchJoystick:not(.is-active){opacity:calc(.78*var(--arena-button-opacity,1))}
 html.arena-mobile-gamepad #touchControlDock,html.arena-mobile-gamepad #arenaMobileActionLayer{visibility:hidden!important}
 html.arena-mobile-console:not(.arena-no-console) #arenaPortableToast:not([hidden]){position:fixed!important;left:50%!important;right:auto!important;top:calc(8px + env(safe-area-inset-top))!important;transform:translateX(-50%);max-width:min(72vw,480px)!important;pointer-events:auto;z-index:1200}
 html.arena-mobile-game.arena-mobile-offline body :is(#arenaLiveTicker16,#arenaLiveTicker9,#arenaHypeBar16,#arenaHypeBar9,#arenaTopStats,#arenaRail,#arenaViewBar,#arenaDockLeft,#arenaDockRight,#arenaDockBottom,#arenaDockFloat,#arenaLeftResizer,#arenaRightResizer,#arenaStreamLeftColumn,#arenaDualOperatorDock,#audienceSimulatorPanel,#arenaTopBarInner>.hidden.md\\:flex){display:none!important}

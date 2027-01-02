@@ -588,6 +588,7 @@ try{
             await q.evaluate(()=>{const n=document.getElementById('arenaMobileEditSize');n.value='90';n.dispatchEvent(new Event('input'));});
             assert.equal(await q.evaluate(()=>JSON.parse(localStorage.getItem('arenaLiveMobileModeLayoutsV1')).player.size),90,name);
             await q.locator('#arenaMobileEditReset').tap();assert.deepEqual(await q.evaluate(()=>[arenaMobileLayout.size,arenaMobileLayout.custom]),[70,false]);
+            const clear=await q.evaluate(()=>{const see=()=>['touchJoystick','arenaMobileJump'].map(id=>Number(getComputedStyle(document.getElementById(id)).opacity)),full=see();arenaGameSetClearButtons(50);const half=see();arenaGameSetClearButtons(0);return half.map((n,i)=>Math.round(n/full[i]*100));});assert.deepEqual(clear,[50,50],name+' see through');
             await q.locator('#arenaMobileEditDone').tap();await q.waitForTimeout(200);assert.deepEqual(await shown(),menus,name+' back');
             assert.equal(await q.evaluate(()=>document.getElementById('arenaMobileEditBar').hidden),true);await s.context.close();
         }
