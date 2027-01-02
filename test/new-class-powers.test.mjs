@@ -14,7 +14,7 @@ function engine(fighters, targets = null, activeMode = 'smash') {
     const hits = [], effects = [];
     const e = vm.createContext({fighters, activeMode, gameState:'COMBAT', koSequenceActive:false, arenaSpecialCaster:null,
         SKILL_REQUIRED_CLASS:{'!katana':'bushido', '!giro':'guardian'}, addActiveEffect:fx => effects.push(fx), arenaClassPowersAllowed:() => true,
-        getFighterSpecialRule:() => ({damage:40, targets}), canFighterAttack:(a, b) => a.id !== b.id && !b.eliminated,
+        getFighterSpecialRule:() => ({damage:40, targets}), canFighterAttack:(a, b) => a.id !== b.id && !b.eliminated, arenaIsRival:(a, b) => a.id !== b.id && !b.eliminated,
         applyDamage:(target, amount, attacker, crit, type) => hits.push({id:target.id, amount, type, caster:e.arenaSpecialCaster?.id, factor:attacker.activeSpecialFactor})});
     vm.runInContext(part('const ARENA_MELEE_AIMS', '// Screen-space drag') + zones + html.slice(from, to) + ';globalThis.live=arenaLivePowers;', e);
     return {e, hits, effects};

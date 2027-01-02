@@ -1832,13 +1832,19 @@
         const ARENA_FIXED_STAGES=Object.freeze(['rotate','iso','smash','1v1']);
         const ARENA_FIXED_ROOM=Object.freeze({iso:24,smash:8,'1v1':2});
         const arenaFixed={choice:'rotate',mode:'',to:'',shut:false,play:'',joining:false}; // play: the stage of this fight in Jugar
+        // v1.112 · PolKent: fights by teams in Modo Juego, in Jugar ahora and in Multijugador. `on`, `size` and `hurt` are the settings;
+        // `plan` is what this fight has, as [teams, fighters in each], or null for everyone against everyone.
+        // Each fighter carries its team in `side`, so a friend's screen learns it with the rest of the fighter.
+        const ARENA_SQUADS=Object.freeze([['blue','#4aa3ff','#2f6fc4'],['red','#ff5548','#c43d33'],['green','#4fd06f','#2f8f4e'],['yellow','#ffd23f','#a87a12']].map(([key,color,deep])=>Object.freeze({key,color,deep})));
+        const ARENA_SQUAD_SIZES=Object.freeze({'2x2':Object.freeze([2,2]),'2x3':Object.freeze([2,3]),'2x4':Object.freeze([2,4]),'4x3':Object.freeze([4,3])});
+        const arenaSquads={on:false,size:'2x3',hurt:false,plan:null,line:0};
         let countdownsEnabled = true;
         // v1.42 · These seven came back to the factory value every time the page was opened again.
         const ARENA_MATCH_KEY=arenaEditionKey('arenaLiveMatchV1');
         let arenaMatchReady=false; // Nothing is written while the page is still starting.
         function saveArenaMatchSettings(){
             if(!arenaMatchReady)return;
-            try{localStorage.setItem(ARENA_MATCH_KEY,JSON.stringify({lives:MAX_OPPORTUNITIES,duration:matchDurationSeconds,pace:gamePace,countdowns:countdownsEnabled,rate:autoAudienceRate,boost:socialBoostMultiplier,messages:chatRetention,stage:arenaFixed.choice}));}catch(_e){/* Private browsing may block storage. */}
+            try{localStorage.setItem(ARENA_MATCH_KEY,JSON.stringify({lives:MAX_OPPORTUNITIES,duration:matchDurationSeconds,pace:gamePace,countdowns:countdownsEnabled,rate:autoAudienceRate,boost:socialBoostMultiplier,messages:chatRetention,stage:arenaFixed.choice,squads:arenaSquads.on,squadSize:arenaSquads.size,squadHurt:arenaSquads.hurt}));}catch(_e){/* Private browsing may block storage. */}
             scheduleArenaPresets();
         }
         function loadArenaMatchSettings(){
@@ -1857,6 +1863,7 @@
             setGamePace(s.pace??gamePace);setCountdownsEnabled(typeof s.countdowns==='boolean'?s.countdowns:countdownsEnabled);
             setAutoAudienceRate(s.rate??ARENA_START_DEFAULTS.autoAudienceRate);setSocialBoostMultiplier(s.boost??ARENA_START_DEFAULTS.socialBoost);setChatRetention(s.messages??chatRetention);
             if(ARENA_FIXED_STAGES.includes(s.stage))arenaFixed.choice=s.stage;
+            arenaSquads.on=s.squads===true;arenaSquads.hurt=s.squadHurt===true;if(Object.hasOwn(ARENA_SQUAD_SIZES,s.squadSize))arenaSquads.size=s.squadSize;
             syncArenaMatchChoices();
         }
         // The lists show the saved lives and time even while another entry rule hides them.
@@ -2737,7 +2744,7 @@
         function arenaDirNearestRival(f){
             let best=null,bestD=Infinity;
             for(const o of fighters){
-                if(o===f||o.eliminated||o.fallDrop>0||!canFighterAttack(f,o))continue;
+                if(o===f||o.eliminated||o.fallDrop>0||!arenaIsRival(f,o))continue;
                 const d=Math.hypot(o.x-f.x,(o.y-f.y)*(activeMode==='iso'?1:.6));
                 if(d<bestD){bestD=d;best=o;}
             }
@@ -2746,7 +2753,7 @@
         // Is some rival close on the side (or, in isometric, the direction) of this key?
         function arenaDirRivalToward(f,vx,vy){
             for(const o of fighters){
-                if(o===f||o.eliminated||o.fallDrop>0||!canFighterAttack(f,o))continue;
+                if(o===f||o.eliminated||o.fallDrop>0||!arenaIsRival(f,o))continue;
                 const dx=o.x-f.x,dy=o.y-f.y;
                 if(activeMode==='iso'){const d=Math.hypot(dx,dy);if(d>0&&d<=ARENA_DIR.zone&&(dx*vx+dy*vy)/d>.35)return o;}
                 else if(vx&&Math.sign(dx)===vx&&Math.abs(dx)<=ARENA_DIR.zone&&Math.abs(dy)<ARENA_DIR.rowY)return o;
@@ -2977,7 +2984,7 @@
                 this.platform = PLATFORMS[platformKey] || PLATFORMS.tiktok;
                 this.isStreamer = isStreamer;
                 this.isBoss = false;  // Todos contra Prota: the boss, and which side each fighter is on.
-                this.side = null;
+                this.side = null;this.benched = false;this.squadWish = '';
                 this.giant = 0;       // Camino del campeón (portable/mobile-path.js): a boss that is not the Host, as many times bigger.
                 // Las cuentas de simulación son espectadores de prueba; las identidades reales siguen separadas.
                 this.isNPC = isBuiltInSpectatorBot(username);
@@ -4019,7 +4026,7 @@
         function arenaIsoAirRival(f,kind,reach){
             const A=ARENA_AIR_STRIKE;let best=null,near=Infinity;
             for(const o of fighters){
-                if(!canFighterAttack(f,o)||o.fallDrop>0)continue;
+                if(!arenaIsRival(f,o)||o.fallDrop>0)continue;
                 const gap=arenaIsoGap(f,o);if(gap>=near)continue;
                 if(kind==='hook'){
                     if(!(o.z>0)||o.knockbackTimer>0||o.staggerTimer>0||(o.vz||0)>0||!arenaIsoComing(f,o)||gap>(reach?A.near:A.see)||(reach?o.z>A.top:o.z<=A.low))continue;
@@ -4637,6 +4644,7 @@
         function openLobby(clearFighters = false) {
             arenaLink.lobby();
             syncArenaFixedMode();if(clearFighters)arenaFixed.play=arenaFixed.to==='play'&&arenaFixed.choice!=='rotate'?arenaFixed.choice:'';
+            if(clearFighters)arenaSquads.plan=arenaFixed.to==='play'&&arenaSquads.on?ARENA_SQUAD_SIZES[arenaSquadSize()]:null;
             const champion = currentWinner || arenaRoundResult?.winner || arenaLobbyChampion;
             arenaLobbyChampion = champion ? {
                 name:champion.name,platformKey:champion.platformKey,isStreamer:!!champion.isStreamer,
@@ -4717,7 +4725,7 @@
                 addOrBoostFighter('@ArenaBot', 'tiktok', false, 'ninja', true);
             }
 
-            prepareArenaBossRound();arenaLink.prepared();
+            prepareArenaBossRound();arenaLink.prepared();prepareArenaSquads();
             lastMatchRoster=fighters.map(ArenaCore.rosterEntry);
 
             gameState = 'COMBAT';
@@ -4769,6 +4777,7 @@
                     f.y = groundY - f.radius - (slot % 2) * 50;
                 }
             });
+            if (arenaSquads.plan) placeArenaSquads(groundY);
 
             // v1.09 · Everyone starts the round with 3 s of the usual protection (hits count 35 %), so no one
             // who just joined is knocked out in the first seconds of a crowded round. Set after resetLife, which clears it.
@@ -4811,7 +4820,7 @@
             // v1.13 · The winner celebrates and two of the others answer.
             arenaBotQueue.length=0;arenaBotVeterans=new Set(fighters.filter(arenaFighterIsBot).map(f=>f.name)); // the winner's card covers the arena: they talk about it in the next lobby
             for(const sfx of ['16','9']) {
-                document.getElementById('victoryHeading'+sfx).textContent=bossRound?arenaBossText(bossRound==='chat'?'chatWins':'bossWins'):currentWinner?'¡CAMPEÓN DE LA ARENA!':'¡EMPATE EN LA ARENA!';
+                document.getElementById('victoryHeading'+sfx).textContent=bossRound?arenaBossText(bossRound==='chat'?'chatWins':'bossWins'):arenaSquadOf(currentWinner)?arenaSquadWins(currentWinner.side).toLocaleUpperCase():currentWinner?'¡CAMPEÓN DE LA ARENA!':'¡EMPATE EN LA ARENA!';
                 document.getElementById('victoryWinnerName'+sfx).textContent=currentWinner?getFighterDisplayName(currentWinner):arenaResultText('draw');
                 document.getElementById('victoryWinnerPlatform'+sfx).textContent=currentWinner?(bossRound==='chat'?'⚔ '+arenaBossText('mvp')+' • ':'')+(arenaFighterIsBot(currentWinner)?arenaEngageText('bot'):currentWinner.platform.icon+' '+currentWinner.platform.name)+' • '+getFighterClassTitle(currentWinner):arenaResultText('help');
                 document.getElementById('victoryStatKills'+sfx).textContent=currentWinner?currentWinner.kills:0;
@@ -5622,8 +5631,10 @@
         function canFighterAttack(attacker, target) {
             return !!(attacker && target && attacker.id !== target.id && (!attacker.eliminated || arenaDoubleKO?.victim === attacker) && !target.eliminated
                 && !(attacker.fallDrop > 0) && !(target.fallDrop > 0) && !(target.respawnSafe > 0)
-                && !attacker.idle && !target.idle && !(attacker.side && attacker.side === target.side)); // Todos contra Prota: the chat fights as one.
+                && !attacker.idle && !target.idle && (!(attacker.side && attacker.side === target.side) || !!arenaSquads.plan && arenaSquads.hurt)); // Todos contra Prota: the chat fights as one.
         }
+        // Whoever a fighter aims at: a teammate can be hurt by accident when the rule says so, but is never the target.
+        function arenaIsRival(attacker, target) { return canFighterAttack(attacker, target) && !arenaMates(attacker, target); }
 
         // v0.74 Jugar ahora difficulty, measured over thousands of simulated matches against
         // Pablo's goal (win about 1 of 4 against 11 bots, 2-3 min matches). Hacer stream is untouched.
@@ -5689,7 +5700,8 @@
             // Integer percent comparison includes the exact boundary without a square root.
             const chosen = !preferred ? closest : policy.absolute||preferredDistanceSq*10000<=closestDistanceSq*policy.distanceFactor?preferred:closest;
             if (chosen && !!(chosen&&(chosen.isStreamer||chosen.netCtl)) && !!!(attacker&&(attacker.isStreamer||attacker.netCtl)) && typeof arenaPlayChaseAllowed === 'function' && !arenaPlayChaseAllowed(attacker))
-                return findPreferredCombatTarget(attacker, other => !!!(other&&(other.isStreamer||other.netCtl)) && (!inRange || inRange(other)));
+                // In a fight by teams there may be only people left to fight: then nobody stands waiting for a turn.
+                return findPreferredCombatTarget(attacker, other => !!!(other&&(other.isStreamer||other.netCtl)) && (!inRange || inRange(other))) || (arenaSquads.plan && !fighters.some(o => !o.isStreamer && !o.netCtl && arenaIsRival(attacker, o)) ? chosen : null);
             return chosen;
         }
 
@@ -5839,7 +5851,7 @@
         // At the moment of release the caster looks at its rival: if the aim it had would hit nobody, it takes the first
         // side or height that does. An aim that already reaches someone is never changed.
         function arenaAimPower(f,aim){
-            const rivals=fighters.filter(o=>canFighterAttack(f,o)),hits=a=>rivals.some(o=>arenaPowerReaches(f,o,a));
+            const rivals=fighters.filter(o=>arenaIsRival(f,o)),hits=a=>rivals.some(o=>arenaPowerReaches(f,o,a));
             if(!rivals.length||hits(aim))return aim;
             const side=f.facing,options=activeMode==='iso'?['forward']:['forward',aim==='down'?'down':'up',aim==='down'?'up':'down'];
             // v1.31 · A bot does not raise or lower its power to catch a person who jumped over it: the jump has to work.
@@ -5892,7 +5904,7 @@
         function arenaUltraRival(f) {
             let best = null, near = Infinity;
             for (const o of fighters) {
-                if (o === f || o.eliminated || activeMode !== '1v1' && !canFighterAttack(f, o)) continue;
+                if (o === f || o.eliminated || activeMode !== '1v1' && !arenaIsRival(f, o)) continue;
                 const away = Math.hypot(o.x - f.x, o.y - f.y) + ((o.x - f.x) * f.facing < 0 ? 1000 : 0);
                 if (away < near) { near = away; best = o; }
             }
@@ -6237,7 +6249,7 @@
             if (!armored && !steady) target.hurtTimer = 12;
             // v0.80 · Which of the three hit reactions to draw: head back for hits from below, else they alternate.
             target.hurtPose = activeMode!=='iso'&&(attackAim==='up'||attackAim==='upForward')?1:((target.hurtPose||0)+1)%3===1?2:0;
-            if(attacker)attacker.damageDealt+=effectiveDamage;
+            if(attacker&&!(attacker.side&&attacker.side===target.side))attacker.damageDealt+=effectiveDamage;
 
             // Impulse reference is a ground jump (9.4). Specials get twice that.
             // Damage/critical scaling remains moderate, to avoid instant edge eliminations.
@@ -6557,7 +6569,7 @@
             return survivor.fallDrop>0||(activeMode!=='iso'&&!survivor.onGround&&!survivor.ledgeHang&&!(survivor.ledgeClimb>0)&&(survivor.x<STAGE_LEFT||survivor.x>STAGE_RIGHT));
         }
         function arenaDoubleKOSurvivor(victim,ultraKO){
-            if(ultraKO||arenaPlayReturning()||arenaPlayCanReturn(victim)||fighters.some(f=>f.isBoss)||(typeof arenaCalmHolding==='function'&&arenaCalmHolding()))return null;
+            if(ultraKO||arenaPlayReturning()||arenaPlayCanReturn(victim)||arenaSquadNext(victim)||fighters.some(f=>f.isBoss)||(typeof arenaCalmHolding==='function'&&arenaCalmHolding()))return null;
             const alive=fighters.filter(f=>!f.eliminated);
             return alive.length===1&&arenaDoubleKOThreat(victim,alive[0])?alive[0]:null;
         }
@@ -6583,7 +6595,7 @@
             // v1.04 · A knockout by hits leaves the body on screen (Volando or Noqueado); a fall keeps its pillar.
             const koBody=fellOut?null:spawnArenaKoBody(victim,killer||victim.lastAttacker,bodyStyle);
             const recentHit=victim.lastHitTick==null||(victim.lastHitLife===victim.lifeSerial&&arenaSimulationTick-victim.lastHitTick<=480);
-            const creditKiller=recentHit?(killer||victim.lastAttacker):null;
+            const hitBy=recentHit?(killer||victim.lastAttacker):null,creditKiller=hitBy&&hitBy!==victim&&arenaMates(hitBy,victim)?null:hitBy; // nobody earns a K.O. for a teammate
             // v1.25 · PolKent: when an ultra decides it, by life or by sending the rival out, it is an ULTRA K.O.
             // v1.95 · PolKent: only when that ends the match, in every mode. Before the end it is a K.O. like any other and the fight goes on.
             const byUltra=!!(victim.lastHitUltra&&victim.lastHitTick!=null&&creditKiller&&creditKiller.id!==victim.id&&creditKiller===victim.lastAttacker);
@@ -6662,6 +6674,7 @@
             }
 
             victim.playReturnAt = playBack ? arenaSimulationTick + ARENA_PLAY_RETURN_TICKS : 0;
+            arenaSquadRelay(victim, playBack);
             if (victim.isStreamer) { updateTouchControlsVisibility(); updateStreamerJoinButton(); }
 
             for (let i = 0, n = koBody ? 14 : 32; i < n; i++) {
@@ -6674,12 +6687,13 @@
             if (typeof refillArenaShow === 'function') refillArenaShow();
             const remaining = fighters.filter(f => !f.eliminated);
             // Known only now: somebody may have come in for whoever fell, or the fallen may have a life left.
-            tellKO(remaining.length <= 1 && !arenaPlayReturning());
+            const over = arenaFightOver();
+            tellKO(over);
             updateTargetSelectDropdown();
 
 
             // Dynamically evaluate if the mode must shift now that a fighter fell (e.g., 9 -> 8 Iso to Smash, or 3 -> 2 Smash to 1v1)
-            if (remaining.length >= 2) {
+            if (remaining.length >= 2 && !over) {
                 evaluateArenaMode(false);
             } else {
                 // Update alive counters on HUD
@@ -6693,17 +6707,14 @@
             }
             // Otherwise a sole survivor wins immediately in every rule set (lives, timed, or free entry).
             // Show the winner podium now; do not wait for a re-entry window, the clock, or a K.O. animation.
-            if (remaining.length <= 1 && !koSequenceActive && !arenaPlayReturning()) {
-                const winner=remaining[0]||null;
-                triggerFinalKOSequence(winner,winner?'¡'+getFighterDisplayName(winner)+' queda como último luchador en pie!':arenaResultText('help'));
-            }
+            if (over) arenaFinishFight();
         }
 
         function triggerFinalKOSequence(winner, subtitleText, titleText = '💥 ¡K.O. DECISIVO! 💥', reason='survival') {
             if (koSequenceActive) return;
             const timed = arenaLink.timedResult(winner, reason);if (timed) ({winner, subtitleText = subtitleText} = timed);
             koSequenceActive = true;arenaDoubleKO=null;
-            pendingArenaResult=ArenaCore.result(fighters,winner,{reason,eliminations:eliminationOrder,ranking:arenaBossRanking()});
+            pendingArenaResult=ArenaCore.result(fighters,winner,{reason,eliminations:eliminationOrder,ranking:arenaSquads.plan?arenaSquadRanking(winner):arenaBossRanking()});
             updateStreamerJoinButton();
             slowMoFactor = 0.22;
             const roundRevision = arenaRoundRevision;
@@ -7382,7 +7393,7 @@
             const you=arenaSoloFighter();if(!you||you.eliminated)return;
             const tall=viewW<viewH,u=2,m=tall?16:14,top=tall?100:72,out=[];
             for(const f of fighters){
-                if(f===you||f.eliminated||f.fallDrop>0)continue;
+                if(f===you||f.eliminated||f.fallDrop>0||f.side&&f.side===you.side)continue;
                 const x=(f.x-bounds.left)*zoom,y=(f.y-(f.z||0)-bounds.top)*zoom;
                 if(x<-8||x>viewW+8||y<-8||y>viewH+20)out.push({f,x,y,d:Math.hypot(f.x-you.x,f.y-you.y)});
             }
@@ -7391,7 +7402,7 @@
                 const ax=Math.round(Math.max(m,Math.min(viewW-m,x))),ay=Math.round(Math.max(top,Math.min(viewH-m,y)));
                 ctx.save();ctx.setTransform(ctx.canvas.width/viewW,0,0,ctx.canvas.height/viewH,0,0);
                 ctx.translate(ax,ay);ctx.rotate(Math.atan2(y-ay,x-ax));
-                for(const [col,grow] of [['#0b0a14',1],[f.color||'#ffbe0b',0]])
+                for(const [col,grow] of [['#0b0a14',1],[arenaSquadOf(f)?.color||f.color||'#ffbe0b',0]])
                     {ctx.fillStyle=col;for(let row=0;row<5;row++)ctx.fillRect((4-row*1.6-grow)*u,(-row-.5-grow)*u,(1.6+grow*2)*u,(row*2+1+grow*2)*u);}
                 ctx.restore();
             }
@@ -7638,12 +7649,13 @@
             // 2. Render 9:16 Vertical Mobile Broadcast Canvas (1080x1920) with Smart Camera
             if (draw9) renderWorldToViewport(ctx9, 540, 960, camera9x16.x, camera9x16.y, camera9x16.zoom, orderedFighters, shake, animationTime, arenaRenderFighterIndex);
 
-            renderArenaBossBar();
+            renderArenaBossBar();renderArenaSquadBar();
             // 3. Synchronize 1v1 Top Health Bars on Both Screens when in 1v1 Combat
             if (gameState === 'COMBAT' && activeMode === '1v1') {
                 // Only surviving fighters are valid HUD contestants; eliminated roster entries stay in history.
                 // v1.05 · A fighter about to come back (Jugar, Por vidas or Por tiempo) keeps its side so the lost life shows.
-                const survivors = fighters.filter(f => !f.eliminated || f.playReturnAt).slice(0, 2);
+                const survivors = fighters.filter(f => !f.eliminated || f.playReturnAt);
+                if (arenaSquadOf(survivors[0])) survivors.sort((a, b) => arenaSquadAt(a) - arenaSquadAt(b));
                 const [p1, p2] = survivors;
                 if (p1 && p2) {
                     const p1Pct = Math.max(0, Math.min(100, Math.round((p1.hp / p1.maxHp) * 100)));
@@ -8325,7 +8337,7 @@
             }
             // Jugar ahora: gold floor corners stay under your fighter, so you find yourself in a crowd.
             if (f.isStreamer && gameState === 'COMBAT' && f.fallDrop <= 0 && (f.isBoss || arenaPlayGameActive()) && !(typeof arenaDuelActive==='function'&&arenaDuelActive())) {
-                ArenaRender.pixelFloorMark(targetCtx, f.x, f.y + r * 0.9, r * 1.45, r * 0.46, 3, '#ffbe0b', '#0b0a14');
+                ArenaRender.pixelFloorMark(targetCtx, f.x, f.y + r * 0.9, r * 1.45, r * 0.46, 3, arenaSquadOf(f)?.color || '#ffbe0b', '#0b0a14');
             }
 
             if (f.berserkTimer > 0) {
@@ -8844,11 +8856,20 @@
             return n;
         }
         function arenaPlayFinishIfAlone() {
-            if (gameState !== 'COMBAT' || koSequenceActive || arenaDoubleKO || arenaPlayReturning()) return;
-            const remaining = fighters.filter(f => !f.eliminated);
-            if (remaining.length > 1) return;
-            const winner = remaining[0] || null;
-            triggerFinalKOSequence(winner, winner ? '¡' + getFighterDisplayName(winner) + ' queda como último luchador en pie!' : arenaResultText('help'));
+            if (gameState === 'COMBAT' && !arenaDoubleKO && arenaFightOver()) arenaFinishFight();
+        }
+        // One fighter left or, by teams, one team left. Whoever is about to come back still counts.
+        function arenaFightOver() {
+            const inFight = fighters.filter(f => !f.eliminated || f.playReturnAt);
+            if (arenaSquads.plan) return new Set(inFight.map(f => f.side || f.id)).size <= 1;
+            return inFight.length <= 1 && !inFight.some(f => f.eliminated);
+        }
+        function arenaFinishFight() {
+            if (koSequenceActive) return;
+            const last = fighters.find(f => !f.eliminated) || fighters.find(f => f.playReturnAt && arenaSquads.plan) || null, squad = arenaSquads.plan && arenaSquadOf(last);
+            // The team wins as one; its best fighter stands on the podium.
+            if (squad) triggerFinalKOSequence(arenaSquadBest(last.side), arenaSquadWins(last.side));
+            else triggerFinalKOSequence(last, last ? '¡' + getFighterDisplayName(last) + ' queda como último luchador en pie!' : arenaResultText('help'));
         }
         function arenaPlayReturnsTick() {
             if (gameState !== 'COMBAT' || koSequenceActive) return;
@@ -8857,9 +8878,10 @@
                 if (!f.eliminated || !f.playReturnAt || arenaSimulationTick < f.playReturnAt) continue;
                 f.playReturnAt = 0;
                 // The rule may have changed while this fighter waited.
-                if (!arenaPlayCanReturn(f)) { if (rejoinRuleMode === '3_lives') f.permanentlyOut = true; dropped = true; continue; }
+                if (!f.benched && !arenaPlayCanReturn(f)) { if (rejoinRuleMode === '3_lives') f.permanentlyOut = true; dropped = true; continue; }
                 back = true;
-                f.joinsUsed = (f.joinsUsed || 1) + 1;
+                if (!f.benched) f.joinsUsed = (f.joinsUsed || 1) + 1; // in a relay the life was counted on going back to the line
+                f.benched = false;
                 if (!arenaPlayGameActive() && !arenaFighterIsBot(f)) bumpArenaReport('rejoins');
                 ArenaCore.resetLife(f, { energy: 65, protection: true });
                 arenaPlaceReturning(f);
@@ -8886,7 +8908,7 @@
         function updateTouchControlsVisibility() {
             if(document.documentElement.classList.contains('arena-mobile-offline'))document.documentElement.dataset.mobilePhase=gameState;
             const aliveProtagonist = fighters.some(f => f.isStreamer && !f.eliminated);
-            if(document.documentElement.classList.contains('arena-mobile-offline'))document.documentElement.dataset.mobileProta=aliveProtagonist?'in':(fighters.some(f=>f.isStreamer&&f.eliminated&&f.playReturnAt)?'back':'out');
+            if(document.documentElement.classList.contains('arena-mobile-offline'))document.documentElement.dataset.mobileProta=aliveProtagonist?'in':(fighters.some(f=>f.isStreamer&&f.eliminated&&(f.playReturnAt||f.benched))?'back':'out');
             const active = isTouchDevice() && streamerManualControl && gameState === 'COMBAT' && aliveProtagonist && !isGamePaused && !isSettingsOpen;
             const wasActive = document.body.classList.contains('touch-controls-active');
             document.body.classList.toggle('touch-controls-active', active);
@@ -10862,6 +10884,7 @@
                         matchTimeSeconds = Math.max(0, matchTimeSeconds - 1);
                         updateCombatTimerDisplay();
 
+                        if (matchTimeSeconds <= 0 && arenaSquads.plan) { arenaSquadTimeUp(); return; }
                         if (matchTimeSeconds <= 0) {
                             const ranked=[...fighters].sort(ArenaCore.compareTimed);
                             // PolKent (v1.88): two with the same knockouts are a draw; the damage no longer decides.
@@ -11439,7 +11462,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.111';
+        const ARENA_RELEASE_VERSION = '1.112';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -14844,7 +14867,7 @@
             arenaSession.teams[team]+=gained;return gained;
         }
         function drawArenaTeamRings(targetCtx,bounds,camZoom,visibleFighters){
-            if(gameState!=='COMBAT'||arenaLink.rings(targetCtx,bounds,camZoom,visibleFighters)||!arenaEngage.teams)return;
+            if(gameState!=='COMBAT'||arenaLink.rings(targetCtx,bounds,camZoom,visibleFighters)||drawArenaSquadRings(targetCtx,bounds,camZoom,visibleFighters)||!arenaEngage.teams)return;
             // v0.66: the team colour marks the floor with four square corners, no dashed oval.
             targetCtx.save();targetCtx.globalAlpha=.9;const unit=Math.max(2,3/camZoom);
             for(const f of visibleFighters){
@@ -14854,6 +14877,106 @@
                 ArenaRender.pixelFloorMark(targetCtx,x,y,f.radius*1.15,f.radius*.42,unit,ARENA_TEAM_STYLE[ensureArenaTeam(f)].color);
             }
             targetCtx.restore();
+        }
+
+        // ----- v1.112 · Fights by teams -----
+        const ARENA_SQUAD_COPY=Object.freeze({es:['Azules','Rojos','Verdes','Amarillos','Ganan los {n}'],en:['Blue','Red','Green','Yellow','{n} team wins'],fr:['Bleus','Rouges','Verts','Jaunes','Les {n} gagnent'],de:['Blau','Rot','Grün','Gelb','Team {n} gewinnt'],
+            zh:['蓝队','红队','绿队','黄队','{n}获胜'],ja:['青チーム','赤チーム','緑チーム','黄チーム','{n}の勝ち'],pt:['Azuis','Vermelhos','Verdes','Amarelos','Vitória dos {n}'],it:['Blu','Rossi','Verdi','Gialli','Vincono i {n}']});
+        function arenaSquadName(side){return (ARENA_SQUAD_COPY[currentLanguage]||ARENA_SQUAD_COPY.es)[ARENA_SQUADS.findIndex(s=>s.key===side)]||'';}
+        function arenaSquadWins(side){return (ARENA_SQUAD_COPY[currentLanguage]||ARENA_SQUAD_COPY.es)[4].replace('{n}',arenaSquadName(side));}
+        function arenaSquadOf(f){return f?.side?ARENA_SQUADS.find(s=>s.key===f.side)||null:null;}
+        function arenaSquadAt(f){return ARENA_SQUADS.findIndex(s=>s.key===f.side);}
+        function arenaMates(a,b){return !!(a.side&&a.side===b.side);}
+        // A duel by turns is only between two teams.
+        function arenaSquadSize(){return arenaFixed.choice==='1v1'&&ARENA_SQUAD_SIZES[arenaSquads.size][0]>2?'2x3':arenaSquads.size;}
+        function setArenaSquads(change){
+            if(typeof change.on==='boolean')arenaSquads.on=change.on;
+            if(typeof change.hurt==='boolean')arenaSquads.hurt=change.hurt;
+            if(Object.hasOwn(ARENA_SQUAD_SIZES,change.size))arenaSquads.size=change.size;
+            saveArenaMatchSettings();
+        }
+        // Who goes where: first whoever chose a team with room, in order; then each of the others to the team with the fewest.
+        // The room shows it with the same rule, so what people see there is how the fight starts.
+        function arenaSquadSeats(wishes,[teams,size]){
+            const keys=ARENA_SQUADS.slice(0,teams).map(s=>s.key),left=new Map(keys.map(key=>[key,size])),seats=wishes.map(()=>'');
+            const sit=(i,key)=>{seats[i]=key;left.set(key,left.get(key)-1);};
+            wishes.forEach((wish,i)=>{if(left.get(wish)>0)sit(i,wish);});
+            seats.forEach((seat,i)=>{if(seat)return;const key=keys.reduce((best,k)=>left.get(k)>left.get(best)?k:best);if(left.get(key)>0)sit(i,key);});
+            return seats;
+        }
+        function prepareArenaSquads(){
+            for(const f of fighters)f.benched=false;
+            const plan=arenaSquads.plan;if(!plan)return;
+            // People first, then the bots fill the places that are left.
+            const person=f=>f.isStreamer||f.netCtl,order=[...fighters.filter(person),...fighters.filter(f=>!person(f))];
+            let seats=arenaSquadSeats(order.map(f=>f.squadWish||(f.isStreamer&&!order.some(o=>o.netCtl)?'blue':'')),plan);
+            if(new Set(seats).size<2)seats=arenaSquadSeats(order.map(()=>''),plan); // nobody to fight against: shared out again
+            order.forEach((f,i)=>{f.side=seats[i]||null;});
+            fighters=order; // the first of each team in line is a person
+        }
+        // Each team starts together: left and right, or one in each corner of the round arena. In a duel the first of each team
+        // fights and the others wait for their turn.
+        function placeArenaSquads(groundY){
+            const teams=ARENA_SQUADS.map(s=>fighters.filter(f=>f.side===s.key)).filter(team=>team.length),n=teams.length;let slot=0;
+            arenaSquads.line=0;
+            teams.forEach((team,t)=>{
+                const way=n===2?[Math.PI,0][t]:[-.75,-.25,.75,.25][t]*Math.PI,half=Math[t<n/2?'ceil':'floor']((team.length-1)/2);
+                team.forEach((f,i)=>{
+                    if(activeMode==='1v1'){
+                        f.x=WORLD_W*(t?.68:.32);f.y=groundY-f.radius;f.facing=t?-1:1;
+                        if(i)Object.assign(f,{eliminated:true,benched:true,benchAt:++arenaSquads.line});
+                    }else if(activeMode==='iso'){
+                        const a=way+(i-(team.length-1)/2)*.42,far=i%2?.68:.48;
+                        f.x=ISOMETRIC_ARENA.centerX+Math.cos(a)*ISOMETRIC_ARENA.radiusX*far;f.y=ISOMETRIC_ARENA.centerY+Math.sin(a)*ISOMETRIC_ARENA.radiusY*far-f.radius*.85;f.z=0;f.facing=Math.cos(way)<0?1:-1;
+                    }else{
+                        // The person is not the one beside the abyss.
+                        const at=slot+(i===0?half:i<=half?i-1:i);
+                        f.x=WORLD_W*(.22+at/Math.max(1,fighters.length-1)*.56);f.y=groundY-f.radius-(at%2)*50;f.facing=t<n/2?1:-1;
+                    }
+                });
+                slot+=team.length;
+            });
+            evaluateArenaMode(true);updateTouchControlsVisibility();
+        }
+        function arenaSquadNext(f){return fighters.filter(o=>o.benched&&o!==f&&!o.playReturnAt&&arenaMates(o,f)).sort((a,b)=>a.benchAt-b.benchAt)[0]||null;}
+        // A duel by turns: the next teammate comes in, and whoever fell goes to the end of the line while the rule still lets them fight.
+        function arenaSquadRelay(victim,playBack){
+            const next=arenaSquadNext(victim);if(!next)return;
+            next.playReturnAt=arenaSimulationTick+ARENA_PLAY_RETURN_TICKS;victim.playReturnAt=0;
+            if(playBack){victim.benched=true;victim.benchAt=++arenaSquads.line;victim.joinsUsed=(victim.joinsUsed||1)+1;}
+        }
+        function arenaSquadKOs(side){return fighters.reduce((n,f)=>n+(f.side===side?f.kills||0:0),0);}
+        function arenaSquadStanding(side){return fighters.reduce((n,f)=>n+(f.side===side&&(!f.eliminated||f.playReturnAt||f.benched)?1:0),0);}
+        function arenaSquadBest(side){return fighters.filter(f=>f.side===side).sort(ArenaCore.compareTimed)[0]||null;}
+        function arenaSquadRanking(winner){return [...fighters].sort((a,b)=>(winner?(b.side===winner.side)-(a.side===winner.side):0)||ArenaCore.compareTimed(a,b));}
+        // By time the team with the most K.O. wins; the same number is a draw.
+        function arenaSquadTimeUp(){
+            const teams=ARENA_SQUADS.filter(s=>fighters.some(f=>f.side===s.key)).map(s=>({side:s.key,kos:arenaSquadKOs(s.key)})).sort((a,b)=>b.kos-a.kos);
+            const first=teams[0],won=!!first&&first.kos!==teams[1]?.kos;
+            triggerFinalKOSequence(won?arenaSquadBest(first.side):null,won?'⏰ '+arenaSquadWins(first.side)+' · '+first.kos+' K.O.':arenaResultText('help'),'⏰ '+arenaActionText('timeUp'),'timed');
+        }
+        function drawArenaSquadRings(targetCtx,bounds,camZoom,visibleFighters){
+            if(!visibleFighters.some(arenaSquadOf))return false;
+            targetCtx.save();targetCtx.globalAlpha=.95;const unit=Math.max(2,3/camZoom);
+            for(const f of visibleFighters){
+                const squad=arenaSquadOf(f),y=f.y+(f.fallDrop||0)+f.radius*.9;if(!squad||f.eliminated||!ArenaRender.intersects(bounds,f.x,y,80))continue;
+                ArenaRender.pixelFloorMark(targetCtx,f.x,y,f.radius*1.3,f.radius*.44,unit,squad.color);
+            }
+            targetCtx.restore();return true;
+        }
+        // The score on top: how many are left in each team or, by time, how many K.O. it has.
+        let arenaSquadBarKey='';
+        function renderArenaSquadBar(){
+            const teams=gameState==='COMBAT'?ARENA_SQUADS.filter(s=>fighters.some(f=>f.side===s.key)):[],timed=rejoinRuleMode==='timed',mine=fighters.find(f=>f.isStreamer)?.side||'';
+            const scores=teams.map(s=>timed?arenaSquadKOs(s.key):arenaSquadStanding(s.key)),key=teams.length?[currentLanguage,timed,mine,activeMode,...teams.map((s,i)=>s.key+scores[i])].join('|'):'';
+            if(key===arenaSquadBarKey)return;arenaSquadBarKey=key;
+            for(const sfx of ['16','9']){
+                const bar=document.getElementById('arenaSquadBar'+sfx);if(!bar)continue;
+                // In a duel the two life bars take the top, so the score hangs from them.
+                if(activeMode==='1v1')document.getElementById('hud1v1Bars'+sfx).append(bar);else document.getElementById('arenaBossBar'+sfx).before(bar);
+                bar.hidden=!key;bar.dataset.teams=String(teams.length);
+                bar.innerHTML=teams.map((s,i)=>'<span data-squad="'+s.key+'"'+(s.key===mine?' class="is-mine"':'')+' style="--squad:'+s.deep+'"><b>'+arenaSquadName(s.key)+'</b><strong>'+scores[i]+(timed?' K.O.':'')+'</strong></span>').join('');
+            }
         }
 
         // --- Season: N rounds, the last one is a grand final worth double points ---
@@ -15193,7 +15316,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.111.0',
+            version: '1.112.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

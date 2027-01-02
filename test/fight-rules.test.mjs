@@ -32,7 +32,7 @@ test('v1.02 in Jugar a fallen fighter comes back only while the rule allows it',
 });
 
 test('v1.02 the fight waits for whoever is coming back and runs the return each tick',()=>{
-    assert.match(engine,/remaining\.length <= 1 && !koSequenceActive && !arenaPlayReturning\(\)/);
+    assert.match(engine,/const over = arenaFightOver\(\);/);assert.match(engine,/inFight = fighters\.filter\(f => !f\.eliminated \|\| f\.playReturnAt\)/);
     assert.match(engine,/advanceArenaRoundClock\(\);\s*arenaPlayReturnsTick\(\);/);
     assert.match(engine,/victim\.playReturnAt = playBack \? arenaSimulationTick \+ ARENA_PLAY_RETURN_TICKS : 0;/);
     assert.match(engine,/aliveFighters\.length \+ arenaPlayReturning\(\)/);

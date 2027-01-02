@@ -30,6 +30,32 @@ try{
         if(saved){await page.goto(blank,{waitUntil:'load'});await page.evaluate(saved);}
         await page.goto(url,{waitUntil:'load'});await ready(page);return {context,page};
     };
+    await check('v1.112 Por equipos: sizes, the start of each team, the whole team wins and a duel goes by turns',async()=>{
+        const {context,page}=await open({width:844,height:390});await page.evaluate(()=>{setLanguage('es');arenaMobileLocalizeAll();});
+        await page.locator('#arenaGamePlay').tap();const side=key=>page.locator('#arenaRosterSides [data-rule-sides="'+key+'"]'),tile=page.locator('#arenaRosterRules [data-roster-rule=count]');
+        assert.equal(await side('off').getAttribute('aria-pressed'),'true');assert.match(await tile.innerText(),/^Luchadores/);
+        await side('on').tap();assert.match(await tile.innerText(),/^Equipos\s+3 vs 3$/);
+        await tile.focus();await page.keyboard.press('Enter');assert.match(await tile.innerText(),/4 vs 4$/);await page.keyboard.press('Enter');assert.match(await tile.innerText(),/4 de 3$/);
+        await page.locator('#arenaRosterStages [data-rule-stage="1v1"]').tap();assert.match(await tile.innerText(),/3 vs 3$/,'a duel is between two teams');
+        await page.locator('#arenaRosterStages [data-rule-stage=smash]').tap();assert.match(await tile.innerText(),/4 de 3$/);
+        await page.locator('#arenaRosterRules [data-rule-more]').tap();const mates=page.locator('[data-advanced=mates]');assert.equal(await mates.locator('[data-pick="0"]').getAttribute('aria-pressed'),'true');
+        await mates.locator('[data-pick="1"]').tap();assert.equal(await page.evaluate(()=>arenaSquads.hurt),true);await page.locator('#arenaAdvancedReset').tap();assert.equal(await page.evaluate(()=>arenaSquads.hurt),false);await page.locator('#arenaAdvancedClose').tap();
+        await page.evaluate(()=>{arenaGameSetRule('lives',1);});await page.locator('#arenaRosterStart').tap();
+        const smash=await page.evaluate(()=>{isGamePaused=true;const by=ARENA_SQUADS.map(s=>fighters.filter(f=>f.side===s.key));return {n:by.map(t=>t.length),me:arenaPlayMe().side,mode:activeMode,order:by.every((t,i)=>!i||Math.min(...t.map(f=>f.x))>Math.max(...by[i-1].map(f=>f.x))-60),
+            mates:canFighterAttack(by[0][0],by[0][1]),rival:canFighterAttack(by[0][0],by[1][0])};});
+        assert.deepEqual(smash,{n:[3,3,3,3],me:'blue',mode:'smash',order:true,mates:false,rival:true});
+        await page.waitForFunction(()=>document.querySelectorAll('#arenaSquadBar16:not([hidden])>span').length===4);
+        const end=await page.evaluate(()=>{const me=arenaPlayMe(),foes=fighters.filter(f=>f.side!=='blue'),mate=fighters.find(f=>f.side==='blue'&&f!==me);handleFighterKO(me,foes[0]);for(const f of foes)handleFighterKO(f,mate);return {over:koSequenceActive,left:fighters.filter(f=>!f.eliminated).length,winner:pendingArenaResult.winner.side,top:pendingArenaResult.standings.slice(0,3).map(f=>f.side).join()};});
+        assert.deepEqual(end,{over:true,left:2,winner:'blue',top:'blue,blue,blue'});
+        await page.evaluate(()=>{isGamePaused=false;});await page.waitForFunction(()=>!document.getElementById('arenaGameResult').hidden,null,{timeout:9000});
+        assert.equal(await page.locator('#arenaGameResultTitle').innerText(),'¡GANASTE!');assert.match(await page.locator('#arenaGameResultLine').innerText(),/Ganan los Azules/);
+        await page.evaluate(()=>{setArenaFixedStage('1v1');setArenaSquads({size:'2x2'});arenaGameSetRule('lives',2);});await page.locator('#arenaGameResultRematch').tap();
+        const duel=await page.evaluate(()=>{isGamePaused=true;const up=()=>fighters.filter(f=>!f.eliminated).map(f=>f.side+(f.isStreamer?'*':'')).sort().join(),out=[up(),fighters.length],me=arenaPlayMe(),foe=fighters.find(f=>f.side==='red'&&!f.eliminated);
+            handleFighterKO(me,foe);out.push(up(),document.documentElement.dataset.mobileProta,me.benched,me.joinsUsed,arenaSquadStanding('blue'));
+            arenaSimulationTick+=200;arenaPlayReturnsTick();out.push(up());handleFighterKO(fighters.find(f=>f.side==='blue'&&!f.eliminated),foe);arenaSimulationTick+=200;arenaPlayReturnsTick();out.push(up(),koSequenceActive);return out;});
+        assert.deepEqual(duel,['blue*,red',4,'red','back',true,2,2,'blue,red','blue*,red',false]);
+        await context.close();
+    });
     // ----- v1.45 · Starting values of the phone -----
     await check('v1.100 a phone, Modo Juego on a PC and the LIVE start with the same settings, in the language of the system',async()=>{
         const read=page=>page.evaluate(()=>[arenaPortableProfile.count,arenaPortableProfile.resolution,arenaRuntime.quality,arenaRuntime.specialSource,autoAudienceRate,rejoinRuleMode,MAX_OPPORTUNITIES,showCombatNumbers,showPowerText,showEventIcons,showStatusIcons,currentLanguage]);
@@ -289,7 +315,7 @@ try{
             const bad=await page.evaluate(()=>{
                 const out=[],fit=(root,where)=>{const w=innerWidth;for(const n of root.querySelectorAll('button,h2,li,p')){const r=n.getBoundingClientRect();if(!r.width)continue;const label=n.querySelector(':scope>canvas+b')||n;/* a portrait bleeds past its box on purpose: there the name is what must fit */if(r.left<-1||r.right>w+1||label.scrollWidth>label.clientWidth+2&&getComputedStyle(label).display!=='inline')out.push(where+': '+(n.id||n.textContent.trim()).slice(0,40));}};
                 for(const lang of ['es','en','fr','de','zh','ja','pt','it']){
-                    setLanguage(lang);arenaMobileLocalizeAll();fit(document.getElementById('arenaGameTitle'),lang+' title');
+                    setLanguage(lang);arenaMobileLocalizeAll();setArenaSquads({on:true,size:'4x3'});fit(document.getElementById('arenaGameTitle'),lang+' title');
                     arenaPlayShowPath(true);fit(document.getElementById('arenaGamePath'),lang+' path');arenaPlayShowPath(false);
                     arenaPlayShowProgress(true);fit(document.getElementById('arenaGameProgress'),lang+' progress');arenaPlayShowProgress(false);
                     arenaGameShowRoster(true);fit(document.getElementById('arenaGameRoster'),lang+' roster');
@@ -300,13 +326,13 @@ try{
                     for(const n of sheet.querySelectorAll('i'))if(n.scrollWidth>n.clientWidth+1)out.push(lang+' advanced: '+n.textContent);
                     if(body.scrollHeight>body.clientHeight+1||document.getElementById('arenaAdvancedClose').getBoundingClientRect().bottom>innerHeight)out.push(lang+' advanced: the screen does not fit '+body.scrollHeight+'/'+body.clientHeight);
                     arenaAdvancedShow(false);fit(document.getElementById('arenaGameRoster'),lang+' match');
-                    const bar=['arenaRosterStage','arenaRosterRules','arenaRosterStart','arenaRosterStages'].map(id=>document.getElementById(id).getBoundingClientRect());
-                    if(bar[0].bottom>bar[1].top+1||bar[2].bottom>innerHeight+1||bar[0].height<90||bar[3].width<200)out.push(lang+' match: the screen does not fit');
+                    const bar=['arenaRosterStage','arenaRosterRules','arenaRosterStart','arenaRosterStages','arenaRosterSides'].map(id=>document.getElementById(id).getBoundingClientRect());
+                    if(bar[0].bottom>bar[1].top+1||bar[2].bottom>innerHeight+1||bar[0].height<90||bar[3].width<200||bar[4].width<140||bar[4].bottom>innerHeight)out.push(lang+' match: the screen does not fit');
                     for(const n of document.querySelectorAll('#arenaGameRoster .arena-rule-tiles>:not([hidden]) small'))if(!n.offsetWidth)out.push(lang+' match: no label '+n.textContent);
-                    for(const n of document.querySelectorAll('#arenaGameRoster .arena-rule-tiles :is(b,small)'))if(n.scrollWidth>n.clientWidth+1)out.push(lang+' match: '+n.textContent);
+                    for(const n of document.querySelectorAll('#arenaGameRoster :is(.arena-rule-tiles :is(b,small),.arena-rule-sides button)'))if(n.scrollWidth>n.clientWidth+1)out.push(lang+' match: '+n.textContent);
                     arenaRosterLeave();arenaPlaySetLevel('normal');
                 }
-                setLanguage('es');arenaMobileLocalizeAll();return out;
+                setArenaSquads({on:false,size:'2x3'});setLanguage('es');arenaMobileLocalizeAll();return out;
             });
             assert.deepEqual(bad,[],size.width+'x'+size.height);
         }

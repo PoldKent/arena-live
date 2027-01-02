@@ -11,7 +11,7 @@ const line=name=>{const m=source.match(new RegExp('        function '+name+'\\(.
 const constant=source.match(/const ARENA_BOSS=Object\.freeze\(\{.*?\}\);/)[0];
 const fighter=(id,extra={})=>({id,eliminated:false,fallDrop:0,side:null,isBoss:false,damageDealt:0,kills:0,hp:360,maxHp:360,radius:17.5,...extra});
 function arena(fighters,extra={}){
- const ctx=vm.createContext({fighters,arenaCombatRules:{maxHp:360},arenaEngage:{bossPower:100},gameState:'COMBAT',arenaSimulationTick:1000,
+ const ctx=vm.createContext({fighters,arenaCombatRules:{maxHp:360},arenaEngage:{bossPower:100},arenaSquads:{plan:null,hurt:false},gameState:'COMBAT',arenaSimulationTick:1000,
   activeMode:'smash',WORLD_W:960,WORLD_H:540,screenShake:0,spawnFloatingText(){},arenaBossText:()=>'',...extra});
  vm.runInContext(constant+line('arenaBossLife')+['canFighterAttack','arenaBossForce','reinforceArenaBossRound','catchArenaBoss','arenaBossRanking','clearArenaBossRound'].map(fn).join('\n'),ctx);
  return ctx;

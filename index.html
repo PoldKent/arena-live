@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.111 — TikTok LIVE</title>
+    <title>Arena Live v1.112 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.111">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.112">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEVzYlDQUjRCKCnPNDb/+92NeWAAAAD9wD7m1ryOXR6KdmCSg2TxQUDVoTcRDyD/joYVEh0PDBoaFyKKdmAnGSGBblrlqzr4uT0wISViUkOGc12ciXD05snMSy3qNzciFh03kCZAAAAAIHRSTlP5/////yAA////2SH//////v/+/v/+/////v3//////xQC618AAAE7SURBVHhehZPbdoQgDEVRqnNvkxhE6Aj//5dd4WLVsZ39kojHkwRQ9Z3xJqMq5dl40/XqpggKU6UuAKmbMoAFOD8zZ6pLCEZ5QMwaen5knhMiRh10RPDiABcRwbQ4tACov+5Bi4MhhAjIDzs2cyPMzWgfHO4hhEgikJaQx9PYcqaVXIcQ9EZgx+mTBGTJWQfNyCsHO9bxkgCZGSCXqF9xGkfKiSBtRhIguWxbe5h2gupgx4rdOpQp7JpUItYe8pg7AUC8xO0UtpkzTSmxd1ht1EsPZXPyaC9jAlBLq9kPBG8dtraLA1HZ6j8FjrbH/dvkKeVvHcphsZwF8TzPnK7DOod0H/IVBmZe7veSSw+8/AUHsFHD978ManiDGpxTLnMUB+UH44wXjqPqrt75VOYoXjvVd/m1KF5j1/8AB8hL2eLrcgwAAAAASUVORK5CYII=">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1612,6 +1612,10 @@ html.arena-toolbar-v2 .arena-onboarding-tools,html.arena-toolbar-v2 .arena-victo
 /* v1.21 · Todos contra Prota: one big life bar where the duel bars go, and the gift streak that grows. */
 .arena-boss-bar{width:100%;padding:.4em .7em;border:2px solid #0d0b12;outline:2px solid #e2603a;outline-offset:-4px;background:rgba(29,26,39,.96);color:#fff4d6;font-family:Inter,system-ui,sans-serif;font-weight:800;line-height:1.15}
 .arena-boss-bar[hidden]{display:none}
+.arena-squad-bar{display:flex;flex:0 1 auto;min-width:0;border:2px solid #0d0b12;color:#fff;font:400 22px/1 "Jersey 15",Impact,sans-serif}.arena-squad-bar[hidden]{display:none}[id^=hud1v1Bars]:has(>.arena-squad-bar){position:relative}[id^=hud1v1Bars]>.arena-squad-bar{position:absolute;left:50%;top:100%;translate:-50% 5px}
+.arena-squad-bar span{display:flex;align-items:center;justify-content:center;gap:.4em;min-width:0;padding:.25em .6em .15em;background:var(--squad);white-space:nowrap}.arena-squad-bar b,.arena-squad-bar strong{font-weight:400}
+.arena-squad-bar .is-mine{box-shadow:inset 0 -.14em 0 #fff4d6}.arena-squad-bar[data-teams="2"] span:last-child b{order:1}.arena-squad-bar:is([data-teams="3"],[data-teams="4"]) b{display:none}
+#viewport16x9 .arena-squad-bar{font-size:clamp(min(13px,1.9cqw),2.3cqw,30px)}#viewport9x16 .arena-squad-bar{font-size:clamp(min(13px,4cqw),4.4cqw,24px)}
 #viewport16x9 .arena-boss-bar{flex:0 1 60cqw;width:auto;min-width:0;font-size:clamp(min(10px,1.3cqw),1.2cqw,19px)}
 /* 9:16: the bar takes the place of the mode box, which says the same count, so it never covers the fight. */
 #viewport9x16 .hud-glass:has(~#arenaBossBar9:not([hidden])){display:none}
@@ -2158,6 +2162,7 @@ html:not(.arena-cabin) #arenaHeaderActions :is(#arenaCabinWindowBtn,#arenaCabinP
                                     </div>
                                 </div>
 
+                                <div id="arenaSquadBar16" class="arena-squad-bar" data-no-translate hidden></div>
                                 <div id="arenaBossBar16" class="arena-boss-bar" data-no-translate hidden><div><svg class="ai" aria-hidden="true"><use href="#ai-crown"/></svg><b data-boss-name></b><span data-boss-rivals></span><strong data-boss-life></strong></div><div class="arena-boss-track"><i></i></div><p data-boss-best></p></div>
                                 <div class="hud-glass px-3 py-1 rounded-xl border border-slate-700/80 text-center">
                                     <div id="hudTimerLabel16" class="text-[8px] uppercase tracking-widest text-slate-400 font-bold">Auto-Inicio</div>
@@ -2334,6 +2339,7 @@ html:not(.arena-cabin) #arenaHeaderActions :is(#arenaCabinWindowBtn,#arenaCabinP
                                     </div>
                                 </div>
 
+                                <div id="arenaSquadBar9" class="arena-squad-bar" data-no-translate hidden></div>
                                 <div id="arenaBossBar9" class="arena-boss-bar" data-no-translate hidden><div><svg class="ai" aria-hidden="true"><use href="#ai-crown"/></svg><b data-boss-name></b><span data-boss-rivals></span><strong data-boss-life></strong></div><div class="arena-boss-track"><i></i></div><p data-boss-best></p></div>
 
                                 <div class="hud-glass px-2 py-0.5 rounded-xl border border-slate-700/80 text-center">
@@ -2872,20 +2878,20 @@ html:not(.arena-cabin) #arenaHeaderActions :is(#arenaCabinWindowBtn,#arenaCabinP
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.111 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.112 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.111"></script>
-    <script src="engine/arena-render.js?v=1.111"></script>
-    <script src="engine/arena-audio.js?v=1.111"></script>
-    <script src="engine/arena-settings.js?v=1.111"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.111"></script>
-    <script defer src="engine/arena-voice.js?v=1.111"></script>
-    <script defer src="portable/mobile-faces.js?v=1.111"></script>
-    <script src="engine/arena-game.js?v=1.111"></script>
+    <script src="engine/arena-core.js?v=1.112"></script>
+    <script src="engine/arena-render.js?v=1.112"></script>
+    <script src="engine/arena-audio.js?v=1.112"></script>
+    <script src="engine/arena-settings.js?v=1.112"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.112"></script>
+    <script defer src="engine/arena-voice.js?v=1.112"></script>
+    <script defer src="portable/mobile-faces.js?v=1.112"></script>
+    <script src="engine/arena-game.js?v=1.112"></script>
 </body>
 </html>
 

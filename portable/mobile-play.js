@@ -124,10 +124,15 @@ function arenaPlayJudge(stage,{place,kills,hp,seconds,standing=[]}){
     if(!(place>0&&place<=stage.top))return [false,false,false];
     return [true,...stage.bonus.map(([kind,value])=>kind==='hp'?hp>=value:kind==='fast'?seconds<=value:kind==='ko'?kills>=value:kind==='ally'?standing.includes(value):place===1)];
 }
+// By teams, everyone in the winning team wins, also whoever fell on the way.
+function arenaPlayWon(result){
+    const winner=result?.winner;if(!winner)return false;
+    return winner.isStreamer||!!arenaSquadOf(winner)&&(result.standings||[]).some(f=>f.isStreamer&&f.side===winner.side);
+}
 function arenaPlayFacts(result){
     const standings=result?.standings||[],index=standings.findIndex(f=>f.isStreamer);if(index<0)return null;
     const me=standings[index],live=arenaPlayMe();
-    return {place:result.draw?standings.length:index+1,total:standings.length,won:!!result.winner?.isStreamer,kills:arenaPlayCount(me.kills),damage:arenaPlayCount(me.damageDealt),
+    return {place:result.draw?standings.length:index+1,total:standings.length,won:arenaPlayWon(result),kills:arenaPlayCount(me.kills),damage:arenaPlayCount(me.damageDealt),
         hp:live?Math.max(0,live.hp)/Math.max(1,live.maxHp)*100:0,seconds:Math.max(0,arenaSimulationTick-arenaPlaySession.startTick)/60,standing:standings.filter(f=>f.castId&&!f.eliminated).map(f=>f.castId),classKey:me.archetypeKey||arenaPortableProfile.classKey};
 }
 // Adds one finished fight to the record and returns the medals it earned.

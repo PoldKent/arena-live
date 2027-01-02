@@ -1,3 +1,15 @@
+## v1.112.0 — Peleas por equipos (2027-01-02)
+
+PolKent: «habilita la modalidad de pelea por equipos en modo juego, en las opciones de juego individual y en el multijugador». Vio las imágenes y eligió «Sí, como en la imagen».
+
+- **Todos contra todos o Por equipos:** dos botones nuevos en Jugar ahora y en Multijugador.
+- **Equipos:** 2 vs 2, 3 vs 3, 4 vs 4 o cuatro equipos de 3. Son Azules, Rojos, Verdes y Amarillos; cada luchador lleva las esquinas de su color en el piso.
+- **Gana todo el equipo:** el último con alguien en pie o, por tiempo, el que suma más K.O. El marcador de arriba lo cuenta.
+- **Duelo por relevos:** pelea uno de cada equipo; cuando cae, entra el siguiente. Solo con dos equipos.
+- **Multijugador:** cada uno toca el equipo en el que quiere pelear y los bots llenan los lugares vacíos.
+- **Daño entre compañeros:** se elige en Opciones avanzadas y empieza en No.
+- **Smash** admite 12 luchadores cuando hay cuatro equipos.
+
 ## v1.111.0 — Cámara más cerca y zoom en los momentos importantes (2027-01-01)
 
 PolKent: «necesito mejorar la cámara para el modo juego que se acerque más para el modo arena cuando es un solo jugador individual, también quisiera implementar en el modo stream un modo zoom para momentos importantes». Vio el video y eligió «B, mucho más cerca».

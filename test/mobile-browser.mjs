@@ -1022,7 +1022,7 @@ try{
             send(text){const msg=JSON.parse(text);window.__roomSent.push(msg);
                 const reply=data=>setTimeout(()=>this.onmessage?.({data:JSON.stringify(data)}),5);
                 if(msg.event==='phx_join'){this.key=msg.payload.config.presence.key;reply({topic:msg.topic,event:'phx_reply',ref:msg.ref,payload:{status:'ok'}});}
-                if(msg.event==='presence')reply({topic:msg.topic,event:'presence_state',payload:{[this.key]:{metas:[{...msg.payload.payload,phx_ref:'me'}]},amigo:{metas:[{name:'Ana',cls:'ninja',skin:1,look:0,at:1,rules:'1v1|2|time|90|false|full|1|auto|500|1|1|1|true',phx_ref:'ana'}]}}});}
+                if(msg.event==='presence')reply({topic:msg.topic,event:'presence_state',payload:{[this.key]:{metas:[{...msg.payload.payload,phx_ref:'me'}]},amigo:{metas:[{name:'Ana',cls:'ninja',skin:1,look:0,at:1,rules:'1v1|2|time|90|false|full|1|auto|500|1|1|1|true|off|false',phx_ref:'ana',...window.__ana}]}}});}
             close(){this.readyState=3;this.onclose?.();}
         };
     });
@@ -1044,9 +1044,9 @@ try{
         assert.match(await roomPage.evaluate(()=>ArenaRoom.link('TIGREROJO27')),/\?sala=TIGREROJO27&clave=hola$/);
         assert.equal(await roomPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
         // v1.102 · A friend sees the host's mode and rules, and cannot touch them; odd text from the network shows nothing.
-        assert.equal(await roomPage.locator('#arenaNetPanel [aria-current=true]').innerText(),'Duelo');assert.equal(await roomPage.locator('#arenaNetPanel :is(.arena-rule-stages,.arena-rule-tiles) button').count(),0);
+        assert.equal(await roomPage.locator('#arenaNetPanel .arena-rule-stages [aria-current=true]').innerText(),'Duelo');assert.equal(await roomPage.locator('#arenaNetPanel :is(.arena-rule-stages,.arena-rule-tiles) button').count(),0);
         assert.match(await roomPage.locator('#arenaNetPanel .arena-rule-tiles').innerText(),/Luchadores\s*2[\s\S]*Tiempo\s*1:30[\s\S]*Bots\s*No[\s\S]*Vida\s*500/);
-        assert.deepEqual(await roomPage.evaluate(()=>['','1v1|2','1v1|<b>|time|90|false|full|1|auto|500|1|1|1|true','x|2|time|90|false|full|1|auto|500|1|1|1|true'].map(arenaRulesRead)),[null,null,null,null]);
+        assert.deepEqual(await roomPage.evaluate(()=>['','1v1|2','1v1|<b>|time|90|false|full|1|auto|500|1|1|1|true|off|false','x|2|time|90|false|full|1|auto|500|1|1|1|true|off|false'].map(arenaRulesRead)),[null,null,null,null]);
         await roomPage.locator('#arenaRoomLeave').tap();
         assert.equal(await roomPage.locator('#arenaRoomJoin').isVisible(),true);
         assert.match(await roomPage.inputValue('#arenaRoomCodeInput'),/^[A-Z]+[1-9][0-9]$/);
@@ -1078,6 +1078,22 @@ try{
                 setLanguage('es');arenaMobileLocalizeAll();return out;}),[],view.width+'x'+view.height);
         }
         await roomPage.setViewportSize(size);await roomPage.evaluate(([stage,seats,bots])=>{setArenaFixedStage(stage);arenaNetSetSize(seats);arenaNetSetBots(bots);},before);await roomPage.locator('#arenaRoomClose').tap();
+    });
+    await check('v1.112 by teams, each one taps a team in the room, bots fill the rest and a team without rivals cannot start',async()=>{
+        const before=await roomPage.evaluate(()=>{const was=[arenaFixed.choice,arenaNetBots];setArenaFixedStage('rotate');arenaNetSetBots(true);setArenaSquads({on:true,size:'2x2'});arenaRoomShow(true);return was;});
+        await roomPage.fill('#arenaRoomCodeInput','TIGREROJO27');await roomPage.locator('#arenaRoomGo').tap();await roomPage.waitForFunction(()=>arenaRoomList.length===2);
+        assert.equal(await roomPage.locator('#arenaRoomSquads').isVisible(),false,'the host here is Ana, with her own rules');
+        // What the room hears from Ana: first she leads by teams, then she arrives after me and I lead.
+        const people=ana=>roomPage.evaluate(async ana=>{window.__ana=ana;arenaRoom.update({nudge:Math.random()});await new Promise(go=>setTimeout(go,60));return [...document.querySelectorAll('#arenaRoomSquads section')].map(s=>s.innerText.replace(/\s+/g,' ').trim());},ana);
+        const led=await people({rules:'smash|8|time|90|true|full|1|auto|500|1|1|1|true|4x3|true'});assert.equal(led.length,4);assert.match(led[0],/^Azules 1\/3 .*Ana/);assert.match(led[3],/^Amarillos 0\/3 \+ 3 bots$/);
+        assert.match(await roomPage.locator('#arenaNetPanel .arena-rule-tiles').innerText(),/Equipos\s*4 de 3[\s\S]*Daño entre compañeros\s*Sí/);
+        const seats=await people({at:9e15});assert.equal(seats.length,2);assert.match(seats[0],/^Azules 1\/2 .*\(tú\).*\+ 1 bot$/);assert.match(seats[1],/^Rojos 1\/2 Ana .*\+ 1 bot$/);
+        await roomPage.locator('#arenaRoomSquads [data-squad=red]').tap();
+        assert.equal(await roomPage.evaluate(()=>window.__roomSent.filter(m=>m.event==='presence').at(-1).payload.payload.team),'red');
+        await roomPage.waitForFunction(()=>arenaRoom.members().find(m=>m.key===arenaRoom.self).team==='red');
+        const both=await people({at:9e15,team:'red'});assert.match(both[0],/^Azules 0\/2 \+ 2 bots$/);assert.match(both[1],/^Rojos 2\/2 /);
+        assert.deepEqual(await roomPage.evaluate(()=>{arenaNetSetBots(false);arenaNetRender();return [document.getElementById('arenaNetStart').disabled,arenaRulesRead(arenaRulesText()).squads];}),[true,'2x2']);
+        await roomPage.locator('#arenaRoomLeave').tap();await roomPage.evaluate(([stage,bots])=>{window.__ana={};setArenaFixedStage(stage);arenaNetSetBots(bots);setArenaSquads({on:false,size:'2x3'});arenaRulesChanged();},before);await roomPage.locator('#arenaRoomClose').tap();
     });
     await check('v1.99 one touch on Invitar a un amigo opens a room and shares its link; without a share sheet the link is copied',async()=>{
         await roomPage.evaluate(()=>{window.__shared=[];window.__copied=[];window.__shareError=null;

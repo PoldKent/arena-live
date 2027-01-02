@@ -235,7 +235,7 @@ function arenaNetHostStart(){
     const me=arenaNetSelf(),linked=arenaRoomList.filter(m=>m.key!==me&&arenaNetLinked(arenaNetPeers.get(m.key)));
     // v1.102: the chosen stage has room for 24, 8 or 2. Whoever does not fit watches, and the places go round every fight.
     const room=arenaPortablePlayRoom(),friends=arenaNetPickFriends(linked,room-1);
-    const size=arenaNetBots?Math.min(room,Math.max(arenaNetSize,friends.length+1)):friends.length+1,bots=Math.max(0,size-friends.length-1);
+    const size=arenaNetBots?Math.min(room,arenaSquads.on?room:Math.max(arenaNetSize,friends.length+1)):friends.length+1,bots=Math.max(0,size-friends.length-1);
     const profile=arenaPortableProfile;
     if(isSettingsOpen)toggleSettingsModal(false);
     arenaProtaSkin=profile.skin||0;if(typeof arenaProtaLook!=='undefined')arenaProtaLook=profile.look||0;
@@ -246,10 +246,10 @@ function arenaNetHostStart(){
     const classSelect=document.getElementById('protagonistClassSelect');if(classSelect)classSelect.value=profile.classKey;
     if(!streamerManualControl)toggleStreamerManualControl();
     joinAsStreamer();
-    const mine=fighters.find(f=>f.isStreamer);if(mine){mine.netSkin=arenaProtaSkin;mine.netLook=typeof arenaProtaLook!=='undefined'?arenaProtaLook:0;}
+    const mine=fighters.find(f=>f.isStreamer);if(mine){mine.squadWish=arenaRoomList.find(m=>m.key===me)?.team||'';mine.netSkin=arenaProtaSkin;mine.netLook=typeof arenaProtaLook!=='undefined'?arenaProtaLook:0;}
     withArenaRosterBatch(()=>{for(const m of friends){
         const f=addOrBoostFighter(arenaNetUniqueName(m.name),'tiktok',false,Object.hasOwn(CLASS_COMMANDS,m.cls)?m.cls:'kame',true);
-        if(f){f.netCtl=arenaNewNetCtl();f.netKey=m.key;f.netSkin=m.skin||0;f.netLook=m.look||0;}
+        if(f){f.netCtl=arenaNewNetCtl();f.netKey=m.key;f.squadWish=m.team;f.netSkin=m.skin||0;f.netLook=m.look||0;}
     }});
     if(typeof initAudio==='function')initAudio();
     arenaPortablePreviousPause=false;arenaPortableClose();
@@ -268,7 +268,7 @@ function arenaNetPickFriends(list,places){
 function arenaNetSendInit(peer){
     if(arenaNetMatch?.role!=='host')return;
     const f=fighters.find(x=>x.netKey===peer.key);
-    if(f&&!f.eliminated&&!f.netCtl)f.netCtl=arenaNewNetCtl();
+    if(f&&(!f.eliminated||f.benched||f.playReturnAt)&&!f.netCtl)f.netCtl=arenaNewNetCtl();
     peer.base=new Map();peer.fields=new Map();peer.order='';peer.events=[];peer.globals=new Map();
     const host=fighters.find(x=>x.isStreamer);
     arenaNetSend(peer,{t:'i',id:arenaNetMatch.id,you:f?.id||null,h:host?.id||null,hn:arenaRoomList.find(m=>m.key===arenaNetSelf())?.name||'',ms:SIMULATION_STEP_MS*(peer.state==='relay'?ARENA_NET.relayEvery:ARENA_NET.snapEvery)});
@@ -622,9 +622,9 @@ function arenaNetRender(){
     const panel=document.getElementById('arenaNetPanel');if(!panel||!arenaRoom)return;
     const me=arenaNetSelf(),host=arenaNetIAmHost(),t=arenaMobileText;
     // Link state next to each player in the list.
-    const rows=document.querySelectorAll('#arenaRoomPlayers > li');
-    arenaRoomList.forEach((m,i)=>{
-        const li=rows[i];if(!li)return;
+    const rows=new Map([...document.querySelectorAll('#arenaRoomInside [data-member]')].map(li=>[li.dataset.member,li]));
+    arenaRoomList.forEach(m=>{
+        const li=rows.get(m.key);if(!li)return;
         let tag=li.querySelector('.arena-net-link');
         const peer=host?arenaNetPeers.get(m.key):m.host?arenaNetPeers.get(m.key):null;
         const show=host?m.key!==me:m.host;
@@ -644,8 +644,9 @@ function arenaNetRender(){
     const rules=panel.querySelector('.arena-room-rules'),wait=panel.querySelector('#arenaNetWait'),crowd=panel.querySelector('#arenaNetCrowd');
     if(host){
         arenaRulesMount(rules);
-        const go=panel.querySelector('#arenaNetStart');go.textContent=t(playing?'▶ Empezar otra pelea':'▶ Empezar pelea');go.disabled=!ready;
-        wait.textContent=alone?'':ready?'':t('Esperando que tus amigos se conecten…');
+        const go=panel.querySelector('#arenaNetStart');go.textContent=t(playing?'▶ Empezar otra pelea':'▶ Empezar pelea');
+        const alike=arenaSquads.on&&!arenaNetBots&&new Set(arenaSquadSeats(arenaRoomList.map(m=>m.team),ARENA_SQUAD_SIZES[arenaSquadSize()])).size<2;go.disabled=!ready||alike;
+        wait.textContent=alone?'':ready?alike?t('Falta alguien en otro equipo.'):'':t('Esperando que tus amigos se conecten…');
         crowd.textContent=crowded?t('Los que no caben miran esta pelea y entran en la próxima.'):'';
     }else{
         arenaRulesShow(rules,arenaRoomList.find(m=>m.host)?.rules);

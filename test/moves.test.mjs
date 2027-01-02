@@ -39,7 +39,7 @@ function engine(mode = 'smash') {
     findPreferredCombatTarget(attacker, filter){ return e.fighters.find(o => o !== attacker && !o.eliminated && (!filter || filter(o))) || null; }
   });
   vm.runInContext([frozen('ISOMETRIC_ARENA'), frozen('ARENA_CLASS_RIVALRIES'), movesBlock,
-    ...['getIsometricArenaPosition','getArenaClassDamageMultiplier','canFighterAttack','getFighterAttackDamageMultiplier',
+    ...['getIsometricArenaPosition','getArenaClassDamageMultiplier','canFighterAttack','arenaIsRival','arenaMates','getFighterAttackDamageMultiplier',
       'arenaAttackAim','applyDamage','arenaComboLabel','performMeleeAttack','resolveMeleeAttacks'].map(source)].join('\n'), e);
   e.texts = texts;
   e.run = code => vm.runInContext(code, e);
