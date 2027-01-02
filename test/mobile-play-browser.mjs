@@ -552,6 +552,24 @@ try{
         }
         await context.close();
     });
+    await check('v1.116.1 Fullscreen sits in the top right corner lying down and covers nothing',async()=>{
+        for(const viewport of [{width:844,height:390},{width:667,height:375},{width:932,height:430}]){
+            const s=await open(viewport),q=s.page,look=()=>q.evaluate(()=>{
+                arenaMobileDuelAt=0;arenaMobileFitDuelBars();
+                const box=n=>{const r=n.getBoundingClientRect();return {id:n.id||n.textContent.trim().replace(/\s+/g,' ').slice(0,24),l:r.left,t:r.top,r:r.right,b:r.bottom};},fs=document.getElementById('arenaPortableFullscreen'),me=box(fs);
+                const others=[...document.querySelectorAll('#arenaMobileFloating button,#viewport16x9 .hud-glass,#hud1v1Bars16,#lobbyOverlay16,#arenaBossBar16,#arenaSquadBar16')].filter(n=>n!==fs&&n.checkVisibility({visibilityProperty:true})&&n.getBoundingClientRect().width).map(box);
+                return {right:innerWidth-me.r,top:me.t,hit:fs.contains(document.elementFromPoint((me.l+me.r)/2,(me.t+me.b)/2)),over:others.filter(o=>o.l<me.r&&o.r>me.l&&o.t<me.b&&o.b>me.t).map(o=>o.id),seen:others.length};});
+            const right=async name=>{const r=await look();assert.deepEqual([r.right,r.top,r.hit,r.over],[6,6,true,[]],name+' '+viewport.width);assert.ok(r.seen>2,name);};
+            for(const [name,count,teams] of [['duel',2,false],['arena',8,false],['teams',8,true]]){
+                await q.evaluate(([count,teams])=>{setArenaSquads({on:teams,size:'2x4'});arenaPlayLaunch({kind:'quick',stage:-1},count);},[count,teams]);await q.waitForTimeout(500);await right(name);
+            }
+            await q.evaluate(()=>{setArenaSquads({on:false});arenaPlayProgress.path.fill(3);arenaPlayStartStage(13);});await q.waitForTimeout(500);await right('path');
+            await q.locator('#arenaPortableFullscreen').tap();await q.waitForTimeout(200);await right('after the tap');await s.context.close();
+            const v=await open(viewport);await v.page.locator('#arenaGameWatch').tap();await v.page.waitForTimeout(500);
+            const r=await v.page.evaluate(()=>{const a=document.getElementById('arenaPortableFullscreen').getBoundingClientRect(),b=document.getElementById('lobbyOverlay16').getBoundingClientRect(),x=document.getElementById('arenaViewerExit').getBoundingClientRect();return [innerWidth-a.right,b.right<=a.left,x.right<=b.left||b.top>=x.bottom];});
+            assert.deepEqual(r,[6,true,true],'viewer '+viewport.width);await v.context.close();
+        }
+    });
     await check('v1.103: Multijugador fits lying down, the fighters of the title stand clear of the menu, and a new language reaches every visible label',async()=>{
         for(const viewport of [{width:844,height:390},{width:667,height:375}]){
             const s=await open(viewport);await s.page.evaluate(()=>document.getElementById('arenaGameFriends').click());

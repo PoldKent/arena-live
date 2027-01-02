@@ -1,3 +1,10 @@
+## v1.116.1 — Pantalla completa en la esquina (2027-01-02)
+
+PolKent: «posición del icono de pantalla completa en modo horizontal, debería estar en la esquina derecha superior». Vio la imagen y eligió «Sí, como en la imagen».
+
+- **Celular acostado, Modo Juego:** el botón de pantalla completa va en la esquina superior derecha, jugando y en Modo espectador.
+- El cuadro de vidas y tiempo, las barras del Duelo y el aviso de la sala le dejan el lugar. La pausa sigue a la izquierda.
+
 ## v1.116.0 — Un solo menú, cámara cerca y botonera del espectador (2027-01-02)
 
 PolKent: «Tengo conflictos con el menú jugar ahora y el menú de nueva partida […] no es solo quitar sino fusionar». Y: «Quiero evitar usar el teclado […] quiero un teclado o botonera propio de la app con los comandos más recomendados para el momento».

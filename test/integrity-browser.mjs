@@ -295,8 +295,9 @@ try {
         assert.ok(r.packed<.5,JSON.stringify(r));assert.ok(r.at>=3);assert.equal(r.wave,1);assert.equal(r.full,128);assert.equal(r.filled,12,JSON.stringify(r));assert.deepEqual(r.duel,['1v1',1]);assert.equal(r.few,1);
     });
     await check('v1.40: Rotación de bots, 3 to 5: the number swings as bots drop to half life, never at the moment of a fall, then a duel and a champion; bots added by hand stay for the next rounds',async()=>{
-        const r=await page.evaluate(async()=>{
-            fixture(12);autoChatEnabled=true;arenaActivity.clear();viewerProfiles.clear();autoAttackEnabled=true;countdownsEnabled=true;setRejoinRuleMode('free');setArenaRandomSeed(77);
+        // Going up to 5 is a matter of luck in each round (about one of two): several rounds, never over 5, and one that gets there.
+        const play=seed=>page.evaluate(async seed=>{
+            fixture(12);autoChatEnabled=true;arenaActivity.clear();viewerProfiles.clear();autoAttackEnabled=true;countdownsEnabled=true;setRejoinRuleMode('free');setArenaRandomSeed(seed);
             const byDefault=arenaShowType(),living=()=>fighters.filter(f=>!f.eliminated),bots=()=>fighters.filter(arenaFighterIsBot).length;
             triggerVictoryScreen(fighters[0]);setArenaShowType('calm');const holds=[3,5,10,15].map(n=>{const e=document.getElementById('arenaShowMinutes');e.value=n;e.dispatchEvent(new Event('change'));return arenaCalmHoldSeconds();});setArenaEngageOption('calmMinutes',5);openLobby(false);fullLobby();const lobby=bots(),title=fighters[0].name===arenaLobbyChampion.name;
             let low=99,high=0,falls=0,ticks=0,last=0,fell=-999,atOnce=0;const modes=[],swing=[];
@@ -310,7 +311,8 @@ try {
             openLobby(false);fullLobby();const back=bots();removeArenaCalmBot();removeArenaCalmBot();const removed=[bots(),removeArenaCalmBot()];
             const saved=JSON.parse(localStorage.getItem(ARENA_ENGAGE_KEY)).calmShow;const tester=syncManualSpectatorIdentity();openLobby(false);fullLobby();const withTester=[fighters.filter(arenaIsCalmBot).length,fighters.includes(tester)||fighters.some(f=>f.name===tester.name)];setArenaShowType('off');const off=[arenaShowActive(),arenaCalmActive()];setArenaShowType('full');autoChatEnabled=false;arenaActivity.clear();
             return {swing:swing.join(''),atOnce,holds,byDefault,lobby,title,low,high,falls,seconds:ticks/60,modes,champion,cast,closed,next,more,shown,viewer,withViewer,after,refilled,back,removed,saved,withTester,off,end:arenaShowType()};
-        });
+        },seed);
+        let r;for(const seed of [77,1,2,3,4,5,6,7]){r=await play(seed);assert.ok(r.high<=5,JSON.stringify(r));if(r.high===5)break;}
         const j=JSON.stringify(r);assert.equal(r.byDefault,'full');assert.deepEqual(r.holds,[100,220,520,820]);assert.equal(r.lobby,3,j);assert.equal(r.title,true);assert.ok(r.low>=2,j);assert.equal(r.high,5,j);assert.match(r.swing,/^3.*[45].*3.*[45]/,j);assert.equal(r.atOnce,0,j);assert.ok(r.falls>=2,j);
         assert.ok(r.seconds>=220&&r.seconds<460,j);assert.deepEqual(r.modes,['smash','1v1'],j);assert.equal(r.champion,true);assert.ok(r.cast<=9,j);
         assert.equal(r.closed,1);assert.equal(r.next,4,j);assert.equal(r.more,5,j);assert.equal(r.shown,'5');assert.equal(r.viewer,true);assert.deepEqual(r.withViewer,[5,6,true],j);

@@ -366,7 +366,8 @@ function arenaPortableReport(message){
     arenaPortableReportTimer=setTimeout(arenaPortableClearReport,4000);
 }
 // v0.92 · Consola: with the phone sideways in Modo jugador the battle takes the whole screen.
-// The top bar becomes a small pause and fullscreen in the corner and the arena is as tall as the screen.
+// The top bar becomes a small pause next to the mode plate, fullscreen sits in the top right corner and the
+// lives and time plate leaves it that room. The arena is as tall as the screen.
 // v0.95: any touch phone or tablet held sideways counts too, not only screens up to 540 px tall.
 const ARENA_MOBILE_CONSOLE_QUERY='(orientation:landscape) and (max-height:540px), (orientation:landscape) and (pointer:coarse)';
 function arenaMobileSyncConsole(){
@@ -448,7 +449,7 @@ function arenaPortableFitMobileStage(){
     if(shelf)shelf.setAttribute('data-overlay-only','true');
     if(typeof arenaMobilePositionTestDrawer==='function')arenaMobilePositionTestDrawer();
     arenaMobileMeasureScreen(video,ratio==='16:9');
-    // Consola: pause and fullscreen go in the free band left of the arena, or next to its scoreboard.
+    // Consola: pause goes in the free band left of the arena, or next to its scoreboard.
     if(consoleView){
         const arena=document.getElementById('viewport16x9')?.getBoundingClientRect();
         const band=!arena||arena.left>=52;
@@ -1144,6 +1145,9 @@ html.arena-mobile-console.arena-mobile-offline :is(body>header:first-of-type,#ar
 html.arena-mobile-console.arena-mobile-offline[data-console-bar="row"] :is(body>header:first-of-type,#arenaMobileFullscreenBar){padding-left:var(--arena-console-bar-left)!important}
 html.arena-mobile-console.arena-mobile-offline[data-console-bar="row"] #arenaMobileFloating{flex-direction:row!important}
 html.arena-mobile-console.arena-mobile-offline #arenaMobileFloating button:not([hidden]):not(#arenaPortableToggleGuide){pointer-events:auto!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;opacity:.82}
+html.arena-mobile-console.arena-mobile-offline #arenaMobileFloating #arenaPortableFullscreen{position:fixed!important;top:calc(6px + env(safe-area-inset-top))!important;right:calc(6px + env(safe-area-inset-right))!important}
+html.arena-mobile-console.arena-mobile-offline #viewport16x9 div:has(>.hud-glass>#hudTimer16){padding-right:calc(50px + env(safe-area-inset-right))}
+html.arena-mobile-console.arena-mobile-offline #viewport16x9 #lobbyOverlay16{right:calc(56px + env(safe-area-inset-right))}
 html.arena-mobile-console.arena-mobile-offline #dualMonitorsGrid[data-focus]>:is(#card-9x16,#card-16x9):is(*,:fullscreen,:not([hidden])),html.arena-mobile-console.arena-mobile-offline :is(#card-9x16,#card-16x9):is(:fullscreen,:not([hidden])){padding-top:0!important}
 html.arena-mobile-console.arena-mobile-offline #dualMonitorsGrid #card-16x9 #viewport16x9:is(div),html.arena-mobile-console.arena-mobile-offline :is(#card-16x9:fullscreen,.arena-mobile-theater #card-16x9) #viewport16x9:is(div){width:100vw!important;height:var(--arena-mobile-video-height,100dvh)!important;max-width:100vw!important;max-height:100dvh!important;aspect-ratio:auto!important}
 html.arena-mobile-console.arena-mobile-offline #arenaWorkspace{padding:0!important}
