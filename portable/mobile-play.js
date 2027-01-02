@@ -56,7 +56,7 @@ let arenaPlayStarting=false,arenaPlayRestore=null;
 const arenaPlayMe=()=>typeof fighters==='undefined'?null:fighters.find(f=>f.isStreamer);
 const arenaPlayShared=()=>typeof arenaNetMatch!=='undefined'&&!!arenaNetMatch;
 function arenaPlayFactor(){
-    if(arenaPlayShared()||arenaLocalOn()||arenaPlaySession.kind==='training')return ARENA_PLAY_LEVELS.normal;
+    if(arenaPlayShared()||arenaLocalOn()||['training','comic'].includes(arenaPlaySession.kind))return ARENA_PLAY_LEVELS.normal;
     return arenaPlayLevelValues();
 }
 arenaLinkUp({
@@ -156,6 +156,7 @@ function arenaGameOnResult(result){
     const session=arenaPlaySession;
     // The training never ends on a result: it goes on with both fighters fresh.
     if(session.kind==='training'){setTimeout(()=>{if(arenaPlaySession===session&&gameState==='VICTORY'&&arenaGameMode())arenaPlayStartTraining(true);},0);return;}
+    if(session.kind==='comic')return;
     // A fight on a shared screen belongs to everybody: it does not count for the record of whoever owns the game.
     const facts=arenaLocalOn()?null:arenaPlayFacts(result),first=!session.done;let earned=null,fresh=[];
     if(facts&&first){
@@ -188,6 +189,7 @@ function arenaPlayDecorateResult(){
 function arenaPlayRematch(){
     if(arenaPlaySession.kind==='path'&&!arenaPlayShared()){arenaPlayStartStage(arenaPlaySession.stage);return true;}
     if(arenaPlaySession.kind==='training'){arenaPlayStartTraining();return true;}
+    if(arenaPlaySession.kind==='comic'){arenaPlayStartComic();return true;}
     return false;
 }
 // ----- Entrenamiento: one rival, energy that comes back and a list of moves that ticks itself off. -----
@@ -229,6 +231,12 @@ function arenaPlayStartTraining(keep=false){
     if(!keep)arenaPlayLesson={index:0,x:0,wait:0};
     const me=arenaPlayMe();arenaPlayLesson.x=me?me.x:0;arenaPlaySyncTraining();return true;
 }
+// Both ways to learn, the list of moves and the level of Gorr and Zumbo, give the same medal.
+function arenaPlayTrained(){
+    if(arenaPlayProgress.trained)return;
+    arenaPlayProgress.trained=1;const fresh=arenaPlayNewMedals(arenaPlayProgress);arenaPlaySave();
+    if(fresh.length)arenaPortableReport?.('🏅 '+arenaMobileText('Medalla nueva:')+' '+arenaMobileText(fresh[0][1]));
+}
 function arenaPlayTrainingTick(){
     if(arenaPlaySession.kind!=='training'||!arenaGameMode())return arenaPlaySyncTraining();
     if(gameState!=='COMBAT'||isGamePaused)return;
@@ -243,10 +251,7 @@ function arenaPlayTrainingTick(){
     if(lesson[1](me,arenaPlayLesson)){
         arenaPlayLesson={index:arenaPlayLesson.index+1,x:me.x,wait:Date.now()+700,skipped:arenaPlayLesson.skipped};
         playSound('hype');
-        if(arenaPlayLesson.index>=lessons.length&&!arenaPlayLesson.skipped&&!arenaPlayProgress.trained){
-            arenaPlayProgress.trained=1;const fresh=arenaPlayNewMedals(arenaPlayProgress);arenaPlaySave();
-            if(fresh.length)arenaPortableReport?.('🏅 '+arenaMobileText('Medalla nueva:')+' '+arenaMobileText(fresh[0][1]));
-        }
+        if(arenaPlayLesson.index>=lessons.length&&!arenaPlayLesson.skipped)arenaPlayTrained();
         arenaPlaySyncTraining();
     }
 }
@@ -278,6 +283,8 @@ function arenaPlaySheet(id,show,build,opener){
     if(show){sheet.querySelector('.arena-game-sheet').scrollTop=0;(sheet.querySelector('[data-focus]')||sheet.querySelector('.is-go'))?.focus({preventScroll:true});}
     else if(!document.getElementById('arenaGameTitle')?.hidden)document.getElementById(opener)?.focus({preventScroll:true});
 }
+function arenaPlayShowLearn(show){arenaPlaySheet('arenaGameLearn',show,()=>{},'arenaGameTrainBtn');}
+function arenaPlayShowGate(show){arenaPlaySheet('arenaGameGate',show,()=>{},'arenaGamePathBtn');}
 function arenaPlayShowPath(show){arenaPlaySheet('arenaGamePath',show,arenaPlayBuildPath,'arenaGamePathBtn');}
 function arenaPlayShowProgress(show){arenaPlaySheet('arenaGameProgress',show,arenaPlayBuildProgress,'arenaGameProgressBtn');}
 function arenaPlayNextStage(){const i=ARENA_PLAY_PATH.findIndex((_,n)=>!arenaPlayProgress.path[n]);return i<0?ARENA_PLAY_PATH.length-1:i;}
@@ -286,8 +293,11 @@ function arenaPlayBuildPath(){
     document.getElementById('arenaPlayPathStars').textContent='★ '+arenaPlayStars(arenaPlayProgress)+' / '+ARENA_PLAY_PATH.length*3;
     document.getElementById('arenaPlayPathHint').hidden=ARENA_PLAY_PATH.every((_,i)=>i===0||arenaPlayProgress.path[i-1]>0);
     arenaPathStyle();
-    list.innerHTML=ARENA_PLAY_PATH.map((stage,i)=>arenaPathStageHTML(stage,i,{open:arenaPlayOpenStage(i),stars:arenaPlayProgress.path[i],next:i===next})).join('');
+    // Before the first fight, the gate: it gives no stars and closes nothing.
+    list.innerHTML='<button type="button" class="arena-play-stage" id="arenaPlayPrologue"><b>0</b><span><strong>'+escapeHTML(t('Prólogo: la puerta'))+'</strong><small>'+escapeHTML(t('Nadie entra sin examen.'))+'</small><span class="arena-path-faces">'+arenaPathFaceHTML({id:'gorr'},false)+arenaPathFaceHTML({id:'zumbo'},false)+'</span></span><i>'+(arenaPlayProgress.trained?'✓':'')+'</i></button>'
+        +ARENA_PLAY_PATH.map((stage,i)=>arenaPathStageHTML(stage,i,{open:arenaPlayOpenStage(i),stars:arenaPlayProgress.path[i],next:i===next})).join('');
     list.querySelectorAll('[data-play-stage]').forEach(b=>b.onclick=()=>arenaPlayStartStage(Number(b.dataset.playStage)));
+    document.getElementById('arenaPlayPrologue').onclick=arenaPlayStartComic;
     const go=document.getElementById('arenaPlayPathGo');go.textContent='▶ '+t('Pelea')+' '+(next+1);
     requestAnimationFrame(()=>list.querySelector('[data-focus]')?.scrollIntoView({block:'nearest'}));
 }
@@ -332,9 +342,10 @@ function arenaPlaySyncLevel(){
 }
 function arenaPlaySyncTitle(){
     const badge=document.getElementById('arenaPlayPathBadge');if(badge)badge.textContent='★ '+arenaPlayStars(arenaPlayProgress)+'/'+ARENA_PLAY_PATH.length*3;
+    const first=document.getElementById('arenaGameFirst');if(first)first.hidden=arenaPlayProgress.fights>0||arenaPlayProgress.trained>0;
 }
 // ----- Menus with a controller or the arrow keys -----
-const ARENA_PLAY_MENU_ORDER=['arenaGameHelp','arenaGameOptions','arenaGameAdvancedSheet','arenaGameRoster','arenaGameLocal','arenaGameRoom','arenaGamePath','arenaGameProgress','arenaGameResult','arenaGamePause','arenaGameTitle','arenaPortableSetup'];
+const ARENA_PLAY_MENU_ORDER=['arenaGameHelp','arenaGameOptions','arenaGameAdvancedSheet','arenaGameRoster','arenaGameLocal','arenaGameRoom','arenaGameLearn','arenaGameGate','arenaGamePath','arenaGameProgress','arenaGameResult','arenaGamePause','arenaGameTitle','arenaPortableSetup'];
 function arenaPlayMenu(){return ARENA_PLAY_MENU_ORDER.map(id=>document.getElementById(id)).find(n=>n&&!n.hidden)||null;}
 function arenaPlayMenuItems(menu){
     return [...menu.querySelectorAll('button,input,select,summary,a[href]')].filter(n=>{if(n.disabled||n.type==='hidden')return false;const r=(n.type==='radio'?n.closest('label')||n:n).getBoundingClientRect();return r.width>1&&r.height>1&&getComputedStyle(n).visibility!=='hidden';});
@@ -389,7 +400,7 @@ document.addEventListener('keydown',event=>{
 const ARENA_PLAY_NARRATOR_KEY='arenaLivePlayNarratorV1';
 let arenaPlayNarrator=(()=>{try{return localStorage.getItem(ARENA_PLAY_NARRATOR_KEY)!=='0';}catch(_){return true;}})();
 // In the story he only narrates the tournament fights (host).
-function arenaGameNarrates(){const session=arenaPlaySession;return arenaPlayNarrator&&(session.kind!=='path'||!!ARENA_PLAY_PATH[session.stage]?.host)&&arenaGameMatchStarted&&arenaPlaySession.kind!=='training'&&document.getElementById('arenaGameTitle')?.hidden!==false;}
+function arenaGameNarrates(){const session=arenaPlaySession;return arenaPlayNarrator&&(session.kind!=='path'||!!ARENA_PLAY_PATH[session.stage]?.host)&&arenaGameMatchStarted&&!['training','comic'].includes(arenaPlaySession.kind)&&document.getElementById('arenaGameTitle')?.hidden!==false;}
 function arenaPlaySetNarrator(on){
     arenaPlayNarrator=!!on;try{localStorage.setItem(ARENA_PLAY_NARRATOR_KEY,on?'1':'0');}catch(_){}
     if(!on)clearArenaNarrator();
@@ -398,8 +409,8 @@ function arenaPlaySetNarrator(on){
 document.addEventListener('visibilitychange',()=>{
     if(document.hidden&&arenaGameMode()&&gameState==='COMBAT'&&arenaGameMatchStarted&&!isGamePaused&&!arenaPortableSetupOpen&&!arenaPlayShared()&&!arenaGameSheetsOpen())arenaGameShowPause(true);
 });
-const ARENA_PLAY_CSS=`#arenaGamePath,#arenaGameProgress{--g-ink:#0d0b12;--g-gold:#e8b04a;--g-gold-lit:#ffd98a;--g-ember:#e2603a;--g-teal:#5fd8c4;position:fixed;inset:0;z-index:1720;display:flex;align-items:center;justify-content:center;padding:16px;background:#0b0a10c4;font-family:"Jersey 15",system-ui,sans-serif;color:#efe6d2}
-#arenaGamePath[hidden],#arenaGameProgress[hidden],.arena-game-sheet [hidden]{display:none!important}
+const ARENA_PLAY_CSS=`#arenaGamePath,#arenaGameProgress,#arenaGameLearn,#arenaGameGate{--g-ink:#0d0b12;--g-gold:#e8b04a;--g-gold-lit:#ffd98a;--g-ember:#e2603a;--g-teal:#5fd8c4;position:fixed;inset:0;z-index:1720;display:flex;align-items:center;justify-content:center;padding:16px;background:#0b0a10c4;font-family:"Jersey 15",system-ui,sans-serif;color:#efe6d2}
+#arenaGamePath[hidden],#arenaGameProgress[hidden],#arenaGameLearn[hidden],#arenaGameGate[hidden],.arena-game-sheet [hidden]{display:none!important}
 #arenaGameTitle .arena-game-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#arenaGameTitle .arena-game-duo .arena-game-btn{padding-inline:4px;font-size:min(20px,5.2vw)}#arenaGameTitle #arenaGameInvite{padding-inline:4px;font-size:min(20px,5.2vw);border-color:var(--g-teal);color:#efe6d2}:is(#arenaGameInvite,#arenaRoomShare) .aic{color:var(--g-teal)}.arena-room-share #arenaRoomShare{border-color:var(--g-teal)}#arenaGameTitle .arena-game-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#arenaGameTitle .arena-game-btn.is-tile{letter-spacing:0}
 #arenaGameTitle .arena-game-btn.is-tile{font-size:17px;padding:8px 1px 6px}
 #arenaGameTitle .arena-play-main{position:relative;flex-wrap:wrap;background:#3a3350}#arenaPlayPathBadge{color:var(--g-gold-lit);font-size:20px;white-space:nowrap}
@@ -438,7 +449,9 @@ html.arena-mobile-gamepad :is(.arena-game-sheet,#arenaGameTitle,#arenaPortableSe
 :is(#arenaGamePause,#arenaGameResult) .arena-game-sheet{width:min(94vw,600px);grid-template-columns:1fr 1fr}:is(#arenaGamePause,#arenaGameResult) .arena-game-sheet>:is(h2,p,.arena-game-stats,#arenaPlayResult,.is-go,.is-quiet){grid-column:1/-1}#arenaGameResult .arena-game-sheet h2{margin:0}
 #arenaGameTitle .arena-game-tiles{gap:5px}#arenaGameTitle .arena-game-btn.is-tile{font-size:clamp(12px,1.75vw,17px);padding-inline:0}#arenaGameTitle .arena-game-menu{width:min(47vw,380px)}#arenaGameResult .arena-game-sheet{width:min(94vw,680px);grid-template-columns:repeat(3,1fr)}#arenaGameResult .arena-game-sheet>.arena-game-btn.is-quiet{grid-column:auto}#arenaGameResult .arena-game-btn:not(.is-go){font-size:20px;padding-inline:2px}#arenaGameResult .arena-game-sheet h2{font-size:32px}#arenaPlayResult{grid-template-columns:1fr 1fr;align-items:center}.arena-play-goals{gap:2px}.arena-play-goals li{font-size:18px}.arena-play-goals b{font-size:20px}.arena-play-goals:only-child{grid-column:1/-1;grid-template-columns:repeat(3,auto)}.arena-play-goals{grid-row:1/4}#arenaPlayTraining{padding:4px 6px;gap:3px;top:calc(max(8px,env(safe-area-inset-top)) + 84px)}#arenaPlayLesson b{font-size:18px}#arenaPlayLesson span{font-size:12px}#arenaPlayTraining button{min-height:30px;font-size:15px}#arenaGameTitle .arena-game-btn.is-tile{min-height:58px;font-size:16px}}
 /* v1.103 · On a short phone standing up the menu gives the fighters room between the title and Jugar ahora. */
-@media (orientation:portrait) and (max-height:700px){#arenaGameTitle .arena-game-menu{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense}#arenaGameTitle .arena-game-menu>*{grid-column:1/-1}#arenaGameTitle .arena-game-menu>:is(#arenaGameWatch,#arenaGameInvite){grid-column:auto;padding-inline:2px;font-size:min(17px,4.5vw)}#arenaGameTitle .arena-game-logo{margin-top:1vh}#arenaGameTitle .arena-game-logo b{font-size:min(19vw,72px)}#arenaGameTitle .arena-game-logo i{font-size:min(5vw,20px);margin-top:6px}#arenaGameTitle .arena-game-menu{gap:7px;margin-bottom:24px}#arenaGameTitle .arena-game-btn{min-height:42px;padding-block:5px 4px}#arenaGameTitle .arena-game-btn.is-go{min-height:52px;font-size:30px}#arenaGameTitle .arena-game-btn.is-tile{min-height:56px}}`;
+@media (orientation:portrait) and (max-height:700px),(orientation:landscape) and (max-height:430px){#arenaGameTitle .arena-game-menu{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:dense}#arenaGameTitle .arena-game-menu>*{grid-column:1/-1}#arenaGameTitle .arena-game-menu>:is(#arenaGameWatch,#arenaGameInvite){grid-column:auto;padding-inline:2px;font-size:clamp(14px,2.2vmax,17px)}#arenaGameTitle #arenaGameFirst{font-size:min(18px,4.8vw)}}
+@media (orientation:landscape) and (max-height:430px){#arenaGameTitle .arena-game-menu{gap:6px}#arenaGameTitle .arena-game-btn{min-height:38px;padding-block:3px}#arenaGameTitle .arena-play-main{font-size:18px}}
+@media (orientation:portrait) and (max-height:700px){#arenaGameTitle .arena-game-logo{margin-top:1vh}#arenaGameTitle .arena-game-logo b{font-size:min(19vw,72px)}#arenaGameTitle .arena-game-logo i{font-size:min(5vw,20px);margin-top:6px}#arenaGameTitle .arena-game-menu{gap:6px;margin-bottom:20px}#arenaGameTitle .arena-game-btn{min-height:42px;padding-block:5px 4px}#arenaGameTitle .arena-game-btn.is-go{min-height:52px;font-size:30px}#arenaGameTitle .arena-game-btn.is-tile{min-height:56px}}`;
 function arenaPlayInstall(){
     if(!document.getElementById('arenaGameTitle')||document.getElementById('arenaGamePath'))return;
     const style=document.createElement('style');style.id='arenaPlayStyle';style.textContent=ARENA_PLAY_CSS;document.head.appendChild(style);
@@ -447,18 +460,25 @@ function arenaPlayInstall(){
     const progress=make('arenaGameProgress','arenaPlayProgressTitle','<h2 id="arenaPlayProgressTitle">Mi progreso</h2><div id="arenaPlayStats" class="arena-game-stats"></div><h3 class="arena-play-heading">Victorias por clase</h3><ul id="arenaPlayClasses" class="arena-play-classes"></ul><h3 class="arena-play-heading"><b style="font-weight:400">Medallas</b><span id="arenaPlayMedalCount"></span></h3><ul id="arenaPlayMedals" class="arena-play-medals"></ul>'
         +'<button type="button" id="arenaPlayErase" class="arena-game-btn is-quiet">Borrar progreso</button><div id="arenaPlayEraseAsk" hidden><p>¿Borrar tus peleas, medallas y estrellas? No se puede deshacer.</p><button type="button" id="arenaPlayEraseNo" class="arena-game-btn">No</button><button type="button" id="arenaPlayEraseYes" class="arena-game-btn is-quiet">Sí, borrar</button></div>'
         +'<button type="button" id="arenaPlayProgressClose" class="arena-game-btn is-go">Listo</button>');
+    const learn=make('arenaGameLearn','arenaPlayLearnTitle','<h2 id="arenaPlayLearnTitle">Entrenar</h2><button type="button" id="arenaPlayLearnComic" class="arena-game-btn is-go">Prólogo: la puerta</button><button type="button" id="arenaPlayLearnMoves" class="arena-game-btn">Practicar movimientos</button><button type="button" id="arenaPlayLearnClose" class="arena-game-btn is-quiet">Volver</button>');
+    // The gate of the tournament: where the prologue of Gorr and Zumbo ends and the Camino begins.
+    const gate=make('arenaGameGate','arenaPlayGateTitle','<h2 id="arenaPlayGateTitle">La puerta está abierta</h2><p class="arena-play-sub">Kai te espera en la primera pelea.</p><button type="button" id="arenaPlayGateGo" class="arena-game-btn is-go">▶ Empezar el Camino</button><button type="button" id="arenaPlayGateClose" class="arena-game-btn is-quiet">Salir al inicio</button>');
+    gate.addEventListener('keydown',event=>{if(event.key!=='Escape')return;event.preventDefault();event.stopPropagation();arenaPlayShowGate(false);});
+    learn.addEventListener('keydown',event=>{if(event.key!=='Escape')return;event.preventDefault();event.stopPropagation();arenaPlayShowLearn(false);});
     for(const sheet of [path,progress])sheet.addEventListener('keydown',event=>{if(event.key!=='Escape')return;event.preventDefault();event.stopPropagation();if(sheet===path)arenaPlayShowPath(false);else arenaPlayShowProgress(false);});
     const on=(id,run)=>{const n=document.getElementById(id);if(n)n.onclick=run;return n;};
     on('arenaPlayPathClose',()=>arenaPlayShowPath(false));on('arenaPlayPathGo',()=>arenaPlayStartStage(arenaPlayNextStage()));
     on('arenaPlayProgressClose',()=>arenaPlayShowProgress(false));on('arenaPlayErase',()=>arenaPlayAskErase(true));on('arenaPlayEraseNo',()=>arenaPlayAskErase(false));on('arenaPlayEraseYes',arenaPlayErase);
     // Title: the path and the training under JUGAR AHORA, and the progress next to the other tiles.
-    document.getElementById('arenaGamePlay').insertAdjacentHTML('afterend','<button type="button" id="arenaGameWatch" class="arena-game-btn">👁 Modo espectador</button><button type="button" id="arenaGamePathBtn" class="arena-game-btn arena-play-main"><span>🏆 Camino del campeón</span><span id="arenaPlayPathBadge"></span></button><div class="arena-game-duo"></div>');
+    document.getElementById('arenaGamePlay').insertAdjacentHTML('afterend','<button type="button" id="arenaGameFirst" class="arena-game-btn" hidden>👋 ¿Primera vez? Empieza aquí</button><button type="button" id="arenaGameWatch" class="arena-game-btn">👁 Modo espectador</button><button type="button" id="arenaGamePathBtn" class="arena-game-btn arena-play-main"><span>🏆 Camino del campeón</span><span id="arenaPlayPathBadge"></span></button><div class="arena-game-duo"></div>');
     const duo=document.querySelector('#arenaGameTitle .arena-game-duo');
     duo.innerHTML='<button type="button" id="arenaGameTrainBtn" class="arena-game-btn">🎯 Entrenar</button>';duo.append(document.getElementById('arenaGameFriends'));
     duo.insertAdjacentHTML('afterend','<button type="button" id="arenaGameInvite" class="arena-game-btn">🔗 Invitar a un amigo</button>');document.getElementById('arenaGameInvite').onclick=arenaRoomInviteFriend;
     const friends=document.getElementById('arenaGameFriends');arenaRoomRenderTitle();
     document.getElementById('arenaGameFighters').insertAdjacentHTML('afterend','<button type="button" id="arenaGameProgressBtn" class="arena-game-btn is-tile">🏅 Progreso</button>');
-    on('arenaGamePathBtn',()=>arenaPlayShowPath(true));on('arenaGameTrainBtn',()=>{arenaPlayStartTraining();arenaMobileConsoleFullscreen();});on('arenaGameProgressBtn',()=>arenaPlayShowProgress(true));
+    on('arenaGameFirst',()=>{arenaPlayStartComic();arenaMobileConsoleFullscreen();});on('arenaGamePathBtn',()=>arenaPlayShowPath(true));on('arenaGameTrainBtn',()=>arenaPlayShowLearn(true));on('arenaPlayLearnClose',()=>arenaPlayShowLearn(false));
+    on('arenaPlayGateClose',()=>arenaPlayShowGate(false));on('arenaPlayGateGo',()=>{arenaPlayShowGate(false);arenaPlayStartStage(0);});
+    for(const [id,start] of [['arenaPlayLearnComic',arenaPlayStartComic],['arenaPlayLearnMoves',arenaPlayStartTraining]])on(id,()=>{arenaPlayShowLearn(false);start();arenaMobileConsoleFullscreen();});on('arenaGameProgressBtn',()=>arenaPlayShowProgress(true));
     // Difficulty, where the other rules of a fight are.
     const level='<div class="arena-game-row arena-play-level"><span><i class="arena-help-name" data-arena-help="level">Dificultad</i></span><div class="arena-game-seg">'+Object.entries(ARENA_PLAY_LEVELS).map(([key,value])=>'<button type="button" data-play-level="'+key+'">'+value.label+'</button>').join('')+'</div></div>'
         +'<div class="arena-play-values">'+Object.entries(ARENA_PLAY_OWN).map(([key,[name,,low,high,step]])=>'<label data-play-value="'+key+'"><span>'+name+'</span><b></b><input type="range" min="'+low+'" max="'+high+'" step="'+step+'" hidden></label>').join('')+'</div>';

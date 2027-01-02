@@ -1,3 +1,14 @@
+## v1.123.0 — Prólogo: la puerta, con Gorr y Zumbo (2027-01-02)
+
+PolKent: «crear un nuevo modo interactivo con 2 personajes cómicos […] que rompen la cuarta pared y no hacen nada si no haces nada […] mi inspiración es los niveles que te enseñan a jugar sin decirte que botones apretar». Pidió también «todo en un mismo nivel», con rivales que ellos hacen aparecer y Kai de aliado al final, y que fuera el prólogo del modo historia. Recibió el nivel completo para jugarlo y respondió «Publicalo».
+
+- **Un solo nivel de 13 escenas** que enseña a caminar, saltar, golpear, defender, esquivar, agarrar y usar el especial, y luego las reglas y movimientos propios de Arena, Smash y Duelo. Al final peleas contra los dos con Kai a tu lado.
+- **Nadie nombra un botón.** Si no haces nada, ellos tampoco. Zumbo insiste primero y Gorr traduce. Si te cuesta, Zumbo lo hace delante de ti; lo último es un dedo, un botón encendido o la tecla que tienes puesta.
+- **Sin objetos nuevos:** los mismos escenarios y personajes del juego.
+- **Dónde está:** «¿Primera vez? Empieza aquí» en la portada de quien aún no jugó, Entrenar, y la primera casilla del Camino del campeón. Da la medalla «Bien entrenado» y abre la primera pelea.
+- **Pausa, «Saltar esta sala»**, para quien ya sabe; así no da la medalla.
+- La portada cabe entera en celulares bajitos. En los 8 idiomas.
+
 ## v1.122.0 — Ajustes y pausa arriba a la derecha (2027-01-02)
 
 PolKent: «voy a requerir que reubiques los botones de pausa y de ajustes también a la esquina superior derecha, asegúrate todos los botones estén bien acomodados en todos los modos de pantalla y modos de juego y modos streamer». Vio las dos imágenes y eligió «Sí, juego y streamer».

@@ -443,7 +443,7 @@ onmessage=e=>{for(const [id,sound] of e.data){const work=arenaChipWrite(sound);l
         }
         // The game loop calls this every frame; it only acts when the wanted track changes.
         function syncArenaMusic(state,mode){
-            const wanted=state==='LOBBY'?'lobby':state==='COMBAT'?(mode==='1v1'?'final':'combat'):null;
+            const wanted=arenaLink.hush()?null:state==='LOBBY'?'lobby':state==='COMBAT'?(mode==='1v1'?'final':'combat'):null;
             if(wanted&&!audioCtx&&soundEnabled&&arenaRuntime.masterVolume>0&&arenaMusicVolume()>0)initAudio();
             setArenaMusic(wanted);
         }

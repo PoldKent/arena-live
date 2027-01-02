@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <b>v1.122.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
+  <b>v1.123.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
 </p>
 
 ---
 
-# Arena Live · v1.122.0
+# Arena Live · v1.123.0
 
 **Arena Live es un juego de combate en pixel con dos formas de jugar: en la PC haces stream y el público de tu TikTok LIVE entra a pelear con comandos de chat, taps y regalos; en el celular juegas ahora, como cualquier juego.** Las dos usan el mismo motor y la misma física.
 
@@ -70,7 +70,7 @@ Cada minuto activo da un premio sorpresa y sube de rango (Novato, Bronce, Plata,
 - **Básicos y Avanzados (v1.105):** cada categoría de Ajustes muestra lo básico y el resto está en la categoría **Avanzados**, en grupos cerrados; también en las Opciones del Modo Juego. Un número dorado avisa cuántos no están de fábrica.
 - **Estilo propio:** todo en pixel con paleta de piedra, oro y fuego: luchadores, golpes, especiales, escenarios con paisaje e isla de piedra, menús y letras. Sonido y música sintetizados en el juego, sin archivos de audio: efectos originales al estilo del chip de la Mega Drive, elegidos uno por uno por PolKent, y una canción original en C♯ menor a 150 BPM con piano, coro, flauta y marcha, al estilo de las consolas de 32 bits.
 - **Jugar ahora en el celular:** pantalla de inicio con botón de pantalla completa arriba a la derecha (quita las barras del navegador), elección de luchador y traje, joystick con botones o control táctil, pausa y resultado con revancha. Con el celular de lado la pelea ocupa toda la pantalla (en Android entra sola en pantalla completa) y se puede jugar con mando.
-- **Modo Juego completo:** Camino del campeón (30 peleas que se van descubriendo, con diálogos cortos, aliados, guerras de clases y jefes gigantes), Entrenar con los nueve movimientos, cuatro dificultades (una con tus propios valores), y Mi progreso con victorias por clase y 13 medallas. Se guarda en tu equipo y funciona sin conexión.
+- **Modo Juego completo:** Camino del campeón (30 peleas que se van descubriendo, con diálogos cortos, aliados, guerras de clases y jefes gigantes), un prólogo cómico en el que Gorr y Zumbo enseñan a jugar sin nombrar un botón, Entrenar con la lista de movimientos, cuatro dificultades (una con tus propios valores), y Mi progreso con victorias por clase y 13 medallas. Se guarda en tu equipo y funciona sin conexión.
 - **Emisión:** dos capturas sincronizadas de la misma pelea, 1920×1080 y 1080×1920, más el Modo OBS.
 - **Narrador:** Don Ulo, un búho presentador, presenta el show en el LIVE, en el modo espectador y en tus propias peleas de Jugar ahora (en el Camino del campeón, solo en las de torneo: 1, 29 y 30; se apaga en Opciones › Sonido): cuenta regresiva, cambios de modo (arena, Smash y duelo final), quién entra, quién cae, duelo, campeón y mensajes del chat. La pelea la cuenta con los nombres de los personajes (Kai, Mara…); los saludos y los mensajes del chat, con el nombre del espectador. Suena por un megáfono y con eco de arena gigante; cada efecto se apaga por separado en los ajustes de sonido. Trae su propia voz, «Anunciador», hecha por PolKent con el [Creador de Narradores](creador-de-narradores/README.md): 290 frases que el juego combina en sus pausas para contar cada caída con el nombre y el traje, sin repetirse en la misma pelea. El globo muestra palabra por palabra lo que está diciendo. En la app de Windows dice además, justo después de la frase grabada, el nombre de los espectadores que se unen, caen o ganan, y lee el chat, con la misma voz (sin ella, lo hace la voz del equipo o queda en pantalla, según «Nombres y chat»): usa los dos audios del narrador y el motor del Creador ([Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) con [audio.cpp](https://github.com/0xShug0/audio.cpp), Apache-2.0) en la tarjeta gráfica de esa PC. Hacen falta unos 6 GB de memoria de video y una descarga única de 2,7 GB, que se ahorra si ya usaste el Creador ahí; sin eso, los nombres salen en pantalla. Habla el idioma de su voz aunque los menús estén en otro. Para cambiar su voz, sube un narrador hecho con el Creador de Narradores a la carpeta [`narrador/`](narrador/README.md).
 - **Función automática:** la sala abre vacía y la pelea empieza cuando termina el contador (1 minuto y medio de fábrica). Mientras tanto, los bots se van uniendo por el chat, uno nuevo cada 30 segundos aproximadamente; con el chat simulado apagado no entra ninguno, salvo los que agregues con «+1». **Los bots juegan como un espectador más** y hacen todo escribiendo en el chat: eligen o cambian de luchador, votan, toman bando, piden su poder y su ultra con P y, si cayeron, apoyan a otro con +. Sin público y con Entrada libre, cada ronda pasa por Arena, Smash, Arena, Smash, Duelo y ganador.
@@ -148,7 +148,7 @@ Si Git avisa de cambios locales, consérvalos y resuelve el conflicto; **no** us
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v1.122.0-movil.html`**, un solo archivo de unos 10 MB (casi todo es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. Si solo quieres jugar, abre [Jugar ahora](https://poldkent.github.io/arena-live/mobile.html): es el mismo juego, sin generar nada. No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
+Genera **`dist/Arena-Live-v1.123.0-movil.html`**, un solo archivo de unos 10 MB (casi todo es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. Si solo quieres jugar, abre [Jugar ahora](https://poldkent.github.io/arena-live/mobile.html): es el mismo juego, sin generar nada. No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
 
 ## Probar y mantener
 

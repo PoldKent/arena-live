@@ -361,15 +361,17 @@ function arenaPathRise(me){
 }
 // What a fight of the Camino answers to the fight itself (arenaLink, engine/arena-game.js).
 arenaLinkUp({
-    lobby(){arenaPathFight=null;arenaPathIntroOff();},
-    prepared(){const stage=arenaPathStage();arenaPathFight=null;if(stage&&arenaPlayStarting)arenaPathCast(stage);},
+    lobby(){arenaPathFight=null;arenaComicOff();arenaPathIntroOff();},
+    prepared(){const stage=arenaPathStage();arenaPathFight=null;if(stage&&arenaPlayStarting)arenaPathCast(stage);else if(arenaComicOn()&&arenaPlayStarting)arenaComicCast();},
     rescue(victim){
+        if(arenaComic)return arenaComicRescue(victim);
         const fight=arenaPathFight;if(!fight)return false;
         if(victim.isStreamer&&fight.stage.rise&&!fight.risen){arenaPathRise(victim);return true;}
         arenaPathEvents(victim);return false;
     },
     fell(){if(arenaPathFight)arenaPathEnd();},
     tick(){
+        if(arenaComic)return arenaComicTick();
         const fight=arenaPathFight;if(!fight||gameState!=='COMBAT'||koSequenceActive)return;
         if(fight.stage.event&&activeMode==='iso'&&!arenaEvent.kind)arenaEvent.clock=Math.max(arenaEvent.clock,ARENA_MOVES.eventEvery-540);
         arenaPathEvents();if(fight.stage.wave){if(!fight.due&&arenaPathStanding('x')<2)fight.due=arenaSimulationTick+70;arenaPathWave(fight.stage);}
@@ -387,6 +389,7 @@ arenaLinkUp({
     },
     // Between two sides by time, the bar of the bosses shows the score: teal is yours.
     bossBar(){
+        if(arenaComic)return true;
         const stage=gameState==='COMBAT'?arenaPathFight?.stage:null;
         // In the duel the giant already has its life next to yours.
         if(stage&&activeMode==='1v1'){if(arenaBossBar.key!=='duel'){arenaBossBar.key='duel';for(const sfx of ['16','9']){const bar=document.getElementById('arenaBossBar'+sfx);if(bar)bar.hidden=true;}}return true;}
@@ -401,7 +404,9 @@ arenaLinkUp({
         }
         return true;
     },
-    quiet:()=>!!arenaPathFight,
+    quiet:()=>!!(arenaPathFight||arenaComic),
+    // The level of Gorr and Zumbo starts in silence: the music comes in when you move.
+    hush:()=>!!arenaComic&&arenaComic.room<1&&!arenaComic.closing,
     skill:()=>arenaPathFight?.stage.skill||0,
     event:()=>arenaPathFight?.stage.event||null,
     supers:()=>!!arenaPathFight&&arenaClassPowersAllowed(),

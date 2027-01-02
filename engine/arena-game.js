@@ -45,7 +45,7 @@
             sendAction: () => null,
             // The rules of a fight of the Camino.
             lobby: () => {}, prepared: () => {}, tick: () => {}, rescue: () => false, fell: () => {}, noReturn: () => false,
-            timedResult: () => null, event: () => null, bossBar: () => false, rings: () => false, quiet: () => false,
+            timedResult: () => null, event: () => null, bossBar: () => false, rings: () => false, quiet: () => false, hush: () => false,
             supers: () => false, skill: () => 0,
             // How hard the rivals are, by difficulty and by fight.
             damage: scale => scale, push: scale => scale, chase: cap => cap, hostChatOff: () => false,
@@ -3687,10 +3687,10 @@
         const ARENA_GRAB=Object.freeze({reach:2.5,height:1.2,startup:5,hold:16,miss:26,damage:18,launch:1.15,cooldown:70,safe:75,gap:1.45,ai:.07,aiDuel:.09});
         const ARENA_GRAB_COPY=Object.freeze({es:'¡AGARRE!',en:'GRAB!',fr:'SAISIE !',de:'GRIFF!',zh:'抓投！',ja:'つかみ！',pt:'AGARRÃO!',it:'PRESA!'});
         function arenaGrabbable(f,o){
-            return o!==f&&!o.eliminated&&!o.isBoss&&!o.giant&&!!o.onGround&&!(o.fallDrop>0)&&!(o.heldTimer>0)&&!(o.grabHold>0)&&!(o.grabSafe>0)&&!(o.downTimer>0)&&!(o.staggerTimer>0)
+            return o!==f&&!o.eliminated&&!o.isBoss&&(!o.giant||!!o.liftable)&&!!o.onGround&&!(o.fallDrop>0)&&!(o.heldTimer>0)&&!(o.grabHold>0)&&!(o.grabSafe>0)&&!(o.downTimer>0)&&!(o.staggerTimer>0)
                 &&!(o.knockbackTimer>0)&&!o.ledgeHang&&!arenaMoveInvulnerable(o)&&canFighterAttack(f,o);
         }
-        function arenaGrabReaches(f,o){const dx=(o.x-f.x)*f.facing;return dx>-f.radius*.3&&dx<=f.radius*ARENA_GRAB.reach&&Math.abs(o.y-f.y)<=f.radius*ARENA_GRAB.height;}
+        function arenaGrabReaches(f,o){const dx=(o.x-f.x)*f.facing;return dx>-f.radius*.3&&dx<=f.radius*ARENA_GRAB.reach+Math.max(0,o.radius-f.radius)&&Math.abs(o.y-f.y)<=f.radius*ARENA_GRAB.height;}
         // `aim` ('forward', 'back' or 'up') is where it throws when no direction is held: a swipe says it at once.
         function arenaStartGrab(f,aim='forward'){
             const sent=arenaLink.sendAction('arenaStartGrab',arguments);if(sent!==null)return sent;
@@ -5094,13 +5094,14 @@
                 writeArenaLocalizedHudText(document.getElementById(`lobbyDetectedMode${suffix}`), `${modeIcon} ${title}`);
             }
 
-            const aliveCount = aliveFighters.length;
+            // Whoever only watches (idle) is not one of those in the fight.
+            const inFight = fighters.filter(f => !f.idle).length, aliveCount = aliveFighters.filter(f => !f.idle).length;
             const topHearts = document.getElementById('topHearts');
             writeArenaHudText(topHearts, String(fighters.reduce((sum, fighter) => sum + (Number(fighter.likesReceived) || 0), 0)));
-            writeArenaHudText(document.getElementById('hudFighterCount16'), totalParticipants > fighters.length ? `${aliveCount}/${fighters.length} (${totalParticipants})` : `${aliveCount}/${fighters.length}`);
+            writeArenaHudText(document.getElementById('hudFighterCount16'), totalParticipants > fighters.length ? `${aliveCount}/${inFight} (${totalParticipants})` : `${aliveCount}/${inFight}`);
             writeArenaHudText(document.getElementById('topActivePlayers'), String(aliveCount));
             // v0.73: both captures show the same count with the same label (Vivos).
-            writeArenaHudText(document.getElementById('hudFighterCount9'), totalParticipants > fighters.length ? `${aliveCount}/${fighters.length} (${totalParticipants})` : `${aliveCount}/${fighters.length}`);
+            writeArenaHudText(document.getElementById('hudFighterCount9'), totalParticipants > fighters.length ? `${aliveCount}/${inFight} (${totalParticipants})` : `${aliveCount}/${inFight}`);
 
             if (gameState === 'COMBAT') {
                 document.getElementById('hud1v1Bars16').classList.toggle('hidden', activeMode !== '1v1');
@@ -5199,7 +5200,7 @@
 
             if (toMode === 'smash') {
                 showDualBanner(
-                    `⚡ ¡QUEDAN ${aliveFighters.length} VIVOS! CAMBIO A SMASH`,
+                    `⚡ ¡QUEDAN ${aliveFighters.filter(f => !f.idle).length} VIVOS! CAMBIO A SMASH`,
                     `¡Escenario de Plataformas + Bordes de Abismo + DOBLE SALTO activados!`
                 );
                 addKillFeed(`⚡ ¡${aliveFighters.length} Vivos! Arena cambia a SMASH`);
@@ -10027,7 +10028,7 @@
                     const spot = seated ? arenaStandsScreen(fighter, view) : null;
                     if (seated && !spot) { bubble.style.left = '-100%'; requestAnimationFrame(updateBubblePosition); return; } // no seat in this view
                     const screenX = spot ? spot.x : arenaLastRenderShake.x+view.width * 0.5 + (fighter.x - view.camX) * view.zoom;
-                    const screenY = spot ? spot.y : arenaLastRenderShake.y+view.height * 0.56 + (fighter.y-(fighter.z||0)+(fighter.fallDrop||0) - view.camY) * view.zoom - Math.max(24, (fighter.radius || 20) * view.zoom + 14);
+                    const screenY = spot ? spot.y : arenaLastRenderShake.y+view.height * 0.56 + (fighter.y-(fighter.z||0)+(fighter.fallDrop||0) - view.camY) * view.zoom - Math.max(24, (fighter.radius || 20) * (fighter.giant ? 2.5 : 1) * view.zoom + 14); // over the head of a giant, not over its face
                     if (frame++ % 30 === 0) measure();
                     if (!halfWidth) { requestAnimationFrame(updateBubblePosition); return; } // its view is not on screen
                     const side = Math.min(50, halfWidth + 1.2);
@@ -11614,7 +11615,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.122';
+        const ARENA_RELEASE_VERSION = '1.123';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -15523,7 +15524,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.122.0',
+            version: '1.123.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

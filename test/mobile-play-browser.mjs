@@ -201,6 +201,12 @@ try{
     });
     await check('Don Ulo tells your own fights, keeps quiet on the title and in the training, and has his own switch',async()=>{
         const said=()=>page.evaluate(()=>window.__said.splice(0).map(x=>x[0]));
+        // Android's Back closes the two new menus and never leaves the game.
+        for(const id of ['arenaGameLearn','arenaGameGate']){
+            await page.evaluate(id=>id==='arenaGameLearn'?document.getElementById('arenaGameTrainBtn').click():arenaPlayShowGate(true),id);
+            await page.waitForFunction(()=>history.state?.arenaMobilePanel);await page.evaluate(()=>history.back());
+            await page.waitForFunction(id=>document.getElementById(id).hidden&&!document.getElementById('arenaGameTitle').hidden&&!history.state?.arenaMobilePanel,id);
+        }
         await page.evaluate(()=>{window.__said=[];const say=arenaNarratorSay;window.__say=say;arenaNarratorSay=async(text,mood,moment)=>{__said.push([moment,text]);};soundEnabled=true;clearArenaNarrator();});
         assert.equal(await page.evaluate(()=>arenaNarratorActive()),false,'title');
         await page.evaluate(()=>ArenaPlay.startStage(0));await page.waitForTimeout(500);assert.ok((await said()).includes('go'));
@@ -370,15 +376,15 @@ try{
     const focus=()=>p.evaluate(()=>document.activeElement?.id||'');
     await check('the arrow keys reach every button of the title and Escape closes each screen',async()=>{
         await p.evaluate(()=>document.activeElement?.blur());const ids=new Set();
-        for(const key of ['ArrowDown','ArrowDown','ArrowDown','ArrowDown','ArrowRight','ArrowDown','ArrowDown','ArrowLeft','ArrowLeft','ArrowLeft','ArrowRight','ArrowLeft','ArrowUp','ArrowUp','ArrowLeft','ArrowUp','ArrowUp']){await p.keyboard.press(key);ids.add(await focus());}
-        for(const id of ['arenaGamePlay','arenaGameWatch','arenaGamePathBtn','arenaGameTrainBtn','arenaGameFriends','arenaGameInvite','arenaGameFighters','arenaGameProgressBtn'])assert.ok(ids.has(id),id+' in '+[...ids]);
+        for(const key of ['ArrowDown','ArrowDown','ArrowDown','ArrowDown','ArrowDown','ArrowRight','ArrowDown','ArrowDown','ArrowLeft','ArrowLeft','ArrowLeft','ArrowRight','ArrowLeft','ArrowUp','ArrowUp','ArrowLeft','ArrowUp','ArrowUp']){await p.keyboard.press(key);ids.add(await focus());}
+        for(const id of ['arenaGamePlay','arenaGameFirst','arenaGameWatch','arenaGamePathBtn','arenaGameTrainBtn','arenaGameFriends','arenaGameInvite','arenaGameFighters','arenaGameProgressBtn'])assert.ok(ids.has(id),id+' in '+[...ids]);
         for(const [button,sheet] of [['arenaGamePathBtn','arenaGamePath'],['arenaGameProgressBtn','arenaGameProgress'],['arenaGameFighters','arenaGameRoster']]){
             await p.locator('#'+button).click();assert.equal(await visible(p,sheet),true);await p.keyboard.press('Escape');await p.waitForTimeout(80);assert.equal(await visible(p,sheet),false,sheet);
         }
     });
     await check('a controller opens, moves through and leaves the menus, starts a fight and pauses it',async()=>{
         await p.evaluate(()=>{__padOn=true;window.dispatchEvent(new Event('gamepadconnected'));document.getElementById('arenaGamePlay').focus();});await p.waitForTimeout(100);
-        await press(13);assert.equal(await focus(),'arenaGameWatch');await press(13);assert.equal(await focus(),'arenaGamePathBtn');
+        await press(13);assert.equal(await focus(),'arenaGameFirst');await press(13);assert.equal(await focus(),'arenaGameWatch');await press(13);assert.equal(await focus(),'arenaGamePathBtn');
         await press(0);assert.equal(await visible(p,'arenaGamePath'),true);
         await press(1);assert.equal(await visible(p,'arenaGamePath'),false);
         await p.locator('#arenaGamePathBtn').focus();await press(0);await press(0);
@@ -637,6 +643,25 @@ try{
         }
     });
     // ----- Without storage -----
+    await check('v1.123 The prologue: it waits in silence, Zumbo speaks first, every menu is translated and it ends at the gate without leaving a trace',async()=>{
+        const {context,page}=await open({width:844,height:390}),before=await page.evaluate(()=>JSON.stringify([rejoinRuleMode,MAX_OPPORTUNITIES,autoAttackEnabled]));
+        const texts=await page.evaluate(()=>{const out=[];for(const [i,language] of ARENA_MOBILE_LANGUAGE_CODES.entries()){
+            setLanguage(language);arenaPlayShowGate(true);arenaPlayShowPath(true);
+            for(const row of ARENA_COMIC_TEXT.slice(-7)){const all=['arenaGameTitle','arenaGameLearn','arenaGameGate','arenaGamePath'].map(id=>document.getElementById(id).textContent).join(' ');const bare=row[i].replace(/^(👋|▶) /u,'');if(!all.includes(bare))out.push(language+': '+bare);}
+            arenaPlayShowPath(false);arenaPlayShowGate(false);}
+            setLanguage('es');return out;});
+        assert.deepEqual(texts,[]);
+        await page.evaluate(()=>{window.__said=[];const draw=arenaDrawSpeechBubble;arenaDrawSpeechBubble=(f,line)=>{__said.push([f.pathId||f.name||f.username,line]);return draw(f,line);};document.getElementById('arenaGameFirst').click();});
+        await page.waitForFunction(()=>arenaComic&&gameState==='COMBAT');
+        assert.deepEqual(await page.evaluate(()=>[arenaComic.room,fighters.length,activeMode,arenaLink.hush(),__said.length]),[0,3,'smash',true,0]);
+        await page.waitForFunction(()=>__said.length>1,null,{timeout:20000});assert.equal(await page.evaluate(()=>[__said[0][1],__said[1][1]].join('|')),'¡Zum!|Zumbo pregunta si se colgó el juego.');
+        for(let room=0;room<12;room++){await page.evaluate(()=>{arenaComicEnter(arenaComic.room+1);});assert.equal(await page.evaluate(()=>arenaComic.room),room+1);await page.waitForTimeout(150);}
+        await page.evaluate(()=>arenaComicEnter(13));
+        assert.deepEqual(await page.evaluate(()=>[arenaComic,document.getElementById('arenaGameGate').hidden,document.getElementById('arenaGameTitle').hidden,arenaPlayProgress.trained]),[null,false,false,1]);
+        await page.locator('#arenaPlayGateClose').tap();
+        assert.deepEqual(await page.evaluate(()=>[document.getElementById('arenaGameFirst').checkVisibility(),JSON.stringify([rejoinRuleMode,MAX_OPPORTUNITIES,autoAttackEnabled])]),[false,before]);
+        await context.close();
+    });
     await check('without storage the path still plays',async()=>{
         const s=await open({width:844,height:390},()=>{Object.defineProperty(window,'localStorage',{configurable:true,get(){throw new DOMException('blocked','SecurityError');}});});
         await s.page.evaluate(()=>ArenaPlay.startStage(0));await finish(s.page,true);await s.page.locator('#arenaPlayNext').waitFor({state:'visible'});

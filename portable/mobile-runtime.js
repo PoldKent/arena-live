@@ -502,6 +502,8 @@ function arenaMobileCurrentOverlay(){
     if(document.getElementById('arenaGameLocal')?.hidden===false)return 'game-local';
     if(document.getElementById('arenaGameRoom')?.hidden===false)return 'game-room';
     if(document.getElementById('arenaGamePause')?.hidden===false)return 'game-pause';
+    if(document.getElementById('arenaGameLearn')?.hidden===false)return 'game-learn';
+    if(document.getElementById('arenaGameGate')?.hidden===false)return 'game-gate';
     if(document.getElementById('arenaGamePath')?.hidden===false)return 'game-path';
     if(document.getElementById('arenaGameProgress')?.hidden===false)return 'game-progress';
     const dialog=document.getElementById('arenaPortableSetup');
@@ -539,6 +541,8 @@ function arenaMobileCloseTopPanel(){
     if(open('arenaGameRoster')){
         if(!document.getElementById('arenaRosterSkins').hidden){arenaRosterShowSkins(false);return 'game-roster-skins';}
     }else if(!open('arenaGameOptions')){
+        if(open('arenaGameLearn')){arenaPlayShowLearn(false);return 'game-learn';}
+        if(open('arenaGameGate')){arenaPlayShowGate(false);return 'game-gate';}
         if(open('arenaGamePath')){arenaPlayShowPath(false);return 'game-path';}
         if(open('arenaGameProgress')){arenaPlayShowProgress(false);return 'game-progress';}
     }
@@ -1864,7 +1868,7 @@ function arenaMobileRefreshLanguage(){
 }
 function arenaMobileLocalizeAll(){
     if(typeof document==='undefined')return;
-    const roots=document.querySelectorAll('#arenaPortableSetup,#arenaMobileFloating,#arenaMobileEditBar,#arenaMobileFullscreenBar,#arenaPortableTestDrawer,#arenaMobileControlSettings,#arenaMobileDisplaySettings,#arenaMobileControlShelf,#arenaOperatorPopover [data-operator-panel="mobile"],#arenaProtaClassLabel,#arenaTikTokChatStatus,#arenaMobileTestFab,#arenaMobileMoreBtn,#arenaPortableGuideMenu,#arenaMobileMatchShortcut,#arenaPortableLaunch,#arenaMobileTestsShortcut,#arenaMobileModeShortcut,#arenaGameTitle,#arenaGamePause,#arenaGameRoster,#arenaGameResult,#arenaGameSpectating,#arenaGameLocal,#arenaGameRoom,#arenaGamePath,#arenaGameProgress,#arenaPlayTraining');
+    const roots=document.querySelectorAll('#arenaPortableSetup,#arenaMobileFloating,#arenaMobileEditBar,#arenaMobileFullscreenBar,#arenaPortableTestDrawer,#arenaMobileControlSettings,#arenaMobileDisplaySettings,#arenaMobileControlShelf,#arenaOperatorPopover [data-operator-panel="mobile"],#arenaProtaClassLabel,#arenaTikTokChatStatus,#arenaMobileTestFab,#arenaMobileMoreBtn,#arenaPortableGuideMenu,#arenaMobileMatchShortcut,#arenaPortableLaunch,#arenaMobileTestsShortcut,#arenaMobileModeShortcut,#arenaGameTitle,#arenaGamePause,#arenaGameRoster,#arenaGameResult,#arenaGameSpectating,#arenaGameLearn,#arenaGameGate,#arenaGameLocal,#arenaGameRoom,#arenaGamePath,#arenaGameProgress,#arenaPlayTraining');
     for(const root of roots){
         const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
         while((node=walker.nextNode())){
