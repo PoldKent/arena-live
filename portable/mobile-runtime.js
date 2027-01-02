@@ -381,8 +381,8 @@ function arenaPortableReport(message){
     arenaPortableReportTimer=setTimeout(arenaPortableClearReport,4000);
 }
 // v0.92 · Consola: with the phone sideways in Modo jugador the battle takes the whole screen.
-// The top bar becomes a small pause next to the mode plate, fullscreen sits in the top right corner and the
-// lives and time plate leaves it that room. The arena is as tall as the screen.
+// Ajustes, pause and fullscreen sit in the top right corner, and the lives and time plate goes under them (v1.122).
+// The arena is as tall as the screen.
 // v0.95: any touch phone or tablet held sideways counts too, not only screens up to 540 px tall.
 const ARENA_MOBILE_CONSOLE_QUERY='(orientation:landscape) and (max-height:540px), (orientation:landscape) and (pointer:coarse)';
 function arenaMobileSyncConsole(){
@@ -464,13 +464,6 @@ function arenaPortableFitMobileStage(){
     if(shelf)shelf.setAttribute('data-overlay-only','true');
     if(typeof arenaMobilePositionTestDrawer==='function')arenaMobilePositionTestDrawer();
     arenaMobileMeasureScreen(video,ratio==='16:9');
-    // Consola: pause goes in the free band left of the arena, or next to its scoreboard.
-    if(consoleView){
-        const arena=document.getElementById('viewport16x9')?.getBoundingClientRect();
-        const band=!arena||arena.left>=52;
-        root.dataset.consoleBar=band?'band':'row';
-        if(!band)root.style.setProperty('--arena-console-bar-left',Math.round(arena.left+arena.width*.215)+'px');
-    }
 }
 
 function arenaPortableSetTheater(enabled){
@@ -657,6 +650,13 @@ function installArenaPortableFloatingUI(){
         if(arenaGameMode()&&!arenaPortableSetupOpen){arenaGameShowPause(true);return;}
         document.getElementById('arenaDualPauseBtn')?.click();refreshArenaPortableFloatingUI();};
     hud.prepend(pause);
+    // v1.122 · PolKent: Ajustes, pause and fullscreen together, always in the top right corner. In a fight it opens Opciones over the pause.
+    const options=document.createElement('button');
+    options.id='arenaMobileOptions';options.type='button';options.textContent='⚙';options.title='Ajustes';options.setAttribute('aria-label','Ajustes');
+    options.onclick=()=>{
+        if(arenaGameMode()&&!arenaPortableSetupOpen){arenaGameShowPause(true);arenaGameShowOptions(true);return;}
+        document.getElementById('arenaDualSettingsBtn')?.click();};
+    hud.prepend(options);
     const shortcut=document.createElement('button');shortcut.id='arenaMobileModeShortcut';shortcut.type='button';shortcut.textContent='🎛';
     shortcut.onclick=()=>arenaPortableSetMode(arenaPortableProfile.mode===ARENA_MOBILE_MODES.PLAYER?ARENA_MOBILE_MODES.DIRECTOR:ARENA_MOBILE_MODES.PLAYER);
     const tests=document.createElement('button');tests.id='arenaMobileTestsShortcut';tests.type='button';tests.textContent='🧪';tests.setAttribute('aria-label','Abrir opciones del Modo espectador');
@@ -1108,17 +1108,15 @@ body.touch-device .arena-game-move kbd{display:none}
 @media (orientation:landscape) and (max-height:559px){.arena-game-btn{min-height:42px;font-size:22px}.arena-game-btn.is-go{font-size:28px}.arena-game-menu{gap:8px}.arena-game-tiles{gap:8px}#arenaGameTitle .arena-game-btn{min-height:42px;font-size:22px}#arenaGameTitle .arena-game-btn.is-go{min-height:50px;font-size:28px}#arenaGameTitle .arena-game-btn.is-tile{min-height:56px;font-size:17px}#arenaGameTitle .arena-game-btn.is-tile .aic{width:20px;height:20px}.arena-game-tiles .aic-run{gap:3px}}
 html.arena-mobile-game.arena-mobile-offline body :is(#victoryOverlay16,#victoryOverlay9,.arena-hud-community){display:none!important}
 html.arena-game-sheet-open #touchControlDock,html.arena-game-sheet-open #arenaMobileActionLayer{visibility:hidden!important}
-html.arena-mobile-console.arena-mobile-offline :is(body>header:first-of-type,#arenaMobileFullscreenBar){position:fixed!important;top:0!important;left:0!important;right:auto!important;width:auto!important;height:auto!important;min-height:0!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:calc(6px + env(safe-area-inset-top)) 0 0 calc(6px + env(safe-area-inset-left))!important;pointer-events:none!important;z-index:1100!important}
+html.arena-mobile-console.arena-mobile-offline :is(body>header:first-of-type,#arenaMobileFullscreenBar){position:fixed!important;top:0!important;left:auto!important;right:0!important;width:auto!important;height:auto!important;min-height:0!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;padding:calc(6px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right)) 0 0!important;pointer-events:none!important;z-index:1100!important}
 html.arena-mobile-console.arena-mobile-offline :is(body>header:first-of-type,#arenaMobileFullscreenBar) .arena-brand-block{display:none!important}
 html.arena-mobile-console.arena-mobile-offline :is(body>header:first-of-type,#arenaMobileFullscreenBar,#arenaTopBarInner){height:auto!important;min-height:0!important;align-items:flex-start!important;padding-top:0!important;padding-bottom:0!important}
-html.arena-mobile-console.arena-mobile-offline #arenaMobileFloating{flex-direction:column!important;align-items:flex-start!important;gap:6px!important;margin:0!important;height:auto!important}
+html.arena-mobile-console.arena-mobile-offline #arenaMobileFloating{flex-direction:row!important;align-items:flex-start!important;gap:6px!important;margin:0!important;height:auto!important}
 html.arena-mobile-console.arena-mobile-offline :is(body>header:first-of-type,#arenaMobileFullscreenBar){padding-top:calc(6px + env(safe-area-inset-top))!important}
-html.arena-mobile-console.arena-mobile-offline[data-console-bar="row"] :is(body>header:first-of-type,#arenaMobileFullscreenBar){padding-left:var(--arena-console-bar-left)!important}
-html.arena-mobile-console.arena-mobile-offline[data-console-bar="row"] #arenaMobileFloating{flex-direction:row!important}
 html.arena-mobile-console.arena-mobile-offline #arenaMobileFloating button:not([hidden]):not(#arenaPortableToggleGuide){pointer-events:auto!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;opacity:.82}
-html.arena-mobile-console.arena-mobile-offline #arenaMobileFloating #arenaPortableFullscreen{position:fixed!important;top:calc(6px + env(safe-area-inset-top))!important;right:calc(6px + env(safe-area-inset-right))!important}
-html.arena-mobile-console.arena-mobile-offline #viewport16x9 div:has(>.hud-glass>#hudTimer16){padding-right:calc(50px + env(safe-area-inset-right))}
-html.arena-mobile-console.arena-mobile-offline #viewport16x9 #lobbyOverlay16{right:calc(56px + env(safe-area-inset-right))}
+html.arena-mobile-console.arena-mobile-offline #viewport16x9 div:has(>.hud-glass>#hudTimer16){align-items:flex-start;padding-right:env(safe-area-inset-right)}
+html.arena-mobile-console.arena-mobile-offline #viewport16x9 .hud-glass:has(>#hudTimer16){margin-top:calc(38px + env(safe-area-inset-top))}
+html.arena-mobile-console.arena-mobile-offline #viewport16x9 #lobbyOverlay16{right:calc(140px + env(safe-area-inset-right))}
 html.arena-mobile-console.arena-mobile-offline #dualMonitorsGrid[data-focus]>:is(#card-9x16,#card-16x9):is(*,:fullscreen,:not([hidden])),html.arena-mobile-console.arena-mobile-offline :is(#card-9x16,#card-16x9):is(:fullscreen,:not([hidden])){padding-top:0!important}
 html.arena-mobile-console.arena-mobile-offline #dualMonitorsGrid #card-16x9 #viewport16x9:is(div),html.arena-mobile-console.arena-mobile-offline :is(#card-16x9:fullscreen,.arena-mobile-theater #card-16x9) #viewport16x9:is(div){width:100vw!important;height:var(--arena-mobile-video-height,100dvh)!important;max-width:100vw!important;max-height:100dvh!important;aspect-ratio:auto!important}
 html.arena-mobile-console.arena-mobile-offline #arenaWorkspace{padding:0!important}
@@ -1132,8 +1130,8 @@ html.arena-mobile-console.arena-mobile-offline #touchJoystick:not(.is-active){op
 html.arena-mobile-gamepad #touchControlDock,html.arena-mobile-gamepad #arenaMobileActionLayer{visibility:hidden!important}
 html.arena-mobile-console:not(.arena-no-console) #arenaPortableToast:not([hidden]){position:fixed!important;left:50%!important;right:auto!important;top:calc(8px + env(safe-area-inset-top))!important;transform:translateX(-50%);max-width:min(72vw,480px)!important;pointer-events:auto;z-index:1200}
 html.arena-mobile-game.arena-mobile-offline body :is(#arenaLiveTicker16,#arenaLiveTicker9,#arenaHypeBar16,#arenaHypeBar9,#arenaTopStats,#arenaRail,#arenaViewBar,#arenaDockLeft,#arenaDockRight,#arenaDockBottom,#arenaDockFloat,#arenaLeftResizer,#arenaRightResizer,#arenaStreamLeftColumn,#arenaDualOperatorDock,#audienceSimulatorPanel,#arenaTopBarInner>.hidden.md\\:flex){display:none!important}
-html.arena-mobile-game.arena-mobile-offline body>main#arenaWorkspace{grid-template-columns:0 minmax(0,1fr) 0!important;column-gap:0!important}
-html.arena-mobile-game.arena-mobile-offline.arena-cabin body>main#arenaWorkspace{grid-template-columns:0 0 minmax(0,1fr)!important;grid-template-rows:0 minmax(0,1fr)!important;gap:0!important}
+html:is(.arena-mobile-game,.arena-mobile-viewer).arena-mobile-offline body>main#arenaWorkspace{grid-template-columns:0 minmax(0,1fr) 0!important;column-gap:0!important}
+html:is(.arena-mobile-game,.arena-mobile-viewer).arena-mobile-offline.arena-cabin body>main#arenaWorkspace{grid-template-columns:0 0 minmax(0,1fr)!important;grid-template-rows:0 minmax(0,1fr)!important;gap:0!important}
 html.arena-mobile-game.arena-mobile-offline body:not(.touch-device) :is(#arenaMobileActionLayer,#arenaMobileControlShelf,#touchControlDock){display:none!important}
 html.arena-mobile-game.arena-mobile-offline:not(.arena-mobile-edit-controls):is([data-mobile-prota="out"],[data-mobile-prota="back"]) :is(#arenaMobileActionLayer,#arenaMobileControlShelf,#touchControlDock){display:none!important}
 html.arena-mobile-game.arena-mobile-offline[data-mobile-prota="out"][data-mobile-phase="COMBAT"] #arenaGameSpectating{display:block}

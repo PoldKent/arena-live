@@ -1,3 +1,15 @@
+## v1.122.0 — Ajustes y pausa arriba a la derecha (2027-01-02)
+
+PolKent: «voy a requerir que reubiques los botones de pausa y de ajustes también a la esquina superior derecha, asegúrate todos los botones estén bien acomodados en todos los modos de pantalla y modos de juego y modos streamer». Vio las dos imágenes y eligió «Sí, juego y streamer».
+
+- **En el juego:** Ajustes, Pausa y Pantalla completa van juntos en la esquina superior derecha, en vertical, en horizontal, en tableta y en computadora. Ajustes es nuevo: abre Opciones con la pelea en pausa. También está en Modo espectador.
+- **En el panel de streamer:** Pausa y Ajustes en la esquina del celular en vertical, primeros en la columna del celular en horizontal, y juntos en la barra de arriba en tableta y computadora.
+- **Celular en vertical:** la barra de abajo del panel cabe entera; antes se cortaba la clase del Anfitrión.
+- **Tableta en vertical:** los ajustes del panel se abren con su ancho completo; antes los botones de reglas y velocidad quedaban cortados.
+- **Modo espectador:** la pelea usa todo el ancho en tableta y computadora, y la ayuda ya no tapa al narrador.
+- **Herramientas en tableta:** la barra de poderes ya no tapa «Enviar» del chat.
+- **Invertir los lados** en vertical: el joystick va a la derecha y los botones a la izquierda; en la v1.121 quedaban uno sobre otro.
+
 ## v1.121.0 — Invertir los lados y la pelea sin el cuadro de instrucciones (2027-01-02)
 
 PolKent: «Las instrucciones del modo táctil tapan la pantalla, creo que no es necesario mostrarlas cuando ya estoy en una pelea». Eligió «Solo en Entrenar y en Pausa». También pidió un ajuste avanzado para invertir los lados del panel táctil e intercambiar los botones con el joystick.

@@ -446,6 +446,10 @@ function arenaMobileKeepStreamerSkillsVisible(){
     const host=fullscreen?.matches?.('#card-9x16,#card-16x9')?fullscreen:document.body;
     if(host&&skills.parentElement!==host)host.appendChild(skills);
     skills.hidden=arenaPortableProfile.mode!==ARENA_MOBILE_MODES.DIRECTOR;
+    // With the chat and the tools open at the sides, the powers stay in the middle column and never cover their buttons.
+    const stage=document.getElementById('broadcastStageSection')?.getBoundingClientRect(),beside=host===document.body&&stage?.width>300&&stage.width<innerWidth-40;
+    for(const [key,value] of [['--arena-skills-x',beside&&Math.round(stage.left+stage.width/2)+'px'],['--arena-skills-w',beside&&Math.round(stage.width)+'px']])
+        if(value)skills.style.setProperty(key,value);else skills.style.removeProperty(key);
 }
 function arenaMobilePositionTestDrawer(){
     const drawer=document.getElementById('arenaPortableTestDrawer');
@@ -765,8 +769,8 @@ function arenaMobileApplyLayout(){
     for(const [id,[place,y]] of Object.entries(points)){
         const x=flip?bounds.width-place:place,btn=document.getElementById(id);if(!btn)continue;
         if(id==='touchJoystick'){
-            // With the sides swapped the zone of the stick starts at 66 % of the shelf (mobile.css).
-            analog?.style.setProperty('--mobile-joy-x',(flip?x-bounds.width*.66:x)+'px');
+            // With the sides swapped the zone of the stick touches the right edge (mobile.css), whatever its width.
+            analog?.style.setProperty('--mobile-joy-x',flip?'calc(100% - '+(bounds.width-x)+'px)':x+'px');
             analog?.style.setProperty('--mobile-joy-y',y+'px');
         }else {
             btn.style.setProperty('--mobile-x',x+'px');

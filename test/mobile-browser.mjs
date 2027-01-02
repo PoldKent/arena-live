@@ -153,7 +153,7 @@ try{
     await check('floating action dock and app menu fit without horizontal clipping',async()=>{
         await page.locator('#arenaMobileJump').waitFor({state:'visible'});
         const result=await page.evaluate(()=>{
-            const ids=['arenaMobileJump','arenaMobileAttack','arenaMobilePower','arenaMobileGuard','arenaMobileMoreBtn','arenaMobilePause','arenaPortableFullscreen'];
+            const ids=['arenaMobileJump','arenaMobileAttack','arenaMobilePower','arenaMobileGuard','arenaMobileMoreBtn','arenaMobileOptions','arenaMobilePause','arenaPortableFullscreen'];
             const rects=ids.map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.left,r.right,r.width,r.height];});
             const video=document.getElementById('viewport9x16').getBoundingClientRect();
             const shelf=document.getElementById('arenaMobileControlShelf').getBoundingClientRect();
@@ -162,7 +162,7 @@ try{
             const bottom=[...document.querySelectorAll('#arenaMobileActionLayer>button')].filter(n=>getComputedStyle(n).display!=='none').map(n=>n.id);
             return {rects,screen:innerWidth,top,bottom,menuInTop:document.getElementById('arenaMobileMoreBtn').parentElement.id==='arenaMobileFloating',topOutside:document.getElementById('arenaMobileFloating').parentElement.id==='arenaTopBarInner',video:{top:video.top,bottom:video.bottom,width:video.width,height:video.height},shelf:{top:shelf.top,bottom:shelf.bottom},toolbar:{bottom:toolbar.bottom}};
         });
-        assert.deepEqual(result.top,['arenaMobilePause','arenaMobileMatchShortcut','arenaMobileProtaShortcut','arenaMobileMoreBtn','arenaPortableFullscreen']);
+        assert.deepEqual(result.top,['arenaMobileOptions','arenaMobilePause','arenaMobileMatchShortcut','arenaMobileProtaShortcut','arenaMobileMoreBtn','arenaPortableFullscreen']);
         assert.deepEqual(result.bottom,['arenaMobileJump','arenaMobileAttack','arenaMobilePower','arenaMobileGuard']);
         assert.equal(result.menuInTop,true);assert.equal(result.topOutside,true);
         assert.ok(result.toolbar.bottom<result.video.top,JSON.stringify(result));

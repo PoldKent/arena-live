@@ -142,7 +142,7 @@ try{
   for(const [key,i,probe] of [['f',0,'hit'],['k',1,'hit'],['r',0,'guard'],['j',1,'guard'],['Space',0,'jump'],['i',1,'jump'],['o',1,'dash'],['g',0,'special'],['l',1,'special']])await act(key,i,probe);
  });
  await check('the bars of eight fit beside the pause and the lives of a phone',async()=>{
-  const hit=await phone.evaluate(()=>{const keep=arenaLocal.fight;arenaLocal.fight=Array.from({length:8},(_,i)=>({...keep[i%3],slot:i}));arenaLocalBuildBars();const box=document.querySelector('#arenaLocalBars>div').getBoundingClientRect(),out=['arenaMobilePause','arenaPortableFullscreen','hudLivesRule16'].map(id=>document.getElementById(id)?.getBoundingClientRect()).filter(r=>r?.width&&r.left<box.right&&r.right>box.left&&r.top<box.bottom&&r.bottom>box.top).length;window.__keep=keep;return [out,box.left,box.right,innerWidth];});
+  const hit=await phone.evaluate(()=>{const keep=arenaLocal.fight;arenaLocal.fight=Array.from({length:8},(_,i)=>({...keep[i%3],slot:i}));arenaLocalBuildBars();const box=document.querySelector('#arenaLocalBars>div').getBoundingClientRect(),out=['arenaMobileOptions','arenaMobilePause','arenaPortableFullscreen','hudLivesRule16'].map(id=>document.getElementById(id)?.getBoundingClientRect()).filter(r=>r?.width&&r.left<box.right&&r.right>box.left&&r.top<box.bottom&&r.bottom>box.top).length;window.__keep=keep;return [out,box.left,box.right,innerWidth];});
   await phone.waitForTimeout(150);await shot(phone,'celular-ocho');await phone.evaluate(()=>{arenaLocal.fight=__keep;arenaLocalBuildBars();});assert.equal(hit[0],0,JSON.stringify(hit));
  });
  await check('Esc pauses for everybody',async()=>{await phone.keyboard.press('Escape');assert.equal(await phone.evaluate(()=>isGamePaused),true);});

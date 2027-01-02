@@ -11614,7 +11614,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.121';
+        const ARENA_RELEASE_VERSION = '1.122';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -12653,7 +12653,7 @@
         }
         function installArenaPhoneRail(){
             const rail=document.createElement('nav');rail.id='arenaPhoneRail';rail.setAttribute('data-no-translate','');
-            for(const key of ['fight','gifts','players','dock','pause','settings']){
+            for(const key of ['pause','settings','fight','gifts','players','dock']){
                 const b=document.createElement('button');b.type='button';b.dataset.phone=key;rail.append(b);
                 b.addEventListener('click',()=>{
                     if(key==='pause'){if(!isSettingsOpen){isGamePaused=!isGamePaused;syncSettingsModalState();refreshArenaDualOperatorLabels();}}
@@ -15523,7 +15523,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.121.0',
+            version: '1.122.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

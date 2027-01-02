@@ -99,6 +99,7 @@ try{
                     cards:[...document.querySelectorAll('#arenaControlDeck .acp-card')].filter(n=>n.checkVisibility()).map(n=>n.dataset.card).join()};});
             const tap=key=>p.locator(`#arenaPhoneRail [data-phone="${key}"]`).tap(),shut={wide:true,deck:false,chat:false,settings:false,cards:''};
             assert.deepEqual(await see(),shut);
+            assert.equal(await p.locator('#arenaPhoneRail button').evaluateAll(ns=>ns.map(n=>n.dataset.phone).join()),'pause,settings,fight,gifts,players,dock');
             await tap('fight');assert.deepEqual(await see(),{...shut,deck:true,cards:'fight'});
             await tap('gifts');assert.deepEqual(await see(),{...shut,deck:true,cards:'gifts'});
             assert.equal(await p.evaluate(()=>{const d=document.getElementById('arenaControlDeck');return d.scrollWidth<=d.clientWidth;}),true);

@@ -84,8 +84,8 @@ await check(`v${visibleVersion} opens the Cabina: rail, chat panel and both prev
  assert.deepEqual(panels.filter(n=>!n.hidden).map(n=>n.id),['arenaPanelChat'],'one panel at a time');
  assert.equal(await page.evaluate(()=>monitorFocus),'dual');
  for(const id of ['viewport16x9','viewport9x16'])assert.equal(await page.locator('#'+id).isVisible(),true);
- for(const id of ['arenaCabinTopFight','btnStreamerJoin','arenaDesktopProtaBtn','arenaDualPauseBtn','btnQuickSound'])assert.equal(await page.locator('#arenaHeaderActions #'+id).isVisible(),false,id+' is in the control panel');
- for(const id of ['arenaViewBar','arenaDualSettingsBtn','arenaCabinWindowBtn','arenaDualTikTokConnectBtn','btnFullscreenDual'])assert.equal(await page.locator('#arenaHeaderActions #'+id).isVisible(),true,id);
+ for(const id of ['arenaCabinTopFight','btnStreamerJoin','arenaDesktopProtaBtn','btnQuickSound'])assert.equal(await page.locator('#arenaHeaderActions #'+id).isVisible(),false,id+' is in the control panel');
+ for(const id of ['arenaViewBar','arenaDualPauseBtn','arenaDualSettingsBtn','arenaCabinWindowBtn','arenaDualTikTokConnectBtn','btnFullscreenDual'])assert.equal(await page.locator('#arenaHeaderActions #'+id).isVisible(),true,id);
  for(const id of ['arenaViewMenuBtn','arenaFullscreenMenuBtn','arenaDualTestsToggle','arenaDualChatToggleBtn','arenaDesktopMatchBtn'])assert.equal(await page.locator('#'+id).isVisible(),false,id);
  for(const id of ['arenaDualLobbyBtn','arenaDualRematchBtn'])assert.equal(await page.locator('#arenaHeaderActions #'+id).count(),1);
  assert.equal(await page.locator('#arenaMobileMoreBtn').isVisible(),false);
