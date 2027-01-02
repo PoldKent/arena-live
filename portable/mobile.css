@@ -284,13 +284,6 @@ html.arena-mobile-offline #arenaMobileFloating{height:44px!important;gap:2px!imp
 html.arena-mobile-offline #arenaTopBarInner .arena-brand-block{max-width:36%!important}
 }
 html.arena-mobile-offline #arenaOperatorPopover.hidden,html.arena-mobile-offline #arenaOperatorPopover[hidden]{display:none!important}
-html.arena-mobile-offline #arenaMobileGestureGuide{display:none!important;pointer-events:none!important}
-html.arena-mobile-offline[data-mobile-mode="player"][data-mobile-touch-mode="touch"]:not(.arena-mobile-setup-open):not(.arena-mobile-overlay-open) #arenaMobileGestureGuide{display:flex!important;position:absolute!important;z-index:81!important;left:50%!important;bottom:max(8px,env(safe-area-inset-bottom))!important;transform:translateX(-50%)!important;flex-wrap:wrap!important;justify-content:center!important;gap:4px 14px!important;box-sizing:border-box!important;width:min(92%,370px)!important;max-width:calc(100% - 14px)!important;padding:7px 11px!important;border-radius:0!important;border:1px solid rgba(95,216,196,.16)!important;color:rgba(239,230,210,.74)!important;background:rgba(22,20,30,.19)!important;box-shadow:0 4px 0 #0d0b12!important;backdrop-filter:blur(3px)!important;-webkit-backdrop-filter:blur(3px)!important;text-align:center!important;font:500 clamp(9px,2.1vw,11px)/1.5 system-ui,sans-serif!important;letter-spacing:.015em!important;text-shadow:0 1px 5px rgba(0,0,0,.55)!important}
-html.arena-mobile-offline #arenaMobileGestureGuide .arena-mobile-gesture-title{display:block!important;flex-basis:100%!important;color:#efe6d2!important;font:800 12px/1.3 system-ui,sans-serif!important;letter-spacing:.07em!important}
-html.arena-mobile-offline #arenaMobileGestureGuide .arena-mobile-gesture-side{display:inline!important;white-space:normal!important}
-html.arena-mobile-offline #arenaMobileGestureGuide strong{font-size:.93em!important;letter-spacing:.09em!important;color:rgba(239,230,210,.88)!important}
-html.arena-mobile-offline #arenaMobileGestureGuide i{font-style:normal!important;opacity:.38!important}
-@media(prefers-reduced-transparency:reduce){html.arena-mobile-offline #arenaMobileGestureGuide{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 }
 @media(min-width:420px){html.arena-mobile-offline #arenaMobileFloating button:not([hidden]):not(#arenaPortableToggleGuide){width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
 }
@@ -363,6 +356,7 @@ html.arena-mobile-offline[data-mobile-mode="player"] #arenaMobileActionLayer>.is
 #arenaMobileActionLayer .arena-pad-aim{position:absolute;color:#fff;top:8%;right:8%;font:700 calc(var(--mobile-size,70px)*.2)/1 system-ui;text-shadow:1px 1px #0d0b12;pointer-events:none}
 @media (orientation:landscape){html.arena-mobile-offline[data-mobile-mode="player"] #arenaMobileControlShelf{width:calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right))!important;max-width:none!important}
 html.arena-mobile-offline[data-mobile-mode="player"][data-mobile-touch-mode="joystick"] #arenaMobileControlShelf #touchControlDock{width:34%!important}
+html.arena-mobile-offline[data-mobile-mode="player"][data-mobile-touch-mode="joystick"][data-mobile-sides="flipped"] #arenaMobileControlShelf #touchControlDock{left:66%!important}
 }
 .arena-game-note{margin:-4px 0 6px;font-size:12px;opacity:.8}
 #viewport16x9 #hud1v1Bars16.is-compact{position:absolute!important;margin:0!important;max-width:none!important;width:auto;min-width:0;padding:calc(var(--u)*.012) calc(var(--u)*.026)!important;border-width:2px!important}

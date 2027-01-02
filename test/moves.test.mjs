@@ -188,7 +188,7 @@ test('the Cómo pelear guide is translated into all eight languages',async()=>{
     const rows=JSON.parse(runtime.match(/const ARENA_MOBILE_TRANSLATIONS=Object\.freeze\((\[[^\n]+\])\);/)[1]);
     const keys=new Map(rows.map(row=>[row[0],row]));
     const help=new Function('return '+runtime.match(/const ARENA_GAME_HELP=(\[[\s\S]*?\n\]);/)[1])();
-    const texts=['Cómo pelear','Con menos vida sales volando más lejos.','Defensa','Quieto: defensa','Desliza y deja el dedo: remate'];
+    const texts=['Cómo pelear','Con menos vida sales volando más lejos.','Defensa'];
     for(const [section,moves] of help){texts.push(section);for(const move of moves)texts.push(...move.filter(text=>/[a-záéíóúñ]{2}/i.test(text)));}
     for(const text of texts){
         if(['K','L','W/S + K','K ×8'].includes(text))continue;

@@ -209,7 +209,14 @@ const ARENA_PLAY_AIM_LESSONS=Object.freeze([
     ['Especial apuntado',(m,l)=>arenaPlayAimed('arenaMobilePower',l)&&!!m.castingSkill],
     ['Dash apuntado',(m,l)=>arenaPlayAimed('arenaMobileGuard',l)&&(m.dodgeTimer>0||m.dashTimer>0)]
 ]);
+// v1.121 · PolKent: the gestures of Táctil are not shown over a fight, so the training teaches the ones a player would not guess.
+const ARENA_PLAY_TOUCH_LESSONS=Object.freeze([
+    ['Agacharse',m=>!!m.crouching],
+    ['Esquiva',m=>m.dodgeTimer>0&&!!m.dodgeAir],
+    ['Agarre',m=>m.grabWindup>0||m.grabHold>0]
+]);
 function arenaPlayLessons(){
+    if(document.body.classList.contains('touch-device')&&!document.documentElement.classList.contains('arena-mobile-gamepad')&&arenaPortableProfile.touchMode==='touch')return [...ARENA_PLAY_LESSONS,...ARENA_PLAY_TOUCH_LESSONS];
     const slides=document.body.classList.contains('touch-device')&&!document.documentElement.classList.contains('arena-mobile-gamepad')&&arenaPortableProfile.touchMode==='joystick'&&arenaMobileAimMode!=='off';
     return slides?[...ARENA_PLAY_LESSONS,...ARENA_PLAY_AIM_LESSONS]:ARENA_PLAY_LESSONS;
 }
@@ -244,13 +251,13 @@ function arenaPlayTrainingTick(){
     }
 }
 function arenaPlayLessonHint(name){
-    const t=arenaMobileText,pad=document.documentElement.classList.contains('arena-mobile-gamepad'),keys=!document.body.classList.contains('touch-device'),touch=arenaPortableProfile.touchMode==='touch';
+    const t=(text,sides)=>sides?arenaMobileSides(arenaMobileText(text)):arenaMobileText(text),pad=document.documentElement.classList.contains('arena-mobile-gamepad'),keys=!document.body.classList.contains('touch-device'),touch=arenaPortableProfile.touchMode==='touch';
     const dir=typeof window.arenaKeySchemeValue==='function'&&window.arenaKeySchemeValue()==='dir';
-    if(name==='Moverte')return keys&&!pad?arenaGameKeys(name,'A y D'):t(pad?'Stick izquierdo o cruceta':touch?'Desliza a la izquierda de la pantalla':'Mueve el joystick');
+    if(name==='Moverte')return keys&&!pad?arenaGameKeys(name,'A y D'):t(pad?'Stick izquierdo o cruceta':touch?'Desliza a la izquierda de la pantalla':'Mueve el joystick',touch&&!pad);
     if(ARENA_PLAY_AIM_LESSONS.some(l=>l[0]===name))return t(ARENA_GAME_AIM_NOTES[arenaMobileAimMode]);
     const row=ARENA_GAME_HELP[0][1].find(m=>m[0]===name);if(!row)return '';
     if(pad){const button=ARENA_GAME_HELP_PAD.find(m=>m[0]===({Cadena:'Golpe','Remate cargado':'Golpe'}[name]||name));return button?arenaGamePadKeys(button):'';}
-    return keys?arenaGameKeys(name,dir&&(row[5]||ARENA_GAME_HELP_DIR[name])||row[3]):t(touch?row[2]:row[1]);
+    return keys?arenaGameKeys(name,dir&&(row[5]||ARENA_GAME_HELP_DIR[name])||row[3]):t(touch?row[2]:row[1],touch);
 }
 function arenaPlaySyncTraining(){
     const hud=document.getElementById('arenaPlayTraining');if(!hud)return;
@@ -496,6 +503,7 @@ const ARENA_PLAY_TRANSLATIONS=Object.freeze([
     ["Voz propia","Your voice","Ta voix","Eigene Stimme","自定义声音","自分の声","Voz própria","Voce propria"],
     ["Quitar","Remove","Retirer","Entfernen","移除","外す","Remover","Rimuovi"],
     ["Control","Control","Contrôle","Eingabe","方式","方式","Controle","Controllo"],
+    ["Invertir los lados","Swap sides","Inverser les côtés","Seiten tauschen","左右互换","左右を入れ替え","Inverter os lados","Inverti i lati"],
     ["Vibrar","Vibrate","Vibrer","Vibrieren","震动","振動","Vibrar","Vibra"],
     ["Botones","Buttons","Boutons","Tasten","按钮","ボタン","Botões","Pulsanti"],
     ["Acomodar","Arrange","Placer","Anordnen","调整","配置","Organizar","Disponi"],

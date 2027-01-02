@@ -12,7 +12,8 @@ if(process.env.ARENA_BROWSER_EXECUTABLE)options.executablePath=process.env.ARENA
 if(process.env.ARENA_BROWSER_LIBRARY_PATH)options.env={...process.env,LD_LIBRARY_PATH:process.env.ARENA_BROWSER_LIBRARY_PATH};
 const browser=await chromium.launch(options),errors=[],failed=[];let passed=0;
 // Every move is tried even if one fails, so a run says everything that is wrong.
-const check=async(name,fn)=>{try{await fn();passed++;console.log('PASS',name);}catch(error){failed.push(name);console.error('FAIL',name,error.message,error.stack.match(/inputs-browser\.mjs:\d+/)?.[0]);}};
+// ARENA_ONLY=text runs only the checks whose name has it.
+const check=async(name,fn)=>{if(!name.includes(process.env.ARENA_ONLY||''))return;try{await fn();passed++;console.log('PASS',name);}catch(error){failed.push(name);console.error('FAIL',name,error.message,error.stack.match(/inputs-browser\.mjs:\d+/)?.[0]);}};
 const MODES=[['1v1',2],['smash',4],['iso',12]];
 const WAYS={up:[0,-1],upRight:[1,-1],right:[1,0],downRight:[1,1],down:[0,1],downLeft:[-1,1],left:[-1,0],upLeft:[-1,-1]};
 async function open(context,path){
@@ -131,6 +132,47 @@ try{
    assert.deepEqual(r,[false,false,0,false,0,false]);
   });
  }
+ await check('the training of Táctil teaches every gesture with its own hint, and the last three tick off by doing them',async()=>{
+  await page.evaluate(()=>{arenaPlayStartTraining();});await page.waitForFunction(()=>gameState==='COMBAT'&&arenaMobileCanControl());await page.waitForTimeout(1300);
+  const r=await page.evaluate(()=>{window.__floor=arenaMobileActor().y;const l=arenaPlayLessons();arenaPlayLesson={index:9,x:0,wait:0,skipped:true};arenaPlaySyncTraining();return l.map(x=>[x[0],arenaPlayLessonHint(x[0])]);});
+  assert.equal(r.length,12);assert.ok(r.every(x=>x[1]),JSON.stringify(r));
+  const hints=await page.evaluate(()=>{const read=()=>document.getElementById('arenaPlayLesson').textContent,out=[read()];ArenaMobileTouch.setTouchMode('joystick');out.push(read());ArenaMobileTouch.setTouchMode('touch');out.push(read());return out;});
+  assert.notEqual(hints[0],hints[1]);assert.equal(hints[2],hints[0]);
+  const at=()=>page.evaluate(()=>arenaPlayLesson.index);
+  await go([...swipe('L',WAYS.down),[250],[0,'up','L',0,60]]);assert.equal(await at(),10);await page.waitForTimeout(750);
+  if(process.env.ARENA_SHOTS)await page.screenshot({path:process.env.ARENA_SHOTS+'/entrenar.png'});
+  await go([...swipe('L',WAYS.left),[10,'up','L',-60,0]],{air:true});assert.equal(await at(),11);await page.waitForTimeout(750);
+  await go([[0,'down','L'],[200],[0,'down','R'],[50,'up','R'],[150,'up','L']],{near:true});assert.equal(await at(),12);
+ });
+ // v1.121 · PolKent: «Invertir los lados», one switch for Táctil and Joystick.
+ await check('Invertir los lados swaps the thumbs of Táctil and the stick with the buttons, in the words too, and it is remembered',async()=>{
+  const ids=['touchJoystick','arenaMobilePower','arenaMobileJump','arenaMobileAttack','arenaMobileGuard'];
+  const boxes=()=>page.evaluate(ids=>ids.map(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2];}),ids);
+  await page.evaluate(()=>{setLanguage('es');ArenaMobileTouch.setTouchMode('joystick');});await page.waitForTimeout(200);const usual=await boxes(),wide=await page.evaluate(()=>{const r=document.getElementById('arenaMobileControlShelf').getBoundingClientRect();return r.left*2+r.width;});
+  await page.evaluate(()=>{arenaGameShowPause(true);arenaGameShowOptions(true);});await page.locator('[data-option-tab=controls]').tap();await page.locator('#arenaOptions-controls .arena-option-more').tap();
+  await page.locator('[data-option=flip]>button').tap();assert.equal(await page.evaluate(()=>ArenaMobileTouch.getFlipped()),true);
+  if(process.env.ARENA_SHOTS)await page.screenshot({path:process.env.ARENA_SHOTS+'/opcion-invertir.png'});
+  await page.evaluate(()=>{arenaGameShowOptions(false);arenaGameLeavePause();});await page.waitForTimeout(300);
+  (await boxes()).forEach(([x,y],i)=>assert.ok(Math.abs(x-(wide-usual[i][0]))<2&&Math.abs(y-usual[i][1])<2,ids[i]+' '+x+' '+usual[i][0]));
+  if(process.env.ARENA_SHOTS)await page.screenshot({path:process.env.ARENA_SHOTS+'/joystick-invertido.png'});
+  const stick=await page.evaluate(async()=>{const dock=document.getElementById('touchControlDock'),stick=document.getElementById('touchJoystick'),d=dock.getBoundingClientRect(),x=d.left+d.width*.3,y=d.top+d.height*.4,send=(type,x,node=stick)=>node.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:91,clientX:x,clientY:y}));
+   send('pointerdown',x,dock);const r=stick.getBoundingClientRect();send('pointermove',x+50);const right=keys.d;send('pointerup',x+50);return {under:Math.hypot(r.left+r.width/2-x,r.top+r.height/2-y),right,after:keys.d,side:x>innerWidth/2};});
+  assert.ok(stick.under<3&&stick.right&&!stick.after&&stick.side,JSON.stringify(stick));
+  // Moving the stick keeps it under the finger, and its saved place is the one of the usual sides.
+  const edit=await page.evaluate(async()=>{arenaMobileEditButtons(true);const b=document.getElementById('touchJoystick'),r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,send=(type,dx)=>b.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerType:'touch',pointerId:92,clientX:x+dx,clientY:y}));
+   send('pointerdown',0);send('pointermove',-70);send('pointerup',-70);const n=b.getBoundingClientRect(),moved=n.left+n.width/2-x,saved=arenaMobileLayout.points.touchJoystick[0];arenaMobileEditButtons(false);return {moved,saved};});
+  assert.ok(Math.abs(edit.moved+70)<3&&edit.saved>10&&edit.saved<50,JSON.stringify(edit));
+  await start(page,MODES.find(m=>m[0]==='1v1'),'touch');
+  let r=await go([...swipe('R',WAYS.right),[250],[0,'up','R',60,0]]);assert.ok(r.x>10&&!r.hit,JSON.stringify(r));
+  r=await go([[0,'down','L'],[50,'up','L']]);assert.ok(r.hit&&r.jumps===2,JSON.stringify(r));
+  const words=await page.evaluate(()=>{const out={};for(const lang of ['es','en','fr','de','zh','ja','pt','it']){setLanguage(lang);arenaMobileLocalizeAll();arenaGameBuildHelp();arenaPlaySyncTraining();
+   out[lang]=[document.getElementById('arenaMobileTouchHelp').textContent,...['Salto','Golpe','Defensa','Parry','Agarre','Moverte'].map(n=>n==='Parry'?arenaMobileSides(arenaMobileText('Deja quieto el izquierdo justo antes del golpe')):arenaPlayLessonHint(n))];}setLanguage('es');arenaMobileLocalizeAll();return out;});
+  if(process.env.ARENA_SHOTS)console.log(JSON.stringify(words,null,1));
+  assert.match(words.es[0],/la derecha mueve y la izquierda golpea/);assert.equal(words.en[4],'Keep the right still right before the hit');assert.match(words.fr[6],/à droite de/);assert.equal(words.de[2],'Mit dem linken Daumen tippen');
+  const page2=await open(phone,build.path);assert.equal(await page2.evaluate(()=>ArenaMobileTouch.getFlipped()),true);await page2.close();
+  await page.evaluate(()=>{ArenaMobileTouch.setFlipped(false);});assert.match(await page.evaluate(()=>arenaPlayLessonHint('Golpe')),/pulgar derecho/);
+  r=await go([[0,'down','R'],[50,'up','R']]);assert.ok(r.hit,JSON.stringify(r));
+ });
  await phone.close();
  // ----- PC -----
  const pc=await browser.newContext({viewport:{width:1366,height:768},offline:true}),p=await open(pc,build.path),key=p.keyboard;

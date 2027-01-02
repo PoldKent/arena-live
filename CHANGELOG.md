@@ -1,3 +1,11 @@
+## v1.121.0 — Invertir los lados y la pelea sin el cuadro de instrucciones (2027-01-02)
+
+PolKent: «Las instrucciones del modo táctil tapan la pantalla, creo que no es necesario mostrarlas cuando ya estoy en una pelea». Eligió «Solo en Entrenar y en Pausa». También pidió un ajuste avanzado para invertir los lados del panel táctil e intercambiar los botones con el joystick.
+
+- **Invertir los lados** (Opciones › Controles › Avanzados), en Táctil y en Joystick. En Táctil mueves con el pulgar derecho y golpeas con el izquierdo; en Joystick, el joystick va a la derecha y los botones a la izquierda. Viene apagado y las instrucciones cambian con él.
+- **Táctil:** el cuadro con los gestos ya no sale en las peleas. La lista completa está en Pausa, «Cómo pelear».
+- **Entrenar con Táctil** suma tres pasos: agacharse, esquiva en el aire y agarre.
+
 ## v1.120.0 — Hasta 8 jugadores en la misma pantalla (2027-01-02)
 
 PolKent: «necesito agregar multijugador local con soporte hasta para 8 jugadores en la misma pantalla, idealmente 8 mandos pero incluso se podría que uno se controle con el modo táctil o incluso 2 distribuciones de teclado». Vio la imagen y eligió «Sí, como en la imagen».

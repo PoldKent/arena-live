@@ -307,11 +307,11 @@ try{
     });
     await check('Táctil total hides the analog and action buttons while preserving swipe combat',async()=>{
         await page.evaluate(()=>ArenaPortable.start({count:4,mode:'player',touchMode:'touch'}));
-        await page.locator('#arenaMobileGestureGuide').waitFor({state:'visible'});
         assert.equal(await page.locator('#touchJoystick').count(),1);
         assert.equal(await page.locator('#touchJoystick').isVisible(),false);
         assert.equal(await page.locator('#arenaMobilePower').isVisible(),false);
-        assert.equal(await page.locator('#arenaMobileGestureGuide').isVisible(),true);
+        // v1.121 · PolKent: no instructions over the fight.
+        assert.equal(await page.locator('#arenaMobileGestureGuide').count(),0);
         const result=await page.evaluate(()=>{
             ArenaPortable.start({count:4,join:true});
             const actor=fighters.find(f=>f.isStreamer),view=document.getElementById('viewport9x16'),rect=view.getBoundingClientRect();
@@ -358,8 +358,7 @@ try{
                 jump:{left:jump.left,right:jump.right,top:jump.top,bottom:jump.bottom},
                 attack:{left:attack.left,right:attack.right,top:attack.top,bottom:attack.bottom},
                 guard:{left:guard.left,right:guard.right,top:guard.top,bottom:guard.bottom},
-                toolbar:{top:toolbar.top,bottom:toolbar.bottom},header:{top:header.top,bottom:header.bottom},h:innerHeight,
-                hint:getComputedStyle(document.getElementById('arenaMobileGestureGuide')).display};
+                toolbar:{top:toolbar.top,bottom:toolbar.bottom},header:{top:header.top,bottom:header.bottom},h:innerHeight};
         });
         assert.ok(r.toolbar.bottom<=r.game.top+2,JSON.stringify(r));
         assert.ok(r.toolbar.top>=r.header.top&&r.toolbar.bottom<=r.header.bottom+2,JSON.stringify(r));
@@ -376,7 +375,6 @@ try{
         // Controls deliberately overlap the game and never reserve vertical height.
         assert.ok(r.rail.top<r.h&&r.rail.top>=0,JSON.stringify(r));
         assert.ok(r.rail.top>=r.game.top+r.game.height*.60,JSON.stringify(r));
-        assert.equal(r.hint,'none',JSON.stringify(r));
     });
     await check('five concurrent joystick contacts coexist and release cleanly',async()=>{
         const state=await page.evaluate(()=>{

@@ -37,6 +37,8 @@ function arenaOptionsRows(){
             with_(arenaOptionButton('padBinds','Mando','padBinds','Cambiar',()=>arenaBindsShow('pad')),{shown:()=>!document.body.classList.contains('touch-device')||arenaMobileGamepadList().length>0})
         ],more:[
             with_(arenaOptionButton('arrange','Botones','arrangeButtons','Acomodar',arenaGameArrangeButtons),{shown:arenaOptionsStick}),
+            // v1.121 · PolKent: one switch for both modes, off from the factory.
+            with_(arenaOptionSwitch('flip','Invertir los lados','flipSides',false,()=>arenaMobileFlipped,v=>arenaMobileSetFlipped(v)),{shown:()=>document.body.classList.contains('touch-device')}),
             with_(arenaOptionSlide('clear','Transparencia','clearButtons',0,arenaGameClearButtons,arenaGameSetClearButtons,0,70),{shown:arenaOptionsStick}),
             // v1.104: the action buttons aim by sliding (arenaMobileSlideButton in mobile-touch.js).
             with_(arenaOptionPick('aim','Apuntar','aimSlide','direct',{direct:'Directo',sling:'Resortera',off:'Apagado'},()=>arenaMobileAimMode,v=>arenaMobileSetAimMode(v)),{shown:arenaOptionsStick})

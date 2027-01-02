@@ -1055,7 +1055,7 @@
             ["Multitáctil: hasta 5 dedos. Apunta ↑ o ↓ con el joystick y pulsa ⚔ (golpe) o ⚡ (especial). Mantén ⚔ para un remate y 🛡 para defenderte. ↑ salta; 2 toques hacen doble salto.", "Multi-touch: up to 5 fingers. Aim ↑ or ↓ with the joystick and press ⚔ (attack) or ⚡ (special). Hold ⚔ for a finisher and 🛡 to defend. ↑ jumps; 2 taps make a double jump.", "Multitouch : jusqu’à 5 doigts. Vise ↑ ou ↓ avec le joystick et appuie sur ⚔ (coup) ou ⚡ (spécial). Maintiens ⚔ pour un coup final et 🛡 pour te défendre. ↑ saute ; 2 touches font un double saut.", "Multitouch: bis zu 5 Finger. Ziele mit dem Joystick ↑ oder ↓ und drücke ⚔ (Schlag) oder ⚡ (Spezial). Halte ⚔ für einen Finisher und 🛡 zum Abwehren. ↑ springt; 2 Tipps ergeben einen Doppelsprung.", "多点触控：最多 5 指。用摇杆瞄准 ↑ 或 ↓ 并按 ⚔（攻击）或 ⚡（必杀）。按住 ⚔ 施展终结技，按住 🛡 防御。↑ 跳跃；连点 2 次二段跳。", "マルチタッチ：最大5本指。ジョイスティックで↑か↓を狙い、⚔（攻撃）か⚡（必殺）を押す。⚔ 長押しでフィニッシュ、🛡 長押しで防御。↑でジャンプ、2回タップで二段ジャンプ。", "Multitoque: até 5 dedos. Mire ↑ ou ↓ com o joystick e toque ⚔ (golpe) ou ⚡ (especial). Segure ⚔ para um golpe final e 🛡 para se defender. ↑ pula; 2 toques fazem pulo duplo.", "Multitouch: fino a 5 dita. Mira ↑ o ↓ con il joystick e premi ⚔ (colpo) o ⚡ (speciale). Tieni premuto ⚔ per un colpo finale e 🛡 per difenderti. ↑ salta; 2 tocchi fanno un doppio salto."],
             ["Gestos sobre la arena, sin botones.", "Gestures on the arena, no buttons.", "Gestes sur l’arène, sans boutons.", "Gesten in der Arena, ohne Tasten.", "在竞技场上手势操作，无按钮。", "アリーナ上のジェスチャー、ボタンなし。", "Gestos sobre a arena, sem botões.", "Gesti sull’arena, senza pulsanti."],
             ["Táctil total — sin botones sobre el juego", "Full touch — no buttons over the game", "Tactile intégral — sans boutons sur le jeu", "Voll-Touch — keine Tasten über dem Spiel", "全触控 — 游戏画面上无按钮", "フルタッチ — ゲーム上にボタンなし", "Toque total — sem botões sobre o jogo", "Touch totale — nessun pulsante sul gioco"],
-            ["Joystick — analógico izquierdo y botones acomodables", "Joystick — left stick and movable buttons", "Joystick — stick gauche et boutons déplaçables", "Joystick — linker Stick und verschiebbare Tasten", "摇杆 — 左侧摇杆与可移动按钮", "ジョイスティック — 左スティックと配置可能なボタン", "Joystick — analógico esquerdo e botões ajustáveis", "Joystick — stick sinistro e pulsanti spostabili"],
+            ["Joystick — analógico y botones acomodables", "Joystick — stick and movable buttons", "Joystick — stick et boutons déplaçables", "Joystick — Stick und verschiebbare Tasten", "摇杆 — 摇杆与可移动按钮", "ジョイスティック — スティックと配置可能なボタン", "Joystick — analógico e botões ajustáveis", "Joystick — levetta e pulsanti spostabili"],
             ["Mueve el analógico y los botones a posiciones cómodas. Guarda cada cambio para próximas partidas.", "Move the stick and buttons to comfortable spots. Each change is kept for future matches.", "Place le stick et les boutons où ils sont confortables. Chaque changement est conservé pour les prochaines parties.", "Verschiebe Stick und Tasten an bequeme Stellen. Jede Änderung bleibt für künftige Spiele erhalten.", "把摇杆和按钮移到顺手的位置，每次更改都会保存到之后的比赛。", "スティックとボタンを使いやすい位置へ。変更は次の試合以降も保存されます。", "Mova o analógico e os botões para posições confortáveis. Cada mudança fica salva para as próximas partidas.", "Sposta lo stick e i pulsanti in posizioni comode. Ogni modifica viene salvata per le prossime partite."],
             ["Tamaño de botones", "Button size", "Taille des boutons", "Tastengröße", "按钮大小", "ボタンの大きさ", "Tamanho dos botões", "Dimensione dei pulsanti"],
             ["↺ Restablecer posiciones", "↺ Reset positions", "↺ Réinitialiser les positions", "↺ Positionen zurücksetzen", "↺ 重置位置", "↺ 位置をリセット", "↺ Redefinir posições", "↺ Ripristina posizioni"],
@@ -11614,7 +11614,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.120';
+        const ARENA_RELEASE_VERSION = '1.121';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -15523,7 +15523,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.120.0',
+            version: '1.121.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

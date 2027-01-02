@@ -45,6 +45,35 @@ function arenaMobileSetAimMode(mode){
     try{localStorage.setItem(ARENA_MOBILE_AIM_KEY,mode);}catch(_){}
     return true;
 }
+// v1.121 · PolKent: «Invertir los lados», for both modes. Táctil moves with the right thumb and hits with the left; the stick
+// goes to the right and the buttons to the left. Saved places keep the usual sides and are mirrored when shown.
+const ARENA_MOBILE_FLIP_KEY='arenaLiveMobileFlipV1';
+let arenaMobileFlipped=false;
+try{arenaMobileFlipped=localStorage.getItem(ARENA_MOBILE_FLIP_KEY)==='on';}catch(_){}
+function arenaMobileFlipNow(){return arenaMobileFlipped&&arenaMobileModeKey()==='player';}
+function arenaMobileSetFlipped(on){
+    document.dispatchEvent(new Event('arena-touch-disable'));
+    arenaMobileFlipped=!!on;
+    try{localStorage.setItem(ARENA_MOBILE_FLIP_KEY,on?'on':'off');}catch(_){}
+    arenaMobileSyncTouchMode();arenaMobileLocalizeAll();arenaGameBuildHelp();arenaPlaySyncTraining();
+}
+// The instructions of Táctil name the thumbs: with the sides swapped, left and right trade places in the sentence.
+const ARENA_MOBILE_SIDE_WORDS=Object.freeze({
+    es:[/izquierd|derech/gi,{izquierd:'derech',derech:'izquierd'}],
+    en:[/\b(?:left|right)\b(?! before)/gi,{left:'right',right:'left'}],
+    de:[/\b(?:link|recht)(?=s\b|en\b|e\b|er\b)/gi,{link:'recht',recht:'link'}],
+    zh:[/[左右]/g,{左:'右',右:'左'}],ja:[/[左右]/g,{左:'右',右:'左'}],
+    pt:[/esquerd|direit/gi,{esquerd:'direit',direit:'esquerd'}],
+    it:[/sinistr|destr/gi,{sinistr:'destr',destr:'sinistr'}]
+});
+function arenaMobileSides(text,lang=currentLanguage){
+    if(!arenaMobileFlipNow())return text;
+    const like=(word,next)=>word[0]===word[0].toLowerCase()?next:next[0].toUpperCase()+next.slice(1);
+    // French «gauche» has one form for both genders; the sentence says which one its pair takes.
+    if(lang==='fr'){const hand=/droite/i.test(text);return text.replace(/(à |la )?\b(gauche|droite?)\b/gi,(_,before='',word)=>before+like(word,word.toLowerCase()!=='gauche'?'gauche':before||hand?'droite':'droit'));}
+    const row=ARENA_MOBILE_SIDE_WORDS[lang];
+    return row?text.replace(row[0],word=>like(word,row[1][word.toLowerCase()])):text;
+}
 // A slide -> one of 8 ways: x and y (-1, 0, 1) on the picture and the aim the hits use. null while it is too short.
 function arenaMobileSlideWay(dx,dy,ms,mode=arenaMobileAimMode){
     if(Math.hypot(dx,dy)<(ms<ARENA_MOBILE_AIM.slipMs?ARENA_MOBILE_AIM.slipPx:ARENA_MOBILE_AIM.px))return null;
@@ -319,7 +348,7 @@ function arenaMobileTouchStart(event){
     event.preventDefault();event.stopImmediatePropagation();
     if(!arenaMobileClaimTouchContact(event))return;
     const view=event.currentTarget,rect=view.getBoundingClientRect(),st=arenaMobileTouchState,a=arenaMobileActionState;
-    const right=event.clientX-rect.left>=rect.width*.53,p=right?a:st,x=event.clientX,y=event.clientY;
+    const across=event.clientX-rect.left,right=(arenaMobileFlipNow()?rect.width-across:across)>=rect.width*.53,p=right?a:st,x=event.clientX,y=event.clientY;
     if(p.pointerId!==null){arenaMobileReleaseTouchContact(event);return;}
     Object.assign(p,{pointerId:event.pointerId,startX:x,startY:y,x,y,startedAt:performance.now()});
     Object.assign(st,{armed:true,low:st.y,lowX:st.x});
@@ -732,10 +761,12 @@ function arenaMobileApplyLayout(){
     }else delete root.dataset.mobileAutoSeparated;
     window.ArenaMobileLayoutPx={points,sizes,width:bounds.width,height:controlHeight};
     arenaMobilePadContextKey='';arenaMobileRefreshPadContext();
-    for(const [id,[x,y]] of Object.entries(points)){
-        const btn=document.getElementById(id);if(!btn)continue;
+    const flip=arenaMobileFlipNow();root.dataset.mobileSides=flip?'flipped':'usual';
+    for(const [id,[place,y]] of Object.entries(points)){
+        const x=flip?bounds.width-place:place,btn=document.getElementById(id);if(!btn)continue;
         if(id==='touchJoystick'){
-            analog?.style.setProperty('--mobile-joy-x',x+'px');
+            // With the sides swapped the zone of the stick starts at 66 % of the shelf (mobile.css).
+            analog?.style.setProperty('--mobile-joy-x',(flip?x-bounds.width*.66:x)+'px');
             analog?.style.setProperty('--mobile-joy-y',y+'px');
         }else {
             btn.style.setProperty('--mobile-x',x+'px');
@@ -852,7 +883,7 @@ function arenaMobileInstallLayoutSettings(){
     const target=section?.querySelector('.arena-settings-content')||document.getElementById('settingsPanelsScroll');
     if(!target)return;
     const control=document.createElement('section');control.id='arenaMobileControlSettings';control.setAttribute('aria-label','Acomodar botones');
-    control.innerHTML='<h3>📱 Controles y distribución por modo</h3><fieldset id="arenaMobileTouchModeOptions"><legend>Elige cómo controlar al Anfitrión</legend><label><input type="radio" name="arenaMobileTouchMode" value="touch"> Táctil total — sin botones sobre el juego</label><label><input type="radio" name="arenaMobileTouchMode" value="joystick"> Joystick — analógico izquierdo y botones acomodables</label></fieldset><p id="arenaMobileTouchHelp">Elige un esquema de controles. Tus preferencias se guardan.</p><div id="arenaMobileArrangeSettings"><p>Mueve el analógico y los botones a posiciones cómodas. Guarda cada cambio para próximas partidas.</p><button type="button" id="arenaMobileArrange">✥ Acomodar analógico y botones</button><label for="arenaMobileSize">Tamaño de botones <output id="arenaMobileSizeValue">70 px</output></label><input id="arenaMobileSize" type="range" min="56" max="94" step="2" value="70"><button type="button" id="arenaMobileReset">↺ Restablecer posiciones</button><small>Multitáctil: hasta 5 dedos. Apunta ↑ o ↓ con el joystick y pulsa ⚔ (golpe) o ⚡ (especial). Mantén ⚔ para un remate y 🛡 para defenderte. ↑ salta; 2 toques hacen doble salto.</small></div>';
+    control.innerHTML='<h3>📱 Controles y distribución por modo</h3><fieldset id="arenaMobileTouchModeOptions"><legend>Elige cómo controlar al Anfitrión</legend><label><input type="radio" name="arenaMobileTouchMode" value="touch"> Táctil total — sin botones sobre el juego</label><label><input type="radio" name="arenaMobileTouchMode" value="joystick"> Joystick — analógico y botones acomodables</label></fieldset><p id="arenaMobileTouchHelp">Elige un esquema de controles. Tus preferencias se guardan.</p><div id="arenaMobileArrangeSettings"><p>Mueve el analógico y los botones a posiciones cómodas. Guarda cada cambio para próximas partidas.</p><button type="button" id="arenaMobileArrange">✥ Acomodar analógico y botones</button><label for="arenaMobileSize">Tamaño de botones <output id="arenaMobileSizeValue">70 px</output></label><input id="arenaMobileSize" type="range" min="56" max="94" step="2" value="70"><button type="button" id="arenaMobileReset">↺ Restablecer posiciones</button><small>Multitáctil: hasta 5 dedos. Apunta ↑ o ↓ con el joystick y pulsa ⚔ (golpe) o ⚡ (especial). Mantén ⚔ para un remate y 🛡 para defenderte. ↑ salta; 2 toques hacen doble salto.</small></div>';
     target.appendChild(control);
     // HUD transparency has one canonical control in Pantalla y HUD, shared
     // with desktop. Do not create or move a second opacity slider here.
@@ -877,14 +908,20 @@ function arenaMobileSetTouchMode(mode){
     arenaPortableProfile.touchMode=mode;arenaPortableRemember();
     arenaMobileSyncTouchMode();
     if(typeof arenaMobileLocalizeAll==='function')arenaMobileLocalizeAll();
+    arenaPlaySyncTraining();
     return true;
+}
+function arenaMobileWriteTouchHelp(){
+    const help=document.getElementById('arenaMobileTouchHelp'),touch=arenaPortableProfile.touchMode==='touch';if(!help)return;
+    const text=arenaMobileText(touch?'Táctil: la izquierda mueve y la derecha golpea. Izquierda: toca para saltar, desliza rápido para el dash, déjala quieta para defenderte. Derecha: toca o desliza en 8 direcciones para golpear, desliza y deja el dedo para el remate, déjala quieta y suelta para el especial. Con la derecha quieta, sube la izquierda y saltas corriendo; con la izquierda quieta, golpea y agarras.':'Joystick: hasta 5 dedos simultáneos. Mueve y apunta con el analógico en 8 direcciones (también en diagonal) y pulsa ⚔, ⚡ o 🛡. Cuatro botones ajustables sin reducir el escenario.');
+    help.dataset.noTranslate='';help.textContent=touch?arenaMobileSides(text):text;
 }
 function arenaMobileSyncTouchMode(){
     const mode=arenaPortableProfile.touchMode;
     document.documentElement.dataset.mobileTouchMode=mode;
     document.querySelectorAll('input[name="arenaMobileTouchMode"]').forEach(input=>input.checked=input.value===mode);
     const advanced=document.getElementById('arenaMobileArrangeSettings');if(advanced)advanced.hidden=mode!=='joystick'&&arenaMobileModeKey()==='player';
-    const help=document.getElementById('arenaMobileTouchHelp');if(help)help.textContent=mode==='touch'?'Táctil: la izquierda mueve y la derecha golpea. Izquierda: toca para saltar, desliza rápido para el dash, déjala quieta para defenderte. Derecha: toca o desliza en 8 direcciones para golpear, desliza y deja el dedo para el remate, déjala quieta y suelta para el especial. Con la derecha quieta, sube la izquierda y saltas corriendo; con la izquierda quieta, golpea y agarras.':'Joystick: hasta 5 dedos simultáneos. Mueve y apunta con el analógico en 8 direcciones (también en diagonal) y pulsa ⚔, ⚡ o 🛡. Cuatro botones ajustables sin reducir el escenario.';
+    arenaMobileWriteTouchHelp();
     if(typeof arenaMobileApplyLayout==='function')arenaMobileApplyLayout();
 }
 function arenaMobileInstallControlDragging(){
@@ -910,7 +947,7 @@ function arenaMobileInstallControlDragging(){
                 arenaMobileLayout.custom=true;
             }
             const radius=(window.ArenaMobileLayoutPx?.sizes?.[id]||arenaMobileLayout.size)/2+3;
-            const x=Math.max(radius,Math.min(rect.width-radius,event.clientX-rect.left));
+            const across=event.clientX-rect.left,x=Math.max(radius,Math.min(rect.width-radius,arenaMobileFlipNow()?rect.width-across:across));
             const y=Math.max(radius,Math.min(rect.height-radius,event.clientY-rect.top));
             const before=arenaMobileLayout.points[id];
             arenaMobileLayout.points[id]=[Math.round(x/rect.width*1000)/10,Math.round(y/rect.height*1000)/10];
@@ -1254,6 +1291,7 @@ window.ArenaMobileTouch=Object.freeze({
     openTests:arenaMobileShowTestDrawer,selectTest:arenaMobileSelectTestPanel,editButtons:arenaMobileEditButtons,setButtonSize:arenaMobileSetButtonSize,resetButtons:arenaMobileResetButtons,
     setTouchMode:arenaMobileSetTouchMode,getTouchMode(){return arenaPortableProfile.touchMode;},
     setAimMode:arenaMobileSetAimMode,getAimMode(){return arenaMobileAimMode;},
+    setFlipped:arenaMobileSetFlipped,getFlipped(){return arenaMobileFlipped;},
     setVibration:arenaMobileSetVibration,getVibration(){return arenaMobileVibration;},
     getGamepad(){return {used:arenaMobileGamepad.used,polling:!!arenaMobileGamepad.frame,pads:arenaMobileGamepadList().length};},
     getLayout(){return JSON.parse(JSON.stringify(arenaMobileLayout));},
