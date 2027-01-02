@@ -441,3 +441,37 @@ test('v1.29 in Smash a hit that will send the rival out holds the picture and sl
   assert.ok(out.hitlag >= 14 && a.hitlag >= 14); assert.ok(e.arenaDecisivePace() < 1);
   assert.deepEqual(e.moments.map(([list, ticks]) => [list[0] === out, list[1] === a, ticks]), [[true, true, 50]], 'v1.111 the LIVE comes closer, once');
 });
+test('v1.113 four hits from two rivals throw back everyone around and leave the one hit free and safe', () => {
+  for (const mode of ['iso', 'smash']) {
+    const e = engine(mode), y = 300, me = fighter(e, 480, {y}), a = fighter(e, 455, {y}), b = fighter(e, 505, {y}), far = fighter(e, 700, {y});
+    for (const from of [a, b, a]) { e.applyDamage(me, 5, from, false, 'normal', 'forward'); e.arenaSimulationTick += 10; }
+    assert.ok(!(me.respawnSafe > 0) && me.staggerTimer > 0, mode + ': three are still a chain');
+    e.applyDamage(me, 5, b, false, 'normal', 'forward');
+    assert.equal(me.respawnSafe, 90); assert.equal(me.staggerTimer, 0); assert.equal(e.arenaMoveLocked(me), false);
+    assert.ok(a.vx < -3 && b.vx > 3 && a.knockbackTimer > 0, mode + ': both fly away'); assert.ok(!far.vx, 'who was not there stays');
+    const hp = me.hp; e.applyDamage(me, 20, a, false, 'normal', 'forward'); assert.equal(me.hp, hp, 'nobody touches it meanwhile');
+  }
+});
+test('v1.113 the chain of a single rival, hits far apart and teammates do not set off the burst', () => {
+  const e = engine('iso'), me = fighter(e, 480, {y:300}), a = fighter(e, 455, {y:300}), b = fighter(e, 505, {y:300});
+  for (let i = 0; i < 6; i++) { e.applyDamage(me, 2, a, false, 'normal', 'forward'); e.arenaSimulationTick += 10; }
+  assert.ok(!(me.respawnSafe > 0), 'one rival alone');
+  e.arenaSimulationTick += 60; e.applyDamage(me, 2, b, false, 'normal', 'forward');
+  assert.equal(me.gangHits, 1, 'after a pause it counts again');
+  e.arenaSquads = {plan:null, hurt:false}; const mate = fighter(e, 470, {y:300, side:'x'}); me.side = 'x'; mate.vx = 0;
+  e.arenaCombatRules.knockback = 0; a.vx = 0; e.arenaGangBurst(me); assert.equal(a.vx, 0, 'Empuje at 0'); assert.equal(me.respawnSafe, 90);
+  e.arenaCombatRules.knockback = 1; e.arenaGangBurst(me); assert.equal(mate.vx, 0); assert.ok(a.vx < 0);
+});
+test('v1.113 whoever a power hits falls, in slow motion with up to eight standing', () => {
+  for (const mode of ['iso', 'smash']) {
+    const e = engine(mode), a = fighter(e, 440, {y:300}), me = fighter(e, 480, {y:300});
+    e.applyDamage(me, 10, a, false, 'special', 'forward');
+    assert.equal(me.floored, 1, mode); assert.ok(e.texts.includes('¡SÚPER!')); assert.ok(e.arenaDecisivePace() < .1, 'the picture holds');
+    e.run('arenaDecisive.timer=40'); assert.equal(e.arenaDecisivePace(), .3); assert.ok(me.hitlag <= 3, 'its flight is seen');
+    if (mode === 'smash') { me.vy = 3; me.launchFly = true; e.arenaRandom = () => 0; e.arenaLandLaunched(me, 400); assert.ok(me.downTimer > 0, 'always on its back'); assert.equal(me.floored, 0); }
+  }
+  const e = engine('iso'), a = fighter(e, 440, {y:300}), me = fighter(e, 480, {y:300});
+  for (let i = 0; i < 7; i++) fighter(e, 100 + i * 20, {y:300});
+  e.applyDamage(me, 10, a, false, 'special', 'forward');
+  assert.equal(e.arenaDecisivePace(), 1, 'nine standing: the fight goes on'); assert.equal(me.floored, 1); assert.ok(me.hitlag >= 16 && a.hitlag >= 16);
+});

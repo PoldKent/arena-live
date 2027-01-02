@@ -3310,7 +3310,7 @@
         const ARENA_DECISIVE=Object.freeze({hold:14,slow:34,pace:.4,maxAlive:8,cooldown:150});
         const ARENA_OUT_COPY=Object.freeze({es:'¡FUERA!',en:'OUT!',fr:'DEHORS !',de:'RAUS!',zh:'出局！',ja:'場外！',pt:'PARA FORA!',it:'FUORI!'});
         let arenaDecisive={timer:0,until:0,round:-1};
-        function arenaDecisivePace(){return arenaDecisive.timer>0&&gameState==='COMBAT'?ARENA_DECISIVE.pace:1;}
+        function arenaDecisivePace(){return arenaDecisive.timer>0&&gameState==='COMBAT'&&arenaDecisive.round===arenaRoundRevision?arenaDecisive.timer>(arenaDecisive.slow??Infinity)?ARENA_POWER_HIT.still:arenaDecisive.pace||ARENA_DECISIVE.pace:1;}
         // Follows the launch without any help from the fighter: true when it leaves by a side or by the top.
         function arenaLaunchLeaves(f){
             const L=ARENA_SMASH_LAUNCH,out=activeMode==='1v1'?L.flyDuel:L.flySmash,floor=WORLD_H*.79;
@@ -3335,6 +3335,72 @@
             screenShake=Math.max(screenShake,14);playSound('crit');
             arenaShowMoment([f,attacker],ARENA_MOMENT.out);
             return true;
+        }
+        // v1.113 · PolKent: it was hard to tell whether a power had hit. Whoever it hits always ends lying on the floor and the blow
+        // is called out. With up to eight standing the whole fight holds and goes on in slow motion for a moment, once per power;
+        // with more, only the two of them hold, so a crowded LIVE never stops. A blocked power floors nobody.
+        const ARENA_POWER_HIT=Object.freeze({hold:14,slow:66,pace:.3,still:.02,maxAlive:8,cooldown:150,pair:16,lag:3,travel:.42,lift:6.5,down:22,same:90});
+        const ARENA_POWER_HIT_COPY=Object.freeze({es:'¡SÚPER!',en:'SUPER!',fr:'SUPER !',de:'SUPER!',zh:'必杀！',ja:'必殺！',pt:'SUPER!',it:'SUPER!'});
+        function arenaShowPowerHit(f,attacker){
+            const P=ARENA_POWER_HIT,now=arenaSimulationTick;
+            // A power that touches several is one blow: one sign and one slow moment.
+            const fresh=attacker.powerHitRound!==arenaRoundRevision||now-(attacker.powerHitAt??-999)>P.same;
+            if(fresh){
+                attacker.powerHitAt=now;attacker.powerHitRound=arenaRoundRevision;
+                spawnFloatingText(f.x,f.y-(f.z||0)-58,ARENA_POWER_HIT_COPY[currentLanguage]||ARENA_POWER_HIT_COPY.es,'#ffd166',20);
+            }
+            let alive=0;for(const o of fighters)if(!o.eliminated)alive++;
+            if(alive>P.maxAlive){for(const o of [f,attacker])o.hitlag=Math.max(o.hitlag||0,P.pair);return;}
+            // The flight itself is what has to be seen: in slow motion the one hit does not stay frozen.
+            if(arenaDecisive.pace)f.hitlag=Math.min(f.hitlag||0,P.lag);
+            if(!fresh||arenaDecisive.round===arenaRoundRevision&&now<arenaDecisive.until)return;
+            arenaDecisive={timer:P.hold+P.slow,slow:P.slow,pace:P.pace,until:now+P.cooldown,round:arenaRoundRevision};
+            f.hitlag=Math.min(f.hitlag||0,P.lag);
+        }
+        // v1.113 · PolKent: several fighters hitting one kept it from ever moving again, since each hit stuns anew whoever it comes
+        // from. Four hits in a row from two or more rivals and a burst throws back everyone around; the one hit keeps its place,
+        // can act at once and nobody can touch it for a second and a half. The chain of a single rival stays as it was.
+        // Lands the one a power hit on its back. In the arena it goes up and comes down close, so the fall is seen; on the
+        // platforms the launch keeps its strength. Without any push (Empuje at 0, the first seconds of Jugar) it drops where it stands.
+        function arenaFloorByPower(target){
+            const P=ARENA_POWER_HIT,iso=activeMode==='iso';
+            if(target.fallDrop>0||target.ledgeHang)return;
+            target.staggerTimer=0;target.comboTaken=0;
+            if(iso&&target.vz>0){target.vx*=P.travel;target.vy*=P.travel;target.vz=P.lift;target.floored=1;}
+            else if(!iso&&!target.onGround)target.floored=1;
+            else{target.downTimer=Math.max(target.downTimer||0,P.down);target.downHits=ARENA_COMBO.downHits;arenaStopGuard(target);target.chargeFrames=0;}
+        }
+        const ARENA_GANG=Object.freeze({hits:4,rivals:2,gap:45,reach:120,flight:200,push:9,lift:5,rise:6,frames:24,safe:90});
+        function arenaCountGangHit(target,attacker){
+            if(!(target.gangHits>0)||arenaSimulationTick-target.gangAt>ARENA_GANG.gap){target.gangHits=0;target.gangFrom=[];}
+            target.gangHits++;target.gangAt=arenaSimulationTick;
+            if(!target.gangFrom.includes(attacker.id))target.gangFrom.push(attacker.id);
+            if(target.gangHits>=ARENA_GANG.hits&&target.gangFrom.length>=ARENA_GANG.rivals)arenaGangBurst(target);
+        }
+        function arenaGangBurst(target){
+            const G=ARENA_GANG,iso=activeMode==='iso';
+            // The Empuje setting rules here too: at 0 nobody is thrown and the one hit is only safe. In a crowd it pushes less, as every hit does.
+            const force=Math.min(1,arenaCombatRules.knockback)*(typeof arenaCrowdFactor==='function'?arenaCrowdFactor(ARENA_CROWD.push):1);
+            if(force>0)for(const f of fighters){
+                // Mates stay, and so do the boss, a giant and whoever is already throwing a power.
+                if(!arenaIsRival(target,f)||f.isBoss||f.giant||f.castingSkill||f.respawnSafe>0)continue;
+                const dx=f.x-target.x,dy=f.y-target.y,d=Math.hypot(dx,dy);
+                if(d>G.reach)continue;
+                const ux=d?dx/d:target.facing||1,uy=d?dy/d:0;
+                // It makes room, it is not a way to win: whoever would land past the rim of the arena only hops where it stands.
+                const rim=iso&&getIsometricArenaPosition({x:f.x+ux*G.flight,y:f.y+uy*G.flight*.78,radius:f.radius}).outside;
+                const push=rim?0:G.push*force;
+                arenaStopGuard(f);
+                Object.assign(f,{vx:ux*push,staggerTimer:0,hitlag:0,stepIn:0,chargeFrames:0,aiCharge:0,chainCount:0,comboFloat:0,knockbackTimer:G.frames,hurtTimer:G.frames});
+                if(iso){f.vy=uy*push*.78;f.vz=G.lift*force;}
+                else{f.vx=(ux<0?-1:1)*push;f.vy=-G.rise*force;f.onGround=false;f.launchFly=false;}
+                if(!f.isStreamer&&!f.netCtl||arenaPlayGameActive())f.edgeRecoveryPending=true;
+            }
+            Object.assign(target,{vx:0,vy:0,staggerTimer:0,knockbackTimer:0,hurtTimer:0,hitlag:0,comboTaken:0,comboFloat:0,launchFly:false,edgeRecoveryPending:false,
+                duelLaunchAt:null,gangHits:0,respawnSafe:Math.max(target.respawnSafe||0,G.safe),jumpsLeft:Math.max(1,target.jumpsLeft||0)});
+            const y=target.y-(target.z||0);
+            addActiveEffect({type:'gangBurst',x:target.x,y,reach:G.reach,timer:16,maxTimer:16});
+            playSound('clash');
         }
         const arenaJumpHold={tracked:false,held:false,tick:-99};
         function arenaJumpHoldPress(){arenaJumpHold.tracked=true;arenaJumpHold.held=true;arenaJumpHold.tick=arenaSimulationTick;arenaLink.sendAction('arenaJumpHoldPress',arguments);}
@@ -3391,9 +3457,9 @@
         function arenaLandLaunched(f,floorY){
             if(f.duelLaunchAt==null||!f.launchFly||!(f.vy>1)||f.isBoss)return;
             f.duelLaunchAt=null;f.vx*=.35;
-            const landed=arenaHumanCtl(f)?arenaSimulationTick-(f.landTick??-999)<=ARENA_FALL.window:arenaRandom()<ARENA_FALL.ai;
+            const landed=f.floored?false:arenaHumanCtl(f)?arenaSimulationTick-(f.landTick??-999)<=ARENA_FALL.window:arenaRandom()<ARENA_FALL.ai;
             if(landed){f.guardFlash=8;spawnFloatingText(f.x,f.y-44,'🦶 '+(ARENA_FALL_COPY[currentLanguage]||ARENA_FALL_COPY.es),'#5fd8c4',15);}
-            else{f.downTimer=arenaDuelActive()?ARENA_DUEL.down:ARENA_FALL.smash;arenaStopGuard(f);f.chargeFrames=0;}
+            else{f.downTimer=arenaDuelActive()?ARENA_DUEL.down:ARENA_FALL.smash;arenaStopGuard(f);f.chargeFrames=0;if(f.floored){f.floored=0;f.downHits=ARENA_COMBO.downHits;f.knockbackTimer=Math.min(f.knockbackTimer,4);}}
             for(let k=0;k<6;k++)spawnParticle(f.x,floorY,'#c9b79a',2.6,18);
         }
         function arenaTryLedgeGrab(f){
@@ -6387,7 +6453,12 @@
             for (let i = 0; i < (isCrit ? 20 : 7); i++) {
                 spawnParticle(target.x, target.y, isCrit ? '#ffbe0b' : target.color, isCrit ? 4.8 : 3.8, 26);
             }
+            if (movesReady && special && attacker && attacker !== target && !guardChip && target.hp > 0 && !target.isBoss && !target.giant) {
+                arenaFloorByPower(target);
+                arenaShowPowerHit(target, attacker);
+            }
             if (target.hp <= 0) handleFighterKO(target, attacker);
+            else if (movesReady && attacker && !special && !armored && !steady && !guardChip && !arenaSkipKnockback) arenaCountGangHit(target, attacker);
         }
 
         // v1.04 · Golpe final. The fighter who loses the last of their life no longer vanishes on the spot.
@@ -6871,8 +6942,8 @@
                 if (f.respawnSafe > 0) f.respawnSafe--;
                 if (f.immunityTimer > 0) f.immunityTimer = Math.max(0, f.immunityTimer - 1);
                 if (f.knockbackTimer > 0) f.knockbackTimer = Math.max(0, f.knockbackTimer - dt);
-                // Whoever a hook or a blow from above hit tumbles until it lies on the floor.
-                if (f.floored) { if ((f.z > 0 || f.vz > 0) && !(f.fallDrop > 0)) f.knockbackTimer = Math.max(f.knockbackTimer, 2); else f.floored = 0; }
+                // Whoever a hook, a blow from above or a power hit tumbles until it lies on the floor; off the stage it may save itself.
+                if (f.floored) { if (activeMode === 'iso' ? (f.z > 0 || f.vz > 0) && !(f.fallDrop > 0) : !f.onGround && f.x >= STAGE_LEFT && f.x <= STAGE_RIGHT) f.knockbackTimer = Math.max(f.knockbackTimer, 2); else f.floored = 0; }
                 arenaMovesTick(f, dt);
                 if (f.aiSpecialCooldown > 0) f.aiSpecialCooldown = Math.max(0, f.aiSpecialCooldown - 1);
                 if (f.smashDropTimer > 0) f.smashDropTimer = Math.max(0, f.smashDropTimer - dt);
@@ -11462,7 +11533,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.112';
+        const ARENA_RELEASE_VERSION = '1.113';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -15324,7 +15395,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.112.1',
+            version: '1.113.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

@@ -1,3 +1,12 @@
+## v1.113.0 — Nadie queda encerrado y el súper se ve (2027-01-02)
+
+PolKent: «prevenir el bloqueo que se genera cuando entre muchos golpean a un solo personaje» y «cuando el super conecta debe hacer un breve momento de lentitud […] si o si al recibir un golpe de super el personaje que es golpeado debe caer al piso». Vio los videos y eligió «B: salen volando los que lo rodean» y «Cámara lenta solo con pocos en pie».
+
+- **Varios contra uno:** tras 4 golpes seguidos de dos o más rivales, un estallido aparta a todos los que lo rodean. El golpeado puede moverse al instante y nadie lo toca durante 1,5 segundos.
+- El combo de un solo rival queda igual. El jefe, los gigantes, los compañeros y quien ya lanza un poder no se mueven. El estallido no saca a nadie de la arena: quien caería por el borde solo salta en su lugar. Respeta el ajuste Empuje.
+- **Súper y ultra:** quien recibe el golpe siempre cae al piso y sale «¡SÚPER!». Si lo bloquea, no cae; en Smash, si sale del escenario, todavía puede salvarse.
+- **Cámara lenta:** con 8 o menos en pie, la pelea se detiene un instante y sigue lenta algo más de un segundo. Con más, solo se detienen los dos.
+- En la arena, el golpeado por un súper vuela más cerca que antes, para que se vea la caída.
 ## v1.112.1 — Rotar por equipos empieza en Arena (2027-01-02)
 
 PolKent: «cuando elegí el modo rotar por equipos contra 12, en lugar de empezar en Arena empezó en Smash». Eligió «Siempre en Arena, y agregar 6 vs 6».

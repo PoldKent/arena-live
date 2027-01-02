@@ -11,6 +11,7 @@
         case 'spinOrb': return intersects(bounds,x,y,effect.big?90:70);
         case 'titanQuake': return x+220>=bounds.left&&x-220<=bounds.right&&y+40>=bounds.top&&y-110<=bounds.bottom;
         case 'doubleJump': return intersects(bounds,x,y,55);
+        case 'gangBurst': return intersects(bounds,x,y,effect.reach+20);
         case 'thornVine': return intersects(bounds,x,y,110);
         case 'bladeSpin': return intersects(bounds,x,y,(effect.reach||120)+(effect.big?70:30));
         case 'katanaWave': return intersects(bounds,x,y,95);
@@ -177,6 +178,14 @@
                 targetCtx.fillStyle = ARCADE_INK; targetCtx.fillRect(x - size / 2 - 1, y - size / 2 - 1, size + 2, size + 2);
                 targetCtx.fillStyle = d % 2 ? FX_PAL.stone : FX_PAL.stoneD; targetCtx.fillRect(x - size / 2, y - size / 2, size, size);
             }
+            targetCtx.globalAlpha = 1;
+
+        } else if (ef.type === 'gangBurst') {
+            // v1.113: a ring of square blocks that opens from the one who was surrounded to where its rivals are thrown.
+            const open = 1 - Math.floor(progress * 6) / 6, size = Math.max(14, ef.reach * (.25 + open * .75));
+            targetCtx.globalAlpha = Math.ceil(progress * 4) / 4;
+            pixelArc(targetCtx, ef.x, ef.y, size, size * .55, 0, Math.PI * 2, 5, FX_PAL.pale, ARCADE_INK);
+            pixelArc(targetCtx, ef.x, ef.y, size * .78, size * .43, 0, Math.PI * 2, 4, FX_PAL.gold, null, 1);
             targetCtx.globalAlpha = 1;
 
         } else if (ef.type === 'ringOutPillar') {
