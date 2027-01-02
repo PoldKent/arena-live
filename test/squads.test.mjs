@@ -14,7 +14,7 @@ function arena(fighters,plan=[2,3],extra={}){
         arenaDoubleKO:null,koSequenceActive:false,gameState:'COMBAT',getFighterDisplayName:f=>f.name,arenaResultText:()=>'nadie',arenaActionText:()=>'fin',
         triggerFinalKOSequence:(winner,text,title,reason)=>ends.push({winner,text,reason}),...extra});
     vm.runInContext(core,ctx);
-    vm.runInContext(constant('ARENA_SQUADS')+constant('ARENA_SQUAD_SIZES')+constant('ARENA_SQUAD_COPY')+['arenaSquadName','arenaSquadWins','arenaSquadOf','arenaMates','arenaIsRival','canFighterAttack','arenaSquadSize','arenaSquadSeats','prepareArenaSquads',
+    vm.runInContext(constant('ARENA_SQUADS')+constant('ARENA_SQUAD_SIZES')+constant('ARENA_SQUAD_COPY')+['arenaSquadName','arenaSquadWins','arenaSquadOf','arenaMates','arenaIsRival','canFighterAttack','arenaSquadSize','arenaSquadSizeFor','arenaSquadSmashAt','arenaSquadSeats','prepareArenaSquads',
         'arenaSquadNext','arenaSquadRelay','arenaSquadKOs','arenaSquadStanding','arenaSquadBest','arenaSquadRanking','arenaSquadTimeUp','arenaFightOver','arenaFinishFight','arenaPlayFinishIfAlone'].map(fn).join('\n'),ctx);
     return {ctx,ends};
 }
@@ -72,4 +72,9 @@ test('by time the team with the most K.O. wins and the same number is a draw',()
 });
 test('the names of the teams are in the eight languages',()=>{
     const {ctx}=arena([]);for(const lang of ['es','en','fr','de','zh','ja','pt','it']){ctx.currentLanguage=lang;for(const side of ['blue','red','green','yellow']){assert.ok(ctx.arenaSquadName(side));assert.ok(ctx.arenaSquadWins(side).includes(ctx.arenaSquadName(side)));}}
+});
+test('Rotar: Smash comes with half of the fighters left and the size keeps the number of fighters',()=>{
+    const {ctx}=arena([]);assert.deepEqual([3,4,6,8,12].map(n=>ctx.arenaSquadSmashAt(n)),[2,3,3,4,6]);
+    ctx.arenaSquads.size='2x3';assert.deepEqual([2,4,6,8,9,12,16].map(n=>ctx.arenaSquadSizeFor(n)),['2x2','2x2','2x3','2x4','2x4','2x6','2x6']);
+    ctx.arenaSquads.size='4x3';assert.equal(ctx.arenaSquadSizeFor(12),'4x3','four teams are also twelve');
 });

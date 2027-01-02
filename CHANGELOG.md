@@ -1,3 +1,11 @@
+## v1.112.1 — Rotar por equipos empieza en Arena (2027-01-02)
+
+PolKent: «cuando elegí el modo rotar por equipos contra 12, en lugar de empezar en Arena empezó en Smash». Eligió «Siempre en Arena, y agregar 6 vs 6».
+
+- **Rotar por equipos:** empieza siempre en Arena, pasa a Smash cuando queda la mitad y a Duelo con dos. En 2 vs 2 pasa a Smash con tres.
+- **6 vs 6:** tamaño nuevo en Jugar ahora y en Multijugador.
+- **Al tocar «Por equipos»** se mantiene la cantidad de luchadores: 12 pasan a 6 vs 6, 8 a 4 vs 4 y 4 a 2 vs 2.
+
 ## v1.112.0 — Peleas por equipos (2027-01-02)
 
 PolKent: «habilita la modalidad de pelea por equipos en modo juego, en las opciones de juego individual y en el multijugador». Vio las imágenes y eligió «Sí, como en la imagen».

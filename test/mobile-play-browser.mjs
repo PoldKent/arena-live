@@ -30,12 +30,27 @@ try{
         if(saved){await page.goto(blank,{waitUntil:'load'});await page.evaluate(saved);}
         await page.goto(url,{waitUntil:'load'});await ready(page);return {context,page};
     };
+    await check('v1.112.1 Rotar by teams: always from the Arena, to Smash with half left and to the duel with two',async()=>{
+        const {context,page}=await open({width:844,height:390});
+        for(const [size,total,smash] of [['2x2',4,3],['2x3',6,3],['2x4',8,4],['2x6',12,6],['4x3',12,6]]){
+            await page.evaluate(size=>{if(document.getElementById('arenaGameRoster').hidden){arenaPortableOpen();arenaRosterOpenMatch();}setArenaFixedStage('rotate');setArenaSquads({on:true,size});arenaGameSetRule('lives',1);arenaRulesChanged();},size);
+            await page.locator('#arenaRosterStart').tap();
+            const seen=await page.evaluate(()=>{isGamePaused=true;const out=[fighters.length+activeMode],me=arenaPlayMe();let was=activeMode;
+                // One of each team falls by turns, and the last two are rivals.
+                for(let i=0;fighters.filter(f=>!f.eliminated).length>2;i++){const sides=[...new Set(fighters.map(f=>f.side))].reverse(),up=fighters.filter(f=>!f.eliminated&&f!==me&&f.side===sides[i%sides.length]);
+                    const last=new Set(fighters.filter(f=>!f.eliminated).map(f=>f.side)).size===2&&up.length===1&&up[0].side!==me.side;if(!up.length||last)continue;
+                    handleFighterKO(up[0],fighters.find(f=>!f.eliminated&&f.side!==up[0].side));if(activeMode!==was)out.push(fighters.filter(f=>!f.eliminated).length+(was=activeMode));}
+                return out;});
+            assert.deepEqual(seen,[total+'iso',smash+'smash','21v1'],size);
+        }
+        await context.close();
+    });
     await check('v1.112 Por equipos: sizes, the start of each team, the whole team wins and a duel goes by turns',async()=>{
         const {context,page}=await open({width:844,height:390});await page.evaluate(()=>{setLanguage('es');arenaMobileLocalizeAll();});
         await page.locator('#arenaGamePlay').tap();const side=key=>page.locator('#arenaRosterSides [data-rule-sides="'+key+'"]'),tile=page.locator('#arenaRosterRules [data-roster-rule=count]');
         assert.equal(await side('off').getAttribute('aria-pressed'),'true');assert.match(await tile.innerText(),/^Luchadores/);
-        await side('on').tap();assert.match(await tile.innerText(),/^Equipos\s+3 vs 3$/);
-        await tile.focus();await page.keyboard.press('Enter');assert.match(await tile.innerText(),/4 vs 4$/);await page.keyboard.press('Enter');assert.match(await tile.innerText(),/4 de 3$/);
+        for(const [count,text] of [[12,/^Equipos\s+6 vs 6$/],[4,/2 vs 2$/],[8,/4 vs 4$/]]){await side('off').tap();await page.evaluate(n=>{arenaGameSetCount(n);arenaRulesChanged();},count);await side('on').tap();assert.match(await tile.innerText(),text,'the same number of fighters');}
+        await tile.focus();await page.keyboard.press('Enter');assert.match(await tile.innerText(),/6 vs 6$/);await page.keyboard.press('Enter');assert.match(await tile.innerText(),/4 de 3$/);
         await page.locator('#arenaRosterStages [data-rule-stage="1v1"]').tap();assert.match(await tile.innerText(),/3 vs 3$/,'a duel is between two teams');
         await page.locator('#arenaRosterStages [data-rule-stage=smash]').tap();assert.match(await tile.innerText(),/4 de 3$/);
         await page.locator('#arenaRosterRules [data-rule-more]').tap();const mates=page.locator('[data-advanced=mates]');assert.equal(await mates.locator('[data-pick="0"]').getAttribute('aria-pressed'),'true');

@@ -157,7 +157,10 @@ function arenaRosterTurnRule(key,step){
 function arenaRulesChanged(){arenaGameSyncRules(document.getElementById('arenaPortableRules'));arenaRosterSyncRules();if(arenaRoom)arenaRoomRender();}
 function arenaRulesBind(root){
     root.querySelectorAll('[data-rule-stage]').forEach(b=>b.onclick=()=>{setArenaFixedStage(b.dataset.ruleStage);arenaRulesChanged();});
-    root.querySelectorAll('[data-rule-sides]').forEach(b=>b.onclick=()=>{setArenaSquads({on:b.dataset.ruleSides==='on'});arenaRulesChanged();});
+    root.querySelectorAll('[data-rule-sides]').forEach(b=>b.onclick=()=>{
+        // Turning it on keeps as many fighters as there were.
+        const on=b.dataset.ruleSides==='on',tiles=b.parentElement.parentElement.querySelector('.arena-rule-tiles')?.dataset.rules;
+        if(on!==arenaSquads.on)setArenaSquads(on?{on,size:arenaSquadSizeFor(ARENA_ROSTER_RULES[tiles==='room'?'seats':'count'].now())}:{on});arenaRulesChanged();});
     // The left half of a rule goes back and the right half forward, like the arrows it shows; keys and the controller go forward.
     root.querySelectorAll('[data-roster-rule]').forEach(b=>b.onclick=event=>{const box=b.getBoundingClientRect();arenaRosterTurnRule(b.dataset.rosterRule,event.detail&&event.clientX<box.left+box.width/2?-1:1);});
     root.querySelectorAll('[data-rule-more]').forEach(b=>b.onclick=()=>arenaAdvancedShow(true,b));

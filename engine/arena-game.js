@@ -1836,7 +1836,7 @@
         // `plan` is what this fight has, as [teams, fighters in each], or null for everyone against everyone.
         // Each fighter carries its team in `side`, so a friend's screen learns it with the rest of the fighter.
         const ARENA_SQUADS=Object.freeze([['blue','#4aa3ff','#2f6fc4'],['red','#ff5548','#c43d33'],['green','#4fd06f','#2f8f4e'],['yellow','#ffd23f','#a87a12']].map(([key,color,deep])=>Object.freeze({key,color,deep})));
-        const ARENA_SQUAD_SIZES=Object.freeze({'2x2':Object.freeze([2,2]),'2x3':Object.freeze([2,3]),'2x4':Object.freeze([2,4]),'4x3':Object.freeze([4,3])});
+        const ARENA_SQUAD_SIZES=Object.freeze({'2x2':Object.freeze([2,2]),'2x3':Object.freeze([2,3]),'2x4':Object.freeze([2,4]),'2x6':Object.freeze([2,6]),'4x3':Object.freeze([4,3])});
         const arenaSquads={on:false,size:'2x3',hurt:false,plan:null,line:0};
         let countdownsEnabled = true;
         // v1.42 · These seven came back to the factory value every time the page was opened again.
@@ -4913,7 +4913,7 @@
                 activeMode = fixedMode;
             } else if (countForMode <= 2) {
                 activeMode = '1v1';
-            } else if (countForMode <= 8) {
+            } else if (countForMode <= (arenaSquads.plan ? arenaSquadSmashAt(fighters.length) : 8)) {
                 activeMode = 'smash';
             } else {
                 activeMode = 'iso';
@@ -14887,6 +14887,14 @@
         function arenaSquadOf(f){return f?.side?ARENA_SQUADS.find(s=>s.key===f.side)||null:null;}
         function arenaSquadAt(f){return ARENA_SQUADS.findIndex(s=>s.key===f.side);}
         function arenaMates(a,b){return !!(a.side&&a.side===b.side);}
+        // v1.112.1 · PolKent: in Rotar a fight by teams always starts in the Arena, goes to Smash with half of them left and to
+        // the duel with two. A fight of four would jump over Smash, so there it comes with three.
+        function arenaSquadSmashAt(total){return Math.min(total-1,Math.max(3,Math.floor(total/2)));}
+        // The size for that many fighters: the same number when there is one, or the biggest two teams that fit.
+        function arenaSquadSizeFor(count){
+            const total=key=>ARENA_SQUAD_SIZES[key][0]*ARENA_SQUAD_SIZES[key][1];
+            return total(arenaSquads.size)===count?arenaSquads.size:Object.keys(ARENA_SQUAD_SIZES).filter(key=>ARENA_SQUAD_SIZES[key][0]===2&&total(key)<=count).pop()||'2x2';
+        }
         // A duel by turns is only between two teams.
         function arenaSquadSize(){return arenaFixed.choice==='1v1'&&ARENA_SQUAD_SIZES[arenaSquads.size][0]>2?'2x3':arenaSquads.size;}
         function setArenaSquads(change){
@@ -15316,7 +15324,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.112.0',
+            version: '1.112.1',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
