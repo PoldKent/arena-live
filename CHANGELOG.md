@@ -1,3 +1,15 @@
+## v1.114.0 — Modo espectador (2027-01-02)
+
+PolKent: «me gustaría el botón se llame modo espectador, poder interactuar como lo haría un espectador en TikTok simulando las mismas acciones con un interfaz especial […] sin tener toda la complejidad del modo streamer». Eligió «Solo comentarios, como TikTok» y «Con monedas de juego».
+
+- **Botón «Modo espectador»** en el inicio del Modo Juego. Eliges tu nombre y entras a un LIVE simulado como un espectador más.
+- **Comentarios:** escribes lo mismo que en TikTok: la letra de tu luchador, P para el poder, 1 o 2 para votar y + para apoyar. Abajo sale qué puedes escribir en cada momento.
+- **En pantalla** solo hay corazón (tap tap), regalo y compartir.
+- **Monedas de juego:** empiezas con 20; ganas 5 por minuto, 10 por derribo y 50 si ganas la ronda. Rosa 1, Dona 10, Sombrero 100 y León 1000. Nunca es dinero real.
+- Con el celular acostado, la pelea llena la pantalla.
+- **Arreglo:** el letrero «PAUSADO» ya no se queda puesto mientras la pelea avanza.
+- El espectador anterior, con su panel de pruebas, sigue en Jugar ahora › Avanzadas › Espectador.
+
 ## v1.113.0 — Nadie queda encerrado y el súper se ve (2027-01-02)
 
 PolKent: «prevenir el bloqueo que se genera cuando entre muchos golpean a un solo personaje» y «cuando el super conecta debe hacer un breve momento de lentitud […] si o si al recibir un golpe de super el personaje que es golpeado debe caer al piso». Vio los videos y eligió «B: salen volando los que lo rodean» y «Cámara lenta solo con pocos en pie».

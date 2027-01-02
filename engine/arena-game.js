@@ -52,7 +52,11 @@
             // Is the fight shared with friends? Then the camera belongs to everybody.
             shared: () => false,
             // The view on screen changed: 16:9, 9:16 or both.
-            viewChanged: () => {}
+            viewChanged: () => {},
+            // Every line of the chat, for whoever watches as one more viewer.
+            chatLine: () => {},
+            // What the notices strip is about to tell: who came in, who backs whom, a gift.
+            news: () => {}
         };
         const arenaLinked = new Set();
         function arenaLinkUp(answers) {
@@ -10109,6 +10113,7 @@
         }
 
         function appendChatMessage(username, platformKey, message, styleType = 'normal') {
+            arenaLink.chatLine(username,message);
             const feed = document.getElementById('chatFeed');
             if (!feed) return;
             // The operator chose automatic follow even when reading older messages.
@@ -11533,7 +11538,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.113';
+        const ARENA_RELEASE_VERSION = '1.114';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -13063,7 +13068,9 @@
             entry.nodes.forEach(node=>node.remove());
         }
         function pushArenaTicker(item){
-            if(!arenaEngage.ticker||!item)return false;
+            if(!item)return false;
+            arenaLink.news(item);
+            if(!arenaEngage.ticker)return false;
             const queue=arenaTicker.queue,priority=Number(item.priority)||0;
             // Low-priority lines (joins, greetings) never wait behind a busy strip.
             if(priority<=0&&(queue.length>=2||(gameState==='COMBAT'&&arenaTicker.active.length>=ARENA_TICKER_MAX_VISIBLE)))return false;
@@ -15395,7 +15402,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.113.0',
+            version: '1.114.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

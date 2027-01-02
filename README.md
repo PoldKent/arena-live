@@ -9,12 +9,12 @@
 </p>
 
 <p align="center">
-  <b>v1.113.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
+  <b>v1.114.0</b> · Enlace único que reconoce tu equipo: <a href="https://poldkent.github.io/arena-live/">poldkent.github.io/arena-live</a>
 </p>
 
 ---
 
-# Arena Live · v1.113.0
+# Arena Live · v1.114.0
 
 **Arena Live es un juego de combate en pixel con dos formas de jugar: en la PC haces stream y el público de tu TikTok LIVE entra a pelear con comandos de chat, taps y regalos; en el celular juegas ahora, como cualquier juego.** Las dos usan el mismo motor y la misma física.
 
@@ -145,7 +145,7 @@ Si Git avisa de cambios locales, consérvalos y resuelve el conflicto; **no** us
 npm.cmd run build:mobile
 ```
 
-Genera **`dist/Arena-Live-v1.113.0-movil.html`**, un solo archivo de unos 10 MB (casi todo es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. Si solo quieres jugar, abre [Jugar ahora](https://poldkent.github.io/arena-live/mobile.html): es el mismo juego, sin generar nada. No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
+Genera **`dist/Arena-Live-v1.114.0-movil.html`**, un solo archivo de unos 10 MB (casi todo es la voz del narrador). Cópialo al teléfono y ábrelo con un navegador que permita HTML local. Si solo quieres jugar, abre [Jugar ahora](https://poldkent.github.io/arena-live/mobile.html): es el mismo juego, sin generar nada. No recibe eventos reales de TikTok. [Guía del celular y sus límites](docs/MOVIL-MONOLITICO.md).
 
 ## Probar y mantener
 
@@ -172,7 +172,7 @@ Cada subida a `main` pasa por estas pruebas en Windows y Linux en [GitHub Action
 | `engine/arena-audio.js` | Sonidos sintetizados con límite de voces |
 | `engine/arena-settings.js` y `engine/arena-balance-evidence.js` | Preferencias y evidencia de equilibrio |
 | `bridge/` | Servidor HTTP/WebSocket local, conexión con TikTok y normalización de eventos |
-| `portable/` | Adaptación offline, diseño móvil, modos, entrada táctil y Modo Juego (`mobile-path.js`: elenco, peleas y sorpresas del camino; `mobile-play.js`: menús, entrenamiento, dificultad y progreso; `mobile-roster.js`: elegir luchador, con los rostros de `mobile-faces.js`) |
+| `portable/` | Adaptación offline, diseño móvil, modos, entrada táctil y Modo Juego (`mobile-path.js`: elenco, peleas y sorpresas del camino; `mobile-play.js`: menús, entrenamiento, dificultad y progreso; `mobile-roster.js`: elegir luchador, con los rostros de `mobile-faces.js`; `mobile-viewer.js`: Modo espectador, con comentarios, corazón y regalos) |
 | `tools/` | Construcción del HTML móvil y del sitio web |
 | `styles/arena-ui.css` | Utilidades CSS ya compiladas |
 | `test/` | Pruebas de Node, navegador, móvil, equilibrio y rendimiento |

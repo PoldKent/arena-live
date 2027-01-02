@@ -371,15 +371,15 @@ try{
     const focus=()=>p.evaluate(()=>document.activeElement?.id||'');
     await check('the arrow keys reach every button of the title and Escape closes each screen',async()=>{
         await p.evaluate(()=>document.activeElement?.blur());const ids=new Set();
-        for(const key of ['ArrowDown','ArrowDown','ArrowDown','ArrowRight','ArrowDown','ArrowDown','ArrowLeft','ArrowLeft','ArrowLeft','ArrowRight','ArrowLeft','ArrowUp','ArrowUp','ArrowLeft','ArrowUp','ArrowUp']){await p.keyboard.press(key);ids.add(await focus());}
-        for(const id of ['arenaGamePlay','arenaGamePathBtn','arenaGameTrainBtn','arenaGameFriends','arenaGameInvite','arenaGameFighters','arenaGameProgressBtn'])assert.ok(ids.has(id),id+' in '+[...ids]);
+        for(const key of ['ArrowDown','ArrowDown','ArrowDown','ArrowDown','ArrowRight','ArrowDown','ArrowDown','ArrowLeft','ArrowLeft','ArrowLeft','ArrowRight','ArrowLeft','ArrowUp','ArrowUp','ArrowLeft','ArrowUp','ArrowUp']){await p.keyboard.press(key);ids.add(await focus());}
+        for(const id of ['arenaGamePlay','arenaGameWatch','arenaGamePathBtn','arenaGameTrainBtn','arenaGameFriends','arenaGameInvite','arenaGameFighters','arenaGameProgressBtn'])assert.ok(ids.has(id),id+' in '+[...ids]);
         for(const [button,sheet] of [['arenaGamePathBtn','arenaGamePath'],['arenaGameProgressBtn','arenaGameProgress'],['arenaGameFighters','arenaGameRoster']]){
             await p.locator('#'+button).click();assert.equal(await visible(p,sheet),true);await p.keyboard.press('Escape');await p.waitForTimeout(80);assert.equal(await visible(p,sheet),false,sheet);
         }
     });
     await check('a controller opens, moves through and leaves the menus, starts a fight and pauses it',async()=>{
         await p.evaluate(()=>{__padOn=true;window.dispatchEvent(new Event('gamepadconnected'));document.getElementById('arenaGamePlay').focus();});await p.waitForTimeout(100);
-        await press(13);assert.equal(await focus(),'arenaGamePathBtn');
+        await press(13);assert.equal(await focus(),'arenaGameWatch');await press(13);assert.equal(await focus(),'arenaGamePathBtn');
         await press(0);assert.equal(await visible(p,'arenaGamePath'),true);
         await press(1);assert.equal(await visible(p,'arenaGamePath'),false);
         await p.locator('#arenaGamePathBtn').focus();await press(0);await press(0);
@@ -407,6 +407,43 @@ try{
             if(mode==='1v1')assert.ok(r.gap>=180&&r.gap<=240,JSON.stringify(r));else assert.ok(r.x===480&&r.top<=60,JSON.stringify(r));
             await s.context.close();
         }
+    });
+    await check('v1.114 Modo espectador: you write as on TikTok, and the heart, the gift and share are the only buttons',async()=>{
+        for(const viewport of [{width:390,height:844},{width:844,height:390},{width:360,height:640}]){
+            const s=await open(viewport),q=s.page,say=async text=>{await q.fill('#arenaViewerText',text);await q.press('#arenaViewerText','Enter');};
+            const at=()=>q.evaluate(()=>{const f=arenaViewerFighter();return {state:gameState,paused:isGamePaused,count:fighters.length,cls:f?.archetypeKey,out:f?.eliminated,coins:arenaViewer.coins};});
+            await q.evaluate(()=>{soundEnabled=false;setLanguage('es');});
+            await q.locator('#arenaGameWatch').tap();await q.locator('#arenaViewer').waitFor({state:'visible'});
+            assert.equal(await q.evaluate(()=>getComputedStyle(document.getElementById('pausedBadgeHeader')).display),'none');
+            await say('Mi Nombre');assert.equal((await q.locator('#arenaViewerName').textContent()).replace(/\W+$/,''),'@Mi_Nombre');
+            // Nothing but the comment, the gift, share and the heart, all inside the screen and not covered.
+            const bar=await q.evaluate(()=>[...document.querySelectorAll('#arenaViewerForm>*')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect(),top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return [e.id,r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&e.contains(top)];}));
+            assert.deepEqual(bar,[['arenaViewerText',true],['arenaViewerGift',true],['arenaViewerShare',true],['arenaViewerHeart',true]]);
+            if(viewport.width>viewport.height)assert.deepEqual(await q.evaluate(()=>{const r=document.getElementById('viewport16x9').getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)];}),[844,390]);
+            await q.locator('#arenaViewerHeart').tap();await q.waitForFunction(()=>arenaViewerFighter());
+            await say('B');await q.waitForFunction(()=>arenaViewerFighter().archetypeKey==='bushido');
+            const votes=await q.evaluate(()=>arenaVote.counts[0]);await say('1');await q.waitForFunction(n=>arenaVote.counts[0]>n,votes);
+            await q.evaluate(()=>{for(let i=0;i<4;i++)joinArenaBot();startCombatFromLobby();});
+            await q.waitForFunction(()=>gameState==='COMBAT');await q.evaluate(()=>{isGamePaused=true;const f=arenaViewerFighter();f.castingSkill=null;f.energy=100;f.aiSpecialCooldown=0;f.knockbackTimer=f.staggerTimer=0;f.hp=f.maxHp;});
+            await q.evaluate(()=>{isGamePaused=false;document.getElementById('arenaViewerText').value='P';document.getElementById('arenaViewerForm').requestSubmit();isGamePaused=true;});
+            assert.equal(await q.evaluate(()=>arenaViewerFighter().castingSkill?.origin),'chat');
+            // The gift costs coins only if the fight takes it, and the ones you cannot pay are off.
+            await q.locator('#arenaViewerGift').tap();await q.locator('[data-viewer-gift="1"]').tap();assert.equal((await at()).coins,20);
+            await q.evaluate(()=>{isGamePaused=false;document.querySelector('[data-viewer-gift="1"]').click();isGamePaused=true;});assert.equal((await at()).coins,10);
+            assert.equal(await q.locator('[data-viewer-gift="2"]').isDisabled(),true);await q.locator('#arenaViewerGift').tap();
+            // Out of the fight, + backs another fighter and the heart brings you back.
+            await q.evaluate(()=>{isGamePaused=false;const f=arenaViewerFighter();f.immunityTimer=f.shieldHP=0;handleFighterKO(f,fighters.find(x=>x!==f&&!x.eliminated));});
+            assert.equal((await at()).out,true);await q.waitForFunction(()=>!koSequenceActive);await say('+');
+            await q.waitForFunction(()=>document.querySelectorAll('#arenaViewerChat .is-me').length>1&&/apoya a/.test(document.getElementById('arenaViewerChat').textContent));
+            await q.locator('#arenaViewerHeart').tap();await q.waitForFunction(()=>arenaViewerFighter()?.eliminated===false||arenaStandsSeatOf(arenaViewerHandle(),'tiktok'));
+            await q.locator('#arenaViewerExit').tap();assert.equal(await visible(q,'arenaGameTitle'),true);
+            assert.deepEqual(await q.evaluate(()=>[arenaViewerOn,document.getElementById('arenaViewer').hidden,JSON.parse(localStorage.getItem('arenaLive.viewer')).name]),[false,true,'Mi_Nombre']);
+            await s.context.close();
+        }
+        // The button fits in every language.
+        const s=await open({width:360,height:640});
+        for(const lang of ['es','en','fr','de','zh','ja','pt','it'])assert.deepEqual(await s.page.evaluate(lang=>{setLanguage(lang);return ['arenaGameWatch','arenaGameInvite'].filter(id=>{const b=document.getElementById(id);return b.scrollWidth>b.clientWidth||b.getBoundingClientRect().height>50;});},lang),[],lang);
+        await s.context.close();
     });
     // ----- Modo espectador on a PC -----
     await check('spectator menus on a PC: nothing under the header, icons level with titles, seven powers inside, panels return',async()=>{
