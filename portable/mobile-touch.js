@@ -667,8 +667,9 @@ function arenaMobileApplyLayout(){
             :presetPoint(id);
     }
     const actions=['arenaMobilePower','arenaMobileJump','arenaMobileAttack','arenaMobileGuard'];
+    // v1.117 · Jump and ⚔ touch each other in the original layout: asking for a gap here undid every change of the player.
     const collides=()=>actions.some((id,i)=>actions.slice(i+1).some(other=>
-        Math.hypot(points[id][0]-points[other][0],points[id][1]-points[other][1])<(sizes[id]+sizes[other])/2+7));
+        Math.hypot(points[id][0]-points[other][0],points[id][1]-points[other][1])<(sizes[id]+sizes[other])/2-4));
     if(collides()){
         // A saved custom layout may have intersecting hitboxes. Keep the user's
         // saved data, but show safe positions until it is moved again in Edit.
@@ -692,7 +693,8 @@ function arenaMobileApplyLayout(){
     }
     document.documentElement.classList.toggle('arena-mobile-edit-controls',arenaMobileEditing);
     const edit=document.getElementById('arenaMobileEditDone');if(edit)edit.hidden=!arenaMobileEditing;
-    const slider=document.getElementById('arenaMobileSize');if(slider)slider.value=String(desiredSize);
+    for(const id of ['arenaMobileSize','arenaMobileEditSize']){const slider=document.getElementById(id);if(slider)slider.value=String(desiredSize);}
+    const bar=document.getElementById('arenaMobileEditBar');if(bar)bar.hidden=!arenaMobileEditing;
     const copy=document.getElementById('arenaMobileCopyLayout');
     if(copy)copy.textContent=arenaMobileText('Copiar a '+(arenaMobileModeKey()==='player'?'Espectador':'Jugador')+'…');
     const text=document.getElementById('arenaMobileSizeValue');
@@ -736,7 +738,9 @@ function arenaMobileInstallFloatingStick(){
     for(const type of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(type,home);
     document.addEventListener('arena-touch-disable',home);
 }
-function arenaMobileEditButtons(on=true){
+// back: what to do when the player ends with ✓.
+let arenaMobileEditBack=null;
+function arenaMobileEditButtons(on=true,back=null){
     if(on&&arenaPortableProfile.touchMode!=='joystick'&&arenaMobileModeKey()==='player')return;
     arenaMobileEditing=!!on;
     if(arenaMobileEditing){
@@ -744,10 +748,12 @@ function arenaMobileEditButtons(on=true){
         closeArenaOperatorPopover(false);
         arenaMobileShowTestDrawer(false);
         document.dispatchEvent(new Event('arena-touch-disable'));
+        arenaMobileEditBack=back;
     }else arenaMobileSaveLayout();
     arenaMobileApplyLayout();
     updateTouchControlsVisibility();
     requestAnimationFrame(arenaPortableFitMobileStage);
+    if(!arenaMobileEditing&&arenaMobileEditBack){const then=arenaMobileEditBack;arenaMobileEditBack=null;then();}
 }
 function arenaMobileSetButtonSize(size){
     arenaMobileLayout.size=Math.max(56,Math.min(94,Number(size)||70));
@@ -852,8 +858,11 @@ function arenaMobileInstallControlDragging(){
             const radius=(window.ArenaMobileLayoutPx?.sizes?.[id]||arenaMobileLayout.size)/2+3;
             const x=Math.max(radius,Math.min(rect.width-radius,event.clientX-rect.left));
             const y=Math.max(radius,Math.min(rect.height-radius,event.clientY-rect.top));
+            const before=arenaMobileLayout.points[id];
             arenaMobileLayout.points[id]=[Math.round(x/rect.width*1000)/10,Math.round(y/rect.height*1000)/10];
             arenaMobileApplyLayout();
+            // A button stops beside its neighbour; on top of it all of them would jump to the original layout.
+            if(document.documentElement.dataset.mobileAutoSeparated&&before){arenaMobileLayout.points[id]=before;arenaMobileApplyLayout();}
         },true);
         const release=event=>{if(drag!==event.pointerId)return;event.preventDefault();event.stopImmediatePropagation();drag=null;arenaMobileSaveLayout();};
         btn.addEventListener('pointerup',release,true);btn.addEventListener('pointercancel',release,true);
@@ -918,6 +927,12 @@ function arenaMobileInstallControlDragging(){
     done.textContent='✓';done.title='Guardar posiciones';done.setAttribute('aria-label','Guardar posiciones');done.hidden=true;
     done.onclick=()=>arenaMobileEditButtons(false);
     document.getElementById('arenaMobileFloating')?.appendChild(done);
+    // v1.117 · The size and the way back to the factory, in sight while the buttons are being moved.
+    const bar=document.createElement('div');bar.id='arenaMobileEditBar';bar.hidden=true;
+    bar.innerHTML='<p>Arrastra cada botón a su lugar</p><label><span>Tamaño</span><input type="range" id="arenaMobileEditSize" min="56" max="94" step="1"></label><button type="button" id="arenaMobileEditReset">Como venían</button>';
+    document.body.appendChild(bar);
+    document.getElementById('arenaMobileEditSize').oninput=event=>arenaMobileSetButtonSize(event.target.value);
+    document.getElementById('arenaMobileEditReset').onclick=arenaMobileResetButtons;
     arenaMobileInstallLayoutSettings();
     window.addEventListener('resize',()=>requestAnimationFrame(arenaMobileApplyLayout));
     document.addEventListener('fullscreenchange',()=>requestAnimationFrame(arenaMobileApplyLayout));

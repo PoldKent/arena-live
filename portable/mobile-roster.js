@@ -105,7 +105,7 @@ const ARENA_ROSTER_RULES=Object.freeze({
     damage:arenaRulesCombat('damage','Daño',.25),
     knockback:arenaRulesCombat('knockback','Empuje',.25),
     movement:arenaRulesCombat('movement','Movimiento',.25),
-    attack:{label:'Bots',list:()=>[true,false],now:()=>autoAttackEnabled,text:v=>v?'Pelean':'Quietos',set:v=>{if(v!==autoAttackEnabled)toggleAutoAttackLive();}},
+    attack:{label:'Bots',list:()=>[true,false],now:()=>autoAttackEnabled,text:v=>v?'Pelean':'Quietos',set:v=>arenaGameSetBots(v)},
     modeHeal:{label:'Al cambiar de modo',list:()=>['full','keep'],now:()=>arenaCombatRules.modeHeal==='keep'?'keep':'full',text:v=>v==='keep'?'Conservar vida':'Vida llena',set:v=>setArenaCombatRule('modeHeal',v)},
     squads:{label:'Equipos',list:()=>Object.keys(ARENA_SQUAD_SIZES).filter(key=>arenaFixed.choice!=='1v1'||ARENA_SQUAD_SIZES[key][0]===2),now:()=>arenaSquads.on?arenaSquadSize():'off',
         text:v=>v==='off'?'No':v==='4x3'?'4 de 3':v[2]+' vs '+v[2],set:v=>setArenaSquads({size:v})},

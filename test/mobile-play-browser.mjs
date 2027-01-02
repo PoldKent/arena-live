@@ -570,6 +570,48 @@ try{
             assert.deepEqual(r,[6,true,true],'viewer '+viewport.width);await v.context.close();
         }
     });
+    await check('v1.117 The settings lost along the way are back in Opciones and in Modo espectador',async()=>{
+        // Arrange buttons: from the title and in a fight; ✓ gives the menus back.
+        for(const viewport of [{width:390,height:844},{width:844,height:390}])for(const from of ['title','fight']){
+            const s=await open(viewport),q=s.page,name=from+' '+viewport.width;
+            await q.evaluate(from=>{if(from==='fight')arenaPlayLaunch({kind:'quick',stage:-1},4);},from);await q.waitForTimeout(500);
+            if(from!=='title')await q.evaluate(()=>arenaGameShowPause(true));
+            const shown=()=>q.evaluate(()=>ARENA_GAME_SHEETS.filter(id=>!document.getElementById(id).hidden));
+            await q.evaluate(()=>arenaGameShowOptions(true));const menus=await shown();
+            await q.locator('#arenaGameArrange').tap();await q.waitForTimeout(400);assert.deepEqual(await shown(),[],name);
+            const guard=q.locator('#arenaMobileGuard'),box=await guard.boundingBox();assert.ok(box?.width>30,name);
+            await q.mouse.move(box.x+box.width/2,box.y+box.height/2);await q.mouse.down();await q.mouse.move(box.x-20,box.y+box.height/2,{steps:4});await q.mouse.up();
+            const moved=await guard.boundingBox();assert.ok(box.x-moved.x>30,name+' moves');
+            // Dropped on its neighbour it stops beside it instead of sending every button home.
+            await q.mouse.move(moved.x+moved.width/2,moved.y+moved.height/2);await q.mouse.down();await q.mouse.move(box.x+box.width*1.6,box.y+box.height/2,{steps:12});await q.mouse.up();
+            assert.equal(await q.evaluate(()=>document.documentElement.dataset.mobileAutoSeparated||''),'',name+' stops');
+            await q.evaluate(()=>{const n=document.getElementById('arenaMobileEditSize');n.value='90';n.dispatchEvent(new Event('input'));});
+            assert.equal(await q.evaluate(()=>JSON.parse(localStorage.getItem('arenaLiveMobileModeLayoutsV1')).player.size),90,name);
+            await q.locator('#arenaMobileEditReset').tap();assert.deepEqual(await q.evaluate(()=>[arenaMobileLayout.size,arenaMobileLayout.custom]),[70,false]);
+            await q.locator('#arenaMobileEditDone').tap();await q.waitForTimeout(200);assert.deepEqual(await shown(),menus,name+' back');
+            assert.equal(await q.evaluate(()=>document.getElementById('arenaMobileEditBar').hidden),true);await s.context.close();
+        }
+        // Each one stays after closing the game; the path borrows the bots without saving it.
+        const s=await open({width:390,height:844}),q=s.page;
+        await q.evaluate(()=>{arenaGameShowOptions(true);const set=(id,v)=>{const n=document.getElementById(id);n.value=v;n.dispatchEvent(new Event('input',{bubbles:true}));};set('arenaGameNarrator','25');set('arenaGameClear','40');document.querySelector('[data-game-attack=off]').click();});
+        const read=()=>q.evaluate(()=>{arenaGameShowOptions(true);return [document.getElementById('arenaGameNarrator').value,document.getElementById('arenaGameClear').value,document.documentElement.style.getPropertyValue('--arena-button-opacity'),autoAttackEnabled];});
+        assert.deepEqual(await read(),['25','40','0.6',false]);await q.reload({waitUntil:'load'});await ready(q);assert.deepEqual(await read(),['25','40','0.6',false]);
+        await q.evaluate(()=>{arenaGameShowOptions(false);ArenaPlay.startStage(0);});assert.equal(await q.evaluate(()=>autoAttackEnabled),true);
+        await q.reload({waitUntil:'load'});await ready(q);assert.equal(await q.evaluate(()=>autoAttackEnabled),false,'the path gives it back');
+        // A voice of one's own, and back to Don Ulo.
+        const rate=8000,wav=Buffer.alloc(44+rate);wav.write('RIFF',0);wav.writeUInt32LE(36+rate,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(rate,24);wav.writeUInt32LE(rate*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(rate,40);for(let i=0;i<rate/2;i++)wav.writeInt16LE(Math.round(9000*Math.sin(i/3)),44+i*2);
+        await q.evaluate(()=>arenaGameShowOptions(true));await q.setInputFiles('#arenaGameVoiceFiles',[{name:'ko.wav',mimeType:'audio/wav',buffer:wav}]);
+        await q.waitForFunction(()=>!document.getElementById('arenaGameVoiceBack').hidden);assert.match(await q.evaluate(()=>document.getElementById('arenaGameVoiceNote').textContent),/^1 /);
+        await q.evaluate(()=>document.getElementById('arenaGameVoiceBack').click());await q.waitForFunction(()=>document.getElementById('arenaGameVoiceBack').hidden&&!arenaPack.clips.size);
+        // Modo espectador: presets and the tiles of the rules; Jugar ahora has no presets.
+        const seen=mode=>q.evaluate(mode=>{arenaGameShowOptions(false);arenaGameOpenSetup(mode);return [document.getElementById('arenaPortablePresets').checkVisibility(),[...document.querySelectorAll('#arenaPortablePlay button')].filter(n=>n.checkVisibility()).length];},mode);
+        assert.deepEqual(await seen('player'),[false,6]);assert.deepEqual(await seen('director'),[true,4]);
+        await q.locator('[data-game-preset=cup]').tap();
+        assert.deepEqual(await q.evaluate(()=>[rejoinRuleMode,MAX_OPPORTUNITIES,arenaPreset.id,document.querySelector('[data-game-preset=cup]').getAttribute('aria-pressed'),document.querySelector('#arenaPortableRules [data-game-rule-mode=lives]').getAttribute('aria-pressed')]),['3_lives',1,'cup','true','true']);
+        await q.locator('#arenaPortablePlay [data-roster-rule=powers]').tap();assert.equal(await q.evaluate(()=>document.querySelector('[data-game-preset=cup]').getAttribute('aria-pressed')),'false');
+        await q.locator('[data-game-preset=factory]').tap();assert.deepEqual(await q.evaluate(()=>[rejoinRuleMode,arenaCombatRules.powerMode]),['free','full']);
+        await s.context.close();
+    });
     await check('v1.103: Multijugador fits lying down, the fighters of the title stand clear of the menu, and a new language reaches every visible label',async()=>{
         for(const viewport of [{width:844,height:390},{width:667,height:375}]){
             const s=await open(viewport);await s.page.evaluate(()=>document.getElementById('arenaGameFriends').click());

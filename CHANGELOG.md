@@ -1,3 +1,14 @@
+## v1.117.0 — Vuelven los ajustes perdidos del Modo Juego (2027-01-02)
+
+PolKent: «Revisa y audita todos los menús del modo juego […] compara con anteriores versiones para verificar que no se haya perdido nada». Vio la imagen y eligió «Sí, todo como en la imagen».
+
+- **Opciones, Controles:** «Mover y agrandar» abre la pelea para arrastrar el joystick y los botones, cambiar su tamaño o dejarlos como venían.
+- **Opciones, Avanzados:** volumen del narrador, importar su voz (y volver a Don Ulo) y transparencia de los botones.
+- **Modo espectador:** los cinco presets (De fábrica, Tranquilo, Fiesta, Torneo, Sala llena) y los cuadros de Poderes, Velocidad, Golpe final y Avanzadas.
+- El editor de botones volvía todo a su lugar original al mover uno; ahora cada botón se queda donde lo dejas.
+- «Bots: Quietos» ya se guarda al cerrar el juego.
+- La ayuda de Dificultad dice «Multijugador» en los 8 idiomas.
+
 ## v1.116.1 — Pantalla completa en la esquina (2027-01-02)
 
 PolKent: «posición del icono de pantalla completa en modo horizontal, debería estar en la esquina derecha superior». Vio la imagen y eligió «Sí, como en la imagen».
