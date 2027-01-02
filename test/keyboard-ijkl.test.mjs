@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {readEngineSource} from './read-engine-source.mjs';
 
 const source = await readEngineSource();
+const options = await readFile(new URL('../portable/mobile-options.js', import.meta.url), 'utf8');
 const runtime = await readFile(new URL('../portable/mobile-runtime.js', import.meta.url), 'utf8');
 
 test('v0.82 the four fight buttons sit on IJKL: I jump, K hit, J defense, L special', () => {
@@ -44,8 +45,7 @@ test('v0.83 Direccional: IJKL are directions, W aims up, Space jumps, the away k
   assert.doesNotMatch(source, /iAuto|arenaDirOptions|arenaDir\.back/);
   // Settings: a PC select and an Opciones row on the phone, hidden on touch devices.
   assert.match(source, /<select id="arenaKeyScheme" onchange="setArenaKeyScheme\(this\.value\)"/);
-  assert.match(runtime, /data-key-scheme="classic">Clásico<\/button><button type="button" data-key-scheme="dir">Direccional/);
-  assert.match(runtime, /body\.touch-device \.arena-game-keys\{display:none\}/);
+  assert.match(options, /arenaOptionPick\('keys','Teclado','keyScheme',null,\{classic:'Clásico',dir:'Direccional'\}[^\n]*shown:\(\)=>!document\.body\.classList\.contains\('touch-device'\)/);
 });
 
 test('v0.83 Direccional texts exist in eight languages', () => {

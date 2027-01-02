@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const css=await readFile(new URL('../portable/mobile.css',import.meta.url),'utf8');
 const runtime=await readFile(new URL('../portable/mobile-runtime.js',import.meta.url),'utf8');
+const roster=await readFile(new URL('../portable/mobile-roster.js',import.meta.url),'utf8');
 const touch=await readFile(new URL('../portable/mobile-touch.js',import.meta.url),'utf8');
 
 test('v0.40.5 uses one canonical mobile stylesheet, not stacked RC patches',()=>{
@@ -145,13 +146,10 @@ test('v0.69 pause, options and result sheets move into the card in fullscreen',(
     assert.match(runtime,/for\(const id of \[\.\.\.ARENA_GAME_SHEETS,'arenaGameSpectating','arenaPlayTraining'\]\)\{const node=document\.getElementById\(id\),host=fullscreen\?card:document\.body/);
 });
 
-test('v0.69 Jugar ahora options reach the existing combat and difficulty rules',()=>{
-    assert.match(runtime,/id="arenaGameCombat"/);
-    for(const hook of ['data-game-pace','data-game-attack','data-game-bot-rate','data-game-powers','data-game-rule=','arenaGameRulesReset'])
-        assert.ok(runtime.includes(hook),hook);
-    assert.match(runtime,/\[\['maxHp','Vida',50,1000,10\],\['damage','Daño',0\.25,3,0\.25\],\['knockback','Empuje',0,2,0\.25\],\['movement','Movimiento',0\.5,2,0\.25\]\]/);
+test('v0.69 Jugar ahora reaches the existing combat rules',()=>{
+    for(const rule of ['maxHp:','damage:','knockback:','movement:','attack:','rate:','powers:','pace:'])assert.ok(roster.includes(rule),rule);
     for(const setter of ['setGamePace(','toggleAutoAttackLive(','setAutoAudienceRate(','setArenaCombatRule(','resetArenaCombatRules('])
-        assert.ok(runtime.includes(setter),setter);
+        assert.ok((runtime+roster).includes(setter),setter);
 });
 
 test('v0.69 Jugar ahora has no stream button and Hacer stream links to Jugar ahora',async()=>{
@@ -175,7 +173,7 @@ test('v0.71 Modo espectador keeps one way in and out and only viewer tools',()=>
     assert.match(touch,/const allowed=\['arenaPanelPowers','arenaPanelSocial','arenaPanelSimulation'\]/);
     assert.doesNotMatch(touch,/<option value="arenaPanelPlayers">|<option value="arenaPanelScenarios">/);
     // The bot-power pace has one name in both places.
-    assert.match(runtime,/<span>Chat simulado<\/span>/);
+    assert.match(roster,/label:'Chat simulado'/);
     assert.match(touch,/label\.textContent=arenaMobileText\('💬 Chat simulado'\)/);
     assert.doesNotMatch(runtime,/<span>Poderes de bots<\/span>/);
 });

@@ -1,3 +1,14 @@
+## v1.118.0 — Opciones con tres pestañas (2027-01-02)
+
+PolKent: «El menú de ajustes quedó demasiado desorganizado, hay demasiadas opciones […] reconstruir todo el menú y sea más fácil menos letras y más organizado». Vio la imagen y eligió «Sí, 3 pestañas».
+
+- **Opciones:** Sonido, Controles y Pantalla, con una opción por línea y los Avanzados de cada una cerrados al entrar.
+- **Zoom (nuevo):** en Pantalla, Avanzados. Apagado, la cámara muestra la Arena entera.
+- **Interruptores y flechas** en lugar de «Sí/No» y grupos de botones. La explicación sale al tocar el nombre, en los 8 idiomas.
+- **Las reglas de pelea** quedan solo en Jugar ahora. El chat simulado pasa a sus Opciones avanzadas.
+- Acomodar los botones, su transparencia y cómo apuntan están en Controles, Avanzados.
+- «Vibrar» ya no aparece donde el navegador no deja vibrar, como en iPhone.
+
 ## v1.117.0 — Vuelven los ajustes perdidos del Modo Juego (2027-01-02)
 
 PolKent: «Revisa y audita todos los menús del modo juego […] compara con anteriores versiones para verificar que no se haya perdido nada». Vio la imagen y eligió «Sí, todo como en la imagen».

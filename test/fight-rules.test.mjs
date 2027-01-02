@@ -38,18 +38,13 @@ test('v1.02 the fight waits for whoever is coming back and runs the return each 
     assert.match(engine,/aliveFighters\.length \+ arenaPlayReturning\(\)/);
 });
 
-test('v1.02 Opciones › Combate offers 2, 4, 8 and 12 fighters and lives or time rules',()=>{
+test('v1.02 The menu of Jugar ahora offers lives or time rules',()=>{
     const ctx=vm.createContext({arenaLink});
-    vm.runInContext("const ARENA_GAME_COUNTS=[2,4,8,12],ARENA_GAME_LIVES=[1,2,3,5],ARENA_GAME_TIMES=[[60,'1:00'],[90,'1:30'],[120,'2:00'],[180,'3:00']];"+runtimeFn('arenaGameRulesHTML'),ctx);
-    const html=vm.runInContext('arenaGameRulesHTML(true)',ctx);
-    for(const n of [2,4,8,12])assert.ok(html.includes('data-game-count="'+n+'"'),n);
-    assert.ok(html.includes('data-game-count="2">2<'));
+    vm.runInContext("const ARENA_GAME_LIVES=[1,2,3,5],ARENA_GAME_TIMES=[[60,'1:00'],[90,'1:30'],[120,'2:00'],[180,'3:00']];"+runtimeFn('arenaGameRulesHTML'),ctx);
+    const html=vm.runInContext('arenaGameRulesHTML()',ctx);
     assert.ok(html.includes('data-game-rule-mode="lives">Por vidas<')&&html.includes('data-game-rule-mode="time">Por tiempo<'));
     for(const n of [1,2,3,5])assert.ok(html.includes('data-game-lives="'+n+'"'));
     for(const v of [60,90,120,180])assert.ok(html.includes('data-game-time="'+v+'"'));
-    assert.ok(!vm.runInContext('arenaGameRulesHTML(false)',ctx).includes('data-game-count'),'Pelear juntos keeps its own size row');
-    assert.match(runtime,/<summary>🥊 Pelea<\/summary>'\n[^\n]*\n\s*\+arenaGameRulesHTML\(true\)/);
-    assert.match(runtime,/arenaGameSyncRules\(sheet\);/);
     assert.match(runtime,/const ARENA_PORTABLE_COUNTS=\[2,4,8,12,32,64,128\];/);
     assert.match(css,/\.arena-portable-chips\{display:grid;grid-template-columns:repeat\(7,/);
     for(const word of ['Reglas','Por vidas','Por tiempo','Vidas','Tiempo','Se aplica en la próxima pelea.'])
@@ -80,14 +75,10 @@ test('v1.02 Pelear juntos lets the host pick 1v1, 4 or 8 and the same rules',()=
     assert.match(roster,/room:\['seats','kind','amount','bots','powers','pace','finisher','more'\]/);
 });
 
-test('v1.02.1 Opciones is grouped by topic and uses two columns sideways',()=>{
-    const start=runtime.indexOf("options.innerHTML='"),end=runtime.indexOf("id=\"arenaGameOptionsClose\"",start);
-    const sheet=runtime.slice(start,end);
-    const order=['🔊 Sonido','🎮 Controles','👁 Pantalla','🥊 Pelea','⚙ Avanzados','id="arenaGameSoundMore"','id="arenaGameDisplayMore"','id="arenaGameTuning"'].map(t=>sheet.indexOf(t));
-    assert.ok(order.every(i=>i>0)&&order.every((v,i)=>!i||v>order[i-1]),'groups in order');
-    assert.equal((sheet.match(/class="arena-game-col"/g)||[]).length,2);
-    assert.ok(sheet.indexOf('class="arena-game-col"',sheet.indexOf('👁 Pantalla'))<sheet.indexOf('🥊 Pelea'),'Pelea opens the second column');
-    for(const hook of ['id="arenaGameVolume"','data-game-touch=','data-game-resolution=','id="arenaGameLanguage"','data-game-fps=','data-game-pace=','data-game-powers=','data-game-attack=','data-game-bot-rate=','data-game-rule=','data-game-mode-heal=','id="arenaGameRulesReset"'])assert.ok(sheet.includes(hook),hook);
-    assert.match(runtime,/@media \(orientation:landscape\) and \(min-aspect-ratio:5\/4\)\{#arenaGameOptions \.arena-game-sheet\{width:min\(94vw,820px\)\}#arenaGameOptions \.arena-game-cols\{grid-template-columns:1fr 1fr/);
-    for(const t of ['🔊 Sonido','🎮 Controles','🥊 Pelea','⚙ Avanzados'])assert.ok(runtime.includes('["'+t+'","'),t+' translated');
+test('v1.118 Opciones is a table of three tabs, and the rules of a fight live only in Jugar ahora',async()=>{
+    const options=await readFile(new URL('../portable/mobile-options.js',import.meta.url),'utf8');
+    assert.deepEqual([...options.matchAll(/^        \w+:\{label:'(\w+)'/gm)].map(m=>m[1]),['Sonido','Controles','Pantalla']);
+    assert.doesNotMatch(options,/setArenaCombatRule|resetArenaCombatRules|setGamePace|toggleAutoAttackLive|setAutoAudienceRate/);
+    assert.match(roster,/rate:\{label:'Chat simulado'[^\n]*setAutoAudienceRate\(v\)/);
+    assert.match(roster,/\['attack','rate','modeHeal','mates'\]/);
 });

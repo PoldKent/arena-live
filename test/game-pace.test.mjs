@@ -26,6 +26,6 @@ test('v0.81 at 1× punches keep a Smash-jab rhythm: their timers run at half the
 });
 
 test('v0.81 the phone menu still offers the four speeds', async () => {
-  const runtime = await readFile(new URL('../portable/mobile-runtime.js', import.meta.url), 'utf8');
-  assert.match(runtime, /\[\[0\.5,'0\.5×'\],\[0\.75,'0\.75×'\],\[1,'1×'\],\[1\.25,'1\.25×'\]\]/);
+  const roster = await readFile(new URL('../portable/mobile-roster.js', import.meta.url), 'utf8');
+  assert.match(roster, /pace:\{label:'Velocidad',list:\(\)=>\[\.5,\.75,1,1\.25\]/);
 });

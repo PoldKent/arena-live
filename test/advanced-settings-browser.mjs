@@ -53,28 +53,36 @@ try{
   assert.equal(seen.size,8);
  });
  await context.close();
- for(const [name,options] of [['phone',{viewport:{width:844,height:390},hasTouch:true,isMobile:true}],['PC',{viewport:{width:1366,height:768}}]])await check(`Opciones of Modo Juego has the same split on a ${name}, closed each time, with its gold number`,async()=>{
+ for(const [name,options] of [['phone',{viewport:{width:844,height:390},hasTouch:true,isMobile:true}],['PC',{viewport:{width:1366,height:768}}]])await check(`Opciones of Modo Juego has three tabs on a ${name}, each with its Avanzados closed every time and a gold number`,async()=>{
   const game=await open(options,'/mobile',()=>window.ArenaPlay&&arenaLiveInitialized&&arenaMatchReady),p=game.page;
-  const look=()=>p.evaluate(()=>[...document.querySelectorAll('.arena-game-more')].map(n=>[n.id,n.open,n.firstElementChild.dataset.changes||'']));
-  await p.evaluate(()=>arenaGameShowOptions(true));
-  assert.deepEqual(await look(),[['arenaGameSoundMore',false,''],['arenaGameControlsMore',false,''],['arenaGameDisplayMore',false,''],['arenaGameTuning',false,'']]);
-  const visible=await p.evaluate(()=>['#arenaGameVolume','[data-play-narrator]','[data-game-touch]','[data-game-resolution]','#arenaGameLanguage','[data-play-level]','[data-game-pace]','#arenaGameMusic','#arenaGameSfx','#arenaGameShake','[data-game-fps]','[data-game-powers]','#arenaGameRulesReset','[data-mobile-aim]'].map(s=>document.querySelector('#arenaGameOptions '+s).checkVisibility({contentVisibilityAuto:true})));
-  assert.deepEqual(visible,[...Array(7).fill(true),...Array(7).fill(false)]);
-  await p.locator('#arenaGameTuning>summary').click();await p.locator('[data-game-powers="melee"]').click();
-  assert.deepEqual((await look())[3],['arenaGameTuning',true,'1']);
-  await p.evaluate(()=>{arenaGameShowOptions(false);arenaGameShowOptions(true);});assert.deepEqual((await look())[3],['arenaGameTuning',false,'1']);
-  await p.locator('#arenaGameTuning>summary').click();await p.locator('#arenaGameRulesReset').click();assert.equal((await look())[3][2],'');
-  // v1.106 · PolKent: the slide aims Directo from the factory; Resortera waits in Avanzados.
-  await p.evaluate(()=>{const m=arenaPortableProfile.touchMode;arenaPortableProfile.touchMode='joystick';arenaGameSyncOptions();window.__m=m;});
+  const tab=id=>p.locator('[data-option-tab='+id+']').click(),more=id=>p.locator('#arenaOptions-'+id+' .arena-option-more').click(),press=id=>p.locator('[data-option='+id+']>button').click();
+  const seen=()=>p.evaluate(()=>[...document.querySelectorAll('#arenaGameOptions [data-option]')].filter(n=>n.checkVisibility()).map(n=>n.dataset.option));
+  const changes=id=>p.evaluate(id=>document.querySelector('#arenaOptions-'+id+' .arena-option-more').dataset.changes||'',id);
+  const phone=name==='phone';await p.evaluate(()=>{arenaMobileSetTouchMode('joystick');arenaGameShowOptions(true);});
+  assert.deepEqual(await seen(),['masterVolume','musicVolume','narrator']);await more('sound');assert.deepEqual(await seen(),['masterVolume','musicVolume','narrator','sfxVolume','volume','echo','mega','voice']);
+  await press('echo');assert.equal(await changes('sound'),'1');
+  await p.evaluate(()=>{arenaGameShowOptions(false);arenaGameShowOptions(true);});assert.equal((await seen()).length,3);assert.equal(await changes('sound'),'1');await more('sound');await press('echo');assert.equal(await changes('sound'),'');
+  await tab('controls');assert.deepEqual(await seen(),phone?['touch','vibration']:['vibration','keys']);
+  // v1.106 · PolKent: the slide aims Directo from the factory; the arrows of a value go both ways.
+  await more('controls');const aim=p.locator('[data-option=aim]>button'),box=await aim.boundingBox(),now=()=>p.evaluate(()=>arenaMobileAimMode);
+  assert.equal(await now(),'direct');await aim.click({position:{x:box.width-8,y:10}});assert.equal(await now(),'sling');assert.equal(await changes('controls'),'1');
+  await aim.click({position:{x:8,y:10}});assert.equal(await now(),'direct');assert.equal(await changes('controls'),'');
+  // v1.118 · PolKent: the zoom of the arena can be turned off, and it is kept.
+  await tab('screen');assert.deepEqual(await seen(),['resolution','language']);await more('screen');
+  const near=()=>p.evaluate(()=>{const was=[gameState,activeMode,fighters];gameState='COMBAT';activeMode='iso';fighters=[{isStreamer:true,hp:1,x:0,y:0}];const shared=arenaLink.near();[gameState,activeMode,fighters]=was;return [shared,arenaGameCameraNear()];});
+  assert.deepEqual(await near(),[true,true]);await press('zoom');assert.deepEqual(await near(),[false,false]);assert.equal(await changes('screen'),'1');
+  await p.evaluate(()=>{arenaPortableProfile={...arenaPortableProfile};});assert.equal(await p.evaluate(()=>Object.values(localStorage).some(v=>v.includes('"farCamera":true'))),true);await press('zoom');assert.deepEqual(await near(),[true,true]);
+  // The name explains the setting, without an icon.
+  assert.equal(await p.locator('#arenaGameOptions .arena-help-i').count(),0);await p.locator('[data-option=zoom]>span').click();assert.match(await p.locator('#arenaHelpTip').innerText(),/Arena/);
+  assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#arenaGameOptions [data-arena-help],#arenaGameAdvancedSheet [data-arena-help]')].filter(n=>ARENA_SETTINGS_HELP[n.dataset.arenaHelp]?.length!==8).map(n=>n.dataset.arenaHelp)),[]);
   // The arrow beside the fighter can be hidden, like the numbers: drawn while a button is slid, and not once it is off.
   const arrow=()=>p.evaluate(()=>{const c=document.createElement('canvas');c.width=640;c.height=360;const real=drawArenaAimArrow;let n=0;drawArenaAimArrow=()=>{n++;};const was=gameState;gameState='COMBAT';window.ArenaMobileAim={x:1,y:0};
    try{renderWorldToViewport(c.getContext('2d'),640,360,480,300,1);}finally{drawArenaAimArrow=real;gameState=was;window.ArenaMobileAim=null;}return n>0;});
-  assert.equal(await p.evaluate(()=>document.querySelector('[data-mobile-aim][aria-pressed="true"]').dataset.mobileAim),'direct');
-  await p.locator('#arenaGameControlsMore>summary').click();await p.locator('[data-mobile-aim="sling"]').click();assert.equal((await look())[1][2],'1');
-  await p.locator('[data-mobile-aim="direct"]').click();assert.equal((await look())[1][2],'');await p.evaluate(()=>{arenaPortableProfile.touchMode=window.__m;});
-  assert.equal(await arrow(),true);await p.locator('#arenaGameDisplayMore>summary').click();await p.locator('[data-game-display="aimArrow"][data-game-show="off"]').click();
-  assert.equal(await arrow(),false);assert.equal((await look())[2][2],'1');assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('arenaLiveCombatDisplayV1')).aimArrow),false);
-  await p.locator('[data-game-display="aimArrow"][data-game-show="on"]').click();assert.equal(await arrow(),true);assert.equal((await look())[2][2],'');
+  assert.equal(await arrow(),true);await press('aimArrow');assert.equal(await arrow(),false);assert.equal(await changes('screen'),'1');assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('arenaLiveCombatDisplayV1')).aimArrow),false);
+  await press('aimArrow');assert.equal(await arrow(),true);assert.equal(await changes('screen'),'');
+  // The simulated chat went to Avanzadas of Jugar ahora.
+  await p.evaluate(()=>{arenaGameShowOptions(false);arenaGameOpenSetup('player');document.querySelector('#arenaPortablePlay [data-rule-more]').click();});
+  await p.locator('#arenaGameAdvancedSheet').getByText('Caos',{exact:true}).click();assert.equal(await p.evaluate(()=>autoAudienceRate),4);await p.locator('#arenaAdvancedReset').click();assert.equal(await p.evaluate(()=>autoAudienceRate===ARENA_START_DEFAULTS.autoAudienceRate),true);
   await game.context.close();
  });
  assert.deepEqual(errors,[]);console.log(`Advanced settings: ${checks.length} checks passed`);

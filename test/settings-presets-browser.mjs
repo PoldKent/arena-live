@@ -67,8 +67,8 @@ try{
   await game();assert.equal(await page.evaluate(()=>arenaCombatRules.maxHp),200);
  });
  await check('Personalizada shows its three sliders on a PC, keeps them after a reload and changes the hit you take',async()=>{
-  await page.evaluate(()=>{arenaGameShowOptions(true);for(const d of document.querySelectorAll('#arenaGameOptions details'))d.open=true;});
-  const box=page.locator('#arenaGameOptions'),sliders=box.locator('[data-play-value] input');
+  await page.evaluate(()=>arenaGameOpenSetup('player'));
+  const box=page.locator('#arenaPortableSetup'),sliders=box.locator('[data-play-value] input');
   await box.locator('[data-play-level="hard"]').click();assert.equal(await sliders.first().isVisible(),false);
   assert.match(await box.locator('[data-play-value="damage"] b').textContent(),/^1[.,]45×$/);
   await box.locator('[data-play-level="own"]').click();assert.equal(await sliders.count(),3);assert.equal(await sliders.first().isVisible(),true);
@@ -77,11 +77,11 @@ try{
   assert.deepEqual(await page.evaluate(()=>[ArenaPlay.getProgress().level,arenaPlayLevelValues().damage]),['own',1.5]);
  });
  await check('Modo PC waits in Avanzados, at the end of Pantalla, says what it does and opens the cabin',async()=>{
-  await page.evaluate(()=>arenaGameShowOptions(true));const pc=page.locator('#arenaGamePcMode');
+  await page.evaluate(()=>arenaGameShowOptions(true));const pc=page.locator('[data-option=pcMode]>button');
   assert.equal(await pc.isVisible(),false,'tucked in a closed group');
-  await page.locator('#arenaGameDisplayMore > summary').click();assert.equal(await pc.isVisible(),true);
+  await page.locator('[data-option-tab=screen]').click();await page.locator('#arenaOptions-screen .arena-option-more').click();assert.equal(await pc.isVisible(),true);
   await pc.evaluate(n=>n.scrollIntoView({block:'center'}));await page.waitForTimeout(200);// Scrolling closes the explanation, so it has to be over.
-  await page.locator('#arenaGamePcRow .arena-help-i').click();assert.match(await page.locator('#arenaHelpTip').innerText(),/cabina de la PC/);
+  await page.locator('[data-option=pcMode]>span').click();assert.match(await page.locator('#arenaHelpTip').innerText(),/cabina de la PC/);
   assert.deepEqual(await page.evaluate(()=>['https://poldkent.github.io/arena-live/mobile.html?sala=AB12','file:///sdcard/Arena.html','http://127.0.0.1:4173/mobile'].map(u=>arenaGamePcUrl(u))),['https://poldkent.github.io/arena-live/desktop/',null,'http://127.0.0.1:4173/']);
   await pc.click();await page.waitForURL(app.url+'/');await page.waitForFunction(()=>window.ArenaLive&&!document.documentElement.classList.contains('arena-mobile-offline'));
   await game();

@@ -45,14 +45,10 @@ test('v0.78 survivors start Smash and Duelo with full health, and the eliminated
 });
 test('v0.78 the rule is in Ajustes and in Jugar ahora, next to the visual settings',async()=>{
  const index=await readFile(new URL('../index.html',import.meta.url),'utf8');
- const runtime=await readFile(new URL('../portable/mobile-runtime.js',import.meta.url),'utf8');
  assert.match(index,/<select id="arenaModeHeal" data-combat-rule="modeHeal" onchange="setArenaCombatRule\('modeHeal',this\.value\)"/);
- assert.match(runtime,/data-game-mode-heal="full">Vida llena<\/button><button type="button" data-game-mode-heal="keep">Conservar vida/);
- assert.match(runtime,/setArenaCombatRule\('modeHeal',b\.dataset\.gameModeHeal\)/);
- assert.match(runtime,/id="arenaGameDisplay"/);
- for(const hook of ["\\['names','Nombres'\\]","\\['hpBars','Barras de vida'\\]","\\['numbers','Números de daño'\\]",'id="arenaGameShake"','data-game-fps="30"','data-game-fps="60"',
-  'setCombatDisplayOption\\(b\\.dataset\\.gameDisplay','setArenaScreenShake\\(event\\.target\\.value\\)',"setArenaRuntimeOption\\('renderFps',b\\.dataset\\.gameFps\\)"])
-  assert.match(runtime,new RegExp(hook),hook);
+ const roster=await readFile(new URL('../portable/mobile-roster.js',import.meta.url),'utf8'),options=await readFile(new URL('../portable/mobile-options.js',import.meta.url),'utf8');
+ assert.match(roster,/modeHeal:\{label:'Al cambiar de modo'/);
+ for(const hook of ["'names','Nombres'","'hpBars','Barras de vida'","'numbers','Números de daño'","setCombatDisplayOption(key,v)","setArenaScreenShake(v)","setArenaRuntimeOption('renderFps',v)"])assert.ok(options.includes(hook),hook);
 });
 test('v0.79.1 every language of the combat rules copy has one text per word, so Ajustes never shows raw keys',()=>{
  const block=name=>{const a=html.indexOf('const '+name);const b=html.indexOf('});',a)+1;return vm.runInNewContext('('+html.slice(html.indexOf('{',a),b)+')');};

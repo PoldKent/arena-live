@@ -384,13 +384,7 @@ let arenaPlayNarrator=(()=>{try{return localStorage.getItem(ARENA_PLAY_NARRATOR_
 function arenaGameNarrates(){const session=arenaPlaySession;return arenaPlayNarrator&&(session.kind!=='path'||!!ARENA_PLAY_PATH[session.stage]?.host)&&arenaGameMatchStarted&&arenaPlaySession.kind!=='training'&&document.getElementById('arenaGameTitle')?.hidden!==false;}
 function arenaPlaySetNarrator(on){
     arenaPlayNarrator=!!on;try{localStorage.setItem(ARENA_PLAY_NARRATOR_KEY,on?'1':'0');}catch(_){}
-    if(!on)clearArenaNarrator();arenaPlaySyncNarrator();
-}
-function arenaPlaySyncNarrator(){document.querySelectorAll('[data-play-narrator]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.playNarrator==='on')===arenaPlayNarrator)));document.querySelectorAll('[data-play-voice]').forEach(b=>b.setAttribute('aria-pressed',String(!!b.dataset.on===arenaNarratorSettings[b.dataset.playVoice])));
-    const slider=document.getElementById('arenaGameNarrator');if(!slider)return;
-    if(document.activeElement!==slider)slider.value=String(arenaNarratorSettings.volume);
-    const count=arenaPack.clips.size,note=document.getElementById('arenaGameVoiceNote'),text=[arenaPack.note,count?arenaNarratorText('packCount').replace('{n}',String(count))+(arenaPack.voice?' '+arenaPack.voice:''):''].filter(Boolean).join(' ');
-    document.getElementById('arenaGameVoiceBack').hidden=!count;note.hidden=!text;note.textContent=text;
+    if(!on)clearArenaNarrator();
 }
 // A call or another app leaves the fight on the pause menu instead of throwing the player back into it.
 document.addEventListener('visibilitychange',()=>{
@@ -458,23 +452,11 @@ function arenaPlayInstall(){
     document.getElementById('arenaGameFighters').insertAdjacentHTML('afterend','<button type="button" id="arenaGameProgressBtn" class="arena-game-btn is-tile">🏅 Progreso</button>');
     on('arenaGamePathBtn',()=>arenaPlayShowPath(true));on('arenaGameTrainBtn',()=>{arenaPlayStartTraining();arenaMobileConsoleFullscreen();});on('arenaGameProgressBtn',()=>arenaPlayShowProgress(true));
     // Difficulty, where the other rules of a fight are.
-    const level='<div class="arena-game-row arena-play-level"><span>Dificultad</span><div class="arena-game-seg">'+Object.entries(ARENA_PLAY_LEVELS).map(([key,value])=>'<button type="button" data-play-level="'+key+'">'+value.label+'</button>').join('')+'</div></div>'
+    const level='<div class="arena-game-row arena-play-level"><span><i class="arena-help-name" data-arena-help="level">Dificultad</i></span><div class="arena-game-seg">'+Object.entries(ARENA_PLAY_LEVELS).map(([key,value])=>'<button type="button" data-play-level="'+key+'">'+value.label+'</button>').join('')+'</div></div>'
         +'<div class="arena-play-values">'+Object.entries(ARENA_PLAY_OWN).map(([key,[name,,low,high,step]])=>'<label data-play-value="'+key+'"><span>'+name+'</span><b></b><input type="range" min="'+low+'" max="'+high+'" step="'+step+'" hidden></label>').join('')+'</div>';
     document.getElementById('arenaPortableRules')?.insertAdjacentHTML('beforeend',level);
-    document.querySelector('#arenaGameCombat>summary')?.insertAdjacentHTML('afterend',level);
     document.querySelectorAll('[data-play-level]').forEach(b=>b.onclick=()=>arenaPlaySetLevel(b.dataset.playLevel));
     document.querySelectorAll('[data-play-value] input').forEach(input=>input.oninput=()=>arenaPlaySetOwn(input.closest('label').dataset.playValue,input.value));arenaPlaySyncLevel();
-    document.getElementById('arenaGameVolume')?.closest('label').insertAdjacentHTML('afterend','<div class="arena-game-row"><span>Narrador Don Ulo</span><div class="arena-game-seg"><button type="button" data-play-narrator="on">Sí</button><button type="button" data-play-narrator="off">No</button></div></div>');
-    document.getElementById('arenaGameMusic')?.closest('label').insertAdjacentHTML('afterend',[['echo','Eco del narrador'],['mega','Megáfono del narrador']].map(([key,label])=>'<div class="arena-game-row"><span>'+label+'</span><div class="arena-game-seg"><button type="button" data-play-voice="'+key+'" data-on="1">Sí</button><button type="button" data-play-voice="'+key+'">No</button></div></div>').join('')
-        +'<label class="arena-game-row"><span>Volumen del narrador</span><input type="range" id="arenaGameNarrator" min="0" max="100" step="5"></label>'
-        +'<div class="arena-game-row"><span>Voz del narrador</span><div class="arena-game-seg"><button type="button" id="arenaGameVoice">Importar</button><button type="button" id="arenaGameVoiceBack" hidden>Volver a Don Ulo</button></div></div><p id="arenaGameVoiceNote" class="arena-game-note" role="status" hidden></p>');
-    document.getElementById('arenaGameNarrator').oninput=event=>{setArenaNarratorOption('volume',Number(event.target.value));};
-    const voices=Object.assign(document.createElement('input'),{type:'file',multiple:true,hidden:true,id:'arenaGameVoiceFiles'});document.getElementById('arenaGameVoice').after(voices);
-    on('arenaGameVoice',()=>voices.click());on('arenaGameVoiceBack',()=>{void useArenaBuiltinVoice().then(arenaPlaySyncNarrator);});
-    voices.onchange=()=>{void importArenaPack(voices.files).then(()=>{voices.value='';arenaPlaySyncNarrator();});};
-    // The same two switches as in the LIVE cabin.
-    document.querySelectorAll('[data-play-voice]').forEach(b=>b.onclick=()=>{setArenaNarratorOption(b.dataset.playVoice,!!b.dataset.on);arenaPlaySyncNarrator();});
-    document.querySelectorAll('[data-play-narrator]').forEach(b=>b.onclick=()=>arenaPlaySetNarrator(b.dataset.playNarrator==='on'));arenaPlaySyncNarrator();
     // Result: stars, medals and the next fight.
     const again=document.getElementById('arenaGameResultRematch');
     again.insertAdjacentHTML('beforebegin','<div id="arenaPlayResult" hidden></div><button type="button" id="arenaPlayNext" class="arena-game-btn is-go" hidden></button>');
@@ -501,18 +483,25 @@ const ARENA_PLAY_TRANSLATIONS=Object.freeze([
     ["Entrenamiento","Training","Entraînement","Training","训练","トレーニング","Treino","Allenamento"],
     ["🏅 Progreso","🏅 Progress","🏅 Progrès","🏅 Erfolge","🏅 进度","🏅 記録","🏅 Progresso","🏅 Progressi"],
     ["Mi progreso","My progress","Mes progrès","Mein Fortschritt","我的进度","マイ記録","Meu progresso","I miei progressi"],
-    ["Mover y agrandar","Move and resize","Déplacer et agrandir","Bewegen und Größe","移动和缩放","移動とサイズ","Mover e aumentar","Sposta e ingrandisci"],
     ["Arrastra cada botón a su lugar","Drag each button to its place","Fais glisser chaque bouton à sa place","Zieh jede Taste an ihren Platz","把每个按钮拖到想要的位置","ボタンを好きな場所へ動かそう","Arraste cada botão para o lugar","Trascina ogni pulsante al suo posto"],
     ["Tamaño","Size","Taille","Größe","大小","サイズ","Tamanho","Dimensione"],
     ["Como venían","Original layout","Disposition d'origine","Wie am Anfang","恢复原样","元に戻す","Como vinham","Com'erano"],
-    ["Transparencia de los botones","Button transparency","Transparence des boutons","Tastentransparenz","按钮透明度","ボタンの透明度","Transparência dos botões","Trasparenza dei pulsanti"],
-    ["Volumen del narrador","Narrator volume","Volume du narrateur","Lautstärke des Erzählers","解说音量","実況の音量","Volume do narrador","Volume del narratore"],
-    ["Voz del narrador","Narrator voice","Voix du narrateur","Stimme des Erzählers","解说声音","実況の声","Voz do narrador","Voce del narratore"],
     ["Importar","Import","Importer","Importieren","导入","読み込む","Importar","Importa"],
-    ["Volver a Don Ulo","Back to Don Ulo","Revenir à Don Ulo","Zurück zu Don Ulo","恢复 Don Ulo","Don Uloに戻す","Voltar ao Don Ulo","Torna a Don Ulo"],
-    ["Eco del narrador","Narrator echo","Écho du narrateur","Echo des Erzählers","解说回声","実況のエコー","Eco do narrador","Eco del narratore"],
-    ["Megáfono del narrador","Narrator megaphone","Mégaphone du narrateur","Megafon des Erzählers","解说喇叭","実況のメガホン","Megafone do narrador","Megafono del narratore"],
-    ["Narrador Don Ulo","Narrator Don Ulo","Narrateur Don Ulo","Erzähler Don Ulo","解说 Don Ulo","実況 Don Ulo","Narrador Don Ulo","Narratore Don Ulo"],
+    ["Volumen","Volume","Volume","Lautstärke","音量","音量","Volume","Volume"],
+    ["Narrador","Narrator","Narrateur","Erzähler","解说","実況","Narrador","Narratore"],
+    ["Eco","Echo","Écho","Echo","回声","エコー","Eco","Eco"],
+    ["Megáfono","Megaphone","Mégaphone","Megafon","喇叭","メガホン","Megafone","Megafono"],
+    ["Voz","Voice","Voix","Stimme","声音","声","Voz","Voce"],
+    ["Voz propia","Your voice","Ta voix","Eigene Stimme","自定义声音","自分の声","Voz própria","Voce propria"],
+    ["Quitar","Remove","Retirer","Entfernen","移除","外す","Remover","Rimuovi"],
+    ["Control","Control","Contrôle","Eingabe","方式","方式","Controle","Controllo"],
+    ["Vibrar","Vibrate","Vibrer","Vibrieren","震动","振動","Vibrar","Vibra"],
+    ["Botones","Buttons","Boutons","Tasten","按钮","ボタン","Botões","Pulsanti"],
+    ["Acomodar","Arrange","Placer","Anordnen","调整","配置","Organizar","Disponi"],
+    ["Transparencia","Transparency","Transparence","Transparenz","透明度","透明度","Transparência","Trasparenza"],
+    ["Apuntar","Aim","Viser","Zielen","瞄准","照準","Mirar","Mira"],
+    ["Temblor","Shake","Secousse","Wackeln","抖动","画面の揺れ","Tremor","Tremolio"],
+    ["Mostrar en la pelea","Show in the fight","Afficher en combat","Im Kampf zeigen","战斗中显示","バトル中の表示","Mostrar na luta","Mostra nel combattimento"],
     ["Medio","Medium","Moyen","Mittel","普通","ふつう","Médio","Medio"],
     ["Personalizada","Custom","Perso","Eigene","自定义","カスタム","Personalizada","Personalizzata"],
     ["Daño que te hacen","Damage you take","Dégâts subis","Schaden an dir","你受到的伤害","受けるダメージ","Dano que você leva","Danni che subisci"],

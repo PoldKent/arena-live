@@ -83,9 +83,9 @@ try{
         assert.equal(await page.locator('#arenaGameOptions').isVisible(),true);
         // v0.71: Options no longer has a second Modo espectador switch.
         assert.equal(await page.locator('#arenaGameStreamer').count(),0);
-        assert.match(await page.locator('#arenaGameOptions').textContent(),/Chat simulado/);
+        assert.deepEqual(await page.locator('[data-option-tab]>span').allInnerTexts(),['Sonido','Controles','Pantalla']);
         // v1.50: the downloaded file has no cabin next to it, so it offers no Modo PC.
-        assert.equal(await page.evaluate(()=>document.getElementById('arenaGamePcRow').hidden),true);
+        assert.equal(await page.evaluate(()=>document.querySelector('[data-option=pcMode]').hidden),true);
         await page.evaluate(()=>ArenaPortable.setStreamerTools(true));
         assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('arena-mobile-game')),false);
         assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().streamerTools),true);
@@ -960,7 +960,7 @@ try{
         await fallback.locator('#arenaMobilePause').tap();
         await fallback.locator('#arenaGamePauseOptions').tap();
         assert.equal(await fallback.locator('#arenaGameOptions').isVisible(),true);
-        await fallback.locator('[data-game-touch="touch"]').tap();
+        await fallback.locator('[data-option-tab=controls]').tap();await fallback.evaluate(()=>arenaMobileSetTouchMode('joystick'));await fallback.locator('[data-option=touch]>button').tap();
         assert.equal(await fallback.evaluate(()=>ArenaPortable.getProfile().touchMode),'touch');
         await fallback.locator('#arenaGameOptionsClose').tap();
         await fallback.locator('#arenaGameExit').tap();

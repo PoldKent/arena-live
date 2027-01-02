@@ -28,7 +28,6 @@ function arenaMobileBuzz(kind){
 function arenaMobileSetVibration(on){
     arenaMobileVibration=!!on;
     try{localStorage.setItem(ARENA_MOBILE_VIBRATION_KEY,on?'on':'off');}catch(_){}
-    document.querySelectorAll('[data-mobile-vibration]').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mobileVibration==='on')===arenaMobileVibration)));
     if(on)arenaMobileBuzz('attack');
 }
 // v1.104 · PolKent: ⚔, Especial and 💨 are aimed by pressing, sliding and letting go. 'direct' goes toward the finger (from

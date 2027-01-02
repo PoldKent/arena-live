@@ -1,12 +1,12 @@
 {
   "name": "arena-live",
-  "version": "1.117.0",
+  "version": "1.118.0",
   "lockfileVersion": 3,
   "requires": true,
   "packages": {
     "": {
       "name": "arena-live",
-      "version": "1.117.0",
+      "version": "1.118.0",
       "dependencies": {
         "tiktok-live-connector": "2.5.0",
         "ws": "8.23.4"

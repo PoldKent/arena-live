@@ -213,9 +213,9 @@ try{
         await page.evaluate(kept=>{arenaPlayProgress.path.splice(0,30,...kept);},kept);
         await page.evaluate(()=>{arenaGameShowResult(null);clearArenaNarrator();ArenaPlay.startTraining();});await page.waitForTimeout(500);assert.deepEqual(await said(),[],'training');
         const own=await page.evaluate(()=>arenaNarratorSettings.on);
-        await page.evaluate(()=>{document.querySelector('[data-play-narrator="off"]').click();ArenaPlay.startStage(0);});await page.waitForTimeout(500);
+        await page.evaluate(()=>{document.querySelector('[data-option=narrator]>button').click();ArenaPlay.startStage(0);});await page.waitForTimeout(500);
         assert.deepEqual(await said(),[],'switched off');assert.equal(await page.evaluate(()=>arenaNarratorSettings.on),own);
-        await page.evaluate(()=>{document.querySelector('[data-play-narrator="on"]').click();arenaNarratorSay=__say;arenaGameShowPause(true);document.getElementById('arenaGameExit').click();});
+        await page.evaluate(()=>{document.querySelector('[data-option=narrator]>button').click();arenaNarratorSay=__say;arenaGameShowPause(true);document.getElementById('arenaGameExit').click();});
     });
     await check('the story has its lines: over who speaks at the start and halfway, and on the result when it is won',async()=>{
         // The game's own steps, without waiting for a slow computer to draw them.
@@ -233,9 +233,9 @@ try{
         await page.evaluate(kept=>{arenaDrawSpeechBubble=__bubble;arenaPlayProgress.path.splice(0,30,...kept);arenaGameShowPause(true);document.getElementById('arenaGameExit').click();},kept);
     });
     await check('the echo and the megaphone of the narrator are switches of Opciones too',async()=>{
-        const r=await page.evaluate(()=>{const state=()=>[arenaNarratorSettings.echo,arenaNarratorSettings.mega,...['echo','mega'].map(k=>document.querySelector('[data-play-voice="'+k+'"][data-on]').getAttribute('aria-pressed'))],out=[state()];
-            for(const key of ['echo','mega']){document.querySelector('[data-play-voice="'+key+'"]:not([data-on])').click();out.push(state());}
-            for(const key of ['echo','mega'])document.querySelector('[data-play-voice="'+key+'"][data-on]').click();out.push(state());return out;});
+        const r=await page.evaluate(()=>{arenaGameShowOptions(true);const button=k=>document.querySelector('[data-option='+k+']>button'),state=()=>[arenaNarratorSettings.echo,arenaNarratorSettings.mega,...['echo','mega'].map(k=>button(k).getAttribute('aria-checked'))],out=[state()];
+            for(const key of ['echo','mega']){button(key).click();out.push(state());}
+            for(const key of ['echo','mega'])button(key).click();out.push(state());arenaGameShowOptions(false);return out;});
         assert.deepEqual(r,[[true,true,'true','true'],[false,true,'false','true'],[false,false,'false','false'],[true,true,'true','true']]);
     });
     await check('Android Back closes the path, the progress and Cómo pelear, and stays in the game',async()=>{
@@ -541,13 +541,14 @@ try{
     // ----- v1.98 · The revision of the 19 points -----
     await check('Opciones and the start fit a narrow phone in eight languages, and Spanish keeps one word for each thing',async()=>{
         const {context,page}=await open({width:360,height:640});
-        const wide=ids=>page.evaluate(ids=>ids.flatMap(id=>[...document.querySelectorAll(id+','+id+' *')]).filter(n=>n.checkVisibility()&&n.getBoundingClientRect().width).filter(n=>{const r=n.getBoundingClientRect();const box=(n.closest('.arena-game-combat')||n.closest('.arena-game-sheet')||document.body).getBoundingClientRect();return r.right>box.right+1||r.left<box.left-1||(n.tagName==='BUTTON'&&!n.classList.contains('arena-help-i')&&n.scrollWidth>n.clientWidth+1);}).map(n=>n.id||n.className||n.textContent),ids);
+        const wide=ids=>page.evaluate(ids=>ids.flatMap(id=>[...document.querySelectorAll(id+','+id+' *')]).filter(n=>n.checkVisibility()&&n.getBoundingClientRect().width).filter(n=>{const r=n.getBoundingClientRect();const box=(n.closest('.arena-game-sheet')||document.body).getBoundingClientRect();return r.right>box.right+1||r.left<box.left-1||(n.tagName==='BUTTON'&&!n.classList.contains('arena-help-i')&&n.scrollWidth>n.clientWidth+1);}).map(n=>n.id||n.className||n.textContent),ids);
         const old=()=>page.evaluate(()=>{const out=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);while(w.nextNode()){const t=w.currentNode.textContent.trim();if(t&&w.currentNode.parentElement.checkVisibility()&&/\blobby\b|\b1 ?vs? ?1\b|isom[ée]tric|\bbatalla\b|berserk|amigos/i.test(t))out.push(t);}return out;});
         for(const language of ['es','en','fr','de','zh','ja','pt','it']){
             await page.evaluate(l=>{setLanguage(l);arenaGameShowTitle(true);},language);
             assert.deepEqual(await wide(['#arenaGamePlay','#arenaGameFriends','#arenaGameInvite']),[],language);if(language==='es')assert.deepEqual(await old(),[]);
-            await page.evaluate(()=>{arenaGameShowOptions(true);document.querySelectorAll('#arenaGameOptions details').forEach(d=>d.open=true);});
-            assert.deepEqual(await wide(['#arenaGameOptions']),[],language);if(language==='es')assert.deepEqual(await old(),[]);
+            await page.evaluate(()=>{arenaPortableProfile.touchMode='joystick';arenaGameShowOptions(true);});
+            for(const tab of ['sound','controls','screen']){await page.evaluate(tab=>{document.querySelector('[data-option-tab='+tab+']').click();document.querySelector('#arenaOptions-'+tab+' .arena-option-more').click();},tab);
+                assert.deepEqual(await wide(['#arenaGameOptions']),[],language+' '+tab);if(language==='es')assert.deepEqual(await old(),[]);}
             await page.evaluate(()=>arenaGameShowOptions(false));
         }
         await context.close();
@@ -578,7 +579,7 @@ try{
             if(from!=='title')await q.evaluate(()=>arenaGameShowPause(true));
             const shown=()=>q.evaluate(()=>ARENA_GAME_SHEETS.filter(id=>!document.getElementById(id).hidden));
             await q.evaluate(()=>arenaGameShowOptions(true));const menus=await shown();
-            await q.locator('#arenaGameArrange').tap();await q.waitForTimeout(400);assert.deepEqual(await shown(),[],name);
+            await q.locator('[data-option-tab=controls]').tap();await q.locator('#arenaOptions-controls .arena-option-more').tap();await q.locator('[data-option=arrange]>button').tap();await q.waitForTimeout(400);assert.deepEqual(await shown(),[],name);
             const guard=q.locator('#arenaMobileGuard'),box=await guard.boundingBox();assert.ok(box?.width>30,name);
             await q.mouse.move(box.x+box.width/2,box.y+box.height/2);await q.mouse.down();await q.mouse.move(box.x-20,box.y+box.height/2,{steps:4});await q.mouse.up();
             const moved=await guard.boundingBox();assert.ok(box.x-moved.x>30,name+' moves');
@@ -594,16 +595,16 @@ try{
         }
         // Each one stays after closing the game; the path borrows the bots without saving it.
         const s=await open({width:390,height:844}),q=s.page;
-        await q.evaluate(()=>{arenaGameShowOptions(true);const set=(id,v)=>{const n=document.getElementById(id);n.value=v;n.dispatchEvent(new Event('input',{bubbles:true}));};set('arenaGameNarrator','25');set('arenaGameClear','40');document.querySelector('[data-game-attack=off]').click();});
-        const read=()=>q.evaluate(()=>{arenaGameShowOptions(true);return [document.getElementById('arenaGameNarrator').value,document.getElementById('arenaGameClear').value,document.documentElement.style.getPropertyValue('--arena-button-opacity'),autoAttackEnabled];});
+        await q.evaluate(()=>{arenaGameShowOptions(true);const set=(id,v)=>{const n=document.querySelector('[data-option='+id+']>input');n.value=v;n.dispatchEvent(new Event('input',{bubbles:true}));};set('volume','25');set('clear','40');arenaGameSetBots(false);});
+        const read=()=>q.evaluate(()=>{arenaGameShowOptions(true);return [document.querySelector('[data-option=volume]>input').value,document.querySelector('[data-option=clear]>input').value,document.documentElement.style.getPropertyValue('--arena-button-opacity'),autoAttackEnabled];});
         assert.deepEqual(await read(),['25','40','0.6',false]);await q.reload({waitUntil:'load'});await ready(q);assert.deepEqual(await read(),['25','40','0.6',false]);
         await q.evaluate(()=>{arenaGameShowOptions(false);ArenaPlay.startStage(0);});assert.equal(await q.evaluate(()=>autoAttackEnabled),true);
         await q.reload({waitUntil:'load'});await ready(q);assert.equal(await q.evaluate(()=>autoAttackEnabled),false,'the path gives it back');
         // A voice of one's own, and back to Don Ulo.
         const rate=8000,wav=Buffer.alloc(44+rate);wav.write('RIFF',0);wav.writeUInt32LE(36+rate,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(rate,24);wav.writeUInt32LE(rate*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(rate,40);for(let i=0;i<rate/2;i++)wav.writeInt16LE(Math.round(9000*Math.sin(i/3)),44+i*2);
         await q.evaluate(()=>arenaGameShowOptions(true));await q.setInputFiles('#arenaGameVoiceFiles',[{name:'ko.wav',mimeType:'audio/wav',buffer:wav}]);
-        await q.waitForFunction(()=>!document.getElementById('arenaGameVoiceBack').hidden);assert.match(await q.evaluate(()=>document.getElementById('arenaGameVoiceNote').textContent),/^1 /);
-        await q.evaluate(()=>document.getElementById('arenaGameVoiceBack').click());await q.waitForFunction(()=>document.getElementById('arenaGameVoiceBack').hidden&&!arenaPack.clips.size);
+        await q.waitForFunction(()=>!document.querySelector('[data-option=voiceBack]').hidden&&document.querySelector('[data-option=voiceNote]').textContent);assert.match(await q.evaluate(()=>document.querySelector('[data-option=voiceNote]').textContent),/^1 /);
+        await q.evaluate(()=>document.querySelector('[data-option=voiceBack]>button').click());await q.waitForFunction(()=>document.querySelector('[data-option=voiceBack]').hidden&&!arenaPack.clips.size);
         // Modo espectador: presets and the tiles of the rules; Jugar ahora has no presets.
         const seen=mode=>q.evaluate(mode=>{arenaGameShowOptions(false);arenaGameOpenSetup(mode);return [document.getElementById('arenaPortablePresets').checkVisibility(),[...document.querySelectorAll('#arenaPortablePlay button')].filter(n=>n.checkVisibility()).length];},mode);
         assert.deepEqual(await seen('player'),[false,6]);assert.deepEqual(await seen('director'),[true,4]);

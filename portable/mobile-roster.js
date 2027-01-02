@@ -107,6 +107,7 @@ const ARENA_ROSTER_RULES=Object.freeze({
     movement:arenaRulesCombat('movement','Movimiento',.25),
     attack:{label:'Bots',list:()=>[true,false],now:()=>autoAttackEnabled,text:v=>v?'Pelean':'Quietos',set:v=>arenaGameSetBots(v)},
     modeHeal:{label:'Al cambiar de modo',list:()=>['full','keep'],now:()=>arenaCombatRules.modeHeal==='keep'?'keep':'full',text:v=>v==='keep'?'Conservar vida':'Vida llena',set:v=>setArenaCombatRule('modeHeal',v)},
+    rate:{label:'Chat simulado',list:()=>[.5,1,2,4],now:()=>autoAudienceRate,text:v=>({.5:'Lento',1:'Normal',2:'Rápido',4:'Caos'})[v]||v+'×',set:v=>setAutoAudienceRate(v)},
     squads:{label:'Equipos',list:()=>Object.keys(ARENA_SQUAD_SIZES).filter(key=>arenaFixed.choice!=='1v1'||ARENA_SQUAD_SIZES[key][0]===2),now:()=>arenaSquads.on?arenaSquadSize():'off',
         text:v=>v==='off'?'No':v==='4x3'?'4 de 3':v[2]+' vs '+v[2],set:v=>setArenaSquads({size:v})},
     mates:{label:'Daño entre compañeros',list:()=>[false,true],now:()=>arenaSquads.hurt,text:v=>v?'Sí':'No',set:v=>setArenaSquads({hurt:v})}
@@ -124,7 +125,7 @@ const arenaRulesStagesHTML=()=>'<div class="arena-rule-stages" role="group">'+Ob
 const ARENA_RULE_SIDES=Object.freeze({off:'Todos contra todos',on:'Por equipos'});
 const arenaRulesSidesHTML=()=>'<div class="arena-rule-sides" role="group">'+Object.keys(ARENA_RULE_SIDES).map(key=>'<button type="button" data-rule-sides="'+key+'"></button>').join('')+'</div>';
 const arenaRulesTilesHTML=kind=>'<div class="arena-rule-tiles" data-rules="'+kind+'" role="group">'+ARENA_RULE_TILES[kind].map(key=>'<button type="button" '
-    +(key==='more'?'data-rule-more':'data-roster-rule="'+key+'"')+'><small></small><b></b></button>').join('')+'</div>';
+    +(key==='more'?'data-rule-more':'data-roster-rule="'+key+'"'+(ARENA_RULE_HELP[key]?' data-arena-help="'+ARENA_RULE_HELP[key]+'"':''))+'><small></small><b></b></button>').join('')+'</div>';
 function arenaRulesFitText(parts){
     // Long words such as «Personalizada» or «Schwierigkeit» shrink until they fit.
     for(const n of parts){if(!n.offsetWidth)continue;n.style.fontSize='';for(let px=parseFloat(getComputedStyle(n).fontSize);px>7&&n.scrollWidth>n.clientWidth;)n.style.fontSize=--px+'px';}
@@ -166,13 +167,16 @@ function arenaRulesBind(root){
 }
 // ----- v1.110 · PolKent: Opciones avanzadas on a full screen of its own, from Jugar ahora and from a room. -----
 let arenaAdvancedOpener=null;
-const arenaAdvancedSlider=key=>{const [min,max,step]=ARENA_COMBAT_PARAM_LIMITS[key];return '<div class="arena-advanced-slide" data-advanced="'+key+'"><span><i></i><b></b></span><button type="button" data-step="-1">−</button><input type="range" min="'+min+'" max="'+max+'" step="'+step+'"><button type="button" data-step="1">+</button></div>';};
-const arenaAdvancedChoice=key=>'<div class="arena-advanced-pick" data-advanced="'+key+'" role="group"><span><i></i></span>'+ARENA_ROSTER_RULES[key].list().map((_,i)=>'<button type="button" data-pick="'+i+'"></button>').join('')+'</div>';
+// The name of a rule explains it when tapped; the tiles of a menu, which change when tapped, when held.
+const ARENA_RULE_HELP=Object.freeze({powers:'powersM',pace:'pace',finisher:'finisher',maxHp:'maxHp',damage:'damage',knockback:'knockback',movement:'movement',attack:'botsAttack',rate:'autoRate',modeHeal:'modeHeal'});
+const arenaAdvancedHelp=key=>ARENA_RULE_HELP[key]?' class="arena-help-name" data-arena-help="'+ARENA_RULE_HELP[key]+'"':'';
+const arenaAdvancedSlider=key=>{const [min,max,step]=ARENA_COMBAT_PARAM_LIMITS[key];return '<div class="arena-advanced-slide" data-advanced="'+key+'"><span><i'+arenaAdvancedHelp(key)+'></i><b></b></span><button type="button" data-step="-1">−</button><input type="range" min="'+min+'" max="'+max+'" step="'+step+'"><button type="button" data-step="1">+</button></div>';};
+const arenaAdvancedChoice=key=>'<div class="arena-advanced-pick" data-advanced="'+key+'" role="group"><span><i'+arenaAdvancedHelp(key)+'></i></span>'+ARENA_ROSTER_RULES[key].list().map((_,i)=>'<button type="button" data-pick="'+i+'"></button>').join('')+'</div>';
 function arenaAdvancedInstall(){
     const sheet=document.createElement('section');sheet.id='arenaGameAdvancedSheet';sheet.hidden=true;sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-labelledby','arenaAdvancedTitle');sheet.setAttribute('data-no-translate','');
     sheet.innerHTML='<h2 id="arenaAdvancedTitle" data-text="Opciones avanzadas"></h2><div class="arena-advanced-body">'
         +'<section><h3 data-text="Luchadores"></h3>'+['maxHp','damage','knockback','movement'].map(arenaAdvancedSlider).join('')+'</section>'
-        +'<section><h3 data-text="Pelea"></h3>'+['attack','modeHeal','mates'].map(arenaAdvancedChoice).join('')+'</section>'
+        +'<section><h3 data-text="Pelea"></h3>'+['attack','rate','modeHeal','mates'].map(arenaAdvancedChoice).join('')+'</section>'
         +'</div><footer><button type="button" id="arenaAdvancedReset" data-text="De fábrica"></button><button type="button" id="arenaAdvancedClose" data-text="Listo"></button></footer>';
     document.body.append(sheet);
     for(const row of sheet.querySelectorAll('[data-advanced]')){
@@ -183,7 +187,7 @@ function arenaAdvancedInstall(){
         row.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>set(Math.max(Number(range.min),Math.min(Number(range.max),rule.now()+Number(b.dataset.step)*rule.step))));
     }
     document.getElementById('arenaAdvancedClose').onclick=()=>arenaAdvancedShow(false);
-    document.getElementById('arenaAdvancedReset').onclick=()=>{document.getElementById('arenaGameRulesReset').click();setArenaSquads({hurt:false});arenaRulesChanged();};
+    document.getElementById('arenaAdvancedReset').onclick=()=>{arenaGameResetRules();setArenaSquads({hurt:false});arenaRulesChanged();};
     sheet.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();arenaAdvancedShow(false);}});
 }
 function arenaAdvancedShow(show,opener=null){
@@ -260,7 +264,7 @@ const ARENA_ROSTER_CSS=`#arenaGameAdvancedSheet{--g-gold:#e8b04a;--g-gold-lit:#f
 .arena-advanced-body h3{margin:0;font:400 22px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-gold)}
 .arena-advanced-slide{display:grid;grid-template-columns:104px 48px minmax(0,1fr) 48px;gap:8px;align-items:center}
 .arena-advanced-pick{display:grid;grid-template-columns:104px;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;align-items:center}
-.arena-advanced-body span{min-width:0}.arena-advanced-body i{display:block;font-style:normal;overflow-wrap:break-word;overflow:hidden}.arena-advanced-body b{display:block;font-weight:400;font-size:27px;color:var(--g-gold-lit)}
+.arena-advanced-body span{min-width:0}.arena-advanced-body i.arena-help-name{width:fit-content;max-width:100%;padding-bottom:4px;text-underline-offset:3px}.arena-advanced-body i{display:block;font-style:normal;overflow-wrap:break-word;overflow:hidden}.arena-advanced-body b{display:block;font-weight:400;font-size:27px;color:var(--g-gold-lit)}
 #arenaGameAdvancedSheet button{box-sizing:border-box;min-width:0;min-height:46px;padding:2px 4px 0;border:2px solid #0d0b12;border-radius:0;background:linear-gradient(180deg,#3a3450,#1d1a27);color:#efe6d2;font:400 20px/1 "Jersey 15",system-ui,sans-serif;white-space:nowrap;overflow:hidden;cursor:pointer;touch-action:manipulation}
 #arenaGameAdvancedSheet [data-step]{padding:0;font-size:30px;color:var(--g-gold-lit)}#arenaGameAdvancedSheet [aria-disabled=true]{opacity:.4}
 #arenaGameAdvancedSheet [aria-pressed=true]{background:var(--g-gold);color:#1a1206}

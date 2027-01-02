@@ -9,8 +9,8 @@ const constant=name=>{const m=html.match(new RegExp(`const ${name}=[^;]*;`));ass
 const fighter=(x,y,more={})=>({x,y,z:0,radius:17.5,eliminated:false,...more});
 const engine=(state={})=>{
   const e=vm.createContext({WORLD_W:960,WORLD_H:540,STAGE_LEFT:125,STAGE_RIGHT:835,gameState:'COMBAT',activeMode:'iso',screenShake:0,arenaScreenShake:0,arenaSimulationTick:0,arenaDuelSparks:[],
-    fighters:[],game:true,friends:false,watched:null,arenaEngage:{zoom:true},arenaUltra:null,camera9x16:{x:480,y:335,zoom:1},arenaCameraFocusTarget:()=>null,...state});
-  vm.runInContext('const arenaPlayGameActive=()=>game,arenaIsStreamStage=()=>!game,arenaLink={shared:()=>friends,follow:()=>watched},arenaIsUltraCast=f=>f===arenaUltra,arenaPadNow=()=>null;'
+    fighters:[],game:true,friends:false,near:true,watched:null,arenaEngage:{zoom:true},arenaUltra:null,camera9x16:{x:480,y:335,zoom:1},arenaCameraFocusTarget:()=>null,...state});
+  vm.runInContext('const arenaPlayGameActive=()=>game,arenaIsStreamStage=()=>!game,arenaLink={shared:()=>friends,follow:()=>watched,near:()=>near},arenaIsUltraCast=f=>f===arenaUltra,arenaPadNow=()=>null;'
     +['ARENA_DUEL','ARENA_SMASH_CAMERA','ARENA_SOLO_CAMERA','arenaCloseUp','ARENA_MOMENT','arenaMoment'].map(constant).join('\n')
     +'const ARENA_CAMERA16_REST={x:WORLD_W*.5,y:WORLD_H*.54,zoom:1,live:false},camera16x9={...ARENA_CAMERA16_REST};globalThis.wide=camera16x9;globalThis.close=arenaCloseUp;globalThis.moment=arenaMoment;'
     +['arenaDuelCameraActive','frameArenaDuelCamera','arenaSmashCameraActive','frameArenaSmashCamera','arenaSoloFighter','frameArenaSoloCamera','arenaShowMoment','liftArenaMoment','layArenaMoment','updateArenaCamera16x9','updateSmartCamera9x16','updateArenaCamera9x16'].map(source).join('\n'),e);
@@ -59,4 +59,10 @@ test('five seconds between moments, the last K.O. always, and nothing when it is
   assert.equal(engine().arenaShowMoment([a],50),false);
   const duel=engine({game:false,activeMode:'1v1',fighters:[a,b]});assert.equal(duel.arenaShowMoment([a,b],50),false);duel.run();
   const close=duel.wide.zoom;assert.equal(duel.arenaShowMoment([a,b],240,true),true);duel.run(80);assert.ok(duel.wide.zoom>close*1.15);
+});
+test('v1.118 with Zoom off in Opciones, the arena is seen whole, playing or watching',()=>{
+  const you=fighter(300,300,{isStreamer:true});
+  for(const state of [{game:true},{game:false,watched:you}]){
+    const e=engine({fighters:[you,fighter(700,400)],...state});assert.equal(e.arenaSoloFighter(),you);e.near=false;assert.equal(e.arenaSoloFighter(),null);
+  }
 });
