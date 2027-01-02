@@ -230,6 +230,30 @@ function arenaNetUniqueName(name){
     while(fighters.some(f=>f.name.toLocaleLowerCase()===candidate.toLocaleLowerCase()))candidate=base.slice(0,18)+'_'+(n++);
     return candidate;
 }
+// A fight with several people, in a room or on this same screen: the chosen stage with its bots, you and the others.
+// Each of `others` is {name, classKey, skin, look, team}; the answer is their fighters, in the same order.
+function arenaPeopleLobby({size,bots,me,others}){
+    if(isSettingsOpen)toggleSettingsModal(false);
+    arenaProtaSkin=me.skin||0;arenaProtaLook=me.look||0;
+    arenaGameMatchStarted=true;arenaGameShowTitle(false);arenaGameShowPause(false);arenaGameShowOptions(false);arenaGameShowResult(null);
+    arenaRoomShow(false);
+    arenaChosenFighters=size;arenaGameRestoreRules();
+    arenaFixed.to='play';openLobby(true);applyPlayerCountPreset(bots); // the chosen stage, without the stands, as in Jugar
+    const classSelect=document.getElementById('protagonistClassSelect');if(classSelect)classSelect.value=me.classKey;
+    if(!streamerManualControl)toggleStreamerManualControl();
+    joinAsStreamer();
+    const dress=(f,who)=>{if(f){f.squadWish=who.team||'';f.netSkin=who.skin||0;f.netLook=who.look||0;}return f||null;};
+    dress(fighters.find(f=>f.isStreamer),me);
+    const list=[];
+    withArenaRosterBatch(()=>{for(const who of others)list.push(dress(addOrBoostFighter(arenaNetUniqueName(who.name),'tiktok',false,Object.hasOwn(CLASS_COMMANDS,who.classKey)?who.classKey:'kame',true),who));});
+    if(typeof initAudio==='function')initAudio();
+    arenaPortablePreviousPause=false;arenaPortableClose();
+    return list;
+}
+function arenaPeopleGo(){
+    startCombatFromLobby();updateTouchControlsVisibility();
+    arenaPortableSetMode(ARENA_MOBILE_MODES.PLAYER,{remember:false});arenaFixed.to='';refreshArenaPortableFloatingUI();
+}
 function arenaNetHostStart(){
     if(!arenaRoom||!arenaNetIAmHost())return false;
     const me=arenaNetSelf(),linked=arenaRoomList.filter(m=>m.key!==me&&arenaNetLinked(arenaNetPeers.get(m.key)));
@@ -237,25 +261,11 @@ function arenaNetHostStart(){
     const room=arenaPortablePlayRoom(),friends=arenaNetPickFriends(linked,room-1);
     const size=arenaNetBots?Math.min(room,arenaSquads.on?room:Math.max(arenaNetSize,friends.length+1)):friends.length+1,bots=Math.max(0,size-friends.length-1);
     const profile=arenaPortableProfile;
-    if(isSettingsOpen)toggleSettingsModal(false);
-    arenaProtaSkin=profile.skin||0;if(typeof arenaProtaLook!=='undefined')arenaProtaLook=profile.look||0;
-    if(typeof arenaGameShowTitle==='function'){arenaGameMatchStarted=true;arenaGameShowTitle(false);arenaGameShowPause(false);arenaGameShowOptions(false);arenaGameShowResult(null);}
-    arenaRoomShow(false);
-    arenaChosenFighters=size;if(typeof arenaGameRestoreRules==='function')arenaGameRestoreRules();
-    arenaFixed.to='play';openLobby(true);applyPlayerCountPreset(bots); // the chosen stage, without the stands, as in Jugar
-    const classSelect=document.getElementById('protagonistClassSelect');if(classSelect)classSelect.value=profile.classKey;
-    if(!streamerManualControl)toggleStreamerManualControl();
-    joinAsStreamer();
-    const mine=fighters.find(f=>f.isStreamer);if(mine){mine.squadWish=arenaRoomList.find(m=>m.key===me)?.team||'';mine.netSkin=arenaProtaSkin;mine.netLook=typeof arenaProtaLook!=='undefined'?arenaProtaLook:0;}
-    withArenaRosterBatch(()=>{for(const m of friends){
-        const f=addOrBoostFighter(arenaNetUniqueName(m.name),'tiktok',false,Object.hasOwn(CLASS_COMMANDS,m.cls)?m.cls:'kame',true);
-        if(f){f.netCtl=arenaNewNetCtl();f.netKey=m.key;f.squadWish=m.team;f.netSkin=m.skin||0;f.netLook=m.look||0;}
-    }});
-    if(typeof initAudio==='function')initAudio();
-    arenaPortablePreviousPause=false;arenaPortableClose();
+    const list=arenaPeopleLobby({size,bots,me:{classKey:profile.classKey,skin:profile.skin,look:profile.look,team:arenaRoomList.find(m=>m.key===me)?.team},
+        others:friends.map(m=>({name:m.name,classKey:m.cls,skin:m.skin,look:m.look,team:m.team}))});
+    list.forEach((f,i)=>{if(f){f.netCtl=arenaNewNetCtl();f.netKey=friends[i].key;}});
     arenaNetMatch={role:'host',id:Date.now().toString(36),events:[],names:Object.fromEntries(friends.map(m=>[m.key,m.name]))};
-    startCombatFromLobby();updateTouchControlsVisibility();
-    arenaPortableSetMode(ARENA_MOBILE_MODES.PLAYER,{remember:false});arenaFixed.to='';refreshArenaPortableFloatingUI();
+    arenaPeopleGo();
     for(const peer of arenaNetPeers.values())if(arenaNetLinked(peer))arenaNetSendInit(peer);
     return true;
 }

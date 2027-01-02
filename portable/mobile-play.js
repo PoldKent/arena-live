@@ -56,7 +56,7 @@ let arenaPlayStarting=false,arenaPlayRestore=null;
 const arenaPlayMe=()=>typeof fighters==='undefined'?null:fighters.find(f=>f.isStreamer);
 const arenaPlayShared=()=>typeof arenaNetMatch!=='undefined'&&!!arenaNetMatch;
 function arenaPlayFactor(){
-    if(arenaPlayShared()||arenaPlaySession.kind==='training')return ARENA_PLAY_LEVELS.normal;
+    if(arenaPlayShared()||arenaLocalOn()||arenaPlaySession.kind==='training')return ARENA_PLAY_LEVELS.normal;
     return arenaPlayLevelValues();
 }
 arenaLinkUp({
@@ -66,7 +66,7 @@ arenaLinkUp({
     chase:cap=>cap*(arenaPathStage()?.chase||1)*arenaPlayFactor().chase,
     // The chat is not on screen while you fight, so Don Ulo does not read it either.
     hostChatOff:()=>arenaGameMode()&&document.documentElement.dataset.mobileMode!=='director',
-    shared:()=>arenaPlayShared()
+    shared:()=>arenaPlayShared()||arenaLocalOn()
 });
 // The rules of a path fight or the training are borrowed: the player's own come back afterwards, also when the
 // game was closed in the middle of one.
@@ -156,7 +156,8 @@ function arenaGameOnResult(result){
     const session=arenaPlaySession;
     // The training never ends on a result: it goes on with both fighters fresh.
     if(session.kind==='training'){setTimeout(()=>{if(arenaPlaySession===session&&gameState==='VICTORY'&&arenaGameMode())arenaPlayStartTraining(true);},0);return;}
-    const facts=arenaPlayFacts(result),first=!session.done;let earned=null,fresh=[];
+    // A fight on a shared screen belongs to everybody: it does not count for the record of whoever owns the game.
+    const facts=arenaLocalOn()?null:arenaPlayFacts(result),first=!session.done;let earned=null,fresh=[];
     if(facts&&first){
         session.done=true;
         if(session.kind==='path'){
@@ -326,7 +327,7 @@ function arenaPlaySyncTitle(){
     const badge=document.getElementById('arenaPlayPathBadge');if(badge)badge.textContent='★ '+arenaPlayStars(arenaPlayProgress)+'/'+ARENA_PLAY_PATH.length*3;
 }
 // ----- Menus with a controller or the arrow keys -----
-const ARENA_PLAY_MENU_ORDER=['arenaGameHelp','arenaGameOptions','arenaGameAdvancedSheet','arenaGameRoster','arenaGameRoom','arenaGamePath','arenaGameProgress','arenaGameResult','arenaGamePause','arenaGameTitle','arenaPortableSetup'];
+const ARENA_PLAY_MENU_ORDER=['arenaGameHelp','arenaGameOptions','arenaGameAdvancedSheet','arenaGameRoster','arenaGameLocal','arenaGameRoom','arenaGamePath','arenaGameProgress','arenaGameResult','arenaGamePause','arenaGameTitle','arenaPortableSetup'];
 function arenaPlayMenu(){return ARENA_PLAY_MENU_ORDER.map(id=>document.getElementById(id)).find(n=>n&&!n.hidden)||null;}
 function arenaPlayMenuItems(menu){
     return [...menu.querySelectorAll('button,input,select,summary,a[href]')].filter(n=>{if(n.disabled||n.type==='hidden')return false;const r=(n.type==='radio'?n.closest('label')||n:n).getBoundingClientRect();return r.width>1&&r.height>1&&getComputedStyle(n).visibility!=='hidden';});

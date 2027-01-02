@@ -213,8 +213,9 @@ function arenaMobileInstallTestDragging(drawer){
     });
     arenaMobileApplyTestOpacity();
 }
+// On a shared screen the touch moves only the fighter of whoever joined with it.
 function arenaMobileActor(){
-    return fighters.find(f=>f.isStreamer&&!f.eliminated)||null;
+    return fighters.find(f=>f.isStreamer&&!f.netCtl&&!f.eliminated)||null;
 }
 function arenaMobileCanControl(){
     return !arenaMobileEditing&&arenaPortableProfile.mode===ARENA_MOBILE_MODES.PLAYER&&!arenaPortableSetupOpen&&!isGamePaused&&!isSettingsOpen&&gameState==='COMBAT'&&streamerManualControl&&!!arenaMobileActor();
@@ -1134,59 +1135,89 @@ function arenaMobileSetPadBind(action,slot,button){
     binds[action][slot]=button;arenaMobileSavePad();return true;
 }
 function arenaMobileResetPadBinds(){arenaMobileGamepadRelease();arenaMobilePadBinds=arenaMobilePadFactory();arenaMobileSavePad();}
+// What a player holds on a controller. On a shared screen each one has its own (portable/mobile-local.js).
 const arenaMobileGamepad={frame:0,held:{},moving:false,used:false,announced:false,stick:null,ask:null,felt:null};
 function arenaMobileGamepadList(){try{return [...(navigator.getGamepads?.()||[])].filter(Boolean);}catch(_){return [];}}
 function arenaMobileGamepadUse(on){
+    if(arenaLocalOn())on=false; // on a shared screen the touch buttons stay for whoever plays with them
     arenaMobileGamepad.used=on;document.documentElement.classList.toggle('arena-mobile-gamepad',on);
     if(on&&!arenaMobileGamepad.announced){arenaMobileGamepad.announced=true;
         arenaPortableReport?.(arenaMobileText('🎮 Mando listo. El stick derecho golpea hacia donde lo muevas.'));}
 }
-function arenaMobileGamepadRelease(){
-    const held=arenaMobileGamepad.held;
+function arenaMobileGamepadRelease(){arenaMobilePadRelease(arenaMobileGamepad);}
+function arenaMobilePadRelease(state){
+    const held=state.held;
     if(held.attack&&typeof arenaProtaAttackRelease==='function')arenaProtaAttackRelease(arenaMobileCurrentAim());
     if(held.guard)triggerProtagonistDefense(false);
-    if(arenaMobileGamepad.stick){arenaMobileGamepad.stick=null;arenaProtaAttackRelease('forward',true);}
-    arenaMobileGamepad.held={};arenaMobileGamepad.felt=null;
-    if(arenaMobileGamepad.moving){arenaMobileGamepad.moving=false;arenaMobileClearDirections();window.ArenaMobileJoystickAim='forward';}
+    if(state.stick){state.stick=null;arenaProtaAttackRelease('forward',true);}
+    state.held={};state.felt=null;
+    if(state.moving){state.moving=false;arenaMobileClearDirections();window.ArenaMobileJoystickAim='forward';}
 }
 // The next button pressed goes to `take` instead of the fight or the menu (the screen that changes the buttons).
 function arenaMobilePadAsk(take){arenaMobileGamepad.ask=take?{take,armed:false}:null;}
 // The controller shakes when a hit lands, when one is received and when one is blocked. It follows «Vibrar».
 const ARENA_MOBILE_RUMBLE=Object.freeze({hit:[70,.25,.5],hurt:[170,.85,.5],block:[60,.1,.7]});
-function arenaMobileRumble(kind){
+function arenaMobileRumble(kind,pads){
     if(!arenaMobileVibration)return;
     const [duration,strongMagnitude,weakMagnitude]=ARENA_MOBILE_RUMBLE[kind];
-    for(const pad of arenaMobileGamepadList())try{void pad.vibrationActuator?.playEffect?.('dual-rumble',{duration,strongMagnitude,weakMagnitude})?.catch?.(()=>{});}catch(_){}
+    for(const pad of pads)try{void pad.vibrationActuator?.playEffect?.('dual-rumble',{duration,strongMagnitude,weakMagnitude})?.catch?.(()=>{});}catch(_){}
 }
-function arenaMobileFeelFight(f){
-    const was=arenaMobileGamepad.felt,now={id:f.id,hp:f.hp,dealt:f.damageDealt||0,guard:f.guardFlash||0,stock:f.guardMeter??100};
-    arenaMobileGamepad.felt=now;if(!was||was.id!==now.id||!arenaMobileGamepad.used)return;
-    if(now.hp<was.hp-.5)arenaMobileRumble('hurt');
-    else if(now.guard>was.guard)arenaMobileRumble('block');
-    else if(now.dealt>was.dealt)arenaMobileRumble('hit');
+function arenaMobileFeelFight(f,pads,state){
+    const was=state.felt,now={id:f.id,hp:f.hp,dealt:f.damageDealt||0,guard:f.guardFlash||0,stock:f.guardMeter??100};
+    state.felt=now;if(!was||was.id!==now.id||!state.used)return;
+    if(now.hp<was.hp-.5)arenaMobileRumble('hurt',pads);
+    else if(now.guard>was.guard)arenaMobileRumble('block',pads);
+    else if(now.dealt>was.dealt)arenaMobileRumble('hit',pads);
 }
 // The right stick: past the edge it hits that way at once; letting it come back releases the finisher it charged.
-function arenaMobilePadStick(pads,f){
+function arenaMobilePadStick(pads,f,state){
     let x=0,y=0;for(const pad of pads)if(pad.mapping==='standard'&&Math.hypot(pad.axes[2]||0,pad.axes[3]||0)>Math.hypot(x,y)){x=pad.axes[2];y=pad.axes[3];}
-    const len=Math.hypot(x,y),stick=arenaMobileGamepad.stick,way=len>.6?arenaMobileSlideWay(x*99,y*99,Infinity,'direct'):null;
+    const len=Math.hypot(x,y),stick=state.stick,way=len>.6?arenaMobileSlideWay(x*99,y*99,Infinity,'direct'):null;
     if(!stick){
-        if(!way||arenaMobileGamepad.held.attack)return;
+        if(!way||state.held.attack)return;
         const grab=!!f.guarding,aim=grab?(way.y<0?'up':way.x===-f.facing?'back':'forward'):arenaMobileFaceAim(f,way);
-        arenaMobileGamepad.stick={aim,grab};arenaProtaAttackPress(aim,false,true);
+        state.stick={aim,grab};arenaProtaAttackPress(aim,false,true);
     }else if(way&&!stick.grab)stick.way=way;
     else if(len<.35){
-        arenaMobileGamepad.stick=null;
+        state.stick=null;
         const charged=!stick.grab&&f.chargeFrames>=ARENA_MOVES.chargeMin;
         arenaProtaAttackRelease(charged&&stick.way?arenaMobileFaceAim(f,stick.way):stick.aim,stick.grab);
     }
+}
+// Which buttons are down and where the stick or the cross points, for one controller or for several as if they were one.
+function arenaMobilePadRead(pads){
+    const press=i=>pads.some(pad=>{const b=pad.buttons[i];return !!b&&(b.pressed||b.value>.5);});
+    const now=Object.fromEntries(Object.entries({...ARENA_MOBILE_PAD_BUTTONS,...arenaMobilePadBinds}).map(([name,list])=>[name,list.some(i=>i>=0&&press(i))]));
+    let nx=(now.right?1:0)-(now.left?1:0),ny=(now.down?1:0)-(now.up?1:0);
+    for(const pad of pads){const x=pad.axes[0]||0,y=pad.axes[1]||0;if(Math.hypot(x,y)>Math.hypot(nx,ny)*.99&&Math.hypot(x,y)>.25){nx=x;ny=y;}}
+    return {press,now,nx,ny};
+}
+// What those buttons do in the fight, from the ones that were already down.
+function arenaMobilePadFight(pads,{now,nx,ny},state,f,jump){
+    const held=state.held,pressed=name=>now[name]&&!held[name],len=Math.hypot(nx,ny);
+    if(len>.32){
+        const dead=.32;state.moving=true;
+        window.ArenaMobileJoystickAim=len<.44?'forward':arenaAimFromVector(nx,ny);
+        keys.a=nx<-dead;keys.d=nx>dead;keys.s=ny>dead;keys.w=activeMode==='iso'&&ny<-dead;
+    }else if(state.moving){state.moving=false;arenaMobileClearDirections();window.ArenaMobileJoystickAim='forward';}
+    if(pressed('jump'))jump();else if(held.jump&&!now.jump)arenaJumpHoldRelease();
+    if(pressed('attack'))arenaProtaAttackPress(arenaMobileCurrentAim());
+    else if(held.attack&&!now.attack)arenaProtaAttackRelease(arenaMobileCurrentAim());
+    if(pressed('guard'))triggerProtagonistDefense(true);else if(held.guard&&!now.guard)triggerProtagonistDefense(false);
+    if(pressed('special'))triggerProtagonistSpecialAttack(arenaMobileCurrentAim());
+    if(pressed('grab'))arenaProtaGrab();
+    if(pressed('dash'))arenaProtaDash();
+    arenaMobilePadStick(pads,f,state);arenaMobileFeelFight(f,pads,state);
+    state.held=now;
 }
 function arenaMobileGamepadPoll(){
     arenaMobileGamepad.frame=0;
     const pads=arenaMobileGamepadList();
     if(!pads.length){arenaMobileGamepadRelease();arenaMobileGamepadUse(false);return;}
     const again=()=>{arenaMobileGamepad.frame=requestAnimationFrame(arenaMobileGamepadPoll);};
-    const press=i=>pads.some(pad=>{const b=pad.buttons[i];return !!b&&(b.pressed||b.value>.5);});
-    const now=Object.fromEntries(Object.entries({...ARENA_MOBILE_PAD_BUTTONS,...arenaMobilePadBinds}).map(([name,list])=>[name,list.some(i=>i>=0&&press(i))]));
+    const read=arenaMobilePadRead(pads),{press,now,nx,ny}=read;
+    // Several players on this screen: each controller moves its own fighter.
+    if(arenaLocalPads(pads)){arenaMobileGamepad.held=now;again();return;}
     const ask=arenaMobileGamepad.ask;
     if(ask){
         // It waits for every button to be up, so the one that opened the question is not the answer.
@@ -1194,8 +1225,6 @@ function arenaMobileGamepadPoll(){
         if(down===undefined)ask.armed=true;else if(ask.armed){arenaMobileGamepad.ask=null;ask.take(down);}
         arenaMobileGamepad.held=now;again();return;
     }
-    let nx=(now.right?1:0)-(now.left?1:0),ny=(now.down?1:0)-(now.up?1:0);
-    for(const pad of pads){const x=pad.axes[0]||0,y=pad.axes[1]||0;if(Math.hypot(x,y)>Math.hypot(nx,ny)*.99&&Math.hypot(x,y)>.25){nx=x;ny=y;}}
     const held=arenaMobileGamepad.held,pressed=name=>now[name]&&!held[name];
     if(Object.values(now).some(Boolean)||Math.hypot(nx,ny)>.5||pads.some(pad=>pad.mapping==='standard'&&Math.hypot(pad.axes[2]||0,pad.axes[3]||0)>.6)){if(!arenaMobileGamepad.used)arenaMobileGamepadUse(true);}
     if(pressed('start')){
@@ -1207,21 +1236,8 @@ function arenaMobileGamepadPoll(){
         // A button still held from the menu does nothing in the fight until it is pressed again.
         arenaMobileGamepadRelease();arenaMobileGamepad.held={...now,attack:false,guard:false};again();return;
     }
-    const len=Math.hypot(nx,ny),f=arenaMobileActor();
-    if(len>.32){
-        const dead=.32;arenaMobileGamepad.moving=true;
-        window.ArenaMobileJoystickAim=len<.44?'forward':arenaAimFromVector(nx,ny);
-        keys.a=nx<-dead;keys.d=nx>dead;keys.s=ny>dead;keys.w=activeMode==='iso'&&ny<-dead;
-    }else if(arenaMobileGamepad.moving){arenaMobileGamepad.moving=false;arenaMobileClearDirections();window.ArenaMobileJoystickAim='forward';}
-    if(pressed('jump')){arenaJumpHoldPress();arenaMobileJumpTap();}else if(held.jump&&!now.jump)arenaJumpHoldRelease();
-    if(pressed('attack'))arenaProtaAttackPress(arenaMobileCurrentAim());
-    else if(held.attack&&!now.attack)arenaProtaAttackRelease(arenaMobileCurrentAim());
-    if(pressed('guard'))triggerProtagonistDefense(true);else if(held.guard&&!now.guard)triggerProtagonistDefense(false);
-    if(pressed('special'))triggerProtagonistSpecialAttack(arenaMobileCurrentAim());
-    if(pressed('grab'))arenaProtaGrab();
-    if(pressed('dash'))arenaProtaDash();
-    arenaMobilePadStick(pads,f);arenaMobileFeelFight(f);
-    arenaMobileGamepad.held=now;again();
+    arenaMobilePadFight(pads,read,arenaMobileGamepad,arenaMobileActor(),()=>{arenaJumpHoldPress();arenaMobileJumpTap();});
+    again();
 }
 function arenaMobileInstallGamepad(){
     if(typeof navigator.getGamepads!=='function')return;

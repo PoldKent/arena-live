@@ -1,3 +1,15 @@
+## v1.120.0 — Hasta 8 jugadores en la misma pantalla (2027-01-02)
+
+PolKent: «necesito agregar multijugador local con soporte hasta para 8 jugadores en la misma pantalla, idealmente 8 mandos pero incluso se podría que uno se controle con el modo táctil o incluso 2 distribuciones de teclado». Vio la imagen y eligió «Sí, como en la imagen».
+
+- **Multijugador, «En esta pantalla»:** de 2 a 8 personas, sin internet. Cada una pulsa un botón y es P1, P2…; todas eligen luchador a la vez y la pelea empieza sola cuando están listas.
+- **Controles mezclados:** hasta 8 mandos, dos personas en un teclado (WASD con Espacio, F, G, R y T; flechas con I, K, L, J, U y O) y una con el táctil. Las teclas están en la tarjeta y en «Cómo pelear».
+- **Una sola cámara:** cada persona con su color, su etiqueta, su marca en el piso y su barra con vidas, vida y energía. La Arena se ve entera y el Duelo se aleja para que nadie salga.
+- **Reglas a la vista:** modo, todos contra todos o por equipos (cada uno elige su lado), vidas o tiempo, y bots en los lugares libres.
+- **Pausa de cualquiera.** Si un mando se desconecta, la pelea espera: vuelve al conectarlo o lo toma otro mando.
+- **Resultado** con los puestos de todos. Revancha mantiene a las mismas personas. Estas peleas no cuentan para las medallas.
+- En los 8 idiomas. Ocho mandos a la vez necesitan la app de Windows o un navegador reciente; los anteriores admiten cuatro.
+
 ## v1.119.0 — Táctil con todos los movimientos, teclado y mando (2027-01-02)
 
 PolKent: «que el modo táctil de celular tenga todo los movimientos sin agregar botones, y mejorar los controles de teclado y mando», con «tocar golpee es obligatorio» y «mantener el pulgar derecho deslizar arriba el pulgar izquierdo» para saltar. Comparó tres saltos en imágenes y una muestra, y eligió «Con los dos a la vez».

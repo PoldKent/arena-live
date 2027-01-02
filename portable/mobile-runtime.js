@@ -45,7 +45,7 @@ function arenaMobileRuntimeDefaults(saved) {
         arenaRuntime={...arenaRuntime,quality:ARENA_FACTORY_START?ARENA_FACTORY.quality:'performance',renderFps:60,specialSource:ARENA_RUNTIME_DEFAULTS.specialSource};
     }
 }
-const ARENA_GAME_SHEETS=['arenaGameTitle','arenaGamePause','arenaGameOptions','arenaGameRoster','arenaGameResult','arenaGameHelp','arenaGameAdvancedSheet','arenaGameRoom'];
+const ARENA_GAME_SHEETS=['arenaGameTitle','arenaGamePause','arenaGameOptions','arenaGameRoster','arenaGameResult','arenaGameHelp','arenaGameAdvancedSheet','arenaGameLocal','arenaGameRoom'];
 function arenaPortableRemember(){try{localStorage.setItem(ARENA_PORTABLE_KEY,JSON.stringify(arenaPortableProfile));}catch(_){}if(typeof arenaRoomTrack==='function')arenaRoomTrack();}
 function arenaPortableSyncModeControls(setupMode=arenaPortableProfile.mode){
     const mode=arenaPortableProfile.mode;
@@ -296,7 +296,7 @@ function arenaPortableStart(options){
     // Any start that does not come from the path or the training is a normal fight.
     if(!arenaPlayStarting){arenaPlayReturnRules();arenaPlaySession={kind:'quick',stage:-1,startTick:0,done:false};}
     // With friends in the room, the host starts the shared one; a friend waits for it.
-    const ok=arenaNetStart()??arenaPortableBegin(options);
+    const ok=arenaLocalStart()??arenaNetStart()??arenaPortableBegin(options);
     arenaPlaySession.startTick=arenaSimulationTick;arenaPlaySession.done=false;arenaPlaySyncTraining();return ok;
 }
 function arenaPortableBegin({count=12,classKey='kame',mode,join,touchMode}={}) {
@@ -506,6 +506,7 @@ function arenaMobileCurrentOverlay(){
     if(document.getElementById('arenaGameOptions')?.hidden===false)return 'game-options';
     if(document.getElementById('arenaGameAdvancedSheet')?.hidden===false)return 'game-advanced';
     if(document.getElementById('arenaGameRoster')?.hidden===false)return 'game-roster';
+    if(document.getElementById('arenaGameLocal')?.hidden===false)return 'game-local';
     if(document.getElementById('arenaGameRoom')?.hidden===false)return 'game-room';
     if(document.getElementById('arenaGamePause')?.hidden===false)return 'game-pause';
     if(document.getElementById('arenaGamePath')?.hidden===false)return 'game-path';
@@ -553,6 +554,7 @@ function arenaMobileCloseTopPanel(){
     if(details){details.open=false;return 'submenu';}
     if(document.getElementById('arenaGameOptions')?.hidden===false){if(arenaBindsOpen){arenaBindsShow('');return 'game-binds';}arenaGameShowOptions(false);return 'game-options';}
     if(document.getElementById('arenaGameRoster')?.hidden===false){arenaGameShowRoster(false);return 'game-roster';}
+    if(document.getElementById('arenaGameLocal')?.hidden===false){arenaLocalBack();return 'game-local';}
     if(document.getElementById('arenaGameRoom')?.hidden===false){arenaRoomShow(false);return 'game-room';}
     if(document.getElementById('arenaGamePause')?.hidden===false){arenaGameLeavePause();return 'game-pause';}
     const dialog=document.getElementById('arenaPortableSetup');
@@ -726,6 +728,7 @@ function arenaGameApplyShell(){
     arenaGameSyncOptions();
 }
 function arenaGameSetPaused(paused){
+    if(paused)arenaLocalRelease();
     if(isGamePaused!==paused)document.getElementById('arenaDualPauseBtn')?.click();
     if(isGamePaused!==paused)isGamePaused=paused;
     refreshArenaPortableFloatingUI();
@@ -759,7 +762,7 @@ function arenaGameTitleLeaveViewFullscreen(){
 }
 function arenaGameShowTitle(show){
     const title=document.getElementById('arenaGameTitle');if(!title)return;
-    title.hidden=!show;
+    title.hidden=!show;if(show)arenaLocalEnd();
     clearInterval(arenaGameTitleTimer);arenaGameTitleTimer=null;
     if(show){arenaGameTitleLeaveViewFullscreen();arenaGameSyncFullscreenButton();arenaGameDrawTitle();arenaGameTitleTimer=setInterval(arenaGameDrawTitle,34);document.getElementById('arenaGamePlay')?.focus({preventScroll:true});}
     arenaGameApplyShell();
@@ -827,6 +830,7 @@ function arenaGameBuildHelp(){
         +(arrows?'<p class="arena-game-tip">⌨ '+t('Con las flechas también sirven Z golpe, X especial, C defensa y V agarre.')+'</p>':'')
         +'<h3>'+t('Con mando (Xbox, PlayStation o genérico)')+'</h3>'+ARENA_GAME_HELP_PAD.map(row=>[row[0],arenaGamePadKeys(row),row[2]]).map(([name,button,about])=>'<div class="arena-game-move"><b>'+t(name)+'</b><span>'+escapeHTML(button)+'</span>'+(about?'<small>'+t(about)+'</small>':'')+'</div>').join('')
         +'<p class="arena-game-tip">'+t('Mientras usas el mando, los botones de la pantalla se ocultan; toca la pantalla para que vuelvan.')+'</p>'
+        +arenaLocalHelpHTML()
         +'<p class="arena-game-tip">💡 '+t('Con menos vida sales volando más lejos.')+'</p>';
     document.getElementById('arenaGameHelpClose').textContent=arenaMobileText('Listo');
 }
@@ -843,6 +847,7 @@ function arenaGamePauseKey(){
     const open=id=>!document.getElementById(id)?.hidden;
     if(open('arenaGameHelp')){arenaGameShowHelp(false);return;}
     if(document.getElementById('arenaGameAdvancedSheet')?.hidden===false){arenaAdvancedShow(false);return;}
+    if(open('arenaGameLocal')){arenaLocalBack();return;}
     if(arenaPortableSetupOpen||open('arenaGameTitle')||open('arenaGameResult'))return;
     if(open('arenaGameHelp'))arenaGameShowHelp(false);else if(open('arenaGameOptions'))arenaGameShowOptions(false);else if(open('arenaGameRoster'))arenaGameShowRoster(false);else if(open('arenaGamePause'))arenaGameLeavePause();else arenaGameShowPause(true);
 }
@@ -876,7 +881,7 @@ function arenaGameShowResult(result){
         document.getElementById('arenaGameResultDamage').textContent=me?String(Math.round(me.damageDealt||0)):'0';
         document.getElementById('arenaGameResultRematch')?.focus({preventScroll:true});
     }
-    arenaGameApplyShell();arenaNetDecorate();if(result)arenaPlayDecorateResult();
+    arenaLocalResult(result);arenaGameApplyShell();arenaNetDecorate();if(result)arenaPlayDecorateResult();
 }
 // Title fighters in art pixels: distance between them, the tallest one and the half width of the group.
 const ARENA_TITLE_CAST=Object.freeze({step:72,tall:102,side:112});
@@ -1176,7 +1181,7 @@ html.arena-mobile-offline.arena-settings-open :is(#arenaDockRight,#arenaRightRes
 #arenaGameRoom{--g-ink:#0d0b12;--g-gold:#e8b04a;--g-gold-lit:#ffd98a;--g-ember:#e2603a;--g-teal:#5fd8c4;position:fixed;inset:0;z-index:1720;font-family:"Jersey 15",system-ui,sans-serif;color:#efe6d2}
 #arenaGameRoom:not([hidden]){display:flex;align-items:center;justify-content:center;padding:16px;background:#0b0a10c4}#arenaGameRoom[hidden]{display:none!important}#arenaGameRoster{z-index:1730}
 .arena-room-code{display:grid;gap:2px;padding:8px;text-align:center;background:#141220;border:2px solid var(--g-ink)}.arena-room-code small{font-size:18px;color:#cfc5ad}.arena-room-code b{font-size:40px;overflow-wrap:anywhere;line-height:1;letter-spacing:.18em;color:var(--g-gold-lit);text-shadow:2px 2px 0 var(--g-ink)}#arenaRoomLinkText{font:600 13px Inter,system-ui,sans-serif;color:#a69c88;word-break:break-all}
-#arenaRoomCreate{display:grid;gap:6px}.arena-room-tabs button{min-height:42px;font-size:22px}.arena-room-heading{margin:0;font:400 24px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-gold)}.arena-room-heading span{color:#cfc5ad}.arena-room-players{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+#arenaRoomCreate{display:grid;gap:6px}.arena-room-tabs button{min-height:42px;font-size:22px}.arena-room-tabs{flex-wrap:wrap}#arenaRoomLocal{order:-1;flex:1 0 100%;margin-bottom:6px;border-color:var(--g-teal);color:#efe6d2}.arena-room-heading{margin:0;font:400 24px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-gold)}.arena-room-heading span{color:#cfc5ad}.arena-room-players{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .arena-room-players li{display:flex;align-items:center;gap:10px;padding:4px 8px;background:#2a2637;border:2px solid var(--g-ink);font-size:22px}.arena-room-players li.is-me{outline:2px solid var(--g-teal)}.arena-room-players canvas{width:48px;height:48px;flex:none;image-rendering:pixelated;background:#16141e}.arena-room-players li>span{display:grid;gap:2px;line-height:1;min-width:0}.arena-room-players b{font-weight:400;overflow-wrap:anywhere}.arena-room-players small{font-size:17px;color:#cfc5ad}
 #arenaRoomSquads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}#arenaRoomSquads section{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;border:2px solid var(--squad)}#arenaRoomSquads button{min-height:40px;padding:4px 4px 2px;border:0;border-radius:0;background:var(--squad);color:#fff;font:400 22px/1 "Jersey 15",system-ui,sans-serif;cursor:pointer}#arenaRoomSquads button[aria-pressed=true]{box-shadow:inset 0 -4px 0 #fff4d6}#arenaRoomSquads button:disabled{opacity:.6;cursor:default}#arenaRoomSquads button:focus-visible{outline:3px solid #fff4d6}
 #arenaRoomSquads ul{grid-template-columns:minmax(0,1fr);padding:5px;gap:5px}#arenaRoomSquads .arena-net-link{font-size:12px}#arenaRoomSquads li{font-size:19px;gap:6px;padding:3px 5px}#arenaRoomSquads canvas{width:36px;height:36px}#arenaRoomSquads .is-bots{justify-content:center;background:none;border-style:dashed;border-color:#4a4358;color:#cfc5ad}#arenaRoomSquads p{grid-column:1/-1}#arenaRoomPlayers:empty{display:none}
@@ -1184,9 +1189,9 @@ html.arena-mobile-offline.arena-settings-open :is(#arenaDockRight,#arenaRightRes
 .arena-room-sheet #arenaRoomJoin,.arena-room-sheet #arenaRoomInside{display:grid;gap:12px}.arena-room-sheet [hidden]{display:none!important}.arena-room-invite{margin:0;text-align:center;font-size:24px}.arena-room-invite b{color:var(--g-gold-lit);letter-spacing:.12em}.arena-room-sheet .arena-game-note{margin:0;font-size:18px;opacity:.85;text-align:center}.arena-room-status{min-height:1em;text-align:center;font-size:20px;color:#ffb38a}.arena-room-status:empty{display:none}
 :is(#arenaRoomInside>div,.arena-room-fields){display:grid;gap:12px;align-content:start;min-width:0}
 /* v1.102 · Low phones: each label beside its field, so Crear sala stays in sight. On its side, two columns. */
-@media (max-height:700px){.arena-room-sheet{gap:8px;padding:10px 14px}.arena-room-sheet h2{font-size:30px;margin:0}.arena-room-sheet #arenaRoomJoin,.arena-room-fields{gap:7px}.arena-room-tabs button{min-height:36px}.arena-room-field{grid-template-columns:92px minmax(0,1fr);align-items:center;font-size:18px;line-height:1}#arenaRoomName,#arenaRoomCodeInput,#arenaRoomPassword{min-height:38px}.arena-room-sheet .arena-game-btn{min-height:42px;font-size:24px}}
+@media (max-height:700px){.arena-room-sheet{gap:8px;padding:10px 14px}.arena-room-sheet h2{font-size:30px;margin:0}.arena-room-sheet #arenaRoomJoin,.arena-room-fields{gap:7px}.arena-room-tabs button{min-height:36px}.arena-room-tabs{flex-wrap:nowrap}#arenaRoomLocal{order:0;flex:1.25;margin:0;padding:0 2px;font-size:16px}.arena-room-field{grid-template-columns:92px minmax(0,1fr);align-items:center;font-size:18px;line-height:1}#arenaRoomName,#arenaRoomCodeInput,#arenaRoomPassword{min-height:38px}.arena-room-sheet .arena-game-btn{min-height:42px;font-size:24px}}
 @media (orientation:landscape) and (max-height:700px){.arena-room-sheet{width:min(94vw,780px)}.arena-room-sheet #arenaRoomJoin,.arena-room-sheet #arenaRoomInside{grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;align-items:start}#arenaRoomJoin>:is(.arena-room-invite,.arena-room-tabs){grid-column:1/-1}#arenaRoomCreate .arena-room-heading{display:none}}
-@media (orientation:landscape) and (max-height:430px){.arena-room-sheet{gap:6px;padding:7px 14px;max-height:calc(100dvh - 12px)}.arena-room-sheet h2{font-size:25px}.arena-room-tabs button{min-height:32px}.arena-room-sheet :is(.arena-rule-stages,.arena-rule-sides)>*{min-height:32px}.arena-room-sheet .arena-rule-tiles>*{min-height:36px;font-size:17px}.arena-room-sheet .arena-game-btn{min-height:38px;padding-block:4px 2px}}`;
+@media (orientation:landscape) and (max-height:430px){.arena-room-sheet{gap:6px;padding:7px 14px;max-height:calc(100dvh - 12px)}.arena-room-sheet h2{font-size:25px}.arena-room-tabs button{min-height:32px}#arenaRoomLocal{font-size:15px}.arena-room-sheet :is(.arena-rule-stages,.arena-rule-sides)>*{min-height:32px}.arena-room-sheet .arena-rule-tiles>*{min-height:36px;font-size:17px}.arena-room-sheet .arena-game-btn{min-height:38px;padding-block:4px 2px}}`;
 // v1.50 · Where the PC mode is: the root of the local server (also in the Windows app) or /desktop/ on the web.
 // The downloaded single file has none next to it.
 function arenaGamePcUrl(href=location.href){
@@ -1215,12 +1220,12 @@ function arenaGameInstall(){
     document.getElementById('arenaGameFullscreen').onclick=arenaGameTogglePageFullscreen;document.addEventListener('fullscreenchange',()=>{arenaGameSyncFullscreenButton();if(!document.getElementById('arenaGameTitle')?.hidden)requestAnimationFrame(arenaGameDrawTitle);});arenaGameSyncFullscreenButton();
     const rematch=()=>{arenaGameShowPause(false);arenaGameShowResult(null);const p=arenaPortableProfile;arenaPortableStart({count:p.count,classKey:p.classKey,mode:ARENA_MOBILE_MODES.PLAYER,touchMode:p.touchMode});};
     document.getElementById('arenaGameResultRematch').onclick=rematch;spectating.onclick=rematch;
-    document.getElementById('arenaGameResultChange').onclick=()=>{arenaGameShowResult(null);arenaGameLastResult=null;arenaGameOpenSetup();};
+    document.getElementById('arenaGameResultChange').onclick=()=>{arenaGameShowResult(null);arenaGameLastResult=null;if(arenaLocalOn())arenaLocalShow(true);else arenaGameOpenSetup();};
     document.getElementById('arenaGameResultExit').onclick=()=>{arenaGameShowResult(null);arenaGameMatchStarted=false;arenaPortableOpen();arenaGameShowTitle(true);};
     document.getElementById('arenaGameOptionsBtn').onclick=()=>arenaGameShowOptions(true);
     document.getElementById('arenaGameResume').onclick=arenaGameLeavePause;
     document.getElementById('arenaGameRematch').onclick=rematch;
-    document.getElementById('arenaGameChange').onclick=()=>{arenaGameLeavePause();arenaGameOpenSetup();};
+    document.getElementById('arenaGameChange').onclick=()=>{arenaGameLeavePause();if(arenaLocalOn())arenaLocalShow(true);else arenaGameOpenSetup();};
     document.getElementById('arenaGamePauseOptions').onclick=()=>arenaGameShowOptions(true);
     document.getElementById('arenaGameExit').onclick=()=>{arenaGameLeavePause();arenaGameMatchStarted=false;arenaPortableOpen();arenaGameShowTitle(true);};
     document.getElementById('arenaGameHelpBtn').onclick=()=>arenaGameShowHelp(true);
@@ -1356,6 +1361,7 @@ function arenaRoomSetTab(tab){
     document.querySelectorAll('[data-room-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.roomTab===arenaRoomTab)));
     document.getElementById('arenaRoomDice').hidden=join;document.getElementById('arenaRoomCreate').hidden=join;
     go.textContent=arenaMobileText(join?'▶ Entrar a la sala':'▶ Crear sala');
+    document.getElementById('arenaRoomLocal').textContent=arenaMobileText('🎮 En esta pantalla · 2 a 8');
     if(!join){if(!code.value)code.value=arenaRoomNewCode();arenaRulesMount(document.getElementById('arenaRoomRules'));}
 }
 // One button for both: entering a room nobody is in yet creates it, and you are its host.
@@ -1496,7 +1502,7 @@ function arenaRoomInstall(){
     const sheet=document.createElement('section');sheet.id='arenaGameRoom';sheet.hidden=true;sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-labelledby','arenaRoomTitle');sheet.setAttribute('data-no-translate','');
     sheet.innerHTML='<div class="arena-game-sheet arena-room-sheet"><h2 id="arenaRoomTitle">Multijugador</h2>'
         +'<div id="arenaRoomJoin"><p id="arenaRoomInviteNote" class="arena-room-invite" hidden>Te invitaron a la sala <b id="arenaRoomInviteCode"></b></p>'
-        +'<div class="arena-game-seg arena-room-tabs"><button type="button" data-room-tab="create">Crear sala</button><button type="button" data-room-tab="join">Unirse</button></div>'
+        +'<div class="arena-game-seg arena-room-tabs"><button type="button" data-room-tab="create">Crear sala</button><button type="button" data-room-tab="join">Unirse</button><button type="button" id="arenaRoomLocal">🎮 En esta pantalla · 2 a 8</button></div>'
         +'<div class="arena-room-fields"><label class="arena-room-field"><span>Tu nombre</span><input id="arenaRoomName" maxlength="16" autocomplete="nickname" enterkeyhint="go"></label>'
         +'<label class="arena-room-field"><span>Nombre de la sala</span><span class="arena-room-code-row"><input id="arenaRoomCodeInput" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go"><button type="button" id="arenaRoomDice" class="arena-game-btn" aria-label="Otro nombre" title="Otro nombre">🎲</button></span></label>'
         +'<label class="arena-room-field"><span>Contraseña</span><input id="arenaRoomPassword" maxlength="32" autocomplete="off" spellcheck="false" placeholder="Sin contraseña: sala abierta" enterkeyhint="go"></label>'
@@ -1514,6 +1520,7 @@ function arenaRoomInstall(){
         +'<button type="button" id="arenaRoomClose" class="arena-game-btn is-quiet">Volver</button></div>';
     document.body.appendChild(sheet);
     document.getElementById('arenaGameFriends').onclick=()=>arenaRoomShow(true);
+    document.getElementById('arenaRoomLocal').onclick=()=>{arenaRoomShow(false);arenaLocalShow(true);};
     document.getElementById('arenaRoomGo').onclick=()=>arenaRoomEnter();
     // Each tab keeps its own name: a made-up one to create, and an empty field to write a friend's.
     sheet.querySelectorAll('[data-room-tab]').forEach(b=>b.onclick=()=>{if(b.dataset.roomTab===arenaRoomTab)return;const code=document.getElementById('arenaRoomCodeInput');code.value=b.dataset.roomTab==='join'?arenaRoomInvite:'';arenaRoomSetTab(b.dataset.roomTab);if(arenaRoomTab==='join'&&!code.value)code.focus();});
@@ -1866,7 +1873,7 @@ function arenaMobileRefreshLanguage(){
 }
 function arenaMobileLocalizeAll(){
     if(typeof document==='undefined')return;
-    const roots=document.querySelectorAll('#arenaPortableSetup,#arenaMobileFloating,#arenaMobileEditBar,#arenaMobileFullscreenBar,#arenaPortableTestDrawer,#arenaMobileControlSettings,#arenaMobileDisplaySettings,#arenaMobileGestureGuide,#arenaMobileControlShelf,#arenaOperatorPopover [data-operator-panel="mobile"],#arenaProtaClassLabel,#arenaTikTokChatStatus,#arenaMobileTestFab,#arenaMobileMoreBtn,#arenaPortableGuideMenu,#arenaMobileMatchShortcut,#arenaPortableLaunch,#arenaMobileTestsShortcut,#arenaMobileModeShortcut,#arenaGameTitle,#arenaGamePause,#arenaGameRoster,#arenaGameResult,#arenaGameSpectating,#arenaGameRoom,#arenaGamePath,#arenaGameProgress,#arenaPlayTraining');
+    const roots=document.querySelectorAll('#arenaPortableSetup,#arenaMobileFloating,#arenaMobileEditBar,#arenaMobileFullscreenBar,#arenaPortableTestDrawer,#arenaMobileControlSettings,#arenaMobileDisplaySettings,#arenaMobileGestureGuide,#arenaMobileControlShelf,#arenaOperatorPopover [data-operator-panel="mobile"],#arenaProtaClassLabel,#arenaTikTokChatStatus,#arenaMobileTestFab,#arenaMobileMoreBtn,#arenaPortableGuideMenu,#arenaMobileMatchShortcut,#arenaPortableLaunch,#arenaMobileTestsShortcut,#arenaMobileModeShortcut,#arenaGameTitle,#arenaGamePause,#arenaGameRoster,#arenaGameResult,#arenaGameSpectating,#arenaGameLocal,#arenaGameRoom,#arenaGamePath,#arenaGameProgress,#arenaPlayTraining');
     for(const root of roots){
         const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
         while((node=walker.nextNode())){

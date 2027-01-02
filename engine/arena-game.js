@@ -55,6 +55,8 @@
             follow: () => null,
             // Does the player want that close camera? (Opciones › Pantalla › Zoom)
             near: () => true,
+            // Several players on this same screen (portable/mobile-local.js): true when the key belongs to one of them.
+            key: () => false,
             // The view on screen changed: 16:9, 9:16 or both.
             viewChanged: () => {},
             // Every line of the chat, for whoever watches as one more viewer.
@@ -167,6 +169,7 @@
         }
         function getFighterDisplayName(fighter, compact = false) {
             if (!fighter) return '';
+            if (fighter.seat) return fighter.seat.name; // v1.120 · P1 to P8 on the same screen
             if (fighter.isStreamer) return compact ? protagonistShortLabel() : protagonistLabel();
             // v0.62: Jugar ahora shows rivals as fighters, not as chat handles.
             if (typeof arenaPlayGameActive === 'function' && arenaPlayGameActive()) return keepArenaName(fighter.castName || arenaGameFighterName(fighter.name));
@@ -2127,7 +2130,7 @@
         function shouldShowFighterLabel(fighter) {
             // v0.80 · The duel's health bars at the top already show names, life and energy.
             if (typeof arenaDuelActive === 'function' && arenaDuelActive()) return false;
-            return showFighterNames && (showSimulatedFighterNames || isConfirmedArenaParticipant(fighter));
+            return !!fighter.seat || showFighterNames && (showSimulatedFighterNames || isConfirmedArenaParticipant(fighter));
         }
         function shouldShowFighterHpBar(fighter) {
             if (typeof arenaDuelActive === 'function' && arenaDuelActive()) return false;
@@ -2669,7 +2672,7 @@
             const classConfig = CLASS_COMMANDS[protagonist.archetypeKey];
             const command = classConfig?.powers?.[0];
             if (!command) return false;
-            spawnFloatingText(protagonist.x, protagonist.y - 48, `${classConfig.icon} ${protagonistShortLabel()}: ${localizedChatCommand(command, currentLanguage)}`, '#ffbe0b', 14);
+            spawnFloatingText(protagonist.x, protagonist.y - 48, `${classConfig.icon} ${protagonist.seat?.name || protagonistShortLabel()}: ${localizedChatCommand(command, currentLanguage)}`, '#ffbe0b', 14);
             if (queueFighterSkillWindup(protagonist, command, 'operator', aim) && side !== undefined) {
                 protagonist.castingSkill.side = Math.sign(side); if (side) protagonist.facing = Math.sign(side);
             }
@@ -2738,28 +2741,37 @@
 
         // K hits (held, a finisher that comes out on letting go), J is Defensa, L the special, U the grab and O the dash.
         function arenaKeyPress(e){
-            if(e.ctrlKey||e.metaKey||e.altKey)return;
+            if(e.ctrlKey||e.metaKey||e.altKey||arenaLink.key(e,true))return;
             const action=arenaKeyAction(arenaKeyName(e));if(!action)return;
+            if(action==='jump'&&e.code==='Space')e.preventDefault();
+            arenaKeyDown(action,e.repeat);
+        }
+        // `taps` and `directional` belong to whoever plays with those keys: two people can share the keyboard.
+        function arenaKeyDown(action,repeat=false,taps=arenaDir.taps,directional=arenaKeySchemeDirectional()){
             const move=ARENA_KEY_MOVES[action];
-            if(move){if(!e.repeat&&!keys[move])arenaDirTap(move);keys[move]=true;return;}
+            if(move){if(!repeat&&!keys[move])arenaDirTap(move,taps);keys[move]=true;return;}
             if(action==='jump'){
                 if(!keys.space){keys.jumpPressed=true;arenaJumpHoldPress();}
-                keys.space=true;if(e.code==='Space')e.preventDefault();return;
+                keys.space=true;return;
             }
             const f=arenaProta();
-            if(e.repeat||!f||!streamerManualControl||gameState!=='COMBAT')return;
+            if(repeat||!f||!streamerManualControl||gameState!=='COMBAT')return;
             const side=ARENA_DIR_HITS[action];
             if(side){if(!arenaDir.held.has(side))arenaDirPress(side);return;}
             if(action==='attack'){
                 if(keys.a!==keys.d&&(activeMode==='iso'||f.onGround))f.facing=keys.d?1:-1;
                 arenaProtaAttackPress(arenaKeyboardAttackAim());
             }else if(action==='guard')triggerProtagonistDefense(true);
-            else if(action==='special')arenaKeySchemeDirectional()?arenaDirSpecial():triggerProtagonistSpecialAttack(arenaKeyboardAttackAim());
+            else if(action==='special')directional?arenaDirSpecial():triggerProtagonistSpecialAttack(arenaKeyboardAttackAim());
             else if(action==='grab')arenaProtaGrab();
             else if(action==='dash')arenaProtaDash();
         }
         function arenaKeyRelease(e){
-            const action=arenaKeyAction(arenaKeyName(e)),side=ARENA_DIR_HITS[action];
+            if(arenaLink.key(e,false))return;
+            arenaKeyUp(arenaKeyAction(arenaKeyName(e)));
+        }
+        function arenaKeyUp(action){
+            const side=ARENA_DIR_HITS[action];
             if(ARENA_KEY_MOVES[action])keys[ARENA_KEY_MOVES[action]]=false;
             else if(action==='jump'){keys.space=false;arenaJumpHoldRelease();}
             else if(action==='attack'&&arenaProtaChargeHeld)arenaProtaAttackRelease(arenaKeyboardAttackAim());
@@ -2847,9 +2859,9 @@
         }
         // Two quick taps of A or D (W or S too in isometric) dash that way: the quick dodge in
         // Smash and Duelo, the embestida in isometric.
-        function arenaDirTap(k){
-            const now=performance.now(),last=arenaDir.taps[k]||0;arenaDir.taps[k]=now;
-            if(now-last>ARENA_DIR.tapMs)return;arenaDir.taps[k]=0;
+        function arenaDirTap(k,taps=arenaDir.taps){
+            const now=performance.now(),last=taps[k]||0;taps[k]=now;
+            if(now-last>ARENA_DIR.tapMs)return;taps[k]=0;
             const f=arenaProta();if(!f||isGamePaused||isSettingsOpen||gameState!=='COMBAT'||!streamerManualControl)return;
             const v={a:[-1,0],d:[1,0],w:[0,-1],s:[0,1]}[k];
             if(activeMode==='iso')arenaStartDash(f,v[0],v[1]);
@@ -3523,7 +3535,7 @@
             if(act==='drop'){arenaLedgeRelease(f);f.vx=side*1.2;f.vy=1;return true;}
             if(act==='jump'){
                 arenaLedgeRelease(f);f.vy=-ARENA_LEDGE.jumpVY;f.vx=-side*ARENA_LEDGE.jumpVX;f.jumpsLeft=Math.max(0,(f.maxJumps??2)-1);
-                if(!(!f.isStreamer&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound('jump');return true;
+                if(!(!f.isStreamer&&!f.seat&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound('jump');return true;
             }
             const at=f.ledgeAt;arenaLedgeRelease(f,0);f.ledgeSafe=0;f.ledgeClimb=ARENA_LEDGE.climb;f.ledgeClimbSide=side;f.ledgeClimbAt=at;f.ledgeClimbAct=act==='attack'||act==='roll'?act:'climb';
             return true;
@@ -3604,7 +3616,7 @@
             f.dodgeTimer=ARENA_MOVES.dodgeFrames;f.dodgeCooldown=ARENA_MOVES.dodgeCooldown;f.dodgeAir=air;f.knockbackTimer=0;f.launchFly=false;f.duelLaunchAt=null;
             f.dodgeVX=x/len*speed;f.dodgeVY=y/len*speed;if(air)f.airDodgeUsed=true;if(x)f.facing=x;
             // v0.74 Jugar ahora: only your own jumps, dodges and dashes make a sound (Hacer stream keeps all).
-            if(!(f&&!f.isStreamer&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound('jump');return true;
+            if(!(f&&!f.isStreamer&&!f.seat&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound('jump');return true;
         }
         function arenaStartDash(f,dirX=0,dirY=0){
             const sent=arenaLink.sendAction('arenaStartDash',arguments);if(sent!==null)return sent;
@@ -3613,7 +3625,7 @@
             f.dashDX=x/len;f.dashDY=y/len;f.dashTimer=ARENA_MOVES.dashFrames;f.dashCooldown=ARENA_MOVES.dashCooldown;f.dashHits=[];
             if(Math.abs(f.dashDX)>.2)f.facing=f.dashDX>0?1:-1;
             // v0.74 Jugar ahora: only your own jumps, dodges and dashes make a sound (Hacer stream keeps all).
-            if(!(f&&!f.isStreamer&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound('jump');return true;
+            if(!(f&&!f.isStreamer&&!f.seat&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound('jump');return true;
         }
         // v1.12 · Bloqueo justo: pressing Defensa right before the next hit of a chain blocks it, even while stunned.
         // The window is wide on the first hits and narrow on the last ones; a wrong press costs half a second.
@@ -4032,7 +4044,7 @@
             const a=targetCtx.globalAlpha;
             for(const [step,alpha] of [[2,.32],[4,.16]]){
                 targetCtx.globalAlpha=a*alpha;
-                ArenaRender.drawPixelFighter(targetCtx,{x:drawX-vx*step,y:drawY+r-vy*step,r,archetype:f.archetypeKey,state:pose.state,frame:pose.frame,facing:f.facing,streamer:f.isStreamer,
+                ArenaRender.drawPixelFighter(targetCtx,{x:drawX-vx*step,y:drawY+r-vy*step,r,archetype:f.archetypeKey,state:pose.state,frame:pose.frame,facing:f.facing,streamer:f.isStreamer&&!f.seat,
                     skin:typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0,look:typeof arenaFighterLook==='function'?arenaFighterLook(f):0});
             }
             targetCtx.globalAlpha=a;
@@ -4264,7 +4276,7 @@
                     fighter.knockbackTimer = Math.min(fighter.knockbackTimer, SPECTATOR_RECOVERY.recoveryKnockbackFrames);
                 }
             }
-            if(!(fighter&&!fighter.isStreamer&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound(grounded ? 'jump' : 'doublejump');
+            if(!(fighter&&!fighter.isStreamer&&!fighter.seat&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound(grounded ? 'jump' : 'doublejump');
             addActiveEffect({type:'doubleJump', x:fighter.x, y:fighter.y, color:fighter.color, timer:22, maxTimer:22});
             return true;
         }
@@ -4354,7 +4366,7 @@
             const holdTracked = !!hold && hold.tracked && arenaSimulationTick - hold.tick <= 3; if (hold) hold.tracked = false;
 
             if (isDoubleJump) {
-                if(!(f&&!f.isStreamer&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound('doublejump');
+                if(!(f&&!f.isStreamer&&!f.seat&&typeof arenaPlayGameActive==='function'&&arenaPlayGameActive()))playSound('doublejump');
                 // v0.97 · The double jump goes as high as the ground jump; the rescue off the stage keeps its v0.96 lift.
                 const rescue = targetCenterOverride || f.x < STAGE_LEFT + 15 || f.x > STAGE_RIGHT - 15;
                 f.vy = -(rescue ? phys.rescueV : phys.doubleV);
@@ -5486,7 +5498,7 @@
                     // heavy, the hit sits on the side where the target is, and hits of the streamer keep their weight.
                     const hitAt=Date.now(),a=attack.attacker;
                     a.comboHits=hitAt-(a.comboAt||0)<900?(a.comboHits||0)+1:0;a.comboAt=hitAt;
-                    playSound('hit',{combo:a.comboHits,heavy:!!attack.charged||label!==attack.label,pan:Math.max(-1,Math.min(1,target.x/(typeof WORLD_W==='number'?WORLD_W:960)*2-1)),focus:!!(a.isStreamer||target.isStreamer)});
+                    playSound('hit',{combo:a.comboHits,heavy:!!attack.charged||label!==attack.label,pan:Math.max(-1,Math.min(1,target.x/(typeof WORLD_W==='number'?WORLD_W:960)*2-1)),focus:!!(a.isStreamer||target.isStreamer||a.seat||target.seat)});
                 }
             }
         }
@@ -7388,15 +7400,18 @@
                 if((f.z||0)>2)air=true;if(!hi||head<hi.head)hi={f,head};if(!lo||feet>lo.feet)lo={f,feet};}
             // v1.08 · Pablo: 3.52 while both are on the floor, one step back to 3 while anyone is in the air.
             if(air&&jumpZoom)zoom=Math.min(zoom,jumpZoom);
+            // v1.120 · When both play on this same screen it does pull back, as much as it takes to see the two.
+            const both=alive.filter(f=>f.seat).length>1;
+            if(both)zoom=Math.max(1,Math.min(zoom,w/(r-l+120),h*(.94-top)/(lo.feet-hi.head+12)));
             const p=arenaScreenShake?Math.max(0,Math.min(1,(screenShake-6)/6)):0,z=zoom*(1+.08*p);
             c.zoom+=(z-c.zoom)*(p||z<c.zoom?.25:.12);
-            const half=w*.5/c.zoom,edge=ARENA_DUEL.edge,you=typeof arenaProta==='function'?arenaProta():null;
+            const half=w*.5/c.zoom,edge=ARENA_DUEL.edge,you=!both&&typeof arenaProta==='function'?arenaProta():null;
             let mid=(l+r)*.5;
             // v1.08 · The narrow vertical capture can't hold the duel's widest gap at its close zoom: it keeps
             // your fighter (or the one nearer the middle of the stage) and the other one leaves by the side.
-            if(alive.length>1&&r-l>2*half-80){const a=you&&alive.includes(you)?you:alive.reduce((b,f)=>Math.abs(f.x-WORLD_W*.5)<Math.abs(b.x-WORLD_W*.5)?f:b);
+            if(!both&&alive.length>1&&r-l>2*half-80){const a=you&&alive.includes(you)?you:alive.reduce((b,f)=>Math.abs(f.x-WORLD_W*.5)<Math.abs(b.x-WORLD_W*.5)?f:b);
                 mid=Math.max(a.x-half+40,Math.min(a.x+half-40,mid));}
-            let x=Math.max(STAGE_LEFT-edge+half,Math.min(STAGE_RIGHT+edge-half,mid));
+            let x=STAGE_RIGHT-STAGE_LEFT+2*edge<2*half?(STAGE_LEFT+STAGE_RIGHT)/2:Math.max(STAGE_LEFT-edge+half,Math.min(STAGE_RIGHT+edge-half,mid));
             const rest=WORLD_H*.79-(g-.56)*h/c.zoom,headRoom=rest-h*.56/c.zoom+h*top/c.zoom;
             let rise=Math.max(0,headRoom-hi.head);
             const tick=typeof arenaSimulationTick==='number'?arenaSimulationTick:0,sup=f=>(f.duelSuperCam||0)>tick;
@@ -7624,7 +7639,7 @@
             // A gift/share/follow briefly pulls the vertical camera toward its sender.
             let focusX=centerX,focusY=centerY;
             // Jugar ahora: in a crowd the camera leans on your fighter and stops zooming out so far.
-            const you=arenaPlayGameActive()&&gameState==='COMBAT'?alive.find(f=>f.isStreamer):null;
+            const you=arenaPlayGameActive()&&gameState==='COMBAT'?alive.find(f=>f.isStreamer&&!f.seat):null;
             // v0.69: with any number of fighters, the camera keeps you on screen, also when a hit launches you high.
             if(you){const lean=alive.length>=6?.7:.5;focusX=centerX*(1-lean)+you.x*lean;focusY=centerY*(1-lean)+(you.y-(you.z||0)-30)*lean;if(alive.length>=6)targetZoom=Math.max(targetZoom,.82);}
             const focus=you?null:arenaCameraFocusTarget();
@@ -8005,10 +8020,10 @@
             // v0.69 Jugar ahora: the wide view does not move, so a gold arrow at the top edge shows where you are when a hit launches you above it.
             drawArenaDuelOffscreenMarks(targetCtx,viewW,viewH,bounds,camZoom);
             drawArenaSoloMarks(targetCtx,viewW,viewH,bounds,camZoom);
-            if(gameState==='COMBAT'&&arenaPlayGameActive()&&!arenaDuelCameraActive()){const you=fighters.find(f=>f.isStreamer&&!f.eliminated);
-                if(you&&you.y-(you.z||0)-you.radius*2<bounds.top){const u=Math.max(2,Math.round(3/camZoom)),x=Math.round(Math.max(bounds.left+30,Math.min(bounds.right-30,you.x))/u)*u,y=Math.round((bounds.top+6/camZoom)/u)*u;
+            if(gameState==='COMBAT'&&arenaPlayGameActive()&&!arenaDuelCameraActive())for(const you of fighters){
+                if((you.isStreamer||you.seat)&&!you.eliminated&&you.y-(you.z||0)-you.radius*2<bounds.top){const u=Math.max(2,Math.round(3/camZoom)),x=Math.round(Math.max(bounds.left+30,Math.min(bounds.right-30,you.x))/u)*u,y=Math.round((bounds.top+6/camZoom)/u)*u;
                     targetCtx.fillStyle='#0b0a14';for(let row=0;row<5;row++)targetCtx.fillRect(x-(row+1)*u-u,y+row*u-u,(row*2+3)*u+u*2,u*3);
-                    targetCtx.fillStyle='#ffbe0b';for(let row=0;row<5;row++)targetCtx.fillRect(x-row*u-u,y+row*u,(row*2+1)*u+u*2,u);}}
+                    targetCtx.fillStyle=you.seat?.color||'#ffbe0b';for(let row=0;row<5;row++)targetCtx.fillRect(x-row*u-u,y+row*u,(row*2+1)*u+u*2,u);}}
 
             // 5. Render Special Effects & Particles
             drawSpecialEffectsOnCtx(targetCtx,bounds,animationTime,actorIndex);
@@ -8096,6 +8111,15 @@
         document.fonts?.addEventListener('loadingdone', () => { arenaRenderFontRevision++; });
         // Textures use three pixels per world unit for crisp dual Full HD crops.
         // The WeakMap follows each fighter and invalidates on identity/font/class changes.
+        // v1.120 · On a shared screen the name is a plate with the colour of each player.
+        function drawArenaSeatLabel(targetCtx, f, drawX, plateY, nameFont) {
+            const size = Math.round(nameFont * 1.6), w = size * 1.45, h = size * .88, y = plateY - h + 5;
+            targetCtx.fillStyle = '#0b0a14'; targetCtx.fillRect(drawX - w / 2 - 2, y - 2, w + 4, h + 4);
+            targetCtx.fillStyle = f.seat.color; targetCtx.fillRect(drawX - w / 2, y, w, h);
+            targetCtx.fillStyle = '#0b0a14'; targetCtx.textAlign = 'center'; targetCtx.textBaseline = 'alphabetic';
+            targetCtx.font = `400 ${size}px "Jersey 15", "Inter", sans-serif`;
+            targetCtx.fillText(f.seat.name, drawX, y + h * .82);
+        }
         function drawFighterLabelVectors(targetCtx, f, drawX, plateY, nameFont, classFont, packedFighterCount) {
             targetCtx.textAlign = 'center';
             targetCtx.textBaseline = 'alphabetic';
@@ -8135,6 +8159,7 @@
 
         const ARENA_LABEL_SPRITE_SCALE = 3;
         function drawFighterLabel(targetCtx, f, drawX, plateY, nameFont, classFont, packedFighterCount) {
+            if (f.seat) return drawArenaSeatLabel(targetCtx, f, drawX, plateY, nameFont);
             if (!arenaGpuSpritesEnabled) return drawFighterLabelVectors(targetCtx, f, drawX, plateY, nameFont, classFont, packedFighterCount);
             // Outside Por vidas the number says how many times somebody came back, so it waits for the first return.
             const oppShort = rejoinRuleMode === '3_lives' ? ` ${f.joinsUsed}/${MAX_OPPORTUNITIES}` : f.joinsUsed > 1 ? ` #${f.joinsUsed}` : '';
@@ -8269,7 +8294,7 @@
             const skin = arenaFighterSkin(f), look = arenaFighterLook(f), who = `${f.archetypeKey}|${skin}|${look}|${f.isStreamer ? 1 : 0}`, now = who + pose.state;
             if (m.ahead === now) return;
             m.ahead = now;
-            const ask = (state, frame, later) => ArenaRender.pixelFighterAhead({archetype:f.archetypeKey, state, frame, streamer:f.isStreamer, skin, look, fine:count <= 16, later});
+            const ask = (state, frame, later) => ArenaRender.pixelFighterAhead({archetype:f.archetypeKey, state, frame, streamer:f.isStreamer&&!f.seat, skin, look, fine:count <= 16, later});
             if (m.who !== who) { m.who = who; if (count <= 6) for (const state of ARENA_COMMON_MOVES) ask(state, 0, true); }
             const chain = /^k(\d+)(@\w+)?$/.exec(pose.state);
             if (chain) ask('k' + (Number(chain[1]) + 1) + (chain[2] || ''), 0, false);
@@ -8321,7 +8346,7 @@
             if (!f) return false;
             targetCtx.save();
             targetCtx.setTransform(targetCtx.canvas.width / viewW, 0, 0, targetCtx.canvas.height / viewH, 0, 0);
-            const drawn = ArenaRender.PowerFx.drawUltraCut(targetCtx, viewW, viewH, {archetype:f.archetypeKey, skin:arenaFighterSkin(f), look:arenaFighterLook(f), facing:f.facing, streamer:f.isStreamer,
+            const drawn = ArenaRender.PowerFx.drawUltraCut(targetCtx, viewW, viewH, {archetype:f.archetypeKey, skin:arenaFighterSkin(f), look:arenaFighterLook(f), facing:f.facing, streamer:f.isStreamer&&!f.seat,
                 t:1 - arenaSuperFreeze / ARENA_MOVES.superFreeze, title:ArenaRender.pixelFighterSkins(f.archetypeKey)[arenaFighterSkin(f)].toUpperCase(), name:arenaTechnique(f, true).toUpperCase()});
             targetCtx.restore();
             return drawn;
@@ -8459,7 +8484,7 @@
                 ArenaRender.pixelShadow(targetCtx, f.x + (hold ? hold.move[0] : 0), f.y + (hold ? hold.floor * hold.k : 0) + r * 0.85, r * 0.95, r * 0.3, 2);
             }
             // Jugar ahora: gold floor corners stay under your fighter, so you find yourself in a crowd.
-            if (f.isStreamer && gameState === 'COMBAT' && f.fallDrop <= 0 && (f.isBoss || arenaPlayGameActive()) && !(typeof arenaDuelActive==='function'&&arenaDuelActive())) {
+            if (f.isStreamer && !f.seat && gameState === 'COMBAT' && f.fallDrop <= 0 && (f.isBoss || arenaPlayGameActive()) && !(typeof arenaDuelActive==='function'&&arenaDuelActive())) {
                 ArenaRender.pixelFloorMark(targetCtx, f.x, f.y + r * 0.9, r * 1.45, r * 0.46, 3, arenaSquadOf(f)?.color || '#ffbe0b', '#0b0a14');
             }
 
@@ -8492,7 +8517,7 @@
             if (powerArt) ArenaRender.PowerFx.drawBody(targetCtx, 'back', powerArt);
             if (fighters.length <= 16 && gameState === 'COMBAT') ArenaRender.PowerFx.drawEcho(targetCtx, {x:drawX + thrust[0], y:drawY + r + thrust[1], r, archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing, skin:arenaFighterSkin(f), look:arenaFighterLook(f), way:step?.way ?? null});
             const pixelDrawn = ArenaRender.drawPixelFighter && ArenaRender.drawPixelFighter(targetCtx, {x:drawX + thrust[0], y:drawY + r + thrust[1], r,
-                archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing, streamer:f.isStreamer,
+                archetype:f.archetypeKey, state:pixelPose.state, frame:pixelPose.frame, facing, streamer:f.isStreamer&&!f.seat,
                 skin:typeof arenaFighterSkin==='function'?arenaFighterSkin(f):0,
                 look:typeof arenaFighterLook==='function'?arenaFighterLook(f):0});
             if (powerArt) ArenaRender.PowerFx.drawBody(targetCtx, 'front', powerArt);
@@ -11133,7 +11158,7 @@
         let arenaBotTalkAt = 0;
         function arenaBotProfile(f) { return f && !f.isStreamer && !f.netCtl ? BOT_PROFILE_BY_HANDLE.get(String(f.name ?? '').toLocaleLowerCase()) || null : null; }
         // How a bot calls someone: a fellow bot by its plain name, a viewer by the handle, you as Prota.
-        function arenaBotCalls(f) { return !f ? '' : f.isStreamer ? protagonistShortLabel() : arenaFighterIsBot(f) ? arenaGameFighterName(f.name) : getFighterDisplayName(f); }
+        function arenaBotCalls(f) { return !f ? '' : f.seat ? f.seat.name : f.isStreamer ? protagonistShortLabel() : arenaFighterIsBot(f) ? arenaGameFighterName(f.name) : getFighterDisplayName(f); }
         function arenaBotLine(f, stage, vars = {}) {
             const profile = arenaBotProfile(f), lang = ARENA_BOT_LINES[stage]?.[currentLanguage] ? currentLanguage : 'es';
             let pool = ARENA_BOT_LINES[stage]?.[lang] || [];
@@ -11589,7 +11614,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.119';
+        const ARENA_RELEASE_VERSION = '1.120';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -15038,7 +15063,7 @@
             arenaSession.teams[team]+=gained;return gained;
         }
         function drawArenaTeamRings(targetCtx,bounds,camZoom,visibleFighters){
-            if(gameState!=='COMBAT'||arenaLink.rings(targetCtx,bounds,camZoom,visibleFighters)||drawArenaSquadRings(targetCtx,bounds,camZoom,visibleFighters)||!arenaEngage.teams)return;
+            if(gameState!=='COMBAT'||arenaLink.rings(targetCtx,bounds,camZoom,visibleFighters)||drawArenaSquadRings(targetCtx,bounds,camZoom,visibleFighters)||drawArenaSeatRings(targetCtx,bounds,camZoom,visibleFighters)||!arenaEngage.teams)return;
             // v0.66: the team colour marks the floor with four square corners, no dashed oval.
             targetCtx.save();targetCtx.globalAlpha=.9;const unit=Math.max(2,3/camZoom);
             for(const f of visibleFighters){
@@ -15134,11 +15159,14 @@
             const first=teams[0],won=!!first&&first.kos!==teams[1]?.kos;
             triggerFinalKOSequence(won?arenaSquadBest(first.side):null,won?'⏰ '+arenaSquadWins(first.side)+' · '+first.kos+' K.O.':arenaResultText('help'),'⏰ '+arenaActionText('timeUp'),'timed');
         }
-        function drawArenaSquadRings(targetCtx,bounds,camZoom,visibleFighters){
-            if(!visibleFighters.some(arenaSquadOf))return false;
+        function drawArenaSquadRings(targetCtx,bounds,camZoom,visibleFighters){return drawArenaOwnRings(targetCtx,bounds,camZoom,visibleFighters,arenaSquadOf);}
+        function drawArenaSeatRings(targetCtx,bounds,camZoom,visibleFighters){return drawArenaOwnRings(targetCtx,bounds,camZoom,visibleFighters,f=>f.seat);}
+        // `of` says whose colour each fighter carries: its team or, on a shared screen, its player.
+        function drawArenaOwnRings(targetCtx,bounds,camZoom,visibleFighters,of){
+            if(!visibleFighters.some(of))return false;
             targetCtx.save();targetCtx.globalAlpha=.95;const unit=Math.max(2,3/camZoom);
             for(const f of visibleFighters){
-                const squad=arenaSquadOf(f),y=f.y+(f.fallDrop||0)+f.radius*.9;if(!squad||f.eliminated||!ArenaRender.intersects(bounds,f.x,y,80))continue;
+                const squad=of(f),y=f.y+(f.fallDrop||0)+f.radius*.9;if(!squad||f.eliminated||!ArenaRender.intersects(bounds,f.x,y,80))continue;
                 ArenaRender.pixelFloorMark(targetCtx,f.x,y,f.radius*1.3,f.radius*.44,unit,squad.color);
             }
             targetCtx.restore();return true;
@@ -15495,7 +15523,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.119.0',
+            version: '1.120.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,
