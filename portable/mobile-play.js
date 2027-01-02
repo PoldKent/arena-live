@@ -65,7 +65,8 @@ arenaLinkUp({
     push:(scale,target)=>target.isStreamer?scale*(arenaPathStage()?.push||1)*arenaPlayFactor().push:scale,
     chase:cap=>cap*(arenaPathStage()?.chase||1)*arenaPlayFactor().chase,
     // The chat is not on screen while you fight, so Don Ulo does not read it either.
-    hostChatOff:()=>arenaGameMode()&&document.documentElement.dataset.mobileMode!=='director'
+    hostChatOff:()=>arenaGameMode()&&document.documentElement.dataset.mobileMode!=='director',
+    shared:()=>arenaPlayShared()
 });
 // The rules of a path fight or the training are borrowed: the player's own come back afterwards, also when the
 // game was closed in the middle of one.

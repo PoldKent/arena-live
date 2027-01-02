@@ -7,7 +7,7 @@ const html=await readEngineSource();
 const source=name=>{const m=html.match(new RegExp(`        function ${name}\\([\\s\\S]*?\\n        }\\n`));assert.ok(m,name);return m[0];};
 const constant=name=>{const m=html.match(new RegExp(`const ${name}=Object\\.freeze\\(\\{[^;]*\\}\\);`));assert.ok(m,name);return m[0];};
 const engine=(state={},phone=true)=>{
-  const e=vm.createContext({document:{documentElement:{classList:{contains:c=>phone&&c==='arena-mobile-offline'}}},WORLD_W:960,WORLD_H:540,STAGE_LEFT:125,STAGE_RIGHT:835,gameState:'COMBAT',activeMode:'smash',arenaScreenShake:25,screenShake:0,...state});
+  const e=vm.createContext({document:{documentElement:{classList:{contains:c=>phone&&c==='arena-mobile-offline'}}},WORLD_W:960,WORLD_H:540,STAGE_LEFT:125,STAGE_RIGHT:835,arenaSoloFighter:()=>null,gameState:'COMBAT',activeMode:'smash',arenaScreenShake:25,screenShake:0,...state});
   vm.runInContext(constant('ARENA_DUEL')+constant('ARENA_SMASH_CAMERA')+'const ARENA_CAMERA16_REST={x:WORLD_W*.5,y:WORLD_H*.54,zoom:1,live:false},camera16x9={...ARENA_CAMERA16_REST};globalThis.cam=camera16x9;'
     +['arenaDuelCameraActive','frameArenaDuelCamera','arenaSmashCameraActive','frameArenaSmashCamera','updateArenaCamera16x9'].map(source).join('\n'),e);
   return e;

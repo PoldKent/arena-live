@@ -49,6 +49,8 @@
             supers: () => false, skill: () => 0,
             // How hard the rivals are, by difficulty and by fight.
             damage: scale => scale, push: scale => scale, chase: cap => cap, hostChatOff: () => false,
+            // Is the fight shared with friends? Then the camera belongs to everybody.
+            shared: () => false,
             // The view on screen changed: 16:9, 9:16 or both.
             viewChanged: () => {}
         };
@@ -1800,7 +1802,7 @@
         // Timers
         // v0.49: shorter dead time between rounds, adjustable in Settings › Audience.
         const ARENA_ENGAGE_KEY=arenaEditionKey('arenaLiveEngageV1');
-        const ARENA_ENGAGE_DEFAULTS=Object.freeze({ticker:true,spotlight:true,camera:true,welcome:true,lobbySeconds:90,victorySeconds:10,top:true,crown:true,hype:true,vote:true,hypeGoal:300,teams:true,season:true,seasonRounds:5,ranks:true,botShow:true,calmShow:false,calmMinutes:3,bubbles:true,giftStreak:true,bossVote:true,picker:true,stands:true,bossPower:100});
+        const ARENA_ENGAGE_DEFAULTS=Object.freeze({ticker:true,spotlight:true,camera:true,zoom:true,welcome:true,lobbySeconds:90,victorySeconds:10,top:true,crown:true,hype:true,vote:true,hypeGoal:300,teams:true,season:true,seasonRounds:5,ranks:true,botShow:true,calmShow:false,calmMinutes:3,bubbles:true,giftStreak:true,bossVote:true,picker:true,stands:true,bossPower:100});
         const ARENA_ENGAGE_LIMITS=Object.freeze({calmMinutes:[3,15],bossPower:[50,200],lobbySeconds:[5,300],victorySeconds:[5,60],hypeGoal:[50,5000],seasonRounds:[2,20]});
         const arenaEngageStored={...ARENA_ENGAGE_DEFAULTS};
         // v0.62: Jugar ahora is a plain game. The live extras read as off there, while the saved
@@ -3324,6 +3326,7 @@
             const angle=Math.atan2(f.vy,f.vx);
             arenaAddComboFx('finish',f.x,f.y-f.radius,angle,8,'#ffd166');
             screenShake=Math.max(screenShake,14);playSound('crit');
+            arenaShowMoment([f,attacker],ARENA_MOMENT.out);
             return true;
         }
         const arenaJumpHold={tracked:false,held:false,tick:-99};
@@ -5785,6 +5788,7 @@
                 fighter.castingSkill.timer=Math.round(rule.windup*.5);
                 if(typeof arenaBotMoment==='function')arenaBotMoment('super',fighter,arenaUltraRival(fighter));
                 fighter.duelSuperCam=arenaSimulationTick+rule.windup+ARENA_MOVES.superFreeze+60;// v1.08 · the 1v1 camera follows a super from the floor
+                arenaShowMoment([fighter,arenaUltraRival(fighter)],ARENA_MOMENT.ultra);
                 arenaSuperFreeze=ARENA_MOVES.superFreeze;skyFlashTimer=Math.max(skyFlashTimer,18);skyFlashColor='#f5b83d';screenShake=Math.max(screenShake,10);
                 // Its name is written in its own scene, and again when it is released.
             }else spawnFloatingText(fighter.x,fighter.y-48,'⚡ '+arenaActionText('charging')+' '+cmd.toUpperCase(),'#ffbe0b',16);
@@ -6575,6 +6579,7 @@
             victim.castingSkill = null;
             if(victim.isStreamer)updateTouchControlsVisibility();
             eliminationOrder.push(ArenaCore.snapshot(victim));
+            arenaMoment.lastFall={x:victim.x,y:victim.y,z:victim.z||0,boss:!!victim.isBoss,tick:arenaSimulationTick};
             // v1.04 · A knockout by hits leaves the body on screen (Volando or Noqueado); a fall keeps its pillar.
             const koBody=fellOut?null:spawnArenaKoBody(victim,killer||victim.lastAttacker,bodyStyle);
             const recentHit=victim.lastHitTick==null||(victim.lastHitLife===victim.lifeSerial&&arenaSimulationTick-victim.lastHitTick<=480);
@@ -6704,6 +6709,9 @@
             const roundRevision = arenaRoundRevision;
             // An ULTRA K.O. brings its own letters and takes a little longer.
             const ultraKO = reason !== 'timed' && activeEffects.some(e => e.type === 'ultraKO');
+            // Its own scene covers the picture, and when the clock decides nobody has just fallen.
+            const fall = arenaMoment.lastFall;
+            if (!ultraKO && reason !== 'timed' && fall && arenaSimulationTick - fall.tick <= ARENA_DOUBLE_KO_TICKS + 5) arenaShowMoment(fall.boss ? [fall] : [winner, fall], ARENA_MOMENT.ko, true);
 
             ['16', '9'].forEach(sfx => {
                 const koOverlay = document.getElementById(`koSlowMoOverlay${sfx}`);
@@ -6779,7 +6787,7 @@
             // v0.72 · A super holds the whole arena still for a moment.
             if(typeof arenaSuperFreeze!=='undefined'&&arenaSuperFreeze>0){
                 // The scene belongs to its caster: a new round or a cancelled charge never leaves the fight held.
-                if(fighters.some(arenaIsUltraCast)){arenaSuperFreeze--;return;}
+                if(fighters.some(arenaIsUltraCast)){arenaSuperFreeze--;liftArenaMoment();layArenaMoment();return;}
                 arenaSuperFreeze=0;
             }
             // v1.25 · The first beat of an ULTRA K.O. holds the fight; the rest plays over it at its own pace, even in slow motion.
@@ -7340,11 +7348,95 @@
             if(order)x=arenaPadClearX(order,clear.pad,w,h,x,y,c.zoom).x;
             c.x+=(x-c.x)*.1;c.y+=(y-c.y)*.1;
         }
+        // v1.111 · PolKent: in the arena, playing alone, the camera goes with your fighter ("mucho más cerca") and with whoever fights
+        // next to it: [farthest, closest] zoom of each view. With friends, as a spectator and on the LIVE it stays as it was.
+        const ARENA_SOLO_CAMERA=Object.freeze({wide:[2.4,3],tall:[2.2,2.7],reach:130,rivals:3,marks:3,name:1.2});
+        // How much closer than usual each view is: names and bars keep their size on screen instead of growing with the picture.
+        const arenaCloseUp={wide:1,tall:1};
+        function arenaSoloFighter(){
+            if(gameState!=='COMBAT'||activeMode!=='iso'||!arenaPlayGameActive()||arenaLink.shared())return null;
+            const you=fighters.find(f=>f.isStreamer);
+            return you&&(!you.eliminated||you.playReturnAt)?you:null;
+        }
+        function frameArenaSoloCamera(c,alive,you,w,h,range,clear=null){
+            const S=ARENA_SOLO_CAMERA,clamp=(v,lo,hi)=>Math.min(hi,Math.max(lo,v)),tall=w<h;
+            // Out for a moment: the picture waits where you fell until you are back.
+            if(!you.eliminated){
+                const at=f=>f.y-(f.z||0)+(f.fallDrop||0),top=f=>at(f)-f.radius*2.2-50,far=f=>Math.hypot(f.x-you.x,(f.y-you.y)*1.4);
+                const near=alive.filter(f=>f!==you&&far(f)<S.reach).sort((a,b)=>far(a)-far(b)).slice(0,S.rivals);
+                let l=you.x-70,r=you.x+70,t=top(you),b=at(you)+you.radius+38,sx=you.x*2,sy=at(you)*2,n=2;
+                for(const f of near){const k=1-far(f)/S.reach,m=f.radius+42;l=Math.min(l,f.x-m);r=Math.max(r,f.x+m);t=Math.min(t,top(f));b=Math.max(b,at(f)+f.radius+32);sx+=f.x*k;sy+=at(f)*k;n+=k;}
+                const z=clamp(Math.min(w/(r-l),h*.72/(b-t)),range[0],range[1]);
+                c.zoom+=(z-c.zoom)*(z<c.zoom?.07:.035);
+                const half=w*.5/c.zoom,above=h*.56/c.zoom,under=h*.44/c.zoom;
+                let x=clamp(sx/n,Math.min(WORLD_W*.5,10+half),Math.max(WORLD_W*.5,WORLD_W-10-half));
+                // The phone held upright has its buttons over the bottom of the picture: there the floor may go higher.
+                const y=clamp(sy/n-20,Math.min(300,40+above),Math.max(300,(tall?690:590)-under));
+                if(clear)x=arenaPadClearX([you,...near],clear.pad,clear.w,h,x,y,c.zoom).x;
+                c.x+=(x-c.x)*.085;c.y+=(y-c.y)*.085;
+            }
+            arenaCloseUp[tall?'tall':'wide']=Math.max(1,c.zoom);
+        }
+        // Small arrows at the edge, in their colour, for the nearest rivals that are out of the picture.
+        function drawArenaSoloMarks(ctx,viewW,viewH,bounds,zoom){
+            const you=arenaSoloFighter();if(!you||you.eliminated)return;
+            const tall=viewW<viewH,u=2,m=tall?16:14,top=tall?100:72,out=[];
+            for(const f of fighters){
+                if(f===you||f.eliminated||f.fallDrop>0)continue;
+                const x=(f.x-bounds.left)*zoom,y=(f.y-(f.z||0)-bounds.top)*zoom;
+                if(x<-8||x>viewW+8||y<-8||y>viewH+20)out.push({f,x,y,d:Math.hypot(f.x-you.x,f.y-you.y)});
+            }
+            out.sort((a,b)=>a.d-b.d);
+            for(const {f,x,y} of out.slice(0,ARENA_SOLO_CAMERA.marks)){
+                const ax=Math.round(Math.max(m,Math.min(viewW-m,x))),ay=Math.round(Math.max(top,Math.min(viewH-m,y)));
+                ctx.save();ctx.setTransform(ctx.canvas.width/viewW,0,0,ctx.canvas.height/viewH,0,0);
+                ctx.translate(ax,ay);ctx.rotate(Math.atan2(y-ay,x-ax));
+                for(const [col,grow] of [['#0b0a14',1],[f.color||'#ffbe0b',0]])
+                    {ctx.fillStyle=col;for(let row=0;row<5;row++)ctx.fillRect((4-row*1.6-grow)*u,(-row-.5-grow)*u,(1.6+grow*2)*u,(row*2+1+grow*2)*u);}
+                ctx.restore();
+            }
+        }
+        // v1.111 · PolKent: on the LIVE both views come closer for a moment when something big happens (an ultra, a hit that sends
+        // somebody out, the last K.O., the fall of the boss) and go back on their own. The cameras keep working underneath:
+        // the close-up is laid over them after each step and lifted before the next one.
+        const ARENA_MOMENT=Object.freeze({wide:1.9,tall:1.75,koWide:2.1,koTall:2,duel:1.22,ultra:75,out:50,ko:240,gap:300,side:70,come:.13,leave:.05});
+        const arenaMoment={list:[],until:0,next:0,ko:false,k:0,wide:null,tall:null,lastFall:null};
+        // In the order of importance: the last K.O. always shows; the others leave five seconds between them and skip the 1 vs 1, already close.
+        function arenaShowMoment(list,ticks,ko=false){
+            const M=arenaMoment;
+            if(!arenaIsStreamStage()||!arenaEngage.zoom||gameState!=='COMBAT'||(!ko&&(activeMode==='1v1'||arenaSimulationTick<M.next)))return false;
+            M.list=list.filter(Boolean);if(!M.list.length)return false;
+            M.until=arenaSimulationTick+ticks;M.next=M.until+ARENA_MOMENT.gap;M.ko=ko;return true;
+        }
+        function liftArenaMoment(){
+            arenaCloseUp.wide=arenaCloseUp.tall=1;
+            for(const [side,c] of [['wide',camera16x9],['tall',camera9x16]])if(arenaMoment[side]?.base){Object.assign(c,arenaMoment[side].base);arenaMoment[side].base=null;}
+        }
+        function layArenaMoment(){
+            const M=arenaMoment,A=ARENA_MOMENT;
+            if(gameState!=='COMBAT'||!arenaEngage.zoom){M.list=[];M.until=M.next=M.k=0;M.wide=M.tall=null;return;}
+            // An ultra is followed from its scene until its blow has landed.
+            if(!M.ko&&M.list[0]&&arenaIsUltraCast(M.list[0]))M.until=arenaSimulationTick+A.ultra;
+            const on=M.list.length>0&&arenaSimulationTick<M.until;
+            M.k+=((on?1:0)-M.k)*(on?A.come:A.leave);
+            if(M.k<.002){M.k=0;M.wide=M.tall=null;if(!on)M.list=[];return;}
+            const who=M.list.filter((f,i)=>!i||!f.eliminated),k=M.k*M.k*(3-2*M.k);
+            const xs=who.map(f=>Math.max(0,Math.min(WORLD_W,f.x))),ys=who.map(f=>Math.min(WORLD_H*.86,f.y-(f.z||0)));
+            const l=Math.min(...xs)-A.side,r=Math.max(...xs)+A.side,x=(l+r)*.5,y=(Math.min(...ys)+Math.max(...ys))*.5-15;
+            for(const [side,c,w] of [['wide',camera16x9,960],['tall',camera9x16,540]]){
+                const spot=M[side]||(M[side]={x,y,base:null}),most=activeMode==='1v1'?c.zoom*A.duel:M.ko?A[side==='wide'?'koWide':'koTall']:A[side];
+                spot.x+=(x-spot.x)*.12;spot.y+=(y-spot.y)*.12;spot.base={...c};
+                const zoom=c.zoom+(Math.max(c.zoom,Math.min(most,w/(r-l)))-c.zoom)*k;
+                arenaCloseUp[side]=zoom/c.zoom;c.x+=(spot.x-c.x)*k;c.y+=(spot.y-c.y)*k;c.zoom=zoom;if(side==='wide')c.live=true;
+            }
+        }
         function updateArenaCamera16x9(alive){
             const R=ARENA_CAMERA16_REST,c=camera16x9,clear=gameState==='COMBAT'&&typeof arenaPadNow==='function'?arenaPadNow(alive):null;
             if(arenaDuelCameraActive()&&alive.length){c.live=true;return frameArenaDuelCamera(c,alive,960,540,ARENA_DUEL.zoom,ARENA_DUEL.floor,.17,ARENA_DUEL.zoomJump,clear);}
             // v0.95 · Pablo: the 16:9 stream capture keeps its format but follows the Smash camera too.
             if(arenaSmashCameraActive()&&alive.length){c.live=true;return frameArenaSmashCamera(c,alive,typeof arenaMobileView16W==='number'?arenaMobileView16W:960,540,ARENA_SMASH_CAMERA.zoom16,clear);} // v0.93 Consola: the phone's own width
+            const solo=activeMode==='iso'?arenaSoloFighter():null;
+            if(solo){c.live=true;return frameArenaSoloCamera(c,alive,solo,typeof arenaMobileView16W==='number'?arenaMobileView16W:960,540,ARENA_SOLO_CAMERA.wide,clear);}
             // v1.69 · The big arena keeps its fixed view and only slides aside while you, or whoever fights next to you, would be under a button.
             if(clear&&activeMode==='iso'){
                 const x=arenaPadClearX(arenaPadOrder(alive,clear.you,ARENA_PAD_CLEAR.near),clear.pad,clear.w,540,R.x,R.y,1).x;
@@ -7356,7 +7448,14 @@
         }
         function updateSmartCamera9x16() {
             const alive = fighters.filter(f => !f.eliminated);
+            liftArenaMoment();
             updateArenaCamera16x9(alive);
+            updateArenaCamera9x16(alive);
+            layArenaMoment();
+        }
+        function updateArenaCamera9x16(alive) {
+            const solo = arenaSoloFighter();
+            if (solo) return frameArenaSoloCamera(camera9x16, alive, solo, 540, 960, ARENA_SOLO_CAMERA.tall);
             if(arenaDuelCameraActive()&&alive.length){
                 // v1.08 · The vertical capture keeps one fixed close zoom too (today's closest), whatever the distance.
                 frameArenaDuelCamera(camera9x16,alive,540,960,ARENA_DUEL.zoom9,ARENA_DUEL.floor9,.2);return;}
@@ -7770,6 +7869,7 @@
             if(typeof arenaDuelSparks!=="undefined"&&arenaDuelSparks.length)drawArenaDuelSparks(targetCtx);
             // v0.69 Jugar ahora: the wide view does not move, so a gold arrow at the top edge shows where you are when a hit launches you above it.
             drawArenaDuelOffscreenMarks(targetCtx,viewW,viewH,bounds,camZoom);
+            drawArenaSoloMarks(targetCtx,viewW,viewH,bounds,camZoom);
             if(gameState==='COMBAT'&&arenaPlayGameActive()&&!arenaDuelCameraActive()){const you=fighters.find(f=>f.isStreamer&&!f.eliminated);
                 if(you&&you.y-(you.z||0)-you.radius*2<bounds.top){const u=Math.max(2,Math.round(3/camZoom)),x=Math.round(Math.max(bounds.left+30,Math.min(bounds.right-30,you.x))/u)*u,y=Math.round((bounds.top+6/camZoom)/u)*u;
                     targetCtx.fillStyle='#0b0a14';for(let row=0;row<5;row++)targetCtx.fillRect(x-(row+1)*u-u,y+row*u-u,(row*2+3)*u+u*2,u*3);
@@ -8297,6 +8397,9 @@
                 }
             }
             const portraitLabel = targetCtx === ctx9;
+            // v1.111 · In a close-up the name and the bars stay about as big as always, over the same head.
+            const closeUp = Math.min(1, ARENA_SOLO_CAMERA.name / arenaCloseUp[portraitLabel ? 'tall' : 'wide']);
+            if (closeUp < 1) { targetCtx.save(); targetCtx.translate(drawX, headTop); targetCtx.scale(closeUp, closeUp); targetCtx.translate(-drawX, -headTop); }
             const packedFighterCount = arenaRenderFighterCount;
             const nameFont = portraitLabel
                 ? (packedFighterCount <= 8 ? 12 : packedFighterCount <= 32 ? 10 : packedFighterCount <= 80 ? 9 : 7.4)
@@ -8329,10 +8432,11 @@
                 const ready = arenaUltraReady(f), part = Math.min(1, f.ultraHold / arenaUltraNeeds());
                 targetCtx.fillStyle = 'rgba(15, 23, 42, 0.92)';targetCtx.fillRect(drawX - 23, plateY + 22, 46, 5);
                 targetCtx.fillStyle = ready && Math.floor(animationTime / 160) % 2 ? '#fff4d6' : '#f5b83d';targetCtx.fillRect(drawX - 22, plateY + 23, 44 * part, 3);
-                if (ready) for (let i = 0; i < 8; i++) {
-                    const up = (animationTime / 900 + i * .37) % 1, side = Math.sin(i * 2.4) * r * 1.25;
-                    targetCtx.fillStyle = i % 3 ? '#f5b83d' : '#fff4d6';targetCtx.fillRect(Math.round(drawX + side) - 2, Math.round(drawY + r - up * r * 3.2) - 2, 4, 4);
-                }
+            }
+            if (closeUp < 1) targetCtx.restore();
+            if (activeMode !== '1v1' && gameState === 'COMBAT' && f.ultraHold > 0 && !hold && arenaUltraEarns(f) && arenaUltraReady(f)) for (let i = 0; i < 8; i++) {
+                const up = (animationTime / 900 + i * .37) % 1, side = Math.sin(i * 2.4) * r * 1.25;
+                targetCtx.fillStyle = i % 3 ? '#f5b83d' : '#fff4d6';targetCtx.fillRect(Math.round(drawX + side) - 2, Math.round(drawY + r - up * r * 3.2) - 2, 4, 4);
             }
             targetCtx.restore();
         }
@@ -11335,7 +11439,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.110';
+        const ARENA_RELEASE_VERSION = '1.111';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -12745,14 +12849,14 @@
         // Everything here renders inside the two captures: highlight whoever interacts,
         // gift tiers by value, an alert strip with names, and a phase-aware guide.
         const ARENA_ENGAGE_COPY=Object.freeze({
-            es:{bubbles:'Globos de texto sobre los luchadores',tiers:['Chispa','Poder','Furia','Leyenda'],fx:['+golpe','especial al instante','vida, escudo y furia','¡meteoros!'],follow:'siguió el LIVE → +energía',share:'compartió el LIVE → +vida',subscribe:'se suscribió → +escudo',join:'entra a la arena',welcome:'llegó · ¡dale tap tap para pelear!',stay:'¡QUÉDATE!',newRound:'NUEVA RONDA',inSec:'EN {n} S',yourPower:'Tu poder:',title:'Público en pantalla',ticker:'Cinta de avisos (regalos, seguidores, compartidos)',spotlight:'Resaltar a quien interactúa',camera:'La cámara vertical enfoca regalos y compartidos',welcomeOpt:'Saludar a quien entra a la sala',lobbySec:'Sala (segundos)',victorySec:'Pantalla de campeón (segundos)',help:'Todo aparece dentro de las dos capturas.',bot:'Bot'},
-            en:{bubbles:'Speech bubbles over fighters',tiers:['Spark','Power','Fury','Legend'],fx:['+hit','instant special','health, shield and fury','meteors!'],follow:'followed the LIVE → +energy',share:'shared the LIVE → +health',subscribe:'subscribed → +shield',join:'enters the arena',welcome:'is here · tap tap to fight!',stay:'STAY!',newRound:'NEW ROUND',inSec:'IN {n} S',yourPower:'Your power:',title:'Audience on screen',ticker:'Alert strip (gifts, follows, shares)',spotlight:'Highlight whoever interacts',camera:'Vertical camera focuses on gifts and shares',welcomeOpt:'Greet people entering the room',lobbySec:'Lobby (seconds)',victorySec:'Champion screen (seconds)',help:'Everything appears inside both captures.',bot:'Bot'},
-            fr:{bubbles:'Bulles de texte sur les combattants',tiers:['Étincelle','Pouvoir','Furie','Légende'],fx:['+coup','spécial immédiat','vie, bouclier et furie','météores !'],follow:'suit le LIVE → +énergie',share:'a partagé le LIVE → +vie',subscribe:"s'est abonné → +bouclier",join:"entre dans l'arène",welcome:'est arrivé · tape tape pour combattre !',stay:'RESTE !',newRound:'NOUVELLE MANCHE',inSec:'DANS {n} S',yourPower:'Ton pouvoir :',title:"Public à l'écran",ticker:"Bandeau d'alertes (cadeaux, abonnés, partages)",spotlight:'Mettre en avant qui interagit',camera:'La caméra verticale suit les cadeaux et partages',welcomeOpt:'Saluer qui entre dans le live',lobbySec:'Lobby (secondes)',victorySec:'Écran du champion (secondes)',help:'Tout apparaît dans les deux captures.',bot:'Bot'},
-            de:{bubbles:'Sprechblasen über den Kämpfern',tiers:['Funke','Kraft','Wut','Legende'],fx:['+Schlag','Spezial sofort','Leben, Schild und Wut','Meteore!'],follow:'folgt dem LIVE → +Energie',share:'hat das LIVE geteilt → +Leben',subscribe:'hat abonniert → +Schild',join:'betritt die Arena',welcome:'ist da · tipp tipp zum Kämpfen!',stay:'BLEIB!',newRound:'NEUE RUNDE',inSec:'IN {n} S',yourPower:'Deine Kraft:',title:'Publikum im Bild',ticker:'Hinweisleiste (Geschenke, Follows, Shares)',spotlight:'Wer interagiert, wird hervorgehoben',camera:'Hochformat-Kamera folgt Geschenken und Shares',welcomeOpt:'Neue Zuschauer begrüßen',lobbySec:'Lobby (Sekunden)',victorySec:'Siegerbildschirm (Sekunden)',help:'Alles erscheint in beiden Aufnahmen.',bot:'Bot'},
-            zh:{bubbles:'战士头上的对话气泡',tiers:['火花','力量','狂怒','传奇'],fx:['+攻击','立即释放必杀','生命、护盾与狂怒','流星雨！'],follow:'关注了直播 → +能量',share:'分享了直播 → +生命',subscribe:'订阅了 → +护盾',join:'进入竞技场',welcome:'来了 · 点点屏幕来战斗！',stay:'别走！',newRound:'新一轮',inSec:'{n} 秒后',yourPower:'你的技能：',title:'画面中的观众',ticker:'提示条（礼物、关注、分享）',spotlight:'高亮正在互动的观众',camera:'竖屏镜头跟随礼物和分享',welcomeOpt:'欢迎进入直播间的观众',lobbySec:'大厅（秒）',victorySec:'冠军画面（秒）',help:'全部显示在两个画面内。',bot:'机器人'},
-            ja:{bubbles:'ファイターの吹き出し',tiers:['スパーク','パワー','フューリー','レジェンド'],fx:['+攻撃','必殺技を即発動','体力・シールド・フューリー','流星群！'],follow:'がLIVEをフォロー → +エネルギー',share:'がLIVEをシェア → +体力',subscribe:'がサブスク → +シールド',join:'がアリーナに参戦',welcome:'が来た · タップタップで参戦！',stay:'残って！',newRound:'次のラウンド',inSec:'あと{n}秒',yourPower:'あなたの技：',title:'画面上の視聴者',ticker:'お知らせ帯（ギフト・フォロー・シェア）',spotlight:'操作した人を強調',camera:'縦カメラがギフトとシェアを追う',welcomeOpt:'入室した人にあいさつ',lobbySec:'ロビー（秒）',victorySec:'優勝画面（秒）',help:'すべて2つの画面内に表示されます。',bot:'ボット'},
-            pt:{bubbles:'Balões de fala sobre os lutadores',tiers:['Faísca','Poder','Fúria','Lenda'],fx:['+golpe','especial na hora','vida, escudo e fúria','meteoros!'],follow:'seguiu a LIVE → +energia',share:'compartilhou a LIVE → +vida',subscribe:'assinou → +escudo',join:'entra na arena',welcome:'chegou · toque toque para lutar!',stay:'FIQUE!',newRound:'NOVA RODADA',inSec:'EM {n} S',yourPower:'Seu poder:',title:'Público na tela',ticker:'Faixa de avisos (presentes, seguidores, compartilhamentos)',spotlight:'Destacar quem interage',camera:'A câmera vertical segue presentes e compartilhamentos',welcomeOpt:'Saudar quem entra na sala',lobbySec:'Sala (segundos)',victorySec:'Tela do campeão (segundos)',help:'Tudo aparece dentro das duas capturas.',bot:'Bot'},
-            it:{bubbles:'Fumetti sopra i lottatori',tiers:['Scintilla','Potere','Furia','Leggenda'],fx:['+colpo','speciale subito','vita, scudo e furia','meteore!'],follow:'segue la LIVE → +energia',share:'ha condiviso la LIVE → +vita',subscribe:'si è abbonato → +scudo',join:"entra nell'arena",welcome:'è arrivato · tap tap per combattere!',stay:'RESTA!',newRound:'NUOVO ROUND',inSec:'TRA {n} S',yourPower:'Il tuo potere:',title:'Pubblico sullo schermo',ticker:'Striscia avvisi (regali, follower, condivisioni)',spotlight:'Evidenzia chi interagisce',camera:'La telecamera verticale segue regali e condivisioni',welcomeOpt:'Saluta chi entra nella stanza',lobbySec:'Sala (secondi)',victorySec:'Schermata campione (secondi)',help:'Tutto appare dentro le due catture.',bot:'Bot'}
+            es:{bubbles:'Globos de texto sobre los luchadores',tiers:['Chispa','Poder','Furia','Leyenda'],fx:['+golpe','especial al instante','vida, escudo y furia','¡meteoros!'],follow:'siguió el LIVE → +energía',share:'compartió el LIVE → +vida',subscribe:'se suscribió → +escudo',join:'entra a la arena',welcome:'llegó · ¡dale tap tap para pelear!',stay:'¡QUÉDATE!',newRound:'NUEVA RONDA',inSec:'EN {n} S',yourPower:'Tu poder:',title:'Público en pantalla',ticker:'Cinta de avisos (regalos, seguidores, compartidos)',spotlight:'Resaltar a quien interactúa',camera:'La cámara vertical enfoca regalos y compartidos',zoom:'Zoom en los momentos importantes',welcomeOpt:'Saludar a quien entra a la sala',lobbySec:'Sala (segundos)',victorySec:'Pantalla de campeón (segundos)',help:'Todo aparece dentro de las dos capturas.',bot:'Bot'},
+            en:{bubbles:'Speech bubbles over fighters',tiers:['Spark','Power','Fury','Legend'],fx:['+hit','instant special','health, shield and fury','meteors!'],follow:'followed the LIVE → +energy',share:'shared the LIVE → +health',subscribe:'subscribed → +shield',join:'enters the arena',welcome:'is here · tap tap to fight!',stay:'STAY!',newRound:'NEW ROUND',inSec:'IN {n} S',yourPower:'Your power:',title:'Audience on screen',ticker:'Alert strip (gifts, follows, shares)',spotlight:'Highlight whoever interacts',camera:'Vertical camera focuses on gifts and shares',zoom:'Zoom in on the big moments',welcomeOpt:'Greet people entering the room',lobbySec:'Lobby (seconds)',victorySec:'Champion screen (seconds)',help:'Everything appears inside both captures.',bot:'Bot'},
+            fr:{bubbles:'Bulles de texte sur les combattants',tiers:['Étincelle','Pouvoir','Furie','Légende'],fx:['+coup','spécial immédiat','vie, bouclier et furie','météores !'],follow:'suit le LIVE → +énergie',share:'a partagé le LIVE → +vie',subscribe:"s'est abonné → +bouclier",join:"entre dans l'arène",welcome:'est arrivé · tape tape pour combattre !',stay:'RESTE !',newRound:'NOUVELLE MANCHE',inSec:'DANS {n} S',yourPower:'Ton pouvoir :',title:"Public à l'écran",ticker:"Bandeau d'alertes (cadeaux, abonnés, partages)",spotlight:'Mettre en avant qui interagit',camera:'La caméra verticale suit les cadeaux et partages',zoom:'Zoom sur les grands moments',welcomeOpt:'Saluer qui entre dans le live',lobbySec:'Lobby (secondes)',victorySec:'Écran du champion (secondes)',help:'Tout apparaît dans les deux captures.',bot:'Bot'},
+            de:{bubbles:'Sprechblasen über den Kämpfern',tiers:['Funke','Kraft','Wut','Legende'],fx:['+Schlag','Spezial sofort','Leben, Schild und Wut','Meteore!'],follow:'folgt dem LIVE → +Energie',share:'hat das LIVE geteilt → +Leben',subscribe:'hat abonniert → +Schild',join:'betritt die Arena',welcome:'ist da · tipp tipp zum Kämpfen!',stay:'BLEIB!',newRound:'NEUE RUNDE',inSec:'IN {n} S',yourPower:'Deine Kraft:',title:'Publikum im Bild',ticker:'Hinweisleiste (Geschenke, Follows, Shares)',spotlight:'Wer interagiert, wird hervorgehoben',camera:'Hochformat-Kamera folgt Geschenken und Shares',zoom:'Zoom auf die großen Momente',welcomeOpt:'Neue Zuschauer begrüßen',lobbySec:'Lobby (Sekunden)',victorySec:'Siegerbildschirm (Sekunden)',help:'Alles erscheint in beiden Aufnahmen.',bot:'Bot'},
+            zh:{bubbles:'战士头上的对话气泡',tiers:['火花','力量','狂怒','传奇'],fx:['+攻击','立即释放必杀','生命、护盾与狂怒','流星雨！'],follow:'关注了直播 → +能量',share:'分享了直播 → +生命',subscribe:'订阅了 → +护盾',join:'进入竞技场',welcome:'来了 · 点点屏幕来战斗！',stay:'别走！',newRound:'新一轮',inSec:'{n} 秒后',yourPower:'你的技能：',title:'画面中的观众',ticker:'提示条（礼物、关注、分享）',spotlight:'高亮正在互动的观众',camera:'竖屏镜头跟随礼物和分享',zoom:'关键时刻拉近镜头',welcomeOpt:'欢迎进入直播间的观众',lobbySec:'大厅（秒）',victorySec:'冠军画面（秒）',help:'全部显示在两个画面内。',bot:'机器人'},
+            ja:{bubbles:'ファイターの吹き出し',tiers:['スパーク','パワー','フューリー','レジェンド'],fx:['+攻撃','必殺技を即発動','体力・シールド・フューリー','流星群！'],follow:'がLIVEをフォロー → +エネルギー',share:'がLIVEをシェア → +体力',subscribe:'がサブスク → +シールド',join:'がアリーナに参戦',welcome:'が来た · タップタップで参戦！',stay:'残って！',newRound:'次のラウンド',inSec:'あと{n}秒',yourPower:'あなたの技：',title:'画面上の視聴者',ticker:'お知らせ帯（ギフト・フォロー・シェア）',spotlight:'操作した人を強調',camera:'縦カメラがギフトとシェアを追う',zoom:'見せ場でズーム',welcomeOpt:'入室した人にあいさつ',lobbySec:'ロビー（秒）',victorySec:'優勝画面（秒）',help:'すべて2つの画面内に表示されます。',bot:'ボット'},
+            pt:{bubbles:'Balões de fala sobre os lutadores',tiers:['Faísca','Poder','Fúria','Lenda'],fx:['+golpe','especial na hora','vida, escudo e fúria','meteoros!'],follow:'seguiu a LIVE → +energia',share:'compartilhou a LIVE → +vida',subscribe:'assinou → +escudo',join:'entra na arena',welcome:'chegou · toque toque para lutar!',stay:'FIQUE!',newRound:'NOVA RODADA',inSec:'EM {n} S',yourPower:'Seu poder:',title:'Público na tela',ticker:'Faixa de avisos (presentes, seguidores, compartilhamentos)',spotlight:'Destacar quem interage',camera:'A câmera vertical segue presentes e compartilhamentos',zoom:'Zoom nos momentos importantes',welcomeOpt:'Saudar quem entra na sala',lobbySec:'Sala (segundos)',victorySec:'Tela do campeão (segundos)',help:'Tudo aparece dentro das duas capturas.',bot:'Bot'},
+            it:{bubbles:'Fumetti sopra i lottatori',tiers:['Scintilla','Potere','Furia','Leggenda'],fx:['+colpo','speciale subito','vita, scudo e furia','meteore!'],follow:'segue la LIVE → +energia',share:'ha condiviso la LIVE → +vita',subscribe:'si è abbonato → +scudo',join:"entra nell'arena",welcome:'è arrivato · tap tap per combattere!',stay:'RESTA!',newRound:'NUOVO ROUND',inSec:'TRA {n} S',yourPower:'Il tuo potere:',title:'Pubblico sullo schermo',ticker:'Striscia avvisi (regali, follower, condivisioni)',spotlight:'Evidenzia chi interagisce',camera:'La telecamera verticale segue regali e condivisioni',zoom:'Zoom sui momenti importanti',welcomeOpt:'Saluta chi entra nella stanza',lobbySec:'Sala (secondi)',victorySec:'Schermata campione (secondi)',help:'Tutto appare dentro le due catture.',bot:'Bot'}
         });
         function arenaEngageText(key){return (ARENA_ENGAGE_COPY[currentLanguage]||ARENA_ENGAGE_COPY.es)[key];}
         function saveArenaEngage(){try{localStorage.setItem(ARENA_ENGAGE_KEY,JSON.stringify(arenaEngageStored));}catch(_e){/* Private browsing may block storage. */}}
@@ -13919,7 +14023,7 @@
             if(!body)return;
             const box=document.createElement('div');box.id='arenaEngageSettings';box.className='arena-engage-settings';
             const title=document.createElement('h4');title.dataset.engageTitle='';box.appendChild(title);
-            for(const key of ['ticker','stands','picker','giftStreak','spotlight','camera','welcome','bubbles']){
+            for(const key of ['ticker','stands','picker','giftStreak','spotlight','camera','zoom','welcome','bubbles']){
                 const label=document.createElement('label');label.className='arena-engage-option';
                 const input=document.createElement('input');input.type='checkbox';input.dataset.engageOption=key;input.id='arenaEngage_'+key;
                 input.addEventListener('change',()=>setArenaEngageOption(key,input.checked));
@@ -15089,7 +15193,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.110.0',
+            version: '1.111.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

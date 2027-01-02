@@ -23,7 +23,8 @@ const movesBlock = (() => {
 
 function engine(mode = 'smash') {
   const texts = [];
-  const e = vm.createContext({arenaLink,
+  const moments = [];
+  const e = vm.createContext({arenaLink, moments, ARENA_MOMENT:{out:50}, arenaShowMoment:(list, ticks) => moments.push([list, ticks]),
     gameState:'COMBAT', activeMode:mode, koSequenceActive:false, arenaSimulationTick:100, arenaRoundRevision:1, arenaSpecialCaster:null,
     specialCastHits:new Map(), pendingMeleeAttacks:[], fighters:[], keys:{w:false,a:false,s:false,d:false,space:false,jumpPressed:false},
     arenaRoundMod:{damage:1,knockback:1,energyRegen:1,movement:1}, arenaCombatRules:{damage:1,knockback:1,powerMode:'full'},
@@ -438,4 +439,5 @@ test('v1.29 in Smash a hit that will send the rival out holds the picture and sl
   assert.equal(e.arenaDecisivePace(), 1, 'an ordinary launch keeps its pace');
   e.applyDamage(out, 10, a, false, 'normal', 'forward');
   assert.ok(out.hitlag >= 14 && a.hitlag >= 14); assert.ok(e.arenaDecisivePace() < 1);
+  assert.deepEqual(e.moments.map(([list, ticks]) => [list[0] === out, list[1] === a, ticks]), [[true, true, 50]], 'v1.111 the LIVE comes closer, once');
 });

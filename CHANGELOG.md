@@ -1,3 +1,15 @@
+## v1.111.0 — Cámara más cerca y zoom en los momentos importantes (2027-01-01)
+
+PolKent: «necesito mejorar la cámara para el modo juego que se acerque más para el modo arena cuando es un solo jugador individual, también quisiera implementar en el modo stream un modo zoom para momentos importantes». Vio el video y eligió «B, mucho más cerca».
+
+- **Modo Juego, Arena, un jugador:** la cámara sigue a tu luchador y a los rivales que pelean a su lado, más del doble de cerca que antes, con el celular de lado o parado.
+- **Flechitas en el borde** señalan, con su color, a los tres rivales más cercanos que quedan fuera.
+- **Nombres y barras** no crecen con el acercamiento.
+- **Multijugador y Espectador** quedan como estaban.
+- **LIVE:** las dos vistas se acercan solas en un ultra, en el golpe que saca a alguien en Smash, en el K.O. final y en la caída del jefe, y luego vuelven. Los textos de la pantalla no se mueven.
+- Entre un acercamiento y otro pasan al menos cinco segundos; el K.O. final sale siempre.
+- **Se apaga** en Ajustes › Avanzados, «Zoom en momentos clave».
+
 ## v1.110.0 — Opciones avanzadas en su propia pantalla (2027-01-01)
 
 PolKent: «en el menú de jugar ahora del modo juego necesitamos opciones avanzadas que abran una pantalla de ajustes más cómoda». Vio la imagen y eligió «Sí, y en Multijugador».
