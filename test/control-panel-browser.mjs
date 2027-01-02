@@ -89,5 +89,29 @@ try{
         await win.close();await page.waitForFunction(()=>!document.documentElement.classList.contains('arena-control-away'));
         assert.equal(await page.evaluate(()=>arenaWorkspace.mode==='stream'?arenaStreamTab():'panel'),'panel');
     });
+    await check('v1.115 A phone lying down: one big fight, six buttons and each panel over it; standing up, the vertical view',async()=>{
+        for(const viewport of [{width:844,height:390},{width:667,height:375}]){
+            const context=await app.browser.newContext({viewport,isMobile:true,hasTouch:true}),p=await context.newPage();p.on('pageerror',e=>errors.push(e.stack));
+            await p.route('https://**',r=>r.abort());await p.goto(app.url,{waitUntil:'load'});await p.waitForFunction(()=>window.ArenaLive&&arenaLiveInitialized);
+            await p.evaluate(()=>{soundEnabled=false;});await p.waitForFunction(()=>monitorFocus==='16:9');
+            const see=()=>p.evaluate(()=>{const r=document.getElementById('viewport16x9').getBoundingClientRect(),on=id=>document.getElementById(id).checkVisibility();
+                return {wide:r.width/innerWidth>.79&&r.left>=0&&r.top>=0&&r.bottom<=innerHeight+1,deck:on('arenaControlDeck'),chat:on('arenaDockLeft'),settings:isSettingsOpen,
+                    cards:[...document.querySelectorAll('#arenaControlDeck .acp-card')].filter(n=>n.checkVisibility()).map(n=>n.dataset.card).join()};});
+            const tap=key=>p.locator(`#arenaPhoneRail [data-phone="${key}"]`).tap(),shut={wide:true,deck:false,chat:false,settings:false,cards:''};
+            assert.deepEqual(await see(),shut);
+            await tap('fight');assert.deepEqual(await see(),{...shut,deck:true,cards:'fight'});
+            await tap('gifts');assert.deepEqual(await see(),{...shut,deck:true,cards:'gifts'});
+            assert.equal(await p.evaluate(()=>{const d=document.getElementById('arenaControlDeck');return d.scrollWidth<=d.clientWidth;}),true);
+            await tap('players');assert.deepEqual(await see(),{...shut,deck:true,cards:'players,bots'});
+            await tap('dock');assert.deepEqual(await see(),{...shut,chat:true});
+            await tap('settings');assert.equal((await see()).settings,true);await tap('settings');assert.deepEqual(await see(),shut);
+            await tap('pause');assert.equal(await p.evaluate(()=>isGamePaused),true);await tap('pause');assert.equal(await p.evaluate(()=>isGamePaused),false);
+            // Nothing on the rail is cut in any language.
+            for(const lang of ['es','en','fr','de','zh','ja','pt','it'])assert.deepEqual(await p.evaluate(lang=>{setLanguage(lang);refreshArenaPhoneRail();return [...document.querySelectorAll('#arenaPhoneRail .al')].filter(n=>n.scrollWidth>n.clientWidth).map(n=>n.textContent);},lang),[],lang+viewport.width);
+            await p.setViewportSize({width:viewport.height,height:viewport.width});await p.waitForFunction(()=>monitorFocus==='9:16'&&!document.documentElement.classList.contains('arena-phone'));
+            assert.equal(await p.evaluate(()=>document.getElementById('viewport9x16').getBoundingClientRect().height>innerHeight*.7&&!document.getElementById('arenaPhoneRail').checkVisibility()),true);
+            await context.close();
+        }
+    });
     assert.deepEqual(errors,[]);
 }finally{await app.close();}

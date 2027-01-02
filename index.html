@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arena Live v1.114 — TikTok LIVE</title>
+    <title>Arena Live v1.115 — TikTok LIVE</title>
     <!--
       ARENA LIVE · GAME RUNTIME
       The classic game script stays here; utility CSS is built locally and
@@ -13,7 +13,7 @@
       have been migrated to explicit event listeners.
     -->
     <!-- Styles are built once; no browser compiler runs during a stream. -->
-    <link rel="stylesheet" href="styles/arena-ui.css?v=1.114">
+    <link rel="stylesheet" href="styles/arena-ui.css?v=1.115">
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAYFBMVEVzYlDQUjRCKCnPNDb/+92NeWAAAAD9wD7m1ryOXR6KdmCSg2TxQUDVoTcRDyD/joYVEh0PDBoaFyKKdmAnGSGBblrlqzr4uT0wISViUkOGc12ciXD05snMSy3qNzciFh03kCZAAAAAIHRSTlP5/////yAA////2SH//////v/+/v/+/////v3//////xQC618AAAE7SURBVHhehZPbdoQgDEVRqnNvkxhE6Aj//5dd4WLVsZ39kojHkwRQ9Z3xJqMq5dl40/XqpggKU6UuAKmbMoAFOD8zZ6pLCEZ5QMwaen5knhMiRh10RPDiABcRwbQ4tACov+5Bi4MhhAjIDzs2cyPMzWgfHO4hhEgikJaQx9PYcqaVXIcQ9EZgx+mTBGTJWQfNyCsHO9bxkgCZGSCXqF9xGkfKiSBtRhIguWxbe5h2gupgx4rdOpQp7JpUItYe8pg7AUC8xO0UtpkzTSmxd1ht1EsPZXPyaC9jAlBLq9kPBG8dtraLA1HZ6j8FjrbH/dvkKeVvHcphsZwF8TzPnK7DOod0H/IVBmZe7veSSw+8/AUHsFHD978ManiDGpxTLnMUB+UH44wXjqPqrt75VOYoXjvVd/m1KF5j1/8AB8hL2eLrcgwAAAAASUVORK5CYII=">
     <!-- Google Fonts: Inter for body text. Headings use the embedded pixel font. -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -1977,6 +1977,25 @@ html.arena-control-window body{box-sizing:border-box;min-height:100%;margin:0;pa
 #arenaControlNotice[hidden]{display:none}
 html.arena-cabin #arenaControlDeck{display:block;grid-column:2;grid-row:2;container-type:inline-size;min-width:0;max-height:48dvh;overflow:auto;scrollbar-width:thin}
 html.arena-cabin.arena-control-away #arenaControlDeck{display:none}
+/* v1.115 · Modo PC on a phone lying down: one big fight, six buttons and each panel over the fight. */
+#arenaPhoneRail{display:none}
+html.arena-phone{--ph-w:min(calc(100vw - 132px),calc(100dvh * 16 / 9));overflow:hidden}
+html.arena-phone body>header{display:none!important}
+html.arena-phone #arenaPhoneRail{position:fixed;inset:0 0 0 var(--ph-w);z-index:60;display:grid;grid-template-rows:repeat(6,minmax(0,1fr));gap:5px;padding:6px max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) 6px;background:#16141e}
+#arenaPhoneRail button{display:flex;align-items:center;gap:7px;min-width:0;padding:0 8px;border:2px solid #4a4358;background:#2f2b3d;color:#efe6d2;font:600 clamp(12.5px,1.75vw,15px)/1.25 Inter,system-ui,sans-serif;text-align:left}
+#arenaPhoneRail .al{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#arenaPhoneRail .ai{flex:none;width:20px;height:20px;color:#ffd98a}
+#arenaPhoneRail button[aria-pressed="true"]{background:#e8b04a;border-color:#e8b04a;color:#1a1206}#arenaPhoneRail button[aria-pressed="true"] .ai{color:#1a1206}
+html.arena-phone :is(#dualMonitorsGrid,#broadcastStageSection){transform:none!important;overflow:visible!important;contain:none!important}
+html.arena-phone :is(#card-16x9,#viewport16x9):not(:fullscreen){position:fixed!important;inset:calc((100dvh - var(--ph-w) * 9 / 16) / 2) auto auto 0!important;width:var(--ph-w)!important;height:calc(var(--ph-w) * 9 / 16)!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border-radius:0!important}
+html.arena-phone body :is(#arenaControlDeck,#arenaDockLeft){position:fixed!important;inset:0 calc(100vw - var(--ph-w)) 0 auto!important;z-index:55;width:min(330px,48vw)!important;height:100dvh!important;max-height:none!important;margin:0!important;padding:6px!important;overflow:auto;background:#16141e;border-left:2px solid #e8b04a;display:none!important}
+html.arena-phone:is([data-phone-drawer="fight"],[data-phone-drawer="gifts"],[data-phone-drawer="players"]) body #arenaControlDeck,html.arena-phone[data-phone-drawer="dock"] body #arenaDockLeft{display:flex!important;flex-direction:column}
+html.arena-phone #arenaControlDeck>.arena-control{display:block;width:100%}
+html.arena-phone #arenaControlDeck .acp-card{display:none}
+html.arena-phone[data-phone-drawer="fight"] #arenaControlDeck [data-card="fight"],html.arena-phone[data-phone-drawer="gifts"] #arenaControlDeck [data-card="gifts"],html.arena-phone[data-phone-drawer="players"] #arenaControlDeck :is([data-card="players"],[data-card="bots"]){display:block;margin:0 0 6px}
+html.arena-phone #arenaControlDeck :is(button,select){min-height:38px}html.arena-phone #arenaControlDeck .acp-live{flex-wrap:wrap}html.arena-phone #arenaControlDeck .acp-live>b{flex:1 1 auto}html.arena-phone #arenaControlDeck .acp-live>input{display:block;flex:1 1 90px;min-height:34px}html.arena-phone #arenaControlDeck .acp-live>small{display:none}
+html.arena-phone #arenaControlDeck [data-card="gifts"] .acp-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.arena-phone body:not(:has(#broadcastStageSection:fullscreen)) #settingsPauseModal{position:fixed!important;inset:0 auto 0 0!important;width:var(--ph-w)!important;height:100dvh!important;padding:0!important}
 @container (min-width:560px){#arenaControlDeck>.arena-control{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container (min-width:900px){#arenaControlDeck>.arena-control{grid-template-columns:minmax(0,1.2fr) minmax(0,.95fr) minmax(0,1.9fr) minmax(0,1.1fr)}}
 /* v1.98 · on a laptop every word of the deck fits: the buttons with a word leave their icon out and each column takes what its word needs. */
@@ -2878,20 +2897,20 @@ html:not(.arena-cabin) #arenaHeaderActions :is(#arenaCabinWindowBtn,#arenaCabinP
             </div> <!-- settingsPanelsScroll -->
 
             <div class="px-5 py-3 bg-slate-950 border-t border-slate-800/90 flex items-center justify-between text-xs text-slate-400">
-                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.114 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
+                <div id="arenaVersionInfo" data-no-translate aria-label="Versión del juego">Arena Live v1.115 · TikTok</div><a id="arenaSettingsPlayLink" href="../mobile.html" data-no-translate hidden><svg class="ai"><use href="#ai-gamepad"/></svg><span data-cabin-label="playNow">Jugar ahora</span></a><span>Esc / P</span>
             </div>
         </div>
     </div>
 
     <!-- ==================== COMPLETE GAME ENGINE, LOBBY & VICTORY SCRIPT ==================== -->
-    <script src="engine/arena-core.js?v=1.114"></script>
-    <script src="engine/arena-render.js?v=1.114"></script>
-    <script src="engine/arena-audio.js?v=1.114"></script>
-    <script src="engine/arena-settings.js?v=1.114"></script>
-    <script src="engine/arena-balance-evidence.js?v=1.114"></script>
-    <script defer src="engine/arena-voice.js?v=1.114"></script>
-    <script defer src="portable/mobile-faces.js?v=1.114"></script>
-    <script src="engine/arena-game.js?v=1.114"></script>
+    <script src="engine/arena-core.js?v=1.115"></script>
+    <script src="engine/arena-render.js?v=1.115"></script>
+    <script src="engine/arena-audio.js?v=1.115"></script>
+    <script src="engine/arena-settings.js?v=1.115"></script>
+    <script src="engine/arena-balance-evidence.js?v=1.115"></script>
+    <script defer src="engine/arena-voice.js?v=1.115"></script>
+    <script defer src="portable/mobile-faces.js?v=1.115"></script>
+    <script src="engine/arena-game.js?v=1.115"></script>
 </body>
 </html>
 

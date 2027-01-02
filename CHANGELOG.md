@@ -1,3 +1,11 @@
+## v1.115.0 — Modo PC en el celular (2027-01-02)
+
+PolKent: «revisa el Modo PC en celulares […] las pantallas se ven diminutas». Vio la imagen y eligió «Sí, como en la imagen».
+
+- **Celular acostado:** una sola pelea grande y seis botones al costado: Pelea, Regalos, Jugadores, Chat, Pausa y Ajustes.
+- Cada botón abre su panel encima de la pelea y se cierra al tocarlo otra vez. Son los mismos paneles de la computadora.
+- Con el celular de pie sigue la vista vertical. En la computadora no cambia nada.
+
 ## v1.114.0 — Modo espectador (2027-01-02)
 
 PolKent: «me gustaría el botón se llame modo espectador, poder interactuar como lo haría un espectador en TikTok simulando las mismas acciones con un interfaz especial […] sin tener toda la complejidad del modo streamer». Eligió «Solo comentarios, como TikTok» y «Con monedas de juego».
