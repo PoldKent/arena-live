@@ -242,7 +242,6 @@ function arenaPortableSyncPresets(){
     const box=document.getElementById('arenaPortablePresets'),copy=ARENA_PRESET_COPY[currentLanguage]||ARENA_PRESET_COPY.es;
     const exact=!arenaPresetDifferences(arenaPresetCurrent(),arenaPresetValues(arenaPreset.id)).length;box.setAttribute('aria-label',copy.title);
     [...box.children].forEach((b,i)=>{b.textContent=copy.names[i];b.title=copy.about[i];b.setAttribute('aria-pressed',String(exact&&b.dataset.gamePreset===arenaPreset.id));});
-    arenaRulesFitText(box.children);
 }
 function arenaPortablePickPreset(id){
     applyArenaPreset(id);
@@ -1796,6 +1795,8 @@ function arenaPortableFitSetup(){
     if(!wide&&scale<1.15)scale=1;
     scale=Math.min(4,Math.floor(scale*100)/100);
     if(scale!==1){card.style.zoom=scale;host.classList.add('is-fitted');}
+    // Widths round differently at each scale, so the short labels are fitted once the card has its own.
+    arenaRulesFitText(card.querySelectorAll('#arenaPortablePresets button,#arenaPortablePlay :is(.arena-rule-sides button,.arena-rule-tiles :is(b,small))'));
 }
 function arenaPortableReady() {
     const host=document.createElement('section');host.id='arenaPortableSetup';host.hidden=true;
