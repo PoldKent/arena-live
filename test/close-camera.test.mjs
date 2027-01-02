@@ -9,8 +9,8 @@ const constant=name=>{const m=html.match(new RegExp(`const ${name}=[^;]*;`));ass
 const fighter=(x,y,more={})=>({x,y,z:0,radius:17.5,eliminated:false,...more});
 const engine=(state={})=>{
   const e=vm.createContext({WORLD_W:960,WORLD_H:540,STAGE_LEFT:125,STAGE_RIGHT:835,gameState:'COMBAT',activeMode:'iso',screenShake:0,arenaScreenShake:0,arenaSimulationTick:0,arenaDuelSparks:[],
-    fighters:[],game:true,friends:false,arenaEngage:{zoom:true},arenaUltra:null,camera9x16:{x:480,y:335,zoom:1},arenaCameraFocusTarget:()=>null,...state});
-  vm.runInContext('const arenaPlayGameActive=()=>game,arenaIsStreamStage=()=>!game,arenaLink={shared:()=>friends},arenaIsUltraCast=f=>f===arenaUltra,arenaPadNow=()=>null;'
+    fighters:[],game:true,friends:false,watched:null,arenaEngage:{zoom:true},arenaUltra:null,camera9x16:{x:480,y:335,zoom:1},arenaCameraFocusTarget:()=>null,...state});
+  vm.runInContext('const arenaPlayGameActive=()=>game,arenaIsStreamStage=()=>!game,arenaLink={shared:()=>friends,follow:()=>watched},arenaIsUltraCast=f=>f===arenaUltra,arenaPadNow=()=>null;'
     +['ARENA_DUEL','ARENA_SMASH_CAMERA','ARENA_SOLO_CAMERA','arenaCloseUp','ARENA_MOMENT','arenaMoment'].map(constant).join('\n')
     +'const ARENA_CAMERA16_REST={x:WORLD_W*.5,y:WORLD_H*.54,zoom:1,live:false},camera16x9={...ARENA_CAMERA16_REST};globalThis.wide=camera16x9;globalThis.close=arenaCloseUp;globalThis.moment=arenaMoment;'
     +['arenaDuelCameraActive','frameArenaDuelCamera','arenaSmashCameraActive','frameArenaSmashCamera','arenaSoloFighter','frameArenaSoloCamera','arenaShowMoment','liftArenaMoment','layArenaMoment','updateArenaCamera16x9','updateSmartCamera9x16','updateArenaCamera9x16'].map(source).join('\n'),e);
@@ -33,6 +33,11 @@ test('with friends, as a spectator, in Smash and after the fight the camera is t
   assert.equal(engine({fighters:[fighter(480,300),fighter(540,300)]}).run().wide.zoom,1);
   assert.ok(engine({activeMode:'smash',fighters:all()}).run().wide.zoom<=1.45);
   const e=engine({fighters:all()}).run();e.gameState='VICTORY';e.run();assert.equal(e.wide.zoom,1);assert.equal(e.wide.live,false);assert.equal(e.close.wide,1);
+});
+test('Modo espectador: the camera goes with whom the viewer follows, and with nobody it is the one of always',()=>{
+  const a=fighter(700,300),e=engine({game:false,fighters:[a,fighter(300,300)],watched:a}).run();
+  assert.ok(e.wide.zoom>=2.39&&on(e.wide,a,960,540));assert.ok(on(e.camera9x16,a,540,960));
+  e.watched=null;e.run();assert.equal(e.wide.zoom,1);
 });
 test('when you fall and will be back, the picture waits; out for good, it opens again',()=>{
   const f=you(700,300),e=engine({fighters:[f,fighter(300,300)]}).run(),x=e.wide.x;

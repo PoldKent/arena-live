@@ -58,15 +58,14 @@ try{
         assert.equal(await page.locator('#arenaGameTitle').isVisible(),true);
         await page.locator('#arenaGamePlay').tap();
         assert.equal(await page.locator('#arenaGameTitle').isVisible(),false);
-        // v1.65: Jugar ahora chooses the fighter and the rules in one screen; «Más reglas» leads to Nueva partida.
-        assert.equal(await page.locator('#arenaRosterStart').isVisible(),true);await page.locator('#arenaRosterRules [data-rule-more]').tap();await page.locator('#arenaRosterMore').tap();
+        // v1.116: Jugar ahora opens the one menu, with your fighter on its card; Modo espectador opens the same one.
         assert.equal(await page.locator('#arenaPortableSetup').isVisible(),true);
         assert.equal(await page.locator('#arenaPortableNotice').isVisible(),false);
-        // v0.71: Nueva partida is the way into Modo espectador, so the choice shows in the game too.
-        assert.equal(await page.locator('#arenaPortableModeOptions').isVisible(),true);
+        assert.equal(await page.locator('#arenaPortableTitle').textContent(),'Jugar ahora');
+        assert.equal(await page.locator('#arenaPortableModeOptions').isVisible(),false);
         assert.equal(await page.locator('input[name="arenaPortableMode"][value="player"]').isChecked(),true);
         assert.match(await page.locator('[data-portable-count="12"]').innerText(),/Arena/);
-        // v1.65: Nueva partida shows your fighter and one button to the select screen.
+        // v1.65: it shows your fighter and one button to the select screen.
         await page.locator('#arenaPortableFighter').tap();await page.locator('[data-roster-pick="'+firstClass+':2"]').tap();
         assert.equal(await page.evaluate(()=>ArenaPortable.getProfile().skin),2);
         await page.locator('[data-roster-pick="'+firstClass+':0"]').tap();
@@ -939,7 +938,7 @@ try{
     await fallback.addInitScript(()=>{Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Storage denied','SecurityError');}});});
     await fallback.goto(pathToFileURL(build.path).href,{waitUntil:'load'});
     await check('still runs with blocked file storage and on a narrow phone',async()=>{
-        await fallback.locator('#arenaGamePlay').tap();await fallback.locator('#arenaRosterRules [data-rule-more]').tap();await fallback.locator('#arenaRosterMore').tap();
+        await fallback.locator('#arenaGamePlay').tap();
         await fallback.locator('#arenaPortableFighter').tap();await fallback.locator('[data-roster-pick="titan:1"]').tap();
         await fallback.locator('#arenaRosterLookBtn').tap();await fallback.locator('[data-roster-look="2"]').tap();await fallback.locator('#arenaGameRosterClose').tap();
         await fallback.locator('#arenaPortableStart').tap();await fallback.waitForTimeout(150);
@@ -970,7 +969,7 @@ try{
     });
     await check('v0.61 a finished match shows the game result instead of the LIVE victory screen',async()=>{
         await fallback.locator('#arenaGamePlay').tap();
-        await fallback.locator('#arenaRosterStart').tap();await fallback.waitForTimeout(150);
+        await fallback.locator('#arenaPortableStart').tap();await fallback.waitForTimeout(150);
         await fallback.evaluate(()=>triggerVictoryScreen(fighters.find(f=>f.isStreamer)));
         assert.equal(await fallback.locator('#arenaGameResult').isVisible(),true);
         assert.equal(await fallback.locator('#arenaGameResultTitle').innerText(),'¡GANASTE!');
@@ -1003,9 +1002,9 @@ try{
         await deskPage.setViewportSize({width:575,height:971});await deskPage.waitForTimeout(120);
         const upright=await look();assert.ok(!upright.wide&&upright.below&&upright.zoom===1&&Math.round(upright.width)===460,JSON.stringify(upright));
         await deskPage.setViewportSize({width:1366,height:768});await deskPage.waitForTimeout(120);
-        await deskPage.locator('.arena-mobile-mode-choice',{has:deskPage.locator('input[value="director"]')}).first().click();await deskPage.waitForTimeout(120);
+        await deskPage.evaluate(()=>arenaGameOpenSetup('director'));await deskPage.waitForTimeout(120);
         assert.ok(await deskPage.evaluate(()=>{const r=document.querySelector('.arena-portable-card').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'Modo espectador fits too');
-        await deskPage.locator('.arena-mobile-mode-choice',{has:deskPage.locator('input[value="player"]')}).first().click();
+        await deskPage.evaluate(()=>arenaGameOpenSetup('player'));
         await deskPage.locator('#arenaPortableFighter').click();await deskPage.locator('[data-roster-pick="ninja:1"]').click();await deskPage.locator('#arenaGameRosterClose').click();await deskPage.locator('[data-portable-count="4"]').click();
         await deskPage.locator('#arenaPortableStart').click();await deskPage.waitForTimeout(150);
         assert.deepEqual(await deskPage.evaluate(()=>[ArenaLive.getState().phase,fighters.length,fighters.find(f=>f.isStreamer).archetypeKey]),['COMBAT',4,'ninja']);
@@ -1064,8 +1063,8 @@ try{
         await roomPage.locator('#arenaRoomRules [data-rule-stage="1v1"]').tap();assert.match(await tile('seats').innerText(),/2$/);assert.equal(await tile('seats').isDisabled(),true);
         await roomPage.locator('#arenaRoomRules [data-rule-stage=smash]').tap();assert.match(await tile('seats').innerText(),/4$/);
         await tile('bots').focus();await roomPage.keyboard.press('Enter');assert.equal(await roomPage.evaluate(()=>arenaNetBots),false);
-        // v1.110 · The same Opciones avanzadas, without Modo espectador, and back to the room.
-        await roomPage.locator('#arenaRoomRules [data-rule-more]').tap();assert.equal(await roomPage.locator('#arenaRosterMore').isVisible(),false);const hp=await roomPage.evaluate(()=>arenaCombatRules.maxHp);
+        // v1.110 · The same Opciones avanzadas, and back to the room.
+        await roomPage.locator('#arenaRoomRules [data-rule-more]').tap();const hp=await roomPage.evaluate(()=>arenaCombatRules.maxHp);
         await roomPage.locator('[data-advanced=maxHp] [data-step="1"]').tap();assert.equal(await roomPage.evaluate(()=>arenaCombatRules.maxHp),hp+20);await roomPage.evaluate(hp=>{setArenaCombatRule('maxHp',hp);arenaRulesChanged();},hp);
         await roomPage.locator('#arenaAdvancedClose').tap();assert.equal(await roomPage.locator('#arenaRoomRules').isVisible(),true);
         const size=roomPage.viewportSize();

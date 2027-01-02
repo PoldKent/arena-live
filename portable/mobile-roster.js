@@ -82,9 +82,7 @@ function arenaRosterWear(look){
     try{localStorage.setItem(ARENA_ROSTER_LOOKS_KEY,JSON.stringify(arenaRosterLooks));}catch(_){/* Without storage they last until the game closes. */}
     arenaGameSyncRoster();
 }
-// ----- Jugar ahora: the rules of the match sit under the fighter, as in Super Smash Bros., and the fight starts from here. -----
-// They are the same rules as in Nueva partida, which stays one tap away («Más reglas») with Modo espectador and the rest.
-let arenaRosterMatch=false;
+// ----- The rules of a match, the same in the menu of Jugar ahora and in a room of Multijugador -----
 const arenaRulesPeople=()=>Math.max(1,arenaRoomList.length);
 const arenaRulesFit=list=>{const room=arenaPortablePlayRoom();return list.filter(n=>n<=room);};
 const arenaRulesTimes=v=>v+'×';
@@ -115,10 +113,10 @@ const ARENA_ROSTER_RULES=Object.freeze({
 });
 // By teams, the place of «Luchadores» says how many there are in each team.
 const arenaRulesAt=(key,teams=arenaSquads.on)=>ARENA_ROSTER_RULES[teams&&(key==='count'||key==='seats')?'squads':key];
-// v1.102 · PolKent: the stage and every rule in sight, the same in Jugar ahora and in a room of Multijugador. The last tile
-// opens the rest on a screen of its own (v1.110).
+// v1.102 · PolKent: every rule in sight. The last tile opens the rest on a screen of its own (v1.110). Since v1.116 the menu of
+// Jugar ahora has its own buttons for the fighters, the lives, the level and the stage: here go the rest and the size of the teams.
 const ARENA_RULE_TILES=Object.freeze({
-    play:['count','kind','amount','level','powers','pace','finisher','more'],
+    play:['count','powers','pace','finisher','more'],
     room:['seats','kind','amount','bots','powers','pace','finisher','more']
 });
 const ARENA_RULE_STAGES=Object.freeze({rotate:'Rotar',iso:'Arena',smash:'Smash','1v1':'Duelo'});
@@ -142,6 +140,7 @@ function arenaRosterSyncRules(){
         for(const b of box.children){b.textContent=t(ARENA_RULE_SIDES[b.dataset.ruleSides]);b.setAttribute('aria-pressed',String((b.dataset.ruleSides==='on')===arenaSquads.on));}arenaRulesFitText(box.children);}
     for(const box of document.querySelectorAll('.arena-rule-tiles:not([data-read])')){box.setAttribute('aria-label',t('Reglas'));
         for(const b of box.children){
+            if(box.dataset.rules==='play'&&b.dataset.rosterRule==='count')b.hidden=!arenaSquads.on;
             if('ruleMore' in b.dataset){arenaRulesWrite(b,'Opciones','Avanzadas');continue;}
             const rule=arenaRulesAt(b.dataset.rosterRule),value=rule.now();b.disabled=rule.list().filter(v=>v!==value).length===0;
             arenaRulesWrite(b,typeof rule.label==='function'?rule.label():rule.label,rule.text(value));
@@ -154,7 +153,7 @@ function arenaRosterTurnRule(key,step){
     if(at<0)next=typeof now==='number'?(step>0?Math.min(list.length-1,list.filter(v=>v<now).length):Math.max(0,list.filter(v=>v<now).length-1)):0;
     rule.set(list[next]);arenaRulesChanged();
 }
-function arenaRulesChanged(){arenaGameSyncRules(document.getElementById('arenaPortableRules'));arenaRosterSyncRules();if(arenaRoom)arenaRoomRender();}
+function arenaRulesChanged(){arenaGameSyncRules(document.getElementById('arenaPortableRules'));arenaPortableSyncRotation();if(arenaRoom)arenaRoomRender();}
 function arenaRulesBind(root){
     root.querySelectorAll('[data-rule-stage]').forEach(b=>b.onclick=()=>{setArenaFixedStage(b.dataset.ruleStage);arenaRulesChanged();});
     root.querySelectorAll('[data-rule-sides]').forEach(b=>b.onclick=()=>{
@@ -174,7 +173,6 @@ function arenaAdvancedInstall(){
     sheet.innerHTML='<h2 id="arenaAdvancedTitle" data-text="Opciones avanzadas"></h2><div class="arena-advanced-body">'
         +'<section><h3 data-text="Luchadores"></h3>'+['maxHp','damage','knockback','movement'].map(arenaAdvancedSlider).join('')+'</section>'
         +'<section><h3 data-text="Pelea"></h3>'+['attack','modeHeal','mates'].map(arenaAdvancedChoice).join('')+'</section>'
-        +'<section id="arenaAdvancedWatch"><h3 data-text="Solo mirar"></h3><div class="arena-advanced-pick"><span><i data-text="Espectador"></i></span><button type="button" id="arenaRosterMore" data-text="Abrir"></button></div></section>'
         +'</div><footer><button type="button" id="arenaAdvancedReset" data-text="De fábrica"></button><button type="button" id="arenaAdvancedClose" data-text="Listo"></button></footer>';
     document.body.append(sheet);
     for(const row of sheet.querySelectorAll('[data-advanced]')){
@@ -186,12 +184,11 @@ function arenaAdvancedInstall(){
     }
     document.getElementById('arenaAdvancedClose').onclick=()=>arenaAdvancedShow(false);
     document.getElementById('arenaAdvancedReset').onclick=()=>{document.getElementById('arenaGameRulesReset').click();setArenaSquads({hurt:false});arenaRulesChanged();};
-    document.getElementById('arenaRosterMore').onclick=()=>{arenaAdvancedShow(false);arenaGameShowRoster(false);};
     sheet.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();arenaAdvancedShow(false);}});
 }
 function arenaAdvancedShow(show,opener=null){
     const sheet=document.getElementById('arenaGameAdvancedSheet');if(!sheet||sheet.hidden===!show)return;
-    if(show){arenaAdvancedOpener=opener;document.getElementById('arenaAdvancedWatch').hidden=opener?.parentNode.dataset.rules==='room';}
+    if(show)arenaAdvancedOpener=opener;
     sheet.hidden=!show;if(show){sheet.querySelector('.arena-advanced-body').scrollTop=0;arenaAdvancedSync();}
     arenaGameApplyShell();requestAnimationFrame(arenaMobileSyncOverlayNavigation);
     (show?document.getElementById('arenaAdvancedClose'):arenaAdvancedOpener)?.focus({preventScroll:true});
@@ -234,14 +231,7 @@ function arenaRulesShow(host,text){
     shown.forEach((key,i)=>arenaRulesWrite(tiles[i],key==='amount'?(rules.kind==='time'?'Tiempo':'Vidas'):arenaRulesAt(key,teams).label,arenaRulesAt(key,teams).text(rules[teams&&key==='seats'?'squads':key])));
 }
 function arenaRulesMount(host){if(!host.firstChild){host.innerHTML=arenaRulesStagesHTML()+arenaRulesSidesHTML()+arenaRulesTilesHTML('room');arenaRulesBind(host);}arenaRosterSyncRules();}
-// Modo espectador takes no fighter and a fight with friends has the rules of its host: both keep their own screens.
-function arenaRosterOpenMatch(){
-    if(!arenaGameMode()||!arenaPortableSetupOpen||arenaPlayShared()||arenaPortableProfile.mode!==ARENA_MOBILE_MODES.PLAYER)return false;
-    arenaRosterMatch=true;arenaGameShowRoster(true);return true;
-}
-function arenaRosterLeave(){const match=arenaRosterMatch;arenaGameShowRoster(false);if(match)arenaGameClosePortableSetup();}
-function arenaRosterStart(){arenaGameShowRoster(false);document.getElementById('arenaPortableStart').click();}
-// Nueva partida shows the fighter you take and one button to this screen, instead of a second list of its own.
+// The menu shows the fighter you take and one button to this screen, instead of a second list of its own.
 function arenaRosterDrawSetup(){
     const card=document.getElementById('arenaPortableFighter');if(!card||document.getElementById('arenaPortableSetup').hidden)return;
     const p=arenaPortableProfile,classKey=document.getElementById('arenaPortableClass').value||p.classKey,t=arenaMobileText;
@@ -252,13 +242,12 @@ function arenaRosterDrawSetup(){
     arenaRosterDrawFace(card.querySelector('canvas'),classKey,p.skin,p.look,true);
 }
 function arenaGameShowRoster(show){
-    const sheet=document.getElementById('arenaGameRoster');if(!show)arenaRosterMatch=false;if(!sheet)return;
-    if(show){sheet.dataset.match=String(arenaRosterMatch);document.getElementById('arenaGameRosterClose').textContent=arenaMobileText(arenaRosterMatch?'Volver':'Listo');document.getElementById('arenaRosterSkins').hidden=true;document.getElementById('arenaRosterStage').classList.remove('is-skins','is-new');}
+    const sheet=document.getElementById('arenaGameRoster');if(!sheet)return;
+    if(show){document.getElementById('arenaRosterSkins').hidden=true;document.getElementById('arenaRosterStage').classList.remove('is-skins','is-new');}
     sheet.hidden=!show;
     if(show){arenaGameSyncRoster();sheet.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});}
     arenaGameApplyShell();requestAnimationFrame(arenaMobileSyncOverlayNavigation);
     if(!show&&!document.getElementById('arenaGameTitle')?.hidden)document.getElementById('arenaGameFighters')?.focus({preventScroll:true});
-    if(show&&arenaRosterMatch)arenaRosterSyncRules();
     clearInterval(arenaRosterTimer);arenaRosterTimer=show?setInterval(arenaRosterDrawMoving,34):null;
     if(!show&&document.getElementById('arenaGameTitle')?.hidden===false)arenaGameDrawTitle();
     if(!show&&arenaPortableSetupOpen){arenaRosterDrawSetup();document.getElementById('arenaPortableFighter')?.focus({preventScroll:true});}
@@ -266,7 +255,7 @@ function arenaGameShowRoster(show){
 const ARENA_ROSTER_CSS=`#arenaGameAdvancedSheet{--g-gold:#e8b04a;--g-gold-lit:#ffd98a;--g-ember:#e2603a;position:fixed;inset:0;z-index:1740;box-sizing:border-box;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right),calc(50vw - 300px)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left),calc(50vw - 300px));background:repeating-linear-gradient(115deg,#ffffff07 0 14px,transparent 14px 28px),linear-gradient(160deg,#251f45,#0d0b12 62%),#0d0b12;color:#efe6d2;font:400 20px/1 "Jersey 15",system-ui,sans-serif}
 #arenaGameAdvancedSheet[hidden],#arenaGameAdvancedSheet [hidden]{display:none!important}
 #arenaGameAdvancedSheet h2{margin:0;font:italic 400 34px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-gold-lit);text-shadow:2px 2px 0 #0d0b12;white-space:nowrap;overflow:hidden}
-.arena-advanced-body{display:grid;gap:10px;grid-template-rows:minmax(auto,4fr) minmax(auto,2fr) minmax(auto,1fr);min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.arena-advanced-body{display:grid;gap:10px;grid-template-rows:minmax(auto,4fr) minmax(auto,2fr);min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .arena-advanced-body section{min-width:0;display:grid;align-content:space-evenly;gap:9px;padding:9px 12px 11px;border:2px solid #4a4360;background:#16141ee0}
 .arena-advanced-body h3{margin:0;font:400 22px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-gold)}
 .arena-advanced-slide{display:grid;grid-template-columns:104px 48px minmax(0,1fr) 48px;gap:8px;align-items:center}
@@ -283,7 +272,7 @@ const ARENA_ROSTER_CSS=`#arenaGameAdvancedSheet{--g-gold:#e8b04a;--g-gold-lit:#f
 .arena-advanced-slide input::-moz-range-thumb{box-sizing:border-box;width:18px;height:30px;border:2px solid #0d0b12;border-radius:0;background:var(--g-gold-lit)}
 #arenaGameAdvancedSheet footer{display:grid;grid-template-columns:1fr 2fr;gap:8px}#arenaGameAdvancedSheet #arenaAdvancedClose{min-height:54px;background:var(--g-ember);color:#fff4d6;font-size:30px}
 @media (max-height:700px) and (orientation:portrait){#arenaGameAdvancedSheet{gap:7px;padding-block:8px}.arena-advanced-body{gap:7px}.arena-advanced-body section{gap:6px;padding:7px 10px}#arenaGameAdvancedSheet button,.arena-advanced-slide input{min-height:42px;height:42px}#arenaGameAdvancedSheet #arenaAdvancedClose{min-height:46px}#arenaGameAdvancedSheet:has([data-advanced=mates]:not([hidden])) :is(.arena-advanced-body button,input){min-height:37px;height:37px}#arenaGameAdvancedSheet:has([data-advanced=mates]:not([hidden])) :is(.arena-advanced-body,section){gap:3px}}
-@media (orientation:landscape) and (min-aspect-ratio:5/4){#arenaGameAdvancedSheet{gap:clamp(6px,1.6dvh,14px);padding-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom));padding-inline:max(14px,env(safe-area-inset-left),calc(50vw - 560px)) max(14px,env(safe-area-inset-right),calc(50vw - 560px))}#arenaGameAdvancedSheet h2{font-size:clamp(27px,5dvh,48px)}.arena-advanced-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(auto,2fr) minmax(auto,1fr)}.arena-advanced-body section{align-content:space-between;gap:5px;padding:7px 10px}.arena-advanced-body section:first-child,.arena-advanced-body:has(#arenaAdvancedWatch[hidden]) section{grid-row:1/3}#arenaGameAdvancedSheet button,.arena-advanced-slide input{min-height:40px;height:40px}#arenaGameAdvancedSheet #arenaAdvancedClose{min-height:42px;height:auto;font-size:26px}}
+@media (orientation:landscape) and (min-aspect-ratio:5/4){#arenaGameAdvancedSheet{gap:clamp(6px,1.6dvh,14px);padding-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom));padding-inline:max(14px,env(safe-area-inset-left),calc(50vw - 560px)) max(14px,env(safe-area-inset-right),calc(50vw - 560px))}#arenaGameAdvancedSheet h2{font-size:clamp(27px,5dvh,48px)}.arena-advanced-body{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(auto,2fr) minmax(auto,1fr)}.arena-advanced-body section{align-content:space-between;gap:5px;padding:7px 10px}.arena-advanced-body section{grid-row:1/3}#arenaGameAdvancedSheet button,.arena-advanced-slide input{min-height:40px;height:40px}#arenaGameAdvancedSheet #arenaAdvancedClose{min-height:42px;height:auto;font-size:26px}}
 @media (orientation:landscape) and (min-aspect-ratio:5/4) and (max-height:430px){#arenaGameAdvancedSheet:has([data-advanced=mates]:not([hidden])) :is(.arena-advanced-body button,input){min-height:34px;height:34px}#arenaGameAdvancedSheet:has([data-advanced=mates]:not([hidden])) :is(.arena-advanced-body,section){gap:3px}#arenaGameAdvancedSheet:has([data-advanced=mates]:not([hidden])) .arena-advanced-pick i{font-size:16px}}
 @media (orientation:landscape) and (min-aspect-ratio:5/4) and (min-height:560px){#arenaGameAdvancedSheet{font-size:28px}.arena-advanced-body h3{font-size:32px}.arena-advanced-body b{font-size:38px}.arena-advanced-body section{align-content:space-evenly;padding:14px 20px}.arena-advanced-slide{grid-template-columns:150px 64px minmax(0,1fr) 64px;gap:12px}.arena-advanced-pick{grid-template-columns:150px;gap:12px}#arenaGameAdvancedSheet button,.arena-advanced-slide input{min-height:60px;height:60px;font-size:26px}#arenaGameAdvancedSheet [data-step]{font-size:40px}#arenaGameAdvancedSheet #arenaAdvancedClose{min-height:64px;font-size:38px}}
 .arena-rule-tiles [data-rule-more]{border-color:var(--g-gold)}
@@ -313,18 +302,14 @@ const ARENA_ROSTER_CSS=`#arenaGameAdvancedSheet{--g-gold:#e8b04a;--g-gold-lit:#f
 #arenaPlayPickAbout{position:relative;max-width:56%;text-shadow:1px 1px 0 #0d0b12}#arenaPlayPickAbout i{display:block;font:400 18px/1 "Jersey 15",system-ui,sans-serif;color:#fff4d6}#arenaPlayPickAbout small{display:block;margin-top:4px;font:600 12px/1.25 Inter,system-ui,sans-serif;color:#e9dfca}#arenaPlayPickAbout .is-long{display:none}html #arenaPlayPickAbout small:not(.is-long){display:block}
 #arenaRosterLookBtn{position:relative;margin-top:auto;max-width:100%;min-height:40px;padding:4px 10px 2px;border:2px solid #0d0b12;background:#1d1a27e6;color:var(--g-gold-lit);font:400 19px/1 "Jersey 15",system-ui,sans-serif;text-align:left;cursor:pointer}
 .arena-rule-tiles,.arena-rule-stages,.arena-rule-sides{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;min-width:0}.arena-rule-sides{grid-template-columns:repeat(2,minmax(0,1fr))}.arena-room-sheet .arena-room-rules{display:grid;gap:5px}
-#arenaGameRoster:not([data-match=true]) :is(#arenaRosterRules,#arenaRosterStages,#arenaRosterSides,#arenaRosterStart){display:none!important}
 :is(.arena-rule-tiles,.arena-rule-stages,.arena-rule-sides)>*{box-sizing:border-box;position:relative;min-width:0;display:grid;align-content:center;justify-items:center;border:2px solid #0d0b12;background:linear-gradient(180deg,#3a3450,#1d1a27);color:#efe6d2;font:400 19px/1 "Jersey 15",system-ui,sans-serif;text-align:center}
 :is(.arena-rule-tiles,.arena-rule-stages,.arena-rule-sides)>button{cursor:pointer;touch-action:manipulation}:is(.arena-rule-tiles,.arena-rule-stages,.arena-rule-sides)>button:focus-visible{outline:3px solid #fff4d6;outline-offset:1px;z-index:2}
-html #arenaGameRoster .arena-rule-tiles small{display:block!important}
+#arenaPortablePlay{display:grid;gap:5px}#arenaPortablePlay .arena-rule-tiles{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}.arena-rule-tiles>[hidden]{display:none!important}
 :is(.arena-rule-stages,.arena-rule-sides)>*{min-height:38px;padding:2px 1px 0;white-space:nowrap;overflow:hidden}:is(.arena-rule-stages,.arena-rule-sides)>:is([aria-pressed=true],[aria-current=true]){background:var(--g-gold);color:#1a1206}
 .arena-rule-tiles>*{min-height:46px;padding:3px 2px 2px}
 .arena-rule-tiles small{max-width:100%;font:400 13px/1 "Jersey 15",system-ui,sans-serif;color:#cfc4b2;white-space:nowrap;overflow:hidden}.arena-rule-tiles b{box-sizing:border-box;max-width:100%;font-weight:400;color:var(--g-gold-lit);white-space:nowrap;overflow:hidden}.arena-rule-tiles [data-roster-rule] b{padding-inline:12px}
 .arena-rule-tiles [data-roster-rule]:enabled:before,.arena-rule-tiles [data-roster-rule]:enabled:after{position:absolute;top:66%;translate:0 -50%;font:400 13px/1 system-ui,sans-serif;color:var(--g-ember)}.arena-rule-tiles [data-roster-rule]:enabled:before{content:"◂";left:3px}.arena-rule-tiles [data-roster-rule]:enabled:after{content:"▸";right:3px}.arena-rule-tiles [data-roster-rule]:disabled{cursor:default}
-#arenaGameRoster[data-match=true] .arena-roster-faces button{height:clamp(34px,4.8dvh,68px)}
-#arenaRosterStart{position:static!important;width:100%;min-height:50px;margin:0!important}
-#arenaGameRoster[data-match=true] #arenaGameRosterClose{position:absolute!important;right:max(8px,env(safe-area-inset-right));top:max(6px,env(safe-area-inset-top));bottom:auto!important;left:auto;height:auto;width:auto;min-width:0;min-height:30px;padding:4px 10px 2px;background:#1d1a27!important;color:var(--g-gold-lit)!important;border:2px solid #0d0b12!important;box-shadow:none!important;font-size:18px!important}
-#arenaGameRoster[data-match=true] #arenaGameRosterTitle{text-align:left!important}#arenaGameRoster .arena-game-sheet{position:relative}
+#arenaGameRoster .arena-game-sheet{position:relative}
 #arenaRosterSkins{grid-column:1/-1;min-width:0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:4px;padding:4px 10px 6px}#arenaRosterSkins header{display:flex;align-items:center;justify-content:space-between;gap:8px;font:italic 400 26px/1 "Jersey 15",system-ui,sans-serif;color:var(--g-gold-lit);text-shadow:2px 2px 0 #0d0b12}
 #arenaRosterSkinsBack{min-width:44px;min-height:36px;border:2px solid #0d0b12;background:#1d1a27;color:#fff4d6;font:400 22px/1 "Jersey 15",system-ui,sans-serif;cursor:pointer}
 #arenaRosterStage.is-skins>:is(#arenaRosterFace,#arenaRosterInfo){display:none}
@@ -335,14 +320,12 @@ html #arenaGameRoster .arena-rule-tiles small{display:block!important}
 #arenaPortableFighter{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:12px;width:100%;min-height:104px;padding:0 10px 0 0;border:2px solid #e8b04a;border-radius:0;background:repeating-linear-gradient(115deg,#ffffff0d 0 18px,transparent 18px 36px),linear-gradient(115deg,var(--tint),var(--deep) 75%)!important;color:#fff4d6;overflow:hidden;text-align:left;cursor:pointer}
 #arenaPortableFighter canvas{width:104px;height:104px;image-rendering:pixelated}#arenaPortableFighter span{display:grid;gap:4px;min-width:0}#arenaPortableFighter strong{font:italic 400 40px/.85 "Jersey 15",system-ui,sans-serif;color:#ffd98a;text-shadow:2px 2px 0 #0d0b12}#arenaPortableFighter small{font:400 19px/1 "Jersey 15",system-ui,sans-serif;text-shadow:1px 1px 0 #0d0b12}
 #arenaPortableFighter i{justify-self:start;margin-top:4px;padding:5px 10px 3px;background:#1d1a27;border:2px solid #0d0b12;font:400 19px/1 "Jersey 15",system-ui,sans-serif;color:#ffd98a}
-#arenaPortableSetup.is-wide #arenaPortableFighter{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;gap:0;padding:0;justify-items:center;text-align:center}#arenaPortableSetup.is-wide #arenaPortableFighter canvas{width:100%;height:210px}#arenaPortableSetup.is-wide #arenaPortableFighter span{justify-items:center;width:100%;padding:8px 6px 10px;background:#0d0b12a8}#arenaPortableSetup.is-wide #arenaPortableFighter i{justify-self:center}#arenaPortableSetup.is-wide.is-short #arenaPortableFighter canvas{height:150px}
-@media (max-height:900px) and (orientation:portrait){:is(#arenaRosterStages,#arenaRosterSides) button{min-height:33px}}
 @media (max-width:374px),(max-height:700px) and (orientation:portrait){#arenaGameRoster .arena-game-sheet{gap:5px}#arenaGameRosterTitle{font-size:25px!important}.arena-roster-class{padding:2px}}
-@media (max-height:700px) and (orientation:portrait){#arenaGameRoster .arena-game-sheet{--gap:3px;gap:4px;grid-template-rows:auto auto minmax(96px,1fr)}.arena-roster-faces button{height:clamp(34px,7.4dvh,50px)}#arenaGameRoster[data-match=true] .arena-roster-faces button{height:clamp(25px,4.7dvh,42px)}:is(#arenaRosterStages,#arenaRosterSides) button{min-height:28px;font-size:17px}#arenaRosterRules button{min-height:34px;font-size:16px}#arenaRosterRules small{font-size:11px}#arenaRosterStart{min-height:40px;padding-block:4px 2px;font-size:24px}.arena-roster-class h3{font-size:11px}#arenaGameRosterClose{min-height:42px;padding-block:4px 2px;font-size:26px}#arenaPlayPickName{font-size:32px}#arenaPlayPickAbout i{font-size:16px}#arenaPlayPickAbout small{margin-top:1px}#arenaRosterInfo{padding-block:5px}#arenaRosterLookBtn{min-height:32px;font-size:17px}#arenaRosterSkins header{font-size:20px}#arenaRosterSkinsBack{min-height:28px}.arena-roster-look canvas{height:calc(100% - 18px)}.arena-roster-look b{height:18px;font-size:13px}}
+@media (max-height:700px) and (orientation:portrait){#arenaGameRoster .arena-game-sheet{--gap:3px;gap:4px;grid-template-rows:auto auto minmax(96px,1fr)}.arena-roster-faces button{height:clamp(34px,7.4dvh,50px)}.arena-roster-class h3{font-size:11px}#arenaGameRosterClose{min-height:42px;padding-block:4px 2px;font-size:26px}#arenaPlayPickName{font-size:32px}#arenaPlayPickAbout i{font-size:16px}#arenaPlayPickAbout small{margin-top:1px}#arenaRosterInfo{padding-block:5px}#arenaRosterLookBtn{min-height:32px;font-size:17px}#arenaRosterSkins header{font-size:20px}#arenaRosterSkinsBack{min-height:28px}.arena-roster-look canvas{height:calc(100% - 18px)}.arena-roster-look b{height:18px;font-size:13px}}
 @media (min-width:700px) and (orientation:portrait){#arenaPlayPickAbout .is-long{display:block}#arenaPlayPickName{font-size:68px}.arena-roster-faces b{font-size:18px;line-height:18px}}
-@media (orientation:landscape) and (min-aspect-ratio:5/4){#arenaGameRoster .arena-game-sheet{grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(5px,1.2dvh,12px);padding-inline:max(12px,env(safe-area-inset-left),2vw) max(12px,env(safe-area-inset-right),2vw)}#arenaRosterGrid,#arenaRosterStage{grid-column:1/-1}#arenaRosterStages{grid-column:2/-1;grid-row:1;align-self:center;margin-right:clamp(112px,11vw,170px)}#arenaRosterStages button{min-height:clamp(32px,5.4dvh,50px);font-size:clamp(17px,2.8dvh,28px)}#arenaRosterRules{grid-column:1/3;grid-row:4/6}#arenaRosterSides{grid-column:3;grid-row:4}#arenaRosterSides button{min-height:clamp(26px,5dvh,50px);font-size:clamp(15px,2.4dvh,24px)}#arenaRosterStart{grid-column:3;grid-row:5;min-height:clamp(30px,6.4dvh,60px);width:auto;min-width:min(26vw,320px)}#arenaRosterRules button{min-height:clamp(29px,5.8dvh,60px);padding-block:1px 0;font-size:clamp(16px,2.7dvh,28px)}#arenaRosterRules small{font-size:clamp(11px,1.8dvh,17px)}#arenaGameRoster[data-match=true] #arenaGameRosterClose{position:static!important;justify-self:end;min-height:clamp(30px,5dvh,46px);padding-inline:18px}
-#arenaGameRosterTitle{align-self:center;text-align:left!important;font-size:clamp(28px,5dvh,54px)!important}#arenaGameRoster[data-match=true] #arenaGameRosterTitle{font-size:clamp(23px,4.8dvh,52px)!important}#arenaGameRoster:not([data-match=true]) #arenaGameRosterTitle{grid-column:1/3}#arenaGameRosterClose{grid-column:3;grid-row:1;position:static!important;width:auto;min-width:min(26vw,280px);box-shadow:0 4px 0 var(--g-ink)!important;min-height:clamp(38px,6.4dvh,60px)}
-#arenaRosterGrid{grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,.7vw,12px)}.arena-roster-class{grid-template-columns:minmax(0,1fr);gap:3px;padding:3px 3px 5px}.arena-roster-class h3{writing-mode:horizontal-tb;transform:none;font-size:clamp(15px,1.7vw,26px);line-height:1.2}.arena-roster-faces{grid-template-columns:1fr 1fr;gap:4px;padding:0 5px}.arena-roster-faces button{height:clamp(52px,16dvh,190px)}#arenaGameRoster[data-match=true] .arena-roster-faces button{height:clamp(38px,12dvh,170px)}.arena-roster-faces b{font-size:clamp(12px,1.25vw,20px);line-height:1.05}
+@media (orientation:landscape) and (min-aspect-ratio:5/4){#arenaGameRoster .arena-game-sheet{grid-template-rows:auto auto minmax(0,1fr) auto auto;grid-template-columns:auto minmax(0,1fr) auto;gap:clamp(5px,1.2dvh,12px);padding-inline:max(12px,env(safe-area-inset-left),2vw) max(12px,env(safe-area-inset-right),2vw)}#arenaRosterGrid,#arenaRosterStage{grid-column:1/-1}
+#arenaGameRosterTitle{align-self:center;text-align:left!important;font-size:clamp(28px,5dvh,54px)!important}#arenaGameRosterTitle{grid-column:1/3}#arenaGameRosterClose{grid-column:3;grid-row:1;position:static!important;width:auto;min-width:min(26vw,280px);box-shadow:0 4px 0 var(--g-ink)!important;min-height:clamp(38px,6.4dvh,60px)}
+#arenaRosterGrid{grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(4px,.7vw,12px)}.arena-roster-class{grid-template-columns:minmax(0,1fr);gap:3px;padding:3px 3px 5px}.arena-roster-class h3{writing-mode:horizontal-tb;transform:none;font-size:clamp(15px,1.7vw,26px);line-height:1.2}.arena-roster-faces{grid-template-columns:1fr 1fr;gap:4px;padding:0 5px}.arena-roster-faces button{height:clamp(52px,16dvh,190px)}.arena-roster-faces b{font-size:clamp(12px,1.25vw,20px);line-height:1.05}
 #arenaRosterStage{grid-template-columns:minmax(0,34%) minmax(0,1fr)}#arenaPlayPickArt{width:52%;height:100%}#arenaPlayPickName{font-size:clamp(38px,11dvh,110px)}#arenaPlayPickAbout i{font-size:clamp(18px,3dvh,34px)}#arenaPlayPickAbout small{font-size:clamp(12px,1.8dvh,18px)}#arenaPlayPickAbout .is-long{display:block}#arenaRosterLookBtn{font-size:clamp(19px,2.8dvh,30px)}
 #arenaRosterStage.is-skins #arenaRosterFace{display:block}#arenaRosterSkins{grid-column:2}.arena-roster-look b{font-size:clamp(14px,2.2dvh,22px);line-height:1}}
 @media (orientation:landscape) and (max-height:559px){#arenaRosterInfo{padding-block:4px;gap:1px}#arenaPlayPickName{font-size:34px}#arenaPlayPickAbout .is-long{display:none!important}#arenaPlayPickAbout small{margin-top:1px}#arenaRosterLookBtn{min-height:36px}.arena-roster-faces button{height:clamp(46px,16dvh,80px)}.arena-roster-faces b{font-size:clamp(9.5px,1.36vw,11.5px);padding-inline:0}#arenaRosterSkins{padding:2px 8px 4px;gap:2px}#arenaRosterSkins header{font-size:20px}#arenaRosterSkinsBack{min-height:28px}.arena-roster-look canvas{height:calc(100% - 18px)}.arena-roster-look b{height:18px;font-size:13px}#arenaRosterStage{grid-template-columns:minmax(0,24%) minmax(0,1fr)}}`;
@@ -356,12 +339,9 @@ function arenaRosterInstall(){
         +'</div><div id="arenaRosterStage"><canvas id="arenaRosterFace" aria-hidden="true"></canvas><div id="arenaRosterInfo"><canvas id="arenaPlayPickArt" aria-hidden="true"></canvas><b id="arenaPlayPickName"></b><div id="arenaPlayPickAbout"></div><button type="button" id="arenaRosterLookBtn"></button></div>'
         +'<div id="arenaRosterSkins" hidden><header><span id="arenaRosterSkinsTitle"></span><button type="button" id="arenaRosterSkinsBack" aria-label="Volver">✕</button></header><div class="arena-roster-looks">'
         +[0,1,2,3,4].map(i=>'<button type="button" class="arena-roster-look" data-roster-look="'+i+'" aria-pressed="false"><canvas aria-hidden="true"></canvas><b></b></button>').join('')+'</div></div></div>'
-        +arenaRulesStagesHTML().replace('<div','<div id="arenaRosterStages"')+arenaRulesSidesHTML().replace('<div','<div id="arenaRosterSides"')+arenaRulesTilesHTML('play').replace('<div','<div id="arenaRosterRules"')
-        +'<button type="button" id="arenaRosterStart" class="arena-game-btn is-go">▶ <span>Iniciar partida</span></button>'
         +'<button type="button" id="arenaGameRosterClose" class="arena-game-btn is-go">Listo</button>';
-    document.getElementById('arenaGameRosterClose').onclick=arenaRosterLeave;document.getElementById('arenaRosterStart').onclick=arenaRosterStart;arenaRulesBind(sheet);
-    // Jugar ahora and Cambiar luchador come straight here.
-    for(const id of ['arenaGamePlay','arenaGameResultChange','arenaGameChange']){const n=document.getElementById(id),before=n?.onclick;if(n)n.onclick=event=>{before?.call(n,event);if(document.getElementById('arenaGameRoster').hidden&&document.getElementById('arenaGameTitle').hidden)arenaRosterOpenMatch();};}
+    document.getElementById('arenaGameRosterClose').onclick=()=>arenaGameShowRoster(false);
+    const play=document.getElementById('arenaPortablePlay');play.innerHTML=arenaRulesSidesHTML()+arenaRulesTilesHTML('play');arenaRulesBind(play);arenaRosterSyncRules();
     document.getElementById('arenaRosterLookBtn').onclick=()=>arenaRosterShowSkins(true);
     document.getElementById('arenaRosterSkinsBack').onclick=()=>arenaRosterShowSkins(false);
     sheet.querySelectorAll('[data-roster-pick]').forEach(b=>b.onclick=()=>{const [key,skin]=b.dataset.rosterPick.split(':');arenaRosterPick(key,Number(skin));});
@@ -373,8 +353,7 @@ function arenaRosterInstall(){
 }
 for(const row of [["Elige tu luchador","Choose your fighter","Choisis ton combattant","Wähle deinen Kämpfer","选择你的战士","ファイターを選ぼう","Escolha seu lutador","Scegli il lottatore"],
     ["Cambiar traje","Change outfit","Changer de tenue","Outfit wechseln","更换服装","衣装を変える","Trocar traje","Cambia costume"],
-    ["Más reglas","More rules","Plus de règles","Mehr Regeln","更多规则","その他のルール","Mais regras","Altre regole"],
-    ["Rotar","Rotate","Alterner","Wechseln","轮换","切り替え","Alternar","Alterna"],["Auto","Auto","Auto","Auto","自动","自動","Auto","Auto"],["Avanzadas","Advanced","Avancées","Erweitert","高级","詳細","Avançadas","Avanzate"],["Opciones avanzadas","Advanced options","Options avancées","Erweiterte Optionen","高级选项","詳細オプション","Opções avançadas","Opzioni avanzate"],["Solo mirar","Just watch","Juste regarder","Nur zuschauen","只观看","観るだけ","Só assistir","Solo guardare"],
+    ["Rotar","Rotate","Alterner","Wechseln","轮换","切り替え","Alternar","Alterna"],["Auto","Auto","Auto","Auto","自动","自動","Auto","Auto"],["Avanzadas","Advanced","Avancées","Erweitert","高级","詳細","Avançadas","Avanzate"],["Opciones avanzadas","Advanced options","Options avancées","Erweiterte Optionen","高级选项","詳細オプション","Opções avançadas","Opzioni avanzate"],
     ["De fábrica","Factory","D’usine","Standard","默认","初期値","De fábrica","Predefinite"],
     ["Espectador","Spectator","Spectateur","Zuschauer","观众","観戦","Espectador","Spettatore"],["Abrir","Open","Ouvrir","Öffnen","打开","開く","Abrir","Apri"],
     ["Modo y reglas","Mode and rules","Mode et règles","Modus und Regeln","模式与规则","モードとルール","Modo e regras","Modalità e regole"],

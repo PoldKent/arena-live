@@ -33,8 +33,8 @@ try{
     await check('v1.112.1 Rotar by teams: always from the Arena, to Smash with half left and to the duel with two',async()=>{
         const {context,page}=await open({width:844,height:390});
         for(const [size,total,smash] of [['2x2',4,3],['2x3',6,3],['2x4',8,4],['2x6',12,6],['4x3',12,6]]){
-            await page.evaluate(size=>{if(document.getElementById('arenaGameRoster').hidden){arenaPortableOpen();arenaRosterOpenMatch();}setArenaFixedStage('rotate');setArenaSquads({on:true,size});arenaGameSetRule('lives',1);arenaRulesChanged();},size);
-            await page.locator('#arenaRosterStart').tap();
+            await page.evaluate(size=>{arenaGameOpenSetup();setArenaFixedStage('rotate');setArenaSquads({on:true,size});arenaGameSetRule('lives',1);arenaRulesChanged();},size);
+            await page.locator('#arenaPortableStart').tap();
             const seen=await page.evaluate(()=>{isGamePaused=true;const out=[fighters.length+activeMode],me=arenaPlayMe();let was=activeMode;
                 // One of each team falls by turns, and the last two are rivals.
                 for(let i=0;fighters.filter(f=>!f.eliminated).length>2;i++){const sides=[...new Set(fighters.map(f=>f.side))].reverse(),up=fighters.filter(f=>!f.eliminated&&f!==me&&f.side===sides[i%sides.length]);
@@ -47,15 +47,15 @@ try{
     });
     await check('v1.112 Por equipos: sizes, the start of each team, the whole team wins and a duel goes by turns',async()=>{
         const {context,page}=await open({width:844,height:390});await page.evaluate(()=>{setLanguage('es');arenaMobileLocalizeAll();});
-        await page.locator('#arenaGamePlay').tap();const side=key=>page.locator('#arenaRosterSides [data-rule-sides="'+key+'"]'),tile=page.locator('#arenaRosterRules [data-roster-rule=count]');
-        assert.equal(await side('off').getAttribute('aria-pressed'),'true');assert.match(await tile.innerText(),/^Luchadores/);
+        await page.locator('#arenaGamePlay').tap();const side=key=>page.locator('#arenaPortablePlay [data-rule-sides="'+key+'"]'),tile=page.locator('#arenaPortablePlay [data-roster-rule=count]');
+        assert.equal(await side('off').getAttribute('aria-pressed'),'true');assert.equal(await tile.isVisible(),false);assert.equal(await page.locator('[data-portable-count="4"]').isVisible(),true);
         for(const [count,text] of [[12,/^Equipos\s+6 vs 6$/],[4,/2 vs 2$/],[8,/4 vs 4$/]]){await side('off').tap();await page.evaluate(n=>{arenaGameSetCount(n);arenaRulesChanged();},count);await side('on').tap();assert.match(await tile.innerText(),text,'the same number of fighters');}
         await tile.focus();await page.keyboard.press('Enter');assert.match(await tile.innerText(),/6 vs 6$/);await page.keyboard.press('Enter');assert.match(await tile.innerText(),/4 de 3$/);
-        await page.locator('#arenaRosterStages [data-rule-stage="1v1"]').tap();assert.match(await tile.innerText(),/3 vs 3$/,'a duel is between two teams');
-        await page.locator('#arenaRosterStages [data-rule-stage=smash]').tap();assert.match(await tile.innerText(),/4 de 3$/);
-        await page.locator('#arenaRosterRules [data-rule-more]').tap();const mates=page.locator('[data-advanced=mates]');assert.equal(await mates.locator('[data-pick="0"]').getAttribute('aria-pressed'),'true');
+        await page.locator('#arenaPortableRotation [data-stage="1v1"]').tap();assert.match(await tile.innerText(),/3 vs 3$/,'a duel is between two teams');
+        await page.locator('#arenaPortableRotation [data-stage=smash]').tap();assert.match(await tile.innerText(),/4 de 3$/);
+        await page.locator('#arenaPortablePlay [data-rule-more]').tap();const mates=page.locator('[data-advanced=mates]');assert.equal(await mates.locator('[data-pick="0"]').getAttribute('aria-pressed'),'true');
         await mates.locator('[data-pick="1"]').tap();assert.equal(await page.evaluate(()=>arenaSquads.hurt),true);await page.locator('#arenaAdvancedReset').tap();assert.equal(await page.evaluate(()=>arenaSquads.hurt),false);await page.locator('#arenaAdvancedClose').tap();
-        await page.evaluate(()=>{arenaGameSetRule('lives',1);});await page.locator('#arenaRosterStart').tap();
+        await page.evaluate(()=>{arenaGameSetRule('lives',1);});await page.locator('#arenaPortableStart').tap();
         const smash=await page.evaluate(()=>{isGamePaused=true;const by=ARENA_SQUADS.map(s=>fighters.filter(f=>f.side===s.key));return {n:by.map(t=>t.length),me:arenaPlayMe().side,mode:activeMode,order:by.every((t,i)=>!i||Math.min(...t.map(f=>f.x))>Math.max(...by[i-1].map(f=>f.x))-60),
             mates:canFighterAttack(by[0][0],by[0][1]),rival:canFighterAttack(by[0][0],by[1][0])};});
         assert.deepEqual(smash,{n:[3,3,3,3],me:'blue',mode:'smash',order:true,mates:false,rival:true});
@@ -246,11 +246,11 @@ try{
             await page.waitForFunction(()=>!arenaMobileHistoryBackPending);assert.equal(await visible(page,'arenaGameTitle'),true);assert.equal(await page.evaluate(()=>performance.timeOrigin),origin);
         }
     });
-    await check('Opciones › Listo keeps the mode, the count and the fighter just chosen in Nueva partida',async()=>{
+    await check('Opciones › Listo keeps the mode, the count and the fighter just chosen in the menu',async()=>{
         const chosen=()=>page.evaluate(()=>[document.querySelector('input[name="arenaPortableMode"]:checked').value,document.getElementById('arenaPortableSetup').dataset.setupMode,document.getElementById('arenaPortableCount').value,document.getElementById('arenaPortableClass').value]);
         const choose=(mode,cls)=>page.evaluate(([mode,cls])=>{arenaRosterPick(cls,(arenaPortableProfile.skin+1)%4);document.querySelector('input[name="arenaPortableMode"][value="'+mode+'"]').click();},[mode,cls]);
         const most=await page.evaluate(()=>String(Math.max(...ARENA_PORTABLE_COUNTS))),count=await page.evaluate(()=>arenaPortableProfile.count),cls=await page.evaluate(()=>arenaPortableProfile.classKey==='titan'?'ninja':'titan');
-        await page.locator('#arenaGamePlay').tap();await page.locator('#arenaRosterRules [data-rule-more]').tap();await page.locator('#arenaRosterMore').tap();await choose('director',cls);
+        await page.locator('#arenaGameWatch').tap();assert.equal(await page.evaluate(()=>document.getElementById('arenaPortableTitle').textContent===arenaMobileText('Modo espectador')),true);assert.equal(await page.locator('#arenaPortableFighter').isVisible(),true);await choose('director',cls);
         await page.evaluate(most=>document.querySelector('[data-portable-count="'+most+'"]').click(),most);
         const watching=['director','director',most,cls];assert.deepEqual(await chosen(),watching);
         for(const leave of [()=>page.locator('#arenaGameOptionsClose').tap(),()=>page.keyboard.press('Escape'),()=>page.evaluate(()=>history.back())]){
@@ -263,7 +263,7 @@ try{
         await page.evaluate(count=>arenaGameSetCount(count),count);await page.locator('#arenaPortableClose').tap();assert.equal(await visible(page,'arenaGameTitle'),true);
     });
     await check('Modo espectador chooses Rotación de bots, keeps it through Opciones and starts with 3; Modo jugador does not show it',async()=>{
-        await page.locator('#arenaGamePlay').tap();await page.locator('#arenaRosterRules [data-rule-more]').tap();await page.locator('#arenaRosterMore').tap();const mode=m=>page.evaluate(m=>document.querySelector('input[name="arenaPortableMode"][value="'+m+'"]').click(),m);
+        await page.locator('#arenaGamePlay').tap();const mode=m=>page.evaluate(m=>document.querySelector('input[name="arenaPortableMode"][value="'+m+'"]').click(),m);
         const before=await page.evaluate(()=>[rejoinRuleMode,arenaShowType(),arenaPortableProfile.mode]);
         await mode('player');assert.deepEqual([await page.locator('[data-rotation=calm]').isVisible(),await page.locator('[data-stage=iso]').isVisible()],[false,true]);assert.equal(await page.locator('#arenaPortableRules [data-game-rule-mode=free]').isVisible(),false);
         await mode('director');await page.locator('#arenaPortableRules [data-game-rule-mode=lives]').tap();assert.equal(await page.locator('[data-rotation=calm]').isVisible(),false);
@@ -292,16 +292,17 @@ try{
     });
     await check('Jugar ahora shows the rules under the fighter, turns them both ways and starts the fight with them',async()=>{
         await page.evaluate(()=>arenaGameShowTitle(true));await page.locator('#arenaGamePlay').tap();
-        const value=rule=>page.locator('#arenaRosterRules [data-roster-rule="'+rule+'"] b').innerText(),turn=async(rule,back)=>{const b=page.locator('#arenaRosterRules [data-roster-rule="'+rule+'"]'),box=await b.boundingBox();await b.tap({position:{x:back?6:box.width-6,y:box.height/2}});};
-        await page.evaluate(()=>{arenaGameSetCount(4);arenaGameSetRule('lives',2);arenaPlaySetLevel('normal');arenaRosterSyncRules();});
-        await turn('count');assert.equal(await value('count'),'8');await turn('count',true);await turn('count',true);assert.equal(await value('count'),'2');
-        await turn('amount');assert.equal(await value('amount'),'3');await turn('level');assert.equal(await page.evaluate(()=>arenaPlayProgress.level),'hard');
-        await turn('kind');assert.match(await value('amount'),/^\d:\d\d$/);await turn('kind',true);assert.equal(await value('amount'),'3');
-        // v1.102 · The stage and the other rules are here too, and v1.110 the last tile opens Opciones avanzadas on a screen of its own.
-        const stage=key=>page.locator('#arenaRosterStages [data-rule-stage="'+key+'"]');
-        await stage('1v1').tap();assert.equal(await value('count'),'2');await stage('smash').tap();assert.equal(await stage('smash').getAttribute('aria-pressed'),'true');
+        const turn=async(rule,back)=>{const b=page.locator('#arenaPortablePlay [data-roster-rule="'+rule+'"]'),box=await b.boundingBox();await b.tap({position:{x:back?6:box.width-6,y:box.height/2}});};
+        await page.evaluate(()=>{arenaGameSetCount(4);arenaGameSetRule('lives',2);arenaPlaySetLevel('normal');arenaRulesChanged();});
+        // v1.116 · One menu: the fighters, the lives and the level have their own buttons and the rest sit under the stage.
+        const press=q=>page.locator('#arenaPortableSetup '+q).tap(),on=async q=>await page.locator('#arenaPortableSetup '+q).getAttribute(q.includes('count')?'aria-checked':'aria-pressed')==='true';
+        await press('[data-portable-count="2"]');assert.equal(await on('[data-portable-count="2"]'),true);assert.equal(await page.locator('[data-portable-count="128"]').isVisible(),false);
+        await press('[data-game-lives="3"]');await press('[data-play-level=hard]');assert.equal(await page.evaluate(()=>arenaPlayProgress.level),'hard');
+        await press('[data-game-rule-mode=time]');assert.equal(await page.evaluate(()=>arenaGameRuleKind()),'time');await press('[data-game-rule-mode=lives]');assert.equal(await on('[data-game-lives="3"]'),true);
+        const stage=key=>page.locator('#arenaPortableRotation [data-stage="'+key+'"]');
+        await stage('1v1').tap();assert.equal(await page.locator('[data-portable-count="2"]').isVisible(),false);await stage('smash').tap();assert.equal(await stage('smash').getAttribute('aria-pressed'),'true');
         await turn('powers');await turn('pace');await turn('finisher',true);assert.deepEqual(await page.evaluate(()=>[arenaCombatRules.powerMode,gamePace,arenaCombatRules.finisher]),['melee',1,'ko']);
-        const more=page.locator('#arenaRosterRules [data-rule-more]'),row=key=>page.locator('[data-advanced="'+key+'"]'),rules=()=>page.evaluate(()=>['maxHp','damage','knockback','movement','modeHeal'].map(k=>arenaCombatRules[k]));
+        const more=page.locator('#arenaPortablePlay [data-rule-more]'),row=key=>page.locator('[data-advanced="'+key+'"]'),rules=()=>page.evaluate(()=>['maxHp','damage','knockback','movement','modeHeal'].map(k=>arenaCombatRules[k]));
         await more.tap();assert.equal(await visible(page,'arenaGameAdvancedSheet'),true);
         await row('maxHp').locator('[data-step="1"]').tap();await row('damage').locator('[data-step="-1"]').tap();await row('knockback').locator('input').fill('2');await row('knockback').locator('[data-step="1"]').tap({force:true});await row('modeHeal').locator('[data-pick="1"]').tap();
         assert.deepEqual(await rules(),[380,.75,2,1.25,'keep']);assert.equal(await row('maxHp').locator('b').innerText(),'380');assert.equal(await row('modeHeal').locator('[data-pick="1"]').getAttribute('aria-pressed'),'true');
@@ -309,20 +310,19 @@ try{
         // Listo, Escape and Android Back return to Jugar ahora with what was chosen.
         for(const leave of [()=>page.locator('#arenaAdvancedClose').tap(),()=>page.keyboard.press('Escape'),()=>page.evaluate(()=>history.back())]){
             if(!await visible(page,'arenaGameAdvancedSheet'))await more.tap();await page.waitForTimeout(150);await leave();
-            await page.waitForFunction(()=>document.getElementById('arenaGameAdvancedSheet').hidden&&!arenaMobileHistoryBackPending);assert.equal(await visible(page,'arenaGameRoster'),true);
+            await page.waitForFunction(()=>document.getElementById('arenaGameAdvancedSheet').hidden&&!arenaMobileHistoryBackPending);assert.equal(await visible(page,'arenaPortableSetup'),true);
         }
         assert.deepEqual(await rules(),[380,.75,2,1.25,'keep']);await more.tap();
         await page.locator('#arenaAdvancedReset').tap();assert.deepEqual([...await rules(),...await page.evaluate(()=>[arenaCombatRules.powerMode,gamePace,autoAttackEnabled])],[360,1,1,1.25,'full','full',.75,true]);
-        await page.locator('#arenaAdvancedClose').tap();await page.locator('#arenaRosterStart').tap();assert.deepEqual(await page.evaluate(()=>[gameState,activeMode,fighters.length]),['COMBAT','smash',2]);
+        await page.locator('#arenaAdvancedClose').tap();await page.locator('#arenaPortableStart').tap();assert.deepEqual(await page.evaluate(()=>[gameState,activeMode,fighters.length]),['COMBAT','smash',2]);
         await page.evaluate(()=>{setArenaFixedStage('rotate');arenaGameShowPause(true);document.getElementById('arenaGameExit').click();});await page.locator('#arenaGamePlay').tap();
-        // The same rules show in Nueva partida, and Volver goes to the title.
-        await page.locator('#arenaRosterRules [data-rule-more]').tap();await page.locator('#arenaRosterMore').tap();assert.equal(await page.locator('#arenaPortableRules [data-game-lives="3"]').getAttribute('aria-pressed'),'true');await page.locator('#arenaPortableClose').tap();
-        await page.locator('#arenaGamePlay').tap();await page.locator('#arenaGameRosterClose').tap();assert.equal(await visible(page,'arenaGameTitle'),true);
-        await page.locator('#arenaGamePlay').tap();await page.locator('[data-roster-pick="guardian:0"]').tap();await page.locator('#arenaRosterStart').tap();
+        // What was chosen is still there, the ✕ goes to the title and Cambiar luchador opens the list and comes back.
+        assert.equal(await on('[data-game-lives="3"]'),true);await page.locator('#arenaPortableClose').tap();assert.equal(await visible(page,'arenaGameTitle'),true);
+        await page.locator('#arenaGamePlay').tap();await page.locator('#arenaPortableFighter').tap();await page.locator('[data-roster-pick="guardian:0"]').tap();await page.locator('#arenaGameRosterClose').tap();await page.locator('#arenaPortableStart').tap();
         assert.deepEqual(await page.evaluate(()=>[gameState,fighters.length,rejoinRuleMode,MAX_OPPORTUNITIES,arenaPlayProgress.level,fighters.find(f=>f.isStreamer).archetypeKey,document.getElementById('arenaGameRoster').hidden]),['COMBAT',2,'3_lives',3,'hard','guardian',true]);
         // Luchadores, on its own, has no rules: it only chooses.
         await page.evaluate(()=>{arenaPlaySetLevel('normal');arenaGameSetRule('lives',2);arenaGameShowPause(true);document.getElementById('arenaGameExit').click();arenaGameShowRoster(true);});
-        assert.equal(await page.locator('#arenaRosterRules').isVisible(),false);assert.equal(await page.locator('#arenaGameRosterClose').innerText(),await page.evaluate(()=>arenaMobileText('Listo')));await page.evaluate(()=>arenaGameShowRoster(false));
+        assert.equal(await page.locator('#arenaGameRosterClose').innerText(),await page.evaluate(()=>arenaMobileText('Listo')));await page.evaluate(()=>arenaGameShowRoster(false));
     });
     await check('every new screen fits in eight languages on a small phone, upright and sideways',async()=>{
         for(const size of [{width:360,height:640},{width:740,height:360}]){
@@ -336,16 +336,15 @@ try{
                     arenaGameShowRoster(true);fit(document.getElementById('arenaGameRoster'),lang+' roster');
                     const inside=()=>{const stage=document.getElementById('arenaRosterStage').getBoundingClientRect(),done=document.getElementById('arenaGameRosterClose').getBoundingClientRect(),over=stage.top<done.bottom&&stage.bottom>done.top;if(over||stage.bottom>innerHeight||done.bottom>innerHeight)out.push(lang+' roster: the screen does not fit');};
                     inside();arenaRosterShowSkins(true);fit(document.getElementById('arenaGameRoster'),lang+' outfits');inside();arenaGameShowRoster(false);
-                    arenaGameShowTitle(false);if(!arenaPortableSetupOpen)arenaPortableOpen();arenaPlaySetLevel('own');arenaRosterOpenMatch();
-                    const more=document.querySelector('#arenaRosterRules [data-rule-more]');more.click();const sheet=document.getElementById('arenaGameAdvancedSheet'),body=sheet.querySelector('.arena-advanced-body');fit(sheet,lang+' advanced');
+                    arenaPlaySetLevel('own');arenaGameOpenSetup('director');fit(document.getElementById('arenaPortableSetup'),lang+' watch');arenaGameOpenSetup();
+                    const more=document.querySelector('#arenaPortablePlay [data-rule-more]');more.click();const sheet=document.getElementById('arenaGameAdvancedSheet'),body=sheet.querySelector('.arena-advanced-body');fit(sheet,lang+' advanced');
                     for(const n of sheet.querySelectorAll('i'))if(n.scrollWidth>n.clientWidth+1)out.push(lang+' advanced: '+n.textContent);
                     if(body.scrollHeight>body.clientHeight+1||document.getElementById('arenaAdvancedClose').getBoundingClientRect().bottom>innerHeight)out.push(lang+' advanced: the screen does not fit '+body.scrollHeight+'/'+body.clientHeight);
-                    arenaAdvancedShow(false);fit(document.getElementById('arenaGameRoster'),lang+' match');
-                    const bar=['arenaRosterStage','arenaRosterRules','arenaRosterStart','arenaRosterStages','arenaRosterSides'].map(id=>document.getElementById(id).getBoundingClientRect());
-                    if(bar[0].bottom>bar[1].top+1||bar[2].bottom>innerHeight+1||bar[0].height<90||bar[3].width<200||bar[4].width<140||bar[4].bottom>innerHeight)out.push(lang+' match: the screen does not fit');
-                    for(const n of document.querySelectorAll('#arenaGameRoster .arena-rule-tiles>:not([hidden]) small'))if(!n.offsetWidth)out.push(lang+' match: no label '+n.textContent);
-                    for(const n of document.querySelectorAll('#arenaGameRoster :is(.arena-rule-tiles :is(b,small),.arena-rule-sides button)'))if(n.scrollWidth>n.clientWidth+1)out.push(lang+' match: '+n.textContent);
-                    arenaRosterLeave();arenaPlaySetLevel('normal');
+                    arenaAdvancedShow(false);fit(document.getElementById('arenaPortableSetup'),lang+' match');
+                    const play=document.getElementById('arenaPortableStart').getBoundingClientRect();if(play.bottom>innerHeight+1)out.push(lang+' match: no play button in sight');
+                    for(const n of document.querySelectorAll('#arenaPortablePlay .arena-rule-tiles>:not([hidden]) small'))if(!n.offsetWidth)out.push(lang+' match: no label '+n.textContent);
+                    for(const n of document.querySelectorAll('#arenaPortablePlay :is(.arena-rule-tiles :is(b,small),.arena-rule-sides button)'))if(n.scrollWidth>n.clientWidth+1)out.push(lang+' match: '+n.textContent);
+                    arenaGameClosePortableSetup();arenaPlaySetLevel('normal');
                 }
                 setArenaSquads({on:false,size:'2x3'});setLanguage('es');arenaMobileLocalizeAll();return out;
             });
@@ -410,35 +409,56 @@ try{
     });
     await check('v1.114 Modo espectador: you write as on TikTok, and the heart, the gift and share are the only buttons',async()=>{
         for(const viewport of [{width:390,height:844},{width:844,height:390},{width:360,height:640}]){
-            const s=await open(viewport),q=s.page,say=async text=>{await q.fill('#arenaViewerText',text);await q.press('#arenaViewerText','Enter');};
+            const s=await open(viewport),q=s.page,say=async text=>{await q.evaluate(()=>{arenaViewer.typed=true;arenaViewerDraw();});await q.fill('#arenaViewerText',text);await q.press('#arenaViewerText','Enter');},key=text=>q.locator('#arenaViewerKeys button',{hasText:text});
             const at=()=>q.evaluate(()=>{const f=arenaViewerFighter();return {state:gameState,paused:isGamePaused,count:fighters.length,cls:f?.archetypeKey,out:f?.eliminated,coins:arenaViewer.coins};});
-            await q.evaluate(()=>{soundEnabled=false;setLanguage('es');});
-            await q.locator('#arenaGameWatch').tap();await q.locator('#arenaViewer').waitFor({state:'visible'});
+            await q.evaluate(()=>{soundEnabled=false;setLanguage('es');arenaRosterPick('titan',2);arenaRosterWear('1');});
+            // v1.116 · The button opens the menu: your fighter, 2 to 128 and the rules; the arena starts empty.
+            await q.locator('#arenaGameWatch').tap();assert.match(await q.locator('#arenaPortableFighter').innerText(),/Ulf/);await q.locator('[data-portable-count="128"]').tap();await q.locator('#arenaPortableStart').tap();await q.locator('#arenaViewer').waitFor({state:'visible'});
             assert.equal(await q.evaluate(()=>getComputedStyle(document.getElementById('pausedBadgeHeader')).display),'none');
             await say('Mi Nombre');assert.equal((await q.locator('#arenaViewerName').textContent()).replace(/\W+$/,''),'@Mi_Nombre');
             // Nothing but the comment, the gift, share and the heart, all inside the screen and not covered.
             const bar=await q.evaluate(()=>[...document.querySelectorAll('#arenaViewerForm>*')].filter(e=>e.getClientRects().length).map(e=>{const r=e.getBoundingClientRect(),top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return [e.id,r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight&&e.contains(top)];}));
             assert.deepEqual(bar,[['arenaViewerText',true],['arenaViewerGift',true],['arenaViewerShare',true],['arenaViewerHeart',true]]);
             if(viewport.width>viewport.height)assert.deepEqual(await q.evaluate(()=>{const r=document.getElementById('viewport16x9').getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)];}),[844,390]);
-            await q.locator('#arenaViewerHeart').tap();await q.waitForFunction(()=>arenaViewerFighter());
-            await say('B');await q.waitForFunction(()=>arenaViewerFighter().archetypeKey==='bushido');
+            assert.deepEqual(await q.evaluate(()=>[arenaPortableProfile.count,!!arenaViewerFighter()]),[128,false]);
+            // The box opens the keys of the game and never the phone's keyboard; the first one brings in the chosen fighter.
+            await q.locator('#arenaViewerText').tap();assert.deepEqual(await q.evaluate(()=>[document.getElementById('arenaViewerText').readOnly,document.getElementById('arenaViewerKeys').hidden]),[true,false]);
+            assert.equal(await q.evaluate(()=>[...document.querySelectorAll('#arenaViewerKeys button')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&r.height>=36;})),true);
+            await key('Entrar con Ulf').tap();await q.waitForFunction(()=>{const f=arenaViewerFighter();return f?.archetypeKey==='titan'&&arenaFighterSkin(f)===2&&arenaFighterLook(f)===1;});
+            await key('Shinobi').tap();await q.waitForFunction(()=>arenaViewerFighter().archetypeKey==='ninja');
+            await key('Teclado').tap();assert.deepEqual(await q.evaluate(()=>[document.getElementById('arenaViewerText').readOnly,document.activeElement.id,document.getElementById('arenaViewerKeys').hidden]),[false,'arenaViewerText',true]);
+            await say('B');assert.equal(await q.evaluate(()=>document.getElementById('arenaViewerText').readOnly),true);await q.waitForFunction(()=>arenaViewerFighter().archetypeKey==='bushido');
             const votes=await q.evaluate(()=>arenaVote.counts[0]);await say('1');await q.waitForFunction(n=>arenaVote.counts[0]>n,votes);
             await q.evaluate(()=>{for(let i=0;i<4;i++)joinArenaBot();startCombatFromLobby();});
             await q.waitForFunction(()=>gameState==='COMBAT');await q.evaluate(()=>{isGamePaused=true;const f=arenaViewerFighter();f.castingSkill=null;f.energy=100;f.aiSpecialCooldown=0;f.knockbackTimer=f.staggerTimer=0;f.hp=f.maxHp;});
             await q.evaluate(()=>{isGamePaused=false;document.getElementById('arenaViewerText').value='P';document.getElementById('arenaViewerForm').requestSubmit();isGamePaused=true;});
             assert.equal(await q.evaluate(()=>arenaViewerFighter().castingSkill?.origin),'chat');
+            // In the fight the first key is the power, off until it can be thrown.
+            await q.locator('#arenaViewerText').tap();assert.equal(await q.locator('#arenaViewerKeys .is-go').isDisabled(),true);
+            await q.evaluate(()=>{const f=arenaViewerFighter();f.energy=100;f.aiSpecialCooldown=0;arenaViewerDraw();});assert.equal(await q.locator('#arenaViewerKeys .is-go').isDisabled(),false);assert.match(await q.locator('#arenaViewerKeys .is-go').innerText(),/^P/);
+            await q.evaluate(()=>{arenaViewerFighter().energy=0;arenaViewerDraw();});assert.equal(await q.locator('#arenaViewerKeys .is-go').isDisabled(),true);
             // The gift costs coins only if the fight takes it, and the ones you cannot pay are off.
             await q.locator('#arenaViewerGift').tap();await q.locator('[data-viewer-gift="1"]').tap();assert.equal((await at()).coins,20);
             await q.evaluate(()=>{isGamePaused=false;document.querySelector('[data-viewer-gift="1"]').click();isGamePaused=true;});assert.equal((await at()).coins,10);
             assert.equal(await q.locator('[data-viewer-gift="2"]').isDisabled(),true);await q.locator('#arenaViewerGift').tap();
             // Out of the fight, + backs another fighter and the heart brings you back.
             await q.evaluate(()=>{isGamePaused=false;const f=arenaViewerFighter();f.immunityTimer=f.shieldHP=0;handleFighterKO(f,fighters.find(x=>x!==f&&!x.eliminated));});
-            assert.equal((await at()).out,true);await q.waitForFunction(()=>!koSequenceActive);await say('+');
+            assert.equal((await at()).out,true);await q.waitForFunction(()=>!koSequenceActive);await q.locator('#arenaViewerText').tap();await key('Volver a entrar').waitFor();await key('Apoyar').tap();
             await q.waitForFunction(()=>document.querySelectorAll('#arenaViewerChat .is-me').length>1&&/apoya a/.test(document.getElementById('arenaViewerChat').textContent));
             await q.locator('#arenaViewerHeart').tap();await q.waitForFunction(()=>arenaViewerFighter()?.eliminated===false||arenaStandsSeatOf(arenaViewerHandle(),'tiktok'));
             await q.locator('#arenaViewerExit').tap();assert.equal(await visible(q,'arenaGameTitle'),true);
             assert.deepEqual(await q.evaluate(()=>[arenaViewerOn,document.getElementById('arenaViewer').hidden,JSON.parse(localStorage.getItem('arenaLive.viewer')).name]),[false,true,'Mi_Nombre']);
             await s.context.close();
+        }
+        // v1.116 · In the arena the camera stays close: to the fight while you only watch, and to your fighter once you are in.
+        for(const viewport of [{width:390,height:844},{width:844,height:390}]){
+            const s=await open(viewport),q=s.page;
+            await q.evaluate(()=>{soundEnabled=false;arenaViewer.name='Yo';arenaViewerStart();setArenaFixedStage('iso');for(let i=0;i<6;i++)joinArenaBot();startCombatFromLobby();});
+            const close=()=>q.waitForFunction(()=>camera16x9.zoom>2&&camera9x16.zoom>2);
+            await close();assert.equal(await q.evaluate(()=>!!arenaSoloFighter()&&!arenaViewerFighter()),true);
+            await q.evaluate(()=>{handleFighterKO(arenaSoloFighter(),null);});await q.waitForFunction(()=>arenaSoloFighter()?.eliminated===false);
+            await q.locator('#arenaViewerHeart').tap();await q.waitForFunction(()=>arenaViewerFighter()&&arenaSoloFighter()===arenaViewerFighter());await close();
+            await q.evaluate(()=>setArenaFixedStage('rotate'));await s.context.close();
         }
         // The button fits in every language.
         const s=await open({width:360,height:640});

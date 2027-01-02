@@ -102,7 +102,7 @@ test('JavaScript modules have valid syntax',()=>{
 test('offline start button and form both cancel native navigation before starting',()=>{
     assert.match(runtime,/arenaPortableStart'\)\.onclick=event=>\{event\.preventDefault\(\);startPortableSession\(\)/);
     assert.match(runtime,/arenaPortableForm'\)\.onsubmit=event=>\{event\.preventDefault\(\);startPortableSession\(\)/);
-    assert.match(runtime,/const startPortableSession=\(\)=>arenaPortableStart/);
+    assert.match(runtime,/const startPortableSession=\(\)=>arenaGameMode\(\)&&[^;]*\?arenaViewerStart\(\):arenaPortableStart\(/);
 });
 
 test('original header, no framed toolbar and independent touch surface',()=>{
@@ -164,7 +164,7 @@ test('v0.69 Jugar ahora has no stream button and Hacer stream links to Jugar aho
     assert.match(engine,/playNow:'Jugar ahora'/);
 });
 test('v0.71 Modo espectador keeps one way in and out and only viewer tools',()=>{
-    // One way in: the game's Nueva partida can start Modo espectador; Options has no second switch.
+    // One way in: the button of the title opens the menu of Modo espectador; Options has no second switch.
     assert.doesNotMatch(runtime,/id="arenaGameStreamer"/);
     assert.doesNotMatch(runtime,/arenaPortableGameModeMenu/);
     assert.match(runtime,/!arenaPortableProfile\.streamerTools&&mode!==ARENA_MOBILE_MODES\.DIRECTOR/);

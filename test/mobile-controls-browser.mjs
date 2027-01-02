@@ -22,7 +22,7 @@ try{
  await page.goto(pathToFileURL(build.path).href,{waitUntil:'load'});
  await page.waitForFunction(()=>window.ArenaMobileTouch&&window.ArenaLive&&typeof document.getElementById('arenaPortableForm')?.onsubmit==='function');
  await page.locator('#arenaGamePlay').tap();
- await page.locator('#arenaRosterStart').tap();
+ await page.locator('#arenaPortableStart').tap();
  await page.waitForFunction(()=>window.ArenaMobileTouch&&gameState==='COMBAT'&&!arenaPortableSetupOpen);
  await check('repeated close callbacks traverse history once and keep the loaded game',async()=>{
   await page.waitForFunction(()=>!arenaMobileHistoryBackPending);
@@ -189,7 +189,7 @@ try{
   assert.equal(profile.profile.streamerTools,false,JSON.stringify(profile));assert.equal(profile.profile.mode,'player');
   assert.equal(await page.locator('#arenaGameTitle').isVisible(),true);
   await page.locator('#arenaGamePlay').tap();
-  await page.locator('#arenaRosterStart').tap();
+  await page.locator('#arenaPortableStart').tap();
   // Back to the streamer layout, as before the reload, to edit it after rotation.
   await page.evaluate(()=>ArenaPortable.setMode('director'));await page.setViewportSize({width:844,height:390});
   await page.evaluate(()=>ArenaMobileTouch.editButtons(true));assert.equal(await page.locator('#touchJoystick').isVisible(),true);

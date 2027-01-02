@@ -51,6 +51,8 @@
             damage: scale => scale, push: scale => scale, chase: cap => cap, hostChatOff: () => false,
             // Is the fight shared with friends? Then the camera belongs to everybody.
             shared: () => false,
+            // Whom the close camera of the arena goes with when the one playing is a viewer.
+            follow: () => null,
             // The view on screen changed: 16:9, 9:16 or both.
             viewChanged: () => {},
             // Every line of the chat, for whoever watches as one more viewer.
@@ -7435,12 +7437,15 @@
             c.x+=(x-c.x)*.1;c.y+=(y-c.y)*.1;
         }
         // v1.111 · PolKent: in the arena, playing alone, the camera goes with your fighter ("mucho más cerca") and with whoever fights
-        // next to it: [farthest, closest] zoom of each view. With friends, as a spectator and on the LIVE it stays as it was.
+        // next to it: [farthest, closest] zoom of each view. In Modo espectador it goes with the viewer's own
+        // fighter or, while it is out, with the fight (arenaLink.follow). With friends and on the LIVE it stays as it was.
         const ARENA_SOLO_CAMERA=Object.freeze({wide:[2.4,3],tall:[2.2,2.7],reach:130,rivals:3,marks:3,name:1.2});
         // How much closer than usual each view is: names and bars keep their size on screen instead of growing with the picture.
         const arenaCloseUp={wide:1,tall:1};
         function arenaSoloFighter(){
-            if(gameState!=='COMBAT'||activeMode!=='iso'||!arenaPlayGameActive()||arenaLink.shared())return null;
+            if(gameState!=='COMBAT'||activeMode!=='iso'||arenaLink.shared())return null;
+            const watched=arenaLink.follow();if(watched)return watched;
+            if(!arenaPlayGameActive())return null;
             const you=fighters.find(f=>f.isStreamer);
             return you&&(!you.eliminated||you.playReturnAt)?you:null;
         }
@@ -11539,7 +11544,7 @@
         const arenaDualMonitorMovedNodes = [];
 
         // MODULE BLOCK: VERSION 0.1 / OBS CALIBRATION (shared across main and TikTok).
-        const ARENA_RELEASE_VERSION = '1.115';
+        const ARENA_RELEASE_VERSION = '1.116';
         const ARENA_OBS_CALIBRATION_KEY = 'arenaLiveObsCalibrationV01';
         const ARENA_OBS_DEFAULTS = Object.freeze({offset:0, footer:76, format:'16'});
         let arenaObsCalibration = {...ARENA_OBS_DEFAULTS};
@@ -15445,7 +15450,7 @@
         // It deliberately exposes snapshots rather than mutable Fighter instances.
         const ARENA_SOCIAL_EVENT_TYPES = Object.freeze(['taps', 'likes', 'share', 'follow', 'subscribe', 'bits', 'donation', 'superchat', 'star', 'stars', 'gift']);
         window.ArenaLive = Object.freeze({
-            version: '1.115.0',
+            version: '1.116.0',
             edition: 'tiktok',
             renderSpriteMode: arenaGpuSpritesEnabled ? 'hardware-candidate' : 'software-safe-vectors',
             setOption:setArenaRuntimeOption,exportConfiguration:exportArenaConfiguration,importConfiguration:importArenaConfiguration,getDiagnostics:getArenaDiagnostics,

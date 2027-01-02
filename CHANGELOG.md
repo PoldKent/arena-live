@@ -1,3 +1,13 @@
+## v1.116.0 — Un solo menú, cámara cerca y botonera del espectador (2027-01-02)
+
+PolKent: «Tengo conflictos con el menú jugar ahora y el menú de nueva partida […] no es solo quitar sino fusionar». Y: «Quiero evitar usar el teclado […] quiero un teclado o botonera propio de la app con los comandos más recomendados para el momento».
+
+- **Un solo menú:** «Jugar ahora» y «Modo espectador» abren el que era de Nueva partida, con tu luchador en grande. La lista de luchadores sale al tocar «Cambiar luchador». Equipos, poderes, velocidad, golpe final y Avanzadas están ahí mismo.
+- **Modo espectador:** eliges tu luchador, de 2 a 128 luchadores, las reglas y el modo. Tu luchador entra con tu primer ❤ o comentario, y los bots llegan por el chat.
+- **Cámara cerca en la Arena:** sigue a tu luchador; si estás fuera, sigue la pelea.
+- **Botonera:** al tocar el cuadro de texto salen los comandos del momento (luchadores y voto en la sala, P en la pelea, volver o apoyar si caíste). El teclado del celular sale solo con «Teclado».
+- Ya no están «Espectador» en Avanzadas ni el segundo Modo espectador. El modo streamer no cambia.
+
 ## v1.115.0 — Modo PC en el celular (2027-01-02)
 
 PolKent: «revisa el Modo PC en celulares […] las pantallas se ven diminutas». Vio la imagen y eligió «Sí, como en la imagen».
